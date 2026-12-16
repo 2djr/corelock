@@ -1,0 +1,35 @@
+// 코어록 서버: 게임 화면을 내려 주고, WebSocket으로 방 상태를 주고받는다.
+// 실행: npm install && npm start  (http://localhost:3000)
+const fs = require('fs'), vm = require('vm'), http = require('http'), path = require('path');
+const { WebSocketServer } = require('ws');
+
+const rules = vm.createContext({ Math, JSON, Date, String, isFinite });
+vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), rules);
+if (process.env.ADMIN_KEY) rules.ADMIN_KEY = process.env.ADMIN_KEY;
+
+// 벽 모양은 화면 파일에 한 번만 적혀 있다. 그 구간을 읽어 규칙에 넘겨 주면 서버가 이동과 사격을 검사하고 봇이 길을 찾는다.
+const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+rules.GEO = new Function(page.slice(page.indexOf('// MAPS-BEGIN'), page.indexOf('// MAPS-END')) + '; return MAPS;')();
+
+const rooms = new Map(); // 방 이름 -> { s: 방 상태, at: 마지막으로 쓴 시각 }
+setInterval(() => { for (const [k, r] of rooms) if (Date.now() - r.at > 600000) rooms.delete(k); }, 60000); // 10분간 빈 방은 지움
+
+const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
+const server = http.createServer((req, res) => {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.end(html);
+});
+new WebSocketServer({ server, maxPayload: 16384 }).on('connection', ws => {
+  ws.on('message', data => {
+    try {
+      const [room, id, me, evs] = JSON.parse(data);
+      const key = String(room || 'main').slice(0, 20);
+      if (!rooms.has(key)) { if (rooms.size >= 200) return ws.close(); rooms.set(key, { s: rules.newRoom() }); }
+      const r = rooms.get(key); r.at = Date.now();
+      const out = rules.step(r.s, id, me || {}, Array.isArray(evs) ? evs.slice(0, 50) : [], r.at);
+      delete r.s.log;
+      ws.send(JSON.stringify(out));
+    } catch (e) { ws.close(); } // 잘못된 메시지를 보내는 연결은 끊는다
+  });
+});
+server.listen(process.env.PORT || 3000, () => console.log('http://localhost:' + (process.env.PORT || 3000)));

@@ -1,0 +1,147 @@
+// 규칙 점검: node test.js
+const fs = require('fs'), vm = require('vm'), path = require('path'), assert = require('assert');
+const sb = vm.createContext({ Math, JSON, Date, String, isFinite });
+vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), sb);
+const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+const MAPS = new Function(html.slice(html.indexOf('// MAPS-BEGIN'), html.indexOf('// MAPS-END')) + '; return MAPS;')();
+sb.GEO = MAPS; // 서버와 같은 조건: 벽 모양을 알고 검사한다
+
+// 규칙 점검
+const s = sb.newRoom(); let t = 1000, a, b;
+const sp = id => sb.tok(s, s.pl[id]);
+const put = (id, x, y) => { s.pl[id].x = x; s.pl[id].y = y; }; // 점검용: 원하는 자리에 세워 둔다
+const wait = ms => { for (const end = t + ms; t < end;) { t += 500; sb.step(s, a, {}, [], t); sb.step(s, b, {}, [], t); } }; // 둘 다 계속 접속 중
+a = sb.step(s, '', {}, [{ t: 'join', name: 'a' }, { t: 'pick', team: 0, char: 'bolt' }], t).id;
+b = sb.step(s, '', {}, [{ t: 'pick', team: 1, char: 'lumi' }, { t: 'start' }], t).id;
+assert.strictEqual(s.ph, 'lobby', '학생은 시작할 수 없음');
+assert(sb.step(s, '', { key: 'wrong' }, [{ t: 'start' }], t).err);
+sb.step(s, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], t);
+assert.strictEqual(s.ph, 'ban');                                   // 밴 → 픽 → 준비
+sb.step(s, a, {}, [{ t: 'ban', char: 'lumi' }], t);                // 상대가 고른 루미를 밴
+wait(15500); assert.strictEqual(s.ph, 'pick');
+assert.notStrictEqual(s.pl[b].c, 'lumi', '밴 된 캐릭터는 자동으로 바뀜');
+sb.step(s, b, {}, [{ t: 'pick', char: 'lumi' }], t); assert.notStrictEqual(s.pl[b].c, 'lumi');
+sb.step(s, b, {}, [{ t: 'pick', char: 'ember' }], t); assert.strictEqual(s.pl[b].c, 'ember');
+wait(20500);
+assert.strictEqual(s.ph, 'prep');
+sb.step(s, a, {}, [{ t: 'buy', w: 'rifle' }], t);
+assert.strictEqual(s.pl[a].w, 'pistol', '돈이 모자라면 못 삼');
+wait(12500); assert.strictEqual(s.ph, 'live');
+sb.step(s, a, {}, [{ t: 'buy', w: 'pistol' }], t);
+sb.step(s, a, { sp: 0, x: 2220, y: 525, a: 0 }, [], t);       // 예전 라운드 번호의 위치는 무시
+assert.strictEqual(s.pl[a].x, 165);
+put(a, 2220, 525); sb.step(s, a, { sp: sp(a), x: 2220, y: 525, a: 0 }, [{ t: 'hit', target: b }, { t: 'hit', target: b }, { t: 'shot', x1: 1, y1: 1, x2: 2, y2: 2 }], t);
+assert.strictEqual(s.pl[a].x, 2220);
+assert.strictEqual(s.pl[b].hp, 48);
+put(a, 2220, 525); sb.step(s, a, { sp: sp(a), x: 2220, y: 525, a: 3.1 }, [{ t: 'hit', target: b }], t); assert.strictEqual(s.pl[b].hp, 48, '등 뒤로는 못 맞힘');
+put(a, 165, 525); sb.step(s, a, { sp: sp(a), x: 165, y: 525, a: 0 }, [{ t: 'hit', target: b }], t); assert.strictEqual(s.pl[b].hp, 48, '사거리 밖은 못 맞힘');
+s.pl[b].hp = 100;
+put(a, 2220, 525); sb.step(s, a, { sp: sp(a), x: 2220, y: 525, a: 0 }, [1, 2, 3, 4, 5, 6, 7, 8].map(() => ({ t: 'hit', target: b })), t); assert.strictEqual(s.pl[b].hp, 100 - 26 * 3, '권총으로 한순간에 8발은 못 맞힘 (허용량이 3발 남아 있었음)');
+s.pl[a].hb = 7; s.pl[b].hp = 48; s.pl[b].log = s.pl[b].log.slice(0, 2);
+put(b, 2295, 525); const rb = sb.step(s, b, { sp: sp(b), x: 2295, y: 525, a: 0, q: 0 }, [{ t: 'heal' }], t += 100);
+assert.strictEqual(rb.ev.filter(e => e.t === 'shot').length, 1, '상대의 총알 궤적을 받아야 함');
+assert.strictEqual(s.pl[b].hp, 98);
+put(a, 2220, 525); let r = sb.step(s, a, { sp: sp(a), x: 2220, y: 525, a: 0 }, [1, 2, 3, 4].map(() => ({ t: 'hit', target: b })), t);
+assert.strictEqual(r.ph, 'end'); assert.strictEqual(sb.step(s, b, {}, [], t).log.length, 6, '죽은 사람은 피해 기록을 받음'); assert.strictEqual(String(s.sc), '1,0'); assert.strictEqual(s.pl[a].k, 1);
+assert.strictEqual(s.pl[a].cr, 800 + 200 + 3000); assert.strictEqual(s.pl[b].cr, 800 + 1900);
+wait(4500); assert.strictEqual(s.ph, 'prep');
+sb.step(s, a, {}, [{ t: 'buy', w: 'rifle' }], t); sb.step(s, b, {}, [{ t: 'buy', w: 'sniper' }, { t: 'buy', w: 'vest1' }], t);
+assert.strictEqual(s.pl[a].w, 'rifle'); assert.strictEqual(s.pl[a].cr, 1300); assert.strictEqual(s.pl[b].ar, 25); assert.strictEqual(s.pl[b].w, 'pistol');
+wait(12500); assert.strictEqual(s.ph, 'live');
+put(b, 1210, 120);
+put(a, 1200, 120); sb.step(s, a, { sp: sp(a), x: 1200, y: 120, a: 0 }, [{ t: 'hit', target: b, part: 'head' }, { t: 'plant' }], t);
+assert.strictEqual(s.pl[b].hp, 40, '소총 머리 피해 85 중 25는 방탄복이 받음'); assert.strictEqual(s.pl[b].ar, 0);
+s.pl[b].hp = 15;
+// 방벽은 누적 피해 250에서 깨진다 (소총 34 x 8발)
+put(b, 1210, 120); sb.step(s, b, { sp: sp(b), x: 1210, y: 120, a: 0 }, [{ t: 'wall', r: [1300, 100, 18, 130], d: 6 }], t);
+const wid = s.br[0].id;
+sb.step(s, a, {}, [1, 2, 3, 4, 5, 6, 7].map(() => ({ t: 'bhit', id: wid })), t); assert.strictEqual(s.br.length, 1);
+sb.step(s, a, {}, [{ t: 'bhit', id: wid }], t); assert.strictEqual(s.br.length, 0);
+assert.strictEqual(String(s.pl[b].log[0]), 'a,rifle,head,85');
+assert.strictEqual(s.ph, 'planted');
+// 스킬: 불 장판은 적에게 계속 피해, 철갑은 피해 절반, 필살기 점수는 라운드마다 +1
+assert.strictEqual(s.pl[a].u, 3, '라운드 2번 + 처치 1번');
+put(b, 1210, 120); sb.step(s, b, { sp: sp(b), x: 1210, y: 120, a: 0 }, [{ t: 'zone', kind: 'burn', x: 1200, y: 120, r: 100, d: 5 }, { t: 'armor' }], t);
+const hpA = s.pl[a].hp; wait(1000);
+assert(s.pl[a].hp < hpA && s.pl[b].hp === 15, '불은 적만 다침');
+put(a, 1200, 120); sb.step(s, a, { sp: sp(a), x: 1200, y: 120, a: 0 }, [{ t: 'hit', target: b, part: 'legs' }], t);
+assert.strictEqual(s.pl[b].hp, 15 - 13, '철갑: 다리 피해 26 → 절반 13');
+put(b, 1210, 120); sb.step(s, b, { sp: sp(b), x: 1210, y: 120, a: 0 }, [{ t: 'defuse' }], t += 500);
+assert.strictEqual(String(s.sc), '1,1');
+sb.step(s, b, {}, [], t += 9000);
+assert(!s.pl[a], '응답 없는 사람은 방에서 빠져야 함');
+
+// 같은 팀에서 캐릭터 중복 금지
+const s2 = sb.newRoom();
+const c1 = sb.step(s2, '', {}, [{ t: 'pick', team: 0, char: 'haze' }], 1).id, c2 = sb.step(s2, '', {}, [{ t: 'pick', team: 0, char: 'haze' }], 1).id;
+assert.strictEqual(s2.pl[c1].c, 'haze'); assert.notStrictEqual(s2.pl[c2].c, 'haze');
+sb.step(s2, c2, {}, [{ t: 'pick', team: 0, char: 'haze' }], 2); assert.notStrictEqual(s2.pl[c2].c, 'haze');
+
+// 맵 점검: 시작 위치가 벽에 안 걸리고, 공격 진영에서 수비 진영과 두 거점까지 걸어갈 수 있어야 함
+const hit = (x, y, [rx, ry, w, h]) => { const px = Math.max(rx, Math.min(x, rx + w)), py = Math.max(ry, Math.min(y, ry + h)); return (x - px) ** 2 + (y - py) ** 2 < 14 * 14; };
+for (const [id, m] of Object.entries(MAPS)) {
+  const free = (x, y) => !m.walls.some(r => hit(x, y, r));
+  for (const side of ['atk', 'def']) {
+    assert.strictEqual(String(sb.MAPS[id][side].slice(0, 2)), String(m[side]), id + ' 시작 위치가 rules.js와 다름');
+    for (let i = 0; i < 5; i++) assert(free(m[side][0], m[side][1] + i * 50), `${id} ${side} ${i}번 시작 위치가 벽 안`);
+  }
+  const seen = new Set(), key = (x, y) => Math.round(x / 10) + ',' + Math.round(y / 10), todo = [m.atk];
+  seen.add(key(...m.atk));
+  while (todo.length) { const [x, y] = todo.pop(); for (const [dx, dy] of [[10, 0], [-10, 0], [0, 10], [0, -10]]) { const k = key(x + dx, y + dy); if (!seen.has(k) && free(x + dx, y + dy)) { seen.add(k); todo.push([x + dx, y + dy]); } } }
+  assert(seen.has(key(...m.def)), id + ': 수비 진영까지 길이 막힘');
+  for (const st of m.sites) assert(seen.has(key(st.x + 30, st.y + 30)), `${id}: 거점 ${st.n}까지 길이 막힘`);
+}
+assert.strictEqual(String(Object.keys(MAPS)), String(Object.keys(sb.MAPS)));
+for (const [id, m] of Object.entries(MAPS)) for (const st of m.sites) { // 봇(몸이 조금 더 큼)도 양 진영에서 두 거점까지 갈 수 있어야 함
+  const f = sb.field({ map: id }, Math.floor((st.x + 45) / 30), Math.floor((st.y + 45) / 30));
+  for (const side of ['atk', 'def']) assert(f.d[Math.floor(m[side][0] / 30) + Math.floor(m[side][1] / 30) * f.W] < 1e9, `${id}: 봇이 ${side}에서 거점 ${st.n}까지 못 감`);
+}
+
+// 서버 판정, 일시정지, 연패 보너스, 총 버리기, 봇
+{
+  const s = sb.newRoom(), K = { key: sb.ADMIN_KEY }; let t = 1000;
+  const a = sb.step(s, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }], t).id, b = sb.step(s, '', {}, [{ t: 'pick', team: 1, char: 'lumi' }], t).id;
+  const tick = ms => { for (const end = t + ms; t < end;) { t += 100; sb.step(s, a, {}, [], t); sb.step(s, b, {}, [], t); } };
+  const sp = id => sb.tok(s, s.pl[id]), at = id => ({ sp: sp(id), x: s.pl[id].x, y: s.pl[id].y, a: s.pl[id].a });
+  sb.step(s, '', K, [{ t: 'start', map: 'depot' }], t); tick(48000); assert.strictEqual(s.ph, 'live');
+  // 이동 검사: 순간 이동과 벽 속은 거부되고 원래 자리로 돌려보낸다
+  let r = sb.step(s, a, { sp: sp(a), x: 1500, y: 525, a: 0 }, [], t += 50);
+  assert.strictEqual(s.pl[a].x, 165); assert.strictEqual(String(r.fix), '165,525');
+  r = sb.step(s, a, { sp: sp(a), x: 175, y: 525, a: 0 }, [], t += 50); assert.strictEqual(s.pl[a].x, 175); assert.strictEqual(r.fix, null);
+  s.pl[a].x = 440; s.pl[a].y = 500;
+  sb.step(s, a, { sp: sp(a), x: 455, y: 500, a: 0 }, [], t += 50); assert.strictEqual(s.pl[a].x, 440, '벽 속으로는 못 들어감');
+  // 사격 검사: 벽 뒤는 못 맞힘 (수비 진영 앞 벽 x 2130~2190)
+  s.pl[a].x = 2000; s.pl[a].y = 600; s.pl[a].a = 0; s.pl[b].x = 2295; s.pl[b].y = 600; s.pl[b].ox = null;
+  sb.step(s, a, at(a), [{ t: 'hit', target: b }], t += 50); assert.strictEqual(s.pl[b].hp, 100, '벽 뒤는 못 맞힘');
+  s.pl[a].x = 2220; sb.step(s, a, at(a), [{ t: 'hit', target: b }], t += 50); assert.strictEqual(s.pl[b].hp, 74);
+  // 일시정지: 시간이 멈추고 아무것도 못 한다
+  sb.step(s, '', K, [{ t: 'pause' }], t); const left = sb.step(s, a, at(a), [{ t: 'hit', target: b }], t += 5000).left;
+  assert.strictEqual(s.pl[b].hp, 74); tick(3000); assert.strictEqual(sb.step(s, a, {}, [], t).left, left);
+  sb.step(s, '', K, [{ t: 'pause' }], t); assert(!s.pz); assert(sb.step(s, a, {}, [], t += 100).left < left);
+  // 총 버리기와 줍기
+  s.pl[a].w = 'rifle'; sb.step(s, a, at(a), [{ t: 'drop' }], t += 50); assert.strictEqual(s.pl[a].w, 'pistol'); assert.strictEqual(s.dr.length, 1);
+  sb.step(s, a, at(a), [], t += 50); assert.strictEqual(s.pl[a].w, 'pistol', '버린 직후에는 다시 줍지 않음');
+  sb.step(s, a, at(a), [], t += 2000); assert.strictEqual(s.pl[a].w, 'rifle'); assert.strictEqual(s.dr.length, 0);
+  // 장치: 공격팀 한 명만 들고, 죽으면 떨어지고, 공격팀만 줍는다
+  assert.strictEqual(s.pl[a].dv, 1); assert.strictEqual(sb.step(s, a, {}, [], t).car, a); assert.strictEqual(sb.step(s, b, {}, [], t).car, null, '수비팀은 누가 들었는지 모름');
+  s.pl[a].hp = 1; s.pl[b].a = Math.PI; s.pl[b].hb = 7; sb.step(s, b, at(b), [{ t: 'hit', target: a }], t += 50);
+  assert(!s.pl[a].al); assert.strictEqual(String([s.dd.x, s.dd.y]), '2220,600'); assert.strictEqual(s.pl[a].dv, 0);
+  s.ph = 'live'; s.pl[a].al = true; s.pl[a].hp = 100; // (혼자뿐인 공격팀이 죽어 라운드가 끝났으므로 점검을 위해 되돌림)
+  s.pl[b].x = 2220; sb.step(s, b, at(b), [], t += 50); assert(s.dd, '수비팀은 못 주움');
+  sb.step(s, b, at(b), [{ t: 'plant' }], t += 50); assert.strictEqual(s.ph, 'live', '장치가 없으면 설치할 수 없음');
+  sb.step(s, a, at(a), [], t += 50); assert.strictEqual(s.pl[a].dv, 1, '공격팀이 밟으면 주움'); assert.strictEqual(s.dd, null);
+  // 연패 보너스: 블루가 연달아 지면 1900, 2400, 2900
+  const cr = []; for (let i = 0; i < 3; i++) { const c0 = s.pl[b].cr; s.ph = 'live'; sb.endRound(s, 0, '점검', t); cr.push(s.pl[b].cr - c0); s.pl[b].cr = 0; }
+  assert.strictEqual(String(cr), '1900,2400,2900');
+}
+{ // 봇끼리 한 경기: 길을 찾아 움직이고, 싸우거나 장치를 설치해 라운드가 끝나야 한다
+  const s = sb.newRoom(), K = { key: sb.ADMIN_KEY }; let t = 1000, planted = 0, n = 0;
+  sb.step(s, '', K, [{ t: 'bot', team: 0 }, { t: 'bot', team: 0 }, { t: 'bot', team: 1 }, { t: 'bot', team: 1 }, { t: 'start', map: 'cross' }], t);
+  assert.strictEqual(Object.keys(s.pl).length, 4);
+  while (s.ph !== 'over' && n++ < 40000) { sb.step(s, '', K, [], t += 100); if (s.ph === 'planted') planted++; for (const k in s.pl) assert(!s.pl[k].al || !sb.inWall(s, s.pl[k].x, s.pl[k].y, 10), '봇이 벽 속에 있음'); }
+  const kills = Object.values(s.pl).reduce((v, p) => v + p.k, 0);
+  console.log('봇 경기:', s.ph, '점수', String(s.sc), '처치', kills, '설치된 시간(틱)', planted, '경기 시간(분)', Math.round((t - 1000) / 60000));
+  assert.strictEqual(s.ph, 'over'); assert(kills > 0); assert(planted > 0, '봇이 장치를 한 번은 설치해야 함');
+}
+console.log('규칙 점검 통과');
+

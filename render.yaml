@@ -1,0 +1,11 @@
+# Render 설정: Render에서 New > Blueprint 로 이 저장소를 고르면 아래대로 만들어진다
+services:
+  - type: web
+    name: corelock
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: ADMIN_KEY   # 선생님 암호. 만들 때 물어본다
+        sync: false
