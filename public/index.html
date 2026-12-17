@@ -182,7 +182,7 @@ const CHARS = {
   gard: { name: '가드', role: '방어', ab: {
     Q: ['방벽', 20, '총알과 시야를 막는 벽을 6초간 세움', () => wallAhead(130, 6)],
     E: ['둔화 충격', 18, '내 주변의 적을 3초간 느리게 함', () => pulse('slowp', { x: Math.round(me.x), y: Math.round(me.y) }, 220)],
-    C: ['철갑', 20, '4초간 받는 피해 절반', () => send({ t: 'armor' })],
+    C: ['철갑', 20, '4초간 받는 피해 절반', armor],
     X: ['요새', 0, '내 둘레에 벽 4개를 8초간 세움', fortress] } },
   ember: { name: '엠버', role: '화력', ab: {
     Q: ['화염병', 18, '5초간 그 위의 적이 계속 피해를 입는 불', () => zone(aimPt(450), 'burn', 100, 5)],
@@ -200,10 +200,10 @@ const CHARS = {
     C: ['번쩍임', 18, '가까운 앞쪽에 섬광을 터뜨려, 본 적의 눈을 2초간 멀게 함', () => pulse('flash', aimPt(200), 450)],
     X: ['뇌우', 0, '멀리 넓은 범위의 적을 느리게 하고 눈을 멀게 함', () => { const p = aimPt(500); pulse('slowp', p, 300); pulse('flash', p, 600); }] } },
   iron: { name: '아이언', role: '선봉', ab: {
-    Q: ['철갑', 18, '4초간 받는 피해 절반', () => send({ t: 'armor' })],
+    Q: ['철갑', 18, '4초간 받는 피해 절반', armor],
     E: ['돌파', 12, '바라보는 방향으로 순식간에 돌진', () => { me.dashT = 0.15; }],
     C: ['응급 처치', 24, '자신과 주변 아군 체력 30 회복', () => { send({ t: 'heal', amt: 30 }); ring('heal', me, 160); }],
-    X: ['불굴', 0, '철갑을 두르고 6초간 이동 속도 1.5배, 추가 체력 30', () => { send({ t: 'armor' }); send({ t: 'heal', amt: 30, over: true }); me.speedT = 6; }] } },
+    X: ['불굴', 0, '철갑을 두르고 6초간 이동 속도 1.5배, 추가 체력 30', () => { armor(); send({ t: 'heal', amt: 30, over: true }); me.speedT = 6; }] } },
   veil: { name: '베일', role: '잠입', ab: {
     Q: ['연막 망토', 16, '내 자리에 연막을 펼쳐 몸을 숨김', () => smokeAt({ x: Math.round(me.x), y: Math.round(me.y) }, 100, 6)],
     E: ['기척 감지', 20, '내 주변 적의 위치를 3초간 팀에 공개', () => { send({ t: 'rv', r: 350, d: 3 }); ring('ping', me, 350); }],
@@ -257,8 +257,8 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 // ---- 상태 ----
 let hitMark = null;
 let S = null, myId = '', room = 'main', sel = { team: null, char: 'bolt' };
-let yaw = 0, pitch = 0, lastT = 0, kick = 0, hurt = 0, lastHp = 100, lastSeq, leftAt = 0;
-const me = { x: 0, y: 0, sp: -1, w: 'pistol', held: false, ammo: 12, rl: 0, fire: 0, cds: { Q: 0, E: 0, C: 0 }, dashT: 0, speedT: 0, rapidT: 0, aimT: 0, slowT: 0, blindT: 0, z: 0, vz: 0, gnd: true, prog: 0, done: false, heat: 0, run: false };
+let yaw = 0, pitch = 0, lastT = 0, kick = 0, hurt = 0, healed = 0, lastHp = 100, lastSeq, leftAt = 0;
+const me = { x: 0, y: 0, sp: -1, w: 'pistol', held: false, ammo: 12, rl: 0, fire: 0, cds: { Q: 0, E: 0, C: 0 }, dashT: 0, speedT: 0, rapidT: 0, aimT: 0, slowT: 0, blindT: 0, armT: 0, z: 0, vz: 0, gnd: true, prog: 0, done: false, heat: 0, run: false };
 const others = new Map(), models = new Map(), fx = [], keys = new Set(), mouse = { down: false, nx: 0 }, outbox = [], extra = [];
 const playing = () => S && (S.ph === 'live' || S.ph === 'planted');
 const barriers = () => S.br.concat(extra.filter(o => o.r).map(o => o.r));
@@ -442,7 +442,7 @@ function apply(r) {
   }
   for (const id of others.keys()) if (!seen.has(id)) others.delete(id);
   if (S.my && r.sp !== me.sp) { // 새 라운드: 서버가 정한 시작 위치로
-    Object.assign(me, { x: S.my.x, y: S.my.y, sp: r.sp, w: S.my.w, ammo: WEAPONS[S.my.w].mag, rl: 0, fire: 0, cds: { Q: 0, E: 0, C: 0 }, dashT: 0, speedT: 0, rapidT: 0, aimT: 0, slowT: 0, blindT: 0, z: 0, vz: 0, prog: 0, done: false });
+    Object.assign(me, { x: S.my.x, y: S.my.y, sp: r.sp, w: S.my.w, ammo: WEAPONS[S.my.w].mag, rl: 0, fire: 0, cds: { Q: 0, E: 0, C: 0 }, dashT: 0, speedT: 0, rapidT: 0, aimT: 0, slowT: 0, blindT: 0, armT: 0, z: 0, vz: 0, prog: 0, done: false });
     yaw = S.my.a; pitch = 0;
   }
   for (const e of r.ev) { // 다른 사람이 일으킨 일: 궤적, 파동, 그리고 나에게 걸리는 섬광과 둔화
@@ -460,6 +460,7 @@ function apply(r) {
   if (S.my && S.my.w !== me.w) { me.w = S.my.w; me.ammo = WEAPONS[me.w].mag; me.rl = 0; } // 총을 샀거나 잃었을 때
   shopUI();
   if (S.my && S.my.hp < lastHp) hurt = 1;
+  if (S.my && S.my.al && lastHp > 0 && S.my.hp >= lastHp + 15 && playing()) healed = 1; // 치유를 받음
   lastHp = S.my ? S.my.hp : 100;
   if (first && !ADMIN) sendName();
   lobbyUI();
@@ -690,6 +691,8 @@ function shoot() {
   kick = 1; gunSound(0);
   if (wp.auto && me.aimT <= 0) { me.heat = Math.min(8, me.heat + 1); if (me.heat > 2) pitch = Math.min(1.3, pitch + 0.006); } // 연사 반동: 조준이 위로 튀고 탄이 퍼진다
 }
+function armor() { send({ t: 'armor' }); me.armT = 4; } // 철갑: 효과는 서버가 계산하고, 여기서는 남은 시간만 보여 준다
+const inZone = kind => S.zn.find(([x, y, zr, k, team]) => k === kind && (kind === 'heal') === (team === S.my.t) && dist(me, { x, y }) < zr); // 나에게 영향을 주는 장판 위인가
 const isSlowed = () => me.slowT > 0 || S.zn.some(([x, y, zr, kind, team]) => kind === 'slow' && team !== S.my.t && dist(me, { x, y }) < zr); // 빙결탄에 맞았거나 둔화 지대 안
 // 내 캐릭터는 내 브라우저에서 바로 움직인다 (서버 응답을 기다리면 너무 느림)
 function simulate(dt) {
@@ -698,7 +701,7 @@ function simulate(dt) {
   me.gnd = me.z <= fl || (me.gnd && me.vz <= 0 && me.z - fl < 14); // 계단을 내려갈 때는 바닥에 붙어 간다
   if (me.gnd) { me.z = fl; me.vz = 0; }
   for (const k in me.cds) me.cds[k] = Math.max(0, me.cds[k] - dt);
-  for (const k of ['speedT', 'rapidT', 'aimT', 'slowT', 'blindT']) me[k] = Math.max(0, me[k] - dt);
+  for (const k of ['speedT', 'rapidT', 'aimT', 'slowT', 'blindT', 'armT']) me[k] = Math.max(0, me[k] - dt);
   me.fire -= dt; me.heat = Math.max(0, me.heat - dt * 5);
   const wp = WEAPONS[me.w], trig = mouse.down, fresh = trig && !me.held;
   me.held = trig;
@@ -829,6 +832,13 @@ function frame() {
     text(me.slowT > 0 ? `빙결! 이동 속도 절반 · ${me.slowT.toFixed(1)}초` : '둔화 지대 안: 이동 속도 절반', CW / 2, CH * 0.3, 24, '#bfe6ff');
   }
   if (me.blindT > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, me.blindT)})`; ctx.fillRect(0, 0, CW, CH); text(`섬광! ${me.blindT.toFixed(1)}초`, CW / 2, CH * 0.36, 24, '#555'); } // 섬광에 맞음: 1초간 완전히 하얗고, 다음 1초 동안 서서히 돌아온다
+  if (healed > 0.02) { ctx.fillStyle = `rgba(80,230,120,${healed * 0.3})`; ctx.fillRect(0, 0, CW, CH); healed *= 0.93; }
+  if (alive && playing()) { // 내가 걸린 효과를 글자와 화면 가장자리 색으로 알려 준다
+    const edge = (rgb, msg, row) => { const g = ctx.createRadialGradient(CW / 2, CH / 2, CH * 0.3, CW / 2, CH / 2, CW * 0.6); g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(1, `rgba(${rgb},.45)`); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); text(msg, CW / 2, CH * (0.3 + row * 0.05), 24, `rgb(${rgb})`); };
+    if (inZone('burn')) edge('255,140,60', '불 위에 있습니다! 밖으로 나가세요', 1);
+    if (inZone('heal')) edge('110,230,140', '치유 장판 위: 체력 회복 중', 2);
+    if (S.rv.some(([x, y, r, team]) => team !== S.my.t && dist(me, { x, y }) < r)) text('적에게 위치가 드러났습니다', CW / 2, CH * 0.45, 22, '#ffd166');
+  }
   if (hurt > 0.02) { ctx.fillStyle = `rgba(255,0,0,${hurt * 0.35})`; ctx.fillRect(0, 0, CW, CH); hurt *= 0.9; }
   if (alive && zoom) { // 조준경: 가운데 원만 보이고 바깥은 가린다
     const rad = Math.min(CW, CH) * 0.42;
@@ -878,7 +888,7 @@ function frame() {
       const ready = k === 'X' ? my.u >= ULT : me.cds[k] <= 0;
       text(`[${k}] ${name} ${k === 'X' ? (ready ? '준비됨' : my.u + '/' + ULT) : ready ? '' : Math.ceil(me.cds[k]) + '초'}`, 30 + i * 186, CH - 77, 17, ready ? '#ffd166' : '#b3bccb', 'left');
     });
-    const fxText = [me.speedT > 0 && '질주', me.rapidT > 0 && '연사 강화', me.aimT > 0 && '정밀 조준', me.slowT > 0 && '둔화됨'].filter(Boolean).join(' · ');
+    const fxText = [me.speedT > 0 && '질주', me.rapidT > 0 && '연사 강화', me.aimT > 0 && '정밀 조준', me.armT > 0 && `철갑 ${me.armT.toFixed(1)}초 (받는 피해 절반)`, me.slowT > 0 && '둔화됨'].filter(Boolean).join(' · ');
     if (fxText) text(fxText, CW / 2, CH / 2 + 150, 18, '#9ad0ff');
     if (me.prog > 0) {
       ctx.fillStyle = '#222'; ctx.fillRect(CW / 2 - 150, CH / 2 + 60, 300, 16);
