@@ -4,7 +4,12 @@ const sb = vm.createContext({ Math, JSON, Date, String, isFinite });
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), sb);
 const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
 const MAPS = new Function(html.slice(html.indexOf('// MAPS-BEGIN'), html.indexOf('// MAPS-END')) + '; return MAPS;')();
-sb.GEO = MAPS; // 서버와 같은 조건: 벽 모양을 알고 검사한다
+const src = html.slice(html.indexOf('// MAPS-BEGIN'), html.indexOf('// MAPS-END'));
+assert(src.includes('v * 13 / 10')); const MAPS1 = new Function(src.replace('v * 13 / 10', 'v') + '; return MAPS;')(); // 키우기 전 크기의 맵
+// 규칙 점검의 좌표는 키우기 전 크기로 적혀 있어서 그 맵으로 돌리고(규칙은 크기와 상관없다), 맵 점검과 봇 경기는 실제 크기로 돌린다
+const real = Object.fromEntries(Object.keys(MAPS).map(id => [id, { atk: sb.MAPS[id].atk.slice(0, 2), def: sb.MAPS[id].def.slice(0, 2) }]));
+const use = geo => { sb.GEO = geo; for (const k in sb.NAV) delete sb.NAV[k]; for (const id in geo) for (const side of ['atk', 'def']) { const v = geo === MAPS ? real[id][side] : geo[id][side]; sb.MAPS[id][side][0] = v[0]; sb.MAPS[id][side][1] = v[1]; } };
+use(MAPS1);
 
 // 규칙 점검
 const s = sb.newRoom(); let t = 1000, a, b;
@@ -71,6 +76,7 @@ const c1 = sb.step(s2, '', {}, [{ t: 'pick', team: 0, char: 'haze' }], 1).id, c2
 assert.strictEqual(s2.pl[c1].c, 'haze'); assert.notStrictEqual(s2.pl[c2].c, 'haze');
 sb.step(s2, c2, {}, [{ t: 'pick', team: 0, char: 'haze' }], 2); assert.notStrictEqual(s2.pl[c2].c, 'haze');
 
+use(MAPS);
 // 맵 점검: 시작 위치가 벽에 안 걸리고, 공격 진영에서 수비 진영과 두 거점까지 걸어갈 수 있어야 함
 const hit = (x, y, [rx, ry, w, h]) => { const px = Math.max(rx, Math.min(x, rx + w)), py = Math.max(ry, Math.min(y, ry + h)); return (x - px) ** 2 + (y - py) ** 2 < 14 * 14; };
 for (const [id, m] of Object.entries(MAPS)) {
@@ -92,6 +98,7 @@ for (const [id, m] of Object.entries(MAPS)) for (const st of m.sites) { // 봇(�
 }
 
 // 서버 판정, 일시정지, 연패 보너스, 총 버리기, 봇
+use(MAPS1);
 {
   const s = sb.newRoom(), K = { key: sb.ADMIN_KEY }; let t = 1000;
   const a = sb.step(s, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }], t).id, b = sb.step(s, '', {}, [{ t: 'pick', team: 1, char: 'lumi' }], t).id;
@@ -128,6 +135,7 @@ for (const [id, m] of Object.entries(MAPS)) for (const st of m.sites) { // 봇(�
   const cr = []; for (let i = 0; i < 3; i++) { const c0 = s.pl[b].cr; s.ph = 'live'; sb.endRound(s, 0, '점검', t); cr.push(s.pl[b].cr - c0); s.pl[b].cr = 0; }
   assert.strictEqual(String(cr), '1900,2400,2900');
 }
+use(MAPS);
 { // 봇끼리 한 경기: 길을 찾아 움직이고, 싸우거나 장치를 설치해 라운드가 끝나야 한다
   const s = sb.newRoom(), K = { key: sb.ADMIN_KEY }; let t = 1000, planted = 0, n = 0;
   sb.step(s, '', K, [{ t: 'bot', team: 0 }, { t: 'bot', team: 0 }, { t: 'bot', team: 1 }, { t: 'bot', team: 1 }, { t: 'start', map: 'cross' }], t);
@@ -145,13 +153,14 @@ for (const [id, m] of Object.entries(MAPS)) for (const st of m.sites) { // 봇(�
   assert.strictEqual(Object.keys(sb.CD_OK).length, 10);
   sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], 2); assert.strictEqual(r.ph, 'prep');
 }
+use(MAPS1);
 { // 높낮이: 2층은 계단으로만 올라가고, 건물은 땅에서 시야를 가린다
   const r = sb.newRoom(); let tt = 1000;
   const u = sb.step(r, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }], tt).id, v = sb.step(r, '', {}, [{ t: 'pick', team: 1, char: 'lumi' }], tt).id;
   sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'cross' }], tt);
   const P = r.pl[u], Q = r.pl[v], go = (x, y, z) => sb.step(r, u, { x, y, a: 0, z, sp: sb.tok(r, P) }, [], tt += 100);
   while (r.ph !== 'live') { tt += 500; sb.step(r, u, {}, [], tt); sb.step(r, v, {}, [], tt); }
-  const g = MAPS.cross; assert.strictEqual(g.floor(1200, 750), 48); assert.strictEqual(g.floor(1080, 570), 24); assert.strictEqual(g.floor(800, 500), 0);
+  const g = MAPS1.cross; assert.strictEqual(g.floor(1200, 750), 48); assert.strictEqual(g.floor(1080, 570), 24); assert.strictEqual(g.floor(800, 500), 0);
   P.x = 1200; P.y = 500; P.gz = 0; P.mb = P.bb = 330; tt += 2000;
   assert(go(1200, 595, 0).fix, '땅에서 건물 위로는 못 올라감');
   P.x = 990; P.y = 570; for (let x = 1000; x <= 1150; x += 15) assert(!go(x, 570, g.floor(x, 570)).fix, '계단은 올라갈 수 있음');

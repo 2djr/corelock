@@ -5,9 +5,9 @@
 var ADMIN_KEY = '1234';
 // 맵별 시작 위치 [x, y, 바라보는 방향]. 벽과 거점 모양은 index.html의 MAPS에 있다.
 var MAPS = {
-  depot:  { atk: [165, 525, 0], def: [2295, 525, Math.PI] },
-  cross:  { atk: [120, 650, 0], def: [2280, 650, Math.PI] },
-  garden: { atk: [1200, 1180, -Math.PI / 2], def: [1200, 120, Math.PI / 2] }
+  depot:  { atk: [215, 683, 0], def: [2984, 683, Math.PI] },
+  cross:  { atk: [156, 845, 0], def: [2964, 845, Math.PI] },
+  garden: { atk: [1560, 1534, -Math.PI / 2], def: [1560, 156, Math.PI / 2] }
 };
 var WIN = 6, SWAP = 5, MAXTEAM = 5, PREP = 12000;
 // 총: 가격과 한 발(산탄총은 탄알 하나)당 피해. 연사 속도 등 나머지 성능은 index.html의 WEAPONS에 있다.
