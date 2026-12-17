@@ -43,7 +43,7 @@ npm start    # http://localhost:3000
 ## 파일
 
 - `server.js`: 화면을 내려 주고 WebSocket으로 방 상태를 주고받는 서버
-- `rules.js`: 게임 규칙 (팀, 체력, 라운드, 밴픽, 상점, 스킬 효과)
+- `rules.js`: 게임 규칙 (팀, 체력, 라운드, 상점, 스킬 효과)
 - `public/index.html`: 게임 화면 전부 (three.js는 CDN에서 불러옴)
 - `test.js`: 규칙 점검
 - `render.yaml`: Render 배포 설정

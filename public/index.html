@@ -21,7 +21,6 @@
   button { font: inherit; color: inherit; background: #26314a; border: 1px solid #3a4866; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
   button:hover { background: #32405f; } button:focus-visible, input:focus-visible { outline: 2px solid #ffd166; }
   button.on { border-color: #ffd166; background: #3b3a2a; }
-  button.ban { border-color: #ff5a5a; text-decoration: line-through; }
   .char { flex: 1; min-width: 190px; text-align: left; } .char b { display: block; font-size: 16px; } .char i { font-style: normal; color: #ffd166; font-size: 13px; } .char span { display: block; font-size: 12px; color: #a6b1c4; margin-top: 4px; }
   input { font: inherit; background: #0f1420; color: inherit; border: 1px solid #3a4866; border-radius: 8px; padding: 8px 10px; width: 160px; }
   #admin { display: none; position: fixed; right: 10px; top: 70px; width: 300px; max-height: calc(100vh - 90px); overflow: auto; background: rgba(8, 11, 18, .9); border: 1px solid #263044; border-radius: 10px; padding: 12px; }
@@ -174,6 +173,21 @@ const CHARS = {
     E: ['냉기 지대', 18, '6초간 그 안의 적이 느려지는 얼음 바닥', () => zone(aimPt(450), 'slow', 140, 6)],
     C: ['빙결탄', 18, '바라보는 곳 주변의 적을 3초간 느리게 함', () => pulse('slowp', aimPt(400), 220)],
     X: ['눈보라', 0, '아주 넓은 둔화 지대와 연막을 8초간 만듦', () => { const p = aimPt(500); zone(p, 'slow', 300, 8); smokeAt(p, 150, 8); }] } },
+  spark: { name: '스파크', role: '기습', ab: {
+    Q: ['전격탄', 20, '바라보는 곳에서 터져 주변 적에게 피해 50', () => pulse('boom', aimPt(350), 110)],
+    E: ['점멸', 14, '앞으로 짧게 순간이동', blink],
+    C: ['번쩍임', 18, '가까운 앞쪽에 섬광을 터뜨려, 본 적의 눈을 2초간 멀게 함', () => pulse('flash', aimPt(200), 450)],
+    X: ['뇌우', 0, '멀리 넓은 범위의 적을 느리게 하고 눈을 멀게 함', () => { const p = aimPt(500); pulse('slowp', p, 300); pulse('flash', p, 600); }] } },
+  iron: { name: '아이언', role: '선봉', ab: {
+    Q: ['철갑', 18, '4초간 받는 피해 절반', () => send({ t: 'armor' })],
+    E: ['돌파', 12, '바라보는 방향으로 순식간에 돌진', () => { me.dashT = 0.15; }],
+    C: ['응급 처치', 24, '자신과 주변 아군 체력 30 회복', () => { send({ t: 'heal', amt: 30 }); ring('heal', me, 160); }],
+    X: ['불굴', 0, '철갑을 두르고 6초간 이동 속도 1.5배, 추가 체력 30', () => { send({ t: 'armor' }); send({ t: 'heal', amt: 30, over: true }); me.speedT = 6; }] } },
+  veil: { name: '베일', role: '잠입', ab: {
+    Q: ['연막 망토', 16, '내 자리에 연막을 펼쳐 몸을 숨김', () => smokeAt({ x: Math.round(me.x), y: Math.round(me.y) }, 100, 6)],
+    E: ['기척 감지', 20, '내 주변 적의 위치를 3초간 팀에 공개', () => { send({ t: 'rv', r: 350, d: 3 }); ring('ping', me, 350); }],
+    C: ['잠행', 18, '3초간 이동 속도 1.5배', () => { me.speedT = 3; }],
+    X: ['암전', 0, '내 둘레에 큰 연막을 치고 5초간 빠르게 움직임', () => { smokeAt({ x: Math.round(me.x), y: Math.round(me.y) }, 220, 8); me.speedT = 5; }] } },
 };
 const SRC = { burn: '화염', boom: '폭발' }; // 사망 요약에 나오는 스킬 피해 이름
 
@@ -388,7 +402,7 @@ for (const [id, c] of Object.entries(CHARS)) {
   const rows = [['b', `${c.name} · ${c.role}`]];
   for (const [k, [name, cd, desc]] of Object.entries(c.ab)) rows.push(['span', `[${k}] ${name}${k === 'X' ? ' (필살기)' : ' ' + cd + '초'}: ${desc}`]);
   for (const [tag, text] of rows) { const el = document.createElement(tag); el.textContent = text; b.append(el); }
-  b.onclick = () => { if (S && S.ph === 'ban') send({ t: 'ban', char: id }); else { sel.char = id; pick(); } };
+  b.onclick = () => { sel.char = id; pick(); };
   $('chars').append(b);
 }
 const pick = () => { send({ t: 'pick', team: sel.team, char: sel.char }); markSel(); };
@@ -397,16 +411,14 @@ for (const b of document.querySelectorAll('[data-team]')) b.onclick = () => { se
 let lastSig = '', lobbyOpen = true;
 function lobbyUI() {
   if (ADMIN) { lobbyOpen = false; $('lobby').style.display = 'none'; return adminUI(); }
-  lobbyOpen = S.ph === 'lobby' || S.ph === 'ban' || S.ph === 'pick' || !S.my || S.my.t == null;
+  lobbyOpen = S.ph === 'lobby' || !S.my || S.my.t == null;
   $('lobby').style.display = lobbyOpen ? 'flex' : 'none';
   if (!lobbyOpen) return;
   if (document.pointerLockElement) document.exitPointerLock();
-  const cn = id => id ? CHARS[id].name : '없음', sec = Math.ceil(S.left / 1000), mine = S.my && S.my.t != null;
+  const mine = S.my && S.my.t != null;
   $('status').textContent = S.ph === 'lobby' ? '대기실 (방: ' + room + ') · 선생님이 시작하면 모두 함께 시작합니다'
-    : S.ph === 'ban' ? `밴 단계 ${sec}초 · 이번 경기에서 아무도 못 쓰게 할 캐릭터를 아래에서 누르세요` + (mine ? ` · 우리 팀 밴: ${cn(S.ban[S.my.t])}` : '')
-    : S.ph === 'pick' ? `픽 단계 ${sec}초 · 쓸 캐릭터를 고르세요 · 밴: ${cn(S.ban[0])}, ${cn(S.ban[1])}`
     : '경기 진행 중입니다. 팀을 고르면 다음 라운드부터 출전합니다.';
-  const sig = JSON.stringify([S.roster.map(o => [o.n, o.t, o.c]), S.ph, S.ban]);
+  const sig = JSON.stringify([S.roster.map(o => [o.n, o.t, o.c]), S.ph]);
   if (sig === lastSig) return; lastSig = sig;
   for (const t of [0, 1]) {
     const ul = $('t' + t); ul.textContent = '';
@@ -415,14 +427,11 @@ function lobbyUI() {
       li.textContent = `${o.n} (${CHARS[o.c].name})${o.id === myId ? ' ← 나' : ''}`; ul.append(li);
     }
   }
-  if (mine) sel.char = S.my.c; // 서버가 정해 준 캐릭터 (같은 팀에서 겹치거나 밴 되면 바뀔 수 있음)
-  const banned = S.ph === 'lobby' ? [] : S.ban;
+  if (mine) sel.char = S.my.c; // 서버가 정해 준 캐릭터 (같은 팀에서 겹치면 바뀔 수 있음)
   for (const b of document.querySelectorAll('[data-char]')) {
-    const id = b.dataset.char, isBan = banned.includes(id);
-    b.classList.toggle('ban', isBan);
-    // 밴 단계에서는 아무거나 누를 수 있고, 그 밖에는 밴 된 것과 같은 팀이 이미 고른 것은 못 고름
-    b.disabled = S.ph !== 'ban' && (isBan || (mine && S.roster.some(o => o.t === S.my.t && o.id !== myId && o.c === id)));
-    b.classList.toggle('on', S.ph === 'ban' ? mine && S.ban[S.my.t] === id : id === sel.char);
+    const id = b.dataset.char;
+    b.disabled = mine && S.roster.some(o => o.t === S.my.t && o.id !== myId && o.c === id); // 같은 팀이 이미 고른 것은 못 고름
+    b.classList.toggle('on', id === sel.char);
   }
 }
 // ---- 관리자(선생님) 화면: 시작, 중지, 학생 골라서 관전 ----
@@ -436,7 +445,7 @@ $('aall').onclick = () => { follow = null; lastSig = ''; };
 function adminUI() {
   const sig = JSON.stringify([S.roster.map(o => [o.id, o.n, o.t, o.c, o.al, o.hp, o.k, o.d, Math.round(o.pg / 10)]), S.ph, S.pz, follow]);
   if (sig === lastSig) return; lastSig = sig;
-  $('astate').textContent = ({ lobby: '대기실', ban: '밴 단계', pick: '픽 단계', prep: '준비 시간', live: '경기 중', planted: '장치 설치됨', end: '라운드 종료', over: '경기 종료' })[S.ph] + ` · 접속 ${S.roster.length}명 · 맵: ${MAPS[S.map].name}`;
+  $('astate').textContent = ({ lobby: '대기실', prep: '준비 시간', live: '경기 중', planted: '장치 설치됨', end: '라운드 종료', over: '경기 종료' })[S.ph] + ` · 접속 ${S.roster.length}명 · 맵: ${MAPS[S.map].name}`;
   $('astart').disabled = S.ph !== 'lobby'; $('astop').disabled = $('apause').disabled = S.ph === 'lobby'; $('apause').textContent = S.pz ? '다시 시작' : '일시정지';
   const ul = $('alist'); ul.textContent = '';
   for (const o of S.roster.slice().sort((a, b) => (a.t ?? 9) - (b.t ?? 9))) {
@@ -836,7 +845,6 @@ function boot(q) {
   else loop();
 }
 if (local) {
-  window.BAN_MS = window.PICK_MS = 2000; // 혼자서는 밴픽을 기다릴 필요가 없다
   window.GEO = MAPS; // 규칙이 벽 모양을 알아야 봇이 길을 찾는다
   $('toadmin').parentNode.style.display = 'none'; $('solobox').style.display = '';
   $('solo').onclick = () => {

@@ -17,8 +17,8 @@ var PARTS = { head: 2.5, body: 1, legs: 0.75 }; // 맞은 부위별 피해 배�
 // 방탄복: 수치만큼 피해를 체력 대신 받는다. 죽으면 사라진다. 방벽 내구도: 이만큼 총에 맞으면 깨진다.
 var ARMOR = { vest1: { price: 400, ar: 25 }, vest2: { price: 900, ar: 50 } }, WALL_HP = 250;
 var START_CR = 800, WIN_CR = 3000, LOSE_CR = 1900, KILL_CR = 200, MAX_CR = 9000, LOSE_STREAK = 500; // 2연패 +500, 3연패부터 +1000
-var CD_OK = { bolt: 1, haze: 1, lumi: 1, sona: 1, gard: 1, ember: 1, frost: 1 }; // 캐릭터 목록. 스킬 내용은 index.html의 CHARS
-var ULT = 4, BAN_MS = 15000, PICK_MS = 20000; // 필살기 필요 점수(라운드마다 +1, 처치마다 +1), 밴/픽 시간
+var CD_OK = { bolt: 1, haze: 1, lumi: 1, sona: 1, gard: 1, ember: 1, frost: 1, spark: 1, iron: 1, veil: 1 }; // 캐릭터 목록. 스킬 내용은 index.html의 CHARS
+var ULT = 4; // 필살기 필요 점수(라운드마다 +1, 처치마다 +1)
 var TEAM = ['레드', '블루'];
 // 맵의 벽 모양 { 맵: { walls: [[x, y, w, h]...], sites: [...] } }. 화면(index.html)의 MAPS를 server.js가 넣어 준다.
 // 있으면 서버가 이동(벽 통과, 속도)과 사격(벽 뒤)을 검사하고 봇이 길을 찾는다. 없으면 그 검사만 건너뛴다.
@@ -26,7 +26,7 @@ var GEO = null, NAV = {};
 
 // ---- 게임 규칙 (test.js로 점검) ----
 function newRoom() {
-  return { map: 'depot', ph: 'lobby', end: 0, sc: [0, 0], rd: 0, sp: 0, dev: null, msg: '', pl: {}, ban: [null, null], sm: [], br: [], rv: [], zn: [], ev: [], feed: [], seq: 0, nid: 0 };
+  return { map: 'depot', ph: 'lobby', end: 0, sc: [0, 0], rd: 0, sp: 0, dev: null, msg: '', pl: {}, sm: [], br: [], rv: [], zn: [], ev: [], feed: [], seq: 0, nid: 0 };
 }
 function atkTeam(s) { return s.rd < SWAP ? 0 : 1; }
 function teamOf(s, t) { var a = []; for (var i in s.pl) if (s.pl[i].t === t) a.push(s.pl[i]); return a; }
@@ -59,9 +59,8 @@ function endRound(s, team, why, now) {
   for (var i in s.pl) if (s.pl[i].t != null) s.pl[i].cr = Math.min(MAX_CR, s.pl[i].cr + (s.pl[i].t === team ? WIN_CR : lose));
 }
 
-function freeChar(s, team, want, self) { // 같은 팀에서 캐릭터는 한 명씩만, 밴 된 캐릭터는 불가
+function freeChar(s, team, want, self) { // 같은 팀에서 캐릭터는 한 명씩만
   var used = {}; teamOf(s, team).forEach(function (m) { if (m !== self) used[m.c] = 1; });
-  if (s.ph !== 'lobby') s.ban.forEach(function (b) { if (b) used[b] = 1; });
   if (!used[want]) return want;
   for (var c in CD_OK) if (!used[c]) return c;
   return want;
@@ -192,7 +191,6 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 function step(s, id, me, evs, now) {
   var admin = me.key != null, p = null, i;
   if (!MAPS[s.map]) s.map = 'depot';
-  if (!s.ban) s.ban = [null, null];
   if (!s.zn) s.zn = [];
   if (admin) { if (String(me.key) !== String(ADMIN_KEY)) return { err: '관리자 암호가 틀렸습니다' }; id = ''; }
   else {
@@ -225,7 +223,7 @@ function step(s, id, me, evs, now) {
         s.map = MAPS[e.map] ? e.map : ids[Math.floor(Math.random() * ids.length)];
         s.sc = [0, 0]; s.rd = 0;
         for (var j in s.pl) { s.pl[j].k = 0; s.pl[j].d = 0; s.pl[j].cr = START_CR; s.pl[j].w = 'pistol'; s.pl[j].u = 0; s.pl[j].ar = 0; }
-        s.ban = [null, null]; s.ph = 'ban'; s.end = now + BAN_MS; // 먼저 밴, 그다음 픽, 그다음 1라운드
+        startRound(s, now); // 캐릭터는 대기실에서 고르고, 시작하면 바로 1라운드 준비 시간
       }
       else if (e.t === 'stop') { s.ph = 'lobby'; s.msg = ''; s.dev = null; s.pz = 0; for (var k in s.pl) s.pl[k].al = false; }
       else if (e.t === 'pause' && s.ph !== 'lobby') { // 일시정지 / 다시 시작: 멈춰 있던 만큼 모든 시간을 뒤로 민다
@@ -248,13 +246,12 @@ function step(s, id, me, evs, now) {
     if (s.pz) continue; // 일시정지 중에는 아무것도 할 수 없다
     if (e.t === 'join') p.n = String(e.name || '').trim().slice(0, 12) || '플레이어';
     else if (e.t === 'pick') {
-      var free = s.ph === 'lobby' || s.ph === 'pick' || p.t == null; // 경기 중 합류하면 다음 라운드부터 출전
+      var free = s.ph === 'lobby' || p.t == null; // 경기 중 합류하면 다음 라운드부터 출전
       if (!free) continue;
       if ((e.team === 0 || e.team === 1) && e.team !== p.t && teamOf(s, e.team).length < MAXTEAM) p.t = e.team;
       if (p.t != null) p.c = freeChar(s, p.t, CD_OK[e.char] ? e.char : p.c, p);
       else if (CD_OK[e.char]) p.c = e.char;
     }
-    else if (e.t === 'ban') { if (s.ph === 'ban' && p.t != null && CD_OK[e.char]) s.ban[p.t] = e.char; } // 팀에서 마지막으로 누른 캐릭터가 밴
     else if (e.t === 'buy') { // 준비 시간에만 구매. 산 총은 죽기 전까지 유지된다.
       var wp = WEAPONS[e.w];
       if (wp && s.ph === 'prep' && p.t != null && e.w !== p.w && p.cr >= wp.price) { p.cr -= wp.price; p.w = e.w; }
@@ -336,13 +333,6 @@ function step(s, id, me, evs, now) {
       for (var bi in s.pl) if (s.pl[bi].bot && s.pl[bi].al && playing()) botThink(s, bi, s.pl[bi], bdt, now);
     }
 
-    // 밴 → 픽 → 1라운드
-    if (s.ph === 'ban' && now >= s.end) {
-      s.ph = 'pick'; s.end = now + PICK_MS;
-      for (var c in s.pl) if (s.pl[c].t != null) s.pl[c].c = freeChar(s, s.pl[c].t, s.pl[c].c, s.pl[c]); // 밴 된 캐릭터를 들고 있으면 다른 것으로
-    }
-    else if (s.ph === 'pick' && now >= s.end) startRound(s, now);
-
     // 시간에 따른 진행과 승패 판정. 상대 팀이 비어 있으면(혼자 연습) 전멸 판정은 하지 않는다.
     if (s.ph === 'prep') { if (now >= s.end) { s.ph = 'live'; s.end = now + 90000; } }
     else if (playing()) {
@@ -380,7 +370,7 @@ function step(s, id, me, evs, now) {
     id: id, ph: s.ph, left: Math.max(0, s.end - (s.pz || now)), pz: s.pz ? 1 : 0, fix: p ? fix : null,
     car: (function () { if (p && p.t !== atkTeam(s)) return null; for (var c in s.pl) if (s.pl[c].dv) return c; return null; })(), // 누가 장치를 들었는지는 공격팀과 관리자만 안다
     dd: s.dd ? [Math.round(s.dd.x), Math.round(s.dd.y)] : null,
-    dr: (s.dr || []).map(function (o) { return [Math.round(o.x), Math.round(o.y), o.w]; }), sc: s.sc, rd: s.rd + 1, atk: atkTeam(s), msg: s.msg, sp: p ? tok(s, p) : s.sp, ban: s.ban, dev: s.dev, seq: s.seq,
+    dr: (s.dr || []).map(function (o) { return [Math.round(o.x), Math.round(o.y), o.w]; }), sc: s.sc, rd: s.rd + 1, atk: atkTeam(s), msg: s.msg, sp: p ? tok(s, p) : s.sp, dev: s.dev, seq: s.seq,
     feed: s.feed.map(function (f) { return f.s; }), pl: pl,
     sm: s.sm.map(function (o) { return [o.x, o.y, o.r]; }), br: s.br.map(function (o) { return o.r.concat([o.id, o.hp]); }),
     rv: s.rv.map(function (o) { return [o.x, o.y, o.r, o.team]; }),

@@ -16,13 +16,7 @@ b = sb.step(s, '', {}, [{ t: 'pick', team: 1, char: 'lumi' }, { t: 'start' }], t
 assert.strictEqual(s.ph, 'lobby', '학생은 시작할 수 없음');
 assert(sb.step(s, '', { key: 'wrong' }, [{ t: 'start' }], t).err);
 sb.step(s, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], t);
-assert.strictEqual(s.ph, 'ban');                                   // 밴 → 픽 → 준비
-sb.step(s, a, {}, [{ t: 'ban', char: 'lumi' }], t);                // 상대가 고른 루미를 밴
-wait(15500); assert.strictEqual(s.ph, 'pick');
-assert.notStrictEqual(s.pl[b].c, 'lumi', '밴 된 캐릭터는 자동으로 바뀜');
-sb.step(s, b, {}, [{ t: 'pick', char: 'lumi' }], t); assert.notStrictEqual(s.pl[b].c, 'lumi');
-sb.step(s, b, {}, [{ t: 'pick', char: 'ember' }], t); assert.strictEqual(s.pl[b].c, 'ember');
-wait(20500);
+sb.step(s, b, {}, [{ t: 'pick', char: 'ember' }], t); assert.strictEqual(s.pl[b].c, 'lumi', '경기 중에는 캐릭터를 못 바꿈');
 assert.strictEqual(s.ph, 'prep');
 sb.step(s, a, {}, [{ t: 'buy', w: 'rifle' }], t);
 assert.strictEqual(s.pl[a].w, 'pistol', '돈이 모자라면 못 삼');
@@ -103,7 +97,7 @@ for (const [id, m] of Object.entries(MAPS)) for (const st of m.sites) { // 봇(�
   const a = sb.step(s, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }], t).id, b = sb.step(s, '', {}, [{ t: 'pick', team: 1, char: 'lumi' }], t).id;
   const tick = ms => { for (const end = t + ms; t < end;) { t += 100; sb.step(s, a, {}, [], t); sb.step(s, b, {}, [], t); } };
   const sp = id => sb.tok(s, s.pl[id]), at = id => ({ sp: sp(id), x: s.pl[id].x, y: s.pl[id].y, a: s.pl[id].a });
-  sb.step(s, '', K, [{ t: 'start', map: 'depot' }], t); tick(48000); assert.strictEqual(s.ph, 'live');
+  sb.step(s, '', K, [{ t: 'start', map: 'depot' }], t); tick(13000); assert.strictEqual(s.ph, 'live');
   // 이동 검사: 순간 이동과 벽 속은 거부되고 원래 자리로 돌려보낸다
   let r = sb.step(s, a, { sp: sp(a), x: 1500, y: 525, a: 0 }, [], t += 50);
   assert.strictEqual(s.pl[a].x, 165); assert.strictEqual(String(r.fix), '165,525');
@@ -142,6 +136,14 @@ for (const [id, m] of Object.entries(MAPS)) for (const st of m.sites) { // 봇(�
   const kills = Object.values(s.pl).reduce((v, p) => v + p.k, 0);
   console.log('봇 경기:', s.ph, '점수', String(s.sc), '처치', kills, '설치된 시간(틱)', planted, '경기 시간(분)', Math.round((t - 1000) / 60000));
   assert.strictEqual(s.ph, 'over'); assert(kills > 0); assert(planted > 0, '봇이 장치를 한 번은 설치해야 함');
+}
+{ // 10명(5 대 5)이 들어와 팀마다 서로 다른 캐릭터로 바로 시작
+  const r = sb.newRoom(), ids = [];
+  for (let i = 0; i < 11; i++) ids.push(sb.step(r, '', {}, [{ t: 'pick', team: i % 2, char: 'bolt' }], 1).id);
+  for (const tm of [0, 1]) { const cs = ids.map(i => r.pl[i]).filter(p => p.t === tm).map(p => p.c); assert.strictEqual(cs.length, 5); assert.strictEqual(new Set(cs).size, 5); }
+  assert.strictEqual(r.pl[ids[10]].t, null, '11번째는 팀이 꽉 차서 못 들어감');
+  assert.strictEqual(Object.keys(sb.CD_OK).length, 10);
+  sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], 2); assert.strictEqual(r.ph, 'prep');
 }
 console.log('규칙 점검 통과');
 
