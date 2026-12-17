@@ -307,6 +307,9 @@ function step(s, id, me, evs, now) {
     else if (e.t === 'flash' || e.t === 'slowp') { // 섬광 / 둔화 충격: 맞는지는 각자 브라우저가 판단
       if (num(e.x) && num(e.y)) s.ev.push({ q: ++s.seq, t: e.t, by: id, v: [e.x, e.y, p.t] });
     }
+    else if (e.t === 'mark') { // 위치 핑: 우리 팀에게만 전달, 1.5초에 한 번
+      if (num(e.x) && num(e.y) && p.t != null && now - (p.mk || 0) >= 1500) { p.mk = now; s.ev.push({ q: ++s.seq, t: 'mark', by: id, team: p.t, v: [Math.round(e.x), Math.round(e.y)] }); }
+    }
     else if (e.t === 'armor') p.arm = now + 4000;
     else if (e.t === 'revive') { // 가장 가까이에서 죽은 아군을 내 자리에 되살림
       var dead = teamOf(s, p.t).filter(function (m) { return !m.al; }).sort(function (a, b) { return Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y); })[0];
@@ -386,6 +389,6 @@ function step(s, id, me, evs, now) {
     rv: s.rv.map(function (o) { return [o.x, o.y, o.r, o.team]; }),
     zn: s.zn.map(function (o) { return [o.x, o.y, o.r, o.kind, o.team]; }),
     map: s.map, log: !p || p.al ? [] : (p.log || []).slice(-40),
-    ev: s.ev.filter(function (o) { return o.q > since && o.by !== id; })
+    ev: s.ev.filter(function (o) { return o.q > since && o.by !== id && (o.team == null || !p || o.team === p.t); }) // 위치 핑은 같은 팀(과 관리자)만 받는다
   };
 }

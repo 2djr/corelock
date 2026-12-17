@@ -57,6 +57,7 @@
   <button data-k="KeyX" style="right:258px;bottom:378px">X</button>
   <button data-k="KeyZ" style="right:182px;bottom:302px">칼</button>
   <button data-k="KeyG" style="right:30px;top:70px;width:52px;height:52px;font-size:12px">버리기</button>
+  <button data-k="mark" style="right:154px;top:70px;width:52px;height:52px;font-size:12px">핑</button>
   <button data-k="Tab" style="right:92px;top:70px;width:52px;height:52px;font-size:12px">점수</button>
 </div>
 <div id="shop"><div id="credits"></div><div class="row" id="guns"></div></div>
@@ -97,7 +98,7 @@
   <div class="hint" id="solobox" style="display:none"><button id="solo">봇과 연습 시작</button> 이 페이지는 서버 없이 봇(우리 팀 1명, 상대 2명)과 연습하는 판입니다. 여럿이 하는 경기는 서버 버전에서 됩니다. <a id="tomain" href="?" style="color:#ffd166;display:none">대전 대기실로 돌아가기</a></div>
   <div class="hint">
     공격팀은 거점 A 또는 B에 <b>장치를 설치</b>해서 터뜨리거나 수비팀을 전멸시키면 승리. 수비팀은 설치를 막거나 <b>해체</b>하면 승리. 최대 11라운드, 6라운드를 먼저 따내면 이깁니다 (5라운드 뒤 공수 교대).<br>
-    조작: 마우스를 움직이면 시점 회전 (한 번 클릭하면 마우스가 화면에 고정, ESC로 해제, ←→ 키도 가능) · WASD 이동 · 왼쪽 클릭 사격 · 오른쪽 클릭 조준(모든 총) · Z 근접 무기(들면 더 빨리 뜀) · 스페이스 점프 · Shift 걷기(발소리 없음, 사격 정확) · V 앉기(더 정확, 몸이 낮아짐) · G 총 버리기(권총만 든 사람이 밟으면 주움) · 오른쪽 클릭 저격총 줌 · Tab 점수판 · Q, E, C 스킬 · X 필살기 · F 길게 눌러 설치/해체 · R 재장전 · 머리를 맞히면 피해 2.5배, 다리는 0.75배 · 라운드 시작 전 준비 시간에 상점에서 총 총과 방탄복 구매 (숫자 키 1~7)
+    조작: 마우스를 움직이면 시점 회전 (한 번 클릭하면 마우스가 화면에 고정, ESC로 해제, ←→ 키도 가능) · WASD 이동 · 왼쪽 클릭 사격 · 오른쪽 클릭 조준(모든 총) · 휠 클릭 위치 핑(우리 팀에게만 보임) · Z 근접 무기(들면 더 빨리 뜀) · 스페이스 점프 · Shift 걷기(발소리 없음, 사격 정확) · V 앉기(더 정확, 몸이 낮아짐) · G 총 버리기(권총만 든 사람이 밟으면 주움) · 오른쪽 클릭 저격총 줌 · Tab 점수판 · Q, E, C 스킬 · X 필살기 · F 길게 눌러 설치/해체 · R 재장전 · 머리를 맞히면 피해 2.5배, 다리는 0.75배 · 라운드 시작 전 준비 시간에 상점에서 총 총과 방탄복 구매 (숫자 키 1~7)
   </div>
 </div></div>
 <script>if (/[?&]solo=1/.test(location.search)) document.write('<script src="rules.js"><\/script>'); // AI와 연습: 규칙을 브라우저로 받아 서버 없이 혼자 돌린다 (다른 방에 영향 없음)</script>
@@ -364,7 +365,7 @@ const mat = c => new THREE.MeshLambertMaterial({ color: c });
 const gun = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 7), mat('#2b3142')); gun.position.set(2.6, -2.4, -7); camera.add(gun);
 const dyn = new THREE.Group(); scene.add(dyn);
 const dropMat = new THREE.MeshLambertMaterial({ color: '#ffd166' });
-const tracerMat = new THREE.MeshBasicMaterial({ color: '#fff2a8', fog: false }), sparkMat = new THREE.MeshBasicMaterial({ color: '#ff9a3c', fog: false }), tossMat = new THREE.MeshBasicMaterial({ color: '#e8edf5' });
+const tracerMat = new THREE.MeshBasicMaterial({ color: '#fff2a8', fog: false }), sparkMat = new THREE.MeshBasicMaterial({ color: '#ff9a3c', fog: false }), tossMat = new THREE.MeshBasicMaterial({ color: '#e8edf5' }), markMat = new THREE.MeshBasicMaterial({ color: '#ffd84a', fog: false, depthTest: false, transparent: true });
 const smokeMat = new THREE.MeshBasicMaterial({ color: '#c3ccd8', side: THREE.DoubleSide });
 const smokeGeo = new THREE.SphereGeometry(1, 16, 10), unitBox = new THREE.BoxGeometry(1, 1, 1);
 const barrierMat = mat('#7fd6c2'), crackMat = mat('#3f7f74'), devMat = [new THREE.MeshBasicMaterial({ color: '#ff4444' }), new THREE.MeshBasicMaterial({ color: '#ffd166' })];
@@ -505,6 +506,7 @@ function apply(r) {
     yaw = S.my.a; pitch = 0;
   }
   for (const e of r.ev) { // 다른 사람이 일으킨 일: 궤적, 파동, 그리고 나에게 걸리는 섬광과 둔화
+    if (e.t === 'mark') { showMark(e.v[0], e.v[1]); continue; }
     if (e.t === 'flash' || e.t === 'slowp') {
       const [x, y, team] = e.v, hitMe = S.my && S.my.al && S.my.t !== team;
       if (e.t === 'flash') { // 섬광탄은 떨어진 자리에서 1초 뒤에 터진다. 그 순간 가깝고, 가려지지 않았고, 화면 안에 그 자리가 보여야 눈이 먼다 (돌아서면 피할 수 있다)
@@ -675,6 +677,7 @@ document.addEventListener('mousemove', e => {
   pitch = Math.max(-1.3, Math.min(1.3, pitch - lim(e.movementY) * 0.0025));
 });
 cv.addEventListener('mousedown', e => {
+  if (e.button === 1) { e.preventDefault(); mark(); } // 휠 클릭: 바라보는 곳에 위치 핑
   if (e.button === 2) mouse.right = true; // 오른쪽 버튼을 누르고 있는 동안 저격총 줌
   if (e.button !== 0) return;
   mouse.down = true; audio();
@@ -726,6 +729,7 @@ for (const b of document.querySelectorAll('[data-ctl]')) b.onclick = () => setCt
 const press = (k, down) => {
   if (k === 'fire') { mouse.down = down; if (down) audio(); }
   else if (k === 'zoom') mouse.right = down;
+  else if (k === 'mark') { if (down) mark(); }
   else dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code: k, key: '' }));
 };
 for (const b of document.querySelectorAll('#touch button')) {
@@ -757,6 +761,21 @@ for (const b of document.querySelectorAll('#touch button')) {
 // ---- 스킬 ----
 const ahead = d => ({ x: Math.round(me.x + Math.cos(yaw) * d), y: Math.round(me.y + Math.sin(yaw) * d) });
 const aimPt = max => ahead(pitch < -0.05 ? Math.min(max, Math.max(60, eye() / Math.tan(-pitch))) : max); // 아래를 볼수록 가까이
+// 위치 핑: 바라보는 곳(벽이나 바닥에 닿는 자리)에 4초 동안 표시를 남긴다. 우리 팀에게만 보이고 2초에 한 번
+let markAt = 0;
+const showMark = (x, y) => { fx.push({ v: ['mark', x, y], t: performance.now() }); noise(0.25, 0.12, 5000); };
+function mark() {
+  const now = performance.now();
+  if (!S || !S.my || S.my.t == null || !S.my.al || !M || S.ph === 'lobby' || now - markAt < 2000) return;
+  markAt = now;
+  const dx = Math.cos(yaw), dy = Math.sin(yaw), slope = Math.tan(pitch);
+  let t = 1500;
+  for (const r of WALLS) t = Math.min(t, rayRect(me.x, me.y, dx, dy, r));
+  for (const r of barriers()) t = Math.min(t, rayRect(me.x, me.y, dx, dy, r));
+  for (let d = 12; d < t; d += 12) if (M.floor(me.x + dx * d, me.y + dy * d) > eye() + slope * d) { t = d; break; }
+  const x = Math.round(me.x + dx * t), y = Math.round(me.y + dy * t);
+  send({ t: 'mark', x, y }); showMark(x, y);
+}
 const ring = (type, p, r) => fx.push({ v: [type, p.x, p.y, r], t: performance.now() });
 function toss(p, fn) { // 멀리 던지는 스킬은 0.3초 날아간 뒤에 터진다
   if (dist(me, p) < 40) return fn();
@@ -911,7 +930,7 @@ function frame() {
     const { v, t } = fx[i], age = (now - t) / 1000;
     const len = Math.hypot(v[3] - v[1], v[4] - v[2]), fly = len / 3000; // 총알은 초속 3000으로 날아가는 것처럼 보인다 (판정은 즉시)
     const h1 = M.floor(v[1], v[2]) + 24, h2 = Math.max(M.floor(v[3], v[4]), M.floor(v[3] - (v[3] - v[1]) / (len || 1) * 20, v[4] - (v[4] - v[2]) / (len || 1) * 20)) + 22; // 쏜 사람과 맞은 자리의 높이
-    const life = v[0] === 'shot' ? fly + 0.25 : v[0] === 'toss' ? 0.3 : v[0] === 'fuse' ? 1 : 0.6;
+    const life = v[0] === 'shot' ? fly + 0.25 : v[0] === 'toss' ? 0.3 : v[0] === 'fuse' ? 1 : v[0] === 'mark' ? 4 : 0.6;
     if (age > life) { fx.splice(i, 1); continue; }
     if (v[0] === 'shot') {
       const k = Math.min(1, age / (fly || 1e-3)), m = new THREE.Mesh(unitBox, k < 1 ? tracerMat : sparkMat);
@@ -922,6 +941,10 @@ function frame() {
       } else { m.scale.setScalar(7 * (1 - (age - fly) / 0.25)); m.position.set(v[3], h2, v[4]); m.rotation.y = now / 50; } // 맞은 자리의 불꽃
       dyn.add(m);
       if (age < 0.05 && len > 1) { const f = new THREE.Mesh(smokeGeo, tracerMat); f.scale.setScalar(5); f.position.set(v[1] + (v[3] - v[1]) / len * 18, h1, v[2] + (v[4] - v[2]) / len * 18); dyn.add(f); } // 총구 섬광
+    } else if (v[0] === 'mark') { // 위치 핑: 벽 너머로도 보이는 노란 표시 (멀수록 크게 그려 같은 크기로 보인다)
+      const k = Math.max(1, Math.hypot(v[1] - me.x, v[2] - me.y) / 300), f = M.floor(v[1], v[2]);
+      const m = new THREE.Mesh(unitBox, markMat); m.scale.setScalar(9 * k); m.rotation.set(Math.PI / 4, now / 400, Math.PI / 4); m.position.set(v[1], f + 34 * k + Math.sin(now / 200) * 2, v[2]); m.renderOrder = 9; dyn.add(m);
+      const b = new THREE.Mesh(unitBox, markMat); b.scale.set(1.5 * k, 22 * k, 1.5 * k); b.position.set(v[1], f + 11 * k, v[2]); b.renderOrder = 9; dyn.add(b);
     } else if (v[0] === 'fuse') { // 곧 터질 섬광탄: 바닥에서 점점 빨리 깜박인다
       if (Math.floor(age * (4 + age * 10)) % 2 === 0) { const m = new THREE.Mesh(smokeGeo, tracerMat); m.scale.setScalar(5); m.position.set(v[1], M.floor(v[1], v[2]) + 6, v[2]); dyn.add(m); }
     } else if (v[0] === 'toss') { // 던진 스킬이 포물선으로 날아간다
@@ -991,6 +1014,7 @@ function frame() {
   if (S.dev) { ctx.fillStyle = Math.floor(now / 250) % 2 ? '#ff4444' : '#ffd166'; ctx.fillRect(S.dev.x - 22, S.dev.y - 22, 44, 44); }
   const mark = (x, y) => { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 12; ctx.strokeRect(x - 42, y - 42, 84, 84); }; // 장치 표시: 노란 네모
   if (S.dd) mark(S.dd[0], S.dd[1]);
+  ctx.fillStyle = '#ffd84a'; for (const f of fx) if (f.v[0] === 'mark') { ctx.beginPath(); ctx.arc(f.v[1], f.v[2], 30 + Math.sin(now / 150) * 12, 0, 7); ctx.fill(); } // 위치 핑
   if (S.car) { const c = S.car === myId ? me : others.get(S.car); if (c) mark(c.x, c.y); }
   const dot = (x, y, a, col) => {
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * 55, y + Math.sin(a) * 55); ctx.stroke();

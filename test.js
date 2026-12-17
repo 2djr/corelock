@@ -187,5 +187,17 @@ use(MAPS1);
   Q.x = P.x + 50; stab(); assert.strictEqual(Q.hp, 50); stab(); assert.strictEqual(Q.hp, 50, '연달아 휘두를 수 없음');
   tt += 500; stab(); assert(!Q.al, '두 번 맞으면 쓰러짐');
 }
+{ // 위치 핑: 같은 팀과 관리자만 받고, 1.5초에 한 번
+  const r = sb.newRoom(); let tt = 1000;
+  const pk = (team, char) => sb.step(r, '', {}, [{ t: 'pick', team, char }], tt).id, u = pk(0, 'bolt'), w = pk(0, 'haze'), v = pk(1, 'lumi');
+  sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], tt);
+  while (r.ph !== 'live') { tt += 500; for (const i of [u, w, v]) sb.step(r, i, {}, [], tt); }
+  const P = r.pl[u], q0 = r.seq, me = { x: P.x, y: P.y, a: 0, sp: sb.tok(r, P) }, got = (i, m) => sb.step(r, i, Object.assign({ q: q0 }, m), [], tt).ev.filter(e => e.t === 'mark');
+  sb.step(r, u, me, [{ t: 'mark', x: 500, y: 600 }, { t: 'mark', x: 1, y: 1 }], tt += 100);
+  assert.strictEqual(JSON.stringify(got(w).map(e => e.v)), '[[500,600]]', '팀원은 한 번만 받음');
+  assert.strictEqual(got(v).length, 0, '상대 팀은 못 받음'); assert.strictEqual(got(u).length, 0, '보낸 사람에게는 되돌아오지 않음');
+  assert.strictEqual(got('', { key: sb.ADMIN_KEY }).length, 1, '관리자는 받음');
+  sb.step(r, u, me, [{ t: 'mark', x: 'a', y: 2 }], tt += 2000); assert.strictEqual(got(w).length, 1, '숫자가 아니면 무시');
+}
 console.log('규칙 점검 통과');
 
