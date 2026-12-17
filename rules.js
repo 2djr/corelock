@@ -286,7 +286,7 @@ function step(s, id, me, evs, now) {
       s.ev.push({ q: ++s.seq, t: 'ping', by: id, v: [rx, ry, Math.min(rr, 600)] });
     }
     else if (e.t === 'heal') { // 주변 아군 즉시 회복. over면 최대 체력을 넘겨 보호막처럼 쌓임
-      var cap = e.over ? 130 : 100, amt = clamp(+e.amt || 50, 1, 50);
+      var cap = e.over ? 120 : 100, amt = clamp(+e.amt || 50, 1, 50);
       teamOf(s, p.t).forEach(function (m) { if (m.al && near(m, p.x, p.y, 160) && m.hp < cap) m.hp = Math.min(cap, m.hp + amt); });
       s.ev.push({ q: ++s.seq, t: 'heal', by: id, v: [p.x, p.y, 160] });
     }
@@ -306,7 +306,7 @@ function step(s, id, me, evs, now) {
     else if (e.t === 'armor') p.arm = now + 4000;
     else if (e.t === 'revive') { // 가장 가까이에서 죽은 아군을 내 자리에 되살림
       var dead = teamOf(s, p.t).filter(function (m) { return !m.al; }).sort(function (a, b) { return Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y); })[0];
-      if (dead) { dead.al = true; dead.hp = 60; dead.x = p.x; dead.y = p.y; dead.a = p.a; dead.rs = (dead.rs || 0) + 1; say(s, p.n + ' 님이 ' + dead.n + ' 님을 되살렸습니다', now); }
+      if (dead) { dead.al = true; dead.hp = 40; dead.x = p.x; dead.y = p.y; dead.a = p.a; dead.rs = (dead.rs || 0) + 1; say(s, p.n + ' 님이 ' + dead.n + ' 님을 되살렸습니다', now); }
     }
     else if (e.t === 'drop') { // 총 버리기: 그 자리에 떨어지고 권총을 든다. 팀원이 주울 수 있다.
       if (p.w !== 'pistol') { (s.dr = s.dr || []).push({ x: p.x, y: p.y, w: p.w, t: now, by: id }); p.w = 'pistol'; }
@@ -328,7 +328,7 @@ function step(s, id, me, evs, now) {
           var m = s.pl[k];
           if (!m.al || m.t == null || !near(m, z.x, z.y, z.r)) continue;
           if (z.kind === 'burn' && m.t !== z.team) hurt(s, s.pl[z.by], m, 8, 'burn', 'body', now);
-          if (z.kind === 'heal' && m.t === z.team && m.hp < 100) m.hp = Math.min(100, m.hp + 6);
+          if (z.kind === 'heal' && m.t === z.team && m.hp < 100) m.hp = Math.min(100, m.hp + 4);
         }
       });
     }

@@ -209,10 +209,10 @@ const CHARS = {
     C: ['그림자 걸음', 16, '앞으로 짧게 순간이동', blink],
     X: ['대연막', 0, '앞쪽으로 큰 연막 3개를 한 줄로 펼침', () => { for (const d of [200, 450, 700]) smokeAt(ahead(d), 150, 9); }] } },
   lumi: { name: '루미', role: '치유', ab: {
-    Q: ['치유 파동', 20, '자신과 주변 아군 체력 40 회복', () => { send({ t: 'heal', amt: 40 }); ring('heal', me, 160); }],
-    E: ['치유 장판', 22, '6초간 그 위의 아군이 계속 회복되는 장판', () => zone(me, 'heal', 120, 6)],
-    C: ['보호막', 22, '자신과 주변 아군에게 추가 체력 30 (최대 130)', () => { send({ t: 'heal', amt: 30, over: true }); ring('heal', me, 160); }],
-    X: ['부활', 0, '죽은 아군 한 명을 내 자리에 되살림', () => S.roster.some(o => o.t === S.my.t && !o.al) ? send({ t: 'revive' }) : false] } },
+    Q: ['치유 파동', 24, '자신과 주변 아군 체력 25 회복', () => { send({ t: 'heal', amt: 25 }); ring('heal', me, 160); }],
+    E: ['치유 장판', 26, '5초간 그 위의 아군이 계속 회복되는 장판 (모두 40)', () => zone(me, 'heal', 110, 5)],
+    C: ['보호막', 26, '자신과 주변 아군에게 추가 체력 20 (최대 120)', () => { send({ t: 'heal', amt: 20, over: true }); ring('heal', me, 160); }],
+    X: ['부활', 0, '죽은 아군 한 명을 체력 40으로 내 자리에 되살림', () => S.roster.some(o => o.t === S.my.t && !o.al) ? send({ t: 'revive' }) : false] } },
   sona: { name: '소나', role: '정찰', ab: {
     Q: ['탐지 펄스', 20, '내 주변 적의 위치를 4초간 팀에 공개', () => { send({ t: 'rv', r: 450, d: 4 }); ring('ping', me, 450); }],
     E: ['탐지 화살', 18, '멀리 바라보는 곳 주변의 적을 5초간 공개', () => { const p = aimPt(700); toss(p, () => { send({ t: 'rv', ...p, r: 300, d: 5 }); ring('ping', p, 300); }); }],
@@ -242,7 +242,7 @@ const CHARS = {
     Q: ['철갑', 18, '4초간 받는 피해 절반', armor],
     E: ['돌파', 12, '바라보는 방향으로 순식간에 돌진', () => { me.dashT = 0.15; }],
     C: ['응급 처치', 24, '자신과 주변 아군 체력 30 회복', () => { send({ t: 'heal', amt: 30 }); ring('heal', me, 160); }],
-    X: ['불굴', 0, '철갑을 두르고 6초간 이동 속도 1.5배, 추가 체력 30', () => { armor(); send({ t: 'heal', amt: 30, over: true }); me.speedT = 6; }] } },
+    X: ['불굴', 0, '철갑을 두르고 6초간 이동 속도 1.5배, 추가 체력 20', () => { armor(); send({ t: 'heal', amt: 20, over: true }); me.speedT = 6; }] } },
   veil: { name: '베일', role: '잠입', ab: {
     Q: ['연막 망토', 16, '내 자리에 연막을 펼쳐 몸을 숨김', () => smokeAt({ x: Math.round(me.x), y: Math.round(me.y) }, 100, 6)],
     E: ['기척 감지', 20, '내 주변 적의 위치를 3초간 팀에 공개', () => { send({ t: 'rv', r: 350, d: 3 }); ring('ping', me, 350); }],
