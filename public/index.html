@@ -85,13 +85,15 @@
   </div>
   <div class="row" id="chars"></div>
   <div class="hint">같은 팀에서는 캐릭터를 한 명씩만 고를 수 있습니다. 팀과 캐릭터를 고르고 기다리면 선생님이 경기를 시작합니다.</div>
+  <div class="hint" id="solohint"><a id="tosolo" href="?solo=1" style="color:#7fe0a0">AI와 연습 (혼자서 봇을 상대로 바로 시작)</a></div>
   <div class="hint"><a id="toadmin" href="?admin=1" style="color:#ffd166">관리자 모드 (선생님용, 암호 필요)</a></div>
-  <div class="hint" id="solobox" style="display:none"><button id="solo">봇과 연습 시작</button> 이 페이지는 서버 없이 봇(우리 팀 1명, 상대 2명)과 연습하는 판입니다. 여럿이 하는 경기는 서버 버전에서 됩니다.</div>
+  <div class="hint" id="solobox" style="display:none"><button id="solo">봇과 연습 시작</button> 이 페이지는 서버 없이 봇(우리 팀 1명, 상대 2명)과 연습하는 판입니다. 여럿이 하는 경기는 서버 버전에서 됩니다. <a id="tomain" href="?" style="color:#ffd166;display:none">대전 대기실로 돌아가기</a></div>
   <div class="hint">
     공격팀은 거점 A 또는 B에 <b>장치를 설치</b>해서 터뜨리거나 수비팀을 전멸시키면 승리. 수비팀은 설치를 막거나 <b>해체</b>하면 승리. 최대 11라운드, 6라운드를 먼저 따내면 이깁니다 (5라운드 뒤 공수 교대).<br>
     조작: 마우스를 움직이면 시점 회전 (한 번 클릭하면 마우스가 화면에 고정, ESC로 해제, ←→ 키도 가능) · WASD 이동 · 왼쪽 클릭 사격 · 스페이스 점프 · Shift 걷기(발소리 없음, 사격 정확) · V 앉기(더 정확, 몸이 낮아짐) · G 총 버리기(권총만 든 사람이 밟으면 주움) · 오른쪽 클릭 저격총 줌 · Tab 점수판 · Q, E, C 스킬 · X 필살기 · F 길게 눌러 설치/해체 · R 재장전 · 머리를 맞히면 피해 2.5배, 다리는 0.75배 · 라운드 시작 전 준비 시간에 상점에서 총 총과 방탄복 구매 (숫자 키 1~7)
   </div>
 </div></div>
+<script>if (/[?&]solo=1/.test(location.search)) document.write('<script src="rules.js"><\/script>'); // AI와 연습: 규칙을 브라우저로 받아 서버 없이 혼자 돌린다 (다른 방에 영향 없음)</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js';
 const $ = id => document.getElementById(id);
@@ -1019,12 +1021,14 @@ function boot(q) {
   room = (q.room || 'main').slice(0, 20);
   ADMIN = !!q.admin;
   $('toadmin').href = '?room=' + encodeURIComponent(room) + '&admin=1'; // 같은 방의 관리자 페이지로
+  $('tosolo').href = '?room=' + encodeURIComponent(room) + '&solo=1';
   if (ADMIN) { $('lobby').style.display = 'none'; $('admin').style.display = 'block'; } // 암호를 넣은 뒤에 접속 시작
   else loop();
 }
 if (local) {
   window.GEO = MAPS; // 규칙이 벽 모양을 알아야 봇이 길을 찾는다
-  $('toadmin').parentNode.style.display = 'none'; $('solobox').style.display = '';
+  $('toadmin').parentNode.style.display = $('solohint').style.display = 'none'; $('solobox').style.display = '';
+  if (/[?&]solo=1/.test(location.search)) { $('tomain').style.display = ''; $('tomain').href = '?room=' + encodeURIComponent(new URLSearchParams(location.search).get('room') || 'main'); }
   $('solo').onclick = () => {
     if (S.my.t == null) step(local.s, myId, {}, [{ t: 'pick', team: 0 }], Date.now());
     const mine = local.s.pl[myId].t; // 우리 팀 봇 1명, 상대 봇 2명과 연습

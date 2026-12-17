@@ -15,7 +15,9 @@ const rooms = new Map(); // 방 이름 -> { s: 방 상태, at: 마지막으로 �
 setInterval(() => { for (const [k, r] of rooms) if (Date.now() - r.at > 600000) rooms.delete(k); }, 60000); // 10분간 빈 방은 지움
 
 const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
+const rulesJs = fs.readFileSync(path.join(__dirname, 'rules.js')); // AI와 연습(?solo=1)은 규칙을 브라우저에서 돌린다
 const server = http.createServer((req, res) => {
+  if (req.url.split('?')[0] === '/rules.js') { res.setHeader('Content-Type', 'text/javascript; charset=utf-8'); return res.end(rulesJs); }
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.end(html);
 });
