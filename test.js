@@ -74,7 +74,7 @@ sb.step(s2, c2, {}, [{ t: 'pick', team: 0, char: 'haze' }], 2); assert.notStrict
 // 맵 점검: 시작 위치가 벽에 안 걸리고, 공격 진영에서 수비 진영과 두 거점까지 걸어갈 수 있어야 함
 const hit = (x, y, [rx, ry, w, h]) => { const px = Math.max(rx, Math.min(x, rx + w)), py = Math.max(ry, Math.min(y, ry + h)); return (x - px) ** 2 + (y - py) ** 2 < 14 * 14; };
 for (const [id, m] of Object.entries(MAPS)) {
-  const free = (x, y) => !m.walls.some(r => hit(x, y, r));
+  const free = (x, y) => !m.walls.some(r => hit(x, y, r)) && m.top(x, y) === 0; // 땅으로만 다녀도 다 갈 수 있어야 함
   for (const side of ['atk', 'def']) {
     assert.strictEqual(String(sb.MAPS[id][side].slice(0, 2)), String(m[side]), id + ' 시작 위치가 rules.js와 다름');
     for (let i = 0; i < 5; i++) assert(free(m[side][0], m[side][1] + i * 50), `${id} ${side} ${i}번 시작 위치가 벽 안`);
@@ -144,6 +144,21 @@ for (const [id, m] of Object.entries(MAPS)) for (const st of m.sites) { // 봇(�
   assert.strictEqual(r.pl[ids[10]].t, null, '11번째는 팀이 꽉 차서 못 들어감');
   assert.strictEqual(Object.keys(sb.CD_OK).length, 10);
   sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], 2); assert.strictEqual(r.ph, 'prep');
+}
+{ // 높낮이: 2층은 계단으로만 올라가고, 건물은 땅에서 시야를 가린다
+  const r = sb.newRoom(); let tt = 1000;
+  const u = sb.step(r, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }], tt).id, v = sb.step(r, '', {}, [{ t: 'pick', team: 1, char: 'lumi' }], tt).id;
+  sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'cross' }], tt);
+  const P = r.pl[u], Q = r.pl[v], go = (x, y, z) => sb.step(r, u, { x, y, a: 0, z, sp: sb.tok(r, P) }, [], tt += 100);
+  while (r.ph !== 'live') { tt += 500; sb.step(r, u, {}, [], tt); sb.step(r, v, {}, [], tt); }
+  const g = MAPS.cross; assert.strictEqual(g.floor(1200, 750), 48); assert.strictEqual(g.floor(1080, 570), 24); assert.strictEqual(g.floor(800, 500), 0);
+  P.x = 1200; P.y = 500; P.gz = 0; P.mb = P.bb = 330; tt += 2000;
+  assert(go(1200, 595, 0).fix, '땅에서 건물 위로는 못 올라감');
+  P.x = 990; P.y = 570; for (let x = 1000; x <= 1150; x += 15) assert(!go(x, 570, g.floor(x, 570)).fix, '계단은 올라갈 수 있음');
+  assert(!go(1150, 610, 48).fix && !go(1150, 640, 48).fix, '계단 끝에서 옥상으로'); assert.strictEqual(P.z, 48);
+  Q.x = 1200; Q.y = 1050; Q.z = 0; P.x = 1200; P.y = 500; P.z = 0; assert(!sb.sees(r, P, Q), '건물 너머는 안 보임');
+  P.y = 880; P.z = 48; assert(sb.sees(r, P, Q), '옥상 끝에서는 아래가 보임');
+  assert(!go(1150, 700, 80).fix); assert(P.z <= 48 + 40, '높이를 속일 수 없음');
 }
 console.log('규칙 점검 통과');
 

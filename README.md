@@ -48,3 +48,7 @@ npm start    # http://localhost:3000
 - `test.js`: 규칙 점검
 - `render.yaml`: Render 배포 설정
 - `build-artifact.js`: 서버 없이 봇과 연습하는 한 파일짜리 페이지 만들기
+
+## 높낮이
+
+맵마다 계단으로 올라가는 2층 건물(옥상)과 점프로 올라가는 낮은 상자가 있습니다. 서버도 높이를 검사합니다(계단 없이 2층에 오를 수 없고, 건물 너머는 맞힐 수 없음). 봇은 땅으로만 다닙니다. 높낮이는 `public/index.html`의 MAPS 구간 `plats`에서 고칩니다.

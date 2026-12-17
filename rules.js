@@ -91,8 +91,9 @@ function segRect(x1, y1, x2, y2, r) { // 선분이 사각형을 지나는가
   }
   return true;
 }
-function clear(s, x1, y1, x2, y2) { // 두 점 사이에 벽이나 방벽이 없는가
-  var w = walls(s), i;
+function clear(s, x1, y1, x2, y2, z1, z2) { // 두 점 사이에 벽이나 방벽, 높은 바닥이 없는가 (z는 눈높이)
+  var w = walls(s), i, g = GEO[s.map];
+  if (g && g.over && !g.over(x1, y1, z1 == null ? 30 : z1, x2, y2, z2 == null ? 30 : z2)) return false;
   if (w) for (i = 0; i < w.length; i++) if (segRect(x1, y1, x2, y2, w[i])) return false;
   for (i = 0; i < s.br.length; i++) if (segRect(x1, y1, x2, y2, s.br[i].r)) return false;
   return true;
@@ -103,7 +104,7 @@ function sees(s, p, q) {
   var dx = q.x - p.x, dy = q.y - p.y, d = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / d * 11, ny = dx / d * 11;
   var pts = [[q.x, q.y], [q.x + nx, q.y + ny], [q.x - nx, q.y - ny]];
   if (q.ox != null) pts.push([q.ox, q.oy]);
-  for (var i = 0; i < pts.length; i++) if (clear(s, p.x, p.y, pts[i][0], pts[i][1])) return true;
+  for (var i = 0; i < pts.length; i++) if (clear(s, p.x, p.y, pts[i][0], pts[i][1], (p.z || 0) + 30, (q.z || 0) + 30)) return true;
   return false;
 }
 // 명중 보고가 말이 되는지 검사: 연사 속도, 사거리, 바라보는 방향, 벽 뒤 여부
@@ -121,17 +122,20 @@ function moveOk(s, p, x, y, now) {
   if (p.mb == null) { p.mb = 330; p.bb = 330; }
   p.mb = Math.min(330, p.mb + 270 * dt / 1000); p.bb = Math.min(330, p.bb + 110 * dt / 1000);
   var d = Math.sqrt((x - p.x) * (x - p.x) + (y - p.y) * (y - p.y));
-  if (d > p.mb + p.bb || inWall(s, x, y, 11)) return false;
+  // 높이: 서 있던 바닥보다 36(점프 + 한 걸음) 넘게 높은 곳으로는 못 간다. 떨어질 때는 서버가 아는 높이를 천천히 낮춘다.
+  var g = GEO[s.map], gz = p.gz || 0, f = g && g.floor ? g.floor(x, y) : 0;
+  if (d > p.mb + p.bb || inWall(s, x, y, 11) || (g && g.top && g.top(x, y) > gz + 36)) return false;
+  p.gz = Math.max(f, gz - 150 * dt / 1000);
   var use = Math.min(p.mb, d); p.mb -= use; p.bb -= d - use;
   return true;
 }
 
 // ---- 봇: 거점으로 가서 설치/해체하고, 보이는 적을 쏜다 ----
 var CELL = 30;
-function field(s, gx, gy) { // 목표 칸에서 각 칸까지의 걸음 수 (맵마다 한 번 계산해 둔다)
+function field(s, gx, gy) { // 목표 칸에서 각 칸까지의 걸음 수 (맵마다 한 번 계산해 둔다). 봇은 땅으로만 다닌다
   var g = GEO[s.map], W = Math.ceil(g.W / CELL), H = Math.ceil(g.H / CELL), key = s.map + ':' + gx + ',' + gy;
   if (NAV[key]) return NAV[key];
-  var open = NAV[s.map] || (NAV[s.map] = (function () { var o = []; for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) o.push(!inWall(s, x * CELL + CELL / 2, y * CELL + CELL / 2, 17)); return o; })());
+  var open = NAV[s.map] || (NAV[s.map] = (function () { var o = []; for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) o.push(!inWall(s, x * CELL + CELL / 2, y * CELL + CELL / 2, 17) && !(g.top && (g.top(x * CELL + CELL / 2, y * CELL + CELL / 2) || g.top(x * CELL + 3, y * CELL + 3) || g.top(x * CELL + 27, y * CELL + 27) || g.top(x * CELL + 3, y * CELL + 27) || g.top(x * CELL + 27, y * CELL + 3)))); return o; })());
   var f = { W: W, H: H, open: open, d: [] }, todo = [gx + gy * W], head = 0;
   for (var i = 0; i < W * H; i++) f.d.push(1e9);
   f.d[todo[0]] = 0;
@@ -158,7 +162,7 @@ function botMove(s, p, tx, ty, dist) {
 function botThink(s, id, p, dt, now) {
   var g = GEO[s.map], atk = p.t === atkTeam(s), site = g.sites[p.g % g.sites.length], wp = WEAPONS[p.w], reach = Math.min(wp.range, 900);
   var foe = null, fd = reach, k;
-  for (k in s.pl) { var q = s.pl[k]; if (q.al && q.t != null && q.t !== p.t) { var d = Math.sqrt((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y)); if (d < fd && clear(s, p.x, p.y, q.x, q.y)) { fd = d; foe = q; } } }
+  for (k in s.pl) { var q = s.pl[k]; if (q.al && q.t != null && q.t !== p.t) { var d = Math.sqrt((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y)); if (d < fd && clear(s, p.x, p.y, q.x, q.y, 30, (q.z || 0) + 30)) { fd = d; foe = q; } } }
   if (foe) { // 적이 보이면 멈춰서 쏜다. 처음 본 뒤 0.45초는 반응 시간.
     p.a = Math.atan2(foe.y - p.y, foe.x - p.x); p.pt = 0;
     if (!p.rt) p.rt = now + 450;
@@ -200,11 +204,12 @@ function step(s, id, me, evs, now) {
     if (num(me.pg)) p.pg = clamp(Math.round(me.pg), 0, 9999); // 브라우저가 잰 왕복 시간(ms)
     var fix = null;
     if (p.al && !s.pz && me.sp === tok(s, p) && num(me.x) && num(me.y) && num(me.a)) {
-      p.a = me.a; p.z = clamp(+me.z || 0, 0, 40); p.cz = me.c ? 1 : 0;
+      p.a = me.a; p.cz = me.c ? 1 : 0;
       if (moveOk(s, p, me.x, me.y, now)) {
         if (!p.ot || now - p.ot > 150) { p.ox = p.x; p.oy = p.y; p.ot = now; } // 조금 전 위치 (명중 검사의 지연 보정용)
         p.x = me.x; p.y = me.y;
       } else fix = [Math.round(p.x), Math.round(p.y)]; // 말이 안 되는 이동: 받아들이지 않고 원래 자리로 돌려보낸다
+      var gm = GEO[s.map], fz = gm && gm.floor ? gm.floor(p.x, p.y) : 0; p.z = clamp(+me.z || 0, fz, Math.max(fz, p.gz || 0) + 40); // 높이는 바닥과 점프 범위 안에서만 믿는다
       if (s.dd && s.ph === 'live' && p.t === atkTeam(s) && near(p, s.dd.x, s.dd.y, 32)) { p.dv = 1; s.dd = null; say(s, p.n + ' 님이 장치를 주웠습니다', now); } // 떨어진 장치는 공격팀만 줍는다
       if (p.w === 'pistol' && s.dr) for (var dn = 0; dn < s.dr.length; dn++) { // 권총만 들고 있으면 떨어진 총을 밟아서 줍는다
         var dr = s.dr[dn];
