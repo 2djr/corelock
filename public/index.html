@@ -720,7 +720,7 @@ function simulate(dt) {
   const slowed = me.slowT > 0 || S.zn.some(([x, y, zr, kind, team]) => kind === 'slow' && team !== S.my.t && dist(me, { x, y }) < zr);
   me.cr = keys.has('KeyV') && me.gnd; // 앉기: 더 느리지만 더 정확하고 몸이 낮아진다
   const walk = keys.has('ShiftLeft') || keys.has('ShiftRight'); // 걷기: 느리지만 발소리가 안 나고 사격이 정확
-  const spd = 170 * (me.speedT > 0 ? 1.5 : 1) * (slowed ? 0.5 : 1) * (me.cr ? 0.4 : walk ? 0.5 : 1);
+  const spd = 130 * (me.speedT > 0 ? 1.5 : 1) * (slowed ? 0.5 : 1) * (me.cr ? 0.4 : walk ? 0.5 : 1);
   let vx = (f * Math.cos(yaw) - r * Math.sin(yaw)) / n * spd, vy = (f * Math.sin(yaw) + r * Math.cos(yaw)) / n * spd;
   if (me.dashT > 0) { me.dashT -= dt; vx = Math.cos(yaw) * 1300; vy = Math.sin(yaw) * 1300; }
   else if (acting) vx = vy = 0;
@@ -729,7 +729,7 @@ function simulate(dt) {
     if (free(nx, me.y)) me.x = nx;
     if (free(me.x, ny)) me.y = ny;
   }
-  me.run = Math.hypot(vx, vy) > 120 && !acting;
+  me.run = Math.hypot(vx, vy) > 100 && !acting;
   if (me.run && me.gnd && (myStep -= dt) <= 0) { myStep = 0.33; stepSound(250); }
   if ((wp.auto ? trig : fresh) && !acting && me.fire <= 0 && me.rl <= 0) { // 연사가 아닌 총은 누를 때마다 한 발
     if (me.ammo > 0) { me.ammo--; me.fire = wp.gap * (me.rapidT > 0 ? 0.65 : 1); shoot(); }
@@ -761,7 +761,7 @@ function frame() {
     if (g && g.userData.sig !== q.n + q.t) { scene.remove(g); g = null; }
     if (!g) { g = makeModel(q); models.set(id, g); }
     g.position.set(q.x, q.z, q.y); g.rotation.y = -q.a; g.visible = q.vis; g.scale.y = q.cz ? 0.7 : 1;
-    if (q.spd > 120 && now - (q.step || 0) > 330) { q.step = now; stepSound(dist(me, q)); } // 뛰는 사람의 발소리 (걸으면 안 남)
+    if (q.spd > 100 && now - (q.step || 0) > 330) { q.step = now; stepSound(dist(me, q)); } // 뛰는 사람의 발소리 (걸으면 안 남)
   }
   for (const [id, g] of models) if (!others.has(id)) { scene.remove(g); models.delete(id); }
 

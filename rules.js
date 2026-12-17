@@ -183,7 +183,7 @@ function botThink(s, id, p, dt, now) {
   }
   else if (atk && p.dv) act = 'plant';
   var far = Math.sqrt((tx - p.x) * (tx - p.x) + (ty - p.y) * (ty - p.y));
-  if (far > Math.max(stop, 40)) { p.pt = 0; botMove(s, p, tx, ty, 160 * dt / 1000); return; }
+  if (far > Math.max(stop, 40)) { p.pt = 0; botMove(s, p, tx, ty, 125 * dt / 1000); return; }
   if (!act) return;
   p.pt = (p.pt || 0) + dt;
   if (act === 'plant' && p.pt >= 3000 && s.ph === 'live') { p.dv = 0; s.dev = { x: p.x, y: p.y }; s.ph = 'planted'; s.end = now + 35000; say(s, p.n + ' 님이 장치를 설치했습니다', now); p.pt = 0; }
