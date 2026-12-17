@@ -396,7 +396,11 @@ function makeModel(o) {
   const head = new THREE.Mesh(new THREE.SphereGeometry(7, 10, 8), m); head.position.y = 30;
   const arm = new THREE.Mesh(new THREE.BoxGeometry(18, 3, 3), mat('#2b3142')); arm.position.set(12, 20, 5);
   const tag = label(o.n, COL[o.t]); tag.position.y = 48;
-  g.add(body, head, arm, tag); g.userData.sig = o.n + o.t; scene.add(g); return g;
+  // 탐지에 걸렸을 때만 켜지는 실루엣: 벽에 가려지지 않고 그려져서 벽 너머로 빛나 보인다
+  const glow = new THREE.MeshBasicMaterial({ color: '#ffe14d', transparent: true, opacity: 0.75, depthTest: false, depthWrite: false, fog: false }), sil = new THREE.Group();
+  for (const part of [body, head]) { const c = new THREE.Mesh(part.geometry, glow); c.position.copy(part.position); c.scale.setScalar(1.12); c.renderOrder = 10; sil.add(c); }
+  sil.visible = false; g.userData.sil = sil;
+  g.add(body, head, arm, tag, sil); g.userData.sig = o.n + o.t; scene.add(g); return g;
 }
 
 // ---- 서버와 주고받기: WebSocket 하나로 1초에 약 20번 내 상태를 보내고 방 상태를 받는다 ----
@@ -465,10 +469,11 @@ function apply(r) {
   if (first && !ADMIN) sendName();
   lobbyUI();
 }
+const revealed = q => S.my && q.t !== S.my.t && S.rv.some(([x, y, r, team]) => team === S.my.t && Math.hypot(q.x - x, q.y - y) < r); // 우리 팀 탐지에 걸린 적
 // 적은 우리 팀 누군가의 시야에 있거나 탐지됐을 때만 보인다
 function visible(q) {
   if (!S.my || q.t === S.my.t) return true;
-  if (S.rv.some(([x, y, r, team]) => team === S.my.t && Math.hypot(q.x - x, q.y - y) < r)) return true;
+  if (revealed(q)) return true;
   if (S.my.al && dist(me, q) < 950 && !blocked(me, q)) return true;
   for (const m of others.values()) if (m.t === S.my.t && dist(m, q) < 950 && !blocked(m, q)) return true;
   return false;
@@ -764,7 +769,7 @@ function frame() {
     let g = models.get(id);
     if (g && g.userData.sig !== q.n + q.t) { scene.remove(g); g = null; }
     if (!g) { g = makeModel(q); models.set(id, g); }
-    g.position.set(q.x, q.z, q.y); g.rotation.y = -q.a; g.visible = q.vis; g.scale.y = q.cz ? 0.7 : 1;
+    g.position.set(q.x, q.z, q.y); g.rotation.y = -q.a; g.visible = q.vis; g.scale.y = q.cz ? 0.7 : 1; g.userData.sil.visible = revealed(q);
     if (q.spd > 100 && now - (q.step || 0) > 330) { q.step = now; stepSound(dist(me, q)); } // 뛰는 사람의 발소리 (걸으면 안 남)
   }
   for (const [id, g] of models) if (!others.has(id)) { scene.remove(g); models.delete(id); }
