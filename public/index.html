@@ -429,17 +429,32 @@ function buildMap(id) {
   const sc = sun.shadow.camera, half = Math.hypot(W, H) / 2 + 100; Object.assign(sc, { left: -half, right: half, top: half, bottom: -half, near: 100, far: 3000 }); sc.updateProjectionMatrix();
   renderer.shadowMap.needsUpdate = true;
 }
+// 캐릭터마다 다른 겉모습: 몸통 색은 팀 색 그대로(피아 구분), 머리 장식과 장비 모양, 포인트 색이 다르다. 판정 크기는 모두 같다.
+const LOOK = {
+  bolt:  ['#ffe14d', (add, B, C, K) => { add(new THREE.BoxGeometry(9, 3, 12), 3, 31, 0); add(new THREE.ConeGeometry(3, 12, 4), -9, 24, 0, 0, 0, 1.2); }],                         // 번개색 고글과 등 뒤 날개
+  haze:  ['#9b6bff', (add, B, C) => { add(new THREE.ConeGeometry(9, 14, 8), 0, 36, 0); add(new THREE.CylinderGeometry(12.5, 12.5, 5, 10), 0, 23, 0); }],                           // 뾰족한 두건과 목도리
+  lumi:  ['#fff3b0', (add) => { add(new THREE.TorusGeometry(8, 1.2, 6, 14), 0, 41, 0, Math.PI / 2); add(new THREE.SphereGeometry(4, 8, 6), -10, 18, 0); }],                           // 머리 위 고리와 등의 구슬
+  sona:  ['#4dd8ff', (add) => { add(new THREE.CylinderGeometry(0.7, 0.7, 16, 5), -3, 42, 4); add(new THREE.SphereGeometry(2, 6, 5), -3, 50, 4); add(new THREE.BoxGeometry(4, 4, 15), 5, 31, 0); }], // 안테나와 넓은 바이저
+  gard:  ['#7fd6c2', (add) => { add(new THREE.BoxGeometry(12, 6, 34), 0, 24, 0); add(new THREE.BoxGeometry(3, 18, 16), 13, 13, -9); }],                                              // 넓은 어깨 갑옷과 방패
+  ember: ['#ff7a2f', (add) => { add(new THREE.ConeGeometry(4, 13, 5), 0, 41, 0); add(new THREE.CylinderGeometry(4, 4, 14, 8), -12, 15, 0); }],                                       // 불꽃 머리와 등의 연료통
+  frost: ['#bfe6ff', (add) => { for (const z of [-13, 13]) add(new THREE.OctahedronGeometry(6), 0, 26, z); add(new THREE.OctahedronGeometry(4), 0, 40, 0); }],                       // 어깨와 머리의 얼음 결정
+  spark: ['#fff27a', (add) => { for (const z of [-5, 5]) add(new THREE.ConeGeometry(2.2, 12, 4), 0, 40, z, z > 0 ? 0.5 : -0.5); add(new THREE.TorusGeometry(11.5, 1.2, 5, 12), 0, 12, 0, Math.PI / 2); }], // 두 뿔과 허리 고리
+  iron:  ['#aeb6c2', (add) => { add(new THREE.BoxGeometry(16, 13, 16), 0, 31, 0); add(new THREE.CylinderGeometry(14, 14, 10, 8), 0, 19, 0); }],                                      // 각진 투구와 두꺼운 흉갑
+  veil:  ['#3a3f52', (add) => { add(new THREE.CylinderGeometry(12, 12, 1.5, 12), 0, 36, 0); add(new THREE.BoxGeometry(2, 22, 20), -11, 13, 0); }],                                   // 넓은 챙 모자와 망토
+};
 function makeModel(o) {
-  const g = new THREE.Group(), m = mat(COL[o.t]);
+  const g = new THREE.Group(), m = mat(COL[o.t]), [accent, deco] = LOOK[o.c] || LOOK.bolt, am = mat(accent);
   const body = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.8, R * 0.8, 24, 10), m); body.position.y = 12;
   const head = new THREE.Mesh(new THREE.SphereGeometry(7, 10, 8), m); head.position.y = 30;
   const arm = new THREE.Mesh(new THREE.BoxGeometry(18, 3, 3), mat('#2b3142')); arm.position.set(12, 20, 5);
-  const tag = label(o.n, COL[o.t]); tag.position.y = 48;
+  const tag = label(o.n, COL[o.t]); tag.position.y = 56; g.userData.tag = tag;
+  // 꾸밈 조각: 모델 기준 +x가 앞, y가 위
+  deco((geo, x, y, z, rx = 0, ry = 0, rz = 0) => { const p = new THREE.Mesh(geo, am); p.position.set(x, y, z); p.rotation.set(rx, ry, rz); g.add(p); });
   // 탐지에 걸렸을 때만 켜지는 실루엣: 벽에 가려지지 않고 그려져서 벽 너머로 빛나 보인다
   const glow = new THREE.MeshBasicMaterial({ color: '#ffe14d', transparent: true, opacity: 0.75, depthTest: false, depthWrite: false, fog: false }), sil = new THREE.Group();
   for (const part of [body, head]) { const c = new THREE.Mesh(part.geometry, glow); c.position.copy(part.position); c.scale.setScalar(1.12); c.renderOrder = 10; sil.add(c); }
   sil.visible = false; g.userData.sil = sil;
-  g.add(body, head, arm, tag, sil); g.userData.sig = o.n + o.t; scene.add(g); return g;
+  g.add(body, head, arm, tag, sil); g.userData.sig = o.n + o.t + o.c; scene.add(g); return g;
 }
 
 // ---- 서버와 주고받기: WebSocket 하나로 1초에 약 20번 내 상태를 보내고 방 상태를 받는다 ----
@@ -481,7 +496,7 @@ function apply(r) {
     const q = others.get(o.id) || { x: o.x, y: o.y, a: o.a };
     if (q.lt && now - q.lt > 30) q.spd = (q.spd || 0) * 0.5 + Math.hypot(o.x - q.tx, o.y - q.ty) / (now - q.lt) * 500; // 초당 이동 거리(뛰는지 걷는지)
     q.lt = now;
-    Object.assign(q, { tx: o.x, ty: o.y, ta: o.a, z: o.z, cz: o.cz, hp: o.hp, t: o.t, n: o.n }); others.set(o.id, q);
+    Object.assign(q, { tx: o.x, ty: o.y, ta: o.a, z: o.z, cz: o.cz, hp: o.hp, t: o.t, n: o.n, c: o.c }); others.set(o.id, q);
   }
   for (const id of others.keys()) if (!seen.has(id)) others.delete(id);
   if (S.my && r.sp !== me.sp) { // 새 라운드: 서버가 정한 시작 위치로
@@ -762,7 +777,8 @@ function cast(k) {
 function shoot() {
   const wp = WEAPONS[me.w];
   for (let i = 0; i < wp.n; i++) {
-    const sp = me.aimT > 0 ? 0 : scoped() && !me.run && me.gnd ? 0.001 : wp.spread * (1 + (me.run ? 1.5 : 0) + (me.gnd ? 0 : 2.5)) * (me.cr ? 0.7 : 1) + me.heat * 0.008, a = yaw + (Math.random() - 0.5) * 2 * sp, dx = Math.cos(a), dy = Math.sin(a);
+    // 탄 퍼짐: 멈춰서 쏘면 총 고유의 값, 걸으면 조금, 뛰거나 공중이면 크게 벌어진다 (정확한 총도 뛰면서는 못 맞힌다)
+    const sp = me.aimT > 0 ? 0 : scoped() && !me.mov && me.gnd ? 0.001 : (wp.spread * (1 + (me.run ? 2 : me.mov ? 0.5 : 0) + (me.gnd ? 0 : 3)) + (me.run ? 0.1 : me.mov ? 0.03 : 0) + (me.gnd ? 0 : 0.2)) * (me.cr ? 0.7 : 1) + me.heat * 0.008, a = yaw + (Math.random() - 0.5) * 2 * sp, dx = Math.cos(a), dy = Math.sin(a);
     const slope = Math.tan(pitch + (Math.random() - 0.5) * 2 * sp); // 위아래 조준: 맞는 높이로 부위를 정한다
     let t = wp.range, hit = null, part, wallId = null;
     for (const r of WALLS) t = Math.min(t, rayRect(me.x, me.y, dx, dy, r));
@@ -825,7 +841,7 @@ function simulate(dt) {
     if (free(nx, me.y)) me.x = nx;
     if (free(me.x, ny)) me.y = ny;
   }
-  me.run = Math.hypot(vx, vy) > 100 && !acting;
+  me.run = Math.hypot(vx, vy) > 100 && !acting; me.mov = Math.hypot(vx, vy) > 20 && !acting;
   if (me.run && me.gnd && (myStep -= dt) <= 0) { myStep = 0.33; stepSound(250); }
   if ((wp.auto ? trig : fresh) && !acting && me.fire <= 0 && me.rl <= 0) { // 연사가 아닌 총은 누를 때마다 한 발
     if (me.ammo > 0) { me.ammo--; me.fire = wp.gap * (me.rapidT > 0 ? 0.65 : 1); shoot(); }
@@ -854,9 +870,9 @@ function frame() {
 
   for (const [id, q] of others) {
     let g = models.get(id);
-    if (g && g.userData.sig !== q.n + q.t) { scene.remove(g); g = null; }
+    if (g && g.userData.sig !== q.n + q.t + q.c) { scene.remove(g); g = null; }
     if (!g) { g = makeModel(q); models.set(id, g); }
-    g.position.set(q.x, q.z, q.y); g.rotation.y = -q.a; g.visible = q.vis; g.scale.y = q.cz ? 0.7 : 1; g.userData.sil.visible = revealed(q);
+    g.position.set(q.x, q.z, q.y); g.rotation.y = -q.a; g.visible = q.vis; g.scale.y = q.cz ? 0.7 : 1; g.userData.sil.visible = revealed(q); g.userData.tag.visible = !S.my || S.my.t == null || q.t === S.my.t; // 상대 팀 이름표는 숨긴다 (관리자와 관전자는 모두 봄)
     if (q.spd > 100 && now - (q.step || 0) > 330) { q.step = now; stepSound(dist(me, q)); } // 뛰는 사람의 발소리 (걸으면 안 남)
   }
   for (const [id, g] of models) if (!others.has(id)) { scene.remove(g); models.delete(id); }
