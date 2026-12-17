@@ -79,15 +79,15 @@
     <span class="hint" style="margin:0" id="status">서버에 연결 중…</span>
   </div>
   <div class="row" style="align-items:center">조작 방식 <button data-ctl="key">키보드 · 마우스</button><button data-ctl="touch">터치</button></div>
+  <div class="row" id="proom" style="align-items:center;background:#16213a;border:1px solid #3a4866;border-radius:10px;padding:10px 12px">
+    <span id="pmake"><b>친구들과 바로 경기하기</b> <button id="pnew" style="background:#1f6f4a;border-color:#2f9a69">방 만들기</button> 또는 <input id="pcode" placeholder="방 코드 4자리" maxlength="4" inputmode="numeric" style="width:120px"> <button id="pjoin">코드로 참가</button></span>
+    <span id="pctl" style="display:none"><b id="pinfo" style="color:#7fe0a0"></b> <label>맵 <select id="pmap"><option value="">무작위</option></select></label>
+      <button id="pbot0">레드 봇 추가</button><button id="pbot1">블루 봇 추가</button><button id="pnobot">봇 모두 빼기</button><button id="pstart" style="background:#1f6f4a;border-color:#2f9a69">경기 시작</button>
+      <a href="?" style="color:#ffd166">공식 대기실로</a></span>
+  </div>
   <div class="row">
     <div class="box red"><h3>레드 팀</h3><ul id="t0"></ul><button data-team="0">레드 참가</button></div>
     <div class="box blue"><h3>블루 팀</h3><ul id="t1"></ul><button data-team="1">블루 참가</button></div>
-  </div>
-  <div class="row" id="proom" style="align-items:center">
-    <span id="pmake"><button id="pnew">팀 연습방 만들기</button> 또는 <input id="pcode" placeholder="연습방 코드" maxlength="4" inputmode="numeric" style="width:120px"> <button id="pjoin">들어가기</button></span>
-    <span id="pctl" style="display:none"><b id="pinfo" style="color:#7fe0a0"></b> <label>맵 <select id="pmap"><option value="">무작위</option></select></label>
-      <button id="pbot0">레드 봇 추가</button><button id="pbot1">블루 봇 추가</button><button id="pnobot">봇 모두 빼기</button><button id="pstart" style="background:#1f6f4a;border-color:#2f9a69">연습 시작</button>
-      <a href="?" style="color:#ffd166">공식 대기실로</a></span>
   </div>
   <div class="row" id="chars"></div>
   <div class="hint">같은 팀에서는 캐릭터를 한 명씩만 고를 수 있습니다. 팀과 캐릭터를 고르고 기다리면 선생님이 경기를 시작합니다.</div>
@@ -543,8 +543,8 @@ function lobbyUI() {
   if (document.pointerLockElement) document.exitPointerLock();
   const mine = S.my && S.my.t != null;
   $('pmake').style.display = S.free ? 'none' : ''; $('pctl').style.display = S.free && S.ph === 'lobby' ? '' : 'none';
-  $('pinfo').textContent = '팀 연습방 코드 ' + room.slice(2) + ' · 친구에게 알려 주세요';
-  $('status').textContent = S.ph === 'lobby' ? (S.free ? '팀 연습방 · 팀을 고른 뒤 누구든 "연습 시작"을 누르면 시작합니다' : '대기실 (방: ' + room + ') · 선생님이 시작하면 모두 함께 시작합니다')
+  $('pinfo').textContent = '학생 방 코드 ' + room.slice(2) + ' · 친구에게 알려 주세요';
+  $('status').textContent = S.ph === 'lobby' ? (S.free ? '학생 방 · 팀을 고른 뒤 누구든 "경기 시작"을 누르면 정식 규칙(11라운드)으로 시작합니다' : '대기실 (방: ' + room + ') · 선생님이 시작하면 모두 함께 시작합니다')
     : '경기 진행 중입니다. 팀을 고르면 다음 라운드부터 출전합니다.';
   const sig = JSON.stringify([S.roster.map(o => [o.n, o.t, o.c]), S.ph]);
   if (sig === lastSig) return; lastSig = sig;
@@ -568,7 +568,7 @@ $('ago').onclick = () => { adminKey = $('apw').value; $('aerr').textContent = ''
 $('astart').onclick = () => send({ t: 'start', map: $('amap').value });
 $('astop').onclick = () => send({ t: 'stop' });
 $('apause').onclick = () => send({ t: 'pause' });
-// 팀 연습방: 선생님 없이 학생끼리. 방 이름이 p-로 시작하면 서버가 그 방 안에서만 시작과 봇 넣기를 허락한다
+// 학생 방: 선생님 없이 학생끼리 여는 정식 경기. 방 이름이 p-로 시작하면 서버가 그 방 안에서만 시작과 봇 넣기를 허락한다
 for (const [id, m] of Object.entries(MAPS)) $('pmap').add(new Option(m.name, id));
 $('pnew').onclick = () => { location.search = '?room=p-' + (1000 + Math.floor(Math.random() * 9000)); };
 $('pjoin').onclick = () => { const c = $('pcode').value.replace(/\D/g, ''); if (c.length === 4) location.search = '?room=p-' + c; else $('pcode').focus(); };
