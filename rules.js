@@ -222,7 +222,8 @@ function step(s, id, me, evs, now) {
 
   for (i = 0; i < evs.length && i < 120; i++) {
     var e = evs[i] || {};
-    if (admin) { // 경기 시작과 중지는 관리자만
+    // 경기 시작과 중지는 관리자만. 단, 팀 연습방(s.free)에서는 팀에 들어온 학생 누구나 시작, 중지, 봇 넣기를 할 수 있다
+    if (admin || (s.free && p.t != null && { start: 1, stop: 1, bot: 1, nobot: 1 }[e.t])) {
       if (e.t === 'start' && s.ph === 'lobby' && (teamOf(s, 0).length || teamOf(s, 1).length)) {
         var ids = Object.keys(MAPS);
         s.map = MAPS[e.map] ? e.map : ids[Math.floor(Math.random() * ids.length)];
@@ -372,7 +373,7 @@ function step(s, id, me, evs, now) {
   for (i in s.pl) { var m = s.pl[i]; pl.push([i, m.n, m.t, m.c, Math.round(m.x), Math.round(m.y), +m.a.toFixed(2), m.hp, m.al, m.k, m.d, m.w, m.cr, m.u || 0, m.ar || 0, m.z || 0, m.pg || 0, m.cz || 0]); }
   var since = num(me.q) ? me.q : s.seq;
   return {
-    id: id, ph: s.ph, left: Math.max(0, s.end - (s.pz || now)), pz: s.pz ? 1 : 0, fix: p ? fix : null,
+    id: id, free: s.free ? 1 : 0, ph: s.ph, left: Math.max(0, s.end - (s.pz || now)), pz: s.pz ? 1 : 0, fix: p ? fix : null,
     car: (function () { if (p && p.t !== atkTeam(s)) return null; for (var c in s.pl) if (s.pl[c].dv) return c; return null; })(), // 누가 장치를 들었는지는 공격팀과 관리자만 안다
     dd: s.dd ? [Math.round(s.dd.x), Math.round(s.dd.y)] : null,
     dr: (s.dr || []).map(function (o) { return [Math.round(o.x), Math.round(o.y), o.w]; }), sc: s.sc, rd: s.rd + 1, atk: atkTeam(s), msg: s.msg, sp: p ? tok(s, p) : s.sp, dev: s.dev, seq: s.seq,

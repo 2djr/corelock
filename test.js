@@ -169,5 +169,12 @@ use(MAPS1);
   P.y = 880; P.z = 48; assert(sb.sees(r, P, Q), '옥상 끝에서는 아래가 보임');
   assert(!go(1150, 700, 80).fix); assert(P.z <= 48 + 40, '높이를 속일 수 없음');
 }
+{ // 팀 연습방: 암호 없이 학생이 봇을 넣고 시작한다. 일시정지는 안 됨
+  const r = sb.newRoom(); r.free = true;
+  const u = sb.step(r, '', {}, [{ t: 'start' }], 1).id; assert.strictEqual(r.ph, 'lobby', '팀을 고르기 전에는 못 시작');
+  const o = sb.step(r, u, {}, [{ t: 'pick', team: 0, char: 'bolt' }, { t: 'bot', team: 0 }, { t: 'bot', team: 1 }, { t: 'start', map: 'depot' }, { t: 'pause' }], 2);
+  assert.strictEqual(r.ph, 'prep'); assert.strictEqual(Object.keys(r.pl).length, 3); assert(!r.pz); assert.strictEqual(o.free, 1);
+  sb.step(r, u, {}, [{ t: 'stop' }], 3); assert.strictEqual(r.ph, 'lobby');
+}
 console.log('규칙 점검 통과');
 

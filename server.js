@@ -26,7 +26,7 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', ws => {
     try {
       const [room, id, me, evs] = JSON.parse(data);
       const key = String(room || 'main').slice(0, 20);
-      if (!rooms.has(key)) { if (rooms.size >= 200) return ws.close(); rooms.set(key, { s: rules.newRoom() }); }
+      if (!rooms.has(key)) { if (rooms.size >= 200) return ws.close(); rooms.set(key, { s: rules.newRoom() }); rooms.get(key).s.free = key.startsWith('p-'); } // p-로 시작하는 방은 학생끼리 여는 팀 연습방
       const r = rooms.get(key); r.at = Date.now();
       const out = rules.step(r.s, id, me || {}, Array.isArray(evs) ? evs.slice(0, 50) : [], r.at);
       delete r.s.log;
