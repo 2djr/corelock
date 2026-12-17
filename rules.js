@@ -17,8 +17,8 @@ var PARTS = { head: 2.5, body: 1, legs: 0.75 }; // 맞은 부위별 피해 배�
 // 방탄복: 수치만큼 피해를 체력 대신 받는다. 죽으면 사라진다. 방벽 내구도: 이만큼 총에 맞으면 깨진다.
 var ARMOR = { vest1: { price: 400, ar: 25 }, vest2: { price: 900, ar: 50 } }, WALL_HP = 250;
 var START_CR = 800, WIN_CR = 3000, LOSE_CR = 1900, KILL_CR = 200, MAX_CR = 9000, LOSE_STREAK = 500; // 2연패 +500, 3연패부터 +1000
-var CD_OK = { bolt: 1, haze: 1, lumi: 1, sona: 1, gard: 1, ember: 1, frost: 1, spark: 1, iron: 1, veil: 1 }; // 캐릭터 목록. 스킬 내용은 index.html의 CHARS
-var ULT = 4; // 필살기 필요 점수(라운드마다 +1, 처치마다 +1)
+var CD_OK = { bolt: 1, haze: 1, lumi: 1, sona: 1, gard: 1, ember: 1, frost: 1, spark: 1, iron: 1, veil: 1, arc: 1, mist: 1, fuse: 1, warden: 1 }; // 캐릭터 목록. 스킬 내용은 index.html의 CHARS
+var ULT = 4; // 필살기 필요 점수(라운드마다 +1, 처치마다 +1, 구슬을 먹으면 +1)
 var TEAM = ['레드', '블루'];
 // 맵의 벽 모양 { 맵: { walls: [[x, y, w, h]...], sites: [...] } }. 화면(index.html)의 MAPS를 server.js가 넣어 준다.
 // 있으면 서버가 이동(벽 통과, 속도)과 사격(벽 뒤)을 검사하고 봇이 길을 찾는다. 없으면 그 검사만 건너뛴다.
@@ -44,6 +44,14 @@ function startRound(s, now) {
     p.dv = 0;
     if (p.bot) { p.g = n % 2; p.pt = 0; p.rt = 0; if (p.w === 'pistol') { var buy = p.cr >= WEAPONS.rifle.price ? 'rifle' : p.cr >= WEAPONS.smg.price ? 'smg' : null; if (buy) { p.cr -= WEAPONS[buy].price; p.w = buy; } } }
   }
+  // 필살기 구슬: 두 거점 사이와 맵 한가운데 근처의 빈 땅에 하나씩. 먼저 밟은 사람이 +1
+  var g = GEO && GEO[s.map]; s.orb = [];
+  if (g) [[(g.sites[0].x + g.sites[0].w / 2 + g.sites[1].x + g.sites[1].w / 2) / 2, (g.sites[0].y + g.sites[0].h / 2 + g.sites[1].y + g.sites[1].h / 2) / 2], [g.W / 2, g.H / 2]].forEach(function (c) {
+    for (var r = 0; r < 600; r += 40) for (var a = 0; a < 8; a++) { // 가장 가까운 빈 자리를 찾는다
+      var x = Math.round(c[0] + Math.cos(a * Math.PI / 4) * r), y = Math.round(c[1] + Math.sin(a * Math.PI / 4) * r);
+      if (x > 40 && y > 40 && x < g.W - 40 && y < g.H - 40 && !inWall(s, x, y, 24) && !(g.top && g.top(x, y) > 0) && !s.orb.some(function (o) { return Math.hypot(o[0] - x, o[1] - y) < 200; })) { s.orb.push([x, y]); return; }
+    }
+  });
   giveDevice(s);
 }
 function giveDevice(s) { // 장치는 공격팀에서 한 명만 든다. 사람이 있으면 사람에게, 없으면 봇에게.
@@ -210,6 +218,7 @@ function step(s, id, me, evs, now) {
         p.x = me.x; p.y = me.y;
       } else fix = [Math.round(p.x), Math.round(p.y)]; // 말이 안 되는 이동: 받아들이지 않고 원래 자리로 돌려보낸다
       var gm = GEO[s.map], fz = gm && gm.floor ? gm.floor(p.x, p.y) : 0; p.z = clamp(+me.z || 0, fz, Math.max(fz, p.gz || 0) + 40); // 높이는 바닥과 점프 범위 안에서만 믿는다
+      if (p.al && (s.ph === 'live' || s.ph === 'planted')) for (var oi = (s.orb || []).length - 1; oi >= 0; oi--) if (near(p, s.orb[oi][0], s.orb[oi][1], 45)) { s.orb.splice(oi, 1); p.u = Math.min(ULT, (p.u || 0) + 1); } // 필살기 구슬 줍기
       if (s.dd && s.ph === 'live' && p.t === atkTeam(s) && near(p, s.dd.x, s.dd.y, 32)) { p.dv = 1; s.dd = null; say(s, p.n + ' 님이 장치를 주웠습니다', now); } // 떨어진 장치는 공격팀만 줍는다
       if (p.w === 'pistol' && s.dr) for (var dn = 0; dn < s.dr.length; dn++) { // 권총만 들고 있으면 떨어진 총을 밟아서 줍는다
         var dr = s.dr[dn];
@@ -387,6 +396,7 @@ function step(s, id, me, evs, now) {
     feed: s.feed.map(function (f) { return f.s; }), pl: pl,
     sm: s.sm.map(function (o) { return [o.x, o.y, o.r]; }), br: s.br.map(function (o) { return o.r.concat([o.id, o.hp]); }),
     rv: s.rv.map(function (o) { return [o.x, o.y, o.r, o.team]; }),
+    orb: s.orb || [],
     zn: s.zn.map(function (o) { return [o.x, o.y, o.r, o.kind, o.team]; }),
     map: s.map, log: !p || p.al ? [] : (p.log || []).slice(-40),
     ev: s.ev.filter(function (o) { return o.q > since && o.by !== id && (o.team == null || !p || o.team === p.t); }) // 위치 핑은 같은 팀(과 관리자)만 받는다

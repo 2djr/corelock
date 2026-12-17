@@ -151,7 +151,7 @@ for (let tries = 0, ok = false; !ok; tries++) { // 무작위 싸움이라 설치
   for (let i = 0; i < 11; i++) ids.push(sb.step(r, '', {}, [{ t: 'pick', team: i % 2, char: 'bolt' }], 1).id);
   for (const tm of [0, 1]) { const cs = ids.map(i => r.pl[i]).filter(p => p.t === tm).map(p => p.c); assert.strictEqual(cs.length, 5); assert.strictEqual(new Set(cs).size, 5); }
   assert.strictEqual(r.pl[ids[10]].t, null, '11번째는 팀이 꽉 차서 못 들어감');
-  assert.strictEqual(Object.keys(sb.CD_OK).length, 10);
+  assert.strictEqual(Object.keys(sb.CD_OK).length, 14);
   sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], 2); assert.strictEqual(r.ph, 'prep');
 }
 use(MAPS1);
@@ -186,6 +186,19 @@ use(MAPS1);
   Q.x = P.x + 300; Q.y = P.y; stab(); assert.strictEqual(Q.hp, 100, '멀리서는 안 맞음');
   Q.x = P.x + 50; stab(); assert.strictEqual(Q.hp, 50); stab(); assert.strictEqual(Q.hp, 50, '연달아 휘두를 수 없음');
   tt += 500; stab(); assert(!Q.al, '두 번 맞으면 쓰러짐');
+}
+for (const map of ['depot', 'cross', 'garden']) { // 필살기 구슬: 맵마다 빈 땅에 2개, 밟으면 +1이고 사라진다
+  use(MAPS);
+  const r = sb.newRoom(); let tt = 1000;
+  const u = sb.step(r, '', {}, [{ t: 'pick', team: 0, char: 'arc' }], tt).id; sb.step(r, '', {}, [{ t: 'pick', team: 1, char: 'mist' }], tt);
+  sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map }], tt);
+  assert.strictEqual(r.orb.length, 2, map + ' 구슬 2개');
+  for (const [x, y] of r.orb) assert(!MAPS[map].walls.some(w => x > w[0] - 20 && x < w[0] + w[2] + 20 && y > w[1] - 20 && y < w[1] + w[3] + 20) && MAPS[map].top(x, y) === 0, map + ' 구슬이 벽 안');
+  while (r.ph !== 'live') { tt += 500; sb.step(r, u, {}, [], tt); }
+  const P = r.pl[u], u0 = P.u, [ox, oy] = r.orb[0]; P.x = ox; P.y = oy; P.mb = null;
+  const out = sb.step(r, u, { x: ox, y: oy, a: 0, sp: sb.tok(r, P) }, [], tt += 100);
+  assert.strictEqual(P.u, u0 + 1, '구슬을 먹으면 +1'); assert.strictEqual(out.orb.length, 1);
+  use(MAPS1);
 }
 { // 위치 핑: 같은 팀과 관리자만 받고, 1.5초에 한 번
   const r = sb.newRoom(); let tt = 1000;
