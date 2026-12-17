@@ -55,6 +55,7 @@
   <button data-k="KeyE" style="right:106px;bottom:378px">E</button>
   <button data-k="KeyC" style="right:182px;bottom:378px">C</button>
   <button data-k="KeyX" style="right:258px;bottom:378px">X</button>
+  <button data-k="KeyZ" style="right:182px;bottom:302px">칼</button>
   <button data-k="KeyG" style="right:30px;top:70px;width:52px;height:52px;font-size:12px">버리기</button>
   <button data-k="Tab" style="right:92px;top:70px;width:52px;height:52px;font-size:12px">점수</button>
 </div>
@@ -96,7 +97,7 @@
   <div class="hint" id="solobox" style="display:none"><button id="solo">봇과 연습 시작</button> 이 페이지는 서버 없이 봇(우리 팀 1명, 상대 2명)과 연습하는 판입니다. 여럿이 하는 경기는 서버 버전에서 됩니다. <a id="tomain" href="?" style="color:#ffd166;display:none">대전 대기실로 돌아가기</a></div>
   <div class="hint">
     공격팀은 거점 A 또는 B에 <b>장치를 설치</b>해서 터뜨리거나 수비팀을 전멸시키면 승리. 수비팀은 설치를 막거나 <b>해체</b>하면 승리. 최대 11라운드, 6라운드를 먼저 따내면 이깁니다 (5라운드 뒤 공수 교대).<br>
-    조작: 마우스를 움직이면 시점 회전 (한 번 클릭하면 마우스가 화면에 고정, ESC로 해제, ←→ 키도 가능) · WASD 이동 · 왼쪽 클릭 사격 · 오른쪽 클릭 조준(모든 총) · 스페이스 점프 · Shift 걷기(발소리 없음, 사격 정확) · V 앉기(더 정확, 몸이 낮아짐) · G 총 버리기(권총만 든 사람이 밟으면 주움) · 오른쪽 클릭 저격총 줌 · Tab 점수판 · Q, E, C 스킬 · X 필살기 · F 길게 눌러 설치/해체 · R 재장전 · 머리를 맞히면 피해 2.5배, 다리는 0.75배 · 라운드 시작 전 준비 시간에 상점에서 총 총과 방탄복 구매 (숫자 키 1~7)
+    조작: 마우스를 움직이면 시점 회전 (한 번 클릭하면 마우스가 화면에 고정, ESC로 해제, ←→ 키도 가능) · WASD 이동 · 왼쪽 클릭 사격 · 오른쪽 클릭 조준(모든 총) · Z 근접 무기(들면 더 빨리 뜀) · 스페이스 점프 · Shift 걷기(발소리 없음, 사격 정확) · V 앉기(더 정확, 몸이 낮아짐) · G 총 버리기(권총만 든 사람이 밟으면 주움) · 오른쪽 클릭 저격총 줌 · Tab 점수판 · Q, E, C 스킬 · X 필살기 · F 길게 눌러 설치/해체 · R 재장전 · 머리를 맞히면 피해 2.5배, 다리는 0.75배 · 라운드 시작 전 준비 시간에 상점에서 총 총과 방탄복 구매 (숫자 키 1~7)
   </div>
 </div></div>
 <script>if (/[?&]solo=1/.test(location.search)) document.write('<script src="rules.js"><\/script>'); // AI와 연습: 규칙을 브라우저로 받아 서버 없이 혼자 돌린다 (다른 방에 영향 없음)</script>
@@ -201,7 +202,7 @@ const CHARS = {
   bolt: { name: '볼트', role: '돌격', ab: {
     Q: ['돌진', 8, '바라보는 방향으로 순식간에 돌진', () => { me.dashT = 0.15; }],
     E: ['질주', 16, '4초간 이동 속도 1.5배', () => { me.speedT = 4; }],
-    C: ['섬광탄', 20, '앞쪽에 섬광을 터뜨려, 본 적의 눈을 2초간 멀게 함', () => pulse('flash', aimPt(350), 500)],
+    C: ['섬광탄', 20, '앞쪽에 섬광탄을 던짐. 1초 뒤 터지며, 그쪽을 보고 있던 적의 눈을 2초간 멀게 함', () => flash(aimPt(350))],
     X: ['과부하', 0, '6초간 이동 속도 1.5배, 연사 속도 1.5배', () => { me.speedT = 6; me.rapidT = 6; }] } },
   haze: { name: '헤이즈', role: '교란', ab: {
     Q: ['연막', 18, '바라보는 곳에 시야를 가리는 연막', () => smokeAt(aimPt(500), 90, 7)],
@@ -236,8 +237,8 @@ const CHARS = {
   spark: { name: '스파크', role: '기습', ab: {
     Q: ['전격탄', 20, '바라보는 곳에서 터져 주변 적에게 피해 50', () => pulse('boom', aimPt(350), 110)],
     E: ['점멸', 14, '앞으로 짧게 순간이동', blink],
-    C: ['번쩍임', 18, '가까운 앞쪽에 섬광을 터뜨려, 본 적의 눈을 2초간 멀게 함', () => pulse('flash', aimPt(200), 450)],
-    X: ['뇌우', 0, '멀리 넓은 범위의 적을 느리게 하고 눈을 멀게 함', () => { const p = aimPt(500); pulse('slowp', p, 300); pulse('flash', p, 600); }] } },
+    C: ['번쩍임', 18, '가까운 앞쪽에 섬광탄을 던짐. 1초 뒤 터지며, 그쪽을 보고 있던 적의 눈을 2초간 멀게 함', () => flash(aimPt(200))],
+    X: ['뇌우', 0, '멀리 넓은 범위의 적을 느리게 하고 눈을 멀게 함', () => { const p = aimPt(500); pulse('slowp', p, 300); flash(p); }] } },
   iron: { name: '아이언', role: '선봉', ab: {
     Q: ['철갑', 18, '4초간 받는 피해 절반', armor],
     E: ['돌파', 12, '바라보는 방향으로 순식간에 돌진', () => { me.dashT = 0.15; }],
@@ -249,7 +250,7 @@ const CHARS = {
     C: ['잠행', 18, '3초간 이동 속도 1.5배', () => { me.speedT = 3; }],
     X: ['암전', 0, '내 둘레에 큰 연막을 치고 5초간 빠르게 움직임', () => { smokeAt({ x: Math.round(me.x), y: Math.round(me.y) }, 220, 8); me.speedT = 5; }] } },
 };
-const SRC = { burn: '화염', boom: '폭발' }; // 사망 요약에 나오는 스킬 피해 이름
+const SRC = { burn: '화염', boom: '폭발', knife: '칼' }; // 사망 요약에 나오는 스킬 피해 이름
 
 // 총 성능. 가격과 피해량은 rules.js의 WEAPONS와 같아야 한다 (실제 판정은 서버 값).
 // gap: 발사 간격(초), auto: 누르고 있으면 연사, n: 한 번에 나가는 탄알 수, len: 화면 속 총 길이
@@ -258,7 +259,7 @@ const WEAPONS = {
   smg:     { name: '버즈 기관단총', price: 1100, dmg: 17,  gap: 0.08, auto: true,  mag: 30, rl: 1.8, spread: 0.09,  range: 800,  n: 1, len: 0.8, desc: '빠른 연사, 가까운 거리용' },
   shotgun: { name: '해머 산탄총',  price: 1400, dmg: 14,  gap: 0.9,  auto: false, mag: 5,  rl: 2.2, spread: 0.18,  range: 450,  n: 8, len: 1.0, desc: '탄알 8개를 한 번에. 코앞에서 강력' },
   rifle:   { name: '랜서 소총',   price: 2700, dmg: 34,  gap: 0.13, auto: true,  mag: 25, rl: 2.0, spread: 0.03,  range: 1200, n: 1, len: 1.1, desc: '정확한 연사. 세 발이면 처치' },
-  sniper:  { name: '롱샷 저격총',  price: 4300, dmg: 120, gap: 1.3,  auto: false, mag: 5,  rl: 2.6, spread: 0.07,  range: 1800, n: 1, len: 1.5, desc: '한 발에 처치. 오른쪽 클릭으로 조준경 (조준 없이 쏘면 부정확)' },
+  sniper:  { name: '롱샷 저격총',  price: 5000, dmg: 120, gap: 1.3,  auto: false, mag: 5,  rl: 2.6, spread: 0.07,  range: 1800, n: 1, len: 1.5, desc: '한 발에 처치. 오른쪽 클릭으로 조준경 (조준 없이 쏘면 부정확)' },
 };
 
 // 방탄복: 수치만큼 피해를 체력 대신 받는다. 가격과 수치는 rules.js의 ARMOR와 같아야 한다.
@@ -500,15 +501,23 @@ function apply(r) {
   }
   for (const id of others.keys()) if (!seen.has(id)) others.delete(id);
   if (S.my && r.sp !== me.sp) { // 새 라운드: 서버가 정한 시작 위치로
-    Object.assign(me, { x: S.my.x, y: S.my.y, sp: r.sp, w: S.my.w, ammo: WEAPONS[S.my.w].mag, rl: 0, fire: 0, cds: { Q: 0, E: 0, C: 0 }, dashT: 0, speedT: 0, rapidT: 0, aimT: 0, slowT: 0, blindT: 0, armT: 0, z: 0, vz: 0, prog: 0, done: false });
+    Object.assign(me, { x: S.my.x, y: S.my.y, sp: r.sp, w: S.my.w, ammo: WEAPONS[S.my.w].mag, rl: 0, fire: 0, cds: { Q: 0, E: 0, C: 0 }, dashT: 0, speedT: 0, rapidT: 0, aimT: 0, slowT: 0, blindT: 0, armT: 0, z: 0, vz: 0, prog: 0, done: false, knife: false });
     yaw = S.my.a; pitch = 0;
   }
   for (const e of r.ev) { // 다른 사람이 일으킨 일: 궤적, 파동, 그리고 나에게 걸리는 섬광과 둔화
     if (e.t === 'flash' || e.t === 'slowp') {
       const [x, y, team] = e.v, hitMe = S.my && S.my.al && S.my.t !== team;
-      if (e.t === 'flash' && hitMe && dist(me, { x, y }) < 500 && !blocked(me, { x, y })) me.blindT = 2;
+      if (e.t === 'flash') { // 섬광탄은 떨어진 자리에서 1초 뒤에 터진다. 그 순간 가깝고, 가려지지 않았고, 화면 안에 그 자리가 보여야 눈이 먼다 (돌아서면 피할 수 있다)
+        fx.push({ v: ['fuse', x, y], t: now }); { const by = others.get(e.by); if (by) fx.push({ v: ['toss', by.x, by.y, x, y], t: now }); }
+        setTimeout(() => {
+          fx.push({ v: ['flash', x, y, 500], t: performance.now() });
+          const off = Math.atan2(y - me.y, x - me.x) - yaw, half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect);
+          if (S.my && S.my.al && S.my.t !== team && dist(me, { x, y }) < 500 && !blocked(me, { x, y }) && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < half) me.blindT = 2;
+        }, 1000);
+        continue;
+      }
       if (e.t === 'slowp' && hitMe && dist(me, { x, y }) < 220) me.slowT = 3;
-      fx.push({ v: [e.t, x, y, e.t === 'flash' ? 500 : 220], t: now });
+      fx.push({ v: [e.t, x, y, 220], t: now });
       const by = others.get(e.by); if (by && dist(by, { x, y }) > 40) fx.push({ v: ['toss', by.x, by.y, x, y], t: now });
     } else {
       fx.push({ v: [e.t, ...e.v], t: now });
@@ -685,7 +694,7 @@ document.addEventListener('mouseleave', e => { if (e.clientX <= 0) mouse.nx = -1
 addEventListener('mouseup', e => { if (e.button === 2) mouse.right = false; else mouse.down = false; });
 // 조준(오른쪽 버튼, 터치는 줌 버튼): 모든 총에서 된다. 화면이 확대되고 탄이 덜 퍼지는 대신 느리게 걷는다. 저격총만 조준경이 뜬다.
 const AIMFOV = { pistol: 62, smg: 58, shotgun: 64, rifle: 46, sniper: 22 }; // 총마다 다른 확대 (기본 시야각 75)
-const aiming = () => mouse.right && me.rl <= 0 && S && S.my && S.my.al && playing();
+const aiming = () => mouse.right && !me.knife && me.rl <= 0 && S && S.my && S.my.al && playing();
 const scoped = () => aiming() && me.w === 'sniper';
 cv.addEventListener('contextmenu', e => e.preventDefault());
 const MOVE = { KeyW: [1, 0], KeyS: [-1, 0], KeyD: [0, 1], KeyA: [0, -1], ArrowUp: [1, 0], ArrowDown: [-1, 0] };
@@ -696,6 +705,7 @@ addEventListener('keydown', e => {
   if (MOVE[e.code] || TURN[e.code] || e.code === 'Space' || e.code === 'KeyF' || e.code === 'Tab' || e.code === 'KeyV' || e.code.startsWith('Shift')) { keys.add(e.code); e.preventDefault(); }
   if (e.repeat) return;
   const ab = { KeyQ: 'Q', KeyE: 'E', KeyC: 'C', KeyX: 'X' }[e.code]; if (ab) cast(ab);
+  if (e.code === 'KeyZ') me.knife = !me.knife; // 근접 무기 꺼내기 / 넣기
   if (e.code === 'KeyG') send({ t: 'drop' }); // 총 버리기 (팀원에게 주기)
   if (e.code === 'KeyR' && me.rl <= 0 && me.ammo < WEAPONS[me.w].mag) me.rl = WEAPONS[me.w].rl;
   if (e.code === 'Space' && me.gnd && playing() && S.my && S.my.al && me.prog === 0) me.vz = 150; // 점프
@@ -752,6 +762,7 @@ function toss(p, fn) { // 멀리 던지는 스킬은 0.3초 날아간 뒤에 터
   if (dist(me, p) < 40) return fn();
   fx.push({ v: ['toss', me.x, me.y, p.x, p.y], t: performance.now() }); setTimeout(fn, 300);
 }
+const flash = p => { const t = performance.now(); fx.push({ v: ['toss', me.x, me.y, p.x, p.y], t }, { v: ['fuse', p.x, p.y], t }); setTimeout(() => fx.push({ v: ['flash', p.x, p.y, 500], t: performance.now() }), 1000); send({ t: 'flash', ...p }); }; // 섬광탄: 바로 알리고, 모두의 화면에서 1초 뒤에 터진다
 function smokeAt(p, r, d) { toss(p, () => { send({ t: 'smoke', ...p, r, d }); extra.push({ s: [p.x, p.y, r], until: performance.now() + 1500 }); }); }
 function zone(p, kind, r, d) { toss(p, () => send({ t: 'zone', x: Math.round(p.x), y: Math.round(p.y), kind, r, d })); }
 function pulse(type, p, r) { toss(p, () => { send({ t: type, ...p }); ring(type, p, r); }); }
@@ -835,7 +846,7 @@ function simulate(dt) {
   const slowed = isSlowed();
   me.cr = keys.has('KeyV') && me.gnd; // 앉기: 더 느리지만 더 정확하고 몸이 낮아진다
   const walk = keys.has('ShiftLeft') || keys.has('ShiftRight'); // 걷기: 느리지만 발소리가 안 나고 사격이 정확
-  const spd = 130 * (me.speedT > 0 ? 1.5 : 1) * (slowed ? 0.5 : 1) * (me.cr ? 0.4 : walk ? 0.5 : aiming() ? 0.7 : 1);
+  const spd = 130 * (me.speedT > 0 ? 1.5 : 1) * (slowed ? 0.5 : 1) * (me.cr ? 0.4 : walk ? 0.5 : aiming() ? 0.7 : 1) * (me.knife ? 1.25 : 1); // 근접 무기를 들면 더 빨리 뛴다
   let vx = (f * Math.cos(yaw) - r * Math.sin(yaw)) / n * spd, vy = (f * Math.sin(yaw) + r * Math.cos(yaw)) / n * spd;
   if (me.dashT > 0) { me.dashT -= dt; vx = Math.cos(yaw) * 1300; vy = Math.sin(yaw) * 1300; }
   else if (acting) vx = vy = 0;
@@ -846,7 +857,15 @@ function simulate(dt) {
   }
   me.run = Math.hypot(vx, vy) > 100 && !acting; me.mov = Math.hypot(vx, vy) > 20 && !acting;
   if (me.run && me.gnd && (myStep -= dt) <= 0) { myStep = 0.33; stepSound(250); }
-  if ((wp.auto ? trig : fresh) && !acting && me.fire <= 0 && me.rl <= 0) { // 연사가 아닌 총은 누를 때마다 한 발
+  if (me.knife) { // 근접 무기: 0.5초에 한 번, 코앞에서 바라보는 적 한 명에게 피해 50 (판정은 서버가 다시 확인)
+    if (trig && !acting && me.fire <= 0) {
+      me.fire = 0.5; kick = 2.5; stepSound(0);
+      let best = null, bd = 62;
+      for (const [id, q] of others) { const off = Math.atan2(q.y - me.y, q.x - me.x) - yaw; if (q.t !== S.my.t && q.vis && dist(me, q) < bd && Math.abs(q.z - me.z) < 30 && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.8 && !blocked(me, q)) { best = id; bd = dist(me, q); } }
+      if (best) { send({ t: 'hit', target: best, melee: 1 }); hitMark = { part: 'body', t: performance.now() }; }
+    }
+  }
+  else if ((wp.auto ? trig : fresh) && !acting && me.fire <= 0 && me.rl <= 0) { // 연사가 아닌 총은 누를 때마다 한 발
     if (me.ammo > 0) { me.ammo--; me.fire = wp.gap * (me.rapidT > 0 ? 0.65 : 1); shoot(); }
     else me.rl = wp.rl;
   }
@@ -892,7 +911,7 @@ function frame() {
     const { v, t } = fx[i], age = (now - t) / 1000;
     const len = Math.hypot(v[3] - v[1], v[4] - v[2]), fly = len / 3000; // 총알은 초속 3000으로 날아가는 것처럼 보인다 (판정은 즉시)
     const h1 = M.floor(v[1], v[2]) + 24, h2 = Math.max(M.floor(v[3], v[4]), M.floor(v[3] - (v[3] - v[1]) / (len || 1) * 20, v[4] - (v[4] - v[2]) / (len || 1) * 20)) + 22; // 쏜 사람과 맞은 자리의 높이
-    const life = v[0] === 'shot' ? fly + 0.25 : v[0] === 'toss' ? 0.3 : 0.6;
+    const life = v[0] === 'shot' ? fly + 0.25 : v[0] === 'toss' ? 0.3 : v[0] === 'fuse' ? 1 : 0.6;
     if (age > life) { fx.splice(i, 1); continue; }
     if (v[0] === 'shot') {
       const k = Math.min(1, age / (fly || 1e-3)), m = new THREE.Mesh(unitBox, k < 1 ? tracerMat : sparkMat);
@@ -903,6 +922,8 @@ function frame() {
       } else { m.scale.setScalar(7 * (1 - (age - fly) / 0.25)); m.position.set(v[3], h2, v[4]); m.rotation.y = now / 50; } // 맞은 자리의 불꽃
       dyn.add(m);
       if (age < 0.05 && len > 1) { const f = new THREE.Mesh(smokeGeo, tracerMat); f.scale.setScalar(5); f.position.set(v[1] + (v[3] - v[1]) / len * 18, h1, v[2] + (v[4] - v[2]) / len * 18); dyn.add(f); } // 총구 섬광
+    } else if (v[0] === 'fuse') { // 곧 터질 섬광탄: 바닥에서 점점 빨리 깜박인다
+      if (Math.floor(age * (4 + age * 10)) % 2 === 0) { const m = new THREE.Mesh(smokeGeo, tracerMat); m.scale.setScalar(5); m.position.set(v[1], M.floor(v[1], v[2]) + 6, v[2]); dyn.add(m); }
     } else if (v[0] === 'toss') { // 던진 스킬이 포물선으로 날아간다
       const k = age / life, m = new THREE.Mesh(smokeGeo, tossMat);
       m.scale.setScalar(5); m.position.set(v[1] + (v[3] - v[1]) * k, h1 + (h2 - h1) * k + Math.sin(Math.PI * k) * 45, v[2] + (v[4] - v[2]) * k); dyn.add(m);
@@ -931,7 +952,7 @@ function frame() {
   if (!alive && others.has(watch) && models.has(watch)) models.get(watch).visible = false;
   const zoom = scoped(), ads = alive && aiming(), fov = ads ? AIMFOV[me.w] : 75;
   if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
-  gun.visible = !!alive && !zoom; kick *= 0.8; gun.scale.z = WEAPONS[me.w].len; gun.position.z = -7 + kick * 1.2;
+  gun.visible = !!alive && !zoom; kick *= 0.8; gun.scale.z = me.knife ? 0.45 : WEAPONS[me.w].len; gun.scale.x = me.knife ? 0.3 : 1; gun.material.color.set(me.knife ? '#d5dbe5' : '#2b3142'); // 칼은 짧고 얇은 밝은 날 gun.position.z = -7 + kick * 1.2;
   gun.position.x += ((ads ? 0 : 2.6) - gun.position.x) * 0.3; gun.position.y += ((ads ? -1.7 : -2.4) - gun.position.y) * 0.3; // 조준하면 총을 눈앞 가운데로 든다
   renderer.render(scene, camera);
 
@@ -991,7 +1012,7 @@ function frame() {
     const wp = WEAPONS[me.w];
     ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(14, CH - 60, 760, 46); // 아래 줄: 체력, 총, 크레딧
     text(`체력 ${alive ? my.hp : 0}${my.ar ? ' +방탄 ' + my.ar : ''}`, 30, CH - 30, 20, '#6de38b', 'left');
-    text(`${wp.name} ${me.rl > 0 ? '재장전…' : me.ammo + '/' + wp.mag}`, 250, CH - 30, 20, '#e8edf5', 'left');
+    text(me.knife ? '칼 (Z: 총으로)' : `${wp.name} ${me.rl > 0 ? '재장전…' : me.ammo + '/' + wp.mag}`, 250, CH - 30, 20, '#e8edf5', 'left');
     text(`크레딧 ${my.cr}`, 520, CH - 30, 20, '#9ad0ff', 'left');
     text(`핑 ${Math.round(ping)}ms`, 680, CH - 30, 15, '#a6b1c4', 'left');
     // 스킬 줄: Q, E, C는 재사용 시간, X(필살기)는 점수

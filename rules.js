@@ -12,7 +12,7 @@ var MAPS = {
 var WIN = 6, SWAP = 5, MAXTEAM = 5, PREP = 12000;
 // 총: 가격과 한 발(산탄총은 탄알 하나)당 피해. 연사 속도 등 나머지 성능은 index.html의 WEAPONS에 있다.
 // per = 1초에 인정하는 최대 명중 수(연사 2배 스킬까지 감안), range = 사거리. 이보다 빠르거나 먼 명중은 무시한다.
-var WEAPONS = { pistol: { price: 0, dmg: 26, per: 7, range: 1000 }, smg: { price: 1100, dmg: 17, per: 28, range: 800 }, shotgun: { price: 1400, dmg: 14, per: 20, range: 450 }, rifle: { price: 2700, dmg: 34, per: 20, range: 1200 }, sniper: { price: 4300, dmg: 120, per: 2, range: 1800 } };
+var WEAPONS = { pistol: { price: 0, dmg: 26, per: 7, range: 1000 }, smg: { price: 1100, dmg: 17, per: 28, range: 800 }, shotgun: { price: 1400, dmg: 14, per: 20, range: 450 }, rifle: { price: 2700, dmg: 34, per: 20, range: 1200 }, sniper: { price: 5000, dmg: 120, per: 2, range: 1800 } };
 var PARTS = { head: 2.5, body: 1, legs: 0.75 }; // 맞은 부위별 피해 배수
 // 방탄복: 수치만큼 피해를 체력 대신 받는다. 죽으면 사라진다. 방벽 내구도: 이만큼 총에 맞으면 깨진다.
 var ARMOR = { vest1: { price: 400, ar: 25 }, vest2: { price: 900, ar: 50 } }, WALL_HP = 250;
@@ -268,7 +268,11 @@ function step(s, id, me, evs, now) {
     else if (e.t === 'shot') { if ([e.x1, e.y1, e.x2, e.y2].every(num)) s.ev.push({ q: ++s.seq, t: 'shot', by: id, v: [e.x1, e.y1, e.x2, e.y2] }); }
     else if (e.t === 'hit') {
       var q = s.pl[e.target];
-      if (q && q.al && q.t !== p.t && q.t != null && fair(s, p, q, now)) {
+      if (e.melee) { // 근접 무기(모두 기본 소지): 0.4초에 한 번, 코앞의 바라보는 적에게만 피해 50
+        var md = q && q.al && q.t !== p.t && q.t != null ? Math.sqrt((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y)) : 1e9, mo = Math.atan2(q ? q.y - p.y : 0, q ? q.x - p.x : 1) - p.a;
+        if (md <= 80 && now - (p.kt || 0) >= 400 && (md < 30 || Math.abs(Math.atan2(Math.sin(mo), Math.cos(mo))) < 1) && sees(s, p, q)) { p.kt = now; hurt(s, p, q, 50, 'knife', 'body', now); }
+      }
+      else if (q && q.al && q.t !== p.t && q.t != null && fair(s, p, q, now)) {
         var part = PARTS[e.part] ? e.part : 'body';
         hurt(s, p, q, Math.round(WEAPONS[p.w].dmg * PARTS[part]), p.w, part, now);
       }

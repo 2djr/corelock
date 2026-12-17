@@ -177,5 +177,15 @@ use(MAPS1);
   assert.strictEqual(r.ph, 'prep'); assert.strictEqual(Object.keys(r.pl).length, 3); assert(!r.pz); assert.strictEqual(o.free, 1);
   sb.step(r, u, {}, [{ t: 'stop' }], 3); assert.strictEqual(r.ph, 'lobby');
 }
+{ // 근접 무기: 코앞에서만, 0.4초에 한 번, 피해 50
+  const r = sb.newRoom(); let tt = 1000;
+  const u = sb.step(r, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }], tt).id, v = sb.step(r, '', {}, [{ t: 'pick', team: 1, char: 'lumi' }], tt).id;
+  sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], tt);
+  while (r.ph !== 'live') { tt += 500; sb.step(r, u, {}, [], tt); sb.step(r, v, {}, [], tt); }
+  const P = r.pl[u], Q = r.pl[v], stab = () => sb.step(r, u, { x: P.x, y: P.y, a: 0, sp: sb.tok(r, P) }, [{ t: 'hit', target: v, melee: 1 }], tt += 100);
+  Q.x = P.x + 300; Q.y = P.y; stab(); assert.strictEqual(Q.hp, 100, '멀리서는 안 맞음');
+  Q.x = P.x + 50; stab(); assert.strictEqual(Q.hp, 50); stab(); assert.strictEqual(Q.hp, 50, '연달아 휘두를 수 없음');
+  tt += 500; stab(); assert(!Q.al, '두 번 맞으면 쓰러짐');
+}
 console.log('규칙 점검 통과');
 
