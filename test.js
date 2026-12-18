@@ -300,3 +300,63 @@ console.log('규칙 점검 통과');
   K.u = sb.ULT; sb.step(r, k, {}, [{ t: 'ult' }], tt); assert.strictEqual(K.w, 'sniper'); assert.strictEqual(K.u, 0); assert(r.dr.some(d => d.w === 'rifle'), '들고 있던 총은 떨어짐');
   console.log('새 캐릭터 점검 통과');
 }
+
+// 2026-12 스킬 개편: 서버가 계산하는 새 스킬들
+{ use(MAPS1); const r = sb.newRoom(); let tt = 1000; const ids = {};
+  const team = { spark: 0, iron: 0, warden: 0, lumi: 0, fuse: 0, mirror: 1, gard: 1, frost: 1, ember: 1, hawk: 1 };
+  for (const c in team) ids[c] = sb.step(r, '', {}, [{ t: 'pick', team: team[c], char: c }], tt).id;
+  sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], tt);
+  const all = Object.values(ids), tick = (ms = 500) => { for (let left = ms; left > 0; left -= 500) { tt += Math.min(500, left); for (const i of all) sb.step(r, i, {}, [], tt); } }; // 오래 소식이 없으면 나간 것으로 치므로 0.5초씩 나눠 흘린다
+  while (r.ph !== 'live') tick();
+  const P = c => r.pl[ids[c]], at = (c, x, y, a = 0) => { const q = P(c); q.x = q.ox = x; q.y = q.oy = y; q.a = a; q.mb = null; q.hp = 100; q.ar = 0; }, ev = (c, ...e) => sb.step(r, ids[c], {}, e, tt);
+  const park = () => { let n = 0; for (const c in team) at(c, 300 + 60 * n++, 1150); }; // 모두 서로 멀리, 시험할 사람만 옮긴다
+  // 불굴: 필살기를 쓰면 5초간 체력이 1 밑으로 안 내려간다
+  park(); at('iron', 1000, 700); at('ember', 1000, 760); P('iron').u = sb.ULT; ev('iron', { t: 'ult' });
+  sb.hurt(r, P('ember'), P('iron'), 500, 'rifle', 'body', tt); assert.strictEqual(P('iron').hp, 1); assert(P('iron').al, '불굴 중에는 안 쓰러짐');
+  // 방패: 앞에서 온 총알은 막고 뒤에서 온 것은 맞는다
+  at('iron', 1000, 700, 0); at('ember', 1100, 700, Math.PI); P('ember').w = 'rifle'; ev('iron', { t: 'st', k: 'shield' });
+  ev('ember', { t: 'hit', target: ids.iron, part: 'body' }); assert.strictEqual(P('iron').hp, 100, '방패가 앞 총알을 막음');
+  tick(1000); at('ember', 900, 700, 0); ev('ember', { t: 'hit', target: ids.iron, part: 'body' }); assert(P('iron').hp < 100, '뒤에서는 맞음');
+  ev('ember', { t: 'st', k: 'shield' }); assert(!(P('ember').shd > tt), '다른 캐릭터는 방패를 못 듦');
+  // 불타는 탄환과 표식 사격
+  tick(6000); at('iron', 1000, 700, 0); at('ember', 900, 700, 0); const h0 = P('iron').hp; ev('ember', { t: 'hit', target: ids.iron, part: 'body', fb: 1 }); const h1 = P('iron').hp; tick(); tick(); assert(P('iron').hp < h1 && h1 < h0, '불이 붙어 계속 피해');
+  park(); at('spark', 1000, 700); at('hawk', 900, 700, 0); P('hawk').w = 'rifle'; tick(1000); ev('hawk', { t: 'hit', target: ids.spark, part: 'body', mk: 1 }); tick();
+  assert(r.rv.some(v => v.team === 1 && Math.hypot(v.x - 1000, v.y - 700) < 5), '표식 찍힌 적은 드러남');
+  // 수호 고리: 피해 절반을 워든이 대신 받는다
+  park(); at('warden', 1000, 700); at('lumi', 1050, 700); ev('warden', { t: 'link', id: ids.lumi }); sb.hurt(r, P('ember'), P('lumi'), 40, 'rifle', 'body', tt);
+  assert.strictEqual(P('lumi').hp, 80); assert.strictEqual(P('warden').hp, 80);
+  // 성역: 그 안의 아군은 피해 절반
+  tick(7000); at('warden', 1000, 700); at('lumi', 1050, 700); ev('warden', { t: 'zone', x: 1000, y: 700, kind: 'ward', r: 150, d: 8 }); sb.hurt(r, P('ember'), P('lumi'), 40, 'rifle', 'body', tt); assert.strictEqual(P('lumi').hp, 80);
+  // 치유 광선과 생명 나눔
+  tick(9000); at('lumi', 1000, 700); at('warden', 1050, 700); P('warden').hp = 40; ev('lumi', { t: 'give', id: ids.warden }); assert.strictEqual(P('warden').hp, 85); assert.strictEqual(P('lumi').hp, 70);
+  P('warden').hp = 40; ev('lumi', { t: 'beam', id: ids.warden }); tick(); tick(); assert(P('warden').hp >= 50, '광선으로 회복');
+  // 응급 주사
+  at('iron', 300, 300); P('iron').hp = 30; ev('iron', { t: 'regen' }); for (let i = 0; i < 8; i++) tick(); assert.strictEqual(P('iron').hp, 70, '3초에 걸쳐 40');
+  // 연쇄 번개: 40, 30
+  park(); at('spark', 900, 700); at('gard', 1100, 700); at('frost', 1250, 700); ev('spark', { t: 'chain', x: 1100, y: 700 }); assert.strictEqual(P('gard').hp, 60); assert.strictEqual(P('frost').hp, 70);
+  // 방해 전파와 얼리기: 상태가 화면으로 전달된다 (20번째 값)
+  const fl = c => sb.step(r, ids[c], {}, [], tt).pl.find(v => v[0] === ids[c])[19];
+  ev('spark', { t: 'aoe', k: 'sil', x: 1100, y: 700 }); assert(fl('gard') & 8, '스킬 봉인');
+  at('spark', 1100, 760); ev('frost', { t: 'aoe', k: 'root', x: 1100, y: 760 }); assert(fl('spark') & 16, '얼어붙음'); assert(!(fl('gard') & 16), '같은 팀은 안 얼음');
+  // 낙뢰: 3초 뒤에 떨어진다
+  park(); at('spark', 900, 700); at('gard', 1300, 700); P('spark').u = sb.ULT; ev('spark', { t: 'strike', x: 1300, y: 700 }); assert.strictEqual(P('gard').hp, 100); tick(2000); assert.strictEqual(P('gard').hp, 100); tick(1500); assert.strictEqual(P('gard').hp, 20, '3초 뒤 피해 80');
+  // 귀환 표식
+  at('spark', 900, 700); ev('spark', { t: 'anchor' }); at('spark', 1300, 700); const rr = ev('spark', { t: 'recall' }); assert.strictEqual(String(rr.fix), '900,700'); assert.strictEqual(P('spark').x, 900);
+  // 밀쳐내기: 앞의 적이 밀리고, 밀린 사람 화면에 새 자리가 간다
+  park(); at('gard', 300, 700, 0); at('spark', 380, 700); ev('gard', { t: 'aoe', k: 'push', x: 300, y: 700 }); assert(P('spark').x > 550, '밀려남'); assert(sb.step(r, ids.spark, { x: 380, y: 700, a: 0, sp: rr.sp }, [], tt).fix, '밀린 자리를 알려 줌');
+  // 들이받기
+  at('gard', 400, 700); at('iron', 350, 700, 0); tick(1500); ev('iron', { t: 'ram', id: ids.gard }); assert.strictEqual(P('gard').hp, 80); assert(P('gard').x > 500);
+  // 설치물: 지뢰(1초 뒤부터), 원격 폭탄, 경보선, 감지기 부수기
+  park(); at('fuse', 1000, 700); ev('fuse', { t: 'put', k: 'mine', x: 1000, y: 700 }); at('fuse', 600, 300); at('gard', 1000, 700); tick(200); assert.strictEqual(P('gard').hp, 100, '아직 안 터짐'); tick(1000); assert.strictEqual(P('gard').hp, 40, '지뢰 60');
+  at('fuse', 900, 700); at('gard', 1100, 700); ev('fuse', { t: 'put', k: 'bomb', x: 1100, y: 700 }); assert.strictEqual(r.ob.length, 1); ev('fuse', { t: 'det' }); assert.strictEqual(P('gard').hp, 50); assert.strictEqual(r.ob.length, 0);
+  ev('fuse', { t: 'put', k: 'bomb', x: 1100, y: 700 }); ev('gard', { t: 'ohit', id: r.ob[0].id }); assert.strictEqual(r.ob.length, 0, '적이 쏴서 부숨');
+  park(); at('warden', 1000, 700); ev('warden', { t: 'put', k: 'wire', x: 1000, y: 600, x2: 1000, y2: 800 }); at('warden', 600, 300); tick(1200); at('gard', 1005, 700); tick(100);
+  assert.strictEqual(r.ob.length, 0, '경보선이 끊김'); assert(r.rv.some(v => v.team === 0 && v.r === 150), '지나간 적이 드러남');
+  // 가짜 벽은 시야를 막지 않고, 미러만 세울 수 있다
+  ev('mirror', { t: 'wall', r: [1000, 600, 18, 150], d: 8, fake: 1 }); assert.strictEqual(r.br[r.br.length - 1].fake, 1); assert(sb.clear(r, 900, 700, 1100, 700), '가짜 벽은 안 막음');
+  ev('gard', { t: 'wall', r: [1200, 600, 18, 150], d: 6, fake: 1 }); assert.strictEqual(r.br[r.br.length - 1].fake, 0);
+  // 자리 바꾸기와 걷어내기 권한
+  at('mirror', 900, 700); const sw = ev('mirror', { t: 'swap', x: 1300, y: 700 }); assert.strictEqual(String(sw.fix), '1300,700');
+  at('gard', 900, 700); assert(!ev('gard', { t: 'swap', x: 1300, y: 700 }).fix, '미러가 아니면 못 바꿈');
+  console.log('스킬 개편 점검 통과'); }
+
