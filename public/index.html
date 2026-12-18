@@ -260,7 +260,7 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     C: ['벽 투시', 22, '2초간 바라보는 방향 좁은 범위의 적이 벽 너머로 보임 (나에게만)', () => { me.xrayT = 2; }],
     X: ['섬광 폭풍', 0, '앞쪽 세 곳에 섬광탄을 한꺼번에 던짐', () => { for (const d of [200, 400, 600]) flash(ahead(d)); }] } },
   veil: { name: '베일', role: '선도', ab: {
-    Q: ['투명화', 20, '4초간 적에게 안 보임. 총을 쏘면 풀리고, 아주 가까이 온 적에게는 보임', () => { me.invT = 4; send({ t: 'st', k: 'cloak' }); }],
+    Q: ['투명화', 20, '4초간 적에게 안 보임. 총을 쏘면 풀리고, 아주 가까이 온 적에게는 보임', () => { me.invT = performance.now() + 4000; send({ t: 'st', k: 'cloak' }); }],
     E: ['가짜 발소리', 14, '바라보는 곳에서 뛰는 발소리가 2초간 남', () => { const p = aimPt(600); send({ t: 'fstep', ...p }); fakeSteps(p); }],
     C: ['시선 감지', 18, '6초간 나를 조준하고 있는 적이 있으면 경고가 뜸', () => { me.senseT = 6; }],
     X: ['암전', 0, '적 모두의 화면이 5초간 어두워져 가까운 곳만 보이고 미니맵이 가려짐', () => {}] } },
@@ -1299,7 +1299,7 @@ function simulate(dt) {
   me.gnd = me.z <= fl || (me.gnd && me.vz <= 0 && me.z - fl < 14); // 계단을 내려갈 때는 바닥에 붙어 간다
   if (me.gnd) { me.z = fl; me.vz = 0; }
   for (const k in me.cds) me.cds[k] = Math.max(0, me.cds[k] - dt);
-  for (const k of ['speedT', 'rapidT', 'aimT', 'slowT', 'blindT', 'armT', 'invT', 'slideT', 'overT', 'shieldT', 'trackT', 'xrayT', 'senseT', 'darkT', 'fireT', 'markT']) me[k] = Math.max(0, me[k] - dt);
+  for (const k of ['speedT', 'rapidT', 'aimT', 'slowT', 'blindT', 'armT', 'slideT', 'overT', 'shieldT', 'trackT', 'xrayT', 'senseT', 'darkT', 'fireT', 'markT']) me[k] = Math.max(0, me[k] - dt);
   me.fire -= dt; me.heat = Math.max(0, me.heat - dt * 5); if (me.heat <= 0) me.burst = 0;
   const wp = WEAPONS[me.w], trig = mouse.down, fresh = trig && !me.held;
   me.held = trig;
@@ -1567,7 +1567,7 @@ function frame() {
       text(`[${k}] ${name} ${k === 'X' ? (ready ? '준비됨' : my.u + '/' + ULT) : left <= 0 ? '없음' : '×' + left + (ready ? '' : ' · ' + Math.ceil(me.cds[k]) + '초')}`, 26 + i * cw, CH - 77, 17, ready ? '#ffd166' : '#b3bccb', 'left', cw - 20);
     });
     if (me.darkT > 0) { const g = ctx.createRadialGradient(CW / 2, CH / 2, CH * 0.12, CW / 2, CH / 2, CH * 0.55); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.97)'); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); text(`암전! ${me.darkT.toFixed(1)}초`, CW / 2, CH * 0.3, 24, '#c9b6ff'); } // 베일의 암전: 가운데만 보이고 미니맵도 가려진다
-    if (me.invT > 0) { ctx.fillStyle = 'rgba(150,120,255,.16)'; ctx.fillRect(0, 0, CW, CH); text(`투명 ${me.invT.toFixed(1)}초: 적에게 안 보임 (총을 쏘면 풀림, 코앞에서는 보임)`, CW / 2, CH * 0.3, 22, '#d9ccff'); } // 내가 투명한지 내 화면에서 알 수 있게
+    if (me.invT > performance.now()) { ctx.fillStyle = 'rgba(150,120,255,.16)'; ctx.fillRect(0, 0, CW, CH); text(`투명 ${((me.invT - performance.now()) / 1000).toFixed(1)}초: 적에게 안 보임 (총을 쏘면 풀림, 코앞에서는 보임)`, CW / 2, CH * 0.3, 22, '#d9ccff'); } // 내가 투명한지 내 화면에서 알 수 있게. me.invT = 끝나는 실제 시각(서버의 4초와 맞추려고 화면 프레임 시간을 안 씀)
     if (me.shieldT > 0) { ctx.fillStyle = 'rgba(127,176,255,.28)'; ctx.fillRect(CW * 0.3, CH * 0.45, CW * 0.4, CH * 0.55); text(`방패 ${me.shieldT.toFixed(1)}초: 앞 총알을 막음, 총 못 쏨 (Q로 내리기)`, CW / 2, CH * 0.62, 20, '#dbe8ff'); }
     if (me.senseT > 0) { const aimed = [...others.values()].some(q => { const off = Math.atan2(me.y - q.y, me.x - q.x) - q.a; return q.t !== my.t && dist(me, q) < 1300 && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.15 && !blocked(me, q); }); text(aimed ? '⚠ 누군가 나를 조준하고 있습니다' : '시선 감지 중: 조준하는 적 없음', CW / 2, CH * 0.4, 22, aimed ? '#ff6b6b' : '#9ad0ff'); }
     const fl = myFl(), fxText = [me.speedT > 0 && '질주', me.rapidT > 0 && '연사 강화', me.aimT > 0 && '정밀 조준', me.armT > 0 && `철갑 ${me.armT.toFixed(1)}초 (받는 피해 절반)`, me.slowT > 0 && '둔화됨',
