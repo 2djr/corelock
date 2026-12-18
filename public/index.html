@@ -1025,7 +1025,8 @@ function simulate(dt) {
 }
 
 // ---- 그리기 ----
-function text(s, x, y, size = 18, color = '#e8edf5', align = 'center') {
+function text(s, x, y, size = 18, color = '#e8edf5', align = 'center', max = 0) { // max: 이 너비를 넘으면 글씨를 줄여서 맞춘다
+  if (max) { ctx.font = `600 ${size}px system-ui, "Noto Sans KR", sans-serif`; const w = ctx.measureText(s).width; if (w > max) size = Math.max(9, size * max / w); }
   ctx.font = `600 ${size}px system-ui, "Noto Sans KR", sans-serif`; ctx.textAlign = align;
   ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillText(s, x + 1, y + 1);
   ctx.fillStyle = color; ctx.fillText(s, x, y);
@@ -1179,16 +1180,17 @@ function frame() {
   if (my && my.t != null) {
     const c = CHARS[my.c];
     const wp = WEAPONS[me.w];
-    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(14, CH - 60, 760, 46); // 아래 줄: 체력, 총, 크레딧
-    text(`체력 ${alive ? my.hp : 0}${my.ar ? ' +방탄 ' + my.ar : ''}`, 30, CH - 30, 20, '#6de38b', 'left');
-    text(me.knife ? '칼 (Z: 총으로)' : `${wp.name} ${me.rl > 0 ? '재장전…' : me.ammo + '/' + wp.mag}`, 250, CH - 30, 20, '#e8edf5', 'left');
-    text(`크레딧 ${my.cr}`, 520, CH - 30, 20, '#9ad0ff', 'left');
-    text(`핑 ${Math.round(ping)}ms · 감도 ${OPT.sens.toFixed(1)}`, 660, CH - 30, 14, '#a6b1c4', 'left');
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; const bw = Math.min(CW - 28, 760), bx = f => 14 + bw * f; ctx.fillRect(14, CH - 60, bw, 46); // 아래 줄: 체력, 총, 크레딧 (좁은 화면에서는 줄여서)
+    text(`체력 ${alive ? my.hp : 0}${my.ar ? ' +방탄 ' + my.ar : ''}`, bx(0.02), CH - 30, 20, '#6de38b', 'left', bw * 0.27);
+    text(me.knife ? '칼 (Z: 총으로)' : `${wp.name} ${me.rl > 0 ? '재장전…' : me.ammo + '/' + wp.mag}`, bx(0.31), CH - 30, 20, '#e8edf5', 'left', bw * 0.34);
+    text(`크레딧 ${my.cr}`, bx(0.67), CH - 30, 20, '#9ad0ff', 'left', bw * 0.15);
+    text(`핑 ${Math.round(ping)}ms · 감도 ${OPT.sens.toFixed(1)}`, bx(0.84), CH - 30, 14, '#a6b1c4', 'left', bw * 0.15);
     // 스킬 줄: Q, E, C는 재사용 시간, X(필살기)는 점수
-    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(14, CH - 104, 760, 40);
+    const sw = Math.min(CW - 28, 1000), cw = sw / 4; // 스킬 줄: 화면이 넓으면 넓게, 칸마다 글씨가 넘치지 않게 줄여서 그린다
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(14, CH - 104, sw, 40);
     Object.entries(c.ab).forEach(([k, [name]], i) => {
       const left = S.sk['QEC'.indexOf(k)], ready = k === 'X' ? my.u >= ULT : me.cds[k] <= 0 && left > 0;
-      text(`[${k}] ${name} ${k === 'X' ? (ready ? '준비됨' : my.u + '/' + ULT) : left <= 0 ? '없음' : '×' + left + (ready ? '' : ' · ' + Math.ceil(me.cds[k]) + '초')}`, 30 + i * 186, CH - 77, 17, ready ? '#ffd166' : '#b3bccb', 'left');
+      text(`[${k}] ${name} ${k === 'X' ? (ready ? '준비됨' : my.u + '/' + ULT) : left <= 0 ? '없음' : '×' + left + (ready ? '' : ' · ' + Math.ceil(me.cds[k]) + '초')}`, 26 + i * cw, CH - 77, 17, ready ? '#ffd166' : '#b3bccb', 'left', cw - 20);
     });
     const fxText = [me.speedT > 0 && '질주', me.rapidT > 0 && '연사 강화', me.aimT > 0 && '정밀 조준', me.armT > 0 && `철갑 ${me.armT.toFixed(1)}초 (받는 피해 절반)`, me.slowT > 0 && '둔화됨'].filter(Boolean).join(' · ');
     if (fxText) text(fxText, CW / 2, CH / 2 + 150, 18, '#9ad0ff');
@@ -1216,7 +1218,7 @@ function frame() {
       text('이름 · 캐릭터', CW / 2 - 310, 118 + oy, 15, '#a6b1c4', 'left'); text('킬 / 데스 / 도움', CW / 2 + 60, 118 + oy, 15, '#a6b1c4'); text('크레딧', CW / 2 + 170, 118 + oy, 15, '#a6b1c4'); text('핑', CW / 2 + 280, 118 + oy, 15, '#a6b1c4');
       S.roster.filter(o => o.t != null).sort((p, q) => p.t - q.t || q.k - p.k).forEach((o, i) => {
         const y = 148 + oy + i * 26;
-        text(`${o.al ? '' : '✕ '}${o.id === S.car ? '◆ ' : ''}${S.ph === 'over' && o === mvp ? '★ ' : ''}${o.n} · ${CHARS[o.c].name}`, CW / 2 - 310, y, 17, COL[o.t], 'left');
+        text(`${o.al ? '' : '✕ '}${o.id === S.car ? '◆ ' : ''}${S.ph === 'over' && o === mvp ? '★ ' : ''}${o.n} · ${CHARS[o.c].name}`, CW / 2 - 310, y, 17, COL[o.t], 'left', 300);
         text(`${o.k} / ${o.d} / ${o.as}`, CW / 2 + 60, y, 17); text(o.t === my.t ? String(o.cr) : '-', CW / 2 + 170, y, 17, '#9ad0ff'); text(o.pg + 'ms', CW / 2 + 280, y, 15, '#a6b1c4');
       });
     }
