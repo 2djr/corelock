@@ -163,7 +163,7 @@ use(MAPS1);
   while (r.ph !== 'live') { tt += 500; sb.step(r, u, {}, [], tt); sb.step(r, v, {}, [], tt); }
   const g = MAPS1.cross; assert.strictEqual(g.floor(1200, 750), 48); assert.strictEqual(g.floor(1080, 570), 24); assert.strictEqual(g.floor(800, 500), 0);
   P.x = 1200; P.y = 500; P.gz = 0; P.mb = P.bb = 330; tt += 2000;
-  assert(go(1200, 595, 0).fix, '땅에서 건물 위로는 못 올라감');
+  assert(go(1200, 605, 0).fix, '땅에서 건물 위로는 못 올라감');
   P.x = 990; P.y = 570; for (let x = 1000; x <= 1150; x += 15) assert(!go(x, 570, g.floor(x, 570)).fix, '계단은 올라갈 수 있음');
   assert(!go(1150, 610, 48).fix && !go(1150, 640, 48).fix, '계단 끝에서 옥상으로'); assert.strictEqual(P.z, 48);
   Q.x = 1200; Q.y = 1050; Q.z = 0; P.x = 1200; P.y = 500; P.z = 0; assert(!sb.sees(r, P, Q), '건물 너머는 안 보임');
@@ -266,3 +266,12 @@ for (const map of ['depot', 'cross', 'garden']) { // 필살기 구슬: 맵마다
 }
 console.log('규칙 점검 통과');
 
+
+// 서버 이동 검사가 화면보다 엄격하면 안 된다 (엄격하면 걷다가 뒤로 끌려간다): 화면이 허락하는 자리(벽에서 원 반지름 14 밖, 좌표 반올림)는 서버도 받아야 한다
+{ use(MAPS); const rs = sb.newRoom(); let n = 0;
+  for (const id in MAPS) { rs.map = id; const g = MAPS[id];
+    for (const [wx, wy, ww, wh] of g.walls) for (let k = 0; k < 40; k++) { // 벽 모서리와 변 둘레를 따라 돈다
+      const ang = k / 40 * Math.PI * 2, cx = wx + (Math.cos(ang) > 0 ? ww : 0), cy = wy + (Math.sin(ang) > 0 ? wh : 0), x = Math.round(cx + Math.cos(ang) * 14.6), y = Math.round(cy + Math.sin(ang) * 14.6);
+      if (g.walls.some(r => Math.hypot(x - Math.max(r[0], Math.min(x, r[0] + r[2])), y - Math.max(r[1], Math.min(y, r[1] + r[3]))) < 13.5) || g.floor(x, y) > 0) continue;
+      const q = { x, y, mb: 330, bb: 330, mt: 1 }; assert(sb.moveOk(rs, q, x, y, 2), `서버가 정상 위치를 거부: ${id} ${x},${y}`); n++; } }
+  assert(n > 1000); use(MAPS1); console.log('이동 검사 통과 (모서리 ' + n + '곳)'); }

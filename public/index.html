@@ -344,7 +344,8 @@ const barriers = () => S.br.concat(extra.filter(o => o.r).map(o => o.r));
 const smokes = () => S.sm.concat(extra.filter(o => o.s).map(o => o.s));
 const eye = () => EYE - (me.cr ? 10 : 0) + me.z; // 내 눈높이
 const solids = () => WALLS.concat(barriers());
-const free = (x, y) => !solids().some(r => circRect(x, y, R, r)) && M.top(x, y) <= me.z + STEP; // 벽이 없고, 한 걸음에 오를 수 있는 높이
+// 벽이 없고, 한 걸음에 오를 수 있는 높이. 단에서 옆으로 떨어져 단에 바짝 붙어 있을 때는(둘레 높이가 이미 높음) 더 높아지지 않는 쪽으로는 움직일 수 있다: 안 그러면 계단 옆에 낀다.
+const free = (x, y) => { if (solids().some(r => circRect(x, y, R, r))) return false; const t = M.top(x, y), lim = me.z + STEP; return t <= lim || (M.floor(x, y) <= lim && t <= M.top(me.x, me.y)); };
 function blocked(a, b) {
   const len = dist(a, b); if (len < 1) return false;
   const dx = (b.x - a.x) / len, dy = (b.y - a.y) / len;

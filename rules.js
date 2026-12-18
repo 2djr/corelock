@@ -153,7 +153,11 @@ function moveOk(s, p, x, y, now) {
   var d = Math.sqrt((x - p.x) * (x - p.x) + (y - p.y) * (y - p.y));
   // 높이: 서 있던 바닥보다 36(점프 + 한 걸음) 넘게 높은 곳으로는 못 간다. 떨어질 때는 서버가 아는 높이를 천천히 낮춘다.
   var g = GEO[s.map], gz = p.gz || 0, f = g && g.floor ? g.floor(x, y) : 0;
-  if (d > p.mb + p.bb || inWall(s, x, y, 11) || (g && g.top && g.top(x, y) > gz + 36)) return false;
+  // 벽은 화면과 같은 방식(원, 반지름 14)으로 보되 조금 너그럽게 12: 네모로 검사하면 모서리를 돌 때 정상 이동이 거부되어 뒤로 끌려간다.
+  // 높이는 서 있는 자리의 바닥만 본다: 단 옆에 바짝 붙어 걷는 것은 정상이다.
+  var w = walls(s) || [];
+  for (var i = 0; i < w.length; i++) { var cx = x - clamp(x, w[i][0], w[i][0] + w[i][2]), cy = y - clamp(y, w[i][1], w[i][1] + w[i][3]); if (cx * cx + cy * cy < 144) return false; }
+  if (d > p.mb + p.bb || f > gz + 36) return false;
   p.gz = Math.max(f, gz - 150 * dt / 1000);
   var use = Math.min(p.mb, d); p.mb -= use; p.bb -= d - use;
   return true;
