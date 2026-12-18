@@ -204,7 +204,7 @@ function botMove(s, p, tx, ty, dist) {
 function botThink(s, id, p, dt, now) {
   var g = GEO[s.map], atk = p.t === atkTeam(s), site = g.sites[p.g % g.sites.length], wp = WEAPONS[p.w], reach = Math.min(wp.range, 900);
   var foe = null, fd = reach, k;
-  for (k in s.pl) { var q = s.pl[k]; if (q.al && q.t != null && q.t !== p.t) { var d = Math.sqrt((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y)); if (d < fd && clear(s, p.x, p.y, q.x, q.y, 30, (q.z || 0) + 30)) { fd = d; foe = q; } } }
+  for (k in s.pl) { var q = s.pl[k]; if (q.al && q.t != null && q.t !== p.t) { var d = Math.sqrt((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y)); if (d < fd && !(q.inv > now && d > 150) && clear(s, p.x, p.y, q.x, q.y, 30, (q.z || 0) + 30)) { fd = d; foe = q; } } }
   if (foe) { // 적이 보이면 멈춰서 쏜다. 처음 본 뒤 0.45초는 반응 시간.
     p.a = Math.atan2(foe.y - p.y, foe.x - p.x); p.pt = 0;
     if (!p.rt) p.rt = now + 450;

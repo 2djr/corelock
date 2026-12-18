@@ -358,6 +358,11 @@ console.log('규칙 점검 통과');
   // 자리 바꾸기와 걷어내기 권한
   at('mirror', 900, 700); const sw = ev('mirror', { t: 'swap', x: 1300, y: 700 }); assert.strictEqual(String(sw.fix), '1300,700');
   at('gard', 900, 700); assert(!ev('gard', { t: 'swap', x: 1300, y: 700 }).fix, '미러가 아니면 못 바꿈');
+  { // 봇은 투명한 적을 못 본다 (코앞 150 안에서만)
+    const q = sb.newRoom(); q.map = 'depot'; q.ev = q.ev || [];
+    const bot = { bot: 1, t: 0, x: 300, y: 700, a: 0, al: true, w: 'pistol', g: 0 }, foe = { t: 1, x: 600, y: 700, al: true, inv: 5000 }; q.pl = { b: bot, f: foe };
+    const sees = () => { const x = bot.x, y = bot.y; bot.rt = 0; sb.botThink(q, 'b', bot, 1, 1000); bot.x = x; bot.y = y; return bot.rt > 0; };
+    assert(!sees(), '봇이 투명한 적을 봄'); foe.x = 400; assert(sees(), '코앞의 투명한 적은 보여야 함'); foe.x = 600; foe.inv = 0; assert(sees(), '투명이 아니면 보여야 함'); }
   console.log('스킬 개편 점검 통과'); }
 
 // 총 10종: 화면과 서버의 가격·피해가 같고, 거리별 피해와 방벽 피해가 총마다 다르다
