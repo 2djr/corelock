@@ -463,7 +463,7 @@ function viewGun(key, team) {
   arm(-1.1, -0.2, 0.25, 0.35, 5); // 오른팔: 손잡이를 쥔다
   if (GUNX[key][1]) arm(-0.7, GUNX[key][1], -0.6, 0.55, 5); // 왼팔: 총열 덮개를 받친다
 }
-const headGeo = new THREE.SphereGeometry(7, 12, 9), blobMat = new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.3, depthWrite: false });
+const headGeo = new THREE.SphereGeometry(6.3, 14, 10), coatGeo = new THREE.CylinderGeometry(8.5, 10.5, 13, 10, 1, true), blobMat = new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.3, depthWrite: false });
 const fireMat = new THREE.MeshBasicMaterial({ color: '#ffb347', transparent: true, fog: false });
 const barrierMat = mat('#7fd6c2'), crackMat = mat('#3f7f74'), devMat = [new THREE.MeshBasicMaterial({ color: '#ff4444' }), new THREE.MeshBasicMaterial({ color: '#ffd166' })];
 const zoneGeo = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
@@ -573,8 +573,8 @@ function setGfx(level) { // 그래픽 수준을 바꾸고 맵을 다시 만든�
 // 캐릭터마다 다른 겉모습: 몸통 색은 팀 색 그대로(피아 구분), 머리 장식과 장비 모양, 포인트 색이 다르다. 판정 크기는 모두 같다.
 const LOOK = {
   bolt:  ['#ffe14d', (add, B, C, K) => { add(new THREE.BoxGeometry(9, 3, 12), 3, 31, 0); add(new THREE.ConeGeometry(3, 12, 4), -9, 24, 0, 0, 0, 1.2); }],                         // 번개색 고글과 등 뒤 날개
-  haze:  ['#9b6bff', (add, B, C) => { add(new THREE.ConeGeometry(9, 14, 8), 0, 36, 0); add(new THREE.CylinderGeometry(12.5, 12.5, 5, 10), 0, 23, 0); }],                           // 뾰족한 두건과 목도리
-  lumi:  ['#fff3b0', (add) => { add(new THREE.TorusGeometry(8, 1.2, 6, 14), 0, 41, 0, Math.PI / 2); add(new THREE.SphereGeometry(4, 8, 6), -10, 18, 0); }],                           // 머리 위 고리와 등의 구슬
+  haze:  ['#9b6bff', (add) => { add(new THREE.TorusGeometry(6.4, 0.9, 6, 16), 4.2, 31.5, 0, 0, Math.PI / 2); add(new THREE.BoxGeometry(1, 2, 14), 5.2, 16, 0); }],                  // 두건 테두리의 보라 빛과 허리 띠
+  lumi:  ['#7fe3c0', (add) => { add(new THREE.SphereGeometry(2.4, 8, 6), -9.2, 22, 0); for (const z of [-8.6, 8.6]) add(new THREE.BoxGeometry(4, 1.2, 1.2), 0, 27.4, z); }],          // 배낭의 빛과 어깨 위 줄
   sona:  ['#4dd8ff', (add) => { add(new THREE.CylinderGeometry(0.7, 0.7, 16, 5), -3, 42, 4); add(new THREE.SphereGeometry(2, 6, 5), -3, 50, 4); add(new THREE.BoxGeometry(4, 4, 15), 5, 31, 0); }], // 안테나와 넓은 바이저
   gard:  ['#7fd6c2', (add) => { add(new THREE.BoxGeometry(12, 6, 34), 0, 24, 0); add(new THREE.BoxGeometry(3, 18, 16), 13, 13, -9); }],                                              // 넓은 어깨 갑옷과 방패
   ember: ['#ff7a2f', (add) => { add(new THREE.ConeGeometry(4, 13, 5), 0, 41, 0); add(new THREE.CylinderGeometry(4, 4, 14, 8), -12, 15, 0); }],                                       // 불꽃 머리와 등의 연료통
@@ -591,13 +591,32 @@ const LOOK = {
   veil:  ['#3a3f52', (add) => { add(new THREE.CylinderGeometry(12, 12, 1.5, 12), 0, 36, 0); add(new THREE.BoxGeometry(2, 22, 20), -11, 13, 0); }],                                   // 넓은 챙 모자와 망토
 };
 const sigOf = o => o.n + o.t + o.c + (o.w || '');
-function makeModel(o) { // 사람 모양: 다리 둘, 몸통과 조끼, 헬멧, 두 팔, 든 총. 몸은 팀 색 (피아 구분)
-  const g = new THREE.Group(), m = mc(COL[o.t]), dk = mc('#' + new THREE.Color(COL[o.t]).multiplyScalar(0.5).getHexString()), blk = mc('#1d222e'), [accent, deco] = LOOK[o.c] || LOOK.bolt, am = mc(accent);
+// 캐릭터별 옷 색: [갑옷, 속옷, 바이저(빛남), 옷 모양]. Meshy 시안을 보고 맞춤. 팀 색은 어깨 보호대, 허리띠, 가슴 줄, 팔 띠에 넣어 피아를 구분한다
+const SUIT = {
+  bolt: ['#eef1f5', '#2a2f3a', '#ffd21f'], haze: ['#3a3f52', '#25283a', '#b06bff', 'coat'], lumi: ['#f2f5f4', '#22292b', '#33e08a', 'cape'],
+  ember: ['#8a2020', '#1c1c22', '#ff8a1f'], sona: ['#2f4a66', '#1f2430', '#4dd8ff'], gard: ['#3c6a62', '#20262b', '#7fd6c2'],
+  frost: ['#e3f1fb', '#2a3340', '#8fd8ff'], spark: ['#33334a', '#1d1d28', '#fff27a'], iron: ['#8d96a3', '#2a2e36', '#ffb84d'],
+  veil: ['#2c3040', '#1b1d27', '#9aa7ff', 'coat'], arc: ['#3e2c4e', '#1f1a28', '#ff5fd2'], mist: ['#e8edf2', '#3a4250', '#bfe6ff', 'coat'],
+  fuse: ['#3d3d3d', '#1f1f1f', '#ff3b3b'], warden: ['#3f6b47', '#222a24', '#7dff9a', 'cape'], howser: ['#5e4c3a', '#24201b', '#ffb066'],
+  mirror: ['#cdeff3', '#283038', '#7df9ff'], hawk: ['#6b5428', '#26211a', '#ffd166', 'cape'],
+};
+const glowMat = {}, gmat = c => glowMat[c] || (glowMat[c] = new THREE.MeshBasicMaterial({ color: c }));
+function makeModel(o) { // 사람 모양: 관절 있는 다리, 갑옷 몸통, 둥근 헬멧과 빛나는 바이저, 두 팔, 든 총. 팀 색 조각으로 피아 구분
+  const g = new THREE.Group(), tm = mc(COL[o.t]), blk = mc('#1d222e'), [accent, deco] = LOOK[o.c] || LOOK.bolt, am = mc(accent);
+  const [ac, sc, vc, kind] = SUIT[o.c] || SUIT.bolt, ar = mc(ac), su = mc(sc), vis = gmat(vc);
   const box = (w, h, d, material, x, y, z, parent = g) => { const p = new THREE.Mesh(unitBox, material); p.scale.set(w, h, d); p.position.set(x, y, z); parent.add(p); return p; };
-  g.userData.legs = [-4.2, 4.2].map(z => { const l = new THREE.Group(); l.position.set(0, 13, z); box(6, 13, 6, dk, 0, -6.5, 0, l); box(8, 3, 6.4, blk, 1, -11.5, 0, l); g.add(l); return l; }); // 엉덩이를 축으로 흔드는 다리와 신발
-  const torso = box(9, 12, 15.5, m, 0, 19, 0); box(10.5, 8, 12.5, dk, 0, 20, 0);
-  const head = new THREE.Mesh(headGeo, m); head.position.y = 30; g.add(head); box(3, 3, 9.5, blk, 5.2, 30.5, 0); // 헬멧과 검은 바이저
-  for (const z of [-7.5, 7.5]) { const a = box(13, 3.6, 3.6, m, 5.5, 21.5, z); a.rotation.y = z > 0 ? 0.28 : -0.28; } // 총을 받친 두 팔
+  g.userData.legs = [-4.2, 4.2].map(z => { const l = new THREE.Group(); l.position.set(0, 13, z); // 엉덩이를 축으로 흔드는 다리: 허벅지, 무릎 보호대, 정강이 갑옷, 신발
+    box(5.4, 7, 5.4, su, 0, -3.5, 0, l); box(3, 3, 4.6, ar, 2.4, -6.8, 0, l); box(6, 5, 6, ar, 0.2, -8.8, 0, l); box(8.6, 3, 6.6, blk, 1.1, -11.6, 0, l); g.add(l); return l; });
+  const torso = box(8, 12, 13, su, 0, 19, 0); box(9.6, 7, 14.2, ar, 0.6, 21.8, 0); box(8.6, 3.4, 11, ar, 0.3, 16.4, 0); // 속옷 몸통, 가슴 갑옷, 배 갑옷
+  box(9.4, 2.2, 13.8, tm, 0, 13.8, 0); box(0.8, 6, 2.6, tm, 5.5, 21.8, 0); // 팀 색 허리띠와 가슴 줄
+  for (const z of [-8.6, 8.6]) box(6.4, 4.4, 5, tm, 0, 25, z); // 팀 색 어깨 보호대
+  box(4, 3, 5, su, 0, 25.6, 0); const head = new THREE.Mesh(headGeo, ar); head.position.y = 31; g.add(head); box(3, 3.2, 9, vis, 4.7, 31.2, 0); // 목, 헬멧, 빛나는 바이저
+  for (const z of [-7.5, 7.5]) { const a = new THREE.Group(); a.position.set(0, 21.5, z); a.rotation.y = z > 0 ? 0.28 : -0.28; g.add(a); // 총을 받친 두 팔: 위팔, 팔 띠, 팔뚝 갑옷, 장갑
+    box(7, 3.6, 3.6, su, 2.5, 0, 0, a); box(1.4, 4, 4, tm, 5.6, 0, 0, a); box(5.6, 4.2, 4.2, ar, 9, 0, 0, a); box(2.6, 3.4, 3.4, blk, 13, 0, 0, a); }
+  if (kind === 'coat') { const c = new THREE.Mesh(coatGeo, ar); c.position.y = 8.5; g.add(c); } // 무릎까지 오는 긴 옷자락
+  if (kind === 'cape') { const c = box(1.4, 17, 13, am, -6.2, 15.5, 0); c.rotation.z = -0.12; } // 등 망토
+  if (o.c === 'haze') { const h = new THREE.Mesh(headGeo, ar); h.scale.set(1.15, 1.2, 1.2); h.position.set(-1.2, 31.6, 0); g.add(h); } // 머리를 덮는 두건
+  if (o.c === 'lumi') { box(0.6, 5, 1.4, vis, 5.6, 22, 0); box(0.6, 1.4, 5, vis, 5.6, 22, 0); box(5, 7, 9, ar, -6.5, 20, 0); } // 가슴 십자 표시와 의료 배낭
   const gm = gunModel(GUNS[o.w] ? o.w : 'pistol', 4); gm.scale.setScalar(1.5); gm.rotation.y = -Math.PI / 2; gm.position.set(10, 20.5, 0); g.add(gm);
   const blob = new THREE.Mesh(zoneGeo, blobMat); blob.scale.setScalar(13); blob.position.y = 0.4; g.add(blob); // 발밑 그림자
   const tag = label(o.n, COL[o.t]); tag.position.y = 56; g.userData.tag = tag;
