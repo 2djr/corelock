@@ -89,7 +89,7 @@
   </div>
   <div class="row" style="align-items:center">조작 방식 <button data-ctl="key">키보드 · 마우스</button><button data-ctl="touch">터치</button></div>
   <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap">설정
-    <label style="display:flex;align-items:center;gap:6px">마우스 감도 <input id="osens" type="range" min="0.2" max="3" step="0.1"></label>
+    <label style="display:flex;align-items:center;gap:6px">마우스 감도 <input id="osens" type="range" min="0.2" max="3" step="0.1"> <b id="osensv" style="min-width:28px;color:#ffd166"></b></label>
     <label style="display:flex;align-items:center;gap:6px">소리 <input id="ovol" type="range" min="0" max="1" step="0.05"></label>
     <label style="display:flex;align-items:center;gap:6px">조준선 <select id="oshape"><option value="cross">십자</option><option value="dot">점</option><option value="both">십자와 점</option></select></label>
     <label style="display:flex;align-items:center;gap:6px">색 <input id="ocol" type="color" style="width:44px;height:30px;padding:2px"></label>
@@ -600,8 +600,10 @@ const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStor
 const OPT = Object.assign({ sens: 1, vol: 1, shape: 'cross', col: '#ffffff', size: 9 }, store('opt'));
 for (const [id, k] of [['osens', 'sens'], ['ovol', 'vol'], ['oshape', 'shape'], ['ocol', 'col'], ['osize', 'size']]) {
   $(id).value = OPT[k];
-  $(id).oninput = () => { OPT[k] = $(id).type === 'range' ? +$(id).value : $(id).value; store('opt', OPT); };
+  $(id).oninput = () => { OPT[k] = $(id).type === 'range' ? +$(id).value : $(id).value; store('opt', OPT); sensText(); };
 }
+function sensText() { $('osensv').textContent = OPT.sens.toFixed(1); } // 감도 숫자 표시
+sensText();
 const sendName = () => { try { localStorage.name = $('name').value; } catch {} send({ t: 'join', name: $('name').value }); };
 $('name').onchange = sendName;
 for (const [id, c] of Object.entries(CHARS)) {
@@ -813,7 +815,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   const ab = { KeyQ: 'Q', KeyE: 'E', KeyC: 'C', KeyX: 'X' }[e.code]; if (ab) cast(ab);
   if (e.code === 'BracketLeft' || e.code === 'BracketRight') { // 경기 중 감도 조절
-    OPT.sens = Math.round(Math.max(0.2, Math.min(3, OPT.sens + (e.code === 'BracketLeft' ? -0.1 : 0.1))) * 10) / 10; $('osens').value = OPT.sens; store('opt', OPT); note('마우스 감도 ' + OPT.sens.toFixed(1));
+    OPT.sens = Math.round(Math.max(0.2, Math.min(3, OPT.sens + (e.code === 'BracketLeft' ? -0.1 : 0.1))) * 10) / 10; $('osens').value = OPT.sens; sensText(); store('opt', OPT); note('마우스 감도 ' + OPT.sens.toFixed(1));
   }
   if (e.code === 'KeyZ') me.knife = !me.knife; // 근접 무기 꺼내기 / 넣기
   if (e.code === 'KeyG') send({ t: 'drop' }); // 총 버리기 (팀원에게 주기)
@@ -1181,7 +1183,7 @@ function frame() {
     text(`체력 ${alive ? my.hp : 0}${my.ar ? ' +방탄 ' + my.ar : ''}`, 30, CH - 30, 20, '#6de38b', 'left');
     text(me.knife ? '칼 (Z: 총으로)' : `${wp.name} ${me.rl > 0 ? '재장전…' : me.ammo + '/' + wp.mag}`, 250, CH - 30, 20, '#e8edf5', 'left');
     text(`크레딧 ${my.cr}`, 520, CH - 30, 20, '#9ad0ff', 'left');
-    text(`핑 ${Math.round(ping)}ms`, 680, CH - 30, 15, '#a6b1c4', 'left');
+    text(`핑 ${Math.round(ping)}ms · 감도 ${OPT.sens.toFixed(1)}`, 660, CH - 30, 14, '#a6b1c4', 'left');
     // 스킬 줄: Q, E, C는 재사용 시간, X(필살기)는 점수
     ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(14, CH - 104, 760, 40);
     Object.entries(c.ab).forEach(([k, [name]], i) => {
