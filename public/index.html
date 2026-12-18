@@ -463,7 +463,15 @@ const dropMat = new THREE.MeshLambertMaterial({ color: '#ffd166' });
 const tracerMat = new THREE.MeshBasicMaterial({ color: '#fff2a8', fog: false }), sparkMat = new THREE.MeshBasicMaterial({ color: '#ff9a3c', fog: false }), tossMat = new THREE.MeshBasicMaterial({ color: '#e8edf5' }), orbMat = new THREE.MeshBasicMaterial({ color: '#c77dff', fog: false }), padMat = new THREE.MeshBasicMaterial({ color: '#b04dff', transparent: true, opacity: 0.8 }), markMat = new THREE.MeshBasicMaterial({ color: '#ffd84a', fog: false, depthTest: false, transparent: true });
 const smokeMat = new THREE.MeshBasicMaterial({ color: '#c3ccd8', side: THREE.DoubleSide });
 const smokeGeo = new THREE.SphereGeometry(1, 16, 10), unitBox = new THREE.BoxGeometry(1, 1, 1), unitCyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 10).rotateX(Math.PI / 2);
+// 모서리를 둥글게 깎은 상자 (크기별로 한 번만 만든다): 상자 꼭짓점을 안쪽 상자에서 반지름 r만큼만 떨어지게 당긴다
+const rbCache = {}; function rbox(w, h, d, k = 0.25) {
+  const key = w + ',' + h + ',' + d + ',' + k; if (rbCache[key]) return rbCache[key];
+  const r = Math.min(w, h, d) * k, g = new THREE.BoxGeometry(w, h, d, 4, 4, 4), p = g.attributes.position, nm = g.attributes.normal, v = new THREE.Vector3(), c = new THREE.Vector3(), hx = w / 2 - r, hy = h / 2 - r, hz = d / 2 - r;
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); c.set(Math.max(-hx, Math.min(hx, v.x)), Math.max(-hy, Math.min(hy, v.y)), Math.max(-hz, Math.min(hz, v.z))); v.sub(c); if (v.lengthSq() > 1e-9) { v.setLength(r); nm.setXYZ(i, v.x / r, v.y / r, v.z / r); } v.add(c); p.setXYZ(i, v.x, v.y, v.z); } // 법선은 안쪽 상자에서 밖으로: 둥근 면이 매끄럽게 보인다
+  return rbCache[key] = g; }
 const matCache = {}, mc = c => matCache[c] || (matCache[c] = new THREE.MeshLambertMaterial({ color: c })); // 같은 색은 재질 하나를 나눠 쓴다
+// 재질: 높음/자동에서는 금속·천 느낌이 나는 물리 재질, 낮음에서는 가벼운 재질
+const pmCache = {}, pm = (c, rough = 0.6, metal = 0.15) => GFX === 'low' ? mc(c) : pmCache[c + rough + metal] || (pmCache[c + rough + metal] = new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal }));
 // 총 모양: 상자 조각 [가로, 세로, 길이, x, y, z, 색, 기울기]. 총구가 -z 쪽, 손잡이가 원점 근처. 앞의 네 조각은 다른 사람이 든 총과 떨어진 총에도 쓴다.
 const GM = '#2b3142', GD = '#171b24', GW = '#8a5a34';
 // 총 모양: [너비, 높이, 길이, x, y, z, 색, 앞뒤 기울기, 'c'면 원통]. -z가 총구 쪽. 남이 든 총은 앞 4조각만 그린다
@@ -481,12 +489,12 @@ const GUNS = {
   sniper: [[0.95, 1.2, 3.6, 0, 0, -1.8, GL], [0.45, 0.45, 6.6, 0, 0.15, -6.8, GD, 0, 'c'], [0.85, 1.5, 3.4, 0, -0.25, 1.8, '#5b4630'], [0.75, 0.75, 3.6, 0, 1.35, -2, GD, 0, 'c'],
     [0.75, 0.65, 1, 0, 0.15, -10.2, GD], [0.62, 0.62, 0.1, 0, 1.35, -3.85, '#6fd6ff', 0, 'c'], [0.95, 0.95, 0.6, 0, 1.35, -3.7, GD, 0, 'c'], [0.95, 0.95, 0.6, 0, 1.35, -0.4, GD, 0, 'c'],
     [0.3, 0.5, 0.4, 0, 0.8, -1, GD], [0.3, 0.5, 0.4, 0, 0.8, -3, GD], [0.6, 1.3, 1, 0, -1.1, -2, GD], [0.7, 1.4, 0.8, 0, -1.2, -0.2, GD, 0.15], [0.2, 0.2, 0.9, 0.6, 0.5, -0.3, '#c9ced8'],
-    [0.2, 1.8, 0.2, 0.3, -1, -7.5, GD, -0.4], [0.2, 1.8, 0.2, -0.3, -1, -7.5, GD, -0.4], [0.75, 0.3, 1.2, 0, 0.75, 2.4, '#5b4630']],
-  knife: [[0.12, 0.9, 3.2, 0, 0.2, -2.6, '#d5dbe5'], [0.6, 0.3, 0.35, 0, 0, -0.9, GD], [0.45, 0.6, 1.6, 0, 0, 0, '#3a2a22'], [0.13, 0.25, 3, 0, 0.55, -2.5, '#ffffff'],
+    [0.2, 1.8, 0.2, 0.3, -1, -7.8, GD, 0.35], [0.2, 1.8, 0.2, -0.3, -1, -7.8, GD, 0.35], [0.75, 0.35, 1.4, 0, 0.6, 2.2, '#5b4630']],
+  knife: [[0.12, 0.9, 3.2, 0, 0.2, -2.6, '#d5dbe5'], [0.6, 0.3, 0.35, 0, 0, -0.9, GD], [0.45, 0.6, 1.6, 0, 0, 0, '#3a2a22'], [0.13, 0.25, 3, 0, 0.55, -2.5, '#ffffff'], [0.11, 0.55, 0.9, 0, 0.0, -4.1, '#d5dbe5', -0.55],
     [0.5, 0.5, 0.35, 0, 0, 0.9, '#ffb84d', 0, 'c'], [0.5, 0.15, 1.6, 0, 0.32, 0, '#ffb84d']],
 };
 const GUNX = { pistol: [-4.2], smg: [-6, -3.4], shotgun: [-7.8, -4], rifle: [-8.5, -4.5], sniper: [-10.6, -4.6], knife: [0] }; // [총구 위치, 왼손이 받치는 위치]
-function gunModel(w, n = 99) { const g = new THREE.Group(); for (const [a, b, c, x, y, z, col, rx, sh] of GUNS[w].slice(0, n)) { const m = new THREE.Mesh(sh ? unitCyl : unitBox, mc(col)); m.scale.set(a, b, c); m.position.set(x, y, z); if (rx) m.rotation.x = rx; g.add(m); } return g; }
+function gunModel(w, n = 99) { const g = new THREE.Group(); for (const [a, b, c, x, y, z, col, rx, sh] of GUNS[w].slice(0, n)) { const m = sh ? new THREE.Mesh(unitCyl, pm(col, 0.45, 0.35)) : new THREE.Mesh(rbox(a, b, c, 0.2), pm(col, 0.5, 0.3)); if (sh) m.scale.set(a, b, c); m.position.set(x, y, z); if (rx) m.rotation.x = rx; g.add(m); } return g; }
 // 내가 든 총: 총과 두 팔 (카메라에 붙어 다닌다)
 const vm = new THREE.Group(), flashM = new THREE.Mesh(smokeGeo, tracerMat); camera.add(vm); vm.scale.setScalar(0.62); let vmKey = '';
 function viewGun(key, team) {
@@ -618,8 +626,8 @@ function setGfx(level) { // 그래픽 수준을 바꾸고 맵을 다시 만든�
 }
 // 캐릭터마다 다른 장비: [포인트 색, 꾸밈]. add(모양, x, y, z, 회전x, 회전y, 회전z, 재질). 재질은 생략하면 포인트 색, 'A' 갑옷, 'S' 천, 'V' 빛나는 색, 또는 색 코드.
 // 실제 사람 비율(키 약 40). 모델 기준 +x가 앞, y가 위, z가 옆. 머리(헬멧) 중심 (0,36.8,0) 반지름 3.4, 어깨 (0,31,±5.6), 가슴 앞 x≈3.2, 등 x≈-3.2, 허리 y≈21. 판정 크기는 모두 같다.
-const Bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), Cy = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n), Co = (r, h, n = 8) => new THREE.ConeGeometry(r, h, n), Sp = (r, a = 12, b = 8) => new THREE.SphereGeometry(r, a, b), Oc = r => new THREE.OctahedronGeometry(r), To = (r, t, arc = Math.PI * 2) => new THREE.TorusGeometry(r, t, 6, 18, arc);
-const P2 = Math.PI / 2;
+const Bx = (w, h, d) => rbox(w, h, d, 0.25), Cy = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n), Co = (r, h, n = 8) => new THREE.ConeGeometry(r, h, n), Sp = (r, a = 12, b = 8) => new THREE.SphereGeometry(r, a, b), Oc = r => new THREE.OctahedronGeometry(r), To = (r, t, arc = Math.PI * 2) => new THREE.TorusGeometry(r, t, 6, 18, arc);
+const P2 = Math.PI / 2, visorGeo = new THREE.SphereGeometry(3.62, 18, 6, Math.PI - 0.8, 1.6, Math.PI / 2 - 0.32, 0.5), earGeo = new THREE.CylinderGeometry(1.3, 1.3, 0.9, 14).rotateX(Math.PI / 2);
 const LOOK = {
   bolt:  ['#ffd21f', (add) => { for (const z of [-1.6, 1.6]) add(Co(0.9, 5, 4), -3.2, 38.5, z, 0, 0, 1.15); add(Bx(0.4, 2.4, 0.9), 3.4, 29, 0.2, 0, 0, 0.5); add(Bx(0.4, 2.4, 0.9), 3.4, 27.2, -0.2, 0, 0, -0.5); for (const z of [-5.6, 5.6]) add(Bx(3, 0.4, 2.8), 0, 32.6, z); }], // 헬멧 뒤 두 날개, 가슴 번개, 어깨의 노란 줄
   haze:  ['#9b6bff', (add) => { add(To(3.3, 0.45), 2.6, 37, 0, 0, P2, 0, 'V'); add(Bx(0.4, 12, 1), 3.3, 26, 0, 0.75, 0, 0, '#6b4a33'); for (const z of [-2.6, 0, 2.6]) add(Cy(0.7, 0.7, 1.8, 8), 3, 20.2, z, 0, 0, 0, '#c9ced8'); }], // 두건 테두리의 보라 빛, 대각선 끈, 허리의 연막통
@@ -648,20 +656,18 @@ const SUIT = {
   fuse: ['#3d3d3d', '#1f1f1f', '#ff3b3b'], warden: ['#3f6b47', '#222a24', '#7dff9a', 'cape'], howser: ['#5e4c3a', '#24201b', '#ffb066'],
   mirror: ['#cdeff3', '#283038', '#7df9ff'], hawk: ['#6b5428', '#26211a', '#ffd166'],
 };
-// 재질: 높음/자동에서는 금속·천 느낌이 나는 물리 재질, 낮음에서는 가벼운 재질
-const pmCache = {}, pm = (c, rough = 0.6, metal = 0.15) => GFX === 'low' ? mc(c) : pmCache[c + rough + metal] || (pmCache[c + rough + metal] = new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal }));
 const glowMat = {}, gmat = c => glowMat[c] || (glowMat[c] = new THREE.MeshBasicMaterial({ color: c }));
-const capGeo = {}, cap = (r, l) => capGeo[r + ',' + l] || (capGeo[r + ',' + l] = new THREE.CapsuleGeometry(r, l, 3, 10)); // 팔다리용 둥근 막대 (세로 방향)
+const capGeo = {}, cap = (r, l) => capGeo[r + ',' + l] || (capGeo[r + ',' + l] = new THREE.CapsuleGeometry(r, l, 4, 12)); // 팔다리용 둥근 막대 (세로 방향)
 const sigOf = o => o.n + o.t + o.c + (o.w || '');
 function makeModel(o) { // 실제 사람 비율: 관절 있는 다리, 방탄 조끼, 헬멧과 빛나는 바이저, 총을 든 두 팔. 팀 색 조각으로 피아 구분
   const g = new THREE.Group(), [accent, deco] = LOOK[o.c] || LOOK.bolt, [ac, sc, vc, kind] = SUIT[o.c] || SUIT.bolt, fine = GFX !== 'low';
   const tm = pm(COL[o.t], 0.5, 0.1), ar = pm(ac, 0.45, 0.2), su = pm(sc, 0.9, 0), blk = pm('#1b1f28', 0.7, 0.1), am = pm(accent, 0.5, 0.2), vis = gmat(vc);
-  const box = (w, h, d, material, x, y, z, parent = g) => { const p = new THREE.Mesh(unitBox, material); p.scale.set(w, h, d); p.position.set(x, y, z); parent.add(p); return p; };
+  const box = (w, h, d, material, x, y, z, parent = g) => { const p = new THREE.Mesh(rbox(w, h, d, 0.3), material); p.position.set(x, y, z); parent.add(p); return p; };
   const put = (geo, material, x, y, z, parent = g) => { const p = new THREE.Mesh(geo, material); p.position.set(x, y, z); parent.add(p); return p; };
   // 다리: 엉덩이를 축으로 흔든다. 허벅지, 무릎 보호대, 정강이와 정강이 갑옷, 군화
   g.userData.legs = [-2.3, 2.3].map(z => { const l = new THREE.Group(); l.position.set(0, 19, z);
-    put(cap(1.75, 5), su, 0, -4.4, 0, l); put(cap(1.5, 5), su, 0, -12.6, 0, l); box(2.6, 5.4, 3.2, ar, 0.2, -12.8, 0, l); box(4.8, 2.3, 3.2, blk, 0.8, -17.9, 0, l);
-    if (fine) { box(1.2, 2.2, 2.6, ar, 1.5, -8.6, 0, l); box(1.4, 3, 0.5, su, 0.3, -4, z > 0 ? 1.8 : -1.8, l); } g.add(l); return l; });
+    put(cap(1.75, 5), su, 0, -4.4, 0, l); put(cap(1.5, 5), su, 0, -12.6, 0, l); box(3.5, 5.6, 3.6, ar, 0.2, -12.8, 0, l); box(4.8, 2.3, 3.2, blk, 0.8, -17.9, 0, l);
+    if (fine) { box(1.4, 2.4, 2.8, ar, 1.7, -8.6, 0, l); box(1.4, 3, 0.5, su, 0.3, -4, z > 0 ? 1.8 : -1.8, l); } g.add(l); return l; });
   // 몸통: 골반, 허리띠(팀 색), 배, 가슴과 방탄 조끼, 앞주머니, 가슴 줄(팀 색)
   box(4.6, 3.5, 7.4, su, 0, 19.6, 0); box(5, 1.2, 7.8, tm, 0, 21.2, 0); const torso = box(4.2, 5, 6.8, su, 0, 24, 0);
   box(5, 6.5, 9, su, 0, 28.6, 0); box(5.8, 6, 8.4, ar, 0.3, 28.2, 0); box(0.3, 4.4, 1.2, tm, 3.3, 28.4, 0);
@@ -669,7 +675,7 @@ function makeModel(o) { // 실제 사람 비율: 관절 있는 다리, 방탄 �
   for (const z of [-5.6, 5.6]) { const s = put(Sp(2, 12, 8), tm, 0, 31.2, z); s.scale.set(1.2, 0.75, 1); } // 팀 색 어깨 보호대
   put(cap(1.3, 1.4), su, 0, 33.2, 0); // 목
   const head = put(Sp(3.4, 16, 12), ar, 0, 36.8, 0); head.scale.set(1.05, 1, 0.95); // 헬멧
-  box(1, 1.5, 4.6, vis, 3, 36.7, 0); box(1.6, 1.7, 3.6, su, 2.3, 34.5, 0); // 빛나는 바이저와 얼굴 가리개
+  put(visorGeo, vis, 0, 36.8, 0); box(1.6, 1.7, 3.6, su, 2.3, 34.5, 0); if (fine) for (const z of [-3.3, 3.3]) put(earGeo, blk, -0.2, 36.4, z); // 빛나는 바이저와 얼굴 가리개
   // 두 팔: 어깨에서 아래 앞으로, 팔꿈치에서 앞으로 굽혀 총을 받친다
   for (const z of [-5.4, 5.4]) { const up = new THREE.Group(); up.position.set(0, 30.6, z); up.rotation.set(0, z > 0 ? 0.35 : -0.35, -1.05); g.add(up);
     const ua = put(cap(1.25, 3.2), su, 2.6, 0, 0, up); ua.rotation.z = P2; box(1, 2.7, 2.7, tm, 1.6, 0, 0, up);
