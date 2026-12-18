@@ -12,7 +12,11 @@ var MAPS = {
 var WIN = 6, SWAP = 5, MAXTEAM = 5, PREP = 12000, SKILL_CR = 200;
 // 총: 가격과 한 발(산탄총은 탄알 하나)당 피해. 연사 속도 등 나머지 성능은 index.html의 WEAPONS에 있다.
 // per = 1초에 인정하는 최대 명중 수(연사 2배 스킬까지 감안), range = 사거리. 이보다 빠르거나 먼 명중은 무시한다.
-var WEAPONS = { pistol: { price: 0, dmg: 26, per: 7, range: 1000 }, smg: { price: 1100, dmg: 17, per: 28, range: 800 }, shotgun: { price: 1400, dmg: 14, per: 20, range: 450 }, rifle: { price: 2700, dmg: 34, per: 20, range: 1200 }, sniper: { price: 5000, dmg: 120, per: 2, range: 1800 } };
+var WEAPONS = { pistol: { price: 0, dmg: 26, per: 7, range: 1000 },
+  // fo = [거리, 배수]: 그 거리보다 멀면 피해가 줄어든다. wall = 방벽에 주는 피해 배수
+  burst: { price: 500, dmg: 16, per: 10, range: 800, fo: [500, 0.7] }, magnum: { price: 900, dmg: 55, per: 3, range: 1200, fo: [700, 0.6] }, carbine: { price: 1900, dmg: 27, per: 22, range: 1000, fo: [600, 0.7] },
+  dmr: { price: 3200, dmg: 60, per: 5, range: 1600 }, lmg: { price: 3600, dmg: 30, per: 22, range: 1200, wall: 2 },
+  smg: { price: 1100, dmg: 17, per: 28, range: 800 }, shotgun: { price: 1400, dmg: 14, per: 20, range: 450 }, rifle: { price: 2700, dmg: 34, per: 20, range: 1200 }, sniper: { price: 5000, dmg: 120, per: 2, range: 1800 } };
 var PARTS = { head: 2.5, body: 1, legs: 0.75 }; // 맞은 부위별 피해 배수
 // 방탄복: 수치만큼 피해를 체력 대신 받는다. 죽으면 사라진다. 방벽 내구도: 이만큼 총에 맞으면 깨진다.
 var ARMOR = { vest1: { price: 400, ar: 25 }, vest2: { price: 900, ar: 50 } }, WALL_HP = 250;
@@ -353,7 +357,8 @@ function step(s, id, me, evs, now) {
         var part = PARTS[e.part] ? e.part : 'body', so = Math.atan2(p.y - q.y, p.x - q.x) - q.a;
         if (q.shd > now && Math.abs(Math.atan2(Math.sin(so), Math.cos(so))) < 1) s.ev.push({ q: ++s.seq, t: 'block', by: '', v: [Math.round(q.x), Math.round(q.y), 30] }); // 아이언의 방패: 앞에서 온 총알은 막는다
         else {
-          hurt(s, p, q, Math.round(WEAPONS[p.w].dmg * PARTS[part]), p.w, part, now);
+          var wd = WEAPONS[p.w], far = wd.fo && Math.hypot(q.x - p.x, q.y - p.y) > wd.fo[0] ? wd.fo[1] : 1; // 총에 따라 멀면 피해가 줄어든다
+          hurt(s, p, q, Math.round(wd.dmg * PARTS[part] * far), p.w, part, now);
           if (e.mk && p.c === 'hawk') { q.mkT = now + 6000; q.mkTeam = p.t; } // 호크의 표식 사격
           if (e.fb && p.c === 'ember' && q.al) { q.brn = now + 3000; q.brnBy = id; } // 엠버의 불타는 탄환
         }
@@ -379,7 +384,7 @@ function step(s, id, me, evs, now) {
     else if (e.t === 'smoke') { if (num(e.x) && num(e.y)) s.sm.push({ x: e.x, y: e.y, r: clamp(+e.r || 90, 40, 160), end: now + clamp(+e.d || 7, 1, 10) * 1000, vx: p.c === 'haze' ? clamp(+e.vx || 0, -80, 80) : 0, vy: p.c === 'haze' ? clamp(+e.vy || 0, -80, 80) : 0 }); }
     else if (e.t === 'wall') { if (e.r && e.r.length === 4 && e.r.every(num) && e.r[2] <= 200 && e.r[3] <= 200) s.br.push({ id: ++s.seq, hp: WALL_HP, r: e.r, end: now + clamp(+e.d || 6, 1, 9) * 1000, fake: e.fake && p.c === 'mirror' ? 1 : 0 }); }
     else if (e.t === 'bhit') { // 방벽이 총에 맞음: 누적 피해가 내구도를 넘으면 깨진다
-      for (var w = 0; w < s.br.length; w++) if (s.br[w].id === e.id && !s.br[w].fake && (s.br[w].hp -= WEAPONS[p.w].dmg) <= 0) { s.br.splice(w, 1); break; }
+      for (var w = 0; w < s.br.length; w++) if (s.br[w].id === e.id && !s.br[w].fake && (s.br[w].hp -= WEAPONS[p.w].dmg * (WEAPONS[p.w].wall || 1)) <= 0) { s.br.splice(w, 1); break; }
     }
     else if (e.t === 'rv') { // 탐지: 범위 안의 적을 팀에게 보여 줌 (r이 아주 크면 전체)
       var rx = num(e.x) ? e.x : p.x, ry = num(e.y) ? e.y : p.y, rr = clamp(+e.r || 450, 50, 9999);
