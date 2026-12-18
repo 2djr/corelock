@@ -35,12 +35,13 @@ function num(v) { return typeof v === 'number' && isFinite(v); }
 
 function startRound(s, now) {
   s.ph = 'prep'; s.end = now + PREP; s.msg = ''; s.sp++;
-  s.sm = []; s.br = []; s.rv = []; s.zn = []; s.dr = []; s.dev = null; s.dd = null;
+  s.sm = []; s.br = []; s.rv = []; s.zn = []; s.dr = []; s.dev = null; s.dd = null; s.ob = []; s.dl = [];
   var atk = atkTeam(s), idx = [0, 0];
   for (var i in s.pl) {
     var p = s.pl[i]; if (p.t == null) continue;
     var def = p.t !== atk, n = idx[p.t]++, at = MAPS[s.map][def ? 'def' : 'atk'];
     p.x = at[0]; p.y = at[1] + n * 50; p.a = at[2]; p.hp = 100; p.al = true; p.log = []; p.dm = null; p.arm = 0; p.u = Math.min(ULT, (p.u || 0) + 1); p.mb = null; p.cz = 0; p.ff = 0; p.tpT = 0;
+    p.inv = p.shd = p.und = p.sil = p.root = p.brn = p.hsh = p.mkT = p.hop = p.rg = 0; p.lk = p.bm = p.anc = p.fx = null; // 스킬로 걸린 상태는 라운드마다 지운다
     p.sk = (p.sk || [0, 0, 0]).map(function (n) { return Math.max(1, n); }); // 스킬(Q, E, C)은 라운드마다 한 번씩은 무료, 더 쓰려면 상점에서 산다 (안 쓴 것은 남는다)
     p.dv = 0;
     if (p.bot) { p.g = n % 2; p.pt = 0; p.dh = 0; p.rt = 0; if (p.w === 'pistol') { var buy = p.cr >= WEAPONS.rifle.price ? 'rifle' : p.cr >= WEAPONS.smg.price ? 'smg' : null; if (buy) { p.cr -= WEAPONS[buy].price; p.w = buy; } } }
@@ -92,16 +93,20 @@ function freeChar(s, team, want, self) { // 같은 팀에서 캐릭터는 한 �
 
 function tok(s, p) { return s.sp * 100 + (p.rs || 0); } // 이 값이 바뀌면 그 사람은 서버가 정한 위치에서 다시 시작
 // 피해 주기: 기록을 남기고, 죽으면 처치 처리. by는 가해자(없을 수 있음), src는 총 이름 또는 'burn'/'boom'
-function hurt(s, by, q, dmg, src, part, now) {
+function hurt(s, by, q, dmg, src, part, now, noLink) {
   if (q.arm > now) dmg = Math.round(dmg / 2);
+  if ((s.zn || []).some(function (z) { return z.kind === 'ward' && z.team === q.t && z.end > now && near(q, z.x, z.y, z.r); })) dmg = Math.round(dmg / 2); // 워든의 성역 안: 피해 절반
+  if (!noLink) for (var gk in s.pl) { var gd = s.pl[gk]; // 워든의 수호 고리: 피해의 절반을 워든이 대신 받는다
+    if (gd.lk && gd.lk.end > now && gd.al && gd !== q && s.pl[gd.lk.to] === q) { var half = dmg >> 1; dmg -= half; if (half) hurt(s, by, gd, half, src, 'body', now, 1); break; } }
   (q.log = q.log || []).push([by ? by.n : '?', src, part, dmg]);
   var byId = null, k; if (by) for (k in s.pl) if (s.pl[k] === by) byId = k;
   if (byId != null && by.t !== q.t) (q.dm = q.dm || {})[byId] = now; // 누가 언제 피해를 줬는지 (도움 계산용)
   var soak = Math.min(q.ar || 0, dmg); q.ar = (q.ar || 0) - soak; // 방탄복이 먼저 받는다
-  if ((q.hp -= dmg - soak) > 0) return;
+  q.hp -= dmg - soak; if (q.und > now && q.hp < 1) q.hp = 1; // 아이언의 불굴: 쓰러지지 않는다
+  if (q.hp > 0) return;
   dropDevice(s, q, now); // 장치를 들고 죽으면 그 자리에 떨어진다
   if (q.w !== 'pistol') (s.dr = s.dr || []).push({ x: q.x, y: q.y, w: q.w, t: now }); // 죽으면 들고 있던 총을 떨어뜨린다
-  q.al = false; q.w = 'pistol'; q.ar = 0; q.d++;
+  q.al = false; q.w = 'pistol'; q.ar = 0; q.d++; q.lk = q.bm = null;
   if (by) { by.k++; by.cr = Math.min(MAX_CR, by.cr + KILL_CR); by.u = Math.min(ULT, (by.u || 0) + 1); }
   var helps = []; // 도움: 쓰러지기 전 10초 안에 피해를 준 다른 사람 (처치한 사람 제외)
   for (k in q.dm || {}) if (k !== byId && s.pl[k] && now - q.dm[k] <= 10000) { s.pl[k].as = (s.pl[k].as || 0) + 1; helps.push(s.pl[k].n); }
@@ -124,7 +129,7 @@ function clear(s, x1, y1, x2, y2, z1, z2) { // 두 점 사이에 벽이나 방�
   var w = walls(s), i, g = GEO[s.map];
   if (g && g.over && !g.over(x1, y1, z1 == null ? 30 : z1, x2, y2, z2 == null ? 30 : z2)) return false;
   if (w) for (i = 0; i < w.length; i++) if (segRect(x1, y1, x2, y2, w[i])) return false;
-  for (i = 0; i < s.br.length; i++) if (segRect(x1, y1, x2, y2, s.br[i].r)) return false;
+  for (i = 0; i < s.br.length; i++) if (!s.br[i].fake && segRect(x1, y1, x2, y2, s.br[i].r)) return false;
   return true;
 }
 // 쏜 사람이 맞은 사람을 볼 수 있었는가. 통신 지연과 모서리에서 몸이 반만 보이는 경우를 감안해
@@ -157,7 +162,7 @@ function moveOk(s, p, x, y, now) {
   // 높이는 서 있는 자리의 바닥만 본다: 단 옆에 바짝 붙어 걷는 것은 정상이다.
   var w = walls(s) || [];
   for (var i = 0; i < w.length; i++) { var cx = x - clamp(x, w[i][0], w[i][0] + w[i][2]), cy = y - clamp(y, w[i][1], w[i][1] + w[i][3]); if (cx * cx + cy * cy < 144) return false; }
-  if (d > p.mb + p.bb || f > gz + 36) return false;
+  if (d > p.mb + p.bb || f > gz + (p.hop > now ? 62 : 36)) return false;
   p.gz = Math.max(f, gz - 150 * dt / 1000);
   var use = Math.min(p.mb, d); p.mb -= use; p.bb -= d - use;
   return true;
@@ -223,6 +228,16 @@ function botThink(s, id, p, dt, now) {
   if (act === 'defuse' && p.pt >= 2500 && !s.dev.half) { s.dev.half = 1; p.dh = 1; say(s, '장치 해체 절반 완료', now); } // 절반은 끊겨도 남는다
   if (act === 'defuse' && p.pt >= (s.dev.half && !p.dh ? 2500 : 5000)) endRound(s, p.t, '장치 해체', now);
 }
+// ---- 스킬용 도구 ----
+function flags(m, now) { return (m.inv > now ? 1 : 0) | (m.shd > now ? 2 : 0) | (m.und > now ? 4 : 0) | (m.sil > now ? 8 : 0) | (m.root > now ? 16 : 0) | (m.brn > now ? 32 : 0) | (m.hsh > now ? 64 : 0) | (m.mkT > now ? 128 : 0); } // 화면에 알려 줄 상태
+function foes(s, t) { var a = []; for (var i in s.pl) if (s.pl[i].al && s.pl[i].t != null && s.pl[i].t !== t) a.push(s.pl[i]); return a; }
+function explode(s, x, y, r, dmg, by, team, now) { foes(s, team).forEach(function (v) { if (near(v, x, y, r)) hurt(s, by, v, dmg, 'boom', 'body', now); }); s.ev.push({ q: ++s.seq, t: 'boom', by: '', v: [Math.round(x), Math.round(y), r] }); }
+function shove(s, q, ang, d) { // 밀쳐내기: 벽이나 단에 닿을 때까지 밀고, 밀린 사람 화면에 새 자리를 알려 준다
+  var g = GEO && GEO[s.map], x = q.x, y = q.y;
+  for (var k = 10; k <= d; k += 10) { var nx = q.x + Math.cos(ang) * k, ny = q.y + Math.sin(ang) * k; if (inWall(s, nx, ny, 13) || (g && g.top && g.top(nx, ny) > (q.gz || 0))) break; x = nx; y = ny; }
+  q.x = q.ox = Math.round(x); q.y = q.oy = Math.round(y); q.fx = [q.x, q.y]; q.mb = null;
+}
+function segDist(px, py, x1, y1, x2, y2) { var dx = x2 - x1, dy = y2 - y1, t = clamp(((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(px - x1 - dx * t, py - y1 - dy * t); }
 function near(a, x, y, r) { return Math.hypot(a.x - x, a.y - y) < r; }
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
@@ -239,11 +254,12 @@ function step(s, id, me, evs, now) {
     var fix = null;
     if (p.al && !s.pz && me.sp === tok(s, p) && num(me.x) && num(me.y) && num(me.a)) {
       p.a = me.a; p.cz = me.c ? 1 : 0;
-      if (moveOk(s, p, me.x, me.y, now)) {
+      if (p.fx) { fix = p.fx; p.fx = null; p.mb = null; p.mt = now; } // 밀려났으면 서버가 정한 자리를 먼저 알려 준다
+      else if (moveOk(s, p, me.x, me.y, now)) {
         if (!p.ot || now - p.ot > 150) { p.ox = p.x; p.oy = p.y; p.ot = now; } // 조금 전 위치 (명중 검사의 지연 보정용)
         p.x = me.x; p.y = me.y;
       } else fix = [Math.round(p.x), Math.round(p.y)]; // 말이 안 되는 이동: 받아들이지 않고 원래 자리로 돌려보낸다
-      var gm = GEO[s.map], fz = gm && gm.floor ? gm.floor(p.x, p.y) : 0; p.z = clamp(+me.z || 0, fz, Math.max(fz, p.gz || 0) + 40); // 높이는 바닥과 점프 범위 안에서만 믿는다
+      var gm = GEO[s.map], fz = gm && gm.floor ? gm.floor(p.x, p.y) : 0; p.z = clamp(+me.z || 0, fz, Math.max(fz, p.gz || 0) + (p.hop > now ? 70 : 40)); // 높이는 바닥과 점프 범위 안에서만 믿는다
       if (p.al && (s.ph === 'live' || s.ph === 'planted')) for (var oi = (s.orb || []).length - 1; oi >= 0; oi--) if (near(p, s.orb[oi][0], s.orb[oi][1], 45)) { s.orb.splice(oi, 1); p.u = Math.min(ULT, (p.u || 0) + 1); } // 필살기 구슬 줍기
       var tp = pads(s);
       if (tp && (s.ph === 'live' || s.ph === 'planted') && now > (p.tpT || 0)) for (var tk = 0; tk < 2; tk++) if (near(p, tp[tk][0], tp[tk][1], 34)) { // 순간이동 통로: 서버가 옮기고 화면에 새 자리를 알려 준다
@@ -326,7 +342,7 @@ function step(s, id, me, evs, now) {
     else if (e.t === 'dhalf') { // 해체 절반: 여기까지 한 것은 끊겨도 남는다 (누가 이어서 해도 절반부터)
       if (s.ph === 'planted' && p.t !== atkTeam(s) && near(p, s.dev.x, s.dev.y, 60) && !s.dev.half) { s.dev.half = 1; say(s, '장치 해체 절반 완료', now); }
     }
-    else if (e.t === 'shot') { if ([e.x1, e.y1, e.x2, e.y2].every(num)) s.ev.push({ q: ++s.seq, t: 'shot', by: id, v: [e.x1, e.y1, e.x2, e.y2] }); }
+    else if (e.t === 'shot') { p.inv = 0; if ([e.x1, e.y1, e.x2, e.y2].every(num)) s.ev.push({ q: ++s.seq, t: 'shot', by: id, v: [e.x1, e.y1, e.x2, e.y2] }); }
     else if (e.t === 'hit') {
       var q = s.pl[e.target];
       if (e.melee) { // 근접 무기(모두 기본 소지): 0.4초에 한 번, 코앞의 바라보는 적에게만 피해 50
@@ -334,8 +350,13 @@ function step(s, id, me, evs, now) {
         if (md <= 80 && now - (p.kt || 0) >= 400 && (md < 30 || Math.abs(Math.atan2(Math.sin(mo), Math.cos(mo))) < 1) && sees(s, p, q)) { p.kt = now; hurt(s, p, q, 50, 'knife', 'body', now); }
       }
       else if (q && q.al && q.t !== p.t && q.t != null && fair(s, p, q, now)) {
-        var part = PARTS[e.part] ? e.part : 'body';
-        hurt(s, p, q, Math.round(WEAPONS[p.w].dmg * PARTS[part]), p.w, part, now);
+        var part = PARTS[e.part] ? e.part : 'body', so = Math.atan2(p.y - q.y, p.x - q.x) - q.a;
+        if (q.shd > now && Math.abs(Math.atan2(Math.sin(so), Math.cos(so))) < 1) s.ev.push({ q: ++s.seq, t: 'block', by: '', v: [Math.round(q.x), Math.round(q.y), 30] }); // 아이언의 방패: 앞에서 온 총알은 막는다
+        else {
+          hurt(s, p, q, Math.round(WEAPONS[p.w].dmg * PARTS[part]), p.w, part, now);
+          if (e.mk && p.c === 'hawk') { q.mkT = now + 6000; q.mkTeam = p.t; } // 호크의 표식 사격
+          if (e.fb && p.c === 'ember' && q.al) { q.brn = now + 3000; q.brnBy = id; } // 엠버의 불타는 탄환
+        }
       }
     }
     // ---- 스킬 효과. 어떤 캐릭터가 무엇을 쓰는지는 브라우저가 정하고, 여기서는 수치 범위만 제한한다 ----
@@ -345,6 +366,8 @@ function step(s, id, me, evs, now) {
           if (p.w !== 'pistol' && p.w !== 'sniper') (s.dr = s.dr || []).push({ x: p.x, y: p.y, w: p.w, t: now, by: id });
           p.w = 'sniper';
         }
+        if (p.c === 'iron') p.und = now + 5000; // 아이언의 불굴
+        if (p.c === 'veil') s.ev.push({ q: ++s.seq, t: 'dark', by: id, v: [p.t] }); // 베일의 암전: 상대 팀 화면이 어두워진다
       }
     }
     else if (e.t === 'decoy') { // 미러의 분신: 모두의 화면에 가짜 캐릭터가 달려간다 (맞아도 피해 없음). 3초에 6개까지
@@ -353,10 +376,10 @@ function step(s, id, me, evs, now) {
         if (++p.dcN <= 6) { s.seq++; s.ev.push({ q: s.seq, t: 'decoy', by: id, v: [Math.round(e.x), Math.round(e.y), e.a, p.t, p.c, s.seq] }); }
       }
     }
-    else if (e.t === 'smoke') { if (num(e.x) && num(e.y)) s.sm.push({ x: e.x, y: e.y, r: clamp(+e.r || 90, 40, 160), end: now + clamp(+e.d || 7, 1, 10) * 1000 }); }
-    else if (e.t === 'wall') { if (e.r && e.r.length === 4 && e.r.every(num) && e.r[2] <= 200 && e.r[3] <= 200) s.br.push({ id: ++s.seq, hp: WALL_HP, r: e.r, end: now + clamp(+e.d || 6, 1, 9) * 1000 }); }
+    else if (e.t === 'smoke') { if (num(e.x) && num(e.y)) s.sm.push({ x: e.x, y: e.y, r: clamp(+e.r || 90, 40, 160), end: now + clamp(+e.d || 7, 1, 10) * 1000, vx: p.c === 'haze' ? clamp(+e.vx || 0, -80, 80) : 0, vy: p.c === 'haze' ? clamp(+e.vy || 0, -80, 80) : 0 }); }
+    else if (e.t === 'wall') { if (e.r && e.r.length === 4 && e.r.every(num) && e.r[2] <= 200 && e.r[3] <= 200) s.br.push({ id: ++s.seq, hp: WALL_HP, r: e.r, end: now + clamp(+e.d || 6, 1, 9) * 1000, fake: e.fake && p.c === 'mirror' ? 1 : 0 }); }
     else if (e.t === 'bhit') { // 방벽이 총에 맞음: 누적 피해가 내구도를 넘으면 깨진다
-      for (var w = 0; w < s.br.length; w++) if (s.br[w].id === e.id && (s.br[w].hp -= WEAPONS[p.w].dmg) <= 0) { s.br.splice(w, 1); break; }
+      for (var w = 0; w < s.br.length; w++) if (s.br[w].id === e.id && !s.br[w].fake && (s.br[w].hp -= WEAPONS[p.w].dmg) <= 0) { s.br.splice(w, 1); break; }
     }
     else if (e.t === 'rv') { // 탐지: 범위 안의 적을 팀에게 보여 줌 (r이 아주 크면 전체)
       var rx = num(e.x) ? e.x : p.x, ry = num(e.y) ? e.y : p.y, rr = clamp(+e.r || 450, 50, 9999);
@@ -369,7 +392,7 @@ function step(s, id, me, evs, now) {
       s.ev.push({ q: ++s.seq, t: 'heal', by: id, v: [p.x, p.y, 160] });
     }
     else if (e.t === 'zone') { // 바닥 장판: burn(적 피해), heal(아군 회복), slow(적 둔화, 브라우저에서 처리)
-      if (num(e.x) && num(e.y) && { burn: 1, heal: 1, slow: 1 }[e.kind])
+      if (num(e.x) && num(e.y) && { burn: 1, heal: 1, slow: 1, ice: 1, ward: 1 }[e.kind])
         s.zn.push({ x: e.x, y: e.y, r: clamp(+e.r || 100, 40, 320), kind: e.kind, team: p.t, by: id, end: now + clamp(+e.d || 5, 1, 9) * 1000 });
     }
     else if (e.t === 'boom') { // 폭발: 범위 안의 적에게 피해
@@ -386,6 +409,65 @@ function step(s, id, me, evs, now) {
       if (num(e.x) && num(e.y) && p.t != null && now - (p.mk || 0) >= 1500) { p.mk = now; s.ev.push({ q: ++s.seq, t: 'mark', by: id, team: p.t, v: [Math.round(e.x), Math.round(e.y)] }); }
     }
     else if (e.t === 'armor') p.arm = now + 4000;
+    // ---- 2026-12 스킬 개편으로 생긴 것들 ----
+    else if (e.t === 'st') { // 자기에게 거는 상태: 투명(베일), 방패(아이언), 연막 은신(헤이즈), 높이 뛰기(볼트)
+      var ST = { cloak: ['veil', 'inv', 4000], shield: ['iron', 'shd', 5000], hush: ['haze', 'hsh', 8000], hop: ['bolt', 'hop', 1500] }[e.k];
+      if (ST && p.c === ST[0]) p[ST[1]] = e.off ? 0 : now + ST[2];
+    }
+    else if (e.t === 'aoe') { // 범위 안의 적에게 상태를 건다
+      if (num(e.x) && num(e.y) && near(p, e.x, e.y, 650)) {
+        if (e.k === 'sil' && p.c === 'spark') foes(s, p.t).forEach(function (v) { if (near(v, e.x, e.y, 200)) v.sil = now + 4000; }); // 방해 전파: 스킬 봉인
+        else if (e.k === 'root' && p.c === 'frost') foes(s, p.t).forEach(function (v) { if (near(v, e.x, e.y, 110)) v.root = now + 1200; }); // 얼리기
+        else if (e.k === 'push' && p.c === 'gard') foes(s, p.t).forEach(function (v) { var po = Math.atan2(v.y - p.y, v.x - p.x); if (near(v, p.x, p.y, 180) && Math.abs(Math.atan2(Math.sin(po - p.a), Math.cos(po - p.a))) < 0.9) shove(s, v, po, 200); }); // 밀쳐내기: 앞의 적만
+        else continue;
+        s.ev.push({ q: ++s.seq, t: e.k, by: id, v: [Math.round(e.x), Math.round(e.y), e.k === 'sil' ? 200 : e.k === 'root' ? 110 : 180] });
+      }
+    }
+    else if (e.t === 'ram') { // 아이언의 들이받기: 부딪힌 적 하나를 밀치고 피해 20
+      var rq = s.pl[e.id];
+      if (p.c === 'iron' && rq && rq.al && rq.t != null && rq.t !== p.t && near(rq, p.x, p.y, 90) && now - (p.ramT || 0) > 1000) { p.ramT = now; hurt(s, p, rq, 20, 'ram', 'body', now); if (rq.al) shove(s, rq, Math.atan2(rq.y - p.y, rq.x - p.x), 140); }
+    }
+    else if (e.t === 'chain') { // 스파크의 연쇄 번개: 가장 가까운 적부터 40, 30, 20
+      if (p.c === 'spark' && num(e.x) && num(e.y) && near(p, e.x, e.y, 520)) {
+        var cpts = [Math.round(e.x), Math.round(e.y)], cx = e.x, cy = e.y, done = [], reach = 130;
+        [40, 30, 20].forEach(function (cd) {
+          var best = null; foes(s, p.t).forEach(function (v) { if (done.indexOf(v) < 0 && near(v, cx, cy, reach) && (!best || Math.hypot(v.x - cx, v.y - cy) < Math.hypot(best.x - cx, best.y - cy))) best = v; });
+          if (best && reach) { done.push(best); cx = best.x; cy = best.y; cpts.push(Math.round(cx), Math.round(cy)); hurt(s, p, best, cd, 'chain', 'body', now); reach = 260; } else reach = 0;
+        });
+        s.ev.push({ q: ++s.seq, t: 'chain', by: '', v: cpts });
+      }
+    }
+    else if (e.t === 'strike') { // 스파크의 낙뢰: 3초 동안 경고가 보인 뒤 떨어진다
+      if (p.c === 'spark' && (p.u || 0) >= ULT && num(e.x) && num(e.y) && near(p, e.x, e.y, 700)) { s.dl.push({ at: now + 3000, x: e.x, y: e.y, r: 200, dmg: 80, by: id, team: p.t }); s.ev.push({ q: ++s.seq, t: 'warn', by: '', v: [Math.round(e.x), Math.round(e.y), 200] }); }
+    }
+    else if (e.t === 'anchor') { if (p.c === 'spark') p.anc = [p.x, p.y]; } // 귀환 표식
+    else if (e.t === 'recall' || e.t === 'swap') { // 서버가 자리를 옮기고 화면에 알려 준다: 스파크의 귀환, 미러의 자리 바꾸기
+      var to2 = e.t === 'recall' ? (p.c === 'spark' ? p.anc : null) : (p.c === 'mirror' && num(e.x) && num(e.y) && near(p, e.x, e.y, 900) && !inWall(s, e.x, e.y, 13) ? [e.x, e.y] : null);
+      if (to2) { s.ev.push({ q: ++s.seq, t: 'ping', by: id, v: [Math.round(p.x), Math.round(p.y), 50] }); p.x = p.ox = to2[0]; p.y = p.oy = to2[1]; var wg = GEO && GEO[s.map]; p.gz = wg && wg.floor ? wg.floor(p.x, p.y) : 0; p.mb = null; p.anc = null; fix = [Math.round(p.x), Math.round(p.y)]; }
+    }
+    else if (e.t === 'regen') { if (p.c === 'iron') p.rg = 40; } // 응급 주사: 3초에 걸쳐 40
+    else if (e.t === 'link' || e.t === 'beam' || e.t === 'give') { // 팀원 한 명을 고르는 스킬: 워든의 수호 고리, 루미의 치유 광선과 생명 나눔
+      var tm = s.pl[e.id];
+      if (tm && tm !== p && tm.al && tm.t === p.t && near(tm, p.x, p.y, 600)) {
+        if (e.t === 'link' && p.c === 'warden') { p.lk = { to: e.id, end: now + 6000 }; s.ev.push({ q: ++s.seq, t: 'link', by: '', v: [id, e.id, 6, 0] }); }
+        if (e.t === 'beam' && p.c === 'lumi') { p.bm = { to: e.id, end: now + 4000 }; s.ev.push({ q: ++s.seq, t: 'link', by: '', v: [id, e.id, 4, 1] }); }
+        if (e.t === 'give' && p.c === 'lumi' && p.hp > 30 && tm.hp < 100) { p.hp -= 30; tm.hp = Math.min(100, tm.hp + 45); s.ev.push({ q: ++s.seq, t: 'heal', by: '', v: [Math.round(tm.x), Math.round(tm.y), 60] }); }
+      }
+    }
+    else if (e.t === 'fstep') { if (p.c === 'veil' && num(e.x) && num(e.y) && near(p, e.x, e.y, 750)) s.ev.push({ q: ++s.seq, t: 'fstep', by: id, v: [Math.round(e.x), Math.round(e.y)] }); } // 가짜 발소리
+    else if (e.t === 'blast') { if (p.c === 'fuse') { p.hp = Math.max(1, p.hp - 10); p.hop = now + 1500; s.ev.push({ q: ++s.seq, t: 'boom', by: id, v: [Math.round(p.x), Math.round(p.y), 60] }); } } // 폭발 점프: 내 피해 10
+    else if (e.t === 'clear') { if (p.c === 'mist' && num(e.x) && num(e.y) && near(p, e.x, e.y, 750)) { s.sm = s.sm.filter(function (o) { return Math.hypot(o.x - e.x, o.y - e.y) > 220; }); s.ev.push({ q: ++s.seq, t: 'ping', by: id, v: [Math.round(e.x), Math.round(e.y), 220] }); } } // 걷어내기
+    else if (e.t === 'put') { // 설치물: 소나의 감지기, 퓨즈의 원격 폭탄과 지뢰, 워든의 경보선. 종류마다 한 사람이 하나씩
+      var OK = { sensor: 'sona', bomb: 'fuse', mine: 'fuse', wire: 'warden' }[e.k];
+      if (OK === p.c && num(e.x) && num(e.y) && near(p, e.x, e.y, 500) && (e.k !== 'wire' || (num(e.x2) && num(e.y2) && near(p, e.x2, e.y2, 500)))) {
+        s.ob = s.ob.filter(function (o) { return o.by !== id || o.k !== e.k; });
+        s.ob.push({ id: ++s.seq, k: e.k, x: Math.round(e.x), y: Math.round(e.y), x2: e.k === 'wire' ? Math.round(e.x2) : 0, y2: e.k === 'wire' ? Math.round(e.y2) : 0, team: p.t, by: id, at: now + 1000 });
+      }
+    }
+    else if (e.t === 'det') { // 원격 폭탄 터뜨리기
+      for (var di = 0; di < s.ob.length; di++) if (s.ob[di].by === id && s.ob[di].k === 'bomb') { var bo = s.ob.splice(di, 1)[0]; explode(s, bo.x, bo.y, 120, 50, p, p.t, now); break; }
+    }
+    else if (e.t === 'ohit') { s.ob = s.ob.filter(function (o) { return o.id !== e.id || o.team === p.t; }); } // 적의 설치물은 쏴서 부순다
     else if (e.t === 'revive') { // 가장 가까이에서 죽은 아군을 내 자리에 되살림
       var dead = teamOf(s, p.t).filter(function (m) { return !m.al; }).sort(function (a, b) { return Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y); })[0];
       if (dead) { dead.al = true; dead.hp = 40; dead.x = p.x; dead.y = p.y; dead.a = p.a; dead.rs = (dead.rs || 0) + 1; say(s, p.n + ' 님이 ' + dead.n + ' 님을 되살렸습니다', now); }
@@ -412,6 +494,28 @@ function step(s, id, me, evs, now) {
           if (z.kind === 'burn' && m.t !== z.team) hurt(s, s.pl[z.by], m, 8, 'burn', 'body', now);
           if (z.kind === 'heal' && m.t === z.team && m.hp < 100) m.hp = Math.min(100, m.hp + 4);
         }
+      });
+      if (playing()) for (var tk2 in s.pl) { var tm2 = s.pl[tk2]; if (!tm2.al || tm2.t == null) continue;
+        if (tm2.rg > 0) { tm2.hp = Math.min(100, tm2.hp + Math.min(7, tm2.rg)); tm2.rg -= 7; } // 응급 주사
+        if (tm2.brn > s.zt) hurt(s, s.pl[tm2.brnBy], tm2, 5, 'burn', 'body', now); // 불타는 탄환
+        var bt = tm2.bm && tm2.bm.end > s.zt && s.pl[tm2.bm.to]; if (bt && bt.al && near(bt, tm2.x, tm2.y, 450)) bt.hp = Math.max(bt.hp, Math.min(100, bt.hp + 5)); // 치유 광선
+        if (tm2.mkT > s.zt) s.rv.push({ x: tm2.x, y: tm2.y, r: 90, end: now + 650, team: tm2.mkTeam }); // 표식이 찍힌 사람은 계속 드러난다
+        (s.ob || []).forEach(function (o) { if (o.k === 'sensor' && o.team !== tm2.t && near(tm2, o.x, o.y, 220)) s.rv.push({ x: tm2.x, y: tm2.y, r: 90, end: now + 650, team: o.team }); }); // 감지기
+      }
+    }
+
+    // 굴러가는 연막, 떨어질 낙뢰, 지뢰와 경보선
+    var sdt = Math.min(250, now - (s.smT || now)) / 1000; s.smT = now;
+    s.sm.forEach(function (o) { if (o.vx || o.vy) { var nx2 = o.x + o.vx * sdt, ny2 = o.y + o.vy * sdt; if (inWall(s, nx2, ny2, 5)) o.vx = o.vy = 0; else { o.x = nx2; o.y = ny2; } } });
+    if (playing()) {
+      s.dl = (s.dl || []).filter(function (d) { if (d.at > now) return true; explode(s, d.x, d.y, d.r, d.dmg, s.pl[d.by], d.team, now); return false; });
+      s.ob = (s.ob || []).filter(function (o) {
+        if (o.at > now || (o.k !== 'mine' && o.k !== 'wire')) return true;
+        var hit = foes(s, o.team).filter(function (v) { return o.k === 'mine' ? near(v, o.x, o.y, 50) : segDist(v.x, v.y, o.x, o.y, o.x2, o.y2) < 16; })[0];
+        if (!hit) return true;
+        if (o.k === 'mine') explode(s, o.x, o.y, 90, 60, s.pl[o.by], o.team, now); // 지뢰: 밟으면 터진다
+        else { s.rv.push({ x: hit.x, y: hit.y, r: 150, end: now + 4000, team: o.team }); s.ev.push({ q: ++s.seq, t: 'slowp', by: '', v: [Math.round(hit.x), Math.round(hit.y), o.team] }); s.ev.push({ q: ++s.seq, t: 'ping', by: '', v: [Math.round(hit.x), Math.round(hit.y), 150] }); } // 경보선: 알리고 느리게 한다
+        return false;
       });
     }
 
@@ -452,7 +556,7 @@ function step(s, id, me, evs, now) {
   }
 
   var pl = [];
-  for (i in s.pl) { var m = s.pl[i]; pl.push([i, m.n, m.t, m.c, Math.round(m.x), Math.round(m.y), +m.a.toFixed(2), m.hp, m.al, m.k, m.d, m.w, m.cr, m.u || 0, m.ar || 0, m.z || 0, m.pg || 0, m.cz || 0, m.as || 0]); }
+  for (i in s.pl) { var m = s.pl[i]; pl.push([i, m.n, m.t, m.c, Math.round(m.x), Math.round(m.y), +m.a.toFixed(2), m.hp, m.al, m.k, m.d, m.w, m.cr, m.u || 0, m.ar || 0, m.z || 0, m.pg || 0, m.cz || 0, m.as || 0, flags(m, now)]); }
   var since = num(me.q) ? me.q : s.seq;
   return {
     id: id, free: s.free ? 1 : 0, ph: s.ph, left: Math.max(0, s.end - (s.pz || now)), pz: s.pz ? 1 : 0, fix: p ? fix : null,
@@ -460,7 +564,8 @@ function step(s, id, me, evs, now) {
     dd: s.dd ? [Math.round(s.dd.x), Math.round(s.dd.y)] : null,
     dr: (s.dr || []).map(function (o) { return [Math.round(o.x), Math.round(o.y), o.w]; }), sc: s.sc, rd: s.rd + 1, atk: atkTeam(s), msg: s.msg, sp: p ? tok(s, p) : s.sp, dev: s.dev, seq: s.seq,
     feed: s.feed.map(function (f) { return f.s; }), pl: pl,
-    sm: s.sm.map(function (o) { return [o.x, o.y, o.r]; }), br: s.br.map(function (o) { return o.r.concat([o.id, o.hp]); }),
+    sm: s.sm.map(function (o) { return [Math.round(o.x), Math.round(o.y), o.r]; }), br: s.br.map(function (o) { return o.r.concat([o.id, o.hp, o.fake || 0]); }),
+    ob: (s.ob || []).map(function (o) { return [o.id, o.k, o.x, o.y, o.team, o.x2, o.y2, o.by]; }),
     rv: s.rv.map(function (o) { return [o.x, o.y, o.r, o.team]; }),
     orb: s.orb || [], tp: pads(s) || [], sk: p && p.sk ? p.sk : [0, 0, 0],
     ff: p && p.t != null ? [teamOf(s, p.t).filter(function (m) { return !m.bot && m.ff; }).length, teamOf(s, p.t).filter(function (m) { return !m.bot; }).length, p.ff ? 1 : 0] : [0, 0, 0],
