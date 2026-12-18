@@ -212,6 +212,14 @@ for (const map of ['depot', 'cross', 'garden']) { // 필살기 구슬: 맵마다
   assert.strictEqual(got('', { key: sb.ADMIN_KEY }).length, 1, '관리자는 받음');
   sb.step(r, u, me, [{ t: 'mark', x: 'a', y: 2 }], tt += 2000); assert.strictEqual(got(w).length, 1, '숫자가 아니면 무시');
 }
+{ // 도움: 쓰러지기 전 10초 안에 피해를 준 다른 팀원에게 1. 처치한 사람과 오래전에 때린 사람은 제외
+  const r = sb.newRoom(), mk = (t, n) => { const id = sb.step(r, '', {}, [{ t: 'join', name: n }, { t: 'pick', team: t, char: 'bolt' }], 0).id; return r.pl[id]; };
+  const A = mk(0, '가'), B = mk(0, '나'), C = mk(0, '다'), Q = mk(1, '라'); Q.hp = 100; Q.al = true; Q.w = 'pistol';
+  sb.hurt(r, C, Q, 10, 'pistol', 'body', 1000); sb.hurt(r, A, Q, 30, 'pistol', 'body', 20000); sb.hurt(r, B, Q, 80, 'rifle', 'body', 21000);
+  assert.strictEqual([A.as || 0, B.as || 0, C.as || 0, B.k].join(), '1,0,0,1'); assert(/나 \+ 가 ▸ 라/.test(r.feed[r.feed.length - 1].s));
+  for (const q of [A, B, C, Q]) q.seen = 21000;
+  const me = sb.step(r, '', { key: sb.ADMIN_KEY }, [], 21000).pl.find(q => q[1] === '가'); assert.strictEqual(me[18], 1);
+}
 { // 대회 기능: 스킬 구매, 총 사 주기, 빠른 말, 해체 절반, 순간이동, 항복, 연장전
   use(MAPS);
   const r = sb.newRoom(); let tt = 1000;

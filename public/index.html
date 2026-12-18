@@ -535,7 +535,7 @@ function apply(r) {
   S = r; myId = r.id; lastSeq = r.seq; leftAt = performance.now();
   const now = performance.now();
   const seen = new Set();
-  S.roster = r.pl.map(([id, n, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz]) => ({ id, n, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz }));
+  S.roster = r.pl.map(([id, n, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as]) => ({ id, n, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as }));
   if (r.fix) { me.x = r.fix[0]; me.y = r.fix[1]; } // 서버가 이동을 받아들이지 않음: 서버가 아는 자리로 돌아간다
   S.my = S.roster.find(o => o.id === myId);
   for (const o of S.roster) {
@@ -1208,14 +1208,14 @@ function frame() {
       list.forEach((r, i) => text(`${r.by} · ${WEAPONS[r.w] ? WEAPONS[r.w].name : SRC[r.w]} · ${PARTN[r.part]} ${r.n}발 · ${r.dmg}`, x, y + 30 + i * 26, 16, r.part === 'head' ? '#ffd166' : '#e8edf5', 'left'));
     }
     if (keys.has('Tab') || S.ph === 'over') { // 점수판. 경기가 끝나면 자동으로 뜨고 최우수 선수와 내 기록을 함께 보여 준다
-      const oy = S.ph === 'over' ? Math.max(0, CH / 2 - 100) : 0, mvp = S.roster.filter(o => o.t != null).sort((p, q) => q.k - p.k || p.d - q.d)[0];
-      if (S.ph === 'over' && mvp) text(`최우수 선수 ★ ${mvp.n} (${mvp.k}킬 ${mvp.d}데스) · 내 기록 ${my.k}킬 ${my.d}데스`, CW / 2, 70 + oy, 20, '#ffd166');
+      const oy = S.ph === 'over' ? Math.max(0, CH / 2 - 100) : 0, mvp = S.roster.filter(o => o.t != null).sort((p, q) => q.k - p.k || q.as - p.as || p.d - q.d)[0];
+      if (S.ph === 'over' && mvp) text(`최우수 선수 ★ ${mvp.n} (${mvp.k}킬 ${mvp.d}데스 ${mvp.as}도움) · 내 기록 ${my.k}킬 ${my.d}데스 ${my.as}도움`, CW / 2, 70 + oy, 20, '#ffd166');
       ctx.fillStyle = 'rgba(0,0,0,.8)'; ctx.fillRect(CW / 2 - 330, 90 + oy, 660, 60 + S.roster.length * 26);
-      text('이름 · 캐릭터', CW / 2 - 310, 118 + oy, 15, '#a6b1c4', 'left'); text('킬 / 데스', CW / 2 + 60, 118 + oy, 15, '#a6b1c4'); text('크레딧', CW / 2 + 170, 118 + oy, 15, '#a6b1c4'); text('핑', CW / 2 + 280, 118 + oy, 15, '#a6b1c4');
+      text('이름 · 캐릭터', CW / 2 - 310, 118 + oy, 15, '#a6b1c4', 'left'); text('킬 / 데스 / 도움', CW / 2 + 60, 118 + oy, 15, '#a6b1c4'); text('크레딧', CW / 2 + 170, 118 + oy, 15, '#a6b1c4'); text('핑', CW / 2 + 280, 118 + oy, 15, '#a6b1c4');
       S.roster.filter(o => o.t != null).sort((p, q) => p.t - q.t || q.k - p.k).forEach((o, i) => {
         const y = 148 + oy + i * 26;
         text(`${o.al ? '' : '✕ '}${o.id === S.car ? '◆ ' : ''}${S.ph === 'over' && o === mvp ? '★ ' : ''}${o.n} · ${CHARS[o.c].name}`, CW / 2 - 310, y, 17, COL[o.t], 'left');
-        text(`${o.k} / ${o.d}`, CW / 2 + 60, y, 17); text(o.t === my.t ? String(o.cr) : '-', CW / 2 + 170, y, 17, '#9ad0ff'); text(o.pg + 'ms', CW / 2 + 280, y, 15, '#a6b1c4');
+        text(`${o.k} / ${o.d} / ${o.as}`, CW / 2 + 60, y, 17); text(o.t === my.t ? String(o.cr) : '-', CW / 2 + 170, y, 17, '#9ad0ff'); text(o.pg + 'ms', CW / 2 + 280, y, 15, '#a6b1c4');
       });
     }
     if (hitMark && now - hitMark.t < 400) text(PARTN[hitMark.part] + ' 명중', CW / 2, CH / 2 - 24, 18, hitMark.part === 'head' ? '#ffd166' : '#ffffff');

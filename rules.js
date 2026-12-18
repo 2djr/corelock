@@ -40,7 +40,7 @@ function startRound(s, now) {
   for (var i in s.pl) {
     var p = s.pl[i]; if (p.t == null) continue;
     var def = p.t !== atk, n = idx[p.t]++, at = MAPS[s.map][def ? 'def' : 'atk'];
-    p.x = at[0]; p.y = at[1] + n * 50; p.a = at[2]; p.hp = 100; p.al = true; p.log = []; p.arm = 0; p.u = Math.min(ULT, (p.u || 0) + 1); p.mb = null; p.cz = 0; p.ff = 0; p.tpT = 0;
+    p.x = at[0]; p.y = at[1] + n * 50; p.a = at[2]; p.hp = 100; p.al = true; p.log = []; p.dm = null; p.arm = 0; p.u = Math.min(ULT, (p.u || 0) + 1); p.mb = null; p.cz = 0; p.ff = 0; p.tpT = 0;
     p.sk = (p.sk || [0, 0, 0]).map(function (n) { return Math.max(1, n); }); // 스킬(Q, E, C)은 라운드마다 한 번씩은 무료, 더 쓰려면 상점에서 산다 (안 쓴 것은 남는다)
     p.dv = 0;
     if (p.bot) { p.g = n % 2; p.pt = 0; p.dh = 0; p.rt = 0; if (p.w === 'pistol') { var buy = p.cr >= WEAPONS.rifle.price ? 'rifle' : p.cr >= WEAPONS.smg.price ? 'smg' : null; if (buy) { p.cr -= WEAPONS[buy].price; p.w = buy; } } }
@@ -95,13 +95,18 @@ function tok(s, p) { return s.sp * 100 + (p.rs || 0); } // 이 값이 바뀌면 
 function hurt(s, by, q, dmg, src, part, now) {
   if (q.arm > now) dmg = Math.round(dmg / 2);
   (q.log = q.log || []).push([by ? by.n : '?', src, part, dmg]);
+  var byId = null, k; if (by) for (k in s.pl) if (s.pl[k] === by) byId = k;
+  if (byId != null && by.t !== q.t) (q.dm = q.dm || {})[byId] = now; // 누가 언제 피해를 줬는지 (도움 계산용)
   var soak = Math.min(q.ar || 0, dmg); q.ar = (q.ar || 0) - soak; // 방탄복이 먼저 받는다
   if ((q.hp -= dmg - soak) > 0) return;
   dropDevice(s, q, now); // 장치를 들고 죽으면 그 자리에 떨어진다
   if (q.w !== 'pistol') (s.dr = s.dr || []).push({ x: q.x, y: q.y, w: q.w, t: now }); // 죽으면 들고 있던 총을 떨어뜨린다
   q.al = false; q.w = 'pistol'; q.ar = 0; q.d++;
   if (by) { by.k++; by.cr = Math.min(MAX_CR, by.cr + KILL_CR); by.u = Math.min(ULT, (by.u || 0) + 1); }
-  say(s, (by ? by.n : '?') + ' ▸ ' + q.n + (part === 'head' ? ' (머리)' : ''), now);
+  var helps = []; // 도움: 쓰러지기 전 10초 안에 피해를 준 다른 사람 (처치한 사람 제외)
+  for (k in q.dm || {}) if (k !== byId && s.pl[k] && now - q.dm[k] <= 10000) { s.pl[k].as = (s.pl[k].as || 0) + 1; helps.push(s.pl[k].n); }
+  q.dm = null;
+  say(s, (by ? by.n : '?') + (helps.length ? ' + ' + helps.join(', ') : '') + ' ▸ ' + q.n + (part === 'head' ? ' (머리)' : ''), now);
 }
 // ---- 맵 모양을 쓰는 검사 ----
 function walls(s) { return GEO && GEO[s.map] ? GEO[s.map].walls : null; }
@@ -259,7 +264,7 @@ function step(s, id, me, evs, now) {
         var ids = Object.keys(MAPS);
         s.map = MAPS[e.map] ? e.map : ids[Math.floor(Math.random() * ids.length)];
         s.sc = [0, 0]; s.rd = 0;
-        for (var j in s.pl) { s.pl[j].k = 0; s.pl[j].d = 0; s.pl[j].cr = START_CR; s.pl[j].w = 'pistol'; s.pl[j].u = 0; s.pl[j].ar = 0; s.pl[j].sk = null; }
+        for (var j in s.pl) { s.pl[j].k = 0; s.pl[j].d = 0; s.pl[j].as = 0; s.pl[j].cr = START_CR; s.pl[j].w = 'pistol'; s.pl[j].u = 0; s.pl[j].ar = 0; s.pl[j].sk = null; }
         startRound(s, now); // 캐릭터는 대기실에서 고르고, 시작하면 바로 1라운드 준비 시간
       }
       else if (e.t === 'stop') { s.ph = 'lobby'; s.msg = ''; s.dev = null; s.pz = 0; for (var k in s.pl) s.pl[k].al = false; }
@@ -429,7 +434,7 @@ function step(s, id, me, evs, now) {
   }
 
   var pl = [];
-  for (i in s.pl) { var m = s.pl[i]; pl.push([i, m.n, m.t, m.c, Math.round(m.x), Math.round(m.y), +m.a.toFixed(2), m.hp, m.al, m.k, m.d, m.w, m.cr, m.u || 0, m.ar || 0, m.z || 0, m.pg || 0, m.cz || 0]); }
+  for (i in s.pl) { var m = s.pl[i]; pl.push([i, m.n, m.t, m.c, Math.round(m.x), Math.round(m.y), +m.a.toFixed(2), m.hp, m.al, m.k, m.d, m.w, m.cr, m.u || 0, m.ar || 0, m.z || 0, m.pg || 0, m.cz || 0, m.as || 0]); }
   var since = num(me.q) ? me.q : s.seq;
   return {
     id: id, free: s.free ? 1 : 0, ph: s.ph, left: Math.max(0, s.end - (s.pz || now)), pz: s.pz ? 1 : 0, fix: p ? fix : null,
