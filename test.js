@@ -360,3 +360,15 @@ console.log('규칙 점검 통과');
   at('gard', 900, 700); assert(!ev('gard', { t: 'swap', x: 1300, y: 700 }).fix, '미러가 아니면 못 바꿈');
   console.log('스킬 개편 점검 통과'); }
 
+// 총 10종: 화면과 서버의 가격·피해가 같고, 거리별 피해와 방벽 피해가 총마다 다르다
+{ const W = new Function(html.slice(html.indexOf('const WEAPONS = {'), html.indexOf('// 방탄복:')) + '; return WEAPONS;')();
+  assert.strictEqual(Object.keys(sb.WEAPONS).length, 10); for (const id in sb.WEAPONS) { assert(W[id], id + ' 총이 화면에 없음'); assert.strictEqual(W[id].price, sb.WEAPONS[id].price, id + ' 가격'); assert.strictEqual(W[id].dmg, sb.WEAPONS[id].dmg, id + ' 피해'); assert(html.includes('\n  ' + id + ': [['), id + ' 총 모양이 없음'); }
+  use(MAPS1); const r = sb.newRoom(); let tt = 1000; const a = sb.step(r, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }], tt).id, b = sb.step(r, '', {}, [{ t: 'pick', team: 1, char: 'gard' }], tt).id;
+  sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], tt); sb.step(r, a, {}, [{ t: 'buy', w: 'burst' }], tt); assert.strictEqual(r.pl[a].w, 'burst'); assert.strictEqual(r.pl[a].cr, 300);
+  while (r.ph !== 'live') { tt += 500; sb.step(r, a, {}, [], tt); sb.step(r, b, {}, [], tt); }
+  const A = r.pl[a], B = r.pl[b], hit = (w, d, part = 'body') => { tt += 2000; sb.step(r, b, {}, [], tt); A.w = w; A.x = 100; A.y = 700; A.a = 0; B.x = 100 + d; B.y = 700; B.ox = null; B.hp = 300; B.ar = 0; sb.step(r, a, {}, [{ t: 'hit', target: b, part }], tt); return 300 - B.hp; };
+  assert.strictEqual(hit('carbine', 300), 27); assert.strictEqual(hit('carbine', 700), 19, '경소총은 멀면 피해가 줄어듦'); assert.strictEqual(hit('rifle', 700), 34, '소총은 그대로');
+  assert.strictEqual(hit('magnum', 300, 'head'), 138, '대구경 권총 머리 한 방'); assert.strictEqual(hit('dmr', 700), 60); assert.strictEqual(hit('burst', 300), 16);
+  sb.step(r, b, {}, [{ t: 'wall', r: [400, 600, 18, 150], d: 9 }], tt); const w0 = r.br[0].hp; A.w = 'lmg'; sb.step(r, a, {}, [{ t: 'bhit', id: r.br[0].id }], tt); assert.strictEqual(w0 - r.br[0].hp, 60, '기관총은 방벽 피해 두 배');
+  console.log('총 10종 점검 통과'); }
+
