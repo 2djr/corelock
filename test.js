@@ -27,32 +27,32 @@ sb.step(s, a, {}, [{ t: 'buy', w: 'rifle' }], t);
 assert.strictEqual(s.pl[a].w, 'pistol', '돈이 모자라면 못 삼');
 wait(12500); assert.strictEqual(s.ph, 'live');
 sb.step(s, a, {}, [{ t: 'buy', w: 'pistol' }], t);
-sb.step(s, a, { sp: 0, x: 2220, y: 525, a: 0 }, [], t);       // 예전 라운드 번호의 위치는 무시
-assert.strictEqual(s.pl[a].x, 165);
-put(a, 2220, 525); sb.step(s, a, { sp: sp(a), x: 2220, y: 525, a: 0 }, [{ t: 'hit', target: b }, { t: 'hit', target: b }, { t: 'shot', x1: 1, y1: 1, x2: 2, y2: 2 }], t);
-assert.strictEqual(s.pl[a].x, 2220);
+sb.step(s, a, { sp: 0, x: 2080, y: 540, a: 0 }, [], t);       // 예전 라운드 번호의 위치는 무시
+assert.strictEqual(s.pl[a].x, 240);
+put(a, 2080, 540); sb.step(s, a, { sp: sp(a), x: 2080, y: 540, a: 0 }, [{ t: 'hit', target: b }, { t: 'hit', target: b }, { t: 'shot', x1: 1, y1: 1, x2: 2, y2: 2 }], t);
+assert.strictEqual(s.pl[a].x, 2080);
 assert.strictEqual(s.pl[b].hp, 48);
-put(a, 2220, 525); sb.step(s, a, { sp: sp(a), x: 2220, y: 525, a: 3.1 }, [{ t: 'hit', target: b }], t); assert.strictEqual(s.pl[b].hp, 48, '등 뒤로는 못 맞힘');
-put(a, 165, 525); sb.step(s, a, { sp: sp(a), x: 165, y: 525, a: 0 }, [{ t: 'hit', target: b }], t); assert.strictEqual(s.pl[b].hp, 48, '사거리 밖은 못 맞힘');
+put(a, 2080, 540); sb.step(s, a, { sp: sp(a), x: 2080, y: 540, a: 3.1 }, [{ t: 'hit', target: b }], t); assert.strictEqual(s.pl[b].hp, 48, '등 뒤로는 못 맞힘');
+put(a, 240, 540); sb.step(s, a, { sp: sp(a), x: 240, y: 540, a: 0 }, [{ t: 'hit', target: b }], t); assert.strictEqual(s.pl[b].hp, 48, '사거리 밖은 못 맞힘');
 s.pl[b].hp = 100;
-put(a, 2220, 525); sb.step(s, a, { sp: sp(a), x: 2220, y: 525, a: 0 }, [1, 2, 3, 4, 5, 6, 7, 8].map(() => ({ t: 'hit', target: b })), t); assert.strictEqual(s.pl[b].hp, 100 - 26 * 3, '권총으로 한순간에 8발은 못 맞힘 (허용량이 3발 남아 있었음)');
+put(a, 2080, 540); sb.step(s, a, { sp: sp(a), x: 2080, y: 540, a: 0 }, [1, 2, 3, 4, 5, 6, 7, 8].map(() => ({ t: 'hit', target: b })), t); assert.strictEqual(s.pl[b].hp, 100 - 26 * 3, '권총으로 한순간에 8발은 못 맞힘 (허용량이 3발 남아 있었음)');
 s.pl[a].hb = 7; s.pl[b].hp = 48; s.pl[b].log = s.pl[b].log.slice(0, 2);
-put(b, 2295, 525); const rb = sb.step(s, b, { sp: sp(b), x: 2295, y: 525, a: 0, q: 0 }, [{ t: 'heal' }], t += 100);
+put(b, 2160, 540); const rb = sb.step(s, b, { sp: sp(b), x: 2160, y: 540, a: 0, q: 0 }, [{ t: 'heal' }], t += 100);
 assert.strictEqual(rb.ev.filter(e => e.t === 'shot').length, 1, '상대의 총알 궤적을 받아야 함');
 assert.strictEqual(s.pl[b].hp, 98);
-put(a, 2220, 525); let r = sb.step(s, a, { sp: sp(a), x: 2220, y: 525, a: 0 }, [1, 2, 3, 4].map(() => ({ t: 'hit', target: b })), t);
+put(a, 2080, 540); let r = sb.step(s, a, { sp: sp(a), x: 2080, y: 540, a: 0 }, [1, 2, 3, 4].map(() => ({ t: 'hit', target: b })), t);
 assert.strictEqual(r.ph, 'end'); assert.strictEqual(sb.step(s, b, {}, [], t).log.length, 6, '죽은 사람은 피해 기록을 받음'); assert.strictEqual(String(s.sc), '1,0'); assert.strictEqual(s.pl[a].k, 1);
 assert.strictEqual(s.pl[a].cr, 800 + 200 + 3000); assert.strictEqual(s.pl[b].cr, 800 + 1900);
 wait(4500); assert.strictEqual(s.ph, 'prep');
 sb.step(s, a, {}, [{ t: 'buy', w: 'rifle' }], t); sb.step(s, b, {}, [{ t: 'buy', w: 'sniper' }, { t: 'buy', w: 'vest1' }], t);
 assert.strictEqual(s.pl[a].w, 'rifle'); assert.strictEqual(s.pl[a].cr, 1300); assert.strictEqual(s.pl[b].ar, 25); assert.strictEqual(s.pl[b].w, 'pistol');
 wait(12500); assert.strictEqual(s.ph, 'live');
-put(b, 1210, 120);
-put(a, 1200, 120); sb.step(s, a, { sp: sp(a), x: 1200, y: 120, a: 0 }, [{ t: 'hit', target: b, part: 'head' }, { t: 'plant' }], t);
+put(b, 1510, 450);
+put(a, 1500, 450); sb.step(s, a, { sp: sp(a), x: 1500, y: 450, a: 0 }, [{ t: 'hit', target: b, part: 'head' }, { t: 'plant' }], t);
 assert.strictEqual(s.pl[b].hp, 40, '소총 머리 피해 85 중 25는 방탄복이 받음'); assert.strictEqual(s.pl[b].ar, 0);
 s.pl[b].hp = 15;
 // 방벽은 누적 피해 250에서 깨진다 (소총 34 x 8발)
-put(b, 1210, 120); sb.step(s, b, { sp: sp(b), x: 1210, y: 120, a: 0 }, [{ t: 'wall', r: [1300, 100, 18, 130], d: 6 }], t);
+put(b, 1510, 450); sb.step(s, b, { sp: sp(b), x: 1510, y: 450, a: 0 }, [{ t: 'wall', r: [1300, 100, 18, 130], d: 6 }], t);
 const wid = s.br[0].id;
 sb.step(s, a, {}, [1, 2, 3, 4, 5, 6, 7].map(() => ({ t: 'bhit', id: wid })), t); assert.strictEqual(s.br.length, 1);
 sb.step(s, a, {}, [{ t: 'bhit', id: wid }], t); assert.strictEqual(s.br.length, 0);
@@ -60,12 +60,12 @@ assert.strictEqual(String(s.pl[b].log[0]), 'a,rifle,head,85');
 assert.strictEqual(s.ph, 'planted');
 // 스킬: 불 장판은 적에게 계속 피해, 철갑은 피해 절반, 필살기 점수는 라운드마다 +1
 assert.strictEqual(s.pl[a].u, 3, '라운드 2번 + 처치 1번');
-put(b, 1210, 120); sb.step(s, b, { sp: sp(b), x: 1210, y: 120, a: 0 }, [{ t: 'zone', kind: 'burn', x: 1200, y: 120, r: 100, d: 5 }, { t: 'armor' }], t);
+put(b, 1510, 450); sb.step(s, b, { sp: sp(b), x: 1510, y: 450, a: 0 }, [{ t: 'zone', kind: 'burn', x: 1500, y: 450, r: 100, d: 5 }, { t: 'armor' }], t);
 const hpA = s.pl[a].hp; wait(1000);
 assert(s.pl[a].hp < hpA && s.pl[b].hp === 15, '불은 적만 다침');
-put(a, 1200, 120); sb.step(s, a, { sp: sp(a), x: 1200, y: 120, a: 0 }, [{ t: 'hit', target: b, part: 'legs' }], t);
+put(a, 1500, 450); sb.step(s, a, { sp: sp(a), x: 1500, y: 450, a: 0 }, [{ t: 'hit', target: b, part: 'legs' }], t);
 assert.strictEqual(s.pl[b].hp, 15 - 13, '철갑: 다리 피해 26 → 절반 13');
-put(b, 1210, 120); sb.step(s, b, { sp: sp(b), x: 1210, y: 120, a: 0 }, [{ t: 'defuse' }], t += 500);
+put(b, 1510, 450); sb.step(s, b, { sp: sp(b), x: 1510, y: 450, a: 0 }, [{ t: 'defuse' }], t += 500);
 assert.strictEqual(String(s.sc), '1,1');
 sb.step(s, b, {}, [], t += 9000);
 assert(!s.pl[a], '응답 없는 사람은 방에서 빠져야 함');
@@ -107,14 +107,14 @@ use(MAPS1);
   sb.step(s, '', K, [{ t: 'start', map: 'depot' }], t); tick(13000); assert.strictEqual(s.ph, 'live');
   // 이동 검사: 순간 이동과 벽 속은 거부되고 원래 자리로 돌려보낸다
   let r = sb.step(s, a, { sp: sp(a), x: 1500, y: 525, a: 0 }, [], t += 50);
-  assert.strictEqual(s.pl[a].x, 165); assert.strictEqual(String(r.fix), '165,525');
-  r = sb.step(s, a, { sp: sp(a), x: 175, y: 525, a: 0 }, [], t += 50); assert.strictEqual(s.pl[a].x, 175); assert.strictEqual(r.fix, null);
-  s.pl[a].x = 440; s.pl[a].y = 500;
-  sb.step(s, a, { sp: sp(a), x: 455, y: 500, a: 0 }, [], t += 50); assert.strictEqual(s.pl[a].x, 440, '벽 속으로는 못 들어감');
-  // 사격 검사: 벽 뒤는 못 맞힘 (수비 진영 앞 벽 x 2130~2190)
-  s.pl[a].x = 2000; s.pl[a].y = 600; s.pl[a].a = 0; s.pl[b].x = 2295; s.pl[b].y = 600; s.pl[b].ox = null;
+  assert.strictEqual(s.pl[a].x, 240); assert.strictEqual(String(r.fix), '240,540');
+  r = sb.step(s, a, { sp: sp(a), x: 250, y: 540, a: 0 }, [], t += 50); assert.strictEqual(s.pl[a].x, 250); assert.strictEqual(r.fix, null);
+  s.pl[a].x = 400; s.pl[a].y = 500;
+  sb.step(s, a, { sp: sp(a), x: 415, y: 500, a: 0 }, [], t += 50); assert.strictEqual(s.pl[a].x, 400, '벽 속으로는 못 들어감');
+  // 사격 검사: 벽 뒤는 못 맞힘 (수비 진영 앞 벽 x 1860~1980)
+  s.pl[a].x = 1800; s.pl[a].y = 500; s.pl[a].a = 0; s.pl[b].x = 2100; s.pl[b].y = 500; s.pl[b].ox = null;
   sb.step(s, a, at(a), [{ t: 'hit', target: b }], t += 50); assert.strictEqual(s.pl[b].hp, 100, '벽 뒤는 못 맞힘');
-  s.pl[a].x = 2220; sb.step(s, a, at(a), [{ t: 'hit', target: b }], t += 50); assert.strictEqual(s.pl[b].hp, 74);
+  s.pl[a].x = 2050; sb.step(s, a, at(a), [{ t: 'hit', target: b }], t += 50); assert.strictEqual(s.pl[b].hp, 74);
   // 일시정지: 시간이 멈추고 아무것도 못 한다
   sb.step(s, '', K, [{ t: 'pause' }], t); const left = sb.step(s, a, at(a), [{ t: 'hit', target: b }], t += 5000).left;
   assert.strictEqual(s.pl[b].hp, 74); tick(3000); assert.strictEqual(sb.step(s, a, {}, [], t).left, left);
@@ -126,9 +126,9 @@ use(MAPS1);
   // 장치: 공격팀 한 명만 들고, 죽으면 떨어지고, 공격팀만 줍는다
   assert.strictEqual(s.pl[a].dv, 1); assert.strictEqual(sb.step(s, a, {}, [], t).car, a); assert.strictEqual(sb.step(s, b, {}, [], t).car, null, '수비팀은 누가 들었는지 모름');
   s.pl[a].hp = 1; s.pl[b].a = Math.PI; s.pl[b].hb = 7; sb.step(s, b, at(b), [{ t: 'hit', target: a }], t += 50);
-  assert(!s.pl[a].al); assert.strictEqual(String([s.dd.x, s.dd.y]), '2220,600'); assert.strictEqual(s.pl[a].dv, 0);
+  assert(!s.pl[a].al); assert.strictEqual(String([s.dd.x, s.dd.y]), '2050,500'); assert.strictEqual(s.pl[a].dv, 0);
   s.ph = 'live'; s.pl[a].al = true; s.pl[a].hp = 100; // (혼자뿐인 공격팀이 죽어 라운드가 끝났으므로 점검을 위해 되돌림)
-  s.pl[b].x = 2220; sb.step(s, b, at(b), [], t += 50); assert(s.dd, '수비팀은 못 주움');
+  s.pl[b].x = 2050; sb.step(s, b, at(b), [], t += 50); assert(s.dd, '수비팀은 못 주움');
   sb.step(s, b, at(b), [{ t: 'plant' }], t += 50); assert.strictEqual(s.ph, 'live', '장치가 없으면 설치할 수 없음');
   sb.step(s, a, at(a), [], t += 50); assert.strictEqual(s.pl[a].dv, 1, '공격팀이 밟으면 주움'); assert.strictEqual(s.dd, null);
   // 연패 보너스: 블루가 연달아 지면 1900, 2400, 2900
@@ -161,14 +161,14 @@ use(MAPS1);
   sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'cross' }], tt);
   const P = r.pl[u], Q = r.pl[v], go = (x, y, z) => sb.step(r, u, { x, y, a: 0, z, sp: sb.tok(r, P) }, [], tt += 100);
   while (r.ph !== 'live') { tt += 500; sb.step(r, u, {}, [], tt); sb.step(r, v, {}, [], tt); }
-  const g = MAPS1.cross; assert.strictEqual(g.floor(1200, 750), 48); assert.strictEqual(g.floor(1080, 570), 24); assert.strictEqual(g.floor(800, 500), 0);
-  P.x = 1200; P.y = 500; P.gz = 0; P.mb = P.bb = 330; tt += 2000;
-  assert(go(1200, 605, 0).fix, '땅에서 건물 위로는 못 올라감');
-  P.x = 990; P.y = 570; for (let x = 1000; x <= 1150; x += 15) assert(!go(x, 570, g.floor(x, 570)).fix, '계단은 올라갈 수 있음');
-  assert(!go(1150, 610, 48).fix && !go(1150, 640, 48).fix, '계단 끝에서 옥상으로'); assert.strictEqual(P.z, 48);
-  Q.x = 1200; Q.y = 1050; Q.z = 0; P.x = 1200; P.y = 500; P.z = 0; assert(!sb.sees(r, P, Q), '건물 너머는 안 보임');
-  P.y = 880; P.z = 48; assert(sb.sees(r, P, Q), '옥상 끝에서는 아래가 보임');
-  assert(!go(1150, 700, 80).fix); assert(P.z <= 48 + 40, '높이를 속일 수 없음');
+  const g = MAPS1.cross; assert.strictEqual(g.floor(1200, 750), 48); assert.strictEqual(g.floor(1000, 540), 24); assert.strictEqual(g.floor(800, 500), 0);
+  P.x = 1100; P.y = 500; P.gz = 0; P.mb = P.bb = 330; tt += 2000;
+  assert(go(1100, 605, 0).fix, '땅에서 건물 위로는 못 올라감');
+  P.x = 1000; P.y = 495; for (let y = 505; y <= 600; y += 15) assert(!go(1000, y, g.floor(1000, y)).fix, '계단은 올라갈 수 있음');
+  assert(!go(1000, 615, 48).fix && !go(1000, 640, 48).fix, '계단 끝에서 옥상으로'); assert.strictEqual(P.z, 48);
+  Q.x = 1050; Q.y = 900; Q.z = 0; P.x = 1050; P.y = 500; P.z = 0; assert(!sb.sees(r, P, Q), '건물 너머는 안 보임');
+  P.y = 770; P.z = 48; assert(sb.sees(r, P, Q), '옥상 끝에서는 아래가 보임');
+  assert(!go(1050, 700, 80).fix); assert(P.z <= 48 + 40, '높이를 속일 수 없음');
 }
 { // 팀 연습방: 암호 없이 학생이 봇을 넣고 시작한다. 일시정지는 안 됨
   const r = sb.newRoom(); r.free = true;
@@ -309,7 +309,7 @@ console.log('규칙 점검 통과');
   const all = Object.values(ids), tick = (ms = 500) => { for (let left = ms; left > 0; left -= 500) { tt += Math.min(500, left); for (const i of all) sb.step(r, i, {}, [], tt); } }; // 오래 소식이 없으면 나간 것으로 치므로 0.5초씩 나눠 흘린다
   while (r.ph !== 'live') tick();
   const P = c => r.pl[ids[c]], at = (c, x, y, a = 0) => { const q = P(c); q.x = q.ox = x; q.y = q.oy = y; q.a = a; q.mb = null; q.hp = 100; q.ar = 0; }, ev = (c, ...e) => sb.step(r, ids[c], {}, e, tt);
-  const park = () => { let n = 0; for (const c in team) at(c, 300 + 60 * n++, 1150); }; // 모두 서로 멀리, 시험할 사람만 옮긴다
+  const park = () => { let n = 0; for (const c in team) at(c, 500 + 60 * n++, 1320); }; // 모두 서로 멀리, 시험할 사람만 옮긴다
   // 불굴: 필살기를 쓰면 5초간 체력이 1 밑으로 안 내려간다
   park(); at('iron', 1000, 700); at('ember', 1000, 760); P('iron').u = sb.ULT; ev('iron', { t: 'ult' });
   sb.hurt(r, P('ember'), P('iron'), 500, 'rifle', 'body', tt); assert.strictEqual(P('iron').hp, 1); assert(P('iron').al, '불굴 중에는 안 쓰러짐');
@@ -356,7 +356,7 @@ console.log('규칙 점검 통과');
   ev('mirror', { t: 'wall', r: [1000, 600, 18, 150], d: 8, fake: 1 }); assert.strictEqual(r.br[r.br.length - 1].fake, 1); assert(sb.clear(r, 900, 700, 1100, 700), '가짜 벽은 안 막음');
   ev('gard', { t: 'wall', r: [1200, 600, 18, 150], d: 6, fake: 1 }); assert.strictEqual(r.br[r.br.length - 1].fake, 0);
   // 자리 바꾸기와 걷어내기 권한
-  at('mirror', 900, 700); const sw = ev('mirror', { t: 'swap', x: 1300, y: 700 }); assert.strictEqual(String(sw.fix), '1300,700');
+  at('mirror', 900, 700); const sw = ev('mirror', { t: 'swap', x: 1150, y: 700 }); assert.strictEqual(String(sw.fix), '1150,700');
   at('gard', 900, 700); assert(!ev('gard', { t: 'swap', x: 1300, y: 700 }).fix, '미러가 아니면 못 바꿈');
   console.log('스킬 개편 점검 통과'); }
 

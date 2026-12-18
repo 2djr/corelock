@@ -5,9 +5,9 @@
 var ADMIN_KEY = '1234';
 // 맵별 시작 위치 [x, y, 바라보는 방향]. 벽과 거점 모양은 index.html의 MAPS에 있다.
 var MAPS = {
-  depot:  { atk: [215, 683, 0], def: [2984, 683, Math.PI] },
-  cross:  { atk: [156, 845, 0], def: [2964, 845, Math.PI] },
-  garden: { atk: [1560, 1534, -Math.PI / 2], def: [1560, 156, Math.PI / 2] }
+  depot:  { atk: [312, 702, 0], def: [2808, 702, Math.PI] },
+  cross:  { atk: [234, 741, 0], def: [2847, 741, Math.PI] },
+  garden: { atk: [1560, 1521, -Math.PI / 2], def: [1560, 117, Math.PI / 2] }
 };
 var WIN = 6, SWAP = 5, MAXTEAM = 5, PREP = 12000, SKILL_CR = 200;
 // 총: 가격과 한 발(산탄총은 탄알 하나)당 피해. 연사 속도 등 나머지 성능은 index.html의 WEAPONS에 있다.
@@ -64,6 +64,7 @@ function freeSpot(s, cx, cy, avoid) { // (cx, cy)에서 가장 가까운 빈 땅
 var TELE = {};
 function pads(s) {
   var g = GEO && GEO[s.map]; if (!g) return null;
+  if (g.tp) return g.tp; // 맵에 자리가 정해져 있으면 그곳
   if (!TELE[s.map]) {
     var m = MAPS[s.map], wide = Math.abs(m.def[0] - m.atk[0]) > Math.abs(m.def[1] - m.atk[1]);
     var a = wide ? freeSpot(s, g.W * 0.45, g.H * 0.1, []) : freeSpot(s, g.W * 0.1, g.H * 0.55, []), b = wide ? freeSpot(s, g.W * 0.45, g.H * 0.9, []) : freeSpot(s, g.W * 0.9, g.H * 0.55, []);
