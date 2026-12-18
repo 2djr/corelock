@@ -658,6 +658,13 @@ const SUIT = {
 };
 const glowMat = {}, gmat = c => glowMat[c] || (glowMat[c] = new THREE.MeshBasicMaterial({ color: c }));
 const capGeo = {}, cap = (r, l) => capGeo[r + ',' + l] || (capGeo[r + ',' + l] = new THREE.CapsuleGeometry(r, l, 4, 12)); // 팔다리용 둥근 막대 (세로 방향)
+// 같은 재질의 움직이지 않는 조각을 한 덩어리로 합친다: 그리는 횟수가 캐릭터당 약 60번에서 15번 정도로 줄어 크롬북에서도 가볍다
+function mergeStatic(grp, out) { const by = new Map();
+  for (const m of [...grp.children]) if (m.isMesh) { m.updateMatrix(); const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); geo.applyMatrix4(m.matrix); if (!by.has(m.material)) by.set(m.material, []); by.get(m.material).push(geo); grp.remove(m); }
+  for (const [mat, list] of by) { const n = list.reduce((a, q) => a + q.attributes.position.count, 0), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3); let k = 0;
+    for (const q of list) { pos.set(q.attributes.position.array, k * 3); nor.set(q.attributes.normal.array, k * 3); k += q.attributes.position.count; q.dispose(); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); out.push(geo); grp.add(new THREE.Mesh(geo, mat)); } }
+const dropModel = g => { scene.remove(g); for (const geo of g.userData.geos || []) geo.dispose(); };
 const sigOf = o => o.n + o.t + o.c + (o.w || '');
 function makeModel(o) { // 실제 사람 비율: 관절 있는 다리, 방탄 조끼, 헬멧과 빛나는 바이저, 총을 든 두 팔. 팀 색 조각으로 피아 구분
   const g = new THREE.Group(), [accent, deco] = LOOK[o.c] || LOOK.bolt, [ac, sc, vc, kind] = SUIT[o.c] || SUIT.bolt, fine = GFX !== 'low';
@@ -693,6 +700,7 @@ function makeModel(o) { // 실제 사람 비율: 관절 있는 다리, 방탄 �
   const glow = new THREE.MeshBasicMaterial({ color: '#ffe14d', transparent: true, opacity: 0.75, depthTest: false, depthWrite: false, fog: false }), sil = new THREE.Group();
   for (const [w, h, d, y] of [[6, 13, 10, 26.5], [7, 7, 7, 36.8], [5, 19, 8, 9.5]]) { const c = new THREE.Mesh(unitBox, glow); c.scale.set(w, h, d); c.position.y = y; c.renderOrder = 10; sil.add(c); }
   sil.visible = false; g.userData.sil = sil;
+  const geos = g.userData.geos = []; g.traverse(o => { if (o.isGroup && o !== sil) o.userData.mergeMe = true; }); g.traverse(o => { if (o.userData.mergeMe) { delete o.userData.mergeMe; mergeStatic(o, geos); } });
   g.add(tag, sil); g.userData.sig = sigOf(o); scene.add(g); return g;
 }
 const walkAnim = (g, on, now) => { const a = on ? Math.sin(now / 95) * 0.65 : 0; g.userData.legs[0].rotation.z = a; g.userData.legs[1].rotation.z = -a; };
@@ -1252,7 +1260,7 @@ function frame() {
 
   for (const [id, q] of others) {
     let g = models.get(id);
-    if (g && g.userData.sig !== sigOf(q)) { scene.remove(g); g = null; }
+    if (g && g.userData.sig !== sigOf(q)) { dropModel(g); g = null; }
     if (!g) { g = makeModel(q); models.set(id, g); }
     g.position.set(q.x, q.z, q.y); g.rotation.y = -q.a; g.visible = q.vis; g.scale.y = q.cz ? 0.7 : 1; g.userData.sil.visible = revealed(q); g.userData.tag.visible = !S.my || S.my.t == null || q.t === S.my.t; walkAnim(g, q.spd > 20, now); // 상대 팀 이름표는 숨긴다 (관리자와 관전자는 모두 봄)
     if (q.spd > 100 && now - (q.step || 0) > 330) { q.step = now; stepSound(dist(me, q)); } // 뛰는 사람의 발소리 (걸으면 안 남)
@@ -1265,7 +1273,7 @@ function frame() {
     g.position.set(d.x, 0, d.y); g.rotation.y = -d.a; g.visible = mine || (alive && dist(me, d) < 1300 && !blocked(me, d)); g.userData.tag.visible = mine; walkAnim(g, d.mov, now);
     if (d.mov && now - (d.step || 0) > 330) { d.step = now; stepSound(dist(me, d)); }
   }
-  for (const [id, g] of models) if (!others.has(id) && !decoys.some(d => d.id === id)) { scene.remove(g); models.delete(id); }
+  for (const [id, g] of models) if (!others.has(id) && !decoys.some(d => d.id === id)) { dropModel(g); models.delete(id); }
 
   for (const o of dyn.children) if (o.userData.tmp) { if (o.isLine) o.geometry.dispose(); o.material.dispose(); } // 임시 효과는 GPU 메모리 해제
   dyn.clear();
