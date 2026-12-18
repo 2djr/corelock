@@ -151,7 +151,7 @@ for (let tries = 0, ok = false; !ok; tries++) { // 무작위 싸움이라 설치
   for (let i = 0; i < 11; i++) ids.push(sb.step(r, '', {}, [{ t: 'pick', team: i % 2, char: 'bolt' }], 1).id);
   for (const tm of [0, 1]) { const cs = ids.map(i => r.pl[i]).filter(p => p.t === tm).map(p => p.c); assert.strictEqual(cs.length, 5); assert.strictEqual(new Set(cs).size, 5); }
   assert.strictEqual(r.pl[ids[10]].t, null, '11번째는 팀이 꽉 차서 못 들어감');
-  assert.strictEqual(Object.keys(sb.CD_OK).length, 14);
+  assert.strictEqual(Object.keys(sb.CD_OK).length, 17);
   sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], 2); assert.strictEqual(r.ph, 'prep');
 }
 use(MAPS1);
@@ -275,3 +275,20 @@ console.log('규칙 점검 통과');
       if (g.walls.some(r => Math.hypot(x - Math.max(r[0], Math.min(x, r[0] + r[2])), y - Math.max(r[1], Math.min(y, r[1] + r[3]))) < 13.5) || g.floor(x, y) > 0) continue;
       const q = { x, y, mb: 330, bb: 330, mt: 1 }; assert(sb.moveOk(rs, q, x, y, 2), `서버가 정상 위치를 거부: ${id} ${x},${y}`); n++; } }
   assert(n > 1000); use(MAPS1); console.log('이동 검사 통과 (모서리 ' + n + '곳)'); }
+
+{ // 새 캐릭터 3명: 하우저의 대포(피해 70, 다른 캐릭터는 50), 미러의 분신(미러만, 3초에 6개), 호크의 전용 저격총
+  use(MAPS1); const r = sb.newRoom(); let tt = 1000;
+  const h = sb.step(r, '', {}, [{ t: 'pick', team: 0, char: 'howser' }], tt).id, m = sb.step(r, '', {}, [{ t: 'pick', team: 0, char: 'mirror' }], tt).id, k = sb.step(r, '', {}, [{ t: 'pick', team: 0, char: 'hawk' }], tt).id, v = sb.step(r, '', {}, [{ t: 'pick', team: 1, char: 'bolt' }], tt).id;
+  assert.deepStrictEqual([r.pl[h].c, r.pl[m].c, r.pl[k].c], ['howser', 'mirror', 'hawk']);
+  sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], tt);
+  while (r.ph !== 'live') { tt += 500; for (const i of [h, m, k, v]) sb.step(r, i, {}, [], tt); }
+  const V = r.pl[v]; V.x = 1000; V.y = 700;
+  sb.step(r, m, {}, [{ t: 'boom', x: 1000, y: 700, c: 1 }], tt); assert.strictEqual(V.hp, 50, '다른 캐릭터의 폭발은 50');
+  V.hp = 100; V.x = 1140; sb.step(r, h, {}, [{ t: 'boom', x: 1000, y: 700, c: 1 }], tt); assert.strictEqual(V.hp, 30, '하우저의 대포는 70, 범위 150');
+  const M0 = r.pl[m], seen = () => sb.step(r, v, { q: 0 }, [], tt).ev.filter(e => e.t === 'decoy').length, n0 = seen();
+  sb.step(r, h, {}, [{ t: 'decoy', x: r.pl[h].x, y: r.pl[h].y, a: 0 }], tt); assert.strictEqual(seen(), n0, '미러가 아니면 분신을 못 만듦');
+  for (let i = 0; i < 8; i++) sb.step(r, m, {}, [{ t: 'decoy', x: M0.x, y: M0.y, a: 0 }], tt); assert.strictEqual(seen(), n0 + 6, '분신은 3초에 6개까지');
+  const K = r.pl[k]; K.w = 'rifle'; K.u = sb.ULT - 1; sb.step(r, k, {}, [{ t: 'ult' }], tt); assert.strictEqual(K.w, 'rifle', '점수가 모자라면 못 받음');
+  K.u = sb.ULT; sb.step(r, k, {}, [{ t: 'ult' }], tt); assert.strictEqual(K.w, 'sniper'); assert.strictEqual(K.u, 0); assert(r.dr.some(d => d.w === 'rifle'), '들고 있던 총은 떨어짐');
+  console.log('새 캐릭터 점검 통과');
+}

@@ -17,7 +17,7 @@ var PARTS = { head: 2.5, body: 1, legs: 0.75 }; // 맞은 부위별 피해 배�
 // 방탄복: 수치만큼 피해를 체력 대신 받는다. 죽으면 사라진다. 방벽 내구도: 이만큼 총에 맞으면 깨진다.
 var ARMOR = { vest1: { price: 400, ar: 25 }, vest2: { price: 900, ar: 50 } }, WALL_HP = 250;
 var START_CR = 800, WIN_CR = 3000, LOSE_CR = 1900, KILL_CR = 200, MAX_CR = 9000, LOSE_STREAK = 500; // 2연패 +500, 3연패부터 +1000
-var CD_OK = { bolt: 1, haze: 1, lumi: 1, sona: 1, gard: 1, ember: 1, frost: 1, spark: 1, iron: 1, veil: 1, arc: 1, mist: 1, fuse: 1, warden: 1 }; // 캐릭터 목록. 스킬 내용은 index.html의 CHARS
+var CD_OK = { bolt: 1, haze: 1, lumi: 1, sona: 1, gard: 1, ember: 1, frost: 1, spark: 1, iron: 1, veil: 1, arc: 1, mist: 1, fuse: 1, warden: 1, howser: 1, mirror: 1, hawk: 1 }; // 캐릭터 목록. 스킬 내용은 index.html의 CHARS
 var ULT = 4; // 필살기 필요 점수(라운드마다 +1, 처치마다 +1, 구슬을 먹으면 +1)
 var TEAM = ['레드', '블루'];
 // 맵의 벽 모양 { 맵: { walls: [[x, y, w, h]...], sites: [...] } }. 화면(index.html)의 MAPS를 server.js가 넣어 준다.
@@ -339,7 +339,20 @@ function step(s, id, me, evs, now) {
       }
     }
     // ---- 스킬 효과. 어떤 캐릭터가 무엇을 쓰는지는 브라우저가 정하고, 여기서는 수치 범위만 제한한다 ----
-    else if (e.t === 'ult') { if ((p.u || 0) >= ULT) p.u = 0; }
+    else if (e.t === 'ult') {
+      if ((p.u || 0) >= ULT) { p.u = 0;
+        if (p.c === 'hawk' && p.al) { // 호크의 필살기: 전용 저격총을 받는다. 들고 있던 총은 바닥에 떨어져 팀원이 주울 수 있다
+          if (p.w !== 'pistol' && p.w !== 'sniper') (s.dr = s.dr || []).push({ x: p.x, y: p.y, w: p.w, t: now, by: id });
+          p.w = 'sniper';
+        }
+      }
+    }
+    else if (e.t === 'decoy') { // 미러의 분신: 모두의 화면에 가짜 캐릭터가 달려간다 (맞아도 피해 없음). 3초에 6개까지
+      if (p.c === 'mirror' && p.al && num(e.x) && num(e.y) && num(e.a) && near(p, e.x, e.y, 80)) {
+        if (now - (p.dcT || 0) > 3000) { p.dcT = now; p.dcN = 0; }
+        if (++p.dcN <= 6) { s.seq++; s.ev.push({ q: s.seq, t: 'decoy', by: id, v: [Math.round(e.x), Math.round(e.y), e.a, p.t, p.c, s.seq] }); }
+      }
+    }
     else if (e.t === 'smoke') { if (num(e.x) && num(e.y)) s.sm.push({ x: e.x, y: e.y, r: clamp(+e.r || 90, 40, 160), end: now + clamp(+e.d || 7, 1, 10) * 1000 }); }
     else if (e.t === 'wall') { if (e.r && e.r.length === 4 && e.r.every(num) && e.r[2] <= 200 && e.r[3] <= 200) s.br.push({ id: ++s.seq, hp: WALL_HP, r: e.r, end: now + clamp(+e.d || 6, 1, 9) * 1000 }); }
     else if (e.t === 'bhit') { // 방벽이 총에 맞음: 누적 피해가 내구도를 넘으면 깨진다
@@ -361,8 +374,9 @@ function step(s, id, me, evs, now) {
     }
     else if (e.t === 'boom') { // 폭발: 범위 안의 적에게 피해
       if (num(e.x) && num(e.y)) {
-        for (var b in s.pl) { var v = s.pl[b]; if (v.al && v.t != null && v.t !== p.t && near(v, e.x, e.y, 120)) hurt(s, p, v, 50, 'boom', 'body', now); }
-        s.ev.push({ q: ++s.seq, t: 'boom', by: id, v: [e.x, e.y, 120] });
+        var big = e.c && p.c === 'howser', brad = big ? 150 : 120; // 하우저의 대포는 더 넓고 세다
+        for (var b in s.pl) { var v = s.pl[b]; if (v.al && v.t != null && v.t !== p.t && near(v, e.x, e.y, brad)) hurt(s, p, v, big ? 70 : 50, 'boom', 'body', now); }
+        s.ev.push({ q: ++s.seq, t: 'boom', by: id, v: [e.x, e.y, brad] });
       }
     }
     else if (e.t === 'flash' || e.t === 'slowp') { // 섬광 / 둔화 충격: 맞는지는 각자 브라우저가 판단
