@@ -395,13 +395,13 @@ function blocked(a, b) {
 
 // ---- 3D 기본 (크롬북용: 해상도 1배, 그림자는 맵을 만들 때 한 번만 계산해 두고 계속 쓴다) ----
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'low-power' });
-renderer.setPixelRatio(1);
+renderer.setPixelRatio(1); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9; // 영화 같은 색 보정: 밝은 곳이 하얗게 날아가지 않는다
 renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = THREE.PCFSoftShadowMap; // 그림자 가장자리를 부드럽게
 let GFX = 'high'; // 그래픽 수준: high(그림자, 선명한 무늬, 장식 많음) / low(크롬북용). 설정에서 고르고, '자동'이면 느릴 때 알아서 낮춘다
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog('#c9d6e6', 900, 3200);
 const camera = new THREE.PerspectiveCamera(75, 1, 2, 9000);
-scene.add(camera, new THREE.HemisphereLight('#dbe9ff', '#7a6f62', 1.7)); // 하늘빛과 땅에서 되비치는 빛
+scene.add(camera, new THREE.HemisphereLight('#dbe9ff', '#7a6f62', 1.45)); // 하늘빛과 땅에서 되비치는 빛
 const sun = new THREE.DirectionalLight('#fff1d6', 2.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0015; scene.add(sun, sun.target);
 { // 하늘: 위는 파랗고 지평선은 뿌옇게, 그 사이에 구름
   const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256);
@@ -411,22 +411,24 @@ const sun = new THREE.DirectionalLight('#fff1d6', 2.2); sun.castShadow = true; s
     for (let k = 0; k < n; k++) { const rx = 26 + (i * 7 + k * 13) % 30, ex = cx + k * 22 - n * 11, ey = cy + (k % 2) * 5; const rg = x.createRadialGradient(ex, ey, 0, ex, ey, rx); rg.addColorStop(0, 'rgba(255,255,255,.75)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = rg; x.save(); x.translate(ex, ey); x.scale(1, 0.45); x.translate(-ex, -ey); x.fillRect(ex - rx, ey - rx, rx * 2, rx * 2); x.restore(); }
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping;
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 24, 12), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false })); camera.add(sky); sky.onBeforeRender = () => sky.quaternion.copy(camera.quaternion).invert(); // 카메라를 따라다니되 돌지는 않는다
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 24, 12), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false })); camera.add(sky); sky.onBeforeRender = () => sky.quaternion.copy(camera.quaternion).invert(); // 카메라를 따라다니되 돌지는 않는다
+  const e = t.clone(); e.mapping = THREE.EquirectangularReflectionMapping; var skyEnv = new THREE.PMREMGenerator(renderer).fromEquirectangular(e).texture; // 금속과 유리에 비치는 하늘 (높음에서만 씀)
 }
 // 벽과 바닥의 무늬는 그림 파일 없이 여기서 그린다
 const TEX = {};
 function tex(kind, base) {
   const key = kind + base; if (TEX[key]) return TEX[key];
-  const px = GFX === 'high' ? 256 : 128, c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'), rnd = n => Math.random() * n;
+  const px = GFX === 'high' ? 512 : 128, c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'), rnd = n => Math.random() * n;
   x.scale(px / 128, px / 128); // 아래 그림은 모두 128 칸 기준으로 그린다
   x.fillStyle = base; x.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 1400; i++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,.06)' : 'rgba(255,255,255,.06)'; x.fillRect(rnd(128), rnd(128), 1 + rnd(3), 1 + rnd(3)); } // 얼룩
+  const fineN = GFX === 'high'; for (let i = 0; i < (fineN ? 9000 : 1400); i++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,.06)' : 'rgba(255,255,255,.06)'; const d = fineN ? 0.4 + rnd(1.1) : 1 + rnd(3); x.fillRect(rnd(128), rnd(128), d, d); } // 얼룩 (높음은 더 잘게)
+  if (fineN) for (let i = 0; i < 10; i++) { const cx = rnd(128), cy = rnd(128), r = 12 + rnd(30), g3 = x.createRadialGradient(cx, cy, 0, cx, cy, r); g3.addColorStop(0, `rgba(${Math.random() < 0.6 ? '0,0,0' : '255,255,255'},.06)`); g3.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g3; x.fillRect(0, 0, 128, 128); } // 넓은 얼룩
   const line = (x1, y1, x2, y2, col, w = 2) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke(); };
   const dark = 'rgba(0,0,0,.35)', lite = 'rgba(255,255,255,.18)';
   if (kind === 'brick' || kind === 'bldg') for (let y = 0; y < 128; y += 16) for (let bx = (y / 16 % 2) * 16 - 32; bx < 128; bx += 32) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,235,200'},${(0.04 + rnd(0.12)).toFixed(2)})`; x.fillRect(bx, y, 32, 16); } // 벽돌마다 조금씩 다른 색
   if (kind === 'stucco') { for (let i = 0; i < 12; i++) { x.fillStyle = 'rgba(0,0,0,.035)'; x.beginPath(); x.arc(rnd(128), rnd(128), 10 + rnd(22), 0, 7); x.fill(); } for (let i = 0; i < 6; i++) line(rnd(128), rnd(128), rnd(128), rnd(128), 'rgba(0,0,0,.08)', 1); x.fillStyle = 'rgba(0,0,0,.16)'; x.fillRect(0, 116, 128, 12); } // 회칠한 벽: 얼룩, 잔금, 아래쪽 때
   if (kind === 'wood') for (let y = 0; y < 128; y += 16) { x.fillStyle = `rgba(0,0,0,${(rnd(0.14)).toFixed(2)})`; x.fillRect(0, y, 128, 16); line(0, y, 128, y, 'rgba(0,0,0,.4)', 1.5); const j = (y * 37) % 128; line(j, y, j, y + 16, 'rgba(0,0,0,.35)', 1); for (let i = 0; i < 3; i++) line(rnd(128), y + 4 + rnd(8), rnd(128), y + 4 + rnd(8), 'rgba(0,0,0,.07)', 1); } // 마룻바닥
-  if (kind === 'brick' || kind === 'bldg') for (let y = 0; y < 128; y += 16) { line(0, y, 128, y, dark); for (let bx = (y / 16 % 2) * 16; bx < 128; bx += 32) line(bx, y, bx, y + 16, dark); }
+  if (kind === 'brick' || kind === 'bldg') for (let y = 0; y < 128; y += 16) { line(0, y, 128, y, dark); line(0, y + 2, 128, y + 2, 'rgba(255,255,255,.08)', 1); for (let bx = (y / 16 % 2) * 16; bx < 128; bx += 32) line(bx, y, bx, y + 16, dark); }
   if (kind === 'plaster') { for (let i = 0; i < 9; i++) line(rnd(128), rnd(128), rnd(128), rnd(128), 'rgba(0,0,0,.07)', 1); x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(0, 118, 128, 10); } // 회벽: 잔금과 아래쪽 때
   if (kind === 'bldg' || kind === 'plaster') { // 창문: 틀, 유리, 가운데 살, 창턱, 덧문
     x.fillStyle = '#2c3440'; x.fillRect(36, 30, 56, 66); x.fillStyle = '#86bfe0'; x.fillRect(40, 34, 48, 58);
@@ -442,14 +444,19 @@ function tex(kind, base) {
   if (kind === 'panel') { x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(0, 96, 128, 32); line(0, 1, 128, 1, lite); line(0, 96, 128, 96, dark); line(1, 0, 1, 128, dark); line(64, 0, 64, 96, 'rgba(0,0,0,.15)'); for (const [bx, by] of [[8, 8], [120, 8], [8, 88], [120, 88]]) { x.fillStyle = dark; x.fillRect(bx - 2, by - 2, 4, 4); } }
   if (kind === 'crate') { x.strokeStyle = 'rgba(60,35,10,.8)'; x.lineWidth = 12; x.strokeRect(6, 6, 116, 116); line(10, 10, 118, 118, 'rgba(60,35,10,.7)', 10); for (let y = 32; y < 128; y += 32) line(12, y, 116, y, 'rgba(0,0,0,.2)'); }
   if (kind === 'tile') { line(0, 0, 128, 0, dark); line(0, 0, 0, 128, dark); line(0, 2, 128, 2, lite, 1); line(64, 0, 64, 128, 'rgba(0,0,0,.12)', 1); line(0, 64, 128, 64, 'rgba(0,0,0,.12)', 1); for (let i = 0; i < 5; i++) line(rnd(128), rnd(128), rnd(128), rnd(128), 'rgba(0,0,0,.08)', 1); for (let i = 0; i < 4; i++) { x.fillStyle = 'rgba(0,0,0,.05)'; x.beginPath(); x.arc(rnd(128), rnd(128), 8 + rnd(14), 0, 7); x.fill(); } }
-  if (kind === 'grass') for (let i = 0; i < 10; i++) { x.fillStyle = ['rgba(255,255,255,.8)', 'rgba(255,220,90,.8)', 'rgba(255,150,170,.8)'][i % 3]; x.beginPath(); x.arc(rnd(128), rnd(128), 1.4, 0, 7); x.fill(); } // 들꽃
-  if (kind === 'grass') for (let i = 0; i < 500; i++) { const gx = rnd(128), gy = rnd(128); line(gx, gy, gx + rnd(4) - 2, gy - 3 - rnd(4), Math.random() < 0.5 ? 'rgba(20,70,20,.5)' : 'rgba(170,220,120,.4)', 1); }
+  if (kind === 'grass') { const hiG = GFX === 'high'; for (let i = 0; i < (hiG ? 3500 : 500); i++) { const gx = rnd(128), gy = rnd(128); line(gx, gy, gx + rnd(3) - 1.5, gy - 1.5 - rnd(3), ['rgba(20,70,20,.45)', 'rgba(170,220,120,.35)', 'rgba(60,110,40,.4)'][i % 3], hiG ? 0.35 : 1); }
+    for (let i = 0; i < 10; i++) { x.fillStyle = ['rgba(255,255,255,.8)', 'rgba(255,220,90,.8)', 'rgba(255,150,170,.8)'][i % 3]; x.beginPath(); x.arc(rnd(128), rnd(128), hiG ? 0.6 : 1.4, 0, 7); x.fill(); } } // 풀잎과 들꽃
   if (kind === 'hedge') for (let i = 0; i < 260; i++) { x.fillStyle = ['rgba(15,60,25,.5)', 'rgba(120,190,90,.35)', 'rgba(40,110,50,.5)'][i % 3]; x.beginPath(); x.arc(rnd(128), rnd(128), 3 + rnd(5), 0, 7); x.fill(); }
   if (kind === 'step') { x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(0, 0, 128, 10); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, 118, 128, 10); }
+  if (GFX === 'high' && ['brick', 'bldg', 'plaster', 'stucco', 'panel'].includes(kind)) { // 비에 씻긴 얼룩: 위에서 아래로 흐른 때 자국
+    for (let i = 0; i < 9; i++) { const sx = rnd(128), sw = 2 + rnd(7), g2 = x.createLinearGradient(0, 0, 0, 128); g2.addColorStop(0, 'rgba(0,0,0,.09)'); g2.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g2; x.fillRect(sx, 0, sw, 30 + rnd(98)); } }
+  if (GFX === 'high' && (kind === 'tile' || kind === 'asph')) for (let i = 0; i < 3; i++) { const cx = rnd(128), cy = rnd(128); let px2 = cx, py2 = cy; x.strokeStyle = 'rgba(0,0,0,.14)'; x.lineWidth = 0.4; x.beginPath(); x.moveTo(cx, cy); for (let k = 0; k < 6; k++) { px2 += rnd(14) - 7; py2 += rnd(14) - 3; x.lineTo(px2, py2); } x.stroke(); } // 바닥 금
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = GFX === 'high' ? 8 : 2;
   return TEX[key] = t;
 }
-const skin = (kind, base, rx, ry) => { const t = tex(kind, base).clone(); t.repeat.set(rx, ry); return new THREE.MeshLambertMaterial({ map: t }); };
+const ROUGH = { metal: 0.45, tile: 0.7, asph: 0.95, panel: 0.6, step: 0.75, door: 0.6, roof: 0.8 }; // 무늬별 거칠기 (나머지 0.9)
+const skin = (kind, base, rx, ry) => { const t = tex(kind, base).clone(); t.repeat.set(rx, ry); if (GFX === 'low') return new THREE.MeshLambertMaterial({ map: t });
+  return new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: kind === 'grass' || kind === 'hedge' ? 3 : 1.6, roughness: ROUGH[kind] ?? 0.9, metalness: kind === 'metal' ? 0.35 : 0 }); }; // 높음: 무늬의 밝기로 요철을 주어 벽돌 줄눈과 홈이 파여 보인다
 // 맵마다 분위기: 바닥, 큰 벽, 바깥 담, 건물 색
 const THEME = {
   // house: 두꺼운 벽을 건물로 그릴 때의 [무늬, 벽 색들, 지붕 색, 박공지붕인가], out: 담 밖 장식(tree 나무 / box 컨테이너)
@@ -521,12 +528,24 @@ function label(text, color, size = 1) {
 }
 const mapGroup = new THREE.Group(); scene.add(mapGroup);
 const gableGeo = (() => { const sh = new THREE.Shape(); sh.moveTo(-0.5, 0); sh.lineTo(0.5, 0); sh.lineTo(0, 1); sh.closePath(); return new THREE.ExtrudeGeometry(sh, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5); })(); // 박공지붕: 세모 단면을 길이 1로 뽑은 것
+const pipeGeo = new THREE.CylinderGeometry(2.4, 2.4, 1, 8), acGeo = new THREE.BoxGeometry(30, 22, 12), lampGeo = new THREE.SphereGeometry(3.2, 10, 8), fanGeo = new THREE.CircleGeometry(8, 16), fanM = new THREE.MeshStandardMaterial({ color: '#2a2e35', roughness: 0.8, side: THREE.DoubleSide });
+const pipeM = new THREE.MeshStandardMaterial({ color: '#6d737c', roughness: 0.4, metalness: 0.6 }), acM = new THREE.MeshStandardMaterial({ color: '#a9afb7', roughness: 0.55, metalness: 0.3 }), lampM = new THREE.MeshBasicMaterial({ color: '#ffe6a8' });
+// 바닥에 까는 그림 (벽 밑 그늘, 얼룩, 금, 하수구, 웅덩이, 낙엽): 그림 파일 없이 여기서 그린다
+const decalTex = {}; function dtex(kind) { if (decalTex[kind]) return decalTex[kind];
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), rnd = n => Math.random() * n;
+  if (kind === 'ao') { c.width = 4; const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(0.35, 'rgba(0,0,0,.22)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 4, 128); }
+  if (kind === 'stain') for (let i = 0; i < 14; i++) { const cx = 64 + rnd(40) - 20, cy = 64 + rnd(40) - 20, r = 10 + rnd(30), g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, 'rgba(20,18,15,.16)'); g.addColorStop(1, 'rgba(20,18,15,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }
+  if (kind === 'crack') { x.strokeStyle = 'rgba(0,0,0,.3)'; x.lineCap = 'round'; for (let b = 0; b < 3; b++) { let px = 20 + rnd(30), py = 20 + rnd(90); x.lineWidth = 1.1 - b * 0.3; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 9; k++) { px += 6 + rnd(8); py += rnd(16) - 8; x.lineTo(px, py); } x.stroke(); } }
+  if (kind === 'drain') { x.fillStyle = '#3a3f46'; x.fillRect(24, 24, 80, 80); x.fillStyle = '#15181c'; for (let k = 0; k < 7; k++) x.fillRect(32 + k * 10, 30, 5, 68); x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 2; x.strokeRect(24, 24, 80, 80); const g = x.createRadialGradient(64, 64, 30, 64, 64, 64); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.25)'); x.fillStyle = g; x.globalCompositeOperation = 'destination-over'; x.fillRect(0, 0, 128, 128); }
+  if (kind === 'puddle') { x.fillStyle = 'rgba(255,255,255,1)'; for (let i = 0; i < 6; i++) { x.beginPath(); x.ellipse(64 + rnd(36) - 18, 64 + rnd(30) - 15, 18 + rnd(20), 10 + rnd(14), rnd(3), 0, 7); x.fill(); } }
+  if (kind === 'leaf') for (let i = 0; i < 40; i++) { x.fillStyle = ['#8a5a2b', '#b5762e', '#6f7d32', '#c99a3a'][i % 4]; x.save(); x.translate(10 + rnd(108), 10 + rnd(108)); x.rotate(rnd(7)); x.beginPath(); x.ellipse(0, 0, 4, 2, 0, 0, 7); x.fill(); x.restore(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return decalTex[kind] = t; }
 function buildMap(id) {
   curMap = id; M = MAPS[id]; ({ W, H, walls: WALLS, sites: SITES } = M);
-  mapGroup.traverse(o => { if (o.geometry && o.geometry !== gableGeo && o.geometry !== unitBox) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if (m.map) m.map.dispose(); m.dispose(); } }); mapGroup.clear();
+  mapGroup.traverse(o => { if (o.geometry && ![gableGeo, unitBox, pipeGeo, acGeo, lampGeo, fanGeo].includes(o.geometry)) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if ([pipeM, acM, lampM, fanM].includes(m)) continue; if (m.map && !Object.values(decalTex).includes(m.map)) m.map.dispose(); m.dispose(); } }); mapGroup.clear();
   const hi = GFX === 'high', th = THEME[id], put = (geo, material, x, y, z, shade = true) => { const m = new THREE.Mesh(geo, material); m.position.set(x, y, z); m.castShadow = m.receiveShadow = shade; mapGroup.add(m); return m; };
   const hash = i => { const v = Math.sin(i * 127.1 + id.length * 311.7) * 43758.5453; return v - Math.floor(v); }; // 0~1, 같은 맵에서는 늘 같은 값
-  scene.fog.color.set(th.fog);
+  scene.fog.color.set(th.fog); scene.environment = hi ? skyEnv : null; scene.environmentIntensity = 0.35;
   // 상자 하나: 옆면은 길이에 맞춰 무늬를 반복하고 윗면은 따로 칠한다
   const box = (x, y, w, h, y0, y1, kind, base, top, tile = 64) => put(new THREE.BoxGeometry(w, y1 - y0, h), [skin(kind, base, h / tile, (y1 - y0) / tile), skin(kind, base, h / tile, (y1 - y0) / tile), top, top, skin(kind, base, w / tile, (y1 - y0) / tile), skin(kind, base, w / tile, (y1 - y0) / tile)], x + w / 2, (y0 + y1) / 2, y + h / 2);
   put(new THREE.PlaneGeometry(W + 6000, H + 6000).rotateX(-Math.PI / 2), th.out === 'tree' ? skin('grass', '#55803f', (W + 6000) / 200, (H + 6000) / 200) : skin('asph', '#5a5e66', (W + 6000) / 160, (H + 6000) / 160), W / 2, -0.5, H / 2, false).receiveShadow = true; // 담 바깥 땅
@@ -542,11 +561,17 @@ function buildMap(id) {
       const f = (k + 0.5) / Math.max(1, Math.round(Math.max(w, h) / 260)), px = long ? x + w * f : x + w / 2, pz = long ? y + h / 2 : y + h * f;
       if (hash(i * 7 + k) < 0.5) put(new THREE.BoxGeometry(34, 20, 26), mat('#aab2bd'), px, ht + 15, pz); else put(new THREE.CylinderGeometry(15, 15, 30, 10), mat('#7d6a55'), px, ht + 20, pz);
     }
+    if (hi) { // 벽에 붙은 것들(사람 키보다 높거나 벽에 바짝 붙어 판정에 걸리지 않음): 모서리 빗물받이, 실외기, 벽등
+      for (const [cx, cz] of [[x - 2, y - 2], [x + w + 2, y - 2], [x - 2, y + h + 2], [x + w + 2, y + h + 2]]) put(pipeGeo, pipeM, cx, ht / 2, cz).scale.y = ht;
+      const n = Math.max(1, Math.round(Math.max(w, h) / 220));
+      for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, sgn = hash(i * 3 + k) < 0.5 ? -1 : 1, ax = long ? x + w * f : x + w / 2 + sgn * (w / 2 + 6), az = long ? y + h / 2 + sgn * (h / 2 + 6) : y + h * f;
+        const ac = put(acGeo, acM, ax, 11, az); put(fanGeo, fanM, long ? ax : ax + sgn * 6.2, 11, long ? az + sgn * 6.2 : az).rotation.y = long ? 0 : Math.PI / 2; if (!long) ac.rotation.y = Math.PI / 2; }
+    }
     if (Math.max(w, h) < 150) return;
     for (const sgn of [-1, 1]) { // 긴 쪽 양면 가운데에 문과 차양
       const dx = long ? x + w / 2 : x + w / 2 + sgn * (w / 2 + 1.2), dz = long ? y + h / 2 + sgn * (h / 2 + 1.2) : y + h / 2;
       put(new THREE.BoxGeometry(long ? 34 : 2, 56, long ? 2 : 34), skin('door', '#6b4630', 1, 1), dx, 28, dz, false);
-      if (hi) put(new THREE.BoxGeometry(long ? 54 : 22, 3, long ? 22 : 54), mat(['#b23b3b', '#2f6f8f', '#c9952e'][i % 3]), long ? dx : dx + sgn * 10, 64, long ? dz + sgn * 10 : dz);
+      if (hi) { put(new THREE.BoxGeometry(long ? 54 : 22, 3, long ? 22 : 54), mat(['#b23b3b', '#2f6f8f', '#c9952e'][i % 3]), long ? dx : dx + sgn * 10, 64, long ? dz + sgn * 10 : dz); put(lampGeo, lampM, long ? dx + 24 : dx + sgn * 3, 74, long ? dz + sgn * 3 : dz + 24, false); }
     }
   };
   // 들어갈 수 있는 집: 벽 조각은 회칠한 벽으로, 문과 창문 위에는 띠를 두르고, 마룻바닥과 지붕을 얹는다. 지붕은 위에서 내려다볼 때 숨긴다
@@ -574,7 +599,7 @@ function buildMap(id) {
   });
   for (const [x, y, w, h, top, dir] of M.plats) {
     if (dir) { // 계단: 판정은 매끈한 경사, 보이는 것은 8칸
-      const horiz = dir === 'e' || dir === 'w', len = horiz ? w : h, stepM = [skin('step', '#aab0ba', 1, 1), mat('#8b919c')];
+      const horiz = dir === 'e' || dir === 'w', len = horiz ? w : h, stepM = [skin('step', '#aab0ba', 1, 1), skin('tile', '#8b919c', 0.3, 0.2)];
       for (let i = 0; i < 8; i++) {
         const k = dir === 'e' || dir === 's' ? i : 7 - i, sh = top * (i + 1) / 8;
         put(new THREE.BoxGeometry(horiz ? len / 8 : w, sh, horiz ? h : len / 8), [stepM[1], stepM[1], stepM[0], stepM[1], stepM[1], stepM[1]], horiz ? x + (k + 0.5) * len / 8 : x + w / 2, sh / 2, horiz ? y + h / 2 : y + (k + 0.5) * len / 8);
@@ -606,6 +631,31 @@ function buildMap(id) {
       const m = inst(new THREE.BoxGeometry(150, 58, 58), skin('metal', '#ffffff', 3, 1), (i, x, z) => { o.position.set(x, 29 + (i % 4 === 0 ? 58 : 0), z); o.rotation.y = Math.floor(i / n * 4) % 2 ? Math.PI / 2 : 0; });
       const c = new THREE.Color(); for (let i = 0; i < n; i++) m.setColorAt(i, c.set(['#3f7a8c', '#a8553f', '#c9a227', '#4f8a58', '#8a8f98'][Math.floor(hash(i + 5) * 5)]));
     }
+  }
+  { // 벽과 건물 밑의 그늘: 바닥에 벽에서 멀어질수록 옅어지는 띠를 깐다 (전부 한 덩어리)
+    const A = 24, pos = [], uv = [], idx = []; let n = 0;
+    const quad = (pts) => { for (const [px, pz, v] of pts) { pos.push(px, 0.7, pz); uv.push(0.5, v); } idx.push(n, n + 2, n + 1, n, n + 3, n + 2); n += 4; };
+    const rects = WALLS.slice(4).concat(M.plats.filter(q => !q[5] && q[4] >= 40)).concat(WALLS.slice(0, 4));
+    for (const [x, y, w, h] of rects) { quad([[x, y, 0], [x + w, y, 0], [x + w, y - A, 1], [x, y - A, 1]]); quad([[x + w, y + h, 0], [x, y + h, 0], [x, y + h + A, 1], [x + w, y + h + A, 1]]); quad([[x, y + h, 0], [x, y, 0], [x - A, y, 1], [x - A, y + h, 1]]); quad([[x + w, y, 0], [x + w, y + h, 0], [x + w + A, y + h, 1], [x + w + A, y, 1]]); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    const ao = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: dtex('ao'), transparent: true, depthWrite: false, side: THREE.DoubleSide })); ao.renderOrder = 1; mapGroup.add(ao);
+  }
+  { // 바닥 그림: 얼룩, 금, 하수구, 웅덩이(높음에서는 하늘이 비침), 정원은 낙엽. 납작해서 판정과 상관없다
+    const inWall = (px, pz, r) => WALLS.some(([x, y, w, h]) => px > x - r && px < x + w + r && pz > y - r && pz < y + h + r) || M.plats.some(([x, y, w, h]) => px > x - r && px < x + w + r && pz > y - r && pz < y + h + r);
+    const kinds = th.out === 'tree' && th.floor[0] === 'grass' ? [['leaf', 40, 60], ['stain', 14, 120]] : [['stain', 36, 130], ['crack', 28, 90], ['drain', 8, 36], ['puddle', hi ? 10 : 0, 110]], o = new THREE.Object3D(), plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    kinds.forEach(([k, cnt, size], ki) => { if (!cnt) return; const puddle = k === 'puddle';
+      const material = puddle ? new THREE.MeshStandardMaterial({ color: '#2a3038', alphaMap: dtex('puddle'), transparent: true, opacity: 0.85, roughness: 0.05, metalness: 0.2, depthWrite: false }) : new THREE.MeshBasicMaterial({ map: dtex(k), transparent: true, depthWrite: false });
+      const m = new THREE.InstancedMesh(plane, material, cnt); let made = 0;
+      for (let t = 0; t < cnt * 8 && made < cnt; t++) { const px = 40 + hash(ki * 1000 + t * 2) * (W - 80), pz = 40 + hash(ki * 1000 + t * 2 + 1) * (H - 80); if (inWall(px, pz, size / 2)) continue;
+        o.position.set(px, 0.8 + ki * 0.05, pz); o.rotation.set(0, k === 'drain' ? 0 : hash(t + 77) * 6.3, 0); const sc2 = size * (0.7 + hash(t + 5) * 0.6); o.scale.set(sc2, 1, k === 'drain' ? sc2 : sc2 * (0.6 + hash(t + 9) * 0.6)); o.updateMatrix(); m.setMatrixAt(made++, o.matrix); }
+      m.count = made; m.renderOrder = 1; mapGroup.add(m); });
+  }
+  if (th.out === 'box' || th.floor[0] === 'tile') { // 담 밖 가로등 (판정 밖)
+    const n = hi ? 16 : 8, o = new THREE.Object3D(), pole = new THREE.InstancedMesh(new THREE.CylinderGeometry(2, 3, 170, 8), pipeM, n), head = new THREE.InstancedMesh(new THREE.BoxGeometry(30, 4, 9), mat('#2f3644'), n), bulb = new THREE.InstancedMesh(new THREE.BoxGeometry(18, 1.5, 6), lampM, n);
+    for (let i = 0; i < n; i++) { const k = i / n * 4, sd = Math.floor(k), f = k - sd + 0.5 / n * 4, off = 40, [px, pz, ry] = sd === 0 ? [W * f, -off, Math.PI / 2] : sd === 1 ? [W + off, H * f, 0] : sd === 2 ? [W * (1 - f), H + off, Math.PI / 2] : [-off, H * (1 - f), 0];
+      const cx = px + (sd === 1 ? -12 : sd === 3 ? 12 : 0), cz = pz + (sd === 0 ? 12 : sd === 2 ? -12 : 0);
+      o.rotation.set(0, 0, 0); o.position.set(px, 85, pz); o.updateMatrix(); pole.setMatrixAt(i, o.matrix); o.rotation.y = ry; o.position.set(cx, 170, cz); o.updateMatrix(); head.setMatrixAt(i, o.matrix); o.position.y = 167.5; o.updateMatrix(); bulb.setMatrixAt(i, o.matrix); }
+    pole.castShadow = head.castShadow = hi; mapGroup.add(pole, head, bulb);
   }
   for (const s of SITES) { // 거점: 바닥에 노란 테두리와 글자
     const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
