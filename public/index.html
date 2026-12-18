@@ -74,6 +74,11 @@
     <div class="hint">학생 이름을 누르면 그 학생의 화면으로 관전합니다.</div>
     <button id="aall">전체 보기 (위에서)</button>
     <div id="alist"></div>
+    <h3 style="margin-top:14px">대진표</h3>
+    <textarea id="bnames" rows="4" style="width:100%;box-sizing:border-box" placeholder="팀 이름을 한 줄에 하나씩" aria-label="대진표에 넣을 팀 이름"></textarea>
+    <div class="row"><button id="bmake">만들기</button><button id="bshuf">섞어서 만들기</button><button id="bclear">지우기</button></div>
+    <div class="hint">이긴 팀을 누르면 다음 경기로 올라갑니다. 이 컴퓨터에만 저장됩니다.</div>
+    <div id="bview"></div>
   </div>
 </div>
 <div id="lobby"><div id="panel">
@@ -83,6 +88,13 @@
     <span class="hint" style="margin:0" id="status">서버에 연결 중…</span>
   </div>
   <div class="row" style="align-items:center">조작 방식 <button data-ctl="key">키보드 · 마우스</button><button data-ctl="touch">터치</button></div>
+  <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap">설정
+    <label style="display:flex;align-items:center;gap:6px">마우스 감도 <input id="osens" type="range" min="0.2" max="3" step="0.1"></label>
+    <label style="display:flex;align-items:center;gap:6px">소리 <input id="ovol" type="range" min="0" max="1" step="0.05"></label>
+    <label style="display:flex;align-items:center;gap:6px">조준선 <select id="oshape"><option value="cross">십자</option><option value="dot">점</option><option value="both">십자와 점</option></select></label>
+    <label style="display:flex;align-items:center;gap:6px">색 <input id="ocol" type="color" style="width:44px;height:30px;padding:2px"></label>
+    <label style="display:flex;align-items:center;gap:6px">크기 <input id="osize" type="range" min="4" max="20" step="1"></label>
+  </div>
   <div class="row" id="proom" style="align-items:center;background:#16213a;border:1px solid #3a4866;border-radius:10px;padding:10px 12px">
     <span id="pmake"><b>친구들과 바로 경기하기</b> <button id="pnew" style="background:#1f6f4a;border-color:#2f9a69">방 만들기</button> 또는 <input id="pcode" placeholder="방 코드 4자리" maxlength="4" inputmode="numeric" style="width:120px"> <button id="pjoin">코드로 참가</button></span>
     <span id="pctl" style="display:none"><b id="pinfo" style="color:#7fe0a0"></b> <label>맵 <select id="pmap"><option value="">무작위</option></select></label>
@@ -100,7 +112,7 @@
   <div class="hint" id="solobox" style="display:none"><button id="solo">봇과 연습 시작</button> 이 페이지는 서버 없이 봇(우리 팀 1명, 상대 2명)과 연습하는 판입니다. 여럿이 하는 경기는 서버 버전에서 됩니다. <a id="tomain" href="?" style="color:#ffd166;display:none">대전 대기실로 돌아가기</a></div>
   <div class="hint">
     공격팀은 거점 A 또는 B에 <b>장치를 설치</b>해서 터뜨리거나 수비팀을 전멸시키면 승리. 수비팀은 설치를 막거나 <b>해체</b>하면 승리. 6라운드를 먼저 따내면 이깁니다 (5라운드 뒤 공수 교대). 5대5가 되면 연장전으로 2점 차가 날 때까지 합니다.<br>
-    조작: 마우스를 움직이면 시점 회전 (한 번 클릭하면 마우스가 화면에 고정, ESC로 해제, ←→ 키도 가능) · WASD 이동 · 왼쪽 클릭 사격 · 오른쪽 클릭 조준(모든 총) · 휠 클릭 위치 핑(우리 팀에게만 보임) · Z 근접 무기(들면 더 빨리 뜀) · 스페이스 점프 · Shift 걷기(발소리 없음, 사격 정확) · V 앉기(더 정확, 몸이 낮아짐) · G 총 버리기(권총만 든 사람이 밟으면 주움) · 오른쪽 클릭 저격총 줌 · Tab 점수판 · Q, E, C 스킬(라운드마다 1번씩 무료, 상점에서 추가 구매) · X 필살기 · T 적 발견 / H 도와줘 / B 모여 / N 좋아 (우리 팀에게 빠른 말) · P 항복 투표 · 보라색 원판은 순간이동 통로 · F 길게 눌러 설치/해체 · R 재장전 · 머리를 맞히면 피해 2.5배, 다리는 0.75배 · 라운드 시작 전 준비 시간에 상점에서 총 총과 방탄복 구매 (숫자 키 1~7)
+    조작: 마우스를 움직이면 시점 회전 (한 번 클릭하면 마우스가 화면에 고정, ESC로 해제, ←→ 키도 가능) · WASD 이동 · 왼쪽 클릭 사격 · 오른쪽 클릭 조준(모든 총) · 휠 클릭 위치 핑(우리 팀에게만 보임) · Z 근접 무기(들면 더 빨리 뜀) · 스페이스 점프 · Shift 걷기(발소리 없음, 사격 정확) · V 앉기(더 정확, 몸이 낮아짐) · G 총 버리기(권총만 든 사람이 밟으면 주움) · 오른쪽 클릭 저격총 줌 · Tab 점수판 · Q, E, C 스킬(라운드마다 1번씩 무료, 상점에서 추가 구매) · X 필살기 · T 적 발견 / H 도와줘 / B 모여 / N 좋아 (우리 팀에게 빠른 말) · P 항복 투표 · [ ] 마우스 감도 · 보라색 원판은 순간이동 통로 · F 길게 눌러 설치/해체 · R 재장전 · 머리를 맞히면 피해 2.5배, 다리는 0.75배 · 라운드 시작 전 준비 시간에 상점에서 총 총과 방탄복 구매 (숫자 키 1~7)
   </div>
 </div></div>
 <script>if (/[?&]solo=1/.test(location.search)) document.write('<script src="rules.js"><\/script>'); // AI와 연습: 규칙을 브라우저로 받아 서버 없이 혼자 돌린다 (다른 방에 영향 없음)</script>
@@ -583,6 +595,13 @@ function visible(q) {
 // ---- 로비 ----
 let saved = ''; try { saved = localStorage.name; } catch {}
 $('name').value = saved || '플레이어' + Math.floor(Math.random() * 900 + 100);
+// 설정: 마우스 감도, 소리 크기, 조준선 모양/색/크기. 이 브라우저에 저장된다. 경기 중에는 [ ] 키로 감도를 바꾼다
+const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch {} return null; };
+const OPT = Object.assign({ sens: 1, vol: 1, shape: 'cross', col: '#ffffff', size: 9 }, store('opt'));
+for (const [id, k] of [['osens', 'sens'], ['ovol', 'vol'], ['oshape', 'shape'], ['ocol', 'col'], ['osize', 'size']]) {
+  $(id).value = OPT[k];
+  $(id).oninput = () => { OPT[k] = $(id).type === 'range' ? +$(id).value : $(id).value; store('opt', OPT); };
+}
 const sendName = () => { try { localStorage.name = $('name').value; } catch {} send({ t: 'join', name: $('name').value }); };
 $('name').onchange = sendName;
 for (const [id, c] of Object.entries(CHARS)) {
@@ -630,6 +649,55 @@ $('ago').onclick = () => { adminKey = $('apw').value; $('aerr').textContent = ''
 $('astart').onclick = () => send({ t: 'start', map: $('amap').value });
 $('astop').onclick = () => send({ t: 'stop' });
 $('apause').onclick = () => send({ t: 'pause' });
+// 대진표 (관리자 화면): 팀 이름으로 토너먼트를 만들고, 이긴 팀을 누르면 다음 경기로 올린다. 서버와 무관하게 이 브라우저에만 저장
+let BR = store('bracket'); // { teams: [이름 또는 ''(부전승)], win: { '라운드-경기': 0 또는 1 } }
+function brMake(shuffle) {
+  const names = $('bnames').value.split('\n').map(v => v.trim()).filter(Boolean).slice(0, 32);
+  if (names.length < 2) return;
+  if (shuffle) for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
+  let n = 2; while (n < names.length) n *= 2;
+  const teams = []; for (let i = 0; i < n / 2; i++) teams.push(names[i], names[n / 2 + i] || ''); // 모자란 자리는 부전승
+  BR = { teams, win: {} }; store('bracket', BR); brDraw();
+}
+function brRounds() { // 라운드별 자리에 올라온 팀 (null = 아직 모름, '' = 부전승)
+  const rounds = [BR.teams];
+  while (rounds[rounds.length - 1].length > 1) {
+    const cur = rounds[rounds.length - 1], r = rounds.length - 1, next = [];
+    for (let i = 0; i < cur.length; i += 2) {
+      const a = cur[i], b = cur[i + 1], w = BR.win[r + '-' + i / 2];
+      next.push(a === '' ? b : b === '' ? a : a == null || b == null || w == null ? null : w ? b : a);
+    }
+    rounds.push(next);
+  }
+  return rounds;
+}
+function brDraw() {
+  const v = $('bview'); v.textContent = '';
+  if (!BR) return;
+  const rounds = brRounds();
+  rounds.slice(0, -1).forEach((cur, r) => {
+    const h = document.createElement('div'); h.className = 'hint'; h.style.marginTop = '8px'; h.textContent = cur.length === 2 ? '결승' : cur.length === 4 ? '준결승' : cur.length + '강'; v.append(h);
+    for (let i = 0; i < cur.length; i += 2) {
+      const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '4px';
+      [cur[i], cur[i + 1]].forEach((name, k) => {
+        const b = document.createElement('button'); b.textContent = name === '' ? '부전승' : name == null ? '?' : name; b.style.flex = '1';
+        b.disabled = !cur[i] || !cur[i + 1]; b.classList.toggle('on', !b.disabled && BR.win[r + '-' + i / 2] === k);
+        b.onclick = () => { // 결과를 바꾸면 그 뒤 라운드 결과는 지운다
+          for (const key in BR.win) if (+key.split('-')[0] > r) delete BR.win[key];
+          if (BR.win[r + '-' + i / 2] === k) delete BR.win[r + '-' + i / 2]; else BR.win[r + '-' + i / 2] = k;
+          store('bracket', BR); brDraw();
+        };
+        row.append(b);
+      });
+      v.append(row);
+    }
+  });
+  const champ = rounds[rounds.length - 1][0];
+  if (champ) { const c = document.createElement('div'); c.style.cssText = 'margin-top:10px;color:#ffd166;font-weight:700'; c.textContent = '우승: ' + champ; v.append(c); }
+}
+$('bmake').onclick = () => brMake(false); $('bshuf').onclick = () => brMake(true);
+$('bclear').onclick = () => { BR = null; store('bracket', null); brDraw(); };
+brDraw();
 // 학생 방: 선생님 없이 학생끼리 여는 정식 경기. 방 이름이 p-로 시작하면 서버가 그 방 안에서만 시작과 봇 넣기를 허락한다
 for (const [id, m] of Object.entries(MAPS)) $('pmap').add(new Option(m.name, id));
 $('pnew').onclick = () => nav('?room=p-' + (1000 + Math.floor(Math.random() * 9000)));
@@ -685,7 +753,7 @@ function noise(vol, dur, freq) {
   const n = ac.sampleRate * dur | 0, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
   const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-  src.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
+  src.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol * OPT.vol;
   src.connect(f).connect(g).connect(ac.destination); src.start();
 }
 const gunSound = d => noise(0.5 * Math.max(0, 1 - d / 1600), 0.2, 2600);
@@ -709,8 +777,8 @@ document.addEventListener('mousemove', e => {
   if (!locked) mouse.nx = e.clientX / innerWidth * 2 - 1;
   if (performance.now() - lockAt < 120) return; // 고정이 걸리거나 풀리는 순간 브라우저가 보내는 튀는 값은 버린다
   const lim = v => Math.max(-250, Math.min(250, v)) * (aiming() ? AIMFOV[me.w] / 75 : 1); // 조준 중에는 확대한 만큼 천천히 돈다
-  yaw += lim(e.movementX) * 0.0025;
-  pitch = Math.max(-1.3, Math.min(1.3, pitch - lim(e.movementY) * 0.0025));
+  yaw += lim(e.movementX) * 0.0025 * OPT.sens;
+  pitch = Math.max(-1.3, Math.min(1.3, pitch - lim(e.movementY) * 0.0025 * OPT.sens));
 });
 cv.addEventListener('mousedown', e => {
   if (e.button === 1) { e.preventDefault(); mark(); } // 휠 클릭: 바라보는 곳에 위치 핑
@@ -744,6 +812,9 @@ addEventListener('keydown', e => {
   if (MOVE[e.code] || TURN[e.code] || e.code === 'Space' || e.code === 'KeyF' || e.code === 'Tab' || e.code === 'KeyV' || e.code.startsWith('Shift')) { keys.add(e.code); e.preventDefault(); }
   if (e.repeat) return;
   const ab = { KeyQ: 'Q', KeyE: 'E', KeyC: 'C', KeyX: 'X' }[e.code]; if (ab) cast(ab);
+  if (e.code === 'BracketLeft' || e.code === 'BracketRight') { // 경기 중 감도 조절
+    OPT.sens = Math.round(Math.max(0.2, Math.min(3, OPT.sens + (e.code === 'BracketLeft' ? -0.1 : 0.1))) * 10) / 10; $('osens').value = OPT.sens; store('opt', OPT); note('마우스 감도 ' + OPT.sens.toFixed(1));
+  }
   if (e.code === 'KeyZ') me.knife = !me.knife; // 근접 무기 꺼내기 / 넣기
   if (e.code === 'KeyG') send({ t: 'drop' }); // 총 버리기 (팀원에게 주기)
   if (e.code === 'KeyR' && me.rl <= 0 && me.ammo < WEAPONS[me.w].mag) me.rl = WEAPONS[me.w].rl;
@@ -1063,7 +1134,11 @@ function frame() {
     const rad = Math.min(CW, CH) * 0.42;
     ctx.fillStyle = '#05070c'; ctx.beginPath(); ctx.rect(0, 0, CW, CH); ctx.arc(CW / 2, CH / 2, rad, 0, Math.PI * 2, true); ctx.fill();
     ctx.strokeStyle = '#05070c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(CW / 2 - rad, CH / 2); ctx.lineTo(CW / 2 + rad, CH / 2); ctx.moveTo(CW / 2, CH / 2 - rad); ctx.lineTo(CW / 2, CH / 2 + rad); ctx.stroke();
-  } else if (alive) { ctx.fillStyle = '#fff'; ctx.fillRect(CW / 2 - 9, CH / 2 - 1, 18, 2); ctx.fillRect(CW / 2 - 1, CH / 2 - 9, 2, 18); }
+  } else if (alive) { // 조준선: 설정에서 고른 모양, 색, 크기
+    const z = OPT.size; ctx.fillStyle = OPT.col;
+    if (OPT.shape !== 'dot') { ctx.fillRect(CW / 2 - z, CH / 2 - 1, z * 2, 2); ctx.fillRect(CW / 2 - 1, CH / 2 - z, 2, z * 2); }
+    if (OPT.shape !== 'cross') { ctx.beginPath(); ctx.arc(CW / 2, CH / 2, Math.max(2, z / 3), 0, 7); ctx.fill(); }
+  }
 
   // 미니맵
   const ms = Math.min(0.17, CW / 5 / W);
@@ -1132,12 +1207,14 @@ function frame() {
       text(`받은 피해 합계 ${total}`, x, y, 20, '#ff8a8a', 'left');
       list.forEach((r, i) => text(`${r.by} · ${WEAPONS[r.w] ? WEAPONS[r.w].name : SRC[r.w]} · ${PARTN[r.part]} ${r.n}발 · ${r.dmg}`, x, y + 30 + i * 26, 16, r.part === 'head' ? '#ffd166' : '#e8edf5', 'left'));
     }
-    if (keys.has('Tab')) { // 점수판
-      ctx.fillStyle = 'rgba(0,0,0,.8)'; ctx.fillRect(CW / 2 - 330, 90, 660, 60 + S.roster.length * 26);
-      text('이름 · 캐릭터', CW / 2 - 310, 118, 15, '#a6b1c4', 'left'); text('킬 / 데스', CW / 2 + 60, 118, 15, '#a6b1c4'); text('크레딧', CW / 2 + 170, 118, 15, '#a6b1c4'); text('핑', CW / 2 + 280, 118, 15, '#a6b1c4');
+    if (keys.has('Tab') || S.ph === 'over') { // 점수판. 경기가 끝나면 자동으로 뜨고 최우수 선수와 내 기록을 함께 보여 준다
+      const oy = S.ph === 'over' ? Math.max(0, CH / 2 - 100) : 0, mvp = S.roster.filter(o => o.t != null).sort((p, q) => q.k - p.k || p.d - q.d)[0];
+      if (S.ph === 'over' && mvp) text(`최우수 선수 ★ ${mvp.n} (${mvp.k}킬 ${mvp.d}데스) · 내 기록 ${my.k}킬 ${my.d}데스`, CW / 2, 70 + oy, 20, '#ffd166');
+      ctx.fillStyle = 'rgba(0,0,0,.8)'; ctx.fillRect(CW / 2 - 330, 90 + oy, 660, 60 + S.roster.length * 26);
+      text('이름 · 캐릭터', CW / 2 - 310, 118 + oy, 15, '#a6b1c4', 'left'); text('킬 / 데스', CW / 2 + 60, 118 + oy, 15, '#a6b1c4'); text('크레딧', CW / 2 + 170, 118 + oy, 15, '#a6b1c4'); text('핑', CW / 2 + 280, 118 + oy, 15, '#a6b1c4');
       S.roster.filter(o => o.t != null).sort((p, q) => p.t - q.t || q.k - p.k).forEach((o, i) => {
-        const y = 148 + i * 26;
-        text(`${o.al ? '' : '✕ '}${o.id === S.car ? '◆ ' : ''}${o.n} · ${CHARS[o.c].name}`, CW / 2 - 310, y, 17, COL[o.t], 'left');
+        const y = 148 + oy + i * 26;
+        text(`${o.al ? '' : '✕ '}${o.id === S.car ? '◆ ' : ''}${S.ph === 'over' && o === mvp ? '★ ' : ''}${o.n} · ${CHARS[o.c].name}`, CW / 2 - 310, y, 17, COL[o.t], 'left');
         text(`${o.k} / ${o.d}`, CW / 2 + 60, y, 17); text(o.t === my.t ? String(o.cr) : '-', CW / 2 + 170, y, 17, '#9ad0ff'); text(o.pg + 'ms', CW / 2 + 280, y, 15, '#a6b1c4');
       });
     }
