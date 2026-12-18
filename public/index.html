@@ -57,6 +57,8 @@
   <button data-k="KeyX" style="right:258px;bottom:378px">X</button>
   <button data-k="KeyZ" style="right:182px;bottom:302px">칼</button>
   <button data-k="KeyG" style="right:30px;top:70px;width:52px;height:52px;font-size:12px">버리기</button>
+  <button data-k="KeyP" style="right:216px;top:70px;width:52px;height:52px;font-size:12px">항복</button>
+  <button data-k="KeyH" style="right:278px;top:70px;width:52px;height:52px;font-size:12px">도와줘</button>
   <button data-k="mark" style="right:154px;top:70px;width:52px;height:52px;font-size:12px">핑</button>
   <button data-k="Tab" style="right:92px;top:70px;width:52px;height:52px;font-size:12px">점수</button>
 </div>
@@ -97,8 +99,8 @@
   <div class="hint"><a id="toadmin" href="?admin=1" style="color:#ffd166">관리자 모드 (선생님용, 암호 필요)</a></div>
   <div class="hint" id="solobox" style="display:none"><button id="solo">봇과 연습 시작</button> 이 페이지는 서버 없이 봇(우리 팀 1명, 상대 2명)과 연습하는 판입니다. 여럿이 하는 경기는 서버 버전에서 됩니다. <a id="tomain" href="?" style="color:#ffd166;display:none">대전 대기실로 돌아가기</a></div>
   <div class="hint">
-    공격팀은 거점 A 또는 B에 <b>장치를 설치</b>해서 터뜨리거나 수비팀을 전멸시키면 승리. 수비팀은 설치를 막거나 <b>해체</b>하면 승리. 최대 11라운드, 6라운드를 먼저 따내면 이깁니다 (5라운드 뒤 공수 교대).<br>
-    조작: 마우스를 움직이면 시점 회전 (한 번 클릭하면 마우스가 화면에 고정, ESC로 해제, ←→ 키도 가능) · WASD 이동 · 왼쪽 클릭 사격 · 오른쪽 클릭 조준(모든 총) · 휠 클릭 위치 핑(우리 팀에게만 보임) · Z 근접 무기(들면 더 빨리 뜀) · 스페이스 점프 · Shift 걷기(발소리 없음, 사격 정확) · V 앉기(더 정확, 몸이 낮아짐) · G 총 버리기(권총만 든 사람이 밟으면 주움) · 오른쪽 클릭 저격총 줌 · Tab 점수판 · Q, E, C 스킬 · X 필살기 · F 길게 눌러 설치/해체 · R 재장전 · 머리를 맞히면 피해 2.5배, 다리는 0.75배 · 라운드 시작 전 준비 시간에 상점에서 총 총과 방탄복 구매 (숫자 키 1~7)
+    공격팀은 거점 A 또는 B에 <b>장치를 설치</b>해서 터뜨리거나 수비팀을 전멸시키면 승리. 수비팀은 설치를 막거나 <b>해체</b>하면 승리. 6라운드를 먼저 따내면 이깁니다 (5라운드 뒤 공수 교대). 5대5가 되면 연장전으로 2점 차가 날 때까지 합니다.<br>
+    조작: 마우스를 움직이면 시점 회전 (한 번 클릭하면 마우스가 화면에 고정, ESC로 해제, ←→ 키도 가능) · WASD 이동 · 왼쪽 클릭 사격 · 오른쪽 클릭 조준(모든 총) · 휠 클릭 위치 핑(우리 팀에게만 보임) · Z 근접 무기(들면 더 빨리 뜀) · 스페이스 점프 · Shift 걷기(발소리 없음, 사격 정확) · V 앉기(더 정확, 몸이 낮아짐) · G 총 버리기(권총만 든 사람이 밟으면 주움) · 오른쪽 클릭 저격총 줌 · Tab 점수판 · Q, E, C 스킬(라운드마다 1번씩 무료, 상점에서 추가 구매) · X 필살기 · T 적 발견 / H 도와줘 / B 모여 / N 좋아 (우리 팀에게 빠른 말) · P 항복 투표 · 보라색 원판은 순간이동 통로 · F 길게 눌러 설치/해체 · R 재장전 · 머리를 맞히면 피해 2.5배, 다리는 0.75배 · 라운드 시작 전 준비 시간에 상점에서 총 총과 방탄복 구매 (숫자 키 1~7)
   </div>
 </div></div>
 <script>if (/[?&]solo=1/.test(location.search)) document.write('<script src="rules.js"><\/script>'); // AI와 연습: 규칙을 브라우저로 받아 서버 없이 혼자 돌린다 (다른 방에 영향 없음)</script>
@@ -288,7 +290,11 @@ const ARMOR = {
   vest1: { name: '경량 방탄복', price: 400, ar: 25, desc: '피해 25를 대신 받아 줌' },
   vest2: { name: '강화 방탄복', price: 900, ar: 50, desc: '피해 50을 대신 받아 줌' },
 };
-const SHOP = { ...WEAPONS, ...ARMOR };
+// 스킬 추가 구매: 가격과 한도는 rules.js와 같아야 한다 (200 크레딧, 스킬마다 3번까지)
+const SKBUY = Object.fromEntries(['Q', 'E', 'C'].map(k => ['sk' + k, { name: k + ' 스킬 +1', price: 200, desc: '이번 경기에서 ' + k + ' 스킬을 한 번 더 쓸 수 있음 (3번까지 보유)' }]));
+const SHOP = { ...WEAPONS, ...ARMOR, ...SKBUY };
+const SAYS = ['적 발견!', '도와줘!', '모여!', '좋아!'], chat = []; // 빠른 말과 화면 왼쪽에 잠깐 뜨는 줄
+const note = s => { chat.push({ s, t: performance.now() }); if (chat.length > 5) chat.shift(); };
 const PARTN = { head: '머리', body: '몸통', legs: '다리' }; // 피해 배수는 rules.js의 PARTS (머리 2.5, 몸통 1, 다리 0.75)
 
 // ---- 기하 ----
@@ -385,7 +391,7 @@ const mat = c => new THREE.MeshLambertMaterial({ color: c });
 const gun = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 7), mat('#2b3142')); gun.position.set(2.6, -2.4, -7); camera.add(gun);
 const dyn = new THREE.Group(); scene.add(dyn);
 const dropMat = new THREE.MeshLambertMaterial({ color: '#ffd166' });
-const tracerMat = new THREE.MeshBasicMaterial({ color: '#fff2a8', fog: false }), sparkMat = new THREE.MeshBasicMaterial({ color: '#ff9a3c', fog: false }), tossMat = new THREE.MeshBasicMaterial({ color: '#e8edf5' }), orbMat = new THREE.MeshBasicMaterial({ color: '#c77dff', fog: false }), markMat = new THREE.MeshBasicMaterial({ color: '#ffd84a', fog: false, depthTest: false, transparent: true });
+const tracerMat = new THREE.MeshBasicMaterial({ color: '#fff2a8', fog: false }), sparkMat = new THREE.MeshBasicMaterial({ color: '#ff9a3c', fog: false }), tossMat = new THREE.MeshBasicMaterial({ color: '#e8edf5' }), orbMat = new THREE.MeshBasicMaterial({ color: '#c77dff', fog: false }), padMat = new THREE.MeshBasicMaterial({ color: '#b04dff', transparent: true, opacity: 0.8 }), markMat = new THREE.MeshBasicMaterial({ color: '#ffd84a', fog: false, depthTest: false, transparent: true });
 const smokeMat = new THREE.MeshBasicMaterial({ color: '#c3ccd8', side: THREE.DoubleSide });
 const smokeGeo = new THREE.SphereGeometry(1, 16, 10), unitBox = new THREE.BoxGeometry(1, 1, 1);
 const barrierMat = mat('#7fd6c2'), crackMat = mat('#3f7f74'), devMat = [new THREE.MeshBasicMaterial({ color: '#ff4444' }), new THREE.MeshBasicMaterial({ color: '#ffd166' })];
@@ -535,6 +541,8 @@ function apply(r) {
   }
   for (const e of r.ev) { // 다른 사람이 일으킨 일: 궤적, 파동, 그리고 나에게 걸리는 섬광과 둔화
     if (e.t === 'mark') { showMark(e.v[0], e.v[1]); continue; }
+    if (e.t === 'say') { note(e.v[0] + ': ' + SAYS[e.v[1]]); noise(0.15, 0.08, 3000); continue; }
+    if (e.t === 'tp') { for (const k of [0, 2]) { fx.push({ v: ['ping', e.v[k], e.v[k + 1], 70], t: now }); noise(0.4 * Math.max(0, 1 - Math.hypot(e.v[k] - me.x, e.v[k + 1] - me.y) / 900), 0.25, 1400); } continue; } // 통로를 쓰면 양쪽에서 소리가 난다
     if (e.t === 'flash' || e.t === 'slowp') {
       const [x, y, team] = e.v, hitMe = S.my && S.my.al && S.my.t !== team;
       if (e.t === 'flash') { // 섬광탄은 떨어진 자리에서 1초 뒤에 터진다. 그 순간 가깝고, 가려지지 않았고, 화면 안에 그 자리가 보여야 눈이 먼다 (돌아서면 피할 수 있다)
@@ -649,7 +657,7 @@ function adminUI() {
 // ---- 상점: 준비 시간 동안 화면 아래에 뜬다. 카드를 누르거나 숫자 키 1~5로 구매 ----
 Object.entries(SHOP).forEach(([id, w], i) => {
   const b = document.createElement('button'); b.className = 'char'; b.dataset.w = id;
-  for (const [tag, text] of [['b', `${i + 1}. ${w.name}`], ['i', w.price ? w.price + ' 크레딧' : '무료'], ['span', w.desc]]) {
+  for (const [tag, text] of [['b', `${(i + 1) % 10}. ${w.name}`], ['i', w.price ? w.price + ' 크레딧' : '무료'], ['span', w.desc]]) {
     const el = document.createElement(tag); el.textContent = text; b.append(el);
   }
   b.onclick = () => send({ t: 'buy', w: id });
@@ -660,12 +668,12 @@ function shopUI() {
   const open = S.ph === 'prep' && S.my && S.my.t != null;
   $('shop').style.display = open ? 'block' : 'none';
   if (!open) { shopWas = false; return; }
-  $('credits').textContent = `상점 · 내 크레딧 ${S.my.cr} · 숫자 키 1~7 (카드를 누르려면 ESC로 마우스를 풀기) · 준비 시간에만 살 수 있고, 죽으면 산 총과 방탄복을 잃습니다`;
+  $('credits').textContent = `상점 · 내 크레딧 ${S.my.cr} · 숫자 키 1~9, 0 · Shift+숫자는 팀원에게 사 주기(총이 내 앞 바닥에 놓임) (카드를 누르려면 ESC로 마우스를 풀기) · 준비 시간에만 살 수 있고, 죽으면 산 총과 방탄복을 잃습니다`;
   shopWas = true;
   for (const b of document.querySelectorAll('[data-w]')) {
     const id = b.dataset.w, own = id === S.my.w || (ARMOR[id] && S.my.ar === ARMOR[id].ar);
     b.classList.toggle('on', !!own);
-    b.disabled = !own && (SHOP[id].price > S.my.cr || (ARMOR[id] && S.my.ar >= ARMOR[id].ar));
+    b.disabled = !own && (SHOP[id].price > S.my.cr || (ARMOR[id] && S.my.ar >= ARMOR[id].ar) || (SKBUY[id] && S.sk['QEC'.indexOf(id[2])] >= 3));
   }
 }
 
@@ -740,7 +748,13 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyG') send({ t: 'drop' }); // 총 버리기 (팀원에게 주기)
   if (e.code === 'KeyR' && me.rl <= 0 && me.ammo < WEAPONS[me.w].mag) me.rl = WEAPONS[me.w].rl;
   if (e.code === 'Space' && me.gnd && playing() && S.my && S.my.al && me.prog === 0) me.vz = 150; // 점프
-  const buy = Object.keys(SHOP)[+e.key - 1]; if (buy && S && S.ph === 'prep') send({ t: 'buy', w: buy });
+  const dg = /^Digit(\d)$/.exec(e.code), buy = dg && Object.keys(SHOP)[(+dg[1] + 9) % 10]; // 숫자 키 1~9, 0 (Shift를 누르고 있어도 같은 키)
+  if (buy && S && S.ph === 'prep') send(e.shiftKey && WEAPONS[buy] ? { t: 'buy', w: buy, gift: 1 } : { t: 'buy', w: buy });
+  const sayI = ['KeyT', 'KeyH', 'KeyB', 'KeyN'].indexOf(e.code);
+  if (sayI >= 0 && S && S.my && S.my.t != null && S.ph !== 'lobby') { send({ t: 'say', i: sayI }); note(S.my.n + ': ' + SAYS[sayI]); }
+  if (e.code === 'KeyP' && S && S.my && S.my.t != null && S.ph !== 'lobby') { // 항복 투표
+    if (S.rd >= 4 && S.sc[S.my.t] < S.sc[1 - S.my.t]) send({ t: 'ff' }); else note('항복 투표는 4라운드부터, 지고 있을 때만 할 수 있습니다');
+  }
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); mouse.down = mouse.right = false; });
@@ -843,7 +857,10 @@ function cast(k) {
   if (!playing() || !S.my || !S.my.al) return;
   const a = CHARS[S.my.c].ab[k];
   if (k === 'X') { if (S.my.u < ULT || a[3]() === false) return; S.my.u = 0; send({ t: 'ult' }); }
-  else if (me.cds[k] <= 0 && a[3]() !== false) me.cds[k] = a[1];
+  else { // Q, E, C: 남은 횟수가 있고 재사용 시간이 지났을 때만
+    const i = 'QEC'.indexOf(k);
+    if (S.sk[i] > 0 && me.cds[k] <= 0 && a[3]() !== false) { me.cds[k] = a[1]; S.sk[i]--; send({ t: 'use', k: i }); }
+  }
 }
 const RECOIL = [[0, 0], [0, 0.005], [0, 0.009], [0.002, 0.012], [-0.003, 0.012], [-0.007, 0.010], [-0.006, 0.008], [0.004, 0.008], [0.009, 0.007], [0.007, 0.006]]; // 연사 n번째 탄의 [좌우, 위] 반동
 function shoot() {
@@ -896,7 +913,9 @@ function simulate(dt) {
     if (atk && S.ph === 'live' && S.car === myId && SITES.some(s => me.x > s.x && me.x < s.x + s.w && me.y > s.y && me.y < s.y + s.h)) {
       acting = true; if ((me.prog += dt / 3) >= 1) { send({ t: 'plant' }); me.done = true; }
     } else if (!atk && S.ph === 'planted' && S.dev && dist(me, S.dev) < 45) {
-      acting = true; if ((me.prog += dt / 5) >= 1) { send({ t: 'defuse' }); me.done = true; }
+      acting = true; if (me.prog === 0 && S.dev.half) me.prog = 0.5; // 절반 넘게 해체된 장치는 절반부터 이어서
+      if ((me.prog += dt / 5) >= 0.5 && !S.dev.half) { S.dev.half = 1; send({ t: 'dhalf' }); }
+      if (me.prog >= 1) { send({ t: 'defuse' }); me.done = true; }
     }
   }
   if (!acting) me.prog = 0;
@@ -967,6 +986,7 @@ function frame() {
   for (const [x, y, w, h, , hp] of barriers()) { const m = new THREE.Mesh(unitBox, hp < 125 ? crackMat : barrierMat); m.scale.set(w, WALLH, h); m.position.set(x + w / 2, WALLH / 2, y + h / 2); dyn.add(m); } // 절반 넘게 닳으면 어두워짐
   for (const [x, y] of S.dr || []) { const m = new THREE.Mesh(unitBox, dropMat); m.scale.set(18, 4, 6); m.position.set(x, M.floor(x, y) + 2 + Math.sin(now / 300) * 1, y); m.rotation.y = now / 600; dyn.add(m); } // 떨어진 총 (권총만 들고 밟으면 줍는다)
   if (S.dev) { const m = new THREE.Mesh(unitBox, devMat[Math.floor(now / 250) % 2]); m.scale.set(10, 8, 10); m.position.set(S.dev.x, M.floor(S.dev.x, S.dev.y) + 4, S.dev.y); dyn.add(m); }
+  for (const [x, y] of S.tp || []) { const m = new THREE.Mesh(zoneGeo, padMat); m.scale.setScalar(30 + Math.sin(now / 250) * 3); m.position.set(x, 1.5, y); dyn.add(m); } // 순간이동 통로
   for (const [x, y] of S.orb || []) { const m = new THREE.Mesh(smokeGeo, orbMat); m.scale.setScalar(7 + Math.sin(now / 200)); m.position.set(x, M.floor(x, y) + 18 + Math.sin(now / 400) * 3, y); dyn.add(m); } // 필살기 구슬
   if (S.dd) { const m = new THREE.Mesh(unitBox, devMat[1]); m.scale.set(10, 8, 10); m.position.set(S.dd[0], M.floor(S.dd[0], S.dd[1]) + 4, S.dd[1]); dyn.add(m); } // 바닥에 떨어진 장치
   for (let i = fx.length - 1; i >= 0; i--) {
@@ -1057,6 +1077,7 @@ function frame() {
   if (S.dev) { ctx.fillStyle = Math.floor(now / 250) % 2 ? '#ff4444' : '#ffd166'; ctx.fillRect(S.dev.x - 22, S.dev.y - 22, 44, 44); }
   const mark = (x, y) => { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 12; ctx.strokeRect(x - 42, y - 42, 84, 84); }; // 장치 표시: 노란 네모
   if (S.dd) mark(S.dd[0], S.dd[1]);
+  ctx.strokeStyle = '#b04dff'; ctx.lineWidth = 14; for (const [x, y] of S.tp || []) { ctx.beginPath(); ctx.arc(x, y, 40, 0, 7); ctx.stroke(); } // 순간이동 통로
   ctx.fillStyle = '#c77dff'; for (const [x, y] of S.orb || []) { ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.fill(); } // 필살기 구슬
   ctx.fillStyle = '#ffd84a'; for (const f of fx) if (f.v[0] === 'mark') { ctx.beginPath(); ctx.arc(f.v[1], f.v[2], 30 + Math.sin(now / 150) * 12, 0, 7); ctx.fill(); } // 위치 핑
   if (S.car) { const c = S.car === myId ? me : others.get(S.car); if (c) mark(c.x, c.y); }
@@ -1075,6 +1096,9 @@ function frame() {
   text(`${TEAMN[1]} ${S.sc[1]}`, CW / 2 + 170, 42, 22, COL[1]);
   text(`${S.rd}라운드 · ${Math.floor(tm / 60)}:${String(tm % 60).padStart(2, '0')}${S.ph === 'planted' ? ' 💣' : ''} · ${role}`, CW / 2, 42, 18);
   S.feed.forEach((s, i) => text(s, CW - 20, 40 + i * 22, 15, '#ffd166', 'right'));
+  while (chat.length && now - chat[0].t > 5000) chat.shift();
+  chat.forEach((c, i) => text(c.s, 18, CH * 0.36 + i * 22, 16, '#9be7ff', 'left')); // 빠른 말 (우리 팀)
+  if (S.ff && S.ff[0] > 0) text(`항복 투표 ${S.ff[0]}/${S.ff[1]} · P로 ${S.ff[2] ? '취소' : '찬성'}`, CW - 20, 160, 15, '#ff9a9a', 'right');
   if (my && my.t != null) {
     const c = CHARS[my.c];
     const wp = WEAPONS[me.w];
@@ -1086,8 +1110,8 @@ function frame() {
     // 스킬 줄: Q, E, C는 재사용 시간, X(필살기)는 점수
     ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(14, CH - 104, 760, 40);
     Object.entries(c.ab).forEach(([k, [name]], i) => {
-      const ready = k === 'X' ? my.u >= ULT : me.cds[k] <= 0;
-      text(`[${k}] ${name} ${k === 'X' ? (ready ? '준비됨' : my.u + '/' + ULT) : ready ? '' : Math.ceil(me.cds[k]) + '초'}`, 30 + i * 186, CH - 77, 17, ready ? '#ffd166' : '#b3bccb', 'left');
+      const left = S.sk['QEC'.indexOf(k)], ready = k === 'X' ? my.u >= ULT : me.cds[k] <= 0 && left > 0;
+      text(`[${k}] ${name} ${k === 'X' ? (ready ? '준비됨' : my.u + '/' + ULT) : left <= 0 ? '없음' : '×' + left + (ready ? '' : ' · ' + Math.ceil(me.cds[k]) + '초')}`, 30 + i * 186, CH - 77, 17, ready ? '#ffd166' : '#b3bccb', 'left');
     });
     const fxText = [me.speedT > 0 && '질주', me.rapidT > 0 && '연사 강화', me.aimT > 0 && '정밀 조준', me.armT > 0 && `철갑 ${me.armT.toFixed(1)}초 (받는 피해 절반)`, me.slowT > 0 && '둔화됨'].filter(Boolean).join(' · ');
     if (fxText) text(fxText, CW / 2, CH / 2 + 150, 18, '#9ad0ff');

@@ -212,5 +212,49 @@ for (const map of ['depot', 'cross', 'garden']) { // 필살기 구슬: 맵마다
   assert.strictEqual(got('', { key: sb.ADMIN_KEY }).length, 1, '관리자는 받음');
   sb.step(r, u, me, [{ t: 'mark', x: 'a', y: 2 }], tt += 2000); assert.strictEqual(got(w).length, 1, '숫자가 아니면 무시');
 }
+{ // 대회 기능: 스킬 구매, 총 사 주기, 빠른 말, 해체 절반, 순간이동, 항복, 연장전
+  use(MAPS);
+  const r = sb.newRoom(); let tt = 1000;
+  const pk = (team, char) => sb.step(r, '', {}, [{ t: 'pick', team, char }], tt).id, u = pk(0, 'bolt'), w = pk(0, 'haze'), v = pk(1, 'lumi');
+  const adm = evs => sb.step(r, '', { key: sb.ADMIN_KEY }, evs, tt), all = () => { for (const i of [u, w, v]) sb.step(r, i, {}, [], tt); };
+  const at = (i, x, y, evs) => { const P = r.pl[i]; if (x != null) { P.x = x; P.y = y; P.mb = null; } return sb.step(r, i, { x: P.x, y: P.y, a: 0, sp: sb.tok(r, P), q: 0 }, evs || [], tt += 100); };
+  adm([{ t: 'start', map: 'depot' }]);
+  const U = r.pl[u], W = r.pl[w], V = r.pl[v];
+  // 스킬: 라운드마다 1번씩 무료, 200에 하나 더, 3번까지
+  assert.strictEqual(JSON.stringify(U.sk), '[1,1,1]'); U.cr = 5000;
+  at(u, null, null, [{ t: 'buy', w: 'skQ' }, { t: 'buy', w: 'skQ' }, { t: 'buy', w: 'skQ' }]);
+  assert.strictEqual(U.sk[0], 3, '3번까지만'); assert.strictEqual(U.cr, 4600);
+  // 총 사 주기: 내 총은 그대로, 바닥에 놓이고 팀원이 줍는다
+  at(u, null, null, [{ t: 'buy', w: 'rifle', gift: 1 }]);
+  assert.strictEqual(U.w, 'pistol'); assert.strictEqual(U.cr, 1900); assert.strictEqual(r.dr.length, 1);
+  at(u); assert.strictEqual(U.w, 'pistol', '산 사람은 바로 못 줍는다');
+  at(w, r.dr[0].x, r.dr[0].y); assert.strictEqual(W.w, 'rifle', '팀원이 주움');
+  // 빠른 말: 팀원만 받는다
+  at(u, null, null, [{ t: 'say', i: 1 }]);
+  assert.strictEqual(at(w).ev.filter(e => e.t === 'say').length, 1); assert.strictEqual(at(v).ev.filter(e => e.t === 'say').length, 0);
+  while (r.ph !== 'live') { tt += 500; all(); }
+  at(u, null, null, [{ t: 'use', k: 0 }]); assert.strictEqual(U.sk[0], 2, '쓰면 줄어든다');
+  // 순간이동 통로: 밟으면 반대쪽으로, 6초 동안은 다시 안 탄다
+  const tp = at(u).tp; assert.strictEqual(tp.length, 2);
+  for (const m of ['depot', 'cross', 'garden']) { const q = sb.newRoom(); q.map = m; const t = sb.pads(q); assert(t && t.every(([x, y]) => MAPS[m].top(x, y) === 0 && !MAPS[m].walls.some(k => x > k[0] - 20 && x < k[0] + k[2] + 20 && y > k[1] - 20 && y < k[1] + k[3] + 20)), m + ' 통로 자리'); }
+  let o = at(u, tp[0][0], tp[0][1]); assert.strictEqual(JSON.stringify(o.fix), JSON.stringify(tp[1]), '반대쪽으로 이동'); assert.strictEqual(U.x, tp[1][0]);
+  o = at(u); assert.strictEqual(o.fix, null, '바로 되돌아가지 않음');
+  // 해체 절반 저장
+  U.dv = 1; V.dv = 0; for (const i in r.pl) r.pl[i].dv = +(i === u);
+  const site = MAPS.depot.sites[0]; at(u, site.x + 60, site.y + 60, [{ t: 'plant' }]); assert.strictEqual(r.ph, 'planted');
+  at(v, r.dev.x + 500, r.dev.y, [{ t: 'dhalf' }]); assert(!r.dev.half, '멀리서는 안 됨');
+  at(v, r.dev.x + 10, r.dev.y, [{ t: 'dhalf' }]); assert.strictEqual(at(v).dev.half, 1);
+  // 항복: 4라운드부터, 지고 있는 팀의 사람 모두가 찬성해야
+  at(u, null, null, [{ t: 'ff' }]); assert(!U.ff, '초반에는 안 됨');
+  r.rd = 4; r.sc = [1, 3];
+  at(v, null, null, [{ t: 'ff' }]); assert(!V.ff, '이기는 팀은 못 함');
+  at(u, null, null, [{ t: 'ff' }]); assert.strictEqual(r.ph, 'planted'); assert.strictEqual(at(w).ff.join(), '1,2,0');
+  at(w, null, null, [{ t: 'ff' }]); assert.strictEqual(r.ph, 'over'); assert(/블루 팀 최종 승리/.test(r.msg));
+  // 연장전: 6대5로는 안 끝나고 2점 차가 나야 끝난다. 공수는 라운드마다 바뀐다
+  const fin = (a, b, rd) => { const q = sb.newRoom(); sb.step(q, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }], 0); q.map = 'depot'; q.sc = [a, b]; q.rd = rd; q.ph = 'end'; q.end = 0; sb.step(q, '', { key: sb.ADMIN_KEY }, [], 10); return q.ph; };
+  assert.strictEqual(fin(6, 4, 10), 'over'); assert.strictEqual(fin(6, 5, 11), 'prep'); assert.strictEqual(fin(7, 5, 12), 'over'); assert.strictEqual(fin(6, 6, 12), 'prep'); assert.strictEqual(fin(9, 8, 17), 'over');
+  assert.strictEqual([9, 10, 11, 12].map(rd => sb.atkTeam({ rd })).join(), '1,0,1,0');
+  use(MAPS1);
+}
 console.log('규칙 점검 통과');
 

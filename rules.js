@@ -9,7 +9,7 @@ var MAPS = {
   cross:  { atk: [156, 845, 0], def: [2964, 845, Math.PI] },
   garden: { atk: [1560, 1534, -Math.PI / 2], def: [1560, 156, Math.PI / 2] }
 };
-var WIN = 6, SWAP = 5, MAXTEAM = 5, PREP = 12000;
+var WIN = 6, SWAP = 5, MAXTEAM = 5, PREP = 12000, SKILL_CR = 200;
 // 총: 가격과 한 발(산탄총은 탄알 하나)당 피해. 연사 속도 등 나머지 성능은 index.html의 WEAPONS에 있다.
 // per = 1초에 인정하는 최대 명중 수(연사 2배 스킬까지 감안), range = 사거리. 이보다 빠르거나 먼 명중은 무시한다.
 var WEAPONS = { pistol: { price: 0, dmg: 26, per: 7, range: 1000 }, smg: { price: 1100, dmg: 17, per: 28, range: 800 }, shotgun: { price: 1400, dmg: 14, per: 20, range: 450 }, rifle: { price: 2700, dmg: 34, per: 20, range: 1200 }, sniper: { price: 5000, dmg: 120, per: 2, range: 1800 } };
@@ -28,7 +28,7 @@ var GEO = null, NAV = {};
 function newRoom() {
   return { map: 'depot', ph: 'lobby', end: 0, sc: [0, 0], rd: 0, sp: 0, dev: null, msg: '', pl: {}, sm: [], br: [], rv: [], zn: [], ev: [], feed: [], seq: 0, nid: 0 };
 }
-function atkTeam(s) { return s.rd < SWAP ? 0 : 1; }
+function atkTeam(s) { return s.rd < SWAP ? 0 : s.rd < 2 * SWAP ? 1 : s.rd % 2; } // 연장전(11라운드째부터)은 라운드마다 공수 교대
 function teamOf(s, t) { var a = []; for (var i in s.pl) if (s.pl[i].t === t) a.push(s.pl[i]); return a; }
 function say(s, text, now) { s.feed.push({ s: text, end: now + 5000 }); if (s.feed.length > 5) s.feed.shift(); }
 function num(v) { return typeof v === 'number' && isFinite(v); }
@@ -40,19 +40,35 @@ function startRound(s, now) {
   for (var i in s.pl) {
     var p = s.pl[i]; if (p.t == null) continue;
     var def = p.t !== atk, n = idx[p.t]++, at = MAPS[s.map][def ? 'def' : 'atk'];
-    p.x = at[0]; p.y = at[1] + n * 50; p.a = at[2]; p.hp = 100; p.al = true; p.log = []; p.arm = 0; p.u = Math.min(ULT, (p.u || 0) + 1); p.mb = null; p.cz = 0;
+    p.x = at[0]; p.y = at[1] + n * 50; p.a = at[2]; p.hp = 100; p.al = true; p.log = []; p.arm = 0; p.u = Math.min(ULT, (p.u || 0) + 1); p.mb = null; p.cz = 0; p.ff = 0; p.tpT = 0;
+    p.sk = (p.sk || [0, 0, 0]).map(function (n) { return Math.max(1, n); }); // 스킬(Q, E, C)은 라운드마다 한 번씩은 무료, 더 쓰려면 상점에서 산다 (안 쓴 것은 남는다)
     p.dv = 0;
-    if (p.bot) { p.g = n % 2; p.pt = 0; p.rt = 0; if (p.w === 'pistol') { var buy = p.cr >= WEAPONS.rifle.price ? 'rifle' : p.cr >= WEAPONS.smg.price ? 'smg' : null; if (buy) { p.cr -= WEAPONS[buy].price; p.w = buy; } } }
+    if (p.bot) { p.g = n % 2; p.pt = 0; p.dh = 0; p.rt = 0; if (p.w === 'pistol') { var buy = p.cr >= WEAPONS.rifle.price ? 'rifle' : p.cr >= WEAPONS.smg.price ? 'smg' : null; if (buy) { p.cr -= WEAPONS[buy].price; p.w = buy; } } }
   }
   // 필살기 구슬: 두 거점 사이와 맵 한가운데 근처의 빈 땅에 하나씩. 먼저 밟은 사람이 +1
   var g = GEO && GEO[s.map]; s.orb = [];
-  if (g) [[(g.sites[0].x + g.sites[0].w / 2 + g.sites[1].x + g.sites[1].w / 2) / 2, (g.sites[0].y + g.sites[0].h / 2 + g.sites[1].y + g.sites[1].h / 2) / 2], [g.W / 2, g.H / 2]].forEach(function (c) {
-    for (var r = 0; r < 600; r += 40) for (var a = 0; a < 8; a++) { // 가장 가까운 빈 자리를 찾는다
-      var x = Math.round(c[0] + Math.cos(a * Math.PI / 4) * r), y = Math.round(c[1] + Math.sin(a * Math.PI / 4) * r);
-      if (x > 40 && y > 40 && x < g.W - 40 && y < g.H - 40 && !inWall(s, x, y, 24) && !(g.top && g.top(x, y) > 0) && !s.orb.some(function (o) { return Math.hypot(o[0] - x, o[1] - y) < 200; })) { s.orb.push([x, y]); return; }
-    }
-  });
+  if (g) [[(g.sites[0].x + g.sites[0].w / 2 + g.sites[1].x + g.sites[1].w / 2) / 2, (g.sites[0].y + g.sites[0].h / 2 + g.sites[1].y + g.sites[1].h / 2) / 2], [g.W / 2, g.H / 2]].forEach(function (c) { var o = freeSpot(s, c[0], c[1], s.orb); if (o) s.orb.push(o); });
+  if (s.rd >= 2 * SWAP && s.sc[0] === s.sc[1]) say(s, '연장전: 2점 차가 나야 끝납니다', now);
   giveDevice(s);
+}
+function freeSpot(s, cx, cy, avoid) { // (cx, cy)에서 가장 가까운 빈 땅 (벽, 상자, 건물이 아니고 avoid의 점들과 200 넘게 떨어진 곳)
+  var g = GEO[s.map];
+  for (var r = 0; r < 600; r += 40) for (var a = 0; a < 8; a++) {
+    var x = Math.round(cx + Math.cos(a * Math.PI / 4) * r), y = Math.round(cy + Math.sin(a * Math.PI / 4) * r);
+    if (x > 40 && y > 40 && x < g.W - 40 && y < g.H - 40 && !inWall(s, x, y, 24) && !(g.top && g.top(x, y) > 0) && !avoid.some(function (o) { return Math.hypot(o[0] - x, o[1] - y) < 200; })) return [x, y];
+  }
+  return null;
+}
+// 순간이동 통로: 맵마다 한 쌍. 공격과 수비 시작 위치를 잇는 방향과 직각으로, 맵의 양쪽 가장자리 근처에 놓인다. 밟으면 반대쪽으로 가고 6초 동안 다시 못 쓴다
+var TELE = {};
+function pads(s) {
+  var g = GEO && GEO[s.map]; if (!g) return null;
+  if (!TELE[s.map]) {
+    var m = MAPS[s.map], wide = Math.abs(m.def[0] - m.atk[0]) > Math.abs(m.def[1] - m.atk[1]);
+    var a = wide ? freeSpot(s, g.W * 0.45, g.H * 0.1, []) : freeSpot(s, g.W * 0.1, g.H * 0.55, []), b = wide ? freeSpot(s, g.W * 0.45, g.H * 0.9, []) : freeSpot(s, g.W * 0.9, g.H * 0.55, []);
+    TELE[s.map] = a && b ? [a, b] : [];
+  }
+  return TELE[s.map].length ? TELE[s.map] : null;
 }
 function giveDevice(s) { // 장치는 공격팀에서 한 명만 든다. 사람이 있으면 사람에게, 없으면 봇에게.
   var A = teamOf(s, atkTeam(s)), people = A.filter(function (m) { return !m.bot; }), pool = people.length ? people : A;
@@ -195,7 +211,8 @@ function botThink(s, id, p, dt, now) {
   if (!act) return;
   p.pt = (p.pt || 0) + dt;
   if (act === 'plant' && p.pt >= 3000 && s.ph === 'live') { p.dv = 0; s.dev = { x: p.x, y: p.y }; s.ph = 'planted'; s.end = now + 35000; say(s, p.n + ' 님이 장치를 설치했습니다', now); p.pt = 0; }
-  if (act === 'defuse' && p.pt >= 5000) endRound(s, p.t, '장치 해체', now);
+  if (act === 'defuse' && p.pt >= 2500 && !s.dev.half) { s.dev.half = 1; p.dh = 1; say(s, '장치 해체 절반 완료', now); } // 절반은 끊겨도 남는다
+  if (act === 'defuse' && p.pt >= (s.dev.half && !p.dh ? 2500 : 5000)) endRound(s, p.t, '장치 해체', now);
 }
 function near(a, x, y, r) { return Math.hypot(a.x - x, a.y - y) < r; }
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
@@ -219,6 +236,11 @@ function step(s, id, me, evs, now) {
       } else fix = [Math.round(p.x), Math.round(p.y)]; // 말이 안 되는 이동: 받아들이지 않고 원래 자리로 돌려보낸다
       var gm = GEO[s.map], fz = gm && gm.floor ? gm.floor(p.x, p.y) : 0; p.z = clamp(+me.z || 0, fz, Math.max(fz, p.gz || 0) + 40); // 높이는 바닥과 점프 범위 안에서만 믿는다
       if (p.al && (s.ph === 'live' || s.ph === 'planted')) for (var oi = (s.orb || []).length - 1; oi >= 0; oi--) if (near(p, s.orb[oi][0], s.orb[oi][1], 45)) { s.orb.splice(oi, 1); p.u = Math.min(ULT, (p.u || 0) + 1); } // 필살기 구슬 줍기
+      var tp = pads(s);
+      if (tp && (s.ph === 'live' || s.ph === 'planted') && now > (p.tpT || 0)) for (var tk = 0; tk < 2; tk++) if (near(p, tp[tk][0], tp[tk][1], 34)) { // 순간이동 통로: 서버가 옮기고 화면에 새 자리를 알려 준다
+        var to = tp[1 - tk]; p.x = p.ox = to[0]; p.y = p.oy = to[1]; p.gz = 0; p.z = 0; p.mb = null; p.tpT = now + 6000; fix = [to[0], to[1]];
+        s.ev.push({ q: ++s.seq, t: 'tp', by: '', v: [tp[tk][0], tp[tk][1], to[0], to[1]] }); break;
+      }
       if (s.dd && s.ph === 'live' && p.t === atkTeam(s) && near(p, s.dd.x, s.dd.y, 32)) { p.dv = 1; s.dd = null; say(s, p.n + ' 님이 장치를 주웠습니다', now); } // 떨어진 장치는 공격팀만 줍는다
       if (p.w === 'pistol' && s.dr) for (var dn = 0; dn < s.dr.length; dn++) { // 권총만 들고 있으면 떨어진 총을 밟아서 줍는다
         var dr = s.dr[dn];
@@ -237,7 +259,7 @@ function step(s, id, me, evs, now) {
         var ids = Object.keys(MAPS);
         s.map = MAPS[e.map] ? e.map : ids[Math.floor(Math.random() * ids.length)];
         s.sc = [0, 0]; s.rd = 0;
-        for (var j in s.pl) { s.pl[j].k = 0; s.pl[j].d = 0; s.pl[j].cr = START_CR; s.pl[j].w = 'pistol'; s.pl[j].u = 0; s.pl[j].ar = 0; }
+        for (var j in s.pl) { s.pl[j].k = 0; s.pl[j].d = 0; s.pl[j].cr = START_CR; s.pl[j].w = 'pistol'; s.pl[j].u = 0; s.pl[j].ar = 0; s.pl[j].sk = null; }
         startRound(s, now); // 캐릭터는 대기실에서 고르고, 시작하면 바로 1라운드 준비 시간
       }
       else if (e.t === 'stop') { s.ph = 'lobby'; s.msg = ''; s.dev = null; s.pz = 0; for (var k in s.pl) s.pl[k].al = false; }
@@ -269,11 +291,32 @@ function step(s, id, me, evs, now) {
     }
     else if (e.t === 'buy') { // 준비 시간에만 구매. 산 총은 죽기 전까지 유지된다.
       var wp = WEAPONS[e.w];
-      if (wp && s.ph === 'prep' && p.t != null && e.w !== p.w && p.cr >= wp.price) { p.cr -= wp.price; p.w = e.w; }
+      if (wp && e.gift) { // 팀원에게 사 주기: 내 총은 그대로 두고, 산 총이 내 앞 바닥에 놓인다 (권총만 든 팀원이 밟으면 줍는다)
+        if (s.ph === 'prep' && p.t != null && p.al && wp.price > 0 && p.cr >= wp.price) {
+          var gx = p.x + Math.cos(p.a) * 45, gy = p.y + Math.sin(p.a) * 45; if (inWall(s, gx, gy, 11)) { gx = p.x; gy = p.y; }
+          p.cr -= wp.price; (s.dr = s.dr || []).push({ x: gx, y: gy, w: e.w, t: now + 3500, by: id }); // 산 사람은 5초 동안 못 줍는다
+        }
+      }
+      else if (wp && s.ph === 'prep' && p.t != null && e.w !== p.w && p.cr >= wp.price) { p.cr -= wp.price; p.w = e.w; }
+      var ski = { skQ: 0, skE: 1, skC: 2 }[e.w]; // 스킬 한 번 더: 200 크레딧, 스킬마다 3번까지 들 수 있다
+      if (ski != null && s.ph === 'prep' && p.t != null && p.sk && p.sk[ski] < 3 && p.cr >= SKILL_CR) { p.cr -= SKILL_CR; p.sk[ski]++; }
       var vest = ARMOR[e.w];
       if (vest && s.ph === 'prep' && p.t != null && (p.ar || 0) < vest.ar && p.cr >= vest.price) { p.cr -= vest.price; p.ar = vest.ar; }
     }
+    else if (e.t === 'say') { // 빠른 말: 우리 팀에게만, 1.5초에 한 번
+      if (p.t != null && s.ph !== 'lobby' && e.i >= 0 && e.i < 4 && now - (p.st || 0) >= 1500) { p.st = now; s.ev.push({ q: ++s.seq, t: 'say', by: id, team: p.t, v: [p.n, Math.floor(e.i)] }); }
+    }
+    else if (e.t === 'ff') { // 항복 투표: 4라운드부터, 지고 있는 팀만. 팀의 사람(봇 제외) 모두가 찬성하면 경기가 끝난다. 다시 누르면 취소, 라운드마다 초기화
+      if (p.t != null && (s.ph === 'prep' || playing()) && s.rd >= 3 && s.sc[p.t] < s.sc[1 - p.t]) {
+        p.ff = p.ff ? 0 : 1;
+        if (teamOf(s, p.t).every(function (m) { return m.bot || m.ff; })) { s.ph = 'over'; s.end = now + 8000; s.msg = TEAM[1 - p.t] + ' 팀 최종 승리! (' + TEAM[p.t] + ' 팀 항복)'; s.log = [s.sc[0], s.sc[1], TEAM[1 - p.t]]; }
+      }
+    }
     else if (!playing() || !p.al) continue;
+    else if (e.t === 'use') { if (p.sk && e.k >= 0 && e.k < 3 && p.sk[e.k] > 0) p.sk[Math.floor(e.k)]--; } // 스킬 한 번 사용
+    else if (e.t === 'dhalf') { // 해체 절반: 여기까지 한 것은 끊겨도 남는다 (누가 이어서 해도 절반부터)
+      if (s.ph === 'planted' && p.t !== atkTeam(s) && near(p, s.dev.x, s.dev.y, 60) && !s.dev.half) { s.dev.half = 1; say(s, '장치 해체 절반 완료', now); }
+    }
     else if (e.t === 'shot') { if ([e.x1, e.y1, e.x2, e.y2].every(num)) s.ev.push({ q: ++s.seq, t: 'shot', by: id, v: [e.x1, e.y1, e.x2, e.y2] }); }
     else if (e.t === 'hit') {
       var q = s.pl[e.target];
@@ -372,7 +415,7 @@ function step(s, id, me, evs, now) {
     }
     else if (s.ph === 'end') {
       if (now >= s.end) {
-        var w = s.sc[0] >= WIN ? 0 : s.sc[1] >= WIN ? 1 : -1;
+        var top = Math.max(s.sc[0], s.sc[1]), w = top >= WIN && (Math.abs(s.sc[0] - s.sc[1]) >= 2 || s.rd >= 17) ? (s.sc[0] > s.sc[1] ? 0 : 1) : -1; // 5대5가 되면 연장전: 2점 차가 날 때까지, 길어도 17라운드
         if (w >= 0) { s.ph = 'over'; s.end = now + 8000; s.msg = TEAM[w] + ' 팀 최종 승리!'; s.log = [s.sc[0], s.sc[1], TEAM[w]]; }
         else startRound(s, now);
       }
@@ -396,7 +439,8 @@ function step(s, id, me, evs, now) {
     feed: s.feed.map(function (f) { return f.s; }), pl: pl,
     sm: s.sm.map(function (o) { return [o.x, o.y, o.r]; }), br: s.br.map(function (o) { return o.r.concat([o.id, o.hp]); }),
     rv: s.rv.map(function (o) { return [o.x, o.y, o.r, o.team]; }),
-    orb: s.orb || [],
+    orb: s.orb || [], tp: pads(s) || [], sk: p && p.sk ? p.sk : [0, 0, 0],
+    ff: p && p.t != null ? [teamOf(s, p.t).filter(function (m) { return !m.bot && m.ff; }).length, teamOf(s, p.t).filter(function (m) { return !m.bot; }).length, p.ff ? 1 : 0] : [0, 0, 0],
     zn: s.zn.map(function (o) { return [o.x, o.y, o.r, o.kind, o.team]; }),
     map: s.map, log: !p || p.al ? [] : (p.log || []).slice(-40),
     ev: s.ev.filter(function (o) { return o.q > since && o.by !== id && (o.team == null || !p || o.team === p.t); }) // 위치 핑은 같은 팀(과 관리자)만 받는다
