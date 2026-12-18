@@ -276,6 +276,14 @@ console.log('규칙 점검 통과');
       const q = { x, y, mb: 330, bb: 330, mt: 1 }; assert(sb.moveOk(rs, q, x, y, 2), `서버가 정상 위치를 거부: ${id} ${x},${y}`); n++; } }
   assert(n > 1000); use(MAPS1); console.log('이동 검사 통과 (모서리 ' + n + '곳)'); }
 
+// 들어갈 수 있는 집: 맵마다 방이 있고, 공격팀 시작 자리에서 걸어서(점프 없이) 방 한가운데까지 갈 수 있어야 한다
+{ for (const id in MAPS) { const g = MAPS[id]; assert(g.rooms && g.rooms.length >= 2, id + ' 맵에 방이 없음');
+    const ok = (x, y) => x > 0 && y > 0 && x < g.W && y < g.H && g.top(x, y) <= 0 && !g.walls.some(r => Math.hypot(x - Math.max(r[0], Math.min(x, r[0] + r[2])), y - Math.max(r[1], Math.min(y, r[1] + r[3]))) < 14);
+    const S = 8, seen = new Set(), [sx, sy] = real[id].atk, q = [[Math.round(sx / S), Math.round(sy / S)]]; seen.add(q[0].join());
+    while (q.length) { const [a, b] = q.pop(); for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (a + da) + ',' + (b + db); if (!seen.has(k) && ok((a + da) * S, (b + db) * S)) { seen.add(k); q.push([a + da, b + db]); } } }
+    for (const [x, y, w, h] of g.rooms) assert(seen.has(Math.round((x + w / 2) / S) + ',' + Math.round((y + h / 2) / S)), `${id} 방 (${x},${y})에 걸어서 못 들어감`); }
+  console.log('집 출입 점검 통과'); }
+
 { // 새 캐릭터 3명: 하우저의 대포(피해 70, 다른 캐릭터는 50), 미러의 분신(미러만, 3초에 6개), 호크의 전용 저격총
   use(MAPS1); const r = sb.newRoom(); let tt = 1000;
   const h = sb.step(r, '', {}, [{ t: 'pick', team: 0, char: 'howser' }], tt).id, m = sb.step(r, '', {}, [{ t: 'pick', team: 0, char: 'mirror' }], tt).id, k = sb.step(r, '', {}, [{ t: 'pick', team: 0, char: 'hawk' }], tt).id, v = sb.step(r, '', {}, [{ t: 'pick', team: 1, char: 'bolt' }], tt).id;
