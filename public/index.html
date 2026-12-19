@@ -835,9 +835,11 @@ function apply(r) {
   S.roster = r.pl.map(([id, n, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl]) => ({ id, n, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl }));
   if (r.fix) { me.x = r.fix[0]; me.y = r.fix[1]; } // 서버가 이동을 받아들이지 않음: 서버가 아는 자리로 돌아간다
   S.my = S.roster.find(o => o.id === myId);
+  if (S.my && S.my.k > (me.lastK ?? S.my.k)) { killT = now; tone(0.3, 0.09, 700, 700); setTimeout(() => tone(0.3, 0.18, 1050, 1050), 90); } // 처치 확인
   if (S.my && S.my.k > (me.lastK ?? S.my.k) && me.overT > 0) me.freeQ++; me.lastK = S.my ? S.my.k : 0; // 볼트의 과부하: 처치하면 돌진을 얻는다
   if (S.my && !S.my.al) Object.assign(me, NEWROUND);
   for (const o of S.roster) {
+    { const q0 = others.get(o.id); if (q0 && hitMark && hitMark.id === o.id && now - hitMark.t < 600 && o.hp < q0.hp) { dmgNum = { v: (dmgNum && now - dmgNum.t < 500 ? dmgNum.v : 0) + q0.hp - o.hp, head: hitMark.part === 'head', t: now }; q0.hp = o.hp; } } // 내가 맞힌 적의 체력이 실제로 준 만큼 숫자로 보여 준다
     if (o.id === myId || !o.al || o.t == null) continue;
     seen.add(o.id);
     const q = others.get(o.id) || { x: o.x, y: o.y, a: o.a };
@@ -875,12 +877,13 @@ function apply(r) {
       const by = others.get(e.by); if (by && dist(by, { x, y }) > 40) fx.push({ v: ['toss', by.x, by.y, x, y], t: now });
     } else {
       fx.push({ v: [e.t, ...e.v], t: now });
-      if (e.t === 'shot' && now - lastGun > 40) { lastGun = now; gunSound(dist(me, { x: e.v[0], y: e.v[1] })); } // 산탄은 한 번만
+      if (e.t === 'shot' && now - lastGun > 40) { lastGun = now; const from = { x: e.v[0], y: e.v[1] }, o = others.get(e.by); gunSound(dist(me, from), o && o.w, panOf(from)); if (o && S.my && o.t !== S.my.t) lastShot = { ...from, t: now }; } // 산탄은 한 번만
+      if (e.t === 'boom') boomSound({ x: e.v[0], y: e.v[1] });
     }
   }
   if (S.my && S.my.w !== me.w) { me.w = S.my.w; me.ammo = WEAPONS[me.w].mag; me.rl = 0; me.bq = 0; } // 총을 샀거나 잃었을 때
   shopUI();
-  if (S.my && S.my.hp < lastHp) hurt = 1;
+  if (S.my && S.my.hp < lastHp) { hurt = 1; tone(0.35, 0.14, 160, 60, 'sawtooth'); noise(0.25, 0.08, 900); if (lastShot && now - lastShot.t < 500) hitDir = { a: Math.atan2(lastShot.y - me.y, lastShot.x - me.x), t: now }; } // 맞으면 둔탁한 소리와 쏜 방향 표시
   if (S.my && S.my.al && lastHp > 0 && S.my.hp >= lastHp + 15 && playing()) healed = 1; // 치유를 받음
   lastHp = S.my ? S.my.hp : 100;
   if (first && !ADMIN) sendName();
@@ -1057,16 +1060,29 @@ function shopUI() {
 // ---- 소리: 파일 없이 잡음으로 만든 총소리와 발소리 ----
 let ac;
 function audio() { try { ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch {} } // 브라우저 규칙상 첫 클릭이나 키 입력 뒤에만 소리가 난다
-function noise(vol, dur, freq) {
-  if (!ac || vol < 0.01) return;
+const out = (node, pan) => { if (pan && ac.createStereoPanner) { const sp = ac.createStereoPanner(); sp.pan.value = Math.max(-1, Math.min(1, pan)); node.connect(sp).connect(ac.destination); } else node.connect(ac.destination); }; // pan: -1 왼쪽 ~ 1 오른쪽
+const panOf = p => Math.sin(Math.atan2(p.y - me.y, p.x - me.x) - yaw) * Math.min(1, Math.hypot(p.x - me.x, p.y - me.y) / 60); // 소리 난 곳이 내 왼쪽인지 오른쪽인지
+function tone(vol, dur, f0, f1, type = 'sine', pan = 0) { // 음높이가 f0에서 f1로 미끄러지며 사라지는 소리 (타격음, 폭발의 낮은 울림)
+  if (!ac || !(vol >= 0.01)) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(vol * OPT.vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  out(o.connect(g), pan); o.start(t); o.stop(t + dur);
+}
+function noise(vol, dur, freq, pan = 0) {
+  if (!ac || !(vol >= 0.01)) return;
   const n = ac.sampleRate * dur | 0, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
   const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
   src.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol * OPT.vol;
-  src.connect(f).connect(g).connect(ac.destination); src.start();
+  out(src.connect(f).connect(g), pan); src.start();
 }
-const gunSound = d => noise(0.5 * Math.max(0, 1 - d / 1600), 0.2, 2600);
-const stepSound = d => noise(0.3 * Math.max(0, 1 - d / 500), 0.07, 420);
+const GS = { pistol: [3000, 0.14, 180], burst: [3600, 0.09, 220], magnum: [1800, 0.3, 110], smg: [3400, 0.09, 200], shotgun: [1400, 0.35, 90], carbine: [2800, 0.14, 160], rifle: [2400, 0.18, 140], dmr: [2000, 0.28, 120], lmg: [2000, 0.16, 120], sniper: [1200, 0.5, 70] }; // 총마다 다른 소리: [날카로움, 길이, 낮은 울림]
+const gunSound = (d, w, pan) => { const [lp, dur, th] = GS[w] || GS.pistol, v = Math.max(0, 1 - d / 1600); noise(0.5 * v, dur, lp * (1 - 0.6 * Math.min(1, d / 1600)), pan); tone(0.45 * v, dur * 0.7, th, 40, 'triangle', pan); }; // 멀수록 작고 먹먹하다
+const stepSound = (d, pan) => noise(0.3 * Math.max(0, 1 - d / 500), 0.07, 420, pan);
+const boomSound = p => { const v = Math.max(0, 1 - Math.hypot(p.x - me.x, p.y - me.y) / 1400), pan = panOf(p); tone(0.6 * v, 0.5, 110, 30, 'sine', pan); noise(0.5 * v, 0.45, 600, pan); };
+let lastHitSnd = 0, dmgNum = null, killT = 0, lastShot = null, hitDir = null, rlOn = false; // 타격감: 명중음, 피해 숫자, 처치 표시, 맞은 방향
+const hitSound = part => { const t = performance.now(); if (t - lastHitSnd < 40) return; lastHitSnd = t; if (part === 'head') { tone(0.3, 0.1, 2400, 2000); tone(0.2, 0.18, 3200, 3000); } else tone(0.22, 0.05, 1500, 1100, 'triangle'); };
 let lastGun = 0, myStep = 0;
 
 // ---- 입력 ----
@@ -1199,13 +1215,13 @@ function mark() {
   const x = Math.round(me.x + dx * t), y = Math.round(me.y + dy * t);
   send({ t: 'mark', x, y }); showMark(x, y);
 }
-const ring = (type, p, r) => fx.push({ v: [type, p.x, p.y, r], t: performance.now() });
+const ring = (type, p, r) => { fx.push({ v: [type, p.x, p.y, r], t: performance.now() }); if (type === 'boom') boomSound(p); };
 function toss(p, fn) { // 멀리 던지는 스킬은 0.3초 날아간 뒤에 터진다
   if (dist(me, p) < 40) return fn();
   fx.push({ v: ['toss', me.x, me.y, p.x, p.y], t: performance.now() }); setTimeout(fn, 300);
 }
 const blindIf = (x, y) => { const off = Math.atan2(y - me.y, x - me.x) - yaw, half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect); // 터지는 순간 가깝고, 안 가려지고, 화면 안에 보이면 눈이 먼다
-  if (S && S.my && S.my.al && dist(me, { x, y }) < 500 && !blocked(me, { x, y }) && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < half) me.blindT = 2; };
+  if (S && S.my && S.my.al && dist(me, { x, y }) < 500 && !blocked(me, { x, y }) && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < half) { me.blindT = 2; tone(0.12, 1.6, 3800, 3600); } };
 const flash = (p, c) => { const t = performance.now(); fx.push({ v: ['toss', me.x, me.y, p.x, p.y, c && c.x, c && c.y], t }, { v: ['fuse', p.x, p.y], t }); setTimeout(() => { fx.push({ v: ['flash', p.x, p.y, 500], t: performance.now() }); blindIf(p.x, p.y); }, 1000); send({ t: 'flash', ...p }); }; // 섬광탄: 바로 알리고, 모두의 화면에서 1초 뒤에 터진다
 function curveFlash(side) { // 휘는 섬광: 앞으로 가다가 옆(side 1 = 오른쪽)으로 휘어 떨어진다. 가는 길에 벽이 있으면 그 앞에 떨어진다
   const c = ahead(260), e = { x: c.x - Math.sin(yaw) * 240 * side, y: c.y + Math.cos(yaw) * 240 * side };
@@ -1219,7 +1235,7 @@ function curtain(len, d) { // 장막: 앞으로 일직선으로 이어지는 연
 }
 function smokeAt(p, r, d) { toss(p, () => { send({ t: 'smoke', ...p, r, d }); extra.push({ s: [p.x, p.y, r], until: performance.now() + 1500 }); }); }
 function zone(p, kind, r, d) { toss(p, () => send({ t: 'zone', x: Math.round(p.x), y: Math.round(p.y), kind, r, d })); }
-function cannon(p) { toss(p, () => { send({ t: 'boom', x: Math.round(p.x), y: Math.round(p.y), c: 1 }); ring('boom', p, 150); noise(0.5, 0.4, 300); }); } // 하우저의 포탄
+function cannon(p) { toss(p, () => { send({ t: 'boom', x: Math.round(p.x), y: Math.round(p.y), c: 1 }); ring('boom', p, 150); }); } // 하우저의 포탄
 const decoys = []; // 미러의 분신: 각자 화면에서 같은 방향으로 달리게 그린다 (판정 없음)
 function decoy(da = 0) { const d = { x: Math.round(me.x), y: Math.round(me.y), a: +(yaw + da).toFixed(2) }; send({ t: 'decoy', ...d }); decoys.push({ ...d, t: performance.now(), team: S.my.t, c: S.my.c, id: 'd' + Math.random(), mine: 1 }); }
 function pulse(type, p, r) { toss(p, () => { send({ t: type, ...p }); ring(type, p, r); }); }
@@ -1300,9 +1316,9 @@ function shoot() {
     fx.push({ v: ['shot', ...v], t: performance.now() });
     send({ t: 'shot', x1: v[0], y1: v[1], x2: v[2], y2: v[3] });
     if (wallId) send({ t: 'bhit', id: wallId });
-    if (hit) { send({ t: 'hit', target: hit, part, mk: me.markT > 0 ? 1 : 0, fb: me.fireT > 0 ? 1 : 0 }); me.markT = 0; hitMark = { part, t: performance.now() }; }
+    if (hit) { send({ t: 'hit', target: hit, part, mk: me.markT > 0 ? 1 : 0, fb: me.fireT > 0 ? 1 : 0 }); me.markT = 0; hitMark = { part, id: hit, t: performance.now() }; hitSound(part); }
   }
-  kick = 1; gunSound(0); if (wp.kick && !steady()) pitch = Math.min(1.3, pitch + wp.kick); // 대구경 권총처럼 한 발마다 총구가 튀는 총
+  kick = 1; gunSound(0, me.w); if (wp.kick && !steady()) pitch = Math.min(1.3, pitch + wp.kick); // 대구경 권총처럼 한 발마다 총구가 튀는 총
   if (wp.auto && !steady()) { // 연사 반동: 늘 같은 모양으로 튄다 (위로 솟은 뒤 왼쪽, 오른쪽으로 흔들림). 마우스를 반대로 당기면 잡을 수 있다
     const n = me.burst++, r = RECOIL[n] || [(Math.floor((n - RECOIL.length) / 4) % 2 ? -0.006 : 0.006), 0.003];
     yaw += r[0]; pitch = Math.min(1.3, pitch + r[1]); me.heat = Math.min(8, me.heat + 1);
@@ -1365,7 +1381,7 @@ function simulate(dt) {
       me.fire = 0.5; kick = 2.5; stepSound(0);
       let best = null, bd = 62;
       for (const [id, q] of others) { const off = Math.atan2(q.y - me.y, q.x - me.x) - yaw; if (q.t !== S.my.t && q.vis && dist(me, q) < bd && Math.abs(q.z - me.z) < 30 && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.8 && !blocked(me, q)) { best = id; bd = dist(me, q); } }
-      if (best) { send({ t: 'hit', target: best, melee: 1 }); hitMark = { part: 'body', t: performance.now() }; }
+      if (best) { send({ t: 'hit', target: best, melee: 1 }); hitMark = { part: 'body', id: best, t: performance.now() }; hitSound('body'); }
     }
   }
   else if (((wp.auto ? trig : fresh) || me.bq > 0) && !acting && me.fire <= 0 && me.rl <= 0 && me.shieldT <= 0) { // me.bq = 점사에서 아직 안 나간 발수 // 연사가 아닌 총은 누를 때마다 한 발
@@ -1384,7 +1400,7 @@ function text(s, x, y, size = 18, color = '#e8edf5', align = 'center', max = 0) 
 function frame() {
   requestAnimationFrame(frame);
   if (!S) return;
-  const now = performance.now(), raw = (now - lastT) / 1000, dt = Math.min(0.05, raw); lastT = now;
+  const now = performance.now(), raw = (now - lastT) / 1000, dt = Math.min(0.25, raw); lastT = now;
   if (OPT.gfx === 'auto' && GFX === 'high' && playing() && raw < 1 && ++slowN && (slowT += raw) && slowN >= 120) { // 그래픽 '자동': 1초에 25장도 못 그리면 낮음으로 내린다
     if (slowT / slowN > 0.04) { setGfx('low'); note('화면이 느려서 그래픽을 낮음으로 바꿨습니다 (대기실 설정에서 바꿀 수 있음)'); }
     slowN = slowT = 0;
@@ -1393,7 +1409,8 @@ function frame() {
   if (Math.abs(mouse.nx) > 0.8 && !lobbyOpen && !locked) yaw += Math.sign(mouse.nx) * (Math.abs(mouse.nx) - 0.8) / 0.2 * 2.5 * dt;
   for (let i = extra.length - 1; i >= 0; i--) if (extra[i].until < now) extra.splice(i, 1);
   if (S.ph !== 'live' && S.ph !== 'planted') me.done = false;
-  simulate(dt);
+  for (let rem = dt; rem > 1e-4; rem -= 0.05) simulate(Math.min(0.05, rem)); // 느린 기기에서도 실제 시간만큼 움직인다 (한 번에 0.05초씩 나눠 계산)
+  if (me.rl > 0 !== rlOn) { rlOn = me.rl > 0; noise(0.22, 0.04, 7000); if (!rlOn) tone(0.15, 0.05, 900, 500, 'square'); } // 장전 시작과 끝의 찰칵
   // 다른 사람은 서버에서 온 위치로 부드럽게 따라간다
   for (const q of others.values()) { const k = Math.min(1, dt * 7); q.x += (q.tx - q.x) * k; q.y += (q.ty - q.y) * k; q.a = q.ta; q.vis = visible(q); }
   const my = S.my, alive = my && my.al && my.t != null;
@@ -1403,7 +1420,7 @@ function frame() {
     if (g && g.userData.sig !== sigOf(q)) { dropModel(g); g = null; }
     if (!g) { g = makeModel(q); models.set(id, g); }
     g.position.set(q.x, q.z, q.y); g.rotation.y = -q.a; g.visible = q.vis; g.scale.y = q.cz ? 0.7 : 1; g.userData.sil.visible = revealed(q); g.userData.tag.visible = !S.my || S.my.t == null || q.t === S.my.t; walkAnim(g, q.spd > 20, now); // 상대 팀 이름표는 숨긴다 (관리자와 관전자는 모두 봄)
-    if (q.spd > 100 && now - (q.step || 0) > 330 && !hushed(q, q.fl)) { q.step = now; stepSound(dist(me, q)); } // 뛰는 사람의 발소리 (걸으면 안 남)
+    if (q.spd > 100 && now - (q.step || 0) > 330 && !hushed(q, q.fl)) { q.step = now; stepSound(dist(me, q), panOf(q)); } // 뛰는 사람의 발소리 (걸으면 안 남)
     if (my && q.t !== my.t) { q.trail = q.trail || []; if (q.spd > 20 && now - (q.trT || 0) > 350) { q.trT = now; q.trail.push([q.tx, q.ty, now]); } while (q.trail.length && now - q.trail[0][2] > 8000) q.trail.shift(); } // 소나의 발자국 추적용: 적이 지나간 자리
   }
   for (let i = decoys.length - 1; i >= 0; i--) { // 분신: 벽에 닿을 때까지 달리고 6초 뒤 사라진다
@@ -1412,7 +1429,7 @@ function frame() {
     let g = models.get(d.id); if (!g) { g = makeModel({ n: '분신', t: d.team, c: d.c }); models.set(d.id, g); }
     const mine = !S.my || S.my.t == null || d.team === S.my.t;
     g.position.set(d.x, 0, d.y); g.rotation.y = -d.a; g.visible = mine || (alive && dist(me, d) < 1300 && !blocked(me, d)); g.userData.tag.visible = mine; walkAnim(g, d.mov, now);
-    if (d.mov && now - (d.step || 0) > 330) { d.step = now; stepSound(dist(me, d)); }
+    if (d.mov && now - (d.step || 0) > 330) { d.step = now; stepSound(dist(me, d), panOf(d)); }
   }
   for (const [id, g] of models) if (!others.has(id) && !decoys.some(d => d.id === id)) { dropModel(g); models.delete(id); }
 
@@ -1491,6 +1508,7 @@ function frame() {
   if (alive) {
     camera.position.set(me.x, eye(), me.y);
     camera.lookAt(me.x + Math.cos(yaw) * Math.cos(pitch), eye() + Math.sin(pitch), me.y + Math.sin(yaw) * Math.cos(pitch));
+    if (hurt > 0.05) camera.rotateZ((Math.random() - 0.5) * 0.06 * hurt); // 맞으면 화면이 잠깐 흔들린다
   } else if (others.has(watch)) {
     const q = others.get(watch), qe = EYE - (q.cz ? 10 : 0) + q.z;
     camera.position.set(q.x, qe, q.y); camera.lookAt(q.x + Math.cos(q.a), qe, q.y + Math.sin(q.a));
@@ -1621,7 +1639,11 @@ function frame() {
         text(`${o.k} / ${o.d} / ${o.as}`, CW / 2 + 60, y, 17); text(o.t === my.t ? String(o.cr) : '-', CW / 2 + 170, y, 17, '#9ad0ff'); text(o.pg + 'ms', CW / 2 + 280, y, 15, '#a6b1c4');
       });
     }
-    if (hitMark && now - hitMark.t < 400) text(PARTN[hitMark.part] + ' 명중', CW / 2, CH / 2 - 24, 18, hitMark.part === 'head' ? '#ffd166' : '#ffffff');
+    if (hitMark && now - hitMark.t < 250) { const k = 1 - (now - hitMark.t) / 250, g = 7 + 6 * k; ctx.strokeStyle = hitMark.part === 'head' ? '#ffd166' : '#ffffff'; ctx.lineWidth = 3; ctx.globalAlpha = k; ctx.beginPath(); // 명중 표시: 조준선 둘레의 X
+      for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { ctx.moveTo(CW / 2 + sx * g, CH / 2 + sy * g); ctx.lineTo(CW / 2 + sx * (g + 10), CH / 2 + sy * (g + 10)); } ctx.stroke(); ctx.globalAlpha = 1; }
+    if (dmgNum && now - dmgNum.t < 700) text(dmgNum.v + (dmgNum.head ? ' 머리' : ''), CW / 2 + 50, CH / 2 - 22 - (now - dmgNum.t) * 0.03, 20, dmgNum.head ? '#ffd166' : '#ffffff');
+    if (killT && now - killT < 1200) text('처치', CW / 2, CH / 2 + 74, 26, '#ff6b6b');
+    if (hitDir && now - hitDir.t < 1000 && alive) { const a = hitDir.a - yaw - Math.PI / 2; ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 12; ctx.globalAlpha = 1 - (now - hitDir.t) / 1000; ctx.beginPath(); ctx.arc(CW / 2, CH / 2, CH * 0.22, a - 0.3, a + 0.3); ctx.stroke(); ctx.globalAlpha = 1; } // 맞은 방향: 화면 위쪽이 앞
     // 장치 설치 / 해체 안내
     if (alive && playing() && me.prog === 0) {
       const atk = my.t === S.atk, inSite = SITES.some(s => me.x > s.x && me.x < s.x + s.w && me.y > s.y && me.y < s.y + s.h);
