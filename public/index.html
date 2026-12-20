@@ -989,6 +989,9 @@ function apply(r) {
     }
   }
   if (S.my && S.my.w !== me.w) { me.w = S.my.w; me.ammo = WEAPONS[me.w].mag; me.rl = 0; me.bq = 0; } // 총을 샀거나 잃었을 때
+  if (S.ph === 'planted' && phWas !== 'planted' && S.dev) plantSound(S.dev); // 장치 설치 완료: 모두에게 들림
+  if (phWas === 'planted' && S.ph === 'end' && /해체/.test(S.msg || '')) defuseSound(devWas || me); // 장치 해체 완료
+  phWas = S.ph; devWas = S.dev || devWas;
   shopUI();
   if (S.my && S.my.hp < lastHp) { hurt = 1; tone(0.35, 0.14, 160, 60, 'sawtooth'); noise(0.25, 0.08, 900); if (lastShot && now - lastShot.t < 500) hitDir = { a: Math.atan2(lastShot.y - me.y, lastShot.x - me.x), t: now }; } // 맞으면 둔탁한 소리와 쏜 방향 표시
   if (S.my && S.my.al && lastHp > 0 && S.my.hp >= lastHp + 15 && playing()) healed = 1; // 치유를 받음
@@ -1454,6 +1457,9 @@ function fxFrame(dt, now, my) { // frame()에서 매 장면 부른다
   shake *= Math.pow(0.02, dt);
 }
 const mySuit = () => SUIT[S && S.my && S.my.c] || ['', '', '#ffffff'];
+let phWas = '', devWas = null, progTick = 0;
+const plantSound = p => { const v = Math.max(0.25, 1 - dist(me, p) / 1800), pan = panOf(p); noise(0.35 * v, 0.08, 900, pan); [880, 1175, 1568].forEach((f, i) => setTimeout(() => tone(0.22 * v, 0.12, f, f, 'square', pan), 120 + i * 110)); setTimeout(() => tone(0.3 * v, 0.5, 220, 110, 'sawtooth', pan), 480); }; // 철컥 + 올라가는 삐삐삐 + 낮은 웅 (작동 시작)
+const defuseSound = p => { const v = Math.max(0.25, 1 - dist(me, p) / 1800), pan = panOf(p); noise(0.3 * v, 0.05, 4000, pan); tone(0.3 * v, 0.7, 1400, 120, 'square', pan); setTimeout(() => tone(0.2 * v, 0.25, 660, 660, 'sine', pan), 750); setTimeout(() => tone(0.2 * v, 0.4, 990, 990, 'sine', pan), 900); }; // 딸깍 + 내려가며 꺼지는 소리 + 안심 차임
 let castT = 0, castCol = '#ffffff', ultT = 0, lowHpT = 0, ultReadyT = 0, beepT = 0, msgWas = '', msgT = 0;
 const a4 = ab => ab[4] && ab[4](); // 이어지는 스킬의 두 번째 누름 차례인지
 function castFx(k, before) { // 내가 스킬을 쓴 순간: 손에서 빛, 화면 가장자리 빛, 시전 소리. 순간이동했으면 떠난 자리와 도착한 자리에 빛가루
@@ -1616,6 +1622,7 @@ function simulate(dt) {
     }
   }
   if (!acting) me.prog = 0;
+  else if ((progTick += dt) > (S.ph === 'planted' ? 0.4 : 0.22)) { progTick = 0; if (S.ph === 'planted') { noise(0.18, 0.03, 5000); tone(0.08, 0.05, 2200, 1800, 'square'); } else tone(0.14, 0.05, 1000 + Math.random() * 600, 1000 + Math.random() * 600, 'square'); } // 설치 중 = 버튼 누르는 삐 소리, 해체 중 = 선 끊는 딸깍
   const fDown = keys.has('KeyF'); if (fDown && !me.fWas && !acting && nearDoor() >= 0) send({ t: 'door', i: nearDoor() }); me.fWas = fDown; // 셔터 문 여닫기 (짧게 F)
   let f = 0, r = 0;
   for (const c of keys) if (MOVE[c]) { f += MOVE[c][0]; r += MOVE[c][1]; }
