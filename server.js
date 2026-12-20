@@ -17,6 +17,8 @@ setInterval(() => { for (const [k, r] of rooms) if (Date.now() - r.at > 600000) 
 const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
 const rulesJs = fs.readFileSync(path.join(__dirname, 'rules.js')); // AI와 연습(?solo=1)은 규칙을 브라우저에서 돌린다
 const server = http.createServer((req, res) => {
+  const file = req.url.split("?")[0];
+  if (/^\/art\/[1-5]\.jpg$/.test(file)) { res.setHeader("Content-Type","image/jpeg"); return fs.createReadStream(path.join(__dirname,"public",file)).on("error",()=>{res.statusCode=404;res.end();}).pipe(res); }
   if (req.url.split('?')[0] === '/rules.js') { res.setHeader('Content-Type', 'text/javascript; charset=utf-8'); return res.end(rulesJs); }
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.end(html);

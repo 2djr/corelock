@@ -29,7 +29,20 @@
   button { font: inherit; color: inherit; background: #26314a; border: 1px solid #3a4866; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
   button:hover { background: #32405f; } button:focus-visible, input:focus-visible { outline: 2px solid #ffd166; }
   button.on { border-color: #ffd166; background: #3b3a2a; }
-  .char { flex: 1; min-width: 190px; text-align: left; } .char b { display: block; font-size: 16px; } .char i { font-style: normal; color: #ffd166; font-size: 13px; } .char span { display: block; font-size: 12px; color: #a6b1c4; margin-top: 4px; }
+  #draft { display:grid;grid-template-columns: 1.45fr 1fr;gap:16px;margin-top:20px }
+  #chars { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px }
+  .char { padding:0;overflow:hidden;position:relative;border:2px solid #36415a;background:#1c263b }
+  .char b { display:block;font-size:14px;padding:5px 0 }
+  .char.on { color:#161b27;background:#ffd166 }
+  .char:disabled { opacity:.42;filter:grayscale(1);cursor:not-allowed }
+  .char:hover:not(:disabled) { border-color:#fff }
+  .char i { display:block;aspect-ratio:1.21;background-repeat:no-repeat }
+  #bio { display:flex;align-items:center;background:#192338;border-radius:9px;overflow:hidden }
+  #figure { width:45%;flex:none;aspect-ratio:.445;background-size:411% auto;background-repeat:no-repeat;border-radius:6px }
+  #skills { padding:12px;font-size:12px;line-height:1.45;color:#c1cede;word-break:keep-all }
+  #skills strong { font-size:18px;color:#ffd166 }
+  #skills b { display:block;margin-top:10px;color:white }
+  @media(max-width:800px){#draft{grid-template-columns:1fr} #bio{grid-row:1} #figure{width:min(32%,135px)} .char b{font-size:12px} #chars{gap:4px}}
   input { font: inherit; background: #0f1420; color: inherit; border: 1px solid #3a4866; border-radius: 8px; padding: 8px 10px; width: 160px; }
   #admin { display: none; position: fixed; right: 10px; top: 70px; width: 300px; max-height: calc(100vh - 90px); overflow: auto; background: rgba(8, 11, 18, .9); border: 1px solid #263044; border-radius: 10px; padding: 12px; }
   #admin h3 { margin: 0 0 8px; } #alist button, #aall { display: block; width: 100%; text-align: left; margin-top: 6px; font-size: 13px; }
@@ -39,6 +52,36 @@
   #shop .row { margin-top: 8px; } #credits { color: #9ad0ff; font-size: 14px; }
   button:disabled { opacity: .4; cursor: not-allowed; }
   .hint { color: #8a96aa; font-size: 13px; margin-top: 12px; line-height: 1.6; }
+  #lobby {background:radial-gradient(ellipse at 75% 0%,#203342,transparent 60%),#0d1119}
+  #panel {width:min(1060px,94vw);box-sizing:border-box;padding:20px 12px}
+  .cover{position:relative;overflow:hidden;background:#111924;border-bottom:3px solid #ffbc50;isolation:isolate}
+  .brand{position:absolute;top:50%;left:3%;transform:translateY(-50%);z-index:2}
+  .brand small,.heading small{color:#ffc562;font-weight:700;letter-spacing:2px}
+  .brand h1{font:italic 1000 clamp(26px,6.15vw,70px)/1.1 Arial,sans-serif;letter-spacing:-.064em;color:#fff7ea}
+  .brand span{color:#ffbc50}
+  .lineup{margin-left:45%;width:53%;display:flex;transform:skewX(-12deg)}
+  .lineup i{flex:1;aspect-ratio:1.21;box-sizing:content-box;background-repeat:no-repeat;background-color:#faecdc;border-left:6px solid #111924}
+  #panel details{margin-top:12px;color:#a8bbcd;font-size:14px}
+  #panel summary{cursor:pointer}
+  .heading{font-size:20px;font-weight:850;margin-top:20px}
+  .heading small{font:700 14px monospace}
+  #draft{margin-top:10px;grid-template-columns:1.27fr 1fr}
+  #panel .char,#bio,#figure{border-radius:3px}
+  .char.on {box-shadow:0 0 0 1px #ffbc50}
+  .char:hover:not(:disabled){filter:brightness(1.09)}
+  #bio{background:linear-gradient(112deg,#344762,#1a2434);border:1px solid #405065}
+  #skills {font-size:13px;line-height:1.5;padding:14px}
+  #skills strong{font-size:24px}
+  #skills b{font-size:14px}
+  #panel .box{display:flex;align-items:center;gap:12px;padding:8px 14px;border-radius:3px}
+  #panel .box ul{flex:1;margin:0;min-height:0}
+  #panel .box h3{margin:0}
+  #panel .red{border-left:4px solid #fc6760}
+  #panel .blue{border-left:4px solid #70adff}
+  #solobox,#solohint{text-align:center}
+  #solo,#tosolo{background:#ffc052;color:#141820!important;font-weight:900;border:0;padding:12px 32px;border-radius:3px;display:inline-block;text-decoration:none;font-size:17px;min-width:32%}
+  #solo:hover,#tosolo:hover{background:#ffdc90}
+  @media(max-width:800px){#draft{grid-template-columns:1fr}.brand small{font-size:9px;letter-spacing:0}#skills{font-size:11px;padding:6px}#skills b{font-size:12px;margin-top:4px}#panel{padding:10px 0}.lineup i{border-left:2px solid #111924}}
 </style>
 </head>
 <body>
@@ -82,11 +125,12 @@
   </div>
 </div>
 <div id="lobby"><div id="panel">
-  <h1>CORELOCK <small>코어록 · 5대5 팀 전술 슈팅 3D</small></h1>
+  <header class="cover"><div class="brand"><small>◈　코어록　 /　 전술 슈팅</small><h1>CORE<span>LOCK</span></h1></div><div class="lineup" aria-hidden="true"><i></i><i></i><i></i></div></header>
   <div class="row" style="align-items:center">
     <label>닉네임 <input id="name" maxlength="12"></label>
     <span class="hint" style="margin:0" id="status">서버에 연결 중…</span>
   </div>
+  <details><summary>조작 및 그래픽 설정　＋</summary>
   <div class="row" style="align-items:center">조작 방식 <button data-ctl="key">키보드 · 마우스</button><button data-ctl="touch">터치</button></div>
   <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap">설정
     <label style="display:flex;align-items:center;gap:6px">마우스 감도 <input id="osens" type="range" min="0.2" max="3" step="0.1"> <b id="osensv" style="min-width:28px;color:#ffd166"></b></label>
@@ -96,25 +140,27 @@
     <label style="display:flex;align-items:center;gap:6px">크기 <input id="osize" type="range" min="4" max="20" step="1"></label>
     <label style="display:flex;align-items:center;gap:6px">그래픽 <select id="ogfx"><option value="auto">자동</option><option value="high">높음</option><option value="low">낮음 (느린 컴퓨터용)</option></select></label>
   </div>
+  </details>
   <div class="row" id="proom" style="align-items:center;background:#16213a;border:1px solid #3a4866;border-radius:10px;padding:10px 12px">
     <span id="pmake"><b>친구들과 바로 경기하기</b> <button id="pnew" style="background:#1f6f4a;border-color:#2f9a69">방 만들기</button> 또는 <input id="pcode" placeholder="방 코드 4자리" maxlength="4" inputmode="numeric" style="width:120px"> <button id="pjoin">코드로 참가</button></span>
     <span id="pctl" style="display:none"><b id="pinfo" style="color:#7fe0a0"></b> <label>맵 <select id="pmap"><option value="">무작위</option></select></label>
       <button id="pbot0">레드 봇 추가</button><button id="pbot1">블루 봇 추가</button><button id="pnobot">봇 모두 빼기</button><button id="pstart" style="background:#1f6f4a;border-color:#2f9a69">경기 시작</button>
       <a href="?" style="color:#ffd166">공식 대기실로</a></span>
   </div>
+  <div class="heading">캐릭터 선택 <small> /　20</small></div>
+  <section id="draft"><div id="chars"></div><div id="bio" aria-live="polite"><div id="figure"></div><div id="skills"></div></div></section>
   <div class="row">
     <div class="box red"><h3>레드 팀</h3><ul id="t0"></ul><button data-team="0">레드 참가</button></div>
     <div class="box blue"><h3>블루 팀</h3><ul id="t1"></ul><button data-team="1">블루 참가</button></div>
   </div>
-  <div class="row" id="chars"></div>
-  <div class="hint">같은 팀에서는 캐릭터를 한 명씩만 고를 수 있습니다. 팀과 캐릭터를 고르고 기다리면 선생님이 경기를 시작합니다.</div>
+
+  <div class="hint" id="solobox" style="display:none"><button id="solo">연습 시작　 ▶</button> <a id="tomain" href="?" style="color:#ffd166;display:none">대전 대기실</a></div>
   <div class="hint" id="solohint"><a id="tosolo" href="?solo=1" style="color:#7fe0a0">AI와 연습 (혼자서 봇을 상대로 바로 시작)</a></div>
   <div class="hint"><a id="toadmin" href="?admin=1" style="color:#ffd166">관리자 모드 (선생님용, 암호 필요)</a></div>
-  <div class="hint" id="solobox" style="display:none"><button id="solo">봇과 연습 시작</button> 이 페이지는 서버 없이 봇(우리 팀 1명, 상대 2명)과 연습하는 판입니다. 여럿이 하는 경기는 서버 버전에서 됩니다. <a id="tomain" href="?" style="color:#ffd166;display:none">대전 대기실로 돌아가기</a></div>
-  <div class="hint">
+  <details><summary>게임 규칙 및 단축키　＋</summary><div class="hint">
     공격팀은 거점(A, B, 맵에 따라 C)에 <b>장치를 설치</b>해서 터뜨리거나 수비팀을 전멸시키면 승리. 수비팀은 설치를 막거나 <b>해체</b>하면 승리. 6라운드를 먼저 따내면 이깁니다 (5라운드 뒤 공수 교대). 5대5가 되면 연장전으로 2점 차가 날 때까지 합니다.<br>
-    조작: 마우스를 움직이면 시점 회전 (한 번 클릭하면 마우스가 화면에 고정, ESC로 해제, ←→ 키도 가능) · WASD 이동 · 왼쪽 클릭 사격 · 오른쪽 클릭 조준(모든 총) · 휠 클릭 위치 핑(우리 팀에게만 보임) · Z 근접 무기(들면 더 빨리 뜀) · 스페이스 점프 · Shift 걷기(발소리 없음, 사격 정확) · V 앉기(더 정확, 몸이 낮아짐) · G 총 버리기(권총만 든 사람이 밟으면 주움) · 오른쪽 클릭 저격총 줌 · Tab 점수판 · Q, E, C 스킬(라운드마다 1번씩 무료, 상점에서 추가 구매) · X 필살기 · T 적 발견 / H 도와줘 / B 모여 / N 좋아 (우리 팀에게 빠른 말) · P 항복 투표 · [ ] 마우스 감도 · 보라색 원판은 순간이동 통로 · F 길게 눌러 설치/해체 · R 재장전 · 머리를 맞히면 피해 2.5배, 다리는 0.75배 · 라운드 시작 전 준비 시간에 상점에서 총 총과 방탄복 구매 (숫자 키 1~7)
-  </div>
+    조작: 마우스를 움직이면 시점 회전 (한 번 클릭하면 마우스가 화면에 고정, ESC로 해제, ←→ 키도 가능) · WASD 이동 · 왼쪽 클릭 사격 · 오른쪽 클릭 조준(모든 총) · 휠 클릭 위치 핑(우리 팀에게만 보임) · Z 근접 무기(들면 더 빨리 뜀) · 스페이스 점프 · Shift 걷기(발소리 없음, 사격 정확) · V 앉기(더 정확, 몸이 낮아짐) · G 총 버리기(권총만 든 사람이 밟으면 주움) · 오른쪽 클릭 저격총 줌 · Tab 점수판 · Q, E, C 스킬(라운드마다 1번씩 무료, 상점에서 추가 구매) · X 필살기 · T 적 발견 / H 도와줘 / B 모여 / N 좋아 (우리 팀에게 빠른 말) · P 항복 투표 · [ ] 마우스 감도 · 보라색 원판은 순간이동 통로 · F 길게 눌러 설치/해체 · R 재장전 · 머리를 맞히면 피해 2.5배, 다리는 0.75배 · 라운드 시작 전 준비 시간에 상점에서 총과 방탄복 구매 (숫자 키 1~7)
+  </div></details>
 </div></div>
 <script>if (/[?&]solo=1/.test(location.search)) document.write('<script src="rules.js"><\/script>'); // AI와 연습: 규칙을 브라우저로 받아 서버 없이 혼자 돌린다 (다른 방에 영향 없음)</script>
 <script type="module">
@@ -841,37 +887,27 @@ function setGfx(level) { // 그래픽 수준을 바꾸고 맵을 다시 만든�
 // 실제 사람 비율(키 약 40). 모델 기준 +x가 앞, y가 위, z가 옆. 머리(헬멧) 중심 (0,36.8,0) 반지름 3.4, 어깨 (0,31,±5.6), 가슴 앞 x≈3.2, 등 x≈-3.2, 허리 y≈21. 판정 크기는 모두 같다.
 const Bx = (w, h, d) => rbox(w, h, d, 0.25), Cy = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n), Co = (r, h, n = 8) => new THREE.ConeGeometry(r, h, n), Sp = (r, a = 12, b = 8) => new THREE.SphereGeometry(r, a, b), Oc = r => new THREE.OctahedronGeometry(r), To = (r, t, arc = Math.PI * 2) => new THREE.TorusGeometry(r, t, 6, 18, arc);
 const P2 = Math.PI / 2, visorGeo = new THREE.SphereGeometry(3.62, 18, 6, Math.PI - 0.8, 1.6, Math.PI / 2 - 0.32, 0.5), earGeo = new THREE.CylinderGeometry(1.3, 1.3, 0.9, 14).rotateX(Math.PI / 2);
-const LOOK = {
-  bolt:  ['#ffd21f', (add) => { for (const z of [-1.6, 1.6]) add(Co(0.9, 5, 4), -3.2, 38.5, z, 0, 0, 1.15); add(Bx(0.4, 2.4, 0.9), 3.4, 29, 0.2, 0, 0, 0.5); add(Bx(0.4, 2.4, 0.9), 3.4, 27.2, -0.2, 0, 0, -0.5); for (const z of [-5.6, 5.6]) add(Bx(3, 0.4, 2.8), 0, 32.6, z); }], // 헬멧 뒤 두 날개, 가슴 번개, 어깨의 노란 줄
-  haze:  ['#9b6bff', (add) => { add(To(3.3, 0.45), 2.6, 37, 0, 0, P2, 0, 'V'); add(Bx(0.4, 12, 1), 3.3, 26, 0, 0.75, 0, 0, '#6b4a33'); for (const z of [-2.6, 0, 2.6]) add(Cy(0.7, 0.7, 1.8, 8), 3, 20.2, z, 0, 0, 0, '#c9ced8'); }], // 두건 테두리의 보라 빛, 대각선 끈, 허리의 연막통
-  lumi:  ['#7fe3c0', (add) => { add(Sp(1.1), -5.6, 29, 0, 0, 0, 0, 'V'); add(Bx(0.3, 3, 0.9), 3.5, 28.6, 0, 0, 0, 0, 'V'); add(Bx(0.3, 0.9, 3), 3.5, 28.6, 0, 0, 0, 0, 'V'); for (const z of [-5.6, 5.6]) { add(Bx(0.3, 1.8, 0.6), 1.6, 31.4, z, 0, 0, 0, 'V'); add(Bx(0.3, 0.6, 1.8), 1.6, 31.4, z, 0, 0, 0, 'V'); } add(To(3.6, 0.3, Math.PI), 0, 37, 0, 0, P2, 0, 'A'); }], // 배낭 빛, 가슴과 어깨의 초록 십자, 헬멧 테
-  sona:  ['#4dd8ff', (add) => { add(Cy(0.25, 0.25, 8, 5), -1.5, 42.5, 2); add(Sp(0.8), -1.5, 46.8, 2, 0, 0, 0, 'V'); add(Bx(1.1, 1.4, 6.8), 3, 36.9, 0, 0, 0, 0, 'V'); add(Cy(2.2, 0.6, 1, 12), 0, 33, -6.6, P2, 0, 0, 'A'); add(Cy(0.9, 0.9, 9, 8), -3.9, 27, 1.5, 0.35, 0, 0, '#5b4630'); for (const z of [2.6, 3.4, 4.2]) add(Co(0.45, 1.6, 4), -3.9, 31.8, z, 0.35, 0, 0, 'V'); }], // 안테나, 넓은 바이저, 어깨 탐지 접시, 등의 화살통과 빛나는 화살 끝
-  gard:  ['#7fd6c2', (add) => { add(Bx(6, 2.4, 15), 0, 32.2, 0, 0, 0, 0, 'A'); add(Bx(6.5, 11, 1.2), 3.4, 24, -7.6, 0, 0, 0, 'A'); add(Bx(4.6, 7.6, 0.4), 3.4, 24, -8.3); add(Bx(4.4, 0.9, 5.4), 0.4, 40.6, 0, 0, 0, 0, 'A'); }], // 넓은 어깨 갑옷, 왼팔의 방패와 빛나는 문양, 투구 위 판
-  ember: ['#ff8a1f', (add) => { for (const [z, h] of [[-1.3, 3.5], [0, 5], [1.3, 3.5]]) add(Co(0.9, h, 6), -0.4, 40 + h / 2, z, 0, 0, -0.3, 'V'); for (const z of [-1.9, 1.9]) { add(Cy(1.5, 1.5, 7.5, 12), -4.6, 27.5, z, 0, 0, 0, '#a32626'); add(Cy(0.6, 0.6, 1, 8), -4.6, 31.7, z, 0, 0, 0, '#c9ced8'); } for (const z of [-5.8, 5.8]) add(Bx(4.2, 1.6, 3.6), 0, 33, z, 0, 0, 0, 'A'); }], // 불꽃 볏, 등의 연료통 둘, 두꺼운 어깨
-  frost: ['#bfe6ff', (add) => { for (const z of [-6.6, 6.6]) { add(Oc(2.2), 0, 33.4, z, 0, 0.6, 0, 'V'); add(Oc(1.3), -0.8, 35.2, z * 0.88, 0, 0.3, 0, 'V'); } add(Oc(1.7), 0, 41.8, 0, 0, 0, 0, 'V'); add(Cy(3.4, 4.6, 2, 14), 0, 32.6, 0, 0, 0, 0, '#f4f7fa'); }], // 어깨와 머리의 얼음 결정, 흰 털 목깃
-  spark: ['#fff27a', (add) => { for (const z of [-2.2, 2.2]) add(Co(0.8, 5.5, 5), 0, 41.2, z, z > 0 ? 0.5 : -0.5, 0, 0, 'V'); add(To(5.2, 0.4), 0, 21.2, 0, P2, 0, 0, 'V'); for (const z of [-5.6, 5.6]) add(To(1.5, 0.3), 0, 32.4, z, P2, 0, 0, 'V'); }], // 두 번개 뿔, 허리 고리, 어깨의 전기 코일
-  iron:  ['#ffb84d', (add) => { add(Bx(7.6, 7.2, 7.6), 0, 37, 0, 0, 0, 0, 'A'); add(Bx(0.4, 1, 5.4), 3.85, 37.6, 0, 0, 0, 0, 'V'); add(Bx(0.4, 3, 0.8), 3.85, 35.2, 0, 0, 0, 0, 'S'); add(Bx(7.2, 7, 10.6), 0.2, 28, 0, 0, 0, 0, 'A'); for (const z of [-6.4, 6.4]) add(Bx(4.6, 3.4, 4), 0, 32, z, 0, 0, 0, 'A'); }], // 각진 투구와 가로 눈구멍, 두꺼운 흉갑, 큰 어깨
-  veil:  ['#9aa7ff', (add) => { add(Cy(6.2, 6.2, 0.4, 20), 0, 40, 0, 0, 0, 0, 'S'); add(Cy(3.5, 3.8, 2.8, 16), 0, 41.6, 0, 0, 0, 0, 'S'); add(Cy(3.85, 3.85, 0.6, 16), 0, 40.6, 0); add(Bx(0.6, 17, 9.4), -3.6, 24.5, 0, 0, 0, -0.06, 'S'); add(Bx(0.5, 2.2, 4.4), 3.2, 35, 0, 0, 0, 0, 'S'); }], // 넓은 챙 모자와 띠, 긴 망토, 얼굴 가리개
-  arc:   ['#ff5fd2', (add) => { add(To(4.1, 0.45, Math.PI), 0, 37, 0, 0, P2, 0, 'V'); add(Sp(0.9), 3.2, 38.6, 0, 0, 0, 0, 'V'); for (const z of [-7.4, 7.4]) add(Sp(1.1), -0.6, 34.6, z, 0, 0, 0, 'V'); add(Bx(0.4, 7, 0.4), -3.4, 27, 0, 0, 0, 0, 'V'); }], // 머리를 감싸는 빛의 띠, 이마의 빛, 어깨 위 빛 구슬, 등의 빛줄
-  mist:  ['#bfe6ff', (add) => { add(new THREE.SphereGeometry(4.1, 16, 10, Math.PI + 0.95, Math.PI * 2 - 1.9), -0.6, 37.4, 0, 0, 0, 0, 'A'); add(To(3.4, 0.4), 2.3, 37, 0, 0, P2, 0, 'V'); for (const z of [-6.3, 6.3]) add(Bx(2, 9, 0.4), 0, 26, z, 0, 0, 0, 'A'); add(Sp(0.9), 3, 21, 0, 0, 0, 0, 'V'); }], // 둥근 후드와 빛 테, 양옆 늘어진 천, 허리 보석
-  fuse:  ['#ff3b3b', (add) => { for (const z of [-2.2, 0, 2.2]) { add(Cy(0.75, 0.75, 3.6, 8), 3.5, 26, z, 0, 0, 0, '#c84434'); add(Bx(0.3, 0.5, 0.5), 4.3, 27.6, z, 0, 0, 0, 'V'); } add(Sp(2.6), -5, 27, 0, 0, 0, 0, '#2a2a2a'); add(Cy(0.25, 0.25, 2.8, 5), -5.8, 30.3, 0, 0, 0, 0.5, '#c9a227'); add(Sp(0.5), -6.6, 31.6, 0, 0, 0, 0, 'V'); }], // 가슴의 폭약 셋, 납작한 헬멧, 등의 도화선 달린 폭탄
-  warden:['#7dff9a', (add) => { add(Cy(0.35, 0.35, 32, 6), 1.5, 18, 8.4, 0, 0, 0, '#6b5428'); add(Oc(1.9), 1.5, 35.4, 8.4, 0, 0, 0, 'V'); add(Cy(5.4, 7, 2.4, 10), 0, 32, 0, 0, 0, 0, 'A'); add(Co(0.9, 3, 6), -0.5, 41.4, 0, 0, 0, 0, 'A'); }], // 수정 달린 지팡이, 어깨 망토 깃, 투구 뿔
-  howser:['#ffb066', (add) => { add(Cy(1.6, 2, 13, 12), 2, 33.8, -6.8, 0, 0, P2, '#4a4f5a'); add(Cy(1.9, 1.9, 1, 12), 8.6, 33.8, -6.8, 0, 0, P2, 'V'); add(Bx(4.4, 7, 7), -5, 26, 0, 0, 0, 0, 'A'); for (const z of [-2, 0, 2]) add(Cy(0.7, 0.7, 2.4, 8), -5, 30.6, z, 0, 0, 0, '#c9a227'); }], // 어깨에 멘 대포와 빛나는 포구, 등의 탄약통과 포탄
-  mirror:['#7df9ff', (add) => { add(Bx(0.5, 4.4, 5), 3.3, 36.8, 0, 0, 0, 0, 'V'); for (const [z, y] of [[-6, 44], [6, 43], [0, 47]]) add(Oc(1.4), -0.5, y, z, 0.4, 0.4, 0, 'V'); for (const z of [-5.6, 5.6]) add(Bx(3, 0.4, 2.8), 0, 32.6, z, 0, 0, 0, 'V'); }], // 얼굴 전체 거울 가면, 머리 둘레에 뜬 거울 조각
-  hawk:  ['#ffd166', (add) => { add(Co(1.3, 4.5, 4), 4.6, 36.4, 0, 0, 0, -P2, 'A'); add(Bx(0.6, 15, 9), -3.6, 24.5, 0, 0, 0, -0.08); for (const [z, r] of [[-1, 0.4], [0, 0.6], [1, 0.8]]) add(Co(0.55, 6, 4), -2, 41.5, z, z * 0.2, 0, r, 'V'); add(Bx(5, 1, 12), 0, 32.8, 0, 0, 0, 0, '#6b5428'); }], // 부리 모양 투구, 망토, 머리 깃털 셋, 깃털 어깨
-  grav:  ['#b48cff', (add) => { add(To(5.2, 0.42), -4.6, 31, 0, 0, P2, 0, 'V'); add(To(3.6, 0.25), -4.9, 31, 0, 0, P2, 0, 'V'); add(Sp(1.5), -4.9, 31, 0, 0, 0, 0, '#0d0618'); for (const [y, z, r] of [[44, -5.5, 1.3], [41.5, 6.5, 1], [46.5, 1.5, 0.8], [34, 8.5, 1.1]]) add(Oc(r), -1, y, z, y, z, 0, '#4a4258'); add(Sp(1.1), 3.4, 27.5, 0, 0, 0, 0, 'V'); for (const z of [-6, 6]) add(Cy(2.8, 3.4, 2.4, 6), 0, 32.6, z, 0, 0, 0, 'A'); }], // 등 뒤 이중 중력 고리와 검은 핵, 머리 둘레에 떠 있는 돌 넷, 가슴 핵, 육각 어깨판
-  blink: ['#7df9ff', (add) => { add(Cy(3.3, 3.3, 0.5, 24), -4.3, 27, 0, 0, 0, P2, 'A'); add(To(3.3, 0.3), -4.6, 27, 0, 0, P2, 0, 'V'); add(Bx(0.3, 2.6, 0.5), -4.65, 28.1, 0, 0, 0, 0, 'V'); add(Bx(0.3, 0.5, 1.9), -4.65, 27, 0.8, 0, 0, 0, 'V'); add(Bx(0.5, 0.9, 6.8), 3.1, 37.4, 0, 0, 0, 0, 'V'); for (const z of [-1, 1]) add(Co(0.7, 5.5, 4), -2.5, 33, z * 5, 0, 0, 2.3, 'V'); add(To(5.2, 0.3), 0, 21.2, 0, P2, 0, 0, 'V'); }], // 등의 시계 원판과 바늘, 눈가 빛 띠, 어깨 뒤로 뻗은 빛 날개, 허리 빛 고리
-  scout: ['#9dff5a', (add) => { for (const z of [-1.4, 1.4]) { add(Cy(1, 1, 1.4, 12), 2.6, 39.6, z, 0, 0, P2, '#2b2f26'); add(Cy(0.75, 0.75, 0.2, 12), 3.35, 39.6, z, 0, 0, P2, 'V'); } add(Bx(1, 0.6, 7.4), 1.2, 39.6, 0, 0, 0, 0, '#2b2f26'); add(Bx(0.4, 0.4, 3), 2.6, 34.8, 3.4, 0, 0.6, 0, '#2b2f26'); add(Sp(0.45), 3.6, 34.8, 2.2, 0, 0, 0, 'V'); add(Bx(3.4, 7, 6.4), -4.8, 27, 0, 0, 0, 0, 'A'); for (const [x, z] of [[-1, 1], [-1, -1], [1, 1], [1, -1]]) { add(Bx(0.4, 0.3, 2.8), -6.6 + x * 0.8, 31.4, z * 2, 0, z * 0.6, 0, '#2b2f26'); add(Cy(1.3, 1.3, 0.12, 14), -6.6 + x * 1.8, 31.8, z * 3.2, 0, 0, 0, 'S'); } add(Cy(0.15, 0.15, 6, 4), -4.2, 33.5, 2.6, 0, 0, -0.15, '#2b2f26'); add(Sp(0.4), -4.7, 36.5, 2.6, 0, 0, 0, 'V'); }], // 이마에 올린 고글, 헤드셋 마이크, 등에 업은 정찰 드론(날개 넷), 안테나
-};
-// 캐릭터별 옷 색: [갑옷, 천, 빛나는 색, 옷 모양]. Meshy 시안을 보고 맞춤. 팀 색은 어깨 보호대, 허리띠, 가슴 줄, 팔 띠에 넣어 피아를 구분한다
 const SUIT = {
-  bolt: ['#e9edf2', '#2a2f3a', '#ffd21f'], haze: ['#3a3f52', '#25283a', '#b06bff', 'coat'], lumi: ['#eef2f1', '#22292b', '#33e08a', 'cape'],
-  ember: ['#8a2020', '#1c1c22', '#ff8a1f'], sona: ['#2f4a66', '#1f2430', '#4dd8ff'], gard: ['#3c6a62', '#20262b', '#7fd6c2'],
-  frost: ['#e3f1fb', '#2a3340', '#8fd8ff'], spark: ['#33334a', '#1d1d28', '#fff27a'], iron: ['#8d96a3', '#2a2e36', '#ffb84d'],
-  veil: ['#2c3040', '#1b1d27', '#9aa7ff', 'coat'], arc: ['#3e2c4e', '#1f1a28', '#ff5fd2'], mist: ['#e8edf2', '#3a4250', '#bfe6ff', 'coat'],
-  fuse: ['#3d3d3d', '#1f1f1f', '#ff3b3b'], warden: ['#3f6b47', '#222a24', '#7dff9a', 'cape'], howser: ['#5e4c3a', '#24201b', '#ffb066'],
-  mirror: ['#cdeff3', '#283038', '#7df9ff'], hawk: ['#6b5428', '#26211a', '#ffd166'],
-  grav: ['#2b2340', '#16131f', '#b48cff', 'coat'], blink: ['#eaf4f8', '#1c2430', '#5ff3ff'], scout: ['#5a6b3a', '#23281c', '#9dff5a'],
+  bolt: ["#c73529", "#801d21", "#ffe3b0"],
+  spark: ["#166077", "#e1c395", "#ffbd53"],
+  iron: ["#344e91", "#e8d9b9", "#f1a847"],
+  blink: ["#e89924", "#3a2926", "#ffc65c"],
+  sona: ["#eadcc7", "#682238", "#f9b24e"],
+  arc: ["#f5831b", "#29374d", "#ffcf68"],
+  veil: ["#ca959a", "#502f41", "#ffacdd"],
+  scout: ["#b693d0", "#68477c", "#e2adff"],
+  haze: ["#c5531c", "#45342b", "#ffa347"],
+  mist: ["#75bbaa", "#295c54", "#c1fff4"],
+  frost: ["#20365b", "#b4382c", "#93dcff"],
+  grav: ["#602858", "#2c163b", "#d5a858"],
+  gard: ["#fac02b", "#302d32", "#ffdf61"],
+  warden: ["#862133", "#ffe7c4", "#e6af50"],
+  hawk: ["#24479f", "#222033", "#ffc55c"],
+  lumi: ["#f08737", "#ede1cc", "#ff719d"],
+  ember: ["#261d2c", "#501e24", "#ff931a"],
+  fuse: ["#c7d927", "#442351", "#ffea51"],
+  howser: ["#344868", "#252e3c", "#ff7734"],
+  mirror: ["#ccc4d9", "#582454", "#f876ed"]
 };
 const glowMat = {}, gmat = c => glowMat[c] || (glowMat[c] = new THREE.MeshBasicMaterial({ color: c }));
 const capGeo = {}, cap = (r, l) => capGeo[r + ',' + l] || (capGeo[r + ',' + l] = new THREE.CapsuleGeometry(r, l, 4, 12)); // 팔다리용 둥근 막대 (세로 방향)
@@ -885,13 +921,26 @@ const dropModel = g => { scene.remove(g); for (const geo of g.userData.geos || [
 const sigOf = o => o.n + o.t + o.c + (o.w || '');
 // 사람 생김새: [덩치, 키, 피부, 머리 모양, 머리색, 머리 종류(face 맨얼굴 / helm 헬멧 / mask 가면 / hood 두건)]. 판정 크기는 모두 같고 보이는 모습만 다르다
 const FORM = {
-  bolt: [1, 1, '#e8b48c', 'spike', '#f2c230', 'face'], spark: [0.92, 0.96, '#8a5a3c', 'mohawk', '#f4f4f4', 'face'], iron: [1.35, 1.08, '#b07a55', 'short', '#222', 'helm'],
-  sona: [0.95, 1, '#f0c9a8', 'bob', '#1d1d24', 'face'], arc: [0.85, 0.97, '#f4d0b5', 'pony', '#ff5fd2', 'face'], veil: [0.85, 1.06, '#1b1d27', 'short', '#111', 'mask'],
-  haze: [0.9, 1, '#d7a985', 'short', '#2a2230', 'hood'], mist: [0.86, 0.98, '#f2d6c4', 'bob', '#dfe6ee', 'hood'], frost: [0.9, 1, '#f1ddd2', 'long', '#bfe6ff', 'face'],
-  gard: [1.2, 1.04, '#b07a55', 'beard', '#2a211c', 'face'], warden: [1.1, 1.05, '#c68e64', 'beard', '#e8e8e8', 'face'], hawk: [0.95, 1, '#c68e64', 'short', '#3a2a1e', 'helm'],
-  ember: [1.05, 1, '#e2a77f', 'short', '#c8321e', 'face'], fuse: [1.15, 0.95, '#c98d62', 'mohawk', '#ff3b3b', 'face'], howser: [1.35, 1.02, '#9c6a48', 'beard', '#3a2a1e', 'face'],
-  mirror: [0.9, 1, '#cdeff3', 'short', '#111', 'mask'], lumi: [0.88, 0.97, '#f3d2b5', 'bob', '#3fbf8a', 'face'],
-  grav: [1.12, 1.05, '#7a4e34', 'beard', '#d8d8e0', 'face'], blink: [0.84, 0.98, '#f2d2bc', 'pony', '#b8f6ff', 'face'], scout: [0.95, 0.99, '#d9a37a', 'short', '#6b4a2a', 'face'],
+  bolt: [0.88, 1.0, "#b67c5c", "short", "#201719", "face"],
+  spark: [1.0, 1.04, "#8c5134", "beard", "#151315", "face"],
+  iron: [1.34, 1.07, "#b77b54", "pony", "#37221c", "face"],
+  blink: [0.88, 1.04, "#cb9168", "short", "#dcd4c6", "face"],
+  sona: [0.93, 1.03, "#814432", "pony", "#741b34", "face"],
+  arc: [0.91, 0.99, "#efaf84", "short", "#b84819", "face"],
+  veil: [0.86, 1.03, "#ad7154", "crop", "#31262b", "face"],
+  scout: [0.93, 0.99, "#e7aa87", "bob", "#eae0d1", "face"],
+  haze: [1.24, 0.97, "#d39568", "pony", "#943414", "face"],
+  mist: [0.93, 1.07, "#643823", "pony", "#1d1617", "face"],
+  frost: [1.28, 1.01, "#b67654", "short", "#1c171c", "face"],
+  grav: [1.0, 1.05, "#8e4a2c", "bald", "#211823", "face"],
+  gard: [1.18, 1.04, "#ca865f", "pony", "#1d131b", "face"],
+  warden: [0.92, 0.97, "#ce996f", "pony", "#e5ded0", "face"],
+  hawk: [0.94, 1.06, "#613526", "pony", "#9f2126", "face"],
+  lumi: [1.23, 1.0, "#d59165", "short", "#57311b", "face"],
+  ember: [0.94, 1.05, "#733c29", "pony", "#21131a", "face"],
+  fuse: [0.92, 0.94, "#dc9067", "short", "#732979", "face"],
+  howser: [1.36, 1.04, "#bc7953", "short", "#ccc6c3", "face"],
+  mirror: [0.87, 1.04, "#e8bda4", "long", "#191420", "face"]
 };
 let fabricT; const fabric = () => fabricT || (fabricT = (() => { // 천의 올: 가로세로 결과 잔무늬 (요철로만 쓴다)
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#808080'; x.fillRect(0, 0, 64, 64);
@@ -913,7 +962,7 @@ const BODYGEO = {}, bodyGeo = () => BODYGEO.t ? BODYGEO : Object.assign(BODYGEO,
   fa: lathe([[0.01, -0.6], [1.1, -0.3], [1.28, 1.4], [1.05, 3.8], [0.85, 5.0], [0.01, 5.4]], 12),
 });
 function makeModel(o) { // 사람 모양: 둥근 몸통과 팔다리, 얼굴과 머리카락, 캐릭터마다 다른 체형. 팀 색 조각으로 피아 구분
-  const g = new THREE.Group(), [accent, deco] = LOOK[o.c] || LOOK.bolt, [ac, sc, vc, kind] = SUIT[o.c] || SUIT.bolt, fine = GFX !== 'low', B = bodyGeo();
+  const g = new THREE.Group(), [ac, sc, vc] = SUIT[o.c] || SUIT.bolt, accent = vc, fine = GFX !== 'low', B = bodyGeo();
   const [bulk, tall, skinC, hairK, hairC, headK] = FORM[o.c] || FORM.bolt, bz = 1 + (bulk - 1) * 0.7, bx = 1 + (bulk - 1) * 0.4;
   const tm = pm(COL[o.t], 0.5, 0.1), ar = pm(ac, 0.45, 0.2), su = cloth(sc), pants = cloth(mixC(sc, ac, 0.28)), blk = pm('#1b1f28', 0.7, 0.1), am = pm(accent, 0.5, 0.2), vis = gmat(vc), skin = pm(skinC, 0.55, 0), hair = cloth(hairC, 0.7);
   // 뼈대: body(통째로 내려앉고 넘어짐) 안에 골반, 두 다리(엉덩이 > 무릎), ub(허리 위 상체: 숙이기, 반동, 맞으면 젖혀짐). 조각 좌표는 서 있을 때 기준으로 적고 상체 조각은 허리 높이 20만큼 빼서 붙인다
@@ -936,9 +985,9 @@ function makeModel(o) { // 사람 모양: 둥근 몸통과 팔다리, 얼굴과 
   const face = headK === 'face' || headK === 'hood';
   if (face) {
     sph(2.7, skin, 0, 36.6, 0, 1, 1.13, 0.9); sph(1.95, skin, 0.75, 35.1, 0, 1, 0.82, 0.95); sph(0.4, skin, 2.7, 36.3, 0, 1.1, 1, 0.9); // 머리, 턱, 코
-    for (const z of [-0.95, 0.95]) { sph(0.42, pm('#f4f1ec', 0.3, 0), 2.28, 37.0, z, 0.5, 0.75, 1); sph(0.24, pm(hairK === 'beard' || skinC < '#c' ? '#3b2416' : '#3d6e8a', 0.2, 0), 2.48, 37.0, z, 0.5, 1, 1); sph(0.11, blk, 2.56, 37.0, z); box(0.28, 0.25, 1.0, hair, 2.5, 37.6, z, ub, 0.1); sph(0.62, skin, 0, 36.5, z * 2.6, 0.6, 1, 0.45); } // 눈, 눈썹, 귀
+    for (const z of [-0.95, 0.95]) { sph(0.42, pm('#f4f1ec', 0.3, 0), 2.47, 37.0, z, 0.5, 0.75, 1); sph(0.24, pm(hairK === 'beard' || skinC < '#c' ? '#3b2416' : '#3d6e8a', 0.2, 0), 2.65, 37.0, z, 0.5, 1, 1); sph(0.11, blk, 2.76, 37.0, z); box(0.28, 0.25, 1.0, hair, 2.59, 37.6, z, ub, 0.1); sph(0.62, skin, 0, 36.5, z * 2.6, 0.6, 1, 0.45); } // 눈, 눈썹, 귀
     { const lip = put(cap(0.2, 0.6), pm(mixC(skinC, '#a0303a', 0.45), 0.4, 0), 2.42, 35.35, 0); lip.rotation.x = P2; } // 입술
-    if (headK === 'face') { // 머리카락: 매끈한 바가지 대신 가늘고 긴 머리 다발 수십 개를 머리 위에 결 따라 얹는다 (두 가지 색으로 깊이감)
+    if (headK === 'face' && !['bald','crop'].includes(hairK)) { // 머리카락: 매끈한 바가지 대신 가늘고 긴 머리 다발 수십 개를 머리 위에 결 따라 얹는다 (두 가지 색으로 깊이감)
       const hair2 = cloth(mixC(hairC, '#000000', 0.22), 0.7), V3 = THREE.Vector3, Z1 = new V3(0, 0, 1), lockGeo = Sp(1, fine ? 8 : 5, fine ? 6 : 4);
       const shaved = hairK === 'mohawk', len = { short: 1.5, beard: 1.4, spike: 1.3, mohawk: 1.8, bob: 2.6, long: 3.0, pony: 1.6 }[hairK] || 1.5;
       put(B.hairTop, shaved ? pm(mixC(skinC, hairC, 0.35), 0.8, 0) : hair2, -0.15, 36.85, 0).scale.set(0.98, 1, 0.92); sph(2.6, shaved ? pm(mixC(skinC, hairC, 0.35), 0.8, 0) : hair2, -0.7, 36.6, 0, 1, 1.05, 0.93); // 두피를 덮는 밑머리
@@ -947,13 +996,13 @@ function makeModel(o) { // 사람 모양: 둥근 몸통과 팔다리, 얼굴과 
       const rings = [[0.12, 4], [0.48, 9], [0.85, 13], [1.2, 15], [1.55, 15], [1.9, 15]], maxT = hairK === 'bob' || hairK === 'long' ? 1.95 : 1.3; let k = 0;
       for (const [t, n] of rings) if (t <= maxT && (fine || k % 2 === 0)) for (let i = 0; i < n; i++, k++) {
         const ph = (i + (t * 3 % 1)) / n * Math.PI * 2, d = new V3(Math.sin(t) * Math.cos(ph), Math.cos(t), Math.sin(t) * Math.sin(ph));
-        if (d.x > 0.25 && t > 0.7) continue; // 얼굴은 비운다
+        if (d.x > 0 && t > 0.7) continue; // 얼굴은 비운다
         if (t > 1.3 && d.x > -0.15) continue; // 아래쪽은 뒤통수와 옆머리만
         if (shaved && Math.abs(d.z) > 0.32) continue; // 모히칸: 가운데 줄만
         const down = new V3(Math.cos(t) * Math.cos(ph), -Math.sin(t), Math.cos(t) * Math.sin(ph)); let flow = down.clone().add(new V3(-0.35, 0, 0));
         if (hairK === 'spike' || shaved) flow = d.clone().multiplyScalar(0.9).add(new V3(-0.55, 0.25, 0)); // 위와 뒤로 솟는다
         if (hairK === 'pony') flow = down.clone().multiplyScalar(0.4).add(new V3(-1, 0.1, 0)); // 뒤로 빗어 넘긴다
-        lock(d, flow, len * (t > 1.3 ? 1.15 : 1) * (0.85 + 0.3 * ((k * 7) % 5) / 4), shaved ? 0.75 : 0.95, k);
+        lock(d, flow, (d.x > .05 ? Math.min(len,1.35) : len) * (t > 1.3 ? 1.15 : 1) * (0.85 + 0.3 * ((k * 7) % 5) / 4), shaved ? 0.75 : 0.95, k);
       }
       if (!shaved && hairK !== 'pony') for (let i = 0; i < 5; i++) { const ph = (i - 2) * 0.32, d = new V3(Math.sin(0.72) * Math.cos(ph), Math.cos(0.72), Math.sin(0.72) * Math.sin(ph)); lock(d, new V3(0.55, -1, ph * 0.4), hairK === 'spike' ? 1.0 : 1.15, 0.8, i); } // 앞머리 (눈썹 위에서 멈춘다)
       if (hairK === 'pony') for (let i = 0; i < 4; i++) sph(0.95 - i * 0.12, i % 2 ? hair : hair2, -3.1 - i * 0.55, 37.2 - i * 1.25, 0, 0.8, 1.35, 0.8); // 묶은 꽁지
@@ -975,14 +1024,89 @@ function makeModel(o) { // 사람 모양: 둥근 몸통과 팔다리, 얼굴과 
     up.userData.el = el; return up; });
   const gm = gunModel(GUNS[o.w] ? o.w : 'pistol', fine ? 99 : 4); gm.scale.set(1.7 / bz, 1.7, 1.7 / bx); gm.rotation.y = -P2; gm.position.set(5.2, 8.6, 0); ub.add(gm); g.userData.gun = gm;
   if (fine) { box(2.4, 6, 6.4, blk, -3.6 * bx, 28.4, 0, ub, 1); box(0.4, 0.6, 6, vis, 3.3 * bx, 30.5, 0, ub, 0.15); } // (높음) 등의 배낭, 가슴의 빛 줄
-  if (kind === 'coat') put(coatGeo, ar, 0, 15.5, 0, body); // 무릎까지 오는 긴 옷자락
-  if (kind === 'cape') { const c = box(0.6, 15, 8.4, am, -3.6, 24.5, 0); c.rotation.z = -0.08; } // 등 망토
-  if (o.c === 'lumi') box(2.6, 5.4, 6, ar, -4.4, 28.6, 0); // 의료 배낭
-  if (o.c === 'haze') { const h = put(new THREE.SphereGeometry(3.9, 16, 10, Math.PI + 0.95, Math.PI * 2 - 1.9), ar, -0.4, 37.2, 0); h.scale.set(1.1, 1.15, 1.1); } // 얼굴이 보이게 앞이 트인 두건
+  // 장비는 상체, 팔꿈치, 무릎의 로컬 좌표에 부착한다.
+  const id = o.c, gold = pm('#da9b43',.32,.65), ivory = pm('#f5e7ca'), steel = pm('#969baa',.3,.7);
+  const hoop = (r,x,y,z,m=gold,t=.22) => put(To(r,t),m,x,y,z).rotateY(P2);
+  const rod = (a,b,r,m,parent=ub) => {
+    const v = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(v);
+    v.addScaledVector(d,.5);
+    const mesh = put(Cy(r,r,d.length(),8),m,v.x,v.y,v.z,parent);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+  };
+  const mantle = (radius,length,mat,start=32) => {
+    const geo = new THREE.CylinderGeometry(3.6,radius,length,16,1,true,Math.PI*.72,Math.PI*1.56);
+    const m = put(geo,mat,-1,start-length/2,0); m.scale.x=.75;
+  };
+  if (hairK==='crop') put(B.hairTop,hair,0,36.95,0).scale.set(.96,1,.88);
+  if (['warden','haze','ember'].includes(id)) sph(1.95,hair,-2.5,39,0);
+  if (['mist','sona','hawk','iron','gard'].includes(id)) {
+    for(let j=-1;j<=1;j++) for(let i=0;i<(id==='sona'?10:6);i++)
+      sph(.64,i===3&&j!==0?gold:hair,-2.9-Math.sin(i*.45)*1.6,38-i*1.27,j*(1+i*.17),1,1.52,1);
+  }
+  for (const side of [-1,1]) {
+    const idx = side===1?1:0, arm=g.userData.arms[idx].userData.el, knee=g.userData.legs[idx].userData.kn;
+    const z = side*bz;
+    box(.42,1.1,1.3,gold,2.8*bx,21.1,side*.8);
+    rod([2,32,side*2.6],[3.2,26,side*1.3],.19,am);
+    box(1.15,2.3,2.45,ar,1.28,-.4,0,knee,.42);
+    box(.65,.44,2.24,am,1.68,-.4,0,knee);
+    if(id==='bolt'){
+      rod([-.7,-1,0],[-3,-5,0],.45,blk,knee);rod([-3,-5,0],[-.5,-9,0],.44,steel,knee);
+      put(Cy(.72,.72,3.3),gold,-3,-5,0,knee).rotation.x=P2;
+      put(Cy(.76,1,4),ar,-2,31,z*4).rotation.z=.95;
+    }
+    if(id==='spark'){rod([-2,31,z*4],[-3,35,z*6],.2,gold);sph(.51,vis,-3,35,z*6);}
+    if(id==='iron'||id==='gard'){
+      if(id==='gard'||side===1){
+        const r=id==='iron';
+        if(r) sph(5.8,ivory,2,0,2,1.1,1,.24,arm);
+        else box(5,13,1.6,ar,2,-2,side*1.9,arm);
+        box(3.6,r?6:10,.85,r?ar:blk,2,r?0:-2,side*2.9,arm);
+        box(1,5,.48,am,2,0,side*3.5,arm);
+      }
+    }
+    if(id==='blink') put(To(1.85,.27),gold,3,0,0,arm).rotation.y=P2;
+    if(id==='sona') {put(earGeo,gold,0,36.7,side*2.6);put(To(.82,.14),blk,0,36.7,side*3.11);}
+    if(id==='arc') {sph(1,am,2.53,37,side, .52,.65,1.25);put(Oc(1.15),vis,-2,33,z*5).scale.y=1.6;}
+    if(id==='veil') box(2,.46,2.8,vis,-.65,-9.85,0,knee);
+    if(id==='scout') {
+      rod([-5,33,0],[-5,36,side*5],.24,blk);
+      put(Oc(2),am,-5,36,side*5).scale.set(.7,.52,1.4);
+    }
+    if(id==='haze') {put(Cy(.86,.86,4),steel,2,20,z*3.8);sph(1.15,blk,1.8,33,side*1.7);}
+    if(id==='frost') {box(4,3.2,3.6,steel,2,0,0,arm);box(3,.9,.4,vis,2,0,side*1.86,arm);}
+    if(id==='grav') for(let i=0;i<3;i++) put(Oc(1),gold,i-2,25+i*3,side*(8-i*.55)).rotateZ(.5);
+    if(id==='warden') {put(Cy(.82,.82,3.6),ar,2,20,z*3);hoop(3,-4,29,side*4);}
+    if(id==='hawk'&&side===1) for(let i=0;i<5;i++) put(Co(1.65,12-i,5),i%2?ar:su,-3,26+i,z*(5+i*.76)).rotation.set(3.5,0,-.28);
+    if(id==='lumi') {box(3.8,3,3,ivory,2,0,0,arm);box(2,.75,.3,vis,2,0,side*1.56,arm);sph(.66,hair,2.6,35.84,side*.55,.58,.52,1.14);}
+    if(id==='ember') {put(To(1.45,.2),vis,2,0,0,arm).rotation.y=P2;put(Cy(.83,1,3.7),am,0,20,z*4.3);}
+    if(id==='fuse') {sph(1.67,hair,-1,39,side*2.6);box(2,.6,2,vis,-1,-9,0,knee);}
+    if(id==='howser') {rod([-4,25,z*4],[-6,12,z*6],.48,steel);box(3,1.5,2,blk,-6,12,z*6);}
+    if(id==='mirror') for(let i=0;i<4;i++) put(Oc(2.15),i%2?steel:ar,-2,31-i*3,side*(5+i*.6)).scale.set(.5,1.65,.8);
+  }
+  switch(id){
+    case 'spark': mantle(7,7,ar);sph(1.5,blk,-4,34,0);hoop(1.6,-4,34,0,vis);break;
+    case 'blink': mantle(7,14,ar,22);hoop(1.35,2.4,20,3);break;
+    case 'sona':
+      for(let j=-1;j<=1;j++){rod([-4,24,j],[-4,36,j-4],.17,gold);hoop(.68,-4,36,j-4);}
+      for(const d of [-1,1]) rod([-5,26,2],[-5,26+10*d,2+5*d],.42,ivory);break;
+    case 'veil': mantle(7.5,12,ar,33);hoop(2,-4,33,0,vis);break;
+    case 'scout': box(3,6,6,ar,-4,29,0);sph(1.6,blk,-5,33,0);break;
+    case 'haze': sph(3.65,ar,-5,25,0);hoop(3,-7.2,25,0,blk,.55);break;
+    case 'mist': mantle(6,8,ar,33);mantle(7,15,ar,25);hoop(7,-5,29,0,gold,.48);break;
+    case 'frost': put(To(3.7,1.1),ivory,-.4,32,0).rotation.x=P2;break;
+    case 'grav': mantle(8,15,ar,22);sph(1.7,blk,3.4,25,0);hoop(1.9,4,25,0,gmat('#e687ff'));break;
+    case 'warden': mantle(8,16,su,23);hoop(7,-4,34,0,gold,.4);break;
+    case 'hawk': put(To(1,.22),gold,2.6,37,1).rotation.y=P2;break;
+    case 'lumi': put(To(3.7,1.1),ar,0,32,0).rotation.x=P2;box(3,6,7,ivory,-4,28,0);for(const h of [1,4]) box(.5,h,5-h,pm('#cc3333'),-5.6,28,0);break;
+    case 'ember':mantle(7,14,ar,22);break;
+    case 'fuse':for(let i=0;i<4;i++){put(Cy(3,3,1.3),blk,-5,24+i*1.7,0);put(Cy(3.04,3.04,.32),vis,-5,24+i*1.7,0);}break;
+    case 'howser':put(Cy(2.6,2.1,13),blk,-4,31,-4).rotation.z=-.37;put(Cy(2.7,2.7,1),am,-2.1,36,-4).rotation.z=-.37;break;
+    case 'mirror':mantle(6,13,su,22);break;
+  }
   g.userData.body = body; g.userData.ub = ub;
   const blob = new THREE.Mesh(zoneGeo, blobMat); blob.scale.setScalar(10); blob.position.y = 0.4; g.add(blob); // 발밑 그림자
   const tag = label(o.n, COL[o.t]); tag.position.y = 52; g.userData.tag = tag;
-  deco((geo, x, y, z, rx = 0, ry = 0, rz = 0, k) => { const p = put(geo, !k ? am : k === 'A' ? ar : k === 'S' ? su : k === 'V' ? vis : pm(k), x, y, z); p.rotation.set(rx, ry, rz); });
   // 탐지에 걸렸을 때만 켜지는 실루엣: 벽에 가려지지 않고 그려져서 벽 너머로 빛나 보인다
   const glow = new THREE.MeshBasicMaterial({ color: '#ffe14d', transparent: true, opacity: 0.75, depthTest: false, depthWrite: false, fog: false }), sil = new THREE.Group();
   for (const [w, h, d, y] of [[6, 13, 10, 26.5], [7, 7, 7, 36.8], [5, 19, 8, 9.5]]) { const c = new THREE.Mesh(unitBox, glow); c.scale.set(w, h, d); c.position.y = y; c.renderOrder = 10; sil.add(c); }
@@ -1152,16 +1276,47 @@ function sensText() { $('osensv').textContent = OPT.sens.toFixed(1); } // 감도
 sensText();
 const sendName = () => { try { localStorage.name = $('name').value; } catch {} send({ t: 'join', name: $('name').value }); };
 $('name').onchange = sendName;
-for (const [id, c] of Object.entries(CHARS)) {
-  const b = document.createElement('button'); b.className = 'char'; b.dataset.char = id;
-  const rows = [['b', `${c.name} · ${c.role}`]];
-  for (const [k, [name, cd, desc]] of Object.entries(c.ab)) rows.push(['span', `[${k}] ${name}${k === 'X' ? ' (필살기)' : ' ' + cd + '초'}: ${desc}`]);
-  for (const [tag, text] of rows) { const el = document.createElement(tag); el.textContent = text; b.append(el); }
+const artSheets = ['art/1.jpg','art/2.jpg','art/3.jpg','art/4.jpg','art/5.jpg'];
+const rosterIds = Object.keys(SUIT);
+const portraitFrames={
+  bolt:[20,210],spark:[387,202],iron:[774,208],blink:[1163,198],
+  sona:[19,215],arc:[397,216],veil:[783,202],scout:[1158,207],
+  haze:[8,196],mist:[391,209],frost:[777,198],grav:[1164,201],
+  gard:[19,200],warden:[389,204],hawk:[786,212],lumi:[1154,201],
+  ember:[8,196],fuse:[388,213],howser:[735,186],mirror:[1143,201]
+};
+function artwork(el,id,full) {
+  const n = rosterIds.indexOf(id), col = n % 4;
+  el.style.backgroundImage = 'url('+artSheets[Math.floor(n/4)]+')';
+  if(full){el.style.backgroundPosition=(.42+col*33.04)+'% 97%';return;}
+  // 원본 1536×1024 기준. 각 얼굴과 영문 이름 사이에 여백을 남긴다.
+  const [left,width]=portraitFrames[id];
+  el.style.backgroundSize=153600/width+'% auto';
+  el.style.backgroundPosition=100*left/(1536-width)+'% 0%';
+}
+for (const id of rosterIds) {
+  const b = document.createElement('button'), c = CHARS[id];
+  b.className = 'char'; b.dataset.char = id; b.title = c.name+' · '+c.role;
+  b.innerHTML = '<i></i><b>'+c.name+'</b>';
+  artwork(b.firstChild,id,false);
   b.onclick = () => { sel.char = id; pick(); };
   $('chars').append(b);
 }
 const pick = () => { send({ t: 'pick', team: sel.team, char: sel.char }); markSel(); };
-function markSel() { for (const b of document.querySelectorAll('[data-char]')) b.classList.toggle('on', b.dataset.char === sel.char); }
+function markSel() {
+  const id = sel.char || 'bolt', c = CHARS[id];
+  if ($('bio').dataset.id === id) return;
+  $('bio').dataset.id = id;
+  for (const b of $('chars').children) {
+    b.classList.toggle('on', b.dataset.char === id);
+    b.setAttribute('aria-pressed', String(b.dataset.char === id));
+  }
+  artwork($('figure'),id,true);
+  $('skills').innerHTML = '<strong>'+c.name+'</strong> · '+c.role+Object.entries(c.ab).map(([key,[name,cd,desc]]) =>
+    '<b>'+key+'　'+name+' · '+(key==='X'?'필살기':cd+'초')+'</b>'+desc).join('');
+}
+document.querySelectorAll('.lineup i').forEach((el,i)=>artwork(el,['bolt','spark','grav'][i],false));
+markSel();
 for (const b of document.querySelectorAll('[data-team]')) b.onclick = () => { sel.team = +b.dataset.team; pick(); };
 let lastSig = '', lobbyOpen = true;
 function lobbyUI() {
@@ -1173,7 +1328,7 @@ function lobbyUI() {
   const mine = S.my && S.my.t != null;
   $('pmake').style.display = S.free ? 'none' : ''; $('pctl').style.display = S.free && S.ph === 'lobby' ? '' : 'none';
   $('pinfo').textContent = '학생 방 코드 ' + room.slice(2) + ' · 친구에게 알려 주세요';
-  $('status').textContent = S.ph === 'lobby' ? (S.free ? '학생 방 · 팀을 고른 뒤 누구든 "경기 시작"을 누르면 정식 규칙(11라운드)으로 시작합니다' : '대기실 (방: ' + room + ') · 선생님이 시작하면 모두 함께 시작합니다')
+  $('status').textContent = local ? 'AI 연습전　 /　 2 대 2' : S.ph === 'lobby' ? (S.free ? '학생 방 · 팀을 고른 뒤 누구든 "경기 시작"을 누르면 정식 규칙(11라운드)으로 시작합니다' : '대기실 (방: ' + room + ') · 선생님이 시작하면 모두 함께 시작합니다')
     : '경기 진행 중입니다. 팀을 고르면 다음 라운드부터 출전합니다.';
   const sig = JSON.stringify([S.roster.map(o => [o.n, o.t, o.c]), S.ph]);
   if (sig === lastSig) return; lastSig = sig;
@@ -1188,8 +1343,8 @@ function lobbyUI() {
   for (const b of document.querySelectorAll('[data-char]')) {
     const id = b.dataset.char;
     b.disabled = mine && S.roster.some(o => o.t === S.my.t && o.id !== myId && o.c === id); // 같은 팀이 이미 고른 것은 못 고름
-    b.classList.toggle('on', id === sel.char);
   }
+  markSel();
 }
 // ---- 관리자(선생님) 화면: 시작, 중지, 학생 골라서 관전 ----
 for (const [id, m] of Object.entries(MAPS)) $('amap').add(new Option(m.name, id));
@@ -1544,8 +1699,79 @@ function fxStart(v) { // 효과가 처음 나타날 때 한 번: 입자를 뿜�
     tone(0.3, 0.5, 1800, 220, 'sine'); tone(0.2, 1.6, 110, 110, 'triangle');
   } else if (type === 'scan') emit(PG, 50, { x, y, h: f + 2, r: 40, edge: 1, up: [200, 500], life: [0.6, 1], s: [6, 1], c }); // 위성으로 쏘아 올리는 빛
 }
+// 시전과 범위 표시가 공유하는 문양. 정적 텍스처만 재사용한다.
+const skillSymbols = {
+  bolt:'speed', spark:'arc', iron:'shield', blink:'clock', sona:'sonar', arc:'star', veil:'eclipse', scout:'sight',
+  haze:'smoke', mist:'wave', frost:'ice', grav:'orbit', gard:'shield', warden:'halo', hawk:'sight', lumi:'medic',
+  ember:'fire', fuse:'blast', howser:'danger', mirror:'prism'
+};
+const impactSymbols = {pull:'orbit',crush:'orbit',hvy:'prism',stop:'clock',scan:'sight',heal:'medic',ping:'sonar',boom:'blast',flash:'star',slowp:'ice',sil:'eclipse',root:'ice',push:'speed',warn:'danger',block:'shield'};
+const sigils = new Map();
+function sigil(name) {
+  if (!sigils.has(name)) sigils.set(name,cvTex(384,(c,n)=>{
+    c.translate(n/2,n/2); c.strokeStyle=c.fillStyle='#fff'; c.lineJoin='round';
+    const arc=(r,a,b,w)=>{c.lineWidth=w;c.beginPath();c.arc(0,0,r,a,b);c.stroke();};
+    const path=(...p)=>{c.beginPath();c.moveTo(...p[0]);for(const pt of p.slice(1))c.lineTo(...pt);c.stroke();};
+    const tau=2*Math.PI;
+    c.shadowBlur=7;c.shadowColor='#fff';arc(185,0,tau,2);
+    const count=({clock:12,ice:6,medic:4,blast:16,orbit:3,prism:3,star:8,sight:4,shield:6,danger:8,sonar:3,speed:5})[name]||6;
+    for(let i=0;i<count;i++){
+      c.rotate(tau/count);arc(176,.045,tau/count-.045, i%2?3:6);c.lineWidth=4;
+      switch(name){
+        case 'ice':path([45,0],[163,0]);path([136,-24],[110,0],[136,24]);break;
+        case 'medic':c.fillRect(110,-6,46,12);c.fillRect(127,-23,12,46);break;
+        case 'clock':c.fillRect(i%3?142:115,-3,i%3?20:47,6);break;
+        case 'orbit':case 'smoke':c.beginPath();c.moveTo(152,0);c.bezierCurveTo(140,105,-32,145,-36,30);c.stroke();break;
+        case 'sight':path([128,-48],[128,48]);path([90,0],[166,0]);break;
+        case 'shield':case 'prism':path([164,0],[164*Math.cos(tau/count),164*Math.sin(tau/count)]);break;
+        case 'arc':path([158,0],[110,15],[112,-4],[62,12]);break;
+        case 'danger':case 'speed':path([155,-28],[128,0],[155,28]);path([130,-28],[103,0],[130,28]);break;
+        case 'fire':case 'wave':c.beginPath();c.moveTo(150,-40);c.quadraticCurveTo(78,10,150,50);c.stroke();break;
+        case 'sonar':case 'halo':case 'eclipse':arc(130,.1,tau/count-.08,3);arc(89,.25,tau/count-.05,2);break;
+        default:path([110,-9],[164,0],[110,9],[i%2?70:36,0],[110,-9]);
+      }
+    }
+  }));
+  return sigils.get(name);
+}
+function impactField(type,x,z,r,f,t,age,col){
+  const fade=Math.min(1,age*24,(1-t)*5), size=r*(1-Math.pow(1-Math.min(t*4,1),3));
+  const layer=(map,radius,height,angle,opacity,color)=>{
+    const m=addM(flatGeo,map,color,opacity*fade);
+    m.scale.setScalar(radius);m.position.set(x,f+height,z);m.rotation.y=angle;
+    m.material.blending=THREE.AdditiveBlending;dyn.add(m);
+  };
+  const turn=type==='warn'?0:type==='stop'?-age:age*.58;
+  layer(sigil(impactSymbols[type]),type==='warn'?r:size,2.2,turn,.94,col);
+  if(GFX==='low')return;
+  const inward=['pull','crush','warn'].includes(type);
+  layer(ringTex,r*(inward?1-.88*t:1-(1-t)**4),3.2,0,.68,col);
+  if(type==='heal'||type==='block'||type==='boom'||type==='push'){
+    const band=addM(colGeo,sigil(impactSymbols[type]),col,.53*fade*(1-t));
+    band.position.set(x,f+1,z);band.rotation.y=-age*2;band.scale.set(size,Math.min(52,r*.55)*Math.sin(Math.PI*t),size);
+    band.material.blending=THREE.AdditiveBlending;dyn.add(band);
+  }
+}
+let castKey='', castId='';
+function castPulse(t) {
+  const CW = hud.width, CH = hud.height;
+  if(!castId||t<0||t>=1)return;
+  const tex=sigil(skillSymbols[castId]), ult=castKey==='X';
+  const size=Math.min(CW,CH)*(ult ? .65 : .43)*(1+.44*t);
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(const side of [-1,1]){
+    ctx.save();ctx.translate(side<0?0:CW,CH*.68);
+    ctx.rotate(side*(t*1.7+'QECX'.indexOf(castKey)*.54));
+    ctx.globalAlpha=Math.sin(Math.PI*Math.sqrt(t))*(ult ? .85 : .58);
+    ctx.shadowColor=castCol;ctx.shadowBlur=GFX==='low'?0:10;
+    ctx.drawImage(tex.image,-size/2,-size/2,size,size);ctx.restore();
+  }
+  ctx.restore();
+}
+
 function fxDraw(v, age, life) { // 효과가 사는 동안 매 장면: 충격파, 돔, 빛기둥, 얼음 가시 등
   const [type, x, y, r = 100] = v, k = age / life, f = fl0(x, y), col = (RINGCOL[type] || '#ffffff');
+  impactField(type,x,y,r,f,k,age,col);
   const wave = (rad, op, h = 3) => { const m = addM(flatGeo, ringTex, col, op); m.scale.setScalar(rad); m.position.set(x, f + h, y); dyn.add(m); return m; };
   if (type === 'pull' || type === 'crush') { // 안으로 조여드는 고리 셋과 도는 소용돌이 문양, 가운데 검은 구슬
     const kk = type === 'crush' ? Math.min(1, k * 2.2) : k;
@@ -1568,7 +1794,7 @@ function fxDraw(v, age, life) { // 효과가 사는 동안 매 장면: 충격파
     if (age < 0.4) wave(r * (age / 0.4), 1 - age / 0.4);
     return;
   }
-  if (type !== 'warn') wave(r * (1 - (1 - k) ** 3), (1 - k) * 0.95); // 빠르게 퍼졌다가 느려지는 충격파
+
   if (type === 'boom') {
     if (k < 0.5) { const m = addM(flatGeo, glowTex, '#ff8a3c', (1 - k * 2) * 0.9); m.scale.setScalar(r * 1.6); m.position.set(x, f + 1.5, y); dyn.add(m); } // 바닥을 비추는 불빛
   } else if (type === 'heal' || type === 'warn' || type === 'block') {
@@ -1632,7 +1858,7 @@ const defuseSound = p => { const v = Math.max(0.25, 1 - dist(me, p) / 1800), pan
 let castT = 0, castCol = '#ffffff', ultT = 0, lowHpT = 0, ultReadyT = 0, beepT = 0, msgWas = '', msgT = 0;
 const a4 = ab => ab[4] && ab[4](); // 이어지는 스킬의 두 번째 누름 차례인지
 function castFx(k, before) { // 내가 스킬을 쓴 순간: 손에서 빛, 화면 가장자리 빛, 시전 소리. 순간이동했으면 떠난 자리와 도착한 자리에 빛가루
-  castT = performance.now(); castCol = mySuit()[2];
+  castT = performance.now(); castCol = mySuit()[2]; castKey=k; castId=S.my.c;
   const fwd = { x: me.x + Math.cos(yaw) * 26, y: me.y + Math.sin(yaw) * 26 };
   emit(PG, k === 'X' ? 60 : 24, { x: fwd.x, y: fwd.y, h: eye() - 6, r: 6, v: k === 'X' ? 160 : 70, up: [-30, 60], life: [0.25, 0.5], s: [4, 1], c: [castCol, '#ffffff'] });
   if (k === 'X') { ultT = castT; emit(PG, 70, { x: me.x, y: me.y, h: me.z + 2, r: 40, edge: 1, up: [80, 260], life: [0.5, 1], s: [6, 1], c: [castCol, '#ffffff'] }); tone(0.3, 0.6, 180, 720, 'sawtooth'); tone(0.2, 0.8, 360, 1440); }
@@ -2055,7 +2281,7 @@ function frame() {
   if (hurt > 0.02) { ctx.fillStyle = `rgba(255,0,0,${hurt * 0.35})`; ctx.fillRect(0, 0, CW, CH); hurt *= 0.9; }
   if (alive && playing()) { // 스킬을 쓴 순간 캐릭터 색 빛, 돌진할 때 속도선, 체력이 낮을 때 심장 박동
     const edgeGlow = (col, a, inner = 0.3) => { const g = ctx.createRadialGradient(CW / 2, CH / 2, CH * inner, CW / 2, CH / 2, CW * 0.62), c = new THREE.Color(col), rgbS = `${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0}`; g.addColorStop(0, `rgba(${rgbS},0)`); g.addColorStop(1, `rgba(${rgbS},${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); };
-    const ck = (now - castT) / (now - ultT < 900 ? 900 : 380); if (ck < 1) edgeGlow(castCol, (1 - ck) * (now - ultT < 900 ? 0.75 : 0.4));
+    const ck = (now - castT) / (now - ultT < 900 ? 900 : 380); if (ck < 1) { castPulse(ck); edgeGlow(castCol,(1-ck)*(castKey==='X' ? .45 : .22)); }
     if (now - ultT < 1200) text(CHARS[my.c].ab.X[0] + '!', CW / 2, CH * 0.28 - (now - ultT) * 0.02, 46 + Math.max(0, 1 - (now - ultT) / 200) * 30, castCol);
     if (me.dashT > 0 || me.launchT > 0 || me.slideT > 0.3) { ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 28; i++) { const a = i * 2.39996 + now / 37, r0 = CH * (0.32 + Math.random() * 0.1); ctx.moveTo(CW / 2 + Math.cos(a) * r0, CH / 2 + Math.sin(a) * r0); ctx.lineTo(CW / 2 + Math.cos(a) * CW, CH / 2 + Math.sin(a) * CW); } ctx.stroke(); }
     if (my.hp <= 30) { const beat = Math.max(0, Math.sin(now / 140)) ** 6 * 0.25 + 0.2 + (30 - my.hp) / 100; edgeGlow('#ff1a1a', beat, 0.25); if (now - (lowHpT || 0) > 850) { lowHpT = now; tone(0.22, 0.09, 70, 45); setTimeout(() => tone(0.15, 0.08, 60, 40), 160); } }
@@ -2209,7 +2435,7 @@ if (local) {
   $('toadmin').parentNode.style.display = $('solohint').style.display = $('proom').style.display = 'none'; $('solobox').style.display = '';
   if (/[?&]solo=1/.test(location.search)) { $('tomain').style.display = ''; $('tomain').href = '?room=' + encodeURIComponent(new URLSearchParams(location.search).get('room') || 'main'); }
   $('solo').onclick = () => {
-    if (S.my.t == null) step(local.s, myId, {}, [{ t: 'pick', team: 0 }], Date.now());
+    step(local.s, myId, {}, [{ t: 'pick', team: sel.team ?? S.my.t ?? 0, char:sel.char }], Date.now());
     const mine = local.s.pl[myId].t; // 우리 팀 봇 1명, 상대 봇 2명과 연습
     step(local.s, '', { key: ADMIN_KEY }, [{ t: 'nobot' }, { t: 'bot', team: mine }, { t: 'bot', team: 1 - mine }, { t: 'bot', team: 1 - mine }, { t: 'start' }], Date.now());
   };
