@@ -2584,10 +2584,34 @@ function text(s, x, y, size = 18, color = '#e8edf5', align = 'center', max = 0) 
   ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillText(s, x + 1, y + 1);
   ctx.fillStyle = color; ctx.fillText(s, x, y);
 }
+let fpsStart = null, fpsFrames = 0, fpsLabel = '— FPS';
+document.addEventListener('visibilitychange', () => { fpsStart = null; });
+function drawFps(now, y) {
+  if (fpsStart === null) {
+    fpsStart = now;
+    fpsFrames = 0;
+    fpsLabel = '— FPS';
+  } else {
+    fpsFrames++;
+    const elapsed = now - fpsStart;
+    if (elapsed >= 500) {
+      const rate = fpsFrames * 1000 / elapsed;
+      fpsLabel = (rate < 1 ? '<1' : Math.round(rate)) + ' FPS';
+      fpsStart = now;
+      fpsFrames = 0;
+    }
+  }
+  ctx.save();
+  ctx.fillStyle = '#051720df';
+  ctx.fillRect(14, y, 76, 22);
+  text(fpsLabel, 52, y + 16, 14, '#78ffdb');
+  ctx.restore();
+}
 function frame() {
   requestAnimationFrame(frame);
   if (!S) return;
   if (lobbyOpen) {
+    fpsStart = null;
     document.body.classList.remove('play');
     lastT = performance.now();
     return;
@@ -2963,6 +2987,7 @@ function frame() {
   if (S.ph === 'prep') text(`${role} 준비! ${tm}`, CW / 2, CH / 2 - 80, 44, '#ffd166');
   if (S.msg !== msgWas) { msgWas = S.msg; msgT = now; }
   if (S.msg) { const k = Math.min(1, (now - msgT) / 250), bw2 = CW * (0.3 + 0.7 * k); const g = ctx.createLinearGradient(CW / 2 - bw2 / 2, 0, CW / 2 + bw2 / 2, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(10,14,24,.78)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(CW / 2 - bw2 / 2, CH / 2 - 128, bw2, 76); ctx.fillStyle = 'rgba(255,209,102,.8)'; ctx.fillRect(CW / 2 - bw2 * 0.3, CH / 2 - 128, bw2 * 0.6, 2); ctx.fillRect(CW / 2 - bw2 * 0.3, CH / 2 - 54, bw2 * 0.6, 2); ctx.globalAlpha = k; text(S.msg, CW / 2, CH / 2 - 76, 40 + (1 - k) * 16, '#ffd166', 'center', CW * 0.9); ctx.globalAlpha = 1; } // 라운드 알림: 가운데 띠가 펼쳐지며 글자가 들어온다
+  drawFps(now, Math.round(20 + H * ms));
 }
 
 // 방 이름: 웹 앱 주소 뒤에 ?room=이름, 관리자 화면: ?admin=1
