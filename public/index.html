@@ -867,14 +867,16 @@ const sigOf = o => o.n + o.t + o.c + (o.w || '');
 function makeModel(o) { // 실제 사람 비율: 관절 있는 다리, 방탄 조끼, 헬멧과 빛나는 바이저, 총을 든 두 팔. 팀 색 조각으로 피아 구분
   const g = new THREE.Group(), [accent, deco] = LOOK[o.c] || LOOK.bolt, [ac, sc, vc, kind] = SUIT[o.c] || SUIT.bolt, fine = GFX !== 'low';
   const tm = pm(COL[o.t], 0.5, 0.1), ar = pm(ac, 0.45, 0.2), su = pm(sc, 0.9, 0), blk = pm('#1b1f28', 0.7, 0.1), am = pm(accent, 0.5, 0.2), vis = gmat(vc);
-  const box = (w, h, d, material, x, y, z, parent = g) => { const p = new THREE.Mesh(rbox(w, h, d, 0.3), material); p.position.set(x, y, z); parent.add(p); return p; };
-  const put = (geo, material, x, y, z, parent = g) => { const p = new THREE.Mesh(geo, material); p.position.set(x, y, z); parent.add(p); return p; };
+  // 뼈대: body(통째로 내려앉고 넘어짐) 안에 골반, 두 다리(엉덩이 > 무릎), ub(허리 위 상체: 숙이기, 반동, 맞으면 젖혀짐). 조각 좌표는 서 있을 때 기준으로 적고 상체 조각은 허리 높이 20만큼 빼서 붙인다
+  const body = new THREE.Group(), ub = new THREE.Group(); ub.position.y = 20; body.add(ub); g.add(body);
+  const box = (w, h, d, material, x, y, z, parent = ub) => { const p = new THREE.Mesh(rbox(w, h, d, 0.3), material); p.position.set(x, parent === ub ? y - 20 : y, z); parent.add(p); return p; };
+  const put = (geo, material, x, y, z, parent = ub) => { const p = new THREE.Mesh(geo, material); p.position.set(x, parent === ub ? y - 20 : y, z); parent.add(p); return p; };
   // 다리: 엉덩이를 축으로 흔든다. 허벅지, 무릎 보호대, 정강이와 정강이 갑옷, 군화
-  g.userData.legs = [-2.3, 2.3].map(z => { const l = new THREE.Group(); l.position.set(0, 19, z);
-    put(cap(1.75, 5), su, 0, -4.4, 0, l); put(cap(1.5, 5), su, 0, -12.6, 0, l); box(3.5, 5.6, 3.6, ar, 0.2, -12.8, 0, l); box(4.8, 2.3, 3.2, blk, 0.8, -17.9, 0, l);
-    if (fine) { box(1.4, 2.4, 2.8, ar, 1.7, -8.6, 0, l); box(1.4, 3, 0.5, su, 0.3, -4, z > 0 ? 1.8 : -1.8, l); } g.add(l); return l; });
+  g.userData.legs = [-2.3, 2.3].map(z => { const l = new THREE.Group(), kn = new THREE.Group(); l.position.set(0, 19, z); kn.position.y = -8.6; l.add(kn); l.userData.kn = kn;
+    put(cap(1.75, 5), su, 0, -4.4, 0, l); put(cap(1.5, 5), su, 0, -4, 0, kn); box(3.5, 5.6, 3.6, ar, 0.2, -4.2, 0, kn); box(4.8, 2.3, 3.2, blk, 0.8, -9.3, 0, kn); box(4.9, 0.7, 3.3, pm('#0d0f14', 0.9, 0), 0.8, -10.2, 0, kn); // 군화와 밑창
+    if (fine) { box(1.4, 2.4, 2.8, ar, 1.7, 0, 0, kn); box(1.4, 3, 0.5, su, 0.3, -4, z > 0 ? 1.8 : -1.8, l); box(3.9, 0.6, 3.9, blk, 0.2, -1.6, 0, kn); box(1.6, 2.4, 1.2, blk, 0.4, -5.4, z > 0 ? 2 : -2, l); } body.add(l); return l; }); // (높음) 무릎 보호대, 정강이 끈, 허벅지 권총집
   // 몸통: 골반, 허리띠(팀 색), 배, 가슴과 방탄 조끼, 앞주머니, 가슴 줄(팀 색)
-  box(4.6, 3.5, 7.4, su, 0, 19.6, 0); box(5, 1.2, 7.8, tm, 0, 21.2, 0); const torso = box(4.2, 5, 6.8, su, 0, 24, 0);
+  box(4.6, 3.5, 7.4, su, 0, 19.6, 0, body); box(5, 1.2, 7.8, tm, 0, 21.2, 0); const torso = box(4.2, 5, 6.8, su, 0, 24, 0);
   box(5, 6.5, 9, su, 0, 28.6, 0); box(5.8, 6, 8.4, ar, 0.3, 28.2, 0); box(0.3, 4.4, 1.2, tm, 3.3, 28.4, 0);
   if (fine) for (const z of [-2.6, 2.6]) box(1.1, 2.2, 1.9, blk, 3.5, 25.6, z);
   for (const z of [-5.6, 5.6]) { const s = put(Sp(2, 12, 8), tm, 0, 31.2, z); s.scale.set(1.2, 0.75, 1); } // 팀 색 어깨 보호대
@@ -882,15 +884,18 @@ function makeModel(o) { // 실제 사람 비율: 관절 있는 다리, 방탄 �
   const head = put(Sp(3.4, 16, 12), ar, 0, 36.8, 0); head.scale.set(1.05, 1, 0.95); // 헬멧
   put(visorGeo, vis, 0, 36.8, 0); box(1.6, 1.7, 3.6, su, 2.3, 34.5, 0); if (fine) for (const z of [-3.3, 3.3]) put(earGeo, blk, -0.2, 36.4, z); // 빛나는 바이저와 얼굴 가리개
   // 두 팔: 어깨에서 아래 앞으로, 팔꿈치에서 앞으로 굽혀 총을 받친다
-  for (const z of [-5.4, 5.4]) { const up = new THREE.Group(); up.position.set(0, 30.6, z); up.rotation.set(0, z > 0 ? 0.35 : -0.35, -1.05); g.add(up);
+  g.userData.arms = [-5.4, 5.4].map(z => { const up = new THREE.Group(); up.position.set(0, 10.6, z); up.rotation.set(0, z > 0 ? 0.35 : -0.35, -1.05); ub.add(up);
     const ua = put(cap(1.25, 3.2), su, 2.6, 0, 0, up); ua.rotation.z = P2; box(1, 2.7, 2.7, tm, 1.6, 0, 0, up);
     const el = new THREE.Group(); el.position.x = 5.4; el.rotation.z = 1.1; up.add(el);
-    const fa = put(cap(1.1, 3.4), su, 2.6, 0, 0, el); fa.rotation.z = P2; box(3.6, 2.6, 2.6, ar, 2.8, 0, 0, el); put(Sp(1.2, 8, 6), blk, 5.7, 0, 0, el); }
-  const gm = gunModel(GUNS[o.w] ? o.w : 'pistol', fine ? 99 : 4); gm.scale.setScalar(1.7); gm.rotation.y = -P2; gm.position.set(5.2, 28.6, 0); g.add(gm);
-  if (kind === 'coat') put(coatGeo, ar, 0, 15.5, 0); // 무릎까지 오는 긴 옷자락
+    const fa = put(cap(1.1, 3.4), su, 2.6, 0, 0, el); fa.rotation.z = P2; box(3.6, 2.6, 2.6, ar, 2.8, 0, 0, el); put(Sp(1.2, 8, 6), blk, 5.7, 0, 0, el); if (fine) box(1.6, 1.4, 2.4, blk, 6.2, -0.6, 0, el); // 장갑과 손가락
+    up.userData.el = el; return up; });
+  const gm = gunModel(GUNS[o.w] ? o.w : 'pistol', fine ? 99 : 4); gm.scale.setScalar(1.7); gm.rotation.y = -P2; gm.position.set(5.2, 8.6, 0); ub.add(gm); g.userData.gun = gm;
+  if (fine) { box(2.4, 6, 6.4, blk, -4.2, 28.4, 0); box(0.4, 0.6, 7, vis, 3.35, 30.6, 0); for (const z of [-3.6, 3.6]) box(1.4, 1.8, 1.6, blk, 2.4, 20.4, z, body); } // (높음) 등판, 가슴의 빛 줄, 허리 주머니
+  if (kind === 'coat') put(coatGeo, ar, 0, 15.5, 0, body); // 무릎까지 오는 긴 옷자락
   if (kind === 'cape') { const c = box(0.6, 15, 8.4, am, -3.6, 24.5, 0); c.rotation.z = -0.08; } // 등 망토
   if (o.c === 'lumi') box(2.6, 5.4, 6, ar, -4.4, 28.6, 0); // 의료 배낭
   if (o.c === 'haze') { const h = put(Sp(3.9, 14, 10), ar, -0.6, 37.2, 0); h.scale.set(1.1, 1.15, 1.1); } // 머리를 덮는 두건
+  g.userData.body = body; g.userData.ub = ub;
   const blob = new THREE.Mesh(zoneGeo, blobMat); blob.scale.setScalar(10); blob.position.y = 0.4; g.add(blob); // 발밑 그림자
   const tag = label(o.n, COL[o.t]); tag.position.y = 52; g.userData.tag = tag;
   deco((geo, x, y, z, rx = 0, ry = 0, rz = 0, k) => { const p = put(geo, !k ? am : k === 'A' ? ar : k === 'S' ? su : k === 'V' ? vis : pm(k), x, y, z); p.rotation.set(rx, ry, rz); });
@@ -899,9 +904,41 @@ function makeModel(o) { // 실제 사람 비율: 관절 있는 다리, 방탄 �
   for (const [w, h, d, y] of [[6, 13, 10, 26.5], [7, 7, 7, 36.8], [5, 19, 8, 9.5]]) { const c = new THREE.Mesh(unitBox, glow); c.scale.set(w, h, d); c.position.y = y; c.renderOrder = 10; sil.add(c); }
   sil.visible = false; g.userData.sil = sil;
   const geos = g.userData.geos = []; g.traverse(o => { if (o.isGroup && o !== sil) o.userData.mergeMe = true; }); g.traverse(o => { if (o.userData.mergeMe) { delete o.userData.mergeMe; mergeStatic(o, geos); } });
+  const flash = new THREE.Mesh(Sp(1.6, 8, 6), gmat('#ffd27a')); flash.position.set(5.2 + 10, 9.2, 0); flash.visible = false; ub.add(flash); g.userData.flash = flash; // 총구 불꽃 (쏠 때 잠깐, 합치지 않아야 켜고 끌 수 있다)
   g.add(tag, sil); g.userData.sig = sigOf(o); scene.add(g); return g;
 }
-const walkAnim = (g, on, now) => { const a = on ? Math.sin(now / 95) * 0.65 : 0; g.userData.legs[0].rotation.z = a; g.userData.legs[1].rotation.z = -a; };
+// 움직임: 서버에서 받은 것(속도, 방향, 높이, 앉기, 쏨, 체력 줄어듦, 스킬 사용)으로 자세를 만든다. 위치를 미리 짐작하지는 않는다
+const LEG1 = 8.6, LEG2 = 10.45, ease = t => t * t * (3 - 2 * t), win = (now, t0, ms) => t0 && now >= t0 && now - t0 < ms ? (now - t0) / ms : -1;
+function legPose(u, hip, knee) { // 엉덩이·무릎 각도를 넣고, 발이 땅에 닿도록 몸이 내려갈 높이를 돌려준다
+  let down = 0; u.legs.forEach((l, i) => { l.rotation.z = hip[i]; l.userData.kn.rotation.z = knee[i]; down = Math.max(down, LEG1 * Math.cos(hip[i]) + LEG2 * Math.cos(hip[i] + knee[i])); });
+  return LEG1 + LEG2 - down;
+}
+function animModel(g, st, now, dt) {
+  const u = g.userData, sp = Math.min(1.4, (st.spd || 0) / 130), lerp = (k, v, r = 10) => (u[k] = (u[k] || 0) + (v - (u[k] || 0)) * Math.min(1, dt * r));
+  u.ph = (u.ph || 0) + (st.fwd < -0.3 ? -1 : 1) * Math.min(st.spd || 0, 200) * dt / 8.5; // 발걸음은 실제로 움직인 거리에 맞춘다 (뒷걸음이면 거꾸로)
+  const k = lerp('mv', sp > 0.12 ? 1 : 0), c = lerp('cz', st.cz ? 1 : 0, 12), a = lerp('air', st.air ? 1 : 0, 14), amp = (0.3 + 0.38 * Math.min(1, sp)) * (1 - 0.5 * c);
+  const hip = [0, 1].map(i => Math.sin(u.ph + i * Math.PI) * amp * k * (1 - a) + 0.9 * c + (i ? 0.25 : 0.75) * a);
+  const knee = [0, 1].map(i => -Math.max(0, Math.cos(u.ph + i * Math.PI)) * (0.7 + 0.5 * sp) * k * (1 - a) - 0.08 * k - 1.55 * c - (i ? 0.7 : 1.3) * a);
+  u.body.position.y = -legPose(u, hip, knee) * (1 - a);
+  const fire = Math.max(0, 1 - (now - (st.shotT || 0)) / 140), hitK = win(now, st.hitT, 320), rl = win(now, st.rlT, st.rlMs || 1500), cast = win(now, st.castT, 550);
+  const flinch = hitK < 0 ? 0 : Math.sin(Math.PI * Math.min(1, hitK * 2.2)) * (1 - hitK) * 0.45;
+  u.ub.rotation.z = -0.13 * k * Math.min(1, sp) - 0.22 * c + 0.07 * fire + flinch + Math.sin(now / 720 + u.sig.length) * 0.012; // 뛰면 앞으로 숙이고, 쏘면 뒤로 튀고, 맞으면 젖혀진다. 서 있으면 숨쉬기
+  u.ub.rotation.y = Math.sin(u.ph) * 0.09 * k * (1 - a) + (hitK < 0 ? 0 : Math.sin(hitK * 9) * 0.06 * (1 - hitK));
+  u.ub.position.y = 20 + Math.sin(now / 650) * 0.12 + Math.abs(Math.cos(u.ph)) * 0.35 * k;
+  const [L, Rt] = u.arms, w = rl < 0 ? 0 : Math.sin(Math.PI * rl), lift = cast < 0 ? 0 : Math.sin(Math.PI * Math.min(1, cast * 1.6)), swing = Math.sin(u.ph) * 0.06 * k;
+  L.rotation.z = -1.05 - 0.55 * w + 0.95 * lift + swing + 0.5 * a; L.userData.el.rotation.z = 1.1 + 0.5 * w - 1.0 * lift; L.rotation.y = -0.35 - 0.3 * w + 0.25 * lift; // 장전하면 왼손이 탄창으로, 스킬을 쓰면 왼팔을 앞으로 뻗는다
+  Rt.rotation.z = -1.05 + 0.12 * fire - swing * 0.5 + 0.3 * a; Rt.userData.el.rotation.z = 1.1;
+  const gun = u.gun; gun.position.set(5.2 - 1.3 * fire - 1.2 * w, 8.6 - 3.4 * w + 0.4 * fire, 0); gun.rotation.set(1.0 * w, -P2, 0.12 * fire - 0.35 * w); // 반동은 뒤로, 장전은 총을 기울여 내린다
+  u.flash.visible = now - (st.shotT || 0) < 55; if (u.flash.visible) u.flash.scale.setScalar(0.7 + Math.random() * 0.7);
+}
+function dieAnim(g, t) { // 무릎이 꺾이며 주저앉다가 뒤로 쓰러진다. 팔은 벌어지고 총은 떨군다
+  const u = g.userData, k1 = ease(Math.min(1, t / 260)), k2 = ease(Math.max(0, Math.min(1, (t - 160) / 520)));
+  u.body.position.y = -legPose(u, [0.55 * k1 - 0.3 * k2, 0.75 * k1 - 0.2 * k2], [-1.3 * k1 + 0.6 * k2, -1.6 * k1 + 0.7 * k2]) * (1 - k2 * 0.6);
+  u.ub.rotation.z = -0.35 * k1 * (1 - k2) + 0.35 * k2; u.ub.rotation.y = 0.25 * k2;
+  for (const [i, arm] of u.arms.entries()) { arm.rotation.z = -1.05 + 1.6 * k2; arm.rotation.y = (i ? 1 : -1) * (0.35 + 0.9 * k2); arm.userData.el.rotation.z = 1.1 - 0.9 * k2; }
+  u.gun.position.y = 8.6 - 9 * k2; u.gun.rotation.x = 1.2 * k2; u.flash.visible = false;
+  g.rotation.z = k2 * Math.PI / 2;
+}
 
 // ---- 서버와 주고받기: WebSocket 하나로 1초에 약 20번 내 상태를 보내고 방 상태를 받는다 ----
 let sock, pend;
@@ -949,7 +986,8 @@ function apply(r) {
     if (o.id === myId || !o.al || o.t == null) continue;
     seen.add(o.id);
     const q = others.get(o.id) || { x: o.x, y: o.y, a: o.a };
-    if (q.lt && now - q.lt > 30) q.spd = (q.spd || 0) * 0.5 + Math.hypot(o.x - q.tx, o.y - q.ty) / (now - q.lt) * 500; // 초당 이동 거리(뛰는지 걷는지)
+    if (q.lt && now - q.lt > 30) { const mx = o.x - q.tx, my = o.y - q.ty, md = Math.hypot(mx, my); q.spd = (q.spd || 0) * 0.5 + md / (now - q.lt) * 500; if (md > 1) q.fwd = (mx * Math.cos(o.a) + my * Math.sin(o.a)) / md; } // 초당 이동 거리(뛰는지 걷는지), 앞으로 가는지 뒤로 가는지
+    if (o.hp < (q.hp0 ?? o.hp)) q.hitT = now; q.hp0 = o.hp; if (q.w !== o.w) q.n2 = 0; // 맞으면 움찔, 총이 바뀌면 탄 수 처음부터
     q.lt = now;
     Object.assign(q, { tx: o.x, ty: o.y, ta: o.a, z: o.z, cz: o.cz, hp: o.hp, t: o.t, n: o.n, c: o.c, w: o.w, fl: o.fl || 0 }); others.set(o.id, q);
   }
@@ -960,6 +998,9 @@ function apply(r) {
     yaw = S.my.a; pitch = 0;
   }
   for (const e of r.ev) { // 다른 사람이 일으킨 일: 궤적, 파동, 그리고 나에게 걸리는 섬광과 둔화
+    { const by = e.by != null && others.get(e.by); // 그 사람의 몸짓: 쏘면 반동(탄창을 다 쓰면 장전), 그 밖의 일은 스킬을 쓰는 손짓
+      if (by && e.t === 'shot') { if (now - (by.shotT || 0) > 40) { by.shotT = now; by.n2 = (by.n2 || 0) + 1; const wp = WEAPONS[by.w]; if (wp && by.n2 >= wp.mag) { by.n2 = 0; by.rlT = now + 120; by.rlMs = wp.rl * 1000; } } }
+      else if (by && !['say', 'mark', 'door', 'tp'].includes(e.t)) by.castT = now; }
     if (e.t === 'mark') { showMark(e.v[0], e.v[1]); continue; }
     if (e.t === 'decoy') { decoys.push({ x: e.v[0], y: e.v[1], a: e.v[2], team: e.v[3], c: e.v[4], t: now, id: 'd' + e.v[5] }); continue; }
     if (e.t === 'say') { note(e.v[0] + ': ' + SAYS[e.v[1]]); noise(0.15, 0.08, 3000); continue; }
@@ -1685,7 +1726,7 @@ function frame() {
     let g = models.get(id);
     if (g && g.userData.sig !== sigOf(q)) { dropModel(g); g = null; }
     if (!g) { g = makeModel(q); models.set(id, g); }
-    g.position.set(q.x, q.z, q.y); g.rotation.y = -q.a; g.rotation.z = 0; g.userData.dieT = 0; g.visible = q.vis; g.scale.y = q.cz ? 0.7 : 1; g.userData.sil.visible = revealed(q); g.userData.tag.visible = !S.my || S.my.t == null || q.t === S.my.t; walkAnim(g, q.spd > 20, now); // 상대 팀 이름표는 숨긴다 (관리자와 관전자는 모두 봄)
+    g.position.set(q.x, q.z, q.y); g.rotation.y = -q.a; g.rotation.z = 0; g.userData.dieT = 0; g.visible = q.vis; g.userData.sil.visible = revealed(q); g.userData.tag.visible = !S.my || S.my.t == null || q.t === S.my.t; if (q.vis) animModel(g, { spd: q.spd > 20 ? q.spd : 0, fwd: q.fwd, cz: q.cz, air: (q.z || 0) - M.floor(q.x, q.y) > 3, shotT: q.shotT, rlT: q.rlT, rlMs: q.rlMs, hitT: q.hitT, castT: q.castT }, now, dt); // 상대 팀 이름표는 숨긴다 (관리자와 관전자는 모두 봄)
     if (q.spd > 100 && now - (q.step || 0) > 330 && !hushed(q, q.fl)) { q.step = now; stepSound(dist(me, q), panOf(q)); } // 뛰는 사람의 발소리 (걸으면 안 남)
     if (my && q.t !== my.t) { q.trail = q.trail || []; if (q.spd > 20 && now - (q.trT || 0) > 350) { q.trT = now; q.trail.push([q.tx, q.ty, now]); } while (q.trail.length && now - q.trail[0][2] > 8000) q.trail.shift(); } // 소나의 발자국 추적용: 적이 지나간 자리
   }
@@ -1694,13 +1735,13 @@ function frame() {
     const nx = d.x + Math.cos(d.a) * 130 * dt, ny = d.y + Math.sin(d.a) * 130 * dt; d.mov = !solids().some(r => circRect(nx, ny, R, r)) && M.top(nx, ny) <= 0; if (d.mov) { d.x = nx; d.y = ny; }
     let g = models.get(d.id); if (!g) { g = makeModel({ n: '분신', t: d.team, c: d.c }); models.set(d.id, g); }
     const mine = !S.my || S.my.t == null || d.team === S.my.t;
-    g.position.set(d.x, 0, d.y); g.rotation.y = -d.a; g.visible = mine || (alive && dist(me, d) < 1300 && !blocked(me, d)); g.userData.tag.visible = mine; walkAnim(g, d.mov, now);
+    g.position.set(d.x, 0, d.y); g.rotation.y = -d.a; g.visible = mine || (alive && dist(me, d) < 1300 && !blocked(me, d)); g.userData.tag.visible = mine; animModel(g, { spd: d.mov ? 130 : 0, fwd: 1 }, now, dt);
     if (d.mov && now - (d.step || 0) > 330) { d.step = now; stepSound(dist(me, d), panOf(d)); }
   }
   for (const [id, g] of models) if (!others.has(id) && !decoys.some(d => d.id === id)) { // 죽은 사람은 바로 사라지지 않고 뒤로 넘어져 3초간 누워 있다 (안 보이던 적은 그냥 지움)
     const u = g.userData, dead = g.visible && S.roster.some(o => o.id === id && !o.al && o.t != null);
     if (dead && !u.dieT) { u.dieT = now; u.y0 = g.position.y; u.tag.visible = u.sil.visible = false; }
-    if (dead && now - u.dieT < 3000) { const k = Math.min(1, (now - u.dieT) / 450); g.rotation.z = k * k * Math.PI / 2; g.position.y = u.y0 + k * 4; }
+    if (dead && now - u.dieT < 3000) { dieAnim(g, now - u.dieT); g.position.y = u.y0 + Math.min(1, (now - u.dieT) / 680) * 3; }
     else { dropModel(g); models.delete(id); }
   }
 
