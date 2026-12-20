@@ -401,7 +401,8 @@ console.log('규칙 점검 통과');
 
 // 총 10종: 화면과 서버의 가격·피해가 같고, 거리별 피해와 방벽 피해가 총마다 다르다
 { const W = new Function(html.slice(html.indexOf('const WEAPONS = {'), html.indexOf('// 방탄복:')) + '; return WEAPONS;')();
-  assert.strictEqual(Object.keys(sb.WEAPONS).length, 10); for (const id in sb.WEAPONS) { assert(W[id], id + ' 총이 화면에 없음'); assert.strictEqual(W[id].price, sb.WEAPONS[id].price, id + ' 가격'); assert.strictEqual(W[id].dmg, sb.WEAPONS[id].dmg, id + ' 피해'); assert(html.includes('\n  ' + id + ': [['), id + ' 총 모양이 없음'); }
+  const visuals = new Function(html.slice(html.indexOf('const GUNX = {'),html.indexOf('function gunModel('))+';return {series,GUNX}')();
+  assert.strictEqual(Object.keys(sb.WEAPONS).length, 10); for (const id in sb.WEAPONS) { assert(W[id], id + ' 총이 화면에 없음'); assert.strictEqual(W[id].price, sb.WEAPONS[id].price, id + ' 가격'); assert.strictEqual(W[id].dmg, sb.WEAPONS[id].dmg, id + ' 피해'); assert(visuals.series[id]?.length===3 && visuals.series[id][2]>0 && visuals.GUNX[id]?.[0]<0, id + ' 총 모델 설정이 없음'); }
   use(MAPS1); const r = sb.newRoom(); let tt = 1000; const a = sb.step(r, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }], tt).id, b = sb.step(r, '', {}, [{ t: 'pick', team: 1, char: 'gard' }], tt).id;
   sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], tt); sb.step(r, a, {}, [{ t: 'buy', w: 'burst' }], tt); assert.strictEqual(r.pl[a].w, 'burst'); assert.strictEqual(r.pl[a].cr, 300);
   while (r.ph !== 'live') { tt += 500; sb.step(r, a, {}, [], tt); sb.step(r, b, {}, [], tt); }
