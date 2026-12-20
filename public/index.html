@@ -873,6 +873,13 @@ const FORM = {
   ember: [1.05, 1, '#e2a77f', 'short', '#c8321e', 'face'], fuse: [1.15, 0.95, '#c98d62', 'mohawk', '#ff3b3b', 'face'], howser: [1.35, 1.02, '#9c6a48', 'beard', '#3a2a1e', 'face'],
   mirror: [0.9, 1, '#cdeff3', 'short', '#111', 'mask'], lumi: [0.88, 0.97, '#f3d2b5', 'bob', '#3fbf8a', 'face'],
 };
+let fabricT; const fabric = () => fabricT || (fabricT = (() => { // 천의 올: 가로세로 결과 잔무늬 (요철로만 쓴다)
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#808080'; x.fillRect(0, 0, 64, 64);
+  for (let i = 0; i < 64; i += 2) { x.fillStyle = `rgba(255,255,255,${0.12 + 0.1 * Math.sin(i * 1.7)})`; x.fillRect(0, i, 64, 1); x.fillStyle = 'rgba(0,0,0,.14)'; x.fillRect(i, 0, 1, 64); }
+  for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,255,255'},.18)`; x.fillRect(Math.random() * 64, Math.random() * 64, 1, 1); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); return t; })());
+const clothCache = {}, cloth = (c, rough = 0.85) => GFX !== 'high' ? pm(c, rough, 0) : clothCache[c + rough] || (clothCache[c + rough] = new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0, bumpMap: fabric(), bumpScale: 0.6 }));
+const mixC = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
 const lathe = (pts, n = 20) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), n);
 const BODYGEO = {}, bodyGeo = () => BODYGEO.t ? BODYGEO : Object.assign(BODYGEO, { // 둥근 몸통: 옆모습 선을 돌려 깎는다 (상자 대신)
   t: lathe([[0.01, 19.8], [2.9, 20], [2.75, 22], [2.65, 24], [2.95, 26], [3.3, 28.5], [3.35, 30.4], [3.0, 31.8], [2.1, 32.8], [1.2, 33.3], [0.01, 33.4]]),
@@ -888,7 +895,7 @@ const BODYGEO = {}, bodyGeo = () => BODYGEO.t ? BODYGEO : Object.assign(BODYGEO,
 function makeModel(o) { // 사람 모양: 둥근 몸통과 팔다리, 얼굴과 머리카락, 캐릭터마다 다른 체형. 팀 색 조각으로 피아 구분
   const g = new THREE.Group(), [accent, deco] = LOOK[o.c] || LOOK.bolt, [ac, sc, vc, kind] = SUIT[o.c] || SUIT.bolt, fine = GFX !== 'low', B = bodyGeo();
   const [bulk, tall, skinC, hairK, hairC, headK] = FORM[o.c] || FORM.bolt, bz = 1 + (bulk - 1) * 0.7, bx = 1 + (bulk - 1) * 0.4;
-  const tm = pm(COL[o.t], 0.5, 0.1), ar = pm(ac, 0.45, 0.2), su = pm(sc, 0.85, 0), blk = pm('#1b1f28', 0.7, 0.1), am = pm(accent, 0.5, 0.2), vis = gmat(vc), skin = pm(skinC, 0.65, 0), hair = pm(hairC, 0.8, 0);
+  const tm = pm(COL[o.t], 0.5, 0.1), ar = pm(ac, 0.45, 0.2), su = cloth(sc), pants = cloth(mixC(sc, ac, 0.28)), blk = pm('#1b1f28', 0.7, 0.1), am = pm(accent, 0.5, 0.2), vis = gmat(vc), skin = pm(skinC, 0.55, 0), hair = cloth(hairC, 0.7);
   // 뼈대: body(통째로 내려앉고 넘어짐) 안에 골반, 두 다리(엉덩이 > 무릎), ub(허리 위 상체: 숙이기, 반동, 맞으면 젖혀짐). 조각 좌표는 서 있을 때 기준으로 적고 상체 조각은 허리 높이 20만큼 빼서 붙인다
   const body = new THREE.Group(), ub = new THREE.Group(); ub.position.y = 20; body.add(ub); g.add(body); g.scale.setScalar(tall);
   const box = (w, h, d, material, x, y, z, parent = ub, k = 0.3) => { const p = new THREE.Mesh(rbox(w, h, d, k), material); p.position.set(x, parent === ub ? y - 20 : y, z); parent.add(p); return p; };
@@ -896,7 +903,7 @@ function makeModel(o) { // 사람 모양: 둥근 몸통과 팔다리, 얼굴과 
   const sph = (r, material, x, y, z, sx = 1, sy = 1, sz = 1, parent = ub) => { const p = put(Sp(r, fine ? 14 : 8, fine ? 10 : 6), material, x, y, z, parent); p.scale.set(sx, sy, sz); return p; };
   // 다리: 허벅지와 정강이는 둥근 막대, 무릎 보호대와 정강이 갑옷도 둥글게, 군화는 눕힌 둥근 막대
   g.userData.legs = [-2.3, 2.3].map(z => { const l = new THREE.Group(), kn = new THREE.Group(); l.position.set(0, 19, z * bz); l.scale.z = bz; kn.position.y = -8.6; l.add(kn); l.userData.kn = kn;
-    put(B.th, su, 0, 0, 0, l); put(B.ca, su, 0, 0, 0, kn); sph(0.95, blk, 1.1, -0.1, 0, 0.6, 0.95, 1.1, kn); // 허벅지, 종아리, 무릎 보호대
+    put(B.th, pants, 0, 0, 0, l); put(B.ca, pants, 0, 0, 0, kn); sph(0.95, blk, 1.1, -0.1, 0, 0.6, 0.95, 1.1, kn); // 허벅지, 종아리, 무릎 보호대
     put(Cy(1.25, 1.35, 1.6, 12), blk, 0, -8.4, 0, kn); const boot = put(cap(1.35, 2.6), blk, 0.8, -9.6, 0, kn); boot.rotation.z = P2; boot.scale.set(0.75, 1, 1.05); // 군화 목과 군화
     if (fine) box(1.6, 2.4, 1.2, blk, 0.4, -5.4, z > 0 ? 2.1 : -2.1, l, 0.5); body.add(l); return l; }); // (높음) 허벅지 주머니
   // 몸통: 골반, 허리띠(팀 색), 몸통과 그 위에 입은 조끼, 가슴 줄(팀 색), 팀 색 어깨
@@ -904,21 +911,34 @@ function makeModel(o) { // 사람 모양: 둥근 몸통과 팔다리, 얼굴과 
   put(Cy(3.05, 3.1, 1.1, 20), tm, 0, 21.1, 0).scale.set(0.87 * bx, 1, 1.32 * bz); box(0.3, 4.2, 1.2, tm, 3.15 * bx, 28.4, 0);
   if (fine) for (const z of [-2.4, 2.4]) box(1.1, 2.2, 1.9, blk, 2.9 * bx, 25.4, z * bz, ub, 0.5);
   for (const z of [-5.2, 5.2]) sph(1.85, tm, 0, 31.4, z * bz, 1.1, 0.62, 0.95); // 팀 색 어깨 보호대
-  put(cap(1.35, 1.4), skin, 0.2, 33.3, 0); // 목
+  put(cap(1.35, 1.4), skin, 0.2, 33.3, 0); put(new THREE.TorusGeometry(1.6, 0.42, 8, 18), su, 0.1, 32.6, 0).rotation.x = P2; for (const z of [-4.4, 4.4]) sph(1.75, su, 0, 30.6, z * bz, 1, 1, 1.05); // 목, 옷깃, 어깨 근육
   // 머리
   const face = headK === 'face' || headK === 'hood';
   if (face) {
     sph(2.7, skin, 0, 36.6, 0, 1, 1.13, 0.9); sph(1.95, skin, 0.75, 35.1, 0, 1, 0.82, 0.95); sph(0.4, skin, 2.7, 36.3, 0, 1.1, 1, 0.9); // 머리, 턱, 코
-    for (const z of [-0.95, 0.95]) { sph(0.32, blk, 2.35, 37.0, z); box(0.28, 0.25, 1.0, hair, 2.5, 37.6, z, ub, 0.1); sph(0.62, skin, 0, 36.5, z * 2.6, 0.6, 1, 0.45); } // 눈, 눈썹, 귀
-    box(0.2, 0.16, 0.85, pm('#8a4a3a', 0.7, 0), 2.45, 35.35, 0, ub, 0.07); // 입
-    if (headK === 'face') { // 머리카락
-      put(B.hairTop, hair, -0.2, 36.9, 0).scale.set(1, 1, 0.98);
-      const back = sph(2.75, hair, -0.8, 36.5, 0, 1, 1, 1);
-      if (hairK === 'bob' || hairK === 'long') { back.scale.set(1.08, 1.18, 1.08); back.position.y -= 0.6; }
-      if (hairK === 'long') sph(1.7, hair, -2.5, 32.5 - 20, 0, 0.6, 2.2, 1.5);
-      if (hairK === 'pony') { const t = put(cap(0.9, 4), hair, -3.9, 34.6, 0); t.rotation.z = 0.5; }
-      if (hairK === 'spike') for (let i = 0; i < 7; i++) { const c = put(Co(0.9, 2.6, 6), hair, -1.6 + (i % 3) * 1.3, 39.3 - (i % 3) * 0.3, (i - 3) * 0.75); c.rotation.set((i - 3) * 0.18, 0, 0.5 + (i % 3) * 0.2); }
-      if (hairK === 'mohawk') { back.scale.set(0.97, 0.97, 0.97); box(5, 2.0, 1.0, hair, -0.5, 39.6, 0, ub, 0.45); }
+    for (const z of [-0.95, 0.95]) { sph(0.42, pm('#f4f1ec', 0.3, 0), 2.28, 37.0, z, 0.5, 0.75, 1); sph(0.24, pm(hairK === 'beard' || skinC < '#c' ? '#3b2416' : '#3d6e8a', 0.2, 0), 2.48, 37.0, z, 0.5, 1, 1); sph(0.11, blk, 2.56, 37.0, z); box(0.28, 0.25, 1.0, hair, 2.5, 37.6, z, ub, 0.1); sph(0.62, skin, 0, 36.5, z * 2.6, 0.6, 1, 0.45); } // 눈, 눈썹, 귀
+    { const lip = put(cap(0.2, 0.6), pm(mixC(skinC, '#a0303a', 0.45), 0.4, 0), 2.42, 35.35, 0); lip.rotation.x = P2; } // 입술
+    if (headK === 'face') { // 머리카락: 매끈한 바가지 대신 가늘고 긴 머리 다발 수십 개를 머리 위에 결 따라 얹는다 (두 가지 색으로 깊이감)
+      const hair2 = cloth(mixC(hairC, '#000000', 0.22), 0.7), V3 = THREE.Vector3, Z1 = new V3(0, 0, 1), lockGeo = Sp(1, fine ? 8 : 5, fine ? 6 : 4);
+      const shaved = hairK === 'mohawk', len = { short: 1.5, beard: 1.4, spike: 1.3, mohawk: 1.8, bob: 2.6, long: 3.0, pony: 1.6 }[hairK] || 1.5;
+      put(B.hairTop, shaved ? pm(mixC(skinC, hairC, 0.35), 0.8, 0) : hair2, -0.15, 36.85, 0).scale.set(0.98, 1, 0.92); sph(2.6, shaved ? pm(mixC(skinC, hairC, 0.35), 0.8, 0) : hair2, -0.7, 36.6, 0, 1, 1.05, 0.93); // 두피를 덮는 밑머리
+      const lock = (d, flow, L, w, k) => { const m = put(lockGeo, k % 2 ? hair : hair2, 0, 20, 0); m.scale.set(w, w * 0.7, L); m.quaternion.setFromUnitVectors(Z1, flow.normalize());
+        m.position.set(d.x * 2.75 + flow.x * L * 0.45, 36.6 - 20 + d.y * 3.1 + flow.y * L * 0.45, d.z * 2.5 + flow.z * L * 0.45); };
+      const rings = [[0.12, 4], [0.48, 9], [0.85, 13], [1.2, 15], [1.55, 15], [1.9, 15]], maxT = hairK === 'bob' || hairK === 'long' ? 1.95 : 1.3; let k = 0;
+      for (const [t, n] of rings) if (t <= maxT && (fine || k % 2 === 0)) for (let i = 0; i < n; i++, k++) {
+        const ph = (i + (t * 3 % 1)) / n * Math.PI * 2, d = new V3(Math.sin(t) * Math.cos(ph), Math.cos(t), Math.sin(t) * Math.sin(ph));
+        if (d.x > 0.25 && t > 0.7) continue; // 얼굴은 비운다
+        if (t > 1.3 && d.x > -0.15) continue; // 아래쪽은 뒤통수와 옆머리만
+        if (shaved && Math.abs(d.z) > 0.32) continue; // 모히칸: 가운데 줄만
+        const down = new V3(Math.cos(t) * Math.cos(ph), -Math.sin(t), Math.cos(t) * Math.sin(ph)); let flow = down.clone().add(new V3(-0.35, 0, 0));
+        if (hairK === 'spike' || shaved) flow = d.clone().multiplyScalar(0.9).add(new V3(-0.55, 0.25, 0)); // 위와 뒤로 솟는다
+        if (hairK === 'pony') flow = down.clone().multiplyScalar(0.4).add(new V3(-1, 0.1, 0)); // 뒤로 빗어 넘긴다
+        lock(d, flow, len * (t > 1.3 ? 1.15 : 1) * (0.85 + 0.3 * ((k * 7) % 5) / 4), shaved ? 0.75 : 0.95, k);
+      }
+      if (!shaved && hairK !== 'pony') for (let i = 0; i < 5; i++) { const ph = (i - 2) * 0.32, d = new V3(Math.sin(0.72) * Math.cos(ph), Math.cos(0.72), Math.sin(0.72) * Math.sin(ph)); lock(d, new V3(0.55, -1, ph * 0.4), hairK === 'spike' ? 1.0 : 1.15, 0.8, i); } // 앞머리 (눈썹 위에서 멈춘다)
+      if (hairK === 'pony') for (let i = 0; i < 4; i++) sph(0.95 - i * 0.12, i % 2 ? hair : hair2, -3.1 - i * 0.55, 37.2 - i * 1.25, 0, 0.8, 1.35, 0.8); // 묶은 꽁지
+      if (hairK === 'long') for (let i = 0; i < 7; i++) { const z = (i - 3) * 0.62, m = put(lockGeo, i % 2 ? hair : hair2, -2.3 + Math.abs(z) * 0.25, 33.2, z * 1.1); m.scale.set(0.55, 3.2, 0.7); m.rotation.z = -0.12; } // 등까지 내려오는 긴 머리
+      if (hairK === 'spike') for (let i = 0; i < 7; i++) { const c = put(Co(0.75, 2.4, 6), i % 2 ? hair : hair2, -1.4 + (i % 3) * 1.1, 39.2 - (i % 3) * 0.3, (i - 3) * 0.7); c.rotation.set((i - 3) * 0.2, 0, 0.55 + (i % 3) * 0.2); }
       if (hairK === 'beard') { sph(2.1, hair, 0.9, 34.8, 0, 0.9, 0.85, 1.05); box(0.3, 0.3, 2.0, hair, 2.55, 35.85, 0, ub, 0.12); } // 수염과 콧수염
     }
   } else {
@@ -931,7 +951,7 @@ function makeModel(o) { // 사람 모양: 둥근 몸통과 팔다리, 얼굴과 
   g.userData.arms = [-5.4, 5.4].map(z => { const up = new THREE.Group(); up.position.set(0, 10.6, z * bz); up.rotation.set(0, z > 0 ? 0.35 : -0.35, -1.05); ub.add(up);
     const ua = put(B.ua, su, 0, 0, 0, up); ua.rotation.z = -P2; ua.scale.set(Math.sqrt(bulk), 1, Math.sqrt(bulk)); const band = put(Cy(1.45 * Math.sqrt(bulk), 1.45 * Math.sqrt(bulk), 1.3, 14), tm, 1.6, 0, 0, up); band.rotation.z = P2;
     const el = new THREE.Group(); el.position.x = 5.4; el.rotation.z = 1.1; up.add(el);
-    const fa = put(B.fa, su, 0, 0, 0, el); fa.rotation.z = -P2; const cuff = put(Cy(1.2, 1.2, 1.2, 12), ar, 4.4, 0, 0, el); cuff.rotation.z = P2; sph(1.05, blk, 5.8, 0, 0, 1.25, 0.8, 1, el); // 아래팔, 소매 끝, 장갑 낀 손
+    const fa = put(B.fa, su, 0, 0, 0, el); fa.rotation.z = -P2; const cuff = put(Cy(1.2, 1.2, 1.2, 12), ar, 4.4, 0, 0, el); cuff.rotation.z = P2; sph(1.05, blk, 5.8, 0, 0, 1.25, 0.8, 1, el); box(1.4, 0.7, 1.9, skin, 6.6, -0.35, 0, el, 0.3); // 아래팔, 소매 끝, 장갑 낀 손, 손가락
     up.userData.el = el; return up; });
   const gm = gunModel(GUNS[o.w] ? o.w : 'pistol', fine ? 99 : 4); gm.scale.set(1.7 / bz, 1.7, 1.7 / bx); gm.rotation.y = -P2; gm.position.set(5.2, 8.6, 0); ub.add(gm); g.userData.gun = gm;
   if (fine) { box(2.4, 6, 6.4, blk, -3.6 * bx, 28.4, 0, ub, 1); box(0.4, 0.6, 6, vis, 3.3 * bx, 30.5, 0, ub, 0.15); } // (높음) 등의 배낭, 가슴의 빛 줄
