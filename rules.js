@@ -22,7 +22,7 @@ var PARTS = { head: 2.5, body: 1, legs: 0.75 }; // 맞은 부위별 피해 배�
 // 방탄복: 수치만큼 피해를 체력 대신 받는다. 죽으면 사라진다. 방벽 내구도: 이만큼 총에 맞으면 깨진다.
 var ARMOR = { vest1: { price: 400, ar: 25 }, vest2: { price: 900, ar: 50 } }, WALL_HP = 250;
 var START_CR = 800, WIN_CR = 3000, LOSE_CR = 1900, KILL_CR = 200, MAX_CR = 9000, LOSE_STREAK = 500; // 2연패 +500, 3연패부터 +1000
-var CD_OK = { bolt: 1, haze: 1, lumi: 1, sona: 1, gard: 1, ember: 1, frost: 1, spark: 1, iron: 1, veil: 1, arc: 1, mist: 1, fuse: 1, warden: 1, howser: 1, mirror: 1, hawk: 1 }; // 캐릭터 목록. 스킬 내용은 index.html의 CHARS
+var CD_OK = { bolt: 1, haze: 1, lumi: 1, sona: 1, gard: 1, ember: 1, frost: 1, spark: 1, iron: 1, veil: 1, arc: 1, mist: 1, fuse: 1, warden: 1, howser: 1, mirror: 1, hawk: 1, grav: 1, blink: 1, scout: 1 }; // 캐릭터 목록. 스킬 내용은 index.html의 CHARS
 var ULT = 4; // 필살기 필요 점수(라운드마다 +1, 처치마다 +1, 구슬을 먹으면 +1)
 var TEAM = ['레드', '블루'];
 // 맵의 벽 모양 { 맵: { walls: [[x, y, w, h]...], sites: [...] } }. 화면(index.html)의 MAPS를 server.js가 넣어 준다.
@@ -47,7 +47,7 @@ function startRound(s, now) {
     var p = s.pl[i]; if (p.t == null) continue;
     var def = p.t !== atk, n = idx[p.t]++, at = MAPS[s.map][def ? 'def' : 'atk'];
     p.x = at[0]; p.y = at[1] + n * 50; p.a = at[2]; p.hp = 100; p.al = true; p.log = []; p.dm = null; p.arm = 0; p.u = Math.min(ULT, (p.u || 0) + 1); p.mb = null; p.cz = 0; p.ff = 0; p.tpT = 0;
-    p.inv = p.shd = p.und = p.sil = p.root = p.brn = p.hsh = p.mkT = p.hop = p.rg = 0; p.lk = p.bm = p.anc = p.fx = null; // 스킬로 걸린 상태는 라운드마다 지운다
+    p.inv = p.shd = p.und = p.sil = p.root = p.brn = p.hsh = p.mkT = p.hop = p.rg = p.hvy = p.tst = 0; p.lk = p.bm = p.anc = p.fx = p.tr = null; // 스킬로 걸린 상태는 라운드마다 지운다
     p.sk = (p.sk || [0, 0, 0]).map(function (n) { return Math.max(1, n); }); // 스킬(Q, E, C)은 라운드마다 한 번씩은 무료, 더 쓰려면 상점에서 산다 (안 쓴 것은 남는다)
     p.dv = 0;
     if (p.bot) { p.g = (n + s.rd) % (GEO && GEO[s.map] ? GEO[s.map].sites.length : 2); p.pt = 0; p.dh = 0; p.rt = 0; if (p.w === 'pistol') { var buy = p.cr >= WEAPONS.rifle.price ? 'rifle' : p.cr >= WEAPONS.smg.price ? 'smg' : null; if (buy) { p.cr -= WEAPONS[buy].price; p.w = buy; } } }
@@ -252,7 +252,7 @@ function botThink(s, id, p, dt, now) {
   if (act === 'defuse' && p.pt >= (s.dev.half && !p.dh ? 2500 : 5000)) endRound(s, p.t, '장치 해체', now);
 }
 // ---- 스킬용 도구 ----
-function flags(m, now) { return (m.inv > now ? 1 : 0) | (m.shd > now ? 2 : 0) | (m.und > now ? 4 : 0) | (m.sil > now ? 8 : 0) | (m.root > now ? 16 : 0) | (m.brn > now ? 32 : 0) | (m.hsh > now ? 64 : 0) | (m.mkT > now ? 128 : 0); } // 화면에 알려 줄 상태
+function flags(m, now) { return (m.inv > now ? 1 : 0) | (m.shd > now ? 2 : 0) | (m.und > now ? 4 : 0) | (m.sil > now ? 8 : 0) | (m.root > now ? 16 : 0) | (m.brn > now ? 32 : 0) | (m.hsh > now ? 64 : 0) | (m.mkT > now ? 128 : 0) | (m.hvy > now ? 256 : 0) | (m.tst > now ? 512 : 0); } // 화면에 알려 줄 상태
 function foes(s, t) { var a = []; for (var i in s.pl) if (s.pl[i].al && s.pl[i].t != null && s.pl[i].t !== t) a.push(s.pl[i]); return a; }
 function explode(s, x, y, r, dmg, by, team, now) { foes(s, team).forEach(function (v) { if (near(v, x, y, r)) hurt(s, by, v, dmg, 'boom', 'body', now); }); s.ev.push({ q: ++s.seq, t: 'boom', by: '', v: [Math.round(x), Math.round(y), r] }); }
 function shove(s, q, ang, d) { // 밀쳐내기: 벽이나 단에 닿을 때까지 밀고, 밀린 사람 화면에 새 자리를 알려 준다
@@ -281,6 +281,7 @@ function step(s, id, me, evs, now) {
       else if (moveOk(s, p, me.x, me.y, now)) {
         if (!p.ot || now - p.ot > 150) { p.ox = p.x; p.oy = p.y; p.ot = now; } // 조금 전 위치 (명중 검사의 지연 보정용)
         p.x = me.x; p.y = me.y;
+        if (!p.trT || now - p.trT >= 200) { p.trT = now; (p.tr = p.tr || []).push([now, p.x, p.y]); if (p.tr.length > 20) p.tr.shift(); } // 블링크의 되감기용 발자취 (4초)
       } else fix = [Math.round(p.x), Math.round(p.y)]; // 말이 안 되는 이동: 받아들이지 않고 원래 자리로 돌려보낸다
       var gm = GEO[s.map], fz = gm && gm.floor ? gm.floor(p.x, p.y) : 0; p.z = clamp(+me.z || 0, fz, Math.max(fz, p.gz || 0) + (p.hop > now ? 70 : 40)); // 높이는 바닥과 점프 범위 안에서만 믿는다
       if (p.al && (s.ph === 'live' || s.ph === 'planted')) for (var oi = (s.orb || []).length - 1; oi >= 0; oi--) if (near(p, s.orb[oi][0], s.orb[oi][1], 45)) { s.orb.splice(oi, 1); p.u = Math.min(ULT, (p.u || 0) + 1); } // 필살기 구슬 줍기
@@ -289,6 +290,7 @@ function step(s, id, me, evs, now) {
         var to = tp[1 - tk]; p.x = p.ox = to[0]; p.y = p.oy = to[1]; p.gz = 0; p.z = 0; p.mb = null; p.tpT = now + 6000; fix = [to[0], to[1]];
         s.ev.push({ q: ++s.seq, t: 'tp', by: '', v: [tp[tk][0], tp[tk][1], to[0], to[1]] }); break;
       }
+      if (s.zn.some(function (z) { return z.kind === 'grav' && near(p, z.x, z.y, z.r); })) p.hop = Math.max(p.hop || 0, now + 600); // 그래비의 무중력 구역: 높이 뛰므로 높이 검사를 풀어 준다
       var jg = GEO[s.map]; if (jg && jg.jp) for (var jk = 0; jk < jg.jp.length; jk++) if (near(p, jg.jp[jk][0], jg.jp[jk][1], 40) && now > (p.jpT || 0)) { p.hop = now + 1800; p.mb = null; p.jpT = now + 600; } // 점프 패드: 화면이 날려 보내고, 서버는 높이 검사를 잠깐 풀어 준다
       if (s.dd && s.ph === 'live' && p.t === atkTeam(s) && near(p, s.dd.x, s.dd.y, 32)) { p.dv = 1; s.dd = null; say(s, p.n + ' 님이 장치를 주웠습니다', now); } // 떨어진 장치는 공격팀만 줍는다
       if (p.w === 'pistol' && s.dr) for (var dn = 0; dn < s.dr.length; dn++) { // 권총만 들고 있으면 떨어진 총을 밟아서 줍는다
@@ -409,7 +411,7 @@ function step(s, id, me, evs, now) {
     else if (e.t === 'rv') { // 탐지: 범위 안의 적을 팀에게 보여 줌 (r이 아주 크면 전체)
       var rx = num(e.x) ? e.x : p.x, ry = num(e.y) ? e.y : p.y, rr = clamp(+e.r || 450, 50, 9999);
       s.rv.push({ x: rx, y: ry, r: rr, end: now + clamp(+e.d || 4, 1, 8) * 1000, team: p.t });
-      s.ev.push({ q: ++s.seq, t: 'ping', by: id, v: [rx, ry, Math.min(rr, 600)] });
+      s.ev.push({ q: ++s.seq, t: 'ping', by: id, v: e.dr && p.c === 'scout' ? [rx, ry, Math.min(rr, 600), 1] : [rx, ry, Math.min(rr, 600)] }); // dr = 스카우트의 정찰 드론이 지나가며 훑음
     }
     else if (e.t === 'heal') { // 주변 아군 즉시 회복. over면 최대 체력을 넘겨 보호막처럼 쌓임
       var cap = e.over ? 120 : 100, amt = clamp(+e.amt || 50, 1, 50);
@@ -417,7 +419,7 @@ function step(s, id, me, evs, now) {
       s.ev.push({ q: ++s.seq, t: 'heal', by: id, v: [p.x, p.y, 160] });
     }
     else if (e.t === 'zone') { // 바닥 장판: burn(적 피해), heal(아군 회복), slow(적 둔화, 브라우저에서 처리)
-      if (num(e.x) && num(e.y) && { burn: 1, heal: 1, slow: 1, ice: 1, ward: 1 }[e.kind])
+      if (num(e.x) && num(e.y) && { burn: 1, heal: 1, slow: 1, ice: 1, ward: 1, grav: 1 }[e.kind])
         s.zn.push({ x: e.x, y: e.y, r: clamp(+e.r || 100, 40, 320), kind: e.kind, team: p.t, by: id, end: now + clamp(+e.d || 5, 1, 9) * 1000 });
     }
     else if (e.t === 'boom') { // 폭발: 범위 안의 적에게 피해
@@ -443,9 +445,16 @@ function step(s, id, me, evs, now) {
       if (num(e.x) && num(e.y) && near(p, e.x, e.y, 650)) {
         if (e.k === 'sil' && p.c === 'spark') foes(s, p.t).forEach(function (v) { if (near(v, e.x, e.y, 200)) v.sil = now + 4000; }); // 방해 전파: 스킬 봉인
         else if (e.k === 'root' && p.c === 'frost') foes(s, p.t).forEach(function (v) { if (near(v, e.x, e.y, 110)) v.root = now + 1200; }); // 얼리기
+        else if (e.k === 'pull' && p.c === 'grav') foes(s, p.t).forEach(function (v) { var dd = Math.hypot(v.x - e.x, v.y - e.y); if (dd < 220 && dd > 30) shove(s, v, Math.atan2(e.y - v.y, e.x - v.x), dd - 25); }); // 중력 우물: 가운데로 끌어당김
+        else if (e.k === 'hvy' && p.c === 'grav') foes(s, p.t).forEach(function (v) { if (near(v, e.x, e.y, 120)) v.hvy = now + 3000; }); // 무게 추: 느려지고 못 뜀
+        else if (e.k === 'crush' && p.c === 'grav' && (p.u || 0) >= ULT) { // 중력 붕괴: 넓게 끌어모은 뒤 1.5초 뒤에 터짐
+          foes(s, p.t).forEach(function (v) { var dd = Math.hypot(v.x - e.x, v.y - e.y); if (dd < 330) { if (dd > 40) shove(s, v, Math.atan2(e.y - v.y, e.x - v.x), dd - 35); v.hvy = now + 1500; } });
+          s.dl.push({ at: now + 1500, x: e.x, y: e.y, r: 170, dmg: 60, by: id, team: p.t });
+        }
+        else if (e.k === 'stop' && p.c === 'blink' && (p.u || 0) >= ULT) foes(s, p.t).forEach(function (v) { if (near(v, e.x, e.y, 260)) { v.root = v.tst = now + 2000; } }); // 시간 정지: 2초간 멈춤
         else if (e.k === 'push' && p.c === 'gard') foes(s, p.t).forEach(function (v) { var po = Math.atan2(v.y - p.y, v.x - p.x); if (near(v, p.x, p.y, 180) && Math.abs(Math.atan2(Math.sin(po - p.a), Math.cos(po - p.a))) < 0.9) shove(s, v, po, 200); }); // 밀쳐내기: 앞의 적만
         else continue;
-        s.ev.push({ q: ++s.seq, t: e.k, by: id, v: [Math.round(e.x), Math.round(e.y), e.k === 'sil' ? 200 : e.k === 'root' ? 110 : 180] });
+        s.ev.push({ q: ++s.seq, t: e.k, by: id, v: [Math.round(e.x), Math.round(e.y), { sil: 200, root: 110, push: 180, pull: 220, hvy: 120, crush: 330, stop: 260 }[e.k]] });
       }
     }
     else if (e.t === 'ram') { // 아이언의 들이받기: 부딪힌 적 하나를 밀치고 피해 20
@@ -466,9 +475,11 @@ function step(s, id, me, evs, now) {
       if (p.c === 'spark' && (p.u || 0) >= ULT && num(e.x) && num(e.y) && near(p, e.x, e.y, 700)) { s.dl.push({ at: now + 3000, x: e.x, y: e.y, r: 200, dmg: 80, by: id, team: p.t }); s.ev.push({ q: ++s.seq, t: 'warn', by: '', v: [Math.round(e.x), Math.round(e.y), 200] }); }
     }
     else if (e.t === 'anchor') { if (p.c === 'spark') p.anc = [p.x, p.y]; } // 귀환 표식
-    else if (e.t === 'recall' || e.t === 'swap') { // 서버가 자리를 옮기고 화면에 알려 준다: 스파크의 귀환, 미러의 자리 바꾸기
-      var to2 = e.t === 'recall' ? (p.c === 'spark' ? p.anc : null) : (p.c === 'mirror' && num(e.x) && num(e.y) && near(p, e.x, e.y, 900) && !inWall(s, e.x, e.y, 13) ? [e.x, e.y] : null);
-      if (to2) { s.ev.push({ q: ++s.seq, t: 'ping', by: id, v: [Math.round(p.x), Math.round(p.y), 50] }); p.x = p.ox = to2[0]; p.y = p.oy = to2[1]; var wg = GEO && GEO[s.map]; p.gz = wg && wg.floor ? wg.floor(p.x, p.y) : 0; p.mb = null; p.anc = null; fix = [Math.round(p.x), Math.round(p.y)]; }
+    else if (e.t === 'step') { if (p.c === 'blink' && [e.x1, e.y1, e.x2, e.y2].every(num)) s.ev.push({ q: ++s.seq, t: 'tp', by: id, v: [Math.round(e.x1), Math.round(e.y1), Math.round(e.x2), Math.round(e.y2)] }); } // 블링크의 순간 도약: 양쪽 자리에 빛과 소리 (이동 자체는 이동 검사를 거침)
+    else if (e.t === 'recall' || e.t === 'swap' || e.t === 'rewind') { // 서버가 자리를 옮기고 화면에 알려 준다: 스파크의 귀환, 미러의 자리 바꾸기
+      var back = e.t === 'rewind' && p.c === 'blink' && p.tr && p.tr.length ? (p.tr.filter(function (h) { return h[0] <= now - 3000; }).pop() || p.tr[0]) : null; // 되감기: 3초 전 자리 (기록이 짧으면 가장 오래된 자리)
+      var to2 = e.t === 'rewind' ? (back ? [back[1], back[2]] : null) : e.t === 'recall' ? (p.c === 'spark' ? p.anc : null) : (p.c === 'mirror' && num(e.x) && num(e.y) && near(p, e.x, e.y, 900) && !inWall(s, e.x, e.y, 13) ? [e.x, e.y] : null);
+      if (to2) { s.ev.push({ q: ++s.seq, t: 'ping', by: id, v: [Math.round(p.x), Math.round(p.y), 50] }); p.x = p.ox = to2[0]; p.y = p.oy = to2[1]; var wg = GEO && GEO[s.map]; p.gz = wg && wg.floor ? wg.floor(p.x, p.y) : 0; p.mb = null; p.anc = null; p.tr = null; fix = [Math.round(p.x), Math.round(p.y)]; }
     }
     else if (e.t === 'regen') { if (p.c === 'iron') p.rg = 40; } // 응급 주사: 3초에 걸쳐 40
     else if (e.t === 'link' || e.t === 'beam' || e.t === 'give') { // 팀원 한 명을 고르는 스킬: 워든의 수호 고리, 루미의 치유 광선과 생명 나눔
@@ -484,7 +495,7 @@ function step(s, id, me, evs, now) {
     else if (e.t === 'clear') { if (p.c === 'mist' && num(e.x) && num(e.y) && near(p, e.x, e.y, 750)) { s.sm = s.sm.filter(function (o) { return Math.hypot(o.x - e.x, o.y - e.y) > 220; }); s.ev.push({ q: ++s.seq, t: 'ping', by: id, v: [Math.round(e.x), Math.round(e.y), 220] }); } } // 걷어내기
     else if (e.t === 'put') { // 설치물: 소나의 감지기, 퓨즈의 원격 폭탄과 지뢰, 워든의 경보선. 종류마다 한 사람이 하나씩
       var OK = { sensor: 'sona', bomb: 'fuse', mine: 'fuse', wire: 'warden' }[e.k];
-      if (OK === p.c && num(e.x) && num(e.y) && near(p, e.x, e.y, 500) && (e.k !== 'wire' || (num(e.x2) && num(e.y2) && near(p, e.x2, e.y2, 500)))) {
+      if ((OK === p.c || (e.k === 'sensor' && p.c === 'scout')) && num(e.x) && num(e.y) && near(p, e.x, e.y, 500) && (e.k !== 'wire' || (num(e.x2) && num(e.y2) && near(p, e.x2, e.y2, 500)))) {
         s.ob = s.ob.filter(function (o) { return o.by !== id || o.k !== e.k; });
         s.ob.push({ id: ++s.seq, k: e.k, x: Math.round(e.x), y: Math.round(e.y), x2: e.k === 'wire' ? Math.round(e.x2) : 0, y2: e.k === 'wire' ? Math.round(e.y2) : 0, team: p.t, by: id, at: now + 1000 });
       }

@@ -151,7 +151,7 @@ for (const bm of ['cross', 'harbor']) for (let tries = 0, ok = false; !ok; tries
   for (let i = 0; i < 11; i++) ids.push(sb.step(r, '', {}, [{ t: 'pick', team: i % 2, char: 'bolt' }], 1).id);
   for (const tm of [0, 1]) { const cs = ids.map(i => r.pl[i]).filter(p => p.t === tm).map(p => p.c); assert.strictEqual(cs.length, 5); assert.strictEqual(new Set(cs).size, 5); }
   assert.strictEqual(r.pl[ids[10]].t, null, '11번째는 팀이 꽉 차서 못 들어감');
-  assert.strictEqual(Object.keys(sb.CD_OK).length, 17);
+  assert.strictEqual(Object.keys(sb.CD_OK).length, 20);
   sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], 2); assert.strictEqual(r.ph, 'prep');
 }
 use(MAPS1);
@@ -299,6 +299,40 @@ console.log('규칙 점검 통과');
   const K = r.pl[k]; K.w = 'rifle'; K.u = sb.ULT - 1; sb.step(r, k, {}, [{ t: 'ult' }], tt); assert.strictEqual(K.w, 'rifle', '점수가 모자라면 못 받음');
   K.u = sb.ULT; sb.step(r, k, {}, [{ t: 'ult' }], tt); assert.strictEqual(K.w, 'sniper'); assert.strictEqual(K.u, 0); assert(r.dr.some(d => d.w === 'rifle'), '들고 있던 총은 떨어짐');
   console.log('새 캐릭터 점검 통과');
+}
+
+// 2026-12-20 새 캐릭터 셋: 그래비(중력), 블링크(시간), 스카우트(드론)
+{ use(MAPS1); const r = sb.newRoom(); let tt = 1000; const ids = {};
+  const team = { grav: 0, blink: 0, scout: 0, bolt: 1, gard: 1, sona: 1 };
+  for (const c in team) ids[c] = sb.step(r, '', {}, [{ t: 'pick', team: team[c], char: c }], tt).id;
+  assert.deepStrictEqual(['grav', 'blink', 'scout'].map(c => r.pl[ids[c]].c), ['grav', 'blink', 'scout']);
+  sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], tt);
+  const all = Object.values(ids), tick = (ms = 500) => { for (let left = ms; left > 0; left -= 500) { tt += Math.min(500, left); for (const i of all) sb.step(r, i, {}, [], tt); } };
+  while (r.ph !== 'live') tick();
+  const P = c => r.pl[ids[c]], at = (c, x, y, a = 0) => { const q = P(c); q.x = q.ox = x; q.y = q.oy = y; q.a = a; q.mb = null; q.hp = 100; q.ar = 0; q.gz = 0; }, ev = (c, ...e) => sb.step(r, ids[c], {}, e, tt);
+  const fl = c => sb.step(r, ids[c], {}, [], tt).pl.find(v => v[0] === ids[c])[19];
+  const park = () => { let n = 0; for (const c in team) at(c, 500 + 60 * n++, 1320); };
+  // 중력 우물: 둘레의 적만 가운데로 끌려온다
+  park(); at('grav', 800, 700); at('bolt', 1150, 700); at('blink', 1100, 760); ev('grav', { t: 'aoe', k: 'pull', x: 1000, y: 700 });
+  assert(Math.abs(P('bolt').x - 1000) < 40, '적이 가운데로 끌려옴 ' + P('bolt').x); assert.strictEqual(P('blink').x, 1100, '같은 팀은 그대로');
+  // 무게 추: 느려짐 + 점프 불가 상태(256)
+  park(); at('grav', 800, 700); at('bolt', 1000, 700); ev('grav', { t: 'aoe', k: 'hvy', x: 1000, y: 700 }); assert(fl('bolt') & 256, '무게 추'); tick(3500); assert(!(fl('bolt') & 256), '3초 뒤 풀림');
+  ev('bolt', { t: 'aoe', k: 'hvy', x: 800, y: 700 }); assert(!(fl('grav') & 256), '다른 캐릭터는 못 씀');
+  // 무중력 구역은 장판으로 남는다
+  ev('grav', { t: 'zone', x: 900, y: 900, kind: 'grav', r: 160, d: 7 }); assert(r.zn.some(z => z.kind === 'grav'));
+  // 중력 붕괴: 필살기 점수가 있어야 하고, 끌어모은 뒤 1.5초 뒤에 피해 60
+  park(); at('grav', 700, 700); at('bolt', 1150, 700); ev('grav', { t: 'aoe', k: 'crush', x: 1000, y: 700 }); assert.strictEqual(P('bolt').x, 1150, '필살기 점수 없으면 안 됨');
+  P('grav').u = sb.ULT; ev('grav', { t: 'aoe', k: 'crush', x: 1000, y: 700 }, { t: 'ult' }); assert(Math.abs(P('bolt').x - 1000) < 50, '끌려옴 ' + P('bolt').x + ' u' + P('grav').u + ' ' + JSON.stringify(r.ev.slice(-3))); assert.strictEqual(P('bolt').hp, 100); tick(1000); tick(1000); assert.strictEqual(P('bolt').hp, 40, '1.5초 뒤 피해 60');
+  // 블링크: 되감기는 3초 전 자리로, 순간 도약은 양쪽에 빛, 시간 정지는 2초간 멈춤(16 + 512)
+  park(); at('blink', 1000, 700); P('blink').tr = [[tt - 3600, 600, 650], [tt - 3000, 650, 700], [tt - 200, 980, 700]]; const rw = ev('blink', { t: 'rewind' }); assert.strictEqual(String(rw.fix), '650,700'); assert.strictEqual(P('blink').x, 650);
+  ev('bolt', { t: 'rewind' }); assert.notStrictEqual(P('bolt').x, 650, '다른 캐릭터는 못 씀');
+  const s0 = r.seq; ev('blink', { t: 'step', x1: 650, y1: 700, x2: 850, y2: 700 }); assert(r.ev.some(e => e.q > s0 && e.t === 'tp'), '도약 빛');
+  park(); at('blink', 1000, 700); at('bolt', 1150, 700); at('gard', 1500, 700); P('blink').u = sb.ULT; ev('blink', { t: 'aoe', k: 'stop', x: 1000, y: 700 }, { t: 'ult' });
+  assert((fl('bolt') & 528) === 528, '시간 정지'); assert(!(fl('gard') & 16), '멀면 안 걸림'); tick(2500); assert(!(fl('bolt') & 16), '2초 뒤 풀림');
+  // 스카우트: 감지 말뚝(설치물 sensor), 드론의 훑기는 탐지 + 드론 표시
+  park(); at('scout', 1000, 700); ev('scout', { t: 'put', k: 'sensor', x: 1300, y: 700 }); assert(r.ob.some(o => o.k === 'sensor' && o.by === ids.scout), '감지 말뚝');
+  const s1 = r.seq; ev('scout', { t: 'rv', x: 1200, y: 700, r: 200, d: 1.5, dr: 1 }); const pe = r.ev.find(e => e.q > s1 && e.t === 'ping'); assert(pe && pe.v[3] === 1, '드론 표시'); assert(r.rv.some(v => v.team === 0 && v.x === 1200));
+  console.log('새 캐릭터 셋(그래비, 블링크, 스카우트) 점검 통과');
 }
 
 // 2026-12 스킬 개편: 서버가 계산하는 새 스킬들
