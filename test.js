@@ -136,14 +136,14 @@ use(MAPS1);
   assert.strictEqual(String(cr), '1900,2400,2900');
 }
 use(MAPS);
-for (let tries = 0, ok = false; !ok; tries++) { // 무작위 싸움이라 설치 없이 끝나는 경기가 가끔 있어 세 번까지 다시 해 본다
+for (const bm of ['cross', 'harbor']) for (let tries = 0, ok = false; !ok; tries++) { // 거점 2개 맵과 3개 맵(항구). 무작위 싸움이라 설치 없이 끝나는 경기가 가끔 있어 세 번까지 다시 해 본다
   // 봇끼리 한 경기: 길을 찾아 움직이고, 싸우거나 장치를 설치해 라운드가 끝나야 한다
   const s = sb.newRoom(), K = { key: sb.ADMIN_KEY }; let t = 1000, planted = 0, n = 0;
-  sb.step(s, '', K, [{ t: 'bot', team: 0 }, { t: 'bot', team: 0 }, { t: 'bot', team: 1 }, { t: 'bot', team: 1 }, { t: 'start', map: 'cross' }], t);
+  sb.step(s, '', K, [{ t: 'bot', team: 0 }, { t: 'bot', team: 0 }, { t: 'bot', team: 1 }, { t: 'bot', team: 1 }, { t: 'start', map: bm }], t);
   assert.strictEqual(Object.keys(s.pl).length, 4);
   while (s.ph !== 'over' && n++ < 40000) { sb.step(s, '', K, [], t += 100); if (s.ph === 'planted') planted++; for (const k in s.pl) assert(!s.pl[k].al || !sb.inWall(s, s.pl[k].x, s.pl[k].y, 10), '봇이 벽 속에 있음'); }
   const kills = Object.values(s.pl).reduce((v, p) => v + p.k, 0);
-  console.log('봇 경기:', s.ph, '점수', String(s.sc), '처치', kills, '설치된 시간(틱)', planted, '경기 시간(분)', Math.round((t - 1000) / 60000));
+  console.log('봇 경기(' + bm + '):', s.ph, '점수', String(s.sc), '처치', kills, '설치된 시간(틱)', planted, '경기 시간(분)', Math.round((t - 1000) / 60000));
   assert.strictEqual(s.ph, 'over'); assert(kills > 0); ok = planted > 0; assert(ok || tries < 2, '봇이 장치를 한 번은 설치해야 함');
 }
 { // 10명(5 대 5)이 들어와 팀마다 서로 다른 캐릭터로 바로 시작
@@ -187,7 +187,7 @@ use(MAPS1);
   Q.x = P.x + 50; stab(); assert.strictEqual(Q.hp, 50); stab(); assert.strictEqual(Q.hp, 50, '연달아 휘두를 수 없음');
   tt += 500; stab(); assert(!Q.al, '두 번 맞으면 쓰러짐');
 }
-for (const map of ['depot', 'cross', 'garden']) { // 필살기 구슬: 맵마다 빈 땅에 2개, 밟으면 +1이고 사라진다
+for (const map of Object.keys(MAPS)) { // 필살기 구슬: 맵마다 빈 땅에 2개, 밟으면 +1이고 사라진다
   use(MAPS);
   const r = sb.newRoom(); let tt = 1000;
   const u = sb.step(r, '', {}, [{ t: 'pick', team: 0, char: 'arc' }], tt).id; sb.step(r, '', {}, [{ t: 'pick', team: 1, char: 'mist' }], tt);
@@ -244,7 +244,7 @@ for (const map of ['depot', 'cross', 'garden']) { // 필살기 구슬: 맵마다
   at(u, null, null, [{ t: 'use', k: 0 }]); assert.strictEqual(U.sk[0], 2, '쓰면 줄어든다');
   // 순간이동 통로: 밟으면 반대쪽으로, 6초 동안은 다시 안 탄다
   const tp = at(u).tp; assert.strictEqual(tp.length, 2);
-  for (const m of ['depot', 'cross', 'garden']) { const q = sb.newRoom(); q.map = m; const t = sb.pads(q); assert(t && t.every(([x, y]) => MAPS[m].top(x, y) === 0 && !MAPS[m].walls.some(k => x > k[0] - 20 && x < k[0] + k[2] + 20 && y > k[1] - 20 && y < k[1] + k[3] + 20)), m + ' 통로 자리'); }
+  for (const m of Object.keys(MAPS)) { const q = sb.newRoom(); q.map = m; const t = sb.pads(q); assert(t && t.every(([x, y]) => MAPS[m].top(x, y) === 0 && !MAPS[m].walls.some(k => x > k[0] - 20 && x < k[0] + k[2] + 20 && y > k[1] - 20 && y < k[1] + k[3] + 20)), m + ' 통로 자리'); }
   let o = at(u, tp[0][0], tp[0][1]); assert.strictEqual(JSON.stringify(o.fix), JSON.stringify(tp[1]), '반대쪽으로 이동'); assert.strictEqual(U.x, tp[1][0]);
   o = at(u); assert.strictEqual(o.fix, null, '바로 되돌아가지 않음');
   // 해체 절반 저장

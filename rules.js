@@ -7,7 +7,8 @@ var ADMIN_KEY = '1234';
 var MAPS = {
   depot:  { atk: [312, 702, 0], def: [2808, 702, Math.PI] },
   cross:  { atk: [234, 741, 0], def: [2847, 741, Math.PI] },
-  garden: { atk: [1560, 1521, -Math.PI / 2], def: [1560, 117, Math.PI / 2] }
+  garden: { atk: [1560, 1521, -Math.PI / 2], def: [1560, 117, Math.PI / 2] },
+  harbor: { atk: [312, 1014, 0], def: [3120, 1014, Math.PI] }
 };
 var WIN = 6, SWAP = 5, MAXTEAM = 5, PREP = 12000, SKILL_CR = 200;
 // 총: 가격과 한 발(산탄총은 탄알 하나)당 피해. 연사 속도 등 나머지 성능은 index.html의 WEAPONS에 있다.
