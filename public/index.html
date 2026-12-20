@@ -26,6 +26,8 @@
   button { font: inherit; color: inherit; background: #26314a; border: 1px solid #3a4866; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
   button:hover { background: #32405f; } button:focus-visible, input:focus-visible { outline: 2px solid #ffd166; }
   button.on { border-color: #ffd166; background: #3b3a2a; }
+  #filters { margin-bottom:10px;display:flex;flex-wrap:wrap;gap:5px;align-items:center }
+  #filters button { padding:5px 9px;font-size:14px }
   input { font: inherit; background: #0f1420; color: inherit; border: 1px solid #3a4866; border-radius: 8px; padding: 8px 10px; width: 160px; }
   #admin { display: none; position: fixed; right: 10px; top: 70px; width: 300px; max-height: calc(100vh - 90px); overflow: auto; background: rgba(8, 11, 18, .9); border: 1px solid #263044; border-radius: 10px; padding: 12px; }
   #admin h3 { margin: 0 0 8px; } #alist button, #aall { display: block; width: 100%; text-align: left; margin-top: 6px; font-size: 13px; }
@@ -215,7 +217,11 @@
 </main>
 <section id="draft" class="screen">
 <div class="selection">
-<div class="roster"><div class="eyeline"><em></em> SELECT YOUR AGENT</div><h2>캐릭터 선택 <small>20</small></h2><div id="chars"></div></div>
+<div class="roster"><div class="eyeline"><em></em> SELECT YOUR AGENT</div><h2>캐릭터 선택 <small id="count"></small></h2>  <div id="filters"><div id="roles" role="group" aria-label="역할 필터" style="display:contents"></div>
+    <button id="preview" aria-pressed="false">스킬 미리보기</button>
+    <span id="chosen"></span>
+  </div>
+<div id="chars"></div></div>
 <div class="artboard"><div id="figure"></div></div>
 <div id="bio" aria-live="polite"><div id="skills"></div></div>
 </div>
@@ -243,7 +249,7 @@
     <label style="display:flex;align-items:center;gap:6px">조준선 <select id="oshape"><option value="cross">십자</option><option value="dot">점</option><option value="both">십자와 점</option></select></label>
     <label style="display:flex;align-items:center;gap:6px">색 <input id="ocol" type="color" style="width:44px;height:30px;padding:2px"></label>
     <label style="display:flex;align-items:center;gap:6px">크기 <input id="osize" type="range" min="4" max="20" step="1"></label>
-    <label style="display:flex;align-items:center;gap:6px">그래픽 <select id="ogfx"><option value="auto">자동</option><option value="high">높음</option><option value="low">낮음 (느린 컴퓨터용)</option></select></label>
+    <label style="display:flex;align-items:center;gap:6px">그래픽 <select id="ogfx"><option value="auto">자동</option><option value="high">높음</option><option value="low">낮음 (크롬북용)</option></select></label>
   </div>
 
 <div><a id="toadmin" href="?admin=1">교사용 관리자 모드 ↗</a></div></section>
@@ -617,10 +623,15 @@ function blocked(a, b) {
 }
 
 // ---- 3D 기본 (크롬북용: 해상도 1배, 그림자는 맵을 만들 때 한 번만 계산해 두고 계속 쓴다) ----
-const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'low-power' });
+const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch {} return null; };
+const OPT = Object.assign({ sens: 1, vol: 1, shape: 'cross', col: '#ffffff', size: 9, gfx: 'auto' }, store('opt'));
+const autoLow = /CrOS/i.test(navigator.userAgent) || navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4;
+const preferredGfx = () => OPT.gfx === 'auto' ? (autoLow ? 'low' : 'high') : OPT.gfx;
+let GFX = preferredGfx();
+const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: GFX === 'high', powerPreference: 'low-power' });
 renderer.setPixelRatio(1); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02; // 영화 같은 색 보정: 밝은 곳이 하얗게 날아가지 않는다
 renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = THREE.PCFSoftShadowMap; // 그림자 가장자리를 부드럽게
-let GFX = 'high'; // 그래픽 수준: high(그림자, 선명한 무늬, 장식 많음) / low(크롬북용). 설정에서 고르고, '자동'이면 느릴 때 알아서 낮춘다
+// 그래픽 수준: high(그림자, 선명한 무늬, 장식 많음) / low(크롬북용). 설정에서 고르고, '자동'이면 느릴 때 알아서 낮춘다
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog('#c9d6e6', 900, 3200);
 const camera = new THREE.PerspectiveCamera(75, 1, 2, 9000);
@@ -1249,7 +1260,7 @@ function buildMap(id) {
   renderer.shadowMap.needsUpdate = true; applyDoors();
 }
 function setGfx(level) { // 그래픽 수준을 바꾸고 맵을 다시 만든다
-  GFX = level; renderer.setPixelRatio(level === 'high' ? Math.min(devicePixelRatio || 1, 1.5) : 1);
+  GFX = level; renderer.shadowMap.enabled = level === 'high';
   for (const k in TEX) { TEX[k].dispose(); delete TEX[k]; }
   resize(); if (curMap) buildMap(curMap);
 }
@@ -1288,7 +1299,7 @@ function mergeStatic(grp, out) { const by = new Map();
     for (const q of list) { pos.set(q.attributes.position.array, k * 3); nor.set(q.attributes.normal.array, k * 3); if(q.attributes.uv)uv.set(q.attributes.uv.array,k*2); k += q.attributes.position.count; q.dispose(); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv',new THREE.BufferAttribute(uv,2)); out.push(geo); grp.add(new THREE.Mesh(geo, mat)); } }
 const dropModel = g => { scene.remove(g); for (const geo of g.userData.geos || []) geo.dispose(); };
-const sigOf = o => o.n + o.t + o.c + (o.w || '');
+const sigOf = o => GFX + o.n + o.t + o.c + (o.w || '');
 // 사람 생김새: [덩치, 키, 피부, 머리 모양, 머리색, 머리 종류(face 맨얼굴 / helm 헬멧 / mask 가면 / hood 두건)]. 판정 크기는 모두 같고 보이는 모습만 다르다
 const FORM = {
   bolt: [0.88, 1.0, "#b67c5c", "short", "#201719", "face"],
@@ -1692,11 +1703,9 @@ function visible(q) {
 let saved = ''; try { saved = localStorage.name; } catch {}
 $('name').value = saved || '플레이어' + Math.floor(Math.random() * 900 + 100);
 // 설정: 마우스 감도, 소리 크기, 조준선 모양/색/크기. 이 브라우저에 저장된다. 경기 중에는 [ ] 키로 감도를 바꾼다
-const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch {} return null; };
-const OPT = Object.assign({ sens: 1, vol: 1, shape: 'cross', col: '#ffffff', size: 9, gfx: 'auto' }, store('opt'));
 for (const [id, k] of [['osens', 'sens'], ['ovol', 'vol'], ['oshape', 'shape'], ['ocol', 'col'], ['osize', 'size'], ['ogfx', 'gfx']]) {
   $(id).value = OPT[k];
-  $(id).oninput = () => { OPT[k] = $(id).type === 'range' ? +$(id).value : $(id).value; store('opt', OPT); sensText(); if (k === 'gfx') setGfx(OPT.gfx === 'low' ? 'low' : 'high'); };
+  $(id).oninput = () => { OPT[k] = $(id).type === 'range' ? +$(id).value : $(id).value; store('opt', OPT); sensText(); if (k === 'gfx') setGfx(preferredGfx()); };
 }
 function sensText() { $('osensv').textContent = OPT.sens.toFixed(1); } // 감도 숫자 표시
 sensText();
@@ -1721,23 +1730,54 @@ function artwork(el,id,full) {
   el.style.backgroundSize=153600/width+'% auto';
   el.style.backgroundPosition=100*left/(1536-width)+'% 0%';
 }
+let previewing = false;
+for (const role of new Set(['전체', ...rosterIds.map(id => CHARS[id].role)])) {
+  const button = document.createElement('button');
+  button.textContent = role;
+  button.onclick = () => {
+    for (const item of $('roles').children) {
+      item.classList.toggle('on', item === button);
+      item.setAttribute('aria-pressed', String(item === button));
+    }
+    let count = 0;
+    for (const card of $('chars').children) {
+      card.hidden = role !== '전체' && CHARS[card.dataset.char].role !== role;
+      if (!card.hidden) count++;
+    }
+    $('count').textContent = count + ' / ' + rosterIds.length;
+    markSel();
+  };
+  $('roles').append(button);
+}
+$('preview').onclick = () => {
+  previewing = !previewing;
+  $('preview').classList.toggle('on', previewing);
+  $('preview').setAttribute('aria-pressed', String(previewing));
+  $('preview').textContent = previewing ? '미리보기 종료' : '스킬 미리보기';
+  markSel();
+};
 for (const id of rosterIds) {
   const b = document.createElement('button'), c = CHARS[id];
   b.className = 'char'; b.dataset.char = id; b.title = c.name+' · '+c.role;
   b.innerHTML = '<i></i><b>'+c.name+'</b>';
   artwork(b.firstChild,id,false);
-  b.onclick = () => { sel.char = id; pick(); };
+  b.onclick = () => { if (previewing) return showBio(id); sel.char = id; pick(); };
   $('chars').append(b);
 }
 const pick = () => { send({ t: 'pick', team: sel.team, char: sel.char }); markSel(); };
 function markSel() {
-  const id = sel.char || 'bolt', c = CHARS[id];
-  if ($('bio').dataset.id === id) return;
-  $('bio').dataset.id = id;
+  const id = sel.char || 'bolt';
+  $('chosen').textContent = '내 선택 · ' + CHARS[id].name;
+  showBio(id);
   for (const b of $('chars').children) {
     b.classList.toggle('on', b.dataset.char === id);
     b.setAttribute('aria-pressed', String(b.dataset.char === id));
   }
+}
+function showBio(id) {
+  if ($('bio').dataset.id === id) return;
+  $('bio').dataset.id = id;
+  const c = CHARS[id];
   artwork($('figure'),id,true);
   $('skills').innerHTML = '<div class="callsign">'+id.toUpperCase()+'</div><h2>'+c.name+' <small>'+c.role+'</small></h2>'+Object.entries(c.ab).map(([key,[name,cd,desc]]) =>
     '<article><kbd>'+key+'</kbd><div><b>'+name+'</b><small>'+(key==='X'?'필살기':cd+'초')+'</small><p>'+desc+'</p></div></article>').join('');
@@ -1757,7 +1797,7 @@ for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift �
   const [label,key]=pair.split('|');const row=document.createElement('div');row.innerHTML=label+'<b>'+key+'</b>';document.querySelector('.manual').append(row);
 }
 openView(new URLSearchParams(location.search).has('room')?'draft':'home');
-markSel();
+$('roles').firstChild.click();
 for (const b of document.querySelectorAll('[data-team]')) b.onclick = () => { sel.team = +b.dataset.team; pick(); };
 let lastSig = '', lobbyOpen = true;
 function lobbyUI() {
@@ -1920,11 +1960,14 @@ let lastGun = 0, myStep = 0;
 
 // ---- 입력 ----
 function resize() {
-  renderer.setSize(innerWidth, innerHeight, false);
+  // HUD는 원래 크기로 두고 3D 화면만 최대 960×540 상당으로 제한한다.
+  const ratio = GFX === 'high' ? Math.min(devicePixelRatio || 1, 1.5)
+    : Math.min(0.8, Math.sqrt(960 * 540 / Math.max(1, innerWidth * innerHeight)));
+  renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio);
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   hud.width = innerWidth; hud.height = innerHeight;
 }
-addEventListener('resize', resize); setGfx(OPT.gfx === 'low' ? 'low' : 'high');
+addEventListener('resize', resize); setGfx(preferredGfx());
 let slowN = 0, slowT = 0;
 const cv = $('c');
 // 클릭 없이 마우스만 움직여도 시점이 돈다. 한 번 클릭하면 마우스가 화면에 고정되어 밖으로 나가지 않는다 (ESC로 해제).
@@ -2544,6 +2587,11 @@ function text(s, x, y, size = 18, color = '#e8edf5', align = 'center', max = 0) 
 function frame() {
   requestAnimationFrame(frame);
   if (!S) return;
+  if (lobbyOpen) {
+    document.body.classList.remove('play');
+    lastT = performance.now();
+    return;
+  }
   const now = performance.now(), raw = (now - lastT) / 1000, dt = Math.min(0.25, raw); lastT = now;
   if (OPT.gfx === 'auto' && GFX === 'high' && playing() && raw < 1 && ++slowN && (slowT += raw) && slowN >= 120) { // 그래픽 '자동': 1초에 25장도 못 그리면 낮음으로 내린다
     if (slowT / slowN > 0.04) { setGfx('low'); note('화면이 느려서 그래픽을 낮음으로 바꿨습니다 (대기실 설정에서 바꿀 수 있음)'); }
