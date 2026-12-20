@@ -377,3 +377,26 @@ console.log('규칙 점검 통과');
   sb.step(r, b, {}, [{ t: 'wall', r: [400, 600, 18, 150], d: 9 }], tt); const w0 = r.br[0].hp; A.w = 'lmg'; sb.step(r, a, {}, [{ t: 'bhit', id: r.br[0].id }], tt); assert.strictEqual(w0 - r.br[0].hp, 60, '기관총은 방벽 피해 두 배');
   console.log('총 10종 점검 통과'); }
 
+{ // 항구의 셔터 문과 점프 패드
+  use(MAPS); const r = sb.newRoom(); let tt = 1000; const g = MAPS.harbor;
+  const pk = (team, char) => sb.step(r, '', {}, [{ t: 'pick', team, char }], tt).id, u = pk(0, 'bolt'), v = pk(1, 'lumi');
+  const at = (i, x, y, evs) => { const P = r.pl[i]; if (x != null) { P.x = x; P.y = y; P.mb = null; } return sb.step(r, i, { x: P.x, y: P.y, a: 0, sp: sb.tok(r, P), q: 0 }, evs || [], tt += 100); };
+  sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'harbor' }], tt);
+  while (r.ph !== 'live') { tt += 500; at(u); at(v); }
+  const U = r.pl[u], d = g.doors[1], cx = d[0] + d[2] / 2, cy = d[1] + d[3] / 2;
+  assert.strictEqual(String(at(u).dw), '0,0,0', '라운드 시작엔 다 열림');
+  at(u, cx, cy, [{ t: 'door', i: 1 }]); assert.strictEqual(r.dw[1], 0, '문 안에 서 있으면 안 닫힘');
+  at(u, cx - 60, cy); tt += 1300; at(u, null, null, [{ t: 'door', i: 1 }]); assert.strictEqual(r.dw[1], 1, '닫힘');
+  assert(sb.inWall(r, cx, cy, 5) && !sb.clear(r, cx - 60, cy, cx + 60, cy), '닫힌 문은 사람과 총알을 막음');
+  const before = U.x; at(u, null, null, []); const o = sb.step(r, u, { x: cx + 40, y: cy, a: 0, sp: sb.tok(r, U), q: 0 }, [], tt += 100); assert(o.fix && U.x === before, '닫힌 문을 못 지나감');
+  at(u, cx - 600, cy, [{ t: 'door', i: 1 }]); assert.strictEqual(r.dw[1], 1, '멀리서는 못 엶');
+  const B = { x: cx - 40, y: cy, t: 1, al: true }; for (let k = 0; k < 20 && r.dw[1]; k++) sb.botMove(r, B, cx + 200, cy, 20, tt += 1500); assert.strictEqual(r.dw[1], 0, '봇은 닫힌 문을 열고 지나감');
+  const [jx, jy, ja] = g.jp[0]; at(u, jx, jy); assert(U.hop > tt, '점프 패드는 높이 검사를 잠깐 풂');
+  const lx = jx + Math.cos(ja) * 231, ly = jy + Math.sin(ja) * 231; assert(g.floor(lx, ly) === 48, '패드로 날아간 곳은 컨테이너 더미 위');
+  for (const [id, m] of Object.entries(MAPS)) { // 맵마다: 문은 빈 길 위에, 패드는 빈 땅에, 패드로 날아간 곳은 2층 위
+    assert(m.doors && m.doors.length >= 2 && m.jp && m.jp.length, id + ' 장치 없음');
+    for (const d of m.doors) assert(!m.walls.some(w => d[0] < w[0] + w[2] && d[0] + d[2] > w[0] && d[1] < w[1] + w[3] && d[1] + d[3] > w[1]) && m.top(d[0] + d[2] / 2, d[1] + d[3] / 2) === 0, id + ' 문이 벽과 겹침');
+    for (const [x, y, a] of m.jp) { assert(!m.walls.some(w => x > w[0] - 40 && x < w[0] + w[2] + 40 && y > w[1] - 40 && y < w[1] + w[3] + 40) && m.top(x, y) === 0, id + ' 패드가 벽 옆'); assert.strictEqual(m.floor(x + Math.cos(a) * 231, y + Math.sin(a) * 231), 48, id + ' 패드 착지'); }
+  }
+  console.log('셔터 문, 점프 패드 점검 통과');
+}
