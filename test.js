@@ -492,3 +492,13 @@ console.log('규칙 점검 통과');
   }
   console.log('그래픽 메뉴 제거 및 3D 화면·HUD 해상도 유지 점검 통과');
 }
+{ // 매 장면 만드는 효과가 재질을 새로 만들거나 버리면 셰이더를 다시 컴파일해서 프레임이 크게 떨어진다
+  const vm2 = require('vm'), ctx = vm2.createContext({ THREE: { MeshBasicMaterial: class { constructor(o) { Object.assign(this, o); this.color = { set: c => (this.c = c) }; } }, Mesh: class { constructor(g, m) { this.material = m; } }, DoubleSide: 2 } });
+  const s0 = html.indexOf('const POOL = {}'); vm2.runInContext(html.slice(s0, html.indexOf('\n', html.indexOf('const addM', s0))).replace(/const /g, 'var '), ctx);
+  const a = vm2.runInContext('[addM(1, null, "#fff", .5), addM(1, null, "#f00", .2)]', ctx); vm2.runInContext('for (const k in poolN) poolN[k] = 0', ctx);
+  const b = vm2.runInContext('addM(1, null, "#0f0", .3)', ctx);
+  assert(b.material === a[0].material && a[0].material !== a[1].material && b.material.opacity === 0.3);
+  const fr = html.slice(html.indexOf('function frame()'), html.indexOf('renderer.render(scene, camera)'));
+  assert(!/material\.dispose\(\)|Mat\.clone\(\)\)[^)]|new THREE\.Mesh\w*Material/.test(fr.replace(/pooled\([^;]*?\)\)/g, "")), 'frame()가 매 장면 재질을 만들거나 버림');
+  console.log('효과 재질 돌려 쓰기 점검 통과');
+}

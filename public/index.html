@@ -2370,7 +2370,9 @@ function pStep(P, dt) {
 }
 const fl0 = (x, y) => M ? M.floor(x, y) : 0;
 let shake = 0; const scorches = []; // 화면 흔들림(폭발), 바닥 그을음
-const addM = (geo, tex, col, op) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, color: col, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.userData.tmp = 1; return m; };
+// 매 장면 쓰는 임시 재질은 버리지 않고 돌려 쓴다 (버렸다 새로 만들면 그래픽 카드가 셰이더를 매 장면 다시 컴파일해서 크게 느려진다)
+const POOL = {}, poolN = {}, pooled = (key, make) => { const a = POOL[key] || (POOL[key] = []), i = poolN[key] || 0; poolN[key] = i + 1; return a[i] || (a[i] = make()); };
+const addM = (geo, tex, col, op) => { const mat = pooled(tex ? 'addT' : 'add', () => new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false })); mat.map = tex; mat.color.set(col ?? '#ffffff'); mat.opacity = op; return new THREE.Mesh(geo, mat); };
 const flatGeo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), domeGeo = new THREE.SphereGeometry(1, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), colGeo = new THREE.CylinderGeometry(1, 1, 1, 24, 1, true).translate(0, 0.5, 0), spikeGeo = new THREE.ConeGeometry(1, 1, 5).translate(0, 0.5, 0);
 const rockGeo = new THREE.DodecahedronGeometry(1, 0), rockMat = new THREE.MeshStandardMaterial({ color: '#6b6178', roughness: 0.9, emissive: '#2a1650', emissiveIntensity: 0.5 });
 const voidMat = new THREE.MeshBasicMaterial({ color: '#0d0618' }), weightMat = new THREE.MeshStandardMaterial({ color: '#3a3542', roughness: 0.45, metalness: 0.8, emissive: '#3b1a7a', emissiveIntensity: 0.4 });
@@ -2574,7 +2576,7 @@ function fxFrame(dt, now, my) { // frame()에서 매 장면 부른다
   }
   fxPersist(dt, now, my); pStep(PG, dt); pStep(PS, dt);
   for (let i = scorches.length - 1; i >= 0; i--) { const s = scorches[i], age = (now - s.t) / 1000; if (age > 12) { scorches.splice(i, 1); continue; }
-    const m = new THREE.Mesh(flatGeo, new THREE.MeshBasicMaterial({ map: scorchTex, color: '#000000', transparent: true, opacity: 0.6 * Math.min(1, (12 - age) / 3), depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.userData.tmp = 1; m.scale.setScalar(s.r); m.position.set(s.x, fl0(s.x, s.y) + 0.5, s.y); dyn.add(m);
+    const m = new THREE.Mesh(flatGeo, pooled('scorch', () => new THREE.MeshBasicMaterial({ map: scorchTex, color: '#000000', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))); m.material.opacity = 0.6 * Math.min(1, (12 - age) / 3); m.scale.setScalar(s.r); m.position.set(s.x, fl0(s.x, s.y) + 0.5, s.y); dyn.add(m);
     if (age < 4 && Math.random() < dt * 6) emit(PS, 1, { x: s.x, y: s.y, h: fl0(s.x, s.y) + 4, r: s.r * 0.5, up: [20, 40], life: [1.5, 2.5], s: [10, 40], c: ['#4a4644'], a: 0.3 }); } // 폭발 자리에서 한동안 연기가 피어오른다
   shake *= Math.pow(0.02, dt);
 }
@@ -2908,7 +2910,7 @@ function frame() {
     else { dropModel(g); models.delete(id); }
   }
 
-  for (const o of dyn.children) if (o.userData.tmp) { if (o.isLine) o.geometry.dispose(); o.material.dispose(); } // 임시 효과는 GPU 메모리 해제
+  for (const k in poolN) poolN[k] = 0; // 임시 재질을 처음부터 다시 돌려 쓴다
   dyn.clear(); fxFrame(dt, now, my); energyTex.offset.y = now / 4000;
   for (const [x, y, r] of smokes()) { const m = new THREE.Mesh(smokeGeo, GFX === 'high' ? smokeMat2 : smokeMat); m.scale.setScalar(r); m.position.set(x, 10, y); m.rotation.y = now / 9000 + x; dyn.add(m); // 연막: 가리는 공 + 겉에서 천천히 도는 뭉게구름
     if (GFX === 'high') for (let i = 0; i < 12; i++) { const a = i * 2.39996 + now / (5000 + i * 300), e = ((i * 5) % 7) / 7 - 0.25, sp = new THREE.Sprite(puffMat); sp.scale.setScalar(r * (0.75 + (i % 3) * 0.15)); sp.position.set(x + Math.cos(a) * r * 0.78 * Math.cos(e), 10 + r * 0.6 * Math.sin(e) + r * 0.15, y + Math.sin(a) * r * 0.78 * Math.cos(e)); dyn.add(sp); } }
@@ -2968,7 +2970,7 @@ function frame() {
     if (a && b) { const h = ((a.z || 0) + (b.z || 0)) / 2 + 16; bar(a, b, L.k ? wireMat[0] : linkMat, h); const g = addM(unitBox, null, L.k ? '#6de38b' : '#ffe08a', 0.25 + 0.1 * Math.sin(now / 90)); g.scale.set(Math.hypot(b.x - a.x, b.y - a.y), 4, 4); g.position.set((a.x + b.x) / 2, h, (a.y + b.y) / 2); g.rotation.y = -Math.atan2(b.y - a.y, b.x - a.x); dyn.add(g); }
   }
   for (let i = ghosts.length - 1; i >= 0; i--) { const gh = ghosts[i], age = (now - gh.t) / 1000; if (age > 0.7) { ghosts.splice(i, 1); continue; } if (age < 0) continue; // 블링크의 잔상: 빛나는 사람 모양이 흩어진다
-    const op = 0.55 * (1 - age / 0.7), f = M.floor(gh.x, gh.y), b = new THREE.Mesh(cap(4.5, 18), ghostMat.clone()); b.material.opacity = op; b.userData.tmp = 1; b.position.set(gh.x, f + 15 + age * 6, gh.y); dyn.add(b);
+    const op = 0.55 * (1 - age / 0.7), f = M.floor(gh.x, gh.y), b = new THREE.Mesh(cap(4.5, 18), pooled('ghost', () => ghostMat.clone())); b.material.opacity = op; b.position.set(gh.x, f + 15 + age * 6, gh.y); dyn.add(b);
     const hd = new THREE.Mesh(smokeGeo, b.material); hd.scale.setScalar(3.4); hd.position.set(gh.x, f + 35 + age * 6, gh.y); dyn.add(hd); if (Math.random() < 0.5) emit(PG, 1, { x: gh.x, y: gh.y, h: f + 4, hr: 36, r: 6, up: [10, 40], life: [0.3, 0.5], s: [4, 1], c: FXC.stop }); }
   if (alive && my && my.c === 'blink' && me.hist && me.hist.length) { const p = me.hist[0], f = M.floor(p.x, p.y); const m = new THREE.Mesh(ringGeo, ghostMat); m.scale.setScalar(12 + Math.sin(now / 180) * 2); m.position.set(p.x, f + 1.2, p.y); dyn.add(m); const c = addM(colGeo, scanTex, '#7df9ff', 0.3); c.material.map.offset.y = now / 1200; c.scale.set(8, 40, 8); c.position.set(p.x, f, p.y); dyn.add(c); } // 되감기로 돌아갈 자리 (나에게만)
   if (me.drone && alive) drawDrone(me.drone.x, me.drone.y, M.floor(me.drone.x, me.drone.y) + 34, me.drone.a, now);
