@@ -435,3 +435,54 @@ console.log('규칙 점검 통과');
   }
   console.log('셔터 문, 점프 패드 점검 통과');
 }
+
+// 브라우저의 실제 발사 함수로 연사, 점사, 산탄의 방향을 확인한다.
+{
+  const shots = [], noop = () => {};
+  const ctx = vm.createContext({
+    performance, gunSound: noop, send: noop, steady: () => false, aiming: () => false,
+    inZone: () => false, barriers: () => [], WALLS: [], others: [], S: {}, fx: [],
+    M: { floor: () => -10000 }, eye: () => 30,
+    me: { x: 0, y: 0, pvx: 0, pvy: 0, gnd: true, heat: 8, burst: 4 },
+    yaw: 0.31, pitch: 0.12, Math: Object.assign(Object.create(Math), {
+      random: () => 0.9, tan: angle => { shots.push(angle); return Math.tan(angle); }
+    })
+  });
+  const weapons = vm.runInContext(html.slice(html.indexOf('const WEAPONS ='), html.indexOf('// 방탄복:')) + 'WEAPONS', ctx);
+  vm.runInContext(html.slice(html.indexOf('const RECOIL ='), html.indexOf('function armor()')), ctx);
+  for (const [key, wp] of Object.entries(weapons)) {
+    ctx.me.w = key;
+    shots.length = ctx.fx.length = 0;
+    for (let i = 0; i < 12; i++) ctx.shoot();
+    assert.equal(shots.length, 12 * wp.n);
+    assert(shots.every(angle => angle === 0.12));
+    for (const { v } of ctx.fx) {
+      assert.equal(v[3], Math.round(wp.range * Math.cos(0.31)));
+      assert.equal(v[4], Math.round(wp.range * Math.sin(0.31)));
+    }
+    assert.equal(ctx.yaw, 0.31);
+    assert.equal(ctx.pitch, 0.12);
+  }
+  ctx.me.w = 'pistol';
+  for (const [gnd, pvx] of [[true, 80], [false, 0]]) {
+    Object.assign(ctx.me, { gnd, pvx, mov: !!pvx });
+    ctx.shoot();
+    assert.notEqual(shots.at(-1), 0.12);
+  }
+  console.log('정지 사격 및 이동·공중 탄 퍼짐 점검 통과');
+}
+
+{
+  const sizes = [];
+  const ctx = vm.createContext({
+    GFX: 'low', document: { hidden: false }, innerWidth: 1600, innerHeight: 900,
+    renderer: { setDrawingBufferSize: (w, h, ratio) => sizes.push(Math.round(w * ratio)) }
+  });
+  vm.runInContext(html.slice(html.indexOf('let resolutionStep ='), html.indexOf('function resize()')), ctx);
+  ctx.resizeScene();
+  for (let i = 0; i < 120; i++) ctx.adaptResolution(50);
+  assert.deepEqual(sizes, [800, 640, 512]);
+  for (let i = 0; i < 1000; i++) ctx.adaptResolution(16);
+  assert.deepEqual(sizes, [800, 640, 512, 640, 800]);
+  console.log('저사양 해상도 조절 점검 통과');
+}
