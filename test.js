@@ -489,5 +489,10 @@ console.log('규칙 점검 통과');
   ctx.resizeScene();
   for (let i = 0; i < 120; i++) ctx.adaptResolution(50);
   assert.deepEqual(sizes, [512, 416, 320]);
-  console.log('저사양 해상도 조절 점검 통과');
+  ctx.GFX = 'sharp';
+  sizes.length = 0;
+  ctx.resizeScene();
+  for (let i = 0; i < 120; i++) ctx.adaptResolution(100);
+  assert.deepEqual(sizes, [1600]);
+  console.log('저사양 해상도 조절 및 선명한 경량 모드 해상도 유지 점검 통과');
 }
