@@ -475,24 +475,20 @@ console.log('규칙 점검 통과');
 {
   const sizes = [];
   const ctx = vm.createContext({
-    GFX: 'low', classic: () => false, document: { hidden: false }, innerWidth: 1600, innerHeight: 900,
-    renderer: { setDrawingBufferSize: (w, h, ratio) => sizes.push(Math.round(w * ratio)) }
+    innerWidth: 1366, innerHeight: 768, devicePixelRatio: 2,
+    camera: { updateProjectionMatrix() {} }, hud: {},
+    renderer: { setDrawingBufferSize: (...args) => sizes.push(args) }
   });
-  vm.runInContext(html.slice(html.indexOf('let resolutionStep ='), html.indexOf('function resize()')), ctx);
-  ctx.resizeScene();
-  for (let i = 0; i < 120; i++) ctx.adaptResolution(50);
-  assert.deepEqual(sizes, [800, 640, 512]);
-  for (let i = 0; i < 1000; i++) ctx.adaptResolution(16);
-  assert.deepEqual(sizes, [800, 640, 512, 640, 800]);
-  ctx.classic = () => true;
-  sizes.length = 0;
-  ctx.resizeScene();
-  for (let i = 0; i < 120; i++) ctx.adaptResolution(50);
-  assert.deepEqual(sizes, [512, 416, 320]);
-  ctx.GFX = 'sharp';
-  sizes.length = 0;
-  ctx.resizeScene();
-  for (let i = 0; i < 120; i++) ctx.adaptResolution(100);
-  assert.deepEqual(sizes, [1600]);
-  console.log('저사양 해상도 조절 및 선명한 경량 모드 해상도 유지 점검 통과');
+  assert(!html.includes('ogfx'));
+  assert(!html.includes('adaptResolution('));
+  const start = html.indexOf('function resize()');
+  vm.runInContext(html.slice(start, html.indexOf("addEventListener('resize'",start)), ctx);
+  for (const [w,h] of [[1366,768],[1600,900],[800,600]]) {
+    ctx.innerWidth = w; ctx.innerHeight = h;
+    ctx.resize();
+    assert.deepEqual(sizes.at(-1), [w,h,1]);
+    assert.deepEqual([ctx.hud.width,ctx.hud.height], [w,h]);
+    assert.equal(ctx.camera.aspect,w/h);
+  }
+  console.log('그래픽 메뉴 제거 및 3D 화면·HUD 해상도 유지 점검 통과');
 }
