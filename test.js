@@ -475,7 +475,7 @@ console.log('규칙 점검 통과');
 {
   const sizes = [];
   const ctx = vm.createContext({
-    GFX: 'low', document: { hidden: false }, innerWidth: 1600, innerHeight: 900,
+    GFX: 'low', classic: () => false, document: { hidden: false }, innerWidth: 1600, innerHeight: 900,
     renderer: { setDrawingBufferSize: (w, h, ratio) => sizes.push(Math.round(w * ratio)) }
   });
   vm.runInContext(html.slice(html.indexOf('let resolutionStep ='), html.indexOf('function resize()')), ctx);
@@ -484,5 +484,10 @@ console.log('규칙 점검 통과');
   assert.deepEqual(sizes, [800, 640, 512]);
   for (let i = 0; i < 1000; i++) ctx.adaptResolution(16);
   assert.deepEqual(sizes, [800, 640, 512, 640, 800]);
+  ctx.classic = () => true;
+  sizes.length = 0;
+  ctx.resizeScene();
+  for (let i = 0; i < 120; i++) ctx.adaptResolution(50);
+  assert.deepEqual(sizes, [512, 416, 320]);
   console.log('저사양 해상도 조절 점검 통과');
 }

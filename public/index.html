@@ -249,7 +249,7 @@
     <label style="display:flex;align-items:center;gap:6px">조준선 <select id="oshape"><option value="cross">십자</option><option value="dot">점</option><option value="both">십자와 점</option></select></label>
     <label style="display:flex;align-items:center;gap:6px">색 <input id="ocol" type="color" style="width:44px;height:30px;padding:2px"></label>
     <label style="display:flex;align-items:center;gap:6px">크기 <input id="osize" type="range" min="4" max="20" step="1"></label>
-    <label style="display:flex;align-items:center;gap:6px">그래픽 <select id="ogfx"><option value="auto">자동</option><option value="high">높음</option><option value="low">낮음 (크롬북용)</option></select></label>
+    <label style="display:flex;align-items:center;gap:6px">그래픽 <select id="ogfx"><option value="auto">자동</option><option value="high">높음</option><option value="balanced">낮음 (현대식)</option><option value="low">초기 그래픽 (최저사양)</option></select></label>
   </div>
 
 <div><a id="toadmin" href="?admin=1">교사용 관리자 모드 ↗</a></div></section>
@@ -626,8 +626,9 @@ function blocked(a, b) {
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch {} return null; };
 const OPT = Object.assign({ sens: 1, vol: 1, shape: 'cross', col: '#ffffff', size: 9, gfx: 'auto' }, store('opt'));
 const autoLow = /CrOS/i.test(navigator.userAgent) || navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4;
-const preferredGfx = () => OPT.gfx === 'auto' ? (autoLow ? 'low' : 'high') : OPT.gfx;
+const preferredGfx = () => OPT.gfx === 'auto' ? (autoLow ? 'low' : 'high') : OPT.gfx === 'balanced' ? 'low' : OPT.gfx;
 let GFX = preferredGfx();
+const classic = () => GFX === 'low' && OPT.gfx !== 'balanced';
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: GFX === 'high', powerPreference: 'low-power' });
 renderer.setPixelRatio(1); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02; // 영화 같은 색 보정: 밝은 곳이 하얗게 날아가지 않는다
 renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = THREE.PCFSoftShadowMap; // 그림자 가장자리를 부드럽게
@@ -645,7 +646,7 @@ const sun = new THREE.DirectionalLight('#ffebc9', 3.5); sun.castShadow = true; s
     for (let k = 0; k < n; k++) { const rx = 26 + (i * 7 + k * 13) % 30, ex = cx + k * 22 - n * 11, ey = cy + (k % 2) * 5; const rg = x.createRadialGradient(ex, ey, 0, ex, ey, rx); rg.addColorStop(0, 'rgba(255,255,255,.75)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = rg; x.save(); x.translate(ex, ey); x.scale(1, 0.45); x.translate(-ex, -ey); x.fillRect(ex - rx, ey - rx, rx * 2, rx * 2); x.restore(); }
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping;
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 24, 12), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false })); camera.add(sky); sky.onBeforeRender = () => sky.quaternion.copy(camera.quaternion).invert(); // 카메라를 따라다니되 돌지는 않는다
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 24, 12), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false })); camera.add(sky); camera.userData.sky = sky; sky.onBeforeRender = () => sky.quaternion.copy(camera.quaternion).invert(); // 카메라를 따라다니되 돌지는 않는다
   // 낮음에서는 사용하지 않는 반사 환경맵을 만들지 않는다.
   var getSkyEnv = () => {
     const e = t.clone(), generator = new THREE.PMREMGenerator(renderer);
@@ -843,6 +844,15 @@ function viewGun(key,team){
   for(const geo of vm.userData.merged||[])geo.dispose();
   const out=vm.userData.merged=[];
   vm.clear();vmKey=key+team+id;drawT=performance.now();
+  if (classic()) {
+    const gun = new THREE.Mesh(unitBox, gmat(key === 'knife' ? '#b6ccd4' : '#2b3142'));
+    const length = key === 'knife' ? 4 : 7 * WEAPONS[key].len;
+    gun.scale.set(key === 'knife' ? .18 : .9, 1.1, length);
+    gun.position.set(0, 0, -length / 2);
+    flashM.position.set(0, 0, -length);
+    vm.add(gun, flashM);
+    return;
+  }
   const weapon=gunModel(key,GFX==='low'?4:99);vm.add(weapon,flashM);mergeStatic(weapon,out);
   flashM.position.set(0,.15,GUNX[key][0]);
   const leather=pm('#17202b',.75,0),guard=pm('#3b4b57',.48,.35),trim=pm(colors[2],.42,.2),clothM=pm(colors[0],.78,0);
@@ -912,12 +922,91 @@ const decalTex = {}; function dtex(kind) { if (decalTex[kind]) return decalTex[k
   if (kind === 'puddle') { x.fillStyle = 'rgba(255,255,255,1)'; for (let i = 0; i < 6; i++) { x.beginPath(); x.ellipse(64 + rnd(36) - 18, 64 + rnd(30) - 15, 18 + rnd(20), 10 + rnd(14), rnd(3), 0, 7); x.fill(); } }
   if (kind === 'leaf') for (let i = 0; i < 40; i++) { x.fillStyle = ['#8a5a2b', '#b5762e', '#6f7d32', '#c99a3a'][i % 4]; x.save(); x.translate(10 + rnd(108), 10 + rnd(108)); x.rotate(rnd(7)); x.beginPath(); x.ellipse(0, 0, 4, 2, 0, 0, 7); x.fill(); x.restore(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return decalTex[kind] = t; }
+function buildDevices(put) {
+    const shM = classic() ? mat('#8d96a3') : skin('metal', '#8d96a3', 1, 2), railM = mat('#3a4250'), stripe = classic() ? mat('#c9a227') : skin('door', '#c9a227', 1, 1), lightOff = new THREE.MeshBasicMaterial({ color: '#7a5a10' });
+    mapGroup.userData.doors = (M.doors || []).map(([x, y, w, h]) => {
+      const long = w >= h, cx = x + w / 2, cz = y + h / 2;
+      put(new THREE.BoxGeometry(long ? w + 8 : w + 10, 16, long ? h + 10 : h + 8), railM, cx, WALLH - 8, cz);
+      for (const sg of [-1, 1]) put(new THREE.BoxGeometry(long ? 5 : w + 6, WALLH, long ? h + 6 : 5), railM, long ? cx + sg * (w / 2 + 1) : cx, WALLH / 2, long ? cz : cz + sg * (h / 2 + 1));
+      const panel = put(new THREE.BoxGeometry(long ? w : w * 0.5, 1, long ? h * 0.5 : h), shM, cx, WALLH, cz), edge = put(new THREE.BoxGeometry(long ? w : w * 0.6, 6, long ? h * 0.6 : h), stripe, cx, WALLH, cz);
+      const lamp = put(new THREE.BoxGeometry(8, 8, 8), lightOff, cx, WALLH + 4, cz, false);
+      return { panel, edge, lamp, cur: 0 };
+    });
+    const padM = new THREE.MeshBasicMaterial({ map: dtex('pad'), transparent: true, depthWrite: false });
+    mapGroup.userData.pads = (M.jp || []).map(([x, y, a]) => { // 점프 패드: 바닥판과 날아가는 쪽을 가리키는 빛나는 화살표
+      put(new THREE.CylinderGeometry(34, 38, 6, 24), mat('#2f3644'), x, 3, y);
+      const top = put(new THREE.PlaneGeometry(64, 64).rotateX(-Math.PI / 2), padM, x, 6.3, y, false); top.rotation.y = -a; return top; });
+}
+
+// 첫 버전의 격자 바닥과 패널 벽. 색과 음영을 정점에 구워 한 번에 그린다.
+function buildClassicMap(put) {
+  const pc = document.createElement('canvas');
+  pc.width = pc.height = 64;
+  const px = pc.getContext('2d');
+  px.fillStyle = '#cfd3dc'; px.fillRect(0, 0, 64, 64);
+  px.strokeStyle = '#8d93a3'; px.lineWidth = 4; px.strokeRect(0, 0, 64, 64);
+  const panel = new THREE.CanvasTexture(pc);
+  panel.wrapS = panel.wrapT = THREE.RepeatWrapping;
+  panel.colorSpace = THREE.SRGBColorSpace;
+  const basic = color => new THREE.MeshBasicMaterial({ color });
+  put(new THREE.PlaneGeometry(W,H).rotateX(-Math.PI/2),basic('#59647a'),W/2,0,H/2);
+  const grid = new THREE.GridHelper(W,32,'#6f7b93','#6f7b93');
+  grid.position.set(W/2,.2,H/2); grid.scale.z = H/W; mapGroup.add(grid);
+  const points = [], colors = [], uv = [];
+  const a = unitBox.attributes;
+  function box(x,z,w,d,h,tint) {
+    const color = new THREE.Color(tint);
+    for (const slot of unitBox.groups) {
+      const axis = slot.materialIndex >> 1;
+      const shade = axis === 0 ? .72 : 1;
+      for (let i=slot.start; i<slot.start+slot.count; i++) {
+        const j = unitBox.index.getX(i);
+        points.push(x+w*(.5+a.position.getX(j)),h*(.5+a.position.getY(j)),z+d*(.5+a.position.getZ(j)));
+        if (axis === 1) {
+          colors.push(.066,.08,.13); uv.push(.5,.5);
+        } else {
+          colors.push(color.r*shade,color.g*shade,color.b*shade);
+          uv.push(a.uv.getX(j)*(axis===0?d:w)/40,a.uv.getY(j)*1.5*h/WALLH);
+        }
+      }
+    }
+  }
+  M.walls.forEach(([x,z,w,d],i)=>box(x,z,w,d,WALLH,i<4?'#7d8bb0':Math.max(w,d)<=120?'#e0a368':'#ffffff'));
+  for (const [x,z,w,d,h,dir] of M.plats) {
+    if (!dir) { box(x,z,w,d,h,h<40?'#e0a368':'#a0bbd4'); continue; }
+    const alongX = dir==='e'||dir==='w';
+    for (let i=0;i<8;i++) {
+      const k = dir==='e'||dir==='s'?i:7-i;
+      box(x+(alongX?w*k/8:0),z+(alongX?0:d*k/8),alongX?w/8:w,alongX?d:d/8,h*(i+1)/8,'#bacde0');
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  put(geo,new THREE.MeshBasicMaterial({map:panel,vertexColors:true}),0,0,0);
+  const roofs = mapGroup.userData.roofs = new THREE.Group();
+  mapGroup.add(roofs);
+  for (const [x,z,w,d] of M.rooms||[]) roofs.add(put(new THREE.BoxGeometry(w,6,d),basic('#435169'),x+w/2,WALLH+3,z+d/2));
+  for (const s of SITES) {
+    const x = s.x+s.w/2, z = s.y+s.h/2;
+    put(new THREE.PlaneGeometry(s.w,s.h).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffd166',transparent:true,opacity:.35}),x,.5,z);
+    const tag = label('거점 '+s.n,'#ffd166',4);
+    tag.position.set(x,WALLH+30,z); mapGroup.add(tag);
+  }
+}
 function buildMap(id) {
   curMap = id; M = MAPS[id]; ({ W, H, walls: WALLS, sites: SITES } = M);
   mapGroup.traverse(o => { if(o.isInstancedMesh)o.dispose(); if (o.geometry && ![gableGeo, unitBox, pipeGeo, acGeo, lampGeo, fanGeo].includes(o.geometry)) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if ([pipeM, acM, lampM, fanM].includes(m)) continue; if (m.map && !Object.values(decalTex).includes(m.map)) m.map.dispose(); m.dispose(); } }); mapGroup.clear(); mapGroup.userData = {};
   const hi = GFX === 'high', th = THEME[id], put = (geo, material, x, y, z, shade = true) => { const m = new THREE.Mesh(geo, material); m.position.set(x, y, z); m.castShadow = m.receiveShadow = shade; mapGroup.add(m); return m; };
   const hash = i => { const v = Math.sin(i * 127.1 + id.length * 311.7) * 43758.5453; return v - Math.floor(v); }; // 0~1, 같은 맵에서는 늘 같은 값
   scene.fog.color.set(th.fog); scene.environment = hi ? getSkyEnv() : null; scene.environmentIntensity = .62;scene.fog.near=330;scene.fog.far=2150;
+  buildDevices(put);
+  if (classic()) {
+    buildClassicMap(put);
+    applyDoors();
+    return;
+  }
   // 상자 하나: 옆면은 길이에 맞춰 무늬를 반복하고 윗면은 따로 칠한다
   const box = (x, y, w, h, y0, y1, kind, base, top, tile = 64) => put(new THREE.BoxGeometry(w, y1 - y0, h), [skin(kind, base, h / tile, (y1 - y0) / tile), skin(kind, base, h / tile, (y1 - y0) / tile), top, top, skin(kind, base, w / tile, (y1 - y0) / tile), skin(kind, base, w / tile, (y1 - y0) / tile)], x + w / 2, (y0 + y1) / 2, y + h / 2);
   const sea = th.out === 'water', Q = 340; // 항구: 담 밖은 폭 Q의 부두 콘크리트, 그 너머는 바다
@@ -1175,21 +1264,6 @@ function buildMap(id) {
     put(new THREE.PlaneGeometry(s.w, s.h).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }), s.x + s.w / 2, 0.6, s.y + s.h / 2, false);
     const l = label('거점 ' + s.n, '#ffd166', 4); l.position.set(s.x + s.w / 2, WALLH + 60, s.y + s.h / 2); mapGroup.add(l);
   }
-  { // 셔터 문: 위에 감는 통과 양옆 레일은 늘 있고, 셔터 판은 닫힐 때 위에서 내려온다. 노란 경고등은 움직이는 동안 깜빡인다
-    const shM = skin('metal', '#8d96a3', 1, 2), railM = mat('#3a4250'), stripe = skin('door', '#c9a227', 1, 1), lightOff = new THREE.MeshBasicMaterial({ color: '#7a5a10' });
-    mapGroup.userData.doors = (M.doors || []).map(([x, y, w, h]) => {
-      const long = w >= h, cx = x + w / 2, cz = y + h / 2;
-      put(new THREE.BoxGeometry(long ? w + 8 : w + 10, 16, long ? h + 10 : h + 8), railM, cx, WALLH - 8, cz);
-      for (const sg of [-1, 1]) put(new THREE.BoxGeometry(long ? 5 : w + 6, WALLH, long ? h + 6 : 5), railM, long ? cx + sg * (w / 2 + 1) : cx, WALLH / 2, long ? cz : cz + sg * (h / 2 + 1));
-      const panel = put(new THREE.BoxGeometry(long ? w : w * 0.5, 1, long ? h * 0.5 : h), shM, cx, WALLH, cz), edge = put(new THREE.BoxGeometry(long ? w : w * 0.6, 6, long ? h * 0.6 : h), stripe, cx, WALLH, cz);
-      const lamp = put(new THREE.BoxGeometry(8, 8, 8), lightOff, cx, WALLH + 4, cz, false);
-      return { panel, edge, lamp, cur: 0 };
-    });
-    const padM = new THREE.MeshBasicMaterial({ map: dtex('pad'), transparent: true, depthWrite: false });
-    mapGroup.userData.pads = (M.jp || []).map(([x, y, a]) => { // 점프 패드: 바닥판과 날아가는 쪽을 가리키는 빛나는 화살표
-      put(new THREE.CylinderGeometry(34, 38, 6, 24), mat('#2f3644'), x, 3, y);
-      const top = put(new THREE.PlaneGeometry(64, 64).rotateX(-Math.PI / 2), padM, x, 6.3, y, false); top.rotation.y = -a; return top; });
-  }
   if(hi){
     if(id==='depot'||id==='harbor'){
       // 경로 위의 케이블과 적재 시설
@@ -1276,7 +1350,11 @@ function buildMap(id) {
 function setGfx(level) { // 그래픽 수준을 바꾸고 맵을 다시 만든다
   vmKey = '';
   resolutionStep = 0;
-  GFX = level; renderer.shadowMap.enabled = level === 'high';
+  GFX = level;
+  renderer.shadowMap.enabled = level === 'high';
+  camera.userData.sky.visible = !classic();
+  scene.background = classic() ? new THREE.Color('#8fb3d9') : null;
+  renderer.toneMapping = classic() ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
   for (const k in TEX) { TEX[k].dispose(); delete TEX[k]; }
   resize(); if (curMap) buildMap(curMap);
 }
@@ -1314,8 +1392,13 @@ function mergeStatic(grp, out) { const by = new Map();
   for (const [mat, list] of by) { const n = list.reduce((a, q) => a + q.attributes.position.count, 0), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3); const uv=new Float32Array(n*2);let k = 0;
     for (const q of list) { pos.set(q.attributes.position.array, k * 3); nor.set(q.attributes.normal.array, k * 3); if(q.attributes.uv)uv.set(q.attributes.uv.array,k*2); k += q.attributes.position.count; q.dispose(); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv',new THREE.BufferAttribute(uv,2)); out.push(geo); grp.add(new THREE.Mesh(geo, mat)); } }
-const dropModel = g => { scene.remove(g); for (const geo of g.userData.geos || []) geo.dispose(); };
-const sigOf = o => GFX + o.n + o.t + o.c + (o.w || '');
+function dropModel(g) {
+  scene.remove(g);
+  g.userData.tag.material.map.dispose();
+  g.userData.tag.material.dispose();
+  for (const geo of g.userData.geos || []) geo.dispose();
+}
+const sigOf = o => (classic() ? "classic" : GFX) + o.n + o.t + o.c + (o.w || '');
 // 사람 생김새: [덩치, 키, 피부, 머리 모양, 머리색, 머리 종류(face 맨얼굴 / helm 헬멧 / mask 가면 / hood 두건)]. 판정 크기는 모두 같고 보이는 모습만 다르다
 const FORM = {
   bolt: [0.88, 1.0, "#b67c5c", "short", "#201719", "face"],
@@ -1347,7 +1430,26 @@ let fabricT; const fabric = () => fabricT || (fabricT = (() => { // 천의 올: 
 const clothCache = {}, cloth = (c, rough = 0.85) => GFX !== 'high' ? pm(c, rough, 0) : clothCache[c + rough] || (clothCache[c + rough] = new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0, bumpMap: fabric(), bumpScale: 0.075 }));
 const mixC = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
 const lathe = (pts, n = 20) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), n);
-function makeModel(o) { // 사람 모양: 둥근 몸통과 팔다리, 얼굴과 머리카락, 캐릭터마다 다른 체형. 팀 색 조각으로 피아 구분
+const classicBody = new THREE.CylinderGeometry(R*.8,R*.8,24,10);
+const classicHead = new THREE.SphereGeometry(7,10,8);
+function classicModel(o) {
+  const g = new THREE.Group(), team = gmat(COL[o.t]);
+  const body = new THREE.Mesh(classicBody,team), head = new THREE.Mesh(classicHead,team);
+  body.position.y = 12; head.position.y = 30;
+  const gun = new THREE.Mesh(unitBox,gmat('#2b3142'));
+  gun.scale.set(18,3,3); gun.position.set(12,20,5);
+  const tag = label(o.n,COL[o.t]); tag.position.y = 48;
+  const sil = new THREE.Mesh(classicBody,classicGlow);
+  sil.position.y = 18; sil.scale.y = 1.5; sil.visible = false; sil.renderOrder = 10;
+  g.add(body,head,gun,tag,sil);
+  Object.assign(g.userData,{classic:true,tag,sil,sig:sigOf(o)});
+  scene.add(g);
+  return g;
+}
+const classicGlow = new THREE.MeshBasicMaterial({color:'#ffe14d',transparent:true,opacity:.75,depthTest:false,depthWrite:false});
+function makeModel(o) {
+  if (classic()) return classicModel(o);
+  // 사람 모양: 둥근 몸통과 팔다리, 얼굴과 머리카락, 캐릭터마다 다른 체형. 팀 색 조각으로 피아 구분
   const g = new THREE.Group(), [ac, sc, vc] = SUIT[o.c] || SUIT.bolt, accent = vc, fine = GFX !== 'low';
   const [bulk, tall, skinC, hairK, hairC, headK] = FORM[o.c] || FORM.bolt, bz = 1 + (bulk - 1) * 0.7, bx = 1 + (bulk - 1) * 0.4;
   const tm = pm(COL[o.t], 0.5, 0.1), ar = pm(ac, 0.45, 0.2), su = cloth(sc), pants = cloth(mixC(sc, ac, 0.28)), blk = pm('#1b1f28', 0.7, 0.1), am = pm(accent, 0.5, 0.2), vis = gmat(vc), skin = pm(skinC, 0.55, 0), hair = cloth(hairC, 0.7);
@@ -1575,6 +1677,7 @@ function legPose(u, hip, knee) { // 엉덩이·무릎 각도를 넣고, 발이 �
   return LEG1 + LEG2 - down;
 }
 function animModel(g, st, now, dt) {
+  if (g.userData.classic) { g.scale.y = st.cz ? .7 : 1; return; }
   const u = g.userData, sp = Math.min(1.4, (st.spd || 0) / 130), lerp = (k, v, r = 10) => (u[k] = (u[k] || 0) + (v - (u[k] || 0)) * Math.min(1, dt * r));
   u.ph = (u.ph || 0) + (st.fwd < -0.3 ? -1 : 1) * Math.min(st.spd || 0, 200) * dt / 8.5; // 발걸음은 실제로 움직인 거리에 맞춘다 (뒷걸음이면 거꾸로)
   const k = lerp('mv', sp > 0.12 ? 1 : 0), c = lerp('cz', st.cz ? 1 : 0, 12), a = lerp('air', st.air ? 1 : 0, 14), amp = (0.3 + 0.38 * Math.min(1, sp)) * (1 - 0.5 * c);
@@ -1593,6 +1696,7 @@ function animModel(g, st, now, dt) {
   u.flash.visible = now - (st.shotT || 0) < 55; if (u.flash.visible) u.flash.scale.setScalar(0.7 + Math.random() * 0.7);
 }
 function dieAnim(g, t) { // 무릎이 꺾이며 주저앉다가 뒤로 쓰러진다. 팔은 벌어지고 총은 떨군다
+  if (g.userData.classic) { g.rotation.z = Math.min(1,t/450)*P2; return; }
   const u = g.userData, k1 = ease(Math.min(1, t / 260)), k2 = ease(Math.max(0, Math.min(1, (t - 160) / 520)));
   u.body.position.y = -legPose(u, [0.55 * k1 - 0.3 * k2, 0.75 * k1 - 0.2 * k2], [-1.3 * k1 + 0.6 * k2, -1.6 * k1 + 0.7 * k2]) * (1 - k2 * 0.6);
   u.ub.rotation.z = -0.35 * k1 * (1 - k2) + 0.35 * k2; u.ub.rotation.y = 0.25 * k2;
@@ -1977,10 +2081,11 @@ let lastGun = 0, myStep = 0;
 // ---- 입력 ----
 let resolutionStep = 0, sampleMs = 0, sampleFrames = 0;
 const pixelBudgets = [800*450, 640*360, 512*288];
+const classicBudgets = [512*288, 416*234, 320*180];
 function resizeScene() {
   sampleMs = sampleFrames = 0;
   const ratio = GFX === 'high' ? Math.min(devicePixelRatio || 1, 1.5)
-    : Math.min(0.8, Math.sqrt(pixelBudgets[resolutionStep] / Math.max(1, innerWidth * innerHeight)));
+    : Math.min(0.8, Math.sqrt((classic() ? classicBudgets : pixelBudgets)[resolutionStep] / Math.max(1, innerWidth * innerHeight)));
   renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio);
 }
 // 짧은 로딩 지연은 무시하고, 회복할 때는 더 오래 기다려 잦은 전환을 막는다.
@@ -2149,6 +2254,7 @@ function pSys(add) { // 입자 묶음: add = 빛(더하기 섞기), 아니면 �
 const PG = pSys(true), PS = pSys(false); // 빛 입자, 연기 입자
 // 입자 하나: o = { x, y, h(높이), r(퍼지는 자리 반지름), v(옆 속도), up([최소, 최대] 위 속도), life([최소, 최대]), s([처음 크기, 끝 크기]), c(색 목록), a(불투명도), g(중력), dr(공기 저항), out(바깥쪽으로만 퍼짐) }
 function emit(P, n, o) {
+  if (classic()) return;
   n = Math.round(n * (GFX === 'high' ? 1 : 0.45)); const cs = o.c || ['#ffffff'];
   for (let k = 0; k < n && P.n < PN; k++) {
     const i = P.n++ * 16, d = P.d, a = Math.random() * Math.PI * 2, rr = (o.r || 0) * (o.edge ? 1 : Math.sqrt(Math.random())), sp = (o.v || 0) * (0.35 + Math.random() * 0.65), [r, g, b] = rgb(cs[k % cs.length]);
@@ -2372,6 +2478,12 @@ function fxPersist(dt, now, my) { // 계속 있는 것들의 입자: 장판, 불
 }
 const tossCol = ['#e8f6ff', '#9ad0ff'];
 function fxFrame(dt, now, my) { // frame()에서 매 장면 부른다
+  if (classic()) {
+    PG.n = PS.n = scorches.length = 0;
+    PG.g.setDrawRange(0,0); PS.g.setDrawRange(0,0);
+    shake *= Math.pow(.02,dt);
+    return;
+  }
   fxPersist(dt, now, my); pStep(PG, dt); pStep(PS, dt);
   for (let i = scorches.length - 1; i >= 0; i--) { const s = scorches[i], age = (now - s.t) / 1000; if (age > 12) { scorches.splice(i, 1); continue; }
     const m = new THREE.Mesh(flatGeo, new THREE.MeshBasicMaterial({ map: scorchTex, color: '#000000', transparent: true, opacity: 0.6 * Math.min(1, (12 - age) / 3), depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.userData.tmp = 1; m.scale.setScalar(s.r); m.position.set(s.x, fl0(s.x, s.y) + 0.5, s.y); dyn.add(m);
@@ -2713,7 +2825,9 @@ function frame() {
   }
   for (const [x, y, w, h, , hp] of S.br.concat(extra.filter(o => o.r).map(o => o.r))) { const m = new THREE.Mesh(unitBox, hp < 125 ? crackMat2 : barrierMat2); m.scale.set(w, WALLH, h); m.position.set(x + w / 2, WALLH / 2, y + h / 2); dyn.add(m); } // 절반 넘게 닳으면 어두워짐
   for (const [x, y, w] of S.dr || []) { // 떨어진 총: 그 총 모양이 노란 고리 위에서 돈다 (권총만 들고 밟으면 줍는다)
-    const g = gunModel(GUNX[w] ? w : 'pistol', 4), f = M.floor(x, y); g.scale.setScalar(2.4); g.position.set(x, f + 8 + Math.sin(now / 300), y); g.rotation.y = now / 600; dyn.add(g);
+    const g = classic() ? new THREE.Mesh(unitBox,gmat('#2b3142')) : gunModel(GUNX[w] ? w : 'pistol', 4), f = M.floor(x, y);
+    if (classic()) g.scale.set(2,3,16); else g.scale.setScalar(2.4);
+    g.position.set(x, f + 8 + Math.sin(now / 300), y); g.rotation.y = now / 600; dyn.add(g);
     const r = new THREE.Mesh(ringGeo, dropMat); r.scale.setScalar(13); r.position.set(x, f + 0.8, y); dyn.add(r);
   }
   const device=(x,y,lit)=>{
