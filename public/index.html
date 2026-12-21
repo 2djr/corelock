@@ -936,8 +936,8 @@ function bakeParts(root, bones, skip, minSize = 0) { // minSize보다 작은 조
       for (let i=0; i<a.position.count; i++) {
         v.fromBufferAttribute(a.position,i).applyMatrix4(m); positions.push(v.x,v.y,v.z);
         v.fromBufferAttribute(a.normal,i).applyNormalMatrix(normal); normals.push(v.x,v.y,v.z);
-        const k = o.geometry.userData.shade ? o.geometry.userData.shade[i] : 1;
-        colors.push(color.r*k,color.g*k,color.b*k); gloss.push(shine);
+        const k = (o.geometry.userData.shade ? o.geometry.userData.shade[i] : 1) * (bones && shine >= 0 ? .84 : 1), own = a.color; // 정점마다 적은 색이 있으면 재질 색 대신 쓴다
+        colors.push((own ? own.getX(i) : color.r)*k,(own ? own.getY(i) : color.g)*k,(own ? own.getZ(i) : color.b)*k); gloss.push(shine);
         if (bones) skin.push(bone,0,0,0);
       }
       const count = index ? index.count : a.position.count, flip = m.determinant() < 0;
@@ -1642,8 +1642,8 @@ function buildMap(id) {
 }
 // 캐릭터마다 다른 장비: [포인트 색, 꾸밈]. add(모양, x, y, z, 회전x, 회전y, 회전z, 재질). 재질은 생략하면 포인트 색, 'A' 갑옷, 'S' 천, 'V' 빛나는 색, 또는 색 코드.
 // 실제 사람 비율(키 약 40). 모델 기준 +x가 앞, y가 위, z가 옆. 머리(헬멧) 중심 (0,36.8,0) 반지름 3.4, 어깨 (0,31,±5.6), 가슴 앞 x≈3.2, 등 x≈-3.2, 허리 y≈21. 판정 크기는 모두 같다.
-const Bx = (w, h, d) => rbox(w, h, d, 0.25), Cy = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n), Co = (r, h, n = 8) => new THREE.ConeGeometry(r, h, n), Sp = (r, a = 12, b = 8) => new THREE.SphereGeometry(r, a, b), Oc = r => new THREE.OctahedronGeometry(r), To = (r, t, arc = Math.PI * 2) => new THREE.TorusGeometry(r, t, 6, 18, arc);
-const P2 = Math.PI / 2, visorGeo = new THREE.SphereGeometry(3.62, 18, 6, Math.PI - 0.8, 1.6, Math.PI / 2 - 0.32, 0.5), earGeo = new THREE.CylinderGeometry(1.3, 1.3, 0.9, 14).rotateX(Math.PI / 2);
+const Cy = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n), Co = (r, h, n = 8) => new THREE.ConeGeometry(r, h, n), Sp = (r, a = 12, b = 8) => new THREE.SphereGeometry(r, a, b), Oc = r => new THREE.OctahedronGeometry(r), To = (r, t, arc = Math.PI * 2) => new THREE.TorusGeometry(r, t, 6, 18, arc);
+const P2 = Math.PI / 2;
 const SUIT = {
   bolt: ["#c73529", "#801d21", "#ffe3b0"],
   spark: ["#166077", "#e1c395", "#ffbd53"],
@@ -1666,37 +1666,58 @@ const SUIT = {
   howser: ["#344868", "#252e3c", "#ff7734"],
   mirror: ["#ccc4d9", "#582454", "#f876ed"]
 };
-// 컨셉아트(art/1~5.jpg)에서 따온 옷 색. top 윗옷, side 옆구리, sl 윗소매, fa 아랫소매, gl 장갑, pa 바지, pa2 종아리, boot 신발, sole 밑창, knee 무릎 보호대, fit 바지 품(slim/baggy), col 옷깃, pad 어깨 갑옷, vest 조끼, strap 가슴 끈, belt 허리띠. 'skin'이면 맨살
+// ---- 캐릭터 조각: 컨셉아트(public/art/1~5.jpg)를 보고 한 명씩 따로 만든다 ----
+// tall 키, skin 피부, hair 머리색. 판정 크기는 모두 같고 보이는 모습만 다르다
+// f 얼굴: w 폭, jaw 턱 폭, chin 턱끝, nose [길이, 폭], brow 눈썹뼈, cheek 광대, lip [두께, 색], eye [크게 뜬 정도, 눈꼬리, 크기], eb [눈썹 두께, 기울기], iris 눈동자, age 주름, stub 수염 자국, lid 눈화장, tilt 고개 [들기, 갸웃]
+// b 몸: sh 어깨, ch 가슴 앞뒤, wa 허리, hp 골반, bust 가슴, belly 배, arm 팔, leg 다리, nk 목
+// p 서 있는 자세: hip/kn 두 다리의 엉덩이·무릎 각도, lean 숙임, sway 골반 기울기, twist 몸 돌림, out 발끝 벌림, wide 다리 벌림
+const SCULPT = {
+  bolt:   { tall: 1.0,  skin: '#c98a66', hair: '#1f1a20', f: { w: .95, jaw: 1.22, chin: .7, nose: [.62, .8], brow: .1, cheek: .2, lip: [1.1, '#9c4540'], eye: [.27, .16, 1.1], eb: [.13, .3], iris: '#4a2c1c', lid: '#8a4a3c', liner: 1, tilt: [.16, 0] }, b: { sh: 3.7, ch: 1.95, wa: 2.25, hp: 3.45, bust: .55, arm: .95, leg: 1, nk: .95 }, p: { hip: [.66, .5], kn: [-1.0, -.95], lean: -.3, sway: .04, twist: .12, out: .15, wide: 0.13 } },
+  spark:  { tall: 1.03, skin: '#a56a45', hair: '#17151a', f: { w: 1, jaw: 1.42, chin: 1.1, nose: [.8, 1], brow: .2, cheek: .16, lip: [.8, '#7a3f34'], eye: [.25, .06, 1], eb: [.2, .12], iris: '#2a1a12', stub: .7, tilt: [.12, .04] }, b: { sh: 4.25, ch: 2.3, wa: 2.65, hp: 3.2, arm: 1.12, leg: 1.05, nk: 1.12 }, p: { hip: [.12, -.14], kn: [-.12, 0], lean: .05, sway: -.03, twist: -.12, out: .3, wide: 0.14 } },
+  iron:   { tall: 1.07, skin: '#c78c67', hair: '#4a2c1e', f: { w: 1.08, jaw: 1.6, chin: .9, nose: [.66, 1], brow: .14, cheek: .22, lip: [1, '#9a5146'], eye: [.24, .1, 1], eb: [.15, .16], iris: '#5a3a20', paint: '#33242a', tilt: [.1, 0] }, b: { sh: 5.15, ch: 2.75, wa: 3.15, hp: 4.05, bust: .45, arm: 1.5, leg: 1.36, nk: 1.35 }, p: { hip: [.1, -.12], kn: [-.1, 0], lean: .03, sway: 0, twist: .1, out: .28, wide: 0.20 } },
+  blink:  { tall: 1.04, skin: '#c99a78', hair: '#b9b4b0', f: { w: .92, jaw: 1.34, chin: 1, nose: [.92, .85], brow: .24, cheek: .26, lip: [.55, '#9a6552'], eye: [.21, 0, .95], eb: [.17, .2], iris: '#5b6670', age: .8, stub: .35, tilt: [-.06, .03] }, b: { sh: 3.95, ch: 2, wa: 2.4, hp: 3.0, arm: .95, leg: .95, nk: .98 }, p: { hip: [.16, -.1], kn: [-.24, 0], lean: .04, sway: .06, twist: -.1, out: .2, wide: 0.07 } },
+  sona:   { tall: 1.03, skin: '#7c4630', hair: '#701c31', f: { w: .97, jaw: 1.26, chin: .7, nose: [.6, 1.2], brow: .08, cheek: .24, lip: [1.5, '#7d3230'], eye: [.28, .14, 1.12], eb: [.12, .12], iris: '#2c1810', lid: '#5e2d2a', liner: 1, tilt: [.14, -.04] }, b: { sh: 3.75, ch: 2, wa: 2.3, hp: 3.5, bust: .6, arm: 1, leg: 1.04, nk: .98 }, p: { hip: [.2, -.12], kn: [-.18, 0], lean: .03, sway: -.06, twist: .1, out: .25, wide: 0.13 } },
+  arc:    { tall: .99,  skin: '#eab08a', hair: '#b9531d', f: { w: .95, jaw: 1.28, chin: .75, nose: [.62, .85], brow: .08, cheek: .12, lip: [.8, '#c4705c'], eye: [.28, .05, 1], eb: [.13, -.05], iris: '#5e7a4a', freckle: 1, smile: .5, tilt: [.16, .08] }, b: { sh: 3.9, ch: 2, wa: 2.4, hp: 3.0, arm: .98, leg: 1, nk: .95 }, p: { hip: [.1, -.1], kn: [-.18, -.02], lean: .06, sway: .05, twist: -.14, out: .32, wide: 0.21 } },
+  veil:   { tall: 1.03, skin: '#cb9374', hair: '#3b2f33', f: { w: .92, jaw: 1.18, chin: .65, nose: [.66, .85], brow: .06, cheek: .3, lip: [1.25, '#a24e4e'], eye: [.24, .2, 1.12], eb: [.11, .22], iris: '#4a3230', lid: '#7a3550', liner: 1.4, tilt: [.12, -.05] }, b: { sh: 3.6, ch: 1.85, wa: 2.1, hp: 3.25, bust: .5, arm: .88, leg: .94, nk: .88 }, p: { hip: [.26, -.14], kn: [-.12, 0], lean: .05, sway: -.07, twist: .14, out: .2, wide: 0.13 } },
+  scout:  { tall: .99,  skin: '#e2a886', hair: '#e6dfd8', f: { w: .98, jaw: 1.3, chin: .7, nose: [.56, .85], brow: .04, cheek: .18, lip: [1, '#b9685c'], eye: [.2, .14, 1.05], eb: [.11, .04], iris: '#2b1c18', tilt: [.13, .05] }, b: { sh: 3.95, ch: 2.05, wa: 2.5, hp: 3.0, arm: 1, leg: 1.02, nk: .98 }, p: { hip: [.1, -.1], kn: [-.12, 0], lean: .04, sway: .03, twist: -.1, out: .26, wide: 0.17 } },
+  haze:   { tall: .98,  skin: '#d9966f', hair: '#8e3417', f: { w: 1.14, jaw: 1.72, chin: .5, nose: [.6, 1.1], brow: .06, cheek: .2, lip: [1.1, '#a8493c'], eye: [.24, .06, .98], eb: [.13, .16], iris: '#4b5a34', age: .25, blush: .5, tilt: [.12, -.03] }, b: { sh: 4.65, ch: 2.85, wa: 3.7, hp: 4.35, bust: .85, belly: .75, arm: 1.42, leg: 1.36, nk: 1.25 }, p: { hip: [.08, -.1], kn: [-.06, 0], lean: .06, sway: .05, twist: .08, out: .24, wide: 0.16 } },
+  mist:   { tall: 1.07, skin: '#5b3524', hair: '#1a1516', f: { w: .93, jaw: 1.3, chin: 1, nose: [.74, 1.25], brow: .14, cheek: .26, lip: [1.2, '#5e2f28'], eye: [.17, .04, 1.02], eb: [.14, .04], iris: '#1c100c', stub: .6, tilt: [.18, 0] }, b: { sh: 4, ch: 1.95, wa: 2.35, hp: 2.9, arm: .95, leg: .95, nk: .95 }, p: { hip: [.06, -.06], kn: [-.05, 0], lean: .06, sway: -.02, twist: -.06, out: .16, wide: 0.05 } },
+  frost:  { tall: 1.01, skin: '#b9774f', hair: '#17161b', f: { w: 1.14, jaw: 1.82, chin: 1.2, nose: [.72, 1.35], brow: .32, cheek: .24, lip: [.7, '#8d4a3c'], eye: [.17, .02, .95], eb: [.24, .26], iris: '#20140f', age: .4, scar: 1, tilt: [.06, 0] }, b: { sh: 5.1, ch: 3.0, wa: 3.7, hp: 3.75, belly: .35, arm: 1.6, leg: 1.4, nk: 1.6 }, p: { hip: [.12, -.12], kn: [-.12, 0], lean: .02, sway: 0, twist: .06, out: .34, wide: 0.23 } },
+  grav:   { tall: 1.05, skin: '#b87a58', hair: '#7e5844', f: { w: .92, jaw: 1.2, chin: .7, nose: [.68, .85], brow: .08, cheek: .3, lip: [1.1, '#93463f'], eye: [.23, .2, 1.08], eb: [.12, .26], iris: '#3d2417', lid: '#5b3038', liner: 1.5, tilt: [.16, 0] }, b: { sh: 3.75, ch: 1.95, wa: 2.2, hp: 3.2, bust: .4, arm: .92, leg: .95, nk: .9 }, p: { hip: [.05, -.05], kn: [-.05, -.02], lean: .08, sway: 0, twist: 0, out: .1, wide: 0.03 } },
+  gard:   { tall: 1.04, skin: '#d09468', hair: '#17141a', f: { w: .98, jaw: 1.36, chin: .85, nose: [.64, .9], brow: .1, cheek: .24, lip: [1.1, '#a0544a'], eye: [.24, .15, 1.05], eb: [.15, .2], iris: '#3a2418', liner: .8, tilt: [.1, -.05] }, b: { sh: 4.35, ch: 2.2, wa: 2.5, hp: 3.5, bust: .5, arm: 1.3, leg: 1.12, nk: 1.1 }, p: { hip: [.16, -.12], kn: [-.12, 0], lean: .03, sway: -.05, twist: .08, out: .26, wide: 0.17 } },
+  warden: { tall: .98,  skin: '#d3a07a', hair: '#cfc9c8', f: { w: .97, jaw: 1.28, chin: .7, nose: [.72, .95], brow: .1, cheek: .34, lip: [.7, '#a4574a'], eye: [.16, .02, .95], eb: [.09, .04], iris: '#2b1c18', age: 1, tilt: [.1, 0] }, b: { sh: 3.75, ch: 2.05, wa: 2.6, hp: 3.2, bust: .3, arm: .95, leg: .95, nk: .92 }, p: { hip: [.1, -.06], kn: [-.06, 0], lean: .05, sway: 0, twist: .05, out: .18, wide: 0.08 } },
+  hawk:   { tall: 1.07, skin: '#4f2d20', hair: '#8a1f28', f: { w: .92, jaw: 1.32, chin: 1, nose: [.76, 1.15], brow: .16, cheek: .22, lip: [1, '#55292a'], eye: [.2, .05, .95], eb: [.14, .1], iris: '#1c100c', stub: .45, scar: 1, tilt: [.1, .03] }, b: { sh: 4.05, ch: 1.9, wa: 2.2, hp: 2.75, arm: .92, leg: .9, nk: .92 }, p: { hip: [.24, -.14], kn: [-.14, 0], lean: .05, sway: .06, twist: -.12, out: .22, wide: 0.17 } },
+  lumi:   { tall: 1.02, skin: '#d99868', hair: '#5d3a22', f: { w: 1.14, jaw: 1.74, chin: 1, nose: [.78, 1.25], brow: .2, cheek: .32, lip: [.8, '#a85a48'], eye: [.17, -.06, .98], eb: [.24, -.08], iris: '#4a2e1c', stub: .5, smile: .7, blush: .5, tilt: [.08, -.03] }, b: { sh: 5.05, ch: 3.0, wa: 3.75, hp: 3.85, belly: .7, arm: 1.68, leg: 1.4, nk: 1.6 }, p: { hip: [.08, -.08], kn: [-.06, 0], lean: .06, sway: 0, twist: 0, out: .34, wide: 0.22 } },
+  ember:  { tall: 1.05, skin: '#6e3b28', hair: '#1f1517', f: { w: .95, jaw: 1.22, chin: .7, nose: [.6, 1.15], brow: .06, cheek: .28, lip: [1.5, '#6f2c2a'], eye: [.26, .18, 1.12], eb: [.12, .2], iris: '#a3602a', lid: '#8a5a2c', liner: 1.2, tilt: [.12, -.04] }, b: { sh: 3.75, ch: 1.95, wa: 2.15, hp: 3.55, bust: .65, arm: .95, leg: 1.04, nk: .92 }, p: { hip: [.28, -.16], kn: [-.12, 0], lean: .04, sway: -.08, twist: .12, out: .2, wide: 0.12 } },
+  fuse:   { tall: .93,  skin: '#eaae88', hair: '#6b2c84', f: { w: 1, jaw: 1.24, chin: .65, nose: [.5, .8], brow: .02, cheek: .26, lip: [.8, '#c0525a'], eye: [.24, .16, 1.15], eb: [.12, .24], iris: '#7a4a9a', lid: '#c06a7a', liner: 1, grin: 1, blush: .4, tilt: [.05, .12] }, b: { sh: 3.7, ch: 1.9, wa: 2.3, hp: 3.3, bust: .4, arm: .98, leg: 1.04, nk: .88 }, p: { hip: [.2, -.12], kn: [-.24, -.04], lean: .02, sway: .08, twist: -.1, out: .3, wide: 0.18 } },
+  howser: { tall: 1.05, skin: '#c98a66', hair: '#c9c5c2', f: { w: 1.12, jaw: 1.9, chin: 1.4, nose: [.86, 1.25], brow: .4, cheek: .26, lip: [.5, '#96594a'], eye: [.17, .02, .92], eb: [.2, .3], iris: '#5d7486', age: 1, tilt: [.05, 0] }, b: { sh: 5.5, ch: 3.2, wa: 3.7, hp: 3.75, belly: .3, arm: 1.82, leg: 1.46, nk: 1.85 }, p: { hip: [.1, -.1], kn: [-.08, 0], lean: .03, sway: 0, twist: .05, out: .3, wide: 0.22 } },
+  mirror: { tall: 1.05, skin: '#ecc7ae', hair: '#1a171d', f: { w: .88, jaw: 1.16, chin: .8, nose: [.74, .75], brow: .1, cheek: .24, lip: [.85, '#b4696a'], eye: [.22, .14, 1.02], eb: [.11, .14], iris: '#6c5a80', liner: .7, tilt: [.12, .04] }, b: { sh: 3.95, ch: 1.9, wa: 2.15, hp: 2.75, arm: .9, leg: .9, nk: .9 }, p: { hip: [.26, -.14], kn: [-.12, 0], lean: .05, sway: .06, twist: -.12, out: .18, wide: 0.08 } },
+};
+// 옷감: top 윗옷, side 옆구리, sl 윗소매, fa 아랫소매, gl 장갑, pa 바지, pp 바지 덧댐, pa2 종아리, boot 신발, bt 신발 덧댐, sole 밑창, knee 무릎 보호대, fit 품(slim 붙음 / cargo 보통 / baggy 풍성), bh 신발 목 높이, col 옷깃, belt 허리띠, strap 끈
 const COSTUME = {
-  bolt:  { top:'#c4302a', side:'#7d1c20', sl:'#c4302a', fa:'#2b2529', gl:'#23222a', pa:'#b92c28', pa2:'#c4302a', boot:'#b92c28', sole:'#1c1b20', knee:'#eadbbd', fit:'slim', col:'#a82622', belt:'#2d2322' },
-  spark: { top:'#34363f', sl:'#34363f', fa:'skin', gl:'#2a2626', pa:'#cdbb9f', pa2:'#c3b092', boot:'#26262c', sole:'#cbbb9e', fit:'baggy', col:'#17667a', belt:'#5a3d28' },
-  iron:  { top:'#2c479d', side:'#22336f', sl:'skin', fa:'#e6d9bf', gl:'#2c3a66', pa:'#262c4c', thigh:'skin', pa2:'#2c479d', boot:'#e6d9bf', sole:'#2b2c33', knee:'#e6d9bf', fit:'slim', col:'#e6d9bf', pad:'#2c479d', belt:'#4c3426' },
-  blink: { top:'#2c2a2f', sl:'#e09420', fa:'#e09420', gl:'skin', pa:'#b8aea2', pa2:'#b8aea2', boot:'#25232a', sole:'#17161a', fit:'baggy', col:'#e09420', strap:'#b98a3e', belt:'#5a4028' },
-  sona:  { top:'#e8dcc8', side:'#6e2036', sl:'#e8dcc8', fa:'#e8dcc8', gl:'#6a2a34', pa:'#393238', pa2:'#393238', boot:'#d9cbb4', sole:'#4a2830', fit:'baggy', col:'#6e2036', strap:'#3a2622', belt:'#4a3026' },
-  arc:   { top:'#ef7f17', side:'#2a3a55', sl:'#ef7f17', fa:'#38445c', gl:'#2a2a30', pa:'#2f4163', pa2:'#3d3b45', boot:'#ef7f17', sole:'#d8cbb8', fit:'baggy', col:'#ef7f17', strap:'#4a3428', belt:'#2b2a30' },
-  veil:  { top:'#4a2c3a', side:'#30222c', sl:'#8c5464', fa:'#8c5464', gl:'#2c2229', pa:'#33242e', pa2:'#7c4a58', boot:'#7c4a58', sole:'#ffc4ea', knee:'#a86c7a', fit:'slim', col:'#33242e', belt:'#241c22' },
-  scout: { top:'#a07cc0', side:'#44354f', sl:'#a07cc0', fa:'#44354f', gl:'#2b2833', pa:'#a07cc0', pa2:'#8a68aa', boot:'#d9d0c4', sole:'#4b3d5c', fit:'baggy', col:'#5d3f7c', strap:'#2b2833', belt:'#2b2833' },
-  haze:  { top:'#3a3438', sl:'#d35a1e', fa:'#d35a1e', gl:'#38302e', pa:'#403a3c', pa2:'#4a4344', boot:'#38302e', sole:'#a8937c', knee:'#5a4c50', fit:'baggy', col:'#d35a1e', belt:'#6d5e52' },
-  mist:  { top:'#3c5a52', sl:'#8fc8b4', fa:'skin', gl:'skin', pa:'#2f544d', pa2:'#2f544d', boot:'#6d6a5c', sole:'#3b3a34', fit:'baggy', col:'#a8dcc8', belt:'#6f7a2c' },
-  frost: { top:'#263560', side:'#b7322c', sl:'#263560', fa:'#b7322c', gl:'#2a2b34', pa:'#263050', pa2:'#263050', boot:'#3a3c48', sole:'#b9b2a6', knee:'#c9c2b6', fit:'baggy', col:'#b7322c', strap:'#b9aa90', belt:'#a89c88' },
-  grav:  { top:'#5c2650', side:'#43183c', sl:'#5c2650', fa:'#6b2f60', gl:'skin', pa:'#3d1738', pa2:'#3d1738', boot:'#a08a68', sole:'#c89a48', fit:'baggy', col:'#43183c', belt:'#caa050' },
-  gard:  { top:'#36343a', sl:'skin', fa:'#4a484f', gl:'#2c2a2f', pa:'#3a373d', pa2:'#3a373d', boot:'#4a474d', sole:'#e6b020', knee:'#77747c', fit:'baggy', col:'#f0b820', strap:'#f0b820', belt:'#5e4028' },
-  warden:{ top:'#7a1f2e', side:'#5e1622', sl:'#7a1f2e', fa:'#ecdfc8', gl:'skin', pa:'#ecdfc8', pa2:'#ecdfc8', boot:'#d8cab0', sole:'#a08a60', fit:'slim', col:'#ecdfc8', pad:'#ecdfc8', vest:'#77706c', belt:'#a97f3e' },
-  hawk:  { top:'#2a262c', sl:'#2a262c', fa:'#2a262c', gl:'#d9d4cc', pa:'#2d292f', pa2:'#2d292f', boot:'#25242e', sole:'#3a62c4', fit:'slim', col:'#1f1d24', belt:'#6e5638' },
-  lumi:  { top:'#dcd4c8', side:'#c6bdb0', sl:'#dcd4c8', fa:'skin', gl:'#3a383e', pa:'#d2cabe', pa2:'#c8bfb2', boot:'#e08238', sole:'#4a4648', knee:'#5a5658', fit:'baggy', col:'#e87a2c', vest:'#e87a2c', belt:'#3c3838' },
-  ember: { top:'#28222a', side:'#1d181f', sl:'#28222a', fa:'#28222a', gl:'#3a2620', pa:'#2a242c', pa2:'#2a242c', boot:'#2c2736', sole:'#c08a34', knee:'#3a323c', fit:'slim', col:'#28222a', pad:'#332a34', belt:'#8a6430' },
-  fuse:  { top:'#3f2f5e', side:'#3f2f5e', sl:'#bcd020', fa:'#bcd020', gl:'#2b2833', pa:'#3f2f5e', pa2:'#bcd020', boot:'#bcd020', sole:'#d6cdbd', knee:'#5a545e', fit:'baggy', col:'#bcd020', strap:'#2c2342', belt:'#4d3a70' },
-  howser:{ top:'#2c4474', side:'#26395f', sl:'#2c4474', fa:'skin', gl:'#2e2a2a', pa:'#2b3f69', pa2:'#2b3f69', boot:'#5a4a3c', sole:'#38302a', knee:'#73706e', fit:'baggy', col:'#c3ccd8', vest:'#66646a', strap:'#3a3634', belt:'#6a5440' },
-  mirror:{ top:'#c9c6d6', side:'#7a3f78', sl:'#d4d2de', fa:'#c9c6d6', gl:'skin', pa:'#8d8896', pa2:'#aaa6b4', boot:'#d4d2de', sole:'#8d8896', fit:'slim', col:'#d4d2de', pad:'#dedce8', belt:'#8a2f7c' },
+  bolt:  { top:'#c4302a', side:'#2a2328', sl:'#c4302a', fa:'#c4302a', gl:'#26242b', pa:'#c4302a', pp:'#2a2328', pa2:'#b92c28', boot:'#b92c28', bt:'#eadbbd', sole:'#1c1b20', fit:'slim', bh:0, col:'#b92c28', belt:'#2d2322' },
+  spark: { top:'#34363f', sl:'#34363f', fa:'skin', gl:'#2a2626', pa:'#cdbb9f', pa2:'#cdbb9f', boot:'#26262c', bt:'#b98a45', sole:'#cbbb9e', fit:'baggy', bh:4, col:'#17667a', belt:'#5a3d28' },
+  iron:  { top:'#2c479d', side:'#22336f', sl:'skin', fa:'skin', gl:'#2c3a66', pa:'#262c4c', pa2:'skin', shorts:1, boot:'#e6d9bf', bt:'#2c479d', sole:'#2b2c33', fit:'slim', bh:3, col:'#e6d9bf', belt:'#4c3426' },
+  blink: { top:'#2c2a2f', sl:'#d98d22', fa:'#d98d22', gl:'skin', pa:'#b8aea2', pa2:'#b8aea2', boot:'#25232a', bt:'#a67c3a', sole:'#17161a', fit:'cargo', bh:6, col:'#d98d22', strap:'#8a6236', belt:'#5a4028' },
+  sona:  { top:'#e8dcc8', side:'#6e2036', sl:'#e8dcc8', fa:'#e8dcc8', gl:'#6a2a34', pa:'#393238', pp:'#6e2036', pa2:'#393238', boot:'#d9cbb4', bt:'#6e2036', sole:'#4a2830', fit:'baggy', bh:3.4, col:'#e8dcc8', belt:'#4a3026' },
+  arc:   { top:'#ef7f17', side:'#2f4163', sl:'#ef7f17', fa:'skin', gl:'#2a2a30', pa:'#2f4163', pp:'#3d3b45', pa2:'#2f4163', boot:'#ef7f17', bt:'#2f4163', sole:'#d8cbb8', fit:'baggy', bh:2.4, col:'#ef7f17', belt:'#2b2a30' },
+  veil:  { top:'#4a2c3a', side:'#30222c', sl:'#8c5464', fa:'#5a3444', gl:'#2c2229', pa:'#38262f', pp:'#8c5464', pa2:'#4a2f3b', boot:'#7c4a58', bt:'#2c2229', sole:'#ffc4ea', fit:'slim', bh:3.4, col:'#33242e', belt:'#241c22' },
+  scout: { top:'#a07cc0', side:'#44354f', sl:'#a07cc0', fa:'#a07cc0', gl:'#2b2833', pa:'#a07cc0', pp:'#44354f', pa2:'#a07cc0', boot:'#d9d0c4', bt:'#5d3f7c', sole:'#4b3d5c', fit:'baggy', bh:2.6, col:'#5d3f7c', strap:'#2b2833', belt:'#2b2833' },
+  haze:  { top:'#3a3438', sl:'#d35a1e', fa:'skin', gl:'#38302e', pa:'#403a3c', pp:'#a8937c', pa2:'#403a3c', boot:'#38302e', bt:'#d35a1e', sole:'#a8937c', knee:'#54484c', fit:'baggy', bh:3.4, col:'#d35a1e', belt:'#6d5e52' },
+  mist:  { top:'#3c5a52', sl:'skin', fa:'skin', gl:'skin', pa:'#2f544d', pa2:'#2f544d', boot:'#6d6a5c', bt:'#3b3a34', sole:'#3b3a34', fit:'cargo', bh:3, belt:'#6f7a2c' },
+  frost: { top:'#263560', side:'#b7322c', sl:'#263560', fa:'#263560', gl:'#2a2b34', pa:'#263050', pp:'#b7322c', pa2:'#263050', boot:'#3a3c48', bt:'#b7322c', sole:'#b9b2a6', knee:'#c9c2b6', fit:'baggy', bh:3, strap:'#8d8576', belt:'#a89c88' },
+  grav:  { top:'#5c2650', side:'#43183c', sl:'#5c2650', fa:'#5c2650', gl:'skin', pa:'#4c1f45', pa2:'#4c1f45', boot:'#a08a68', bt:'#caa050', sole:'#c89a48', fit:'baggy', bh:2, belt:'#caa050' },
+  gard:  { top:'#36343a', sl:'skin', fa:'skin', gl:'#2c2a2f', pa:'#3a373d', pa2:'#3a373d', boot:'#4a474d', bt:'#e6b020', sole:'#28262b', knee:'#77747c', fit:'baggy', bh:4.4, col:'#f0b820', strap:'#f0b820', belt:'#5e4028' },
+  warden:{ top:'#7a1f2e', side:'#5e1622', sl:'#7a1f2e', fa:'#ecdfc8', gl:'skin', pa:'#ecdfc8', pa2:'#ecdfc8', boot:'#d8cab0', bt:'#b99355', sole:'#a08a60', fit:'cargo', bh:5, col:'#7a1f2e', belt:'#a97f3e' },
+  hawk:  { top:'#2a262c', sl:'#2a262c', fa:'#2a262c', gl:'#1f1d22', pa:'#2d292f', pa2:'#2d292f', boot:'#25242e', bt:'#3a62c4', sole:'#a58238', fit:'slim', bh:2.6, col:'#1f1d24', belt:'#6e5638' },
+  lumi:  { top:'#dcd4c8', side:'#c6bdb0', sl:'#dcd4c8', fa:'skin', gl:'#3a383e', pa:'#d2cabe', pa2:'#d2cabe', boot:'#d9d0c4', bt:'#e08238', sole:'#4a4648', knee:'#5a5658', fit:'baggy', bh:2.8, belt:'#3c3838' },
+  ember: { top:'#28222a', side:'#1d181f', sl:'#28222a', fa:'#3a2a24', gl:'#2e221f', pa:'#2a242c', pa2:'#2a242c', boot:'#2c2736', bt:'#c08a34', sole:'#c08a34', fit:'slim', bh:4.4, belt:'#5e4430' },
+  fuse:  { top:'#bcd020', sl:'#bcd020', fa:'skin', gl:'#2b2833', pa:'#3f2f5e', pp:'#bcd020', pa2:'#bcd020', boot:'#bcd020', bt:'#3f3a48', sole:'#d6cdbd', knee:'#5a545e', fit:'baggy', bh:3, col:'#bcd020', belt:'#4d3a70' },
+  howser:{ top:'#2c4474', side:'#26395f', sl:'#2c4474', fa:'skin', gl:'#2e2a2a', pa:'#2b3f69', pa2:'#2b3f69', boot:'#5a4a3c', bt:'#3f342b', sole:'#38302a', knee:'#73706e', fit:'baggy', bh:4.4, col:'#2c4474', belt:'#6a5440' },
+  mirror:{ top:'#a5a2b5', sl:'#b4b1c2', fa:'#b4b1c2', gl:'skin', pa:'#9d98a4', pa2:'#aaa6b4', boot:'#b9b6c6', bt:'#8a2f7c', sole:'#8d8896', fit:'slim', bh:3.6, col:'#b4b1c2', belt:'#8a2f7c' },
 };
 const glowMat = {}, gmat = c => glowMat[c] || (glowMat[c] = new THREE.MeshBasicMaterial({ color: c }));
 const capGeo = {}, cap = (r, l) => capGeo[r + ',' + l] || (capGeo[r + ',' + l] = new THREE.CapsuleGeometry(r, l, 4, 12)); // 팔다리용 둥근 막대 (세로 방향)
-// 같은 재질의 움직이지 않는 조각을 한 덩어리로 합친다: 그리는 횟수가 캐릭터당 약 60번에서 15번 정도로 줄어 크롬북에서도 가볍다
-function mergeStatic(grp, out) { const by = new Map();
-  for (const m of [...grp.children]) if (m.isMesh) { m.updateMatrix(); const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); geo.applyMatrix4(m.matrix); if (!by.has(m.material)) by.set(m.material, []); by.get(m.material).push(geo); grp.remove(m); }
-  for (const [mat, list] of by) { const n = list.reduce((a, q) => a + q.attributes.position.count, 0), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3); const uv=new Float32Array(n*2);let k = 0;
-    for (const q of list) { pos.set(q.attributes.position.array, k * 3); nor.set(q.attributes.normal.array, k * 3); if(q.attributes.uv)uv.set(q.attributes.uv.array,k*2); k += q.attributes.position.count; q.dispose(); }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv',new THREE.BufferAttribute(uv,2)); out.push(geo); grp.add(new THREE.Mesh(geo, mat)); } }
 function dropModel(g) {
   scene.remove(g); g.userData.skel?.dispose();
   g.userData.tag.material.map.dispose();
@@ -1704,49 +1725,18 @@ function dropModel(g) {
   for (const geo of g.userData.geos || []) geo.dispose();
 }
 const sigOf = o => (classic() ? "classic" : GFX) + o.n + o.t + o.c + (o.w || '');
-// 사람 생김새: [덩치, 키, 피부, 머리 모양, 머리색, 머리 종류(face 맨얼굴 / helm 헬멧 / mask 가면 / hood 두건)]. 판정 크기는 모두 같고 보이는 모습만 다르다
-const FORM = {
-  bolt: [0.88, 1.0, "#b67c5c", "short", "#201719", "face"],
-  spark: [1.0, 1.04, "#8c5134", "beard", "#151315", "face"],
-  iron: [1.34, 1.07, "#b77b54", "pony", "#37221c", "face"],
-  blink: [0.88, 1.04, "#cb9168", "short", "#dcd4c6", "face"],
-  sona: [0.93, 1.03, "#814432", "pony", "#741b34", "face"],
-  arc: [0.91, 0.99, "#efaf84", "short", "#b84819", "face"],
-  veil: [0.86, 1.03, "#ad7154", "crop", "#31262b", "face"],
-  scout: [0.93, 0.99, "#e7aa87", "bob", "#eae0d1", "face"],
-  haze: [1.24, 0.97, "#d39568", "pony", "#943414", "face"],
-  mist: [0.93, 1.07, "#643823", "pony", "#1d1617", "face"],
-  frost: [1.28, 1.01, "#b67654", "short", "#1c171c", "face"],
-  grav: [1.0, 1.05, "#8e4a2c", "bald", "#211823", "face"],
-  gard: [1.18, 1.04, "#ca865f", "pony", "#1d131b", "face"],
-  warden: [0.92, 0.97, "#ce996f", "pony", "#e5ded0", "face"],
-  hawk: [0.94, 1.06, "#613526", "pony", "#9f2126", "face"],
-  lumi: [1.23, 1.0, "#d59165", "short", "#57311b", "face"],
-  ember: [0.94, 1.05, "#733c29", "pony", "#21131a", "face"],
-  fuse: [0.92, 0.94, "#dc9067", "short", "#732979", "face"],
-  howser: [1.36, 1.04, "#bc7953", "short", "#ccc6c3", "face"],
-  mirror: [0.87, 1.04, "#e8bda4", "long", "#191420", "face"]
-};
-let fabricT; const fabric = () => fabricT || (fabricT = (() => { // 천의 올: 가로세로 결과 잔무늬 (요철로만 쓴다)
-  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#808080'; x.fillRect(0, 0, 64, 64);
-  for (let i = 0; i < 64; i += 2) { x.fillStyle = `rgba(255,255,255,${0.12 + 0.1 * Math.sin(i * 1.7)})`; x.fillRect(0, i, 64, 1); x.fillStyle = 'rgba(0,0,0,.14)'; x.fillRect(i, 0, 1, 64); }
-  for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,255,255'},.18)`; x.fillRect(Math.random() * 64, Math.random() * 64, 1, 1); }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); return t; })());
-const clothCache = {}, cloth = (c, rough = 0.85) => GFX !== 'high' ? pm(c, rough, 0) : clothCache[c + rough] || (clothCache[c + rough] = new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0, bumpMap: fabric(), bumpScale: 0.075 }));
 const mixC = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
-const lathe = (pts, n = 20) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), n);
 const classicGlow = shadeMat('#000', 0, { color: '#ffe14d', vertexColors: false, transparent: true, opacity: .8, depthTest: false, depthWrite: false }, true);
-const bodyMat = COL.map(c => shadeMat(c, 1.15)); // 가장자리가 팀 색으로 빛나 멀리서도 편이 보인다
+const bodyMat = COL.map(c => shadeMat(c, .5)); // 가장자리가 팀 색으로 빛나 멀리서도 편이 보인다
 const bakedModels = {};
 // 캐릭터와 팀마다 한 번만 만들어 굽고, 같은 캐릭터는 도형을 나눠 쓴다. 뼈대가 움직여도 몸 전체를 한 번에 그린다.
 function bakedModel(c, t) {
   const key = c + t; if (bakedModels[key]) return bakedModels[key];
   const make = (fine, min) => { const g = richModel({ c, t }, fine), u = g.userData, bones = [u.body, u.ub, ...u.legs.flatMap(l => [l, l.userData.kn]), ...u.arms.flatMap(a => [a, a.userData.el])]; return { g, bones, geo: bakeParts(u.body, bones, u.gun, min) }; };
   const near = make(true, 0), mid = make(false, 1.1), far = make(false, 2.1); // 가까이 / 중간 / 멀리: 작게 보일수록 작은 조각을 뺀다
-  return bakedModels[key] = { near: near.geo, mid: mid.geo, far: far.geo, scale: near.g.scale.x, rig: near.bones.map(b => ({ up: near.bones.indexOf(b.parent), p: b.position.clone(), r: b.rotation.clone() })), gunScale: near.g.userData.gun.scale.x };
+  return bakedModels[key] = { near: near.geo, mid: mid.geo, far: far.geo, scale: near.g.scale.x, rig: near.bones.map(b => ({ up: near.bones.indexOf(b.parent), p: b.position.clone(), r: b.rotation.clone() })), gunScale: near.g.userData.gun.scale.x, pose: near.g.userData.pose };
 }
 function makeModel(o) {
-  if (!classic()) return richModel(o);
   const w = GUNX[o.w] ? o.w : 'pistol', kit = bakedModel(SUIT[o.c] ? o.c : 'bolt', o.t ? 1 : 0), g = new THREE.Group(), u = g.userData;
   const bones = kit.rig.map(({ p, r }) => { const b = new THREE.Group(); b.position.copy(p); b.rotation.copy(r); return b; });
   kit.rig.forEach(({ up }, i) => (up < 0 ? g : bones[up]).add(bones[i])); g.scale.setScalar(kit.scale);
@@ -1757,7 +1747,7 @@ function makeModel(o) {
   const gun = new THREE.Mesh(gunGeo(w, true), heldMaterial); gun.scale.setScalar(kit.gunScale); ub.add(gun);
   const flash = new THREE.Mesh(flashGeo, gmat('#ffd27a')); flash.position.set(7.4 - GUNX[w][0] * kit.gunScale, 6.8, 0); flash.visible = false; ub.add(flash);
   const tag = label(o.n, COL[o.t]); tag.position.y = 52; g.add(tag);
-  Object.assign(u, { body, ub, legs: [l0, l1], arms: [a0, a1], gun, flash, tag, sil, skel, sig: sigOf(o), lod: d => { skinMesh.geometry = d < 125 ? kit.near : d < 300 ? kit.mid : kit.far; gun.geometry = gunGeo(w, d > 125); } });
+  Object.assign(u, { pose: kit.pose, body, ub, legs: [l0, l1], arms: [a0, a1], gun, flash, tag, sil, skel, sig: sigOf(o), lod: d => { skinMesh.geometry = d < 125 ? kit.near : d < 300 ? kit.mid : kit.far; gun.geometry = gunGeo(w, d > 125); } });
   scene.add(g); return g;
 }
 const flashGeo = new THREE.SphereGeometry(1.6, 8, 6);
@@ -1766,344 +1756,416 @@ const flashGeo = new THREE.SphereGeometry(1.6, 8, 6);
 const detailFor = g => g.userData.lod?.(g.position.distanceTo(camera.position) * camera.fov / 75 * (slowWindows > 1 ? 2 : 1)); // 프레임이 떨어지면 해상도 대신 이 거리를 줄인다
 let compiled = false;
 function warmModels() { const o = S.roster && S.roster.find(o => o.t != null && SUIT[o.c] && !bakedModels[o.c + o.t]); if (o) bakedModel(o.c, o.t); else if (!compiled && models.size) { compiled = true; renderer.compile(scene, camera); } } // 셰이더도 미리 준비한다
-function richModel(o, fine = GFX !== 'low') {
-  // 사람 모양: 둥근 몸통과 팔다리, 얼굴과 머리카락, 캐릭터마다 다른 체형. 팀 색 조각으로 피아 구분
-  const g = new THREE.Group(), [ac, sc, vc] = SUIT[o.c] || SUIT.bolt, accent = vc;
-  const [bulk, tall, skinC, hairK, hairC, headK] = FORM[o.c] || FORM.bolt, bz = 1 + (bulk - 1) * 0.7, bx = 1 + (bulk - 1) * 0.4;
-  const tm = pm(COL[o.t], 0.5, 0.1), ar = pm(ac, 0.45, 0.2), su = cloth(sc), pants = cloth(mixC(sc, ac, 0.28)), blk = pm('#1b1f28', 0.7, 0.1), am = pm(accent, 0.5, 0.2), vis = gmat(vc), skin = pm(skinC, 0.55, 0), hair = cloth(hairC, 0.7);
-  // 뼈대: body(통째로 내려앉고 넘어짐) 안에 골반, 두 다리(엉덩이 > 무릎), ub(허리 위 상체: 숙이기, 반동, 맞으면 젖혀짐). 조각 좌표는 서 있을 때 기준으로 적고 상체 조각은 허리 높이 20만큼 빼서 붙인다
-  const body = new THREE.Group(), ub = new THREE.Group(); ub.position.y = 20; body.add(ub); g.add(body); g.scale.setScalar(tall);
-  const box = (w, h, d, material, x, y, z, parent = ub, k = 0.3) => { const p = new THREE.Mesh(rbox(w, h, d, fine && Math.min(w, h, d) > .7 ? k : 0), material); p.position.set(x, parent === ub ? y - 20 : y, z); if (fine || Math.max(w, h, d) > 1.6) parent.add(p); return p; };
-  const put = (geo, material, x, y, z, parent = ub) => { const p = new THREE.Mesh(geo, material); p.position.set(x, parent === ub ? y - 20 : y, z); parent.add(p); return p; };
-  const sph = (r, material, x, y, z, sx = 1, sy = 1, sz = 1, parent = ub) => { const p = put(Sp(r, fine ? (r < .7 ? 6 : r < 1.6 ? 7 : 12) : 5, fine ? (r < .7 ? 4 : r < 1.6 ? 5 : 8) : 4), material, x, y, z, parent); p.scale.set(sx, sy, sz); if (!fine && r < .6) parent.remove(p); return p; };
-  const id=o.c, gold=pm('#e8ac54',.28,.63), ivory=pm('#fff1d5'), steel=pm('#8098af',.32,.6);
-  const heavy=['iron','howser','gard','lumi','frost','haze'].includes(id),lean=['bolt','sona','arc','veil','scout','fuse','ember','mirror'].includes(id);
-  const K=COSTUME[id]||COSTUME.bolt, dye=c=>c==='skin'?skin:pm(c,.72,.02);
-  const shade=pm(mixC(skinC,'#491826',.33)),hairLight=pm(mixC(hairC,'#d19677',.12)),rubber=pm('#121a24',.75,0);
-  // 높이별 단면으로 얼굴, 옷, 팔다리를 만든다. x는 얼굴 정면, z는 좌우.
-  function loft(rows,m,parent=ub,sides=fine?12:6,fold=0){
-    const pos=[],uv=[],index=[],shades=[];
-    rows.forEach(([h,rx,rz,cx=0,cz=0],j)=>{
-      for(let i=0;i<=sides;i++){
-        const a=i*2*Math.PI/sides;
-        const w=1+fold*Math.sin(a*3+j*2.3)*Math.sin(Math.PI*j/(rows.length-1));
-        pos.push(cx+rx*w*Math.cos(a),h-(parent===ub?20:0),cz+rz*w*Math.sin(a));uv.push(i/sides,j/(rows.length-1));shades.push(fold?.94+(w-1)*4.5:1);
-        const k=j*(sides+1)+i;
-        if(j&&i)index.push(k-sides-2,k-1,k,k-sides-2,k,k-sides-1);
-      }
-    });
-    const geom=new THREE.BufferGeometry();geom.setIndex(index);geom.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
-    geom.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geom.computeVertexNormals();geom.userData.shade=shades;
-    const obj=new THREE.Mesh(geom,m);parent.add(obj);return obj;
-  }
-  const bar=(a,b,r,m,parent=ub,end=r)=>{
-    const start=new THREE.Vector3(...a),v=new THREE.Vector3(...b).sub(start);
-    const mesh=put(Cy(end,r,v.length(),fine?(r<.25?4:r<.8?6:10):5),m,...start.addScaledVector(v,.5).toArray(),parent);
-    if(!fine&&Math.max(r,end)<.3)parent.remove(mesh);
-    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());return mesh;
+const G = (d, s) => Math.exp(-(d * d) / (s * s)), mixN = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
+const lin3s = {}, lin3 = c => lin3s[c] || (lin3s[c] = new THREE.Color(c)); // 정점 색은 선형 값으로 섞는다
+const curve = pts => new THREE.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : new THREE.Vector3(...p)));
+const along = (tab, y) => { // [높이, 값...] 표를 부드럽게 잇는다
+  let i = 1; while (i < tab.length - 1 && y > tab[i][0]) i++;
+  const a = tab[i - 1], b = tab[i], t = Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0]))), q = t * t * (3 - 2 * t); return k => mixN(a[k] || 0, b[k] || 0, q);
+};
+function richModel(o, fine = true) {
+  const id = SCULPT[o.c] ? o.c : 'bolt', { tall, skin: skinC, hair: hairC, f, b, p: pose } = SCULPT[id], K = COSTUME[id];
+  const g = new THREE.Group(), u = g.userData, dye = c => c === 'skin' ? skin : pm(c, .74, .02), mixM = (c, k = -.18) => pm(mixC(c === 'skin' ? skinC : c, k < 0 ? '#000000' : '#ffffff', Math.abs(k)), .72, .02);
+  const tm = pm(COL[o.t], .5, .1), skin = pm(skinC, .6, 0), hair = pm(hairC, .55, .05), blk = pm('#1b1f28', .7, .1), gold = pm('#d99f45', .28, .63), ivory = pm('#efe2c8', .7, 0), steel = pm('#8098af', .32, .6), gun = pm('#4d4c52', .35, .5);
+  // 뼈대: body(통째로 내려앉고 넘어짐) 안에 골반, 두 다리(엉덩이 > 무릎), ub(허리 위 상체). 조각 좌표는 서 있을 때 기준으로 적고 상체 조각은 허리 높이 20만큼 빼서 붙인다. 머리(he)는 상체에 붙고 얼굴 가운데가 0이다
+  const body = new THREE.Group(), ub = new THREE.Group(), hd = new THREE.Group(), he = new THREE.Group();
+  ub.position.y = 20; body.add(ub); g.add(body); g.scale.setScalar(tall); ub.add(hd); hd.position.set(-.35, 14.1, 0); hd.rotation.set(f.tilt[1], 0, f.tilt[0]); hd.add(he); he.position.set(.35, 2.9, 0); hd.scale.setScalar(.9); u.legs = []; u.arms = [];
+  const wx = b.wa * .84 + (b.belly || 0) * .4, cd = b.ch, sw = b.sh, bust = b.bust || 0, slim = K.fit === 'slim', baggy = K.fit === 'baggy';
+  const put = (geo, m, x, y, z, parent = ub) => { const q = new THREE.Mesh(geo, m); q.position.set(x, parent === ub ? y - 20 : y, z); parent.add(q); return q; };
+  const box = (w, h, d, m, x, y, z, parent = ub, k = .3) => { const q = put(rbox(w, h, d, fine && Math.min(w, h, d) > .7 ? k : 0), m, x, y, z, parent); if (!fine && Math.max(w, h, d) <= 1.6) parent.remove(q); return q; };
+  const sph = (r, m, x, y, z, sx = 1, sy = 1, sz = 1, parent = ub) => { const q = put(Sp(r, fine ? (r < .7 ? 7 : r < 1.6 ? 9 : 13) : 5, fine ? (r < .7 ? 5 : r < 1.6 ? 6 : 9) : 4), m, x, y, z, parent); q.scale.set(sx, sy, sz); if (!fine && r < .6) parent.remove(q); return q; };
+  const Cy = (r1, r2, h, n = 12) => new THREE.CylinderGeometry(r1, r2, h, fine ? n : 5), To = (r, t) => new THREE.TorusGeometry(r, t, fine ? 5 : 3, fine ? 18 : 8);
+  const bar = (a, c, r, m, parent = ub, end = r) => { const s = new THREE.Vector3(...a), v = new THREE.Vector3(...c).sub(s), q = put(Cy(end, r, v.length(), r < .25 ? 4 : r < .8 ? 7 : 12), m, ...s.addScaledVector(v, .5).toArray(), parent); if (!fine && Math.max(r, end) < .3) parent.remove(q); q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); return q; };
+  const ring = (y, r, d, m, parent = ub, sx = 1, sz = 1) => { const q = put(Cy(r, r, d, 14), m, 0, y, 0, parent); q.scale.set(sx, 1, sz); return q; };
+  const mesh = (pos, index, m, parent, { shade, color, seam = 0 } = {}) => { // 정점 표에서 조각을 만든다. seam이 있으면 둘레가 만나는 줄의 법선을 맞춘다
+    const geo = new THREE.BufferGeometry(); geo.setIndex(index); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
+    if (seam) { const n = geo.attributes.normal; for (let i = 0; i < n.count; i += seam) { const j = i + seam - 1, v = new THREE.Vector3(n.getX(i) + n.getX(j), n.getY(i) + n.getY(j), n.getZ(i) + n.getZ(j)).normalize(); n.setXYZ(i, v.x, v.y, v.z); n.setXYZ(j, v.x, v.y, v.z); } }
+    if (color) geo.setAttribute('color', new THREE.Float32BufferAttribute(color, 3)); geo.userData.shade = shade; const q = new THREE.Mesh(geo, m); parent.add(q); return q;
   };
-  const Cy=(a,b,h,n=10)=>new THREE.CylinderGeometry(a,b,h,fine?n:5),To=(r,t)=>new THREE.TorusGeometry(r,t,fine?4:3,fine?14:8);
-  const hoop=(r,x,y,z,m=gold,t=.19)=>put(new THREE.TorusGeometry(r,t,fine?4:3,fine?18:10),m,x,y,z).rotateY(P2);
-  const strap=(y,r,d,m,parent=ub)=>put(Cy(r,r,d,fine?14:8),m,0,y,0,parent);
-  const waist=lean?2.1:heavy?3.24:2.5,sw=4.4*bz,hip=3.83*bz;
-  // 천 한 장: 높이별 타원 단면 rows([y, 앞뒤, 옆, 중심x])를 각도 a0~a1만큼 둘러 늘어뜨린다. 겉과 안의 색이 다르고, 주름과 들쭉날쭉한 밑단, 테두리 줄을 넣을 수 있다
-  function drape(rows,a0,a1,out,inn,{parent=ub,fold=0,k=7,hem=0,hk=3,trim=null,tw=.07,edge=null,ew=.05,flat=false}={}){
-    const N=rows.length-1,dy=parent===ub?20:0;
-    const P=(u,v,off)=>{
-      const a=a0+(a1-a0)*u,f=v*N,i=Math.min(N-1,Math.floor(f)),q=f-i,at=c=>(rows[i][c]||0)*(1-q)+(rows[i+1][c]||0)*q;
-      const wave=Math.sin(k*a+v*1.7)*v,r=1+fold*wave;
-      return [at(3)+(at(1)*r+off)*Math.cos(a),at(0)-dy-hem*v*v*Math.abs(Math.sin(hk*a)),(at(2)*r+off)*Math.sin(a),fold?.88+.16*wave:1];
+  function patchwork(q, cells, uv, pick) { // 천을 덧댄 무늬: 색이 바뀌는 자리를 찾아 면을 그 선대로 잘라서 경계가 또렷하다
+    const old = q.geometry, P = old.attributes.position.array, N = old.attributes.normal.array, sh = old.userData.shade, base = '#' + q.material.color.getHexString(), memo = [], pos = [], nor = [], col = [], shade = [], hue = (x, y) => pick(x, y) || base;
+    const at = i => memo[i] ??= { d: [P[i * 3], P[i * 3 + 1], P[i * 3 + 2], N[i * 3], N[i * 3 + 1], N[i * 3 + 2], sh ? sh[i] : 1, ...uv(i)], c: hue(...uv(i)) };
+    const fan = (c, v) => { const k = lin3(c); for (let i = 2; i < v.length; i++) for (const d of [v[0], v[i - 1], v[i]]) { pos.push(d[0], d[1], d[2]); nor.push(d[3], d[4], d[5]); col.push(k.r, k.g, k.b); shade.push(d[6]); } };
+    const cut = (a, b) => { let lo = 0, hi = 1; for (let k = 0; k < 5; k++) { const t = (lo + hi) / 2; hue(mixN(a.d[7], b.d[7], t), mixN(a.d[8], b.d[8], t)) === a.c ? lo = t : hi = t; } return a.d.map((v, k) => mixN(v, b.d[k], (lo + hi) / 2)); };
+    for (const cell of cells) { const v = cell.map(at), x = v.map((a, k) => a.c === v[(k + 1) % 4].c ? 0 : cut(a, v[(k + 1) % 4])), s = x.findIndex(Boolean); if (s < 0) { fan(v[0].c, v.map(a => a.d)); continue; }
+      let run = [x[s]]; for (let k = 1; k <= 4; k++) { const i = (s + k) % 4; run.push(v[i].d); if (x[i]) { fan(v[i].c, [...run, x[i]]); run = [x[i]]; } } const mid = x.filter(Boolean); if (mid.length > 2) fan(hue(mid.reduce((a, d) => a + d[7], 0) / mid.length, mid.reduce((a, d) => a + d[8], 0) / mid.length), mid); }
+    const geo = new THREE.BufferGeometry(); for (const [k, v] of [['position', pos], ['normal', nor], ['color', col]]) geo.setAttribute(k, new THREE.Float32BufferAttribute(v, 3)); geo.userData.shade = shade; q.geometry = geo; old.dispose();
+  }
+  // 높이별 단면 [높이, 앞뒤, 옆, 중심x, 중심z]를 이어 살과 옷을 만든다. x는 정면, z는 좌우.
+  // fold 주름 깊이, freq 주름 촘촘함, sq 각진 정도, bump(정점) 덧살, paint(각도, 높이) 천 조각 색
+  function form(rows, m, { parent = ub, n = 14, div = 2, fold = 0, freq = 1.5, seed = 0, sq = 1, bump, paint } = {}) {
+    const sides = fine ? n : 6, dy = parent === ub ? 20 : 0, hs = [];
+    if (fine) rows.forEach((r, i) => { if (i) for (let k = 0; k < div; k++) hs.push(mixN(rows[i - 1][0], r[0], k / div)); }); else rows.forEach((r, i) => (i % 2 === 0 || i === rows.length - 1) && hs.push(r[0]));
+    if (fine) hs.push(rows.at(-1)[0]);
+    const pos = [], index = [], shade = [], lo = rows[0][0], hi = rows.at(-1)[0];
+    hs.forEach((h, j) => { const at = along(rows, h), env = Math.sin(Math.PI * Math.max(0, Math.min(1, (h - lo) / (hi - lo)))) ** .4;
+      for (let i = 0; i <= sides; i++) { const a = i / sides * TAU, c = Math.cos(a), s = Math.sin(a), q = Math.abs(Math.cos((h * freq * 1.15 + 2 * Math.sin(a + seed) + seed * 2.3) / 2)) ** 3, w = Math.abs(Math.cos((h * freq * .8 - 2 * a + seed) / 2)) ** 4, cr = Math.max(q, w * .85), r = 1 + fold * env * (.9 - 2.1 * cr);
+        const v = [at(3) + at(1) * r * Math.sign(c) * Math.abs(c) ** sq, h, at(4) + at(2) * r * Math.sign(s) * Math.abs(s) ** sq]; if (bump) bump(v, a); pos.push(v[0], v[1] - dy, v[2]); shade.push(fold ? 1.12 - Math.min(.52, fold * 9.5) * env * cr : 1);
+        const k = j * (sides + 1) + i; if (j && i) index.push(k - sides - 2, k - 1, k, k - sides - 2, k, k - sides - 1); } });
+    const q = mesh(pos, index, m, parent, { shade, seam: sides + 1 });
+    if (paint) { const cells = [], w1 = sides + 1; for (let j = 1; j < hs.length; j++) for (let i = 1; i < w1; i++) { const c = j * w1 + i; cells.push([c - w1 - 1, c - 1, c, c - w1]); } patchwork(q, cells, i => [(i % w1) / sides * TAU, hs[Math.floor(i / w1)]], (a, h) => paint((a + Math.PI) % TAU - Math.PI, h)); }
+    return q;
+  }
+  const limb = parent => { const q = new THREE.Group(); q.rotation.z = -P2; parent.add(q); return q; }; // 팔은 x를 따라 뻗는다: 높이 자리에 길이를 적는다
+  // 가닥: 점을 지나는 굽은 관. 머리카락, 땋은 머리, 끈에 쓴다
+  function lock(pts, r0, r1, m = hair, { parent = he, sides = 4, seg = 4, dark = .72, light = 1.12, flat = 1, blunt } = {}) {
+    if (!fine) { sides = 3; seg = Math.min(seg, 2); }
+    const cv = curve(pts), pos = [], index = [], shade = [], up = new THREE.Vector3(.31, .22, .92).normalize(), n = new THREE.Vector3(), t2 = new THREE.Vector3();
+    for (let j = 0; j <= seg; j++) { const t = j / seg, c = cv.getPoint(t), T = cv.getTangent(t); if (j) n.addScaledVector(T, -n.dot(T)).normalize(); else n.crossVectors(T, up).normalize(); t2.crossVectors(T, n); const r = blunt === 2 ? r0 : blunt ? (j === seg ? r1 * .55 : mixN(r0, r1, t)) : mixN(r0, r1, t) * (.75 + .5 * Math.sin(Math.PI * Math.min(1, t + .15))) * Math.min(1, .3 + t * 3);
+      for (let i = 0; i <= sides; i++) { const a = i / sides * TAU, x = Math.cos(a) * r, y = Math.sin(a) * r * flat; pos.push(c.x + n.x * x + t2.x * y, c.y + n.y * x + t2.y * y, c.z + n.z * x + t2.z * y); shade.push(mixN(dark, light, t) * (1 + .12 * Math.cos(a))); const k = j * (sides + 1) + i; if (j && i) index.push(k - sides - 2, k, k - 1, k - sides - 2, k - sides - 1, k); } }
+    return mesh(pos, index, m, parent, { shade, seam: sides + 1 });
+  }
+  const tape = (pts, w, m, parent = body, seg = 5) => lock(pts, .15, .15, m, { parent, flat: w / .15, blunt: 1, seg, dark: 1.05, light: 1 }); // 앞을 보고 늘어진 납작한 끈
+  function braid(pts, r, n, m = hair, { parent = he, tip = .5, band } = {}) { // 땋은 머리: 좌우로 엇갈린 매듭
+    const cv = curve(pts); if (!fine) return lock(pts, r * 1.1, r * tip, m, { parent, seg: 2 });
+    for (let i = 0; i < n; i++) { const t = (i + .5) / n, c = cv.getPoint(t), T = cv.getTangent(t), s = i % 2 ? 1 : -1, rr = r * mixN(1, tip, t), side = new THREE.Vector3(0, 0, 1).cross(T).normalize().multiplyScalar(rr * .3 * s), q = put(Sp(1, 7, 5), band && i % band === band - 1 ? gold : m, c.x + side.x, c.y + side.y, c.z + side.z + s * rr * .28, parent); q.scale.set(rr * 1.08, cv.getLength() / n * 1.02, rr); q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), T); q.rotateZ(s * .5); q.rotateX(s * .3); }
+  }
+  // 천 한 장: 높이별 타원 단면 rows([y, 앞뒤, 옆, 중심x, 중심z])를 각도 a0~a1만큼 둘러 늘어뜨린다. 겉과 안의 색이 다르고, 주름과 들쭉날쭉한 밑단, 테두리 줄을 넣을 수 있다
+  function drape(rows, a0, a1, out, inn, { parent = ub, fold = 0, k = 7, hem = 0, hk = 3, hp = 0, trim = null, tw = .07, edge = null, ew = .05, flat = false, res = 4, paint = null } = {}) {
+    const N = rows.length - 1, dy = parent === ub ? 20 : 0;
+    const P = (q, v, off) => { const a = a0 + (a1 - a0) * q, r0 = v * N, i = Math.min(N - 1, Math.floor(r0)), t = r0 - i, at = c => mixN(rows[i][c] || 0, rows[i + 1][c] || 0, t), wave = (Math.sin(k * a + v * 1.7) + .35 * Math.sin(k * 2.3 * a + 1)) * v ** .7, r = 1 + fold * wave;
+      return [at(3) + (at(1) * r + off) * Math.cos(a), at(0) - dy - hem * v * v * Math.abs(Math.sin(hk * a + hp)), (at(4) || 0) + (at(2) * r + off) * Math.sin(a), fold ? .86 + .2 * wave : 1]; };
+    const patch = (u0, u1, v0, v1, nu, nv, m, off, back) => {
+      const pos = [], shade = [], index = [];
+      for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const [x, y, z, w] = P(u0 + (u1 - u0) * i / nu, v0 + (v1 - v0) * j / nv, off); pos.push(x, y, z); shade.push(back ? w * .66 : w); if (i && j) { const q = j * (nu + 1) + i, s = q - 1, r = q - nu - 1, t = r - 1; back ? index.push(t, s, r, r, s, q) : index.push(t, r, s, r, q, s); } }
+      const q = mesh(pos, index, m, parent, { shade });
+      if (flat) { const old = q.geometry, geo = old.toNonIndexed(); geo.computeVertexNormals(); geo.userData.shade = index.map((_, i) => .74 + .5 * Math.abs(Math.sin(Math.floor(i / 3) * 2.4)));
+        if (paint && !back) { const col = []; for (let t = 0; t < index.length; t += 3) { const c = lin3(paint(t / 3, k)); col.push(c.r, c.g, c.b, c.r, c.g, c.b, c.r, c.g, c.b); } geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); } q.geometry = geo; old.dispose(); }
+      else if (paint && !back) { const cells = [], w1 = nu + 1; for (let j = 1; j <= nv; j++) for (let i = 1; i <= nu; i++) { const c = j * w1 + i; cells.push([c - w1 - 1, c - w1, c, c - 1]); } patchwork(q, cells, i => [u0 + (u1 - u0) * (i % w1) / nu, Math.floor(i / w1) / nv], paint); }
     };
-    const patch=(u0,u1,v0,v1,nu,nv,m,off,back)=>{
-      const pos=[],shades=[],index=[];
-      for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){
-        const [x,y,z,w]=P(u0+(u1-u0)*i/nu,v0+(v1-v0)*j/nv,off);pos.push(x,y,z);shades.push(back?w*.7:w);
-        if(i&&j){const p=j*(nu+1)+i,q=p-1,r=p-nu-1,t=r-1;back?index.push(t,q,r,r,q,p):index.push(t,r,q,r,p,q);}
-      }
-      let geo=new THREE.BufferGeometry();geo.setIndex(index);geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
-      if(flat){const old=geo;geo=geo.toNonIndexed();geo.userData.shade=index.map((q,n)=>.72+.5*Math.abs(Math.sin(Math.floor(n/3)*2.4)));old.dispose();}else geo.userData.shade=shades;
-      geo.computeVertexNormals();parent.add(new THREE.Mesh(geo,m));
-    };
-    const nu=Math.max(4,Math.ceil((a1-a0)*(fine?(flat?2:4):1.6))),nv=flat?N:N*(fine?2:1);
-    patch(0,1,0,1,nu,nv,out,0,false);patch(0,1,0,1,nu,nv,inn,-.12,true);
-    if(trim)patch(0,1,1-tw,1,nu,1,trim,.09,false);
-    if(edge){patch(0,ew,0,1,1,nv,edge,.1,false);patch(1-ew,1,0,1,1,nv,edge,.1,false);}
+    const nu = Math.max(4, Math.ceil((a1 - a0) * (fine ? flat ? 3 : res : 1.5))), nv = flat ? N : N * (fine ? 2 : 1);
+    patch(0, 1, 0, 1, nu, nv, out, 0, false); patch(0, 1, 0, 1, nu, nv, inn, -.12, true);
+    if (trim) patch(0, 1, 1 - tw, 1, nu, 1, trim, .09, false);
+    if (edge) { patch(0, ew, 0, 1, 1, nv, edge, .1, false); patch(1 - ew, 1, 0, 1, 1, nv, edge, .1, false); }
   }
-  const mixM=(c,k=-.18)=>pm(mixC(c==='skin'?skinC:c,k<0?'#000000':'#ffffff',Math.abs(k)),.7,.02);
-  const baggy=K.fit==='baggy',topM=dye(K.top),sideM=dye(K.side||K.top),slM=dye(K.sl),faM=dye(K.fa),glM=dye(K.gl),paM=dye(K.pa),thM=dye(K.thigh||K.pa),shinM=dye(K.pa2),bootM=pm(K.boot,.5,.08),soleM=id==='veil'?gmat(K.sole):pm(K.sole,.8,0),colM=dye(K.col),beltM=pm(K.belt,.5,.1),kneeM=K.knee&&pm(K.knee,.4,.25),padM=K.pad&&pm(K.pad,.35,.3),strapM=K.strap&&pm(K.strap,.55,.05);
-  loft([[16.2,.4,.6],[16.9,2.25,hip*.86],[19,2.9,hip],[21,waist+.2,hip*.9],[21.6,.8,1]],paM,body);
-  loft([[20,waist,hip*.9],[22,waist,hip*.85],[23.6,waist*.98,hip*.83],[26,waist+.35,sw*.85],[29,waist+.83,sw,.28],[31,waist+.55,sw*1.02],[32.2,2.2,sw*.72],[33.2,1.48,1.9]],topM,ub,fine?16:7,.02);
-  if(K.side)for(const s of [-1,1])loft([[21.6,1.1,.5],[24,1.5,.8],[27,1.9,.9],[30.2,1.5,.6]],sideM,ub,8).position.z=s*(hip*.72+.25);
-  loft([[20.75,waist+.28,hip*.93],[21,waist+.44,hip*.96],[21.9,waist+.42,hip*.93],[22.1,waist+.24,hip*.89]],beltM);
-  box(.5,1.25,1.7,steel,waist+.42,21.45,0);box(.3,.65,.95,blk,waist+.62,21.45,0);
-  strap(33.7,1.33,3,skin);
-  if(!['frost','lumi','grav'].includes(id)){loft([[32,2.35,2.7,-.15],[33,2.3,2.5,-.2],[34.3,2.15,2.4,-.4],[34.35,1.85,2.1,-.4],[33,1.7,1.9,-.3]],colM);}
-  put(new THREE.TorusGeometry(.62,.15,4,6),ivory,waist+1.12,29.7,1.75).rotation.set(0,P2-.12,0); // 가슴의 육각 표식
-  if(K.vest)loft([[22.6,waist+.35,hip*.95],[25,waist+.62,sw*.9],[29,waist+1.15,sw*1.03,.25],[31,waist+.86,sw*.95,.1],[32,waist+.2,sw*.72]],dye(K.vest),ub);
-  g.userData.legs=[];g.userData.arms=[];
-  for(const s of [-1,1]){
-    const z=2*s*bz, leg=new THREE.Group(),kn=new THREE.Group();
-    leg.position.set(0,19,z);leg.rotation.x=-s*.046;leg.add(kn);body.add(leg);kn.position.y=-8.6;leg.userData.kn=kn;g.userData.legs.push(leg);
-    const wide=heavy?1.18:lean ? .95:1;
-    const thigh=loft(baggy?[[-9.2,1.5,1.5],[-7.6,2.05,1.95],[-5.4,2.42,2.2],[-2.6,2.5,2.2],[0,2.2,1.95],[1.4,1.1,1]]:[[-9,1.24,1.27],[-7,1.55,1.47],[-5,1.85,1.7],[-2,2.18,1.95],[0,2,1.84],[1.4,1,1]],thM,leg,fine?12:6,baggy?.055:0);
-    thigh.scale.set(wide,1,wide);
-    if(K.thigh)loft([[-4.6,2.3,2.15],[-4.2,2.45,2.25],[-1,2.5,2.2],[1.2,1.8,1.6]],paM,leg).scale.set(wide,1,wide);
-    const shin=loft(baggy?[[-7.5,1.05,1.05],[-6.9,1.75,1.65],[-5.7,2.08,1.95],[-3.6,2.02,1.88],[-1.4,1.9,1.8],[.7,1.6,1.55]]:[[-9,1.03,1.07],[-6,1.13,1.12],[-3.5,1.67,1.58,-.35],[-2,1.51,1.42],[-.55,1.37,1.28],[.65,1.23,1.26]],shinM,kn,fine?12:6,baggy?.07:0);
-    shin.scale.set(wide,1,wide);
-    if(!baggy)sph(1.4,thM,.12,-.1,0,1,1.2,1,kn);
-    if(kneeM){box(1.1,2.9,2.5,kneeM,1.45*wide,-.2,0,kn,.36).rotation.z=.13;box(.3,1.5,1.2,steel,2.02*wide,-.2,0,kn);strap(-1.1,1.72*wide,.5,blk,kn);}
-    // 허벅지 주머니와 권총집
-    if(baggy&&id!=='grav'&&id!=='mist'){box(2.4,2.7,.8,mixM(K.pa),.1,-4.3,s*2.25*wide,leg,.25);box(2.5,.75,.95,mixM(K.pa,.35),.1,-3.2,s*2.28*wide,leg,.2);}
-    else if(s===1&&!baggy&&!K.thigh){strap(-3.4,2.02,.5,blk,leg);box(1.7,3.4,.8,blk,.1,-3.8,1.95,leg,.2);box(1,1,.7,steel,.2,-1.9,2,leg,.2);}
-    // 신발: 발목 통, 발등, 앞코, 두꺼운 밑창
-    const pointy=id==='mirror'||id==='grav',big=heavy||baggy?1.08:1;
-    loft([[-9.4,1.5,1.35],[-8.4,1.5,1.32,-.05],[-6.9,1.42,1.32,-.1],[-6.2,1.5,1.4,-.1],[-6.15,1.1,1,-.1]],bootM,kn,fine?12:7).scale.set(big,1,big);
-    loft([[-10.05,2.6,1.35,.95],[-9.5,2.62,1.4,.95],[-8.9,2.1,1.25,.62],[-8.35,1.35,1.05,.1],[-8.2,.6,.6,0]],bootM,kn,fine?12:6).scale.set(big,1,big);
-    if(pointy)bar([2.6,-9.65,0],[6,-9.7,0],1.05,bootM,kn,.05);
-    loft([[-10.5,2.5,1.25,.95],[-10.35,2.78,1.5,.95],[-9.85,2.8,1.52,.95],[-9.8,2.4,1.2,.95]],soleM,kn,fine?12:6).scale.set(big,1,big);
-    strap(-7.1,1.62*big,.45,beltM,kn);
-    if(fine&&!pointy)for(let j=0;j<3;j++)box(.3,.16,1.5,ivory,(1.45+j*.32)*big,-8.25-j*.33,0,kn).rotation.z=-.7;
-    // 팔: 소매, 팀 색 띠, 장갑
-    const up=new THREE.Group(),el=new THREE.Group();
-    up.position.set(0,10.63,s*4.75*bz);up.rotation.set(0,s*.46,-1.05);el.position.x=5.4;el.rotation.z=1.1;
-    up.add(el);ub.add(up);up.userData.el=el;g.userData.arms.push(up);
-    const thick=heavy?1.78:1.4,puff=baggy&&K.sl!=='skin'?1.14:1;
-    sph(thick*1.04,slM,0,-.15,0,1.1,1,1.05,up);
-    bar([0,0,0],[5.45,0,0],thick*puff*1.03,slM,up,thick*(puff>1?.95:.72));
-    bar([1.9,0,0],[2.95,0,0],thick*1.13*puff,tm,up,thick*1.1*puff); // 팀 색 완장
-    sph(thick*.86*puff,slM,5.42,0,0,1,1,1,up);
-    if(K.sl==='skin')sph(1.05,skin,.9,.45,0,2,1,1.2,up); // 어깨 근육
-    if(padM){sph(thick*1.32,padM,.1,.42,0,1.25,.95,1.15,up);box(2.1,.5,2.2,gold,1.1,1.02*thick,0,up,.3);}
-    bar([0,0,0],[4.5,0,0],thick*.86*(K.fa==='skin'?.92:puff),faM,el,K.fa==='skin'?.82:puff>1?1.12:.9);
-    if(K.fa==='skin'&&K.sl!=='skin')bar([-.35,0,0],[.75,0,0],thick*1.12,mixM(K.sl,-.25),el,thick*1.12); // 걷어 올린 소매
-    bar([3.6,0,0],[4.5,0,0],1.16,K.gl==='skin'?gold:glM,el,1.2);
-    box(1.9,1.8,1.6,glM,5.4,-.12,-s*.08,el,.4);
-    for(let j=0;j<4;j++)box(.42,1.25,.72,j<3&&K.gl!=='skin'?glM:skin,4.86+j*.46,-.03,-s*.85,el,.4);
-    if(fine&&K.gl!=='skin')box(1.2,.4,1.1,steel,5.3,.82,-s*.05,el,.3);
-    // 가슴 끈과 허리 주머니
-    if(strapM&&!K.vest){for(const [a,b,w] of [[[1.6,32.2,s*2.6],[waist+1.15,28.6,s*2.05],.42],[[waist+1.15,28.6,s*2.05],[waist+.3,22.2,s*1.7],.4]])bar(a,b,w,strapM);box(.5,1,1.2,steel,waist+1.3,28,s*2.05);}
-    if(id!=='grav'&&id!=='mirror'){box(2.3,2.5,1.4,mixM(K.belt,-.12),.3,20.7,s*(hip+.35),ub,.25);box(2.4,.8,1.55,mixM(K.belt,.12),.3,21.6,s*(hip+.37),ub,.25);}
+  // ---- 얼굴 ----
+  const J = f.jaw, W = f.w, [nl, nw] = f.nose, old = f.age || 0, [lipT, lipC] = f.lip, grin = f.grin || 0, smile = grin || f.smile || 0;
+  const wide = [[-3, .3], [-2.72, .52 * J], [-2.25, .86 * J], [-1.6, .5 * J + .92], [-.9, .22 * J + 1.55], [-.2, 2], [.5, 2.05], [1.2, 2.06], [1.9, 1.84], [2.4, 1.4], [2.75, .8], [2.92, 0]];
+  const front = [[-3, 1.45 + .12 * f.chin], [-2.72, 1.8 + .12 * f.chin], [-2.2, 1.88], [-1.6, 1.98], [-.9, 2.02], [-.2, 1.98], [.5, 2.12], [1.2, 2.16], [1.9, 1.78], [2.4, 1.18], [2.75, .4], [2.92, -.3]];
+  const rear = [[-3, 1], [-2.72, .35], [-2.2, -.45], [-1.6, -1.35], [-.9, -2.05], [-.2, -2.5], [.5, -2.72], [1.2, -2.72], [1.9, -2.36], [2.4, -1.76], [2.75, -1], [2.92, -.3]];
+  const skull = (a, y) => { const zf = along(wide, y)(1) * W, xf = along(front, y)(1), xb = along(rear, y)(1), mid = mixN(xb, xf, .52), c = Math.cos(a), s = Math.sin(a); return [mid + (c > 0 ? (xf - mid) * c ** .82 : (mid - xb) * -(Math.abs(c) ** .9)), zf * Math.sign(s) * Math.abs(s) ** .86]; };
+  const relief = (y, z) => { const q = Math.abs(z), t = Math.max(0, Math.min(1, (.5 - y) / 1.22));
+    return nl * (.16 + .86 * t ** 1.15) * G(z, nw * (.21 + .2 * t)) * (y < -.74 ? G(y + .74, .2) : y > .5 ? G(y - .5, .3) : 1) + .15 * nw * G(q - .34 * nw, .17) * G(y + .74, .2)
+      - .3 * G(q - .85, .46) * G(y - .02, .3) + f.brow * G(q - .8, .62) * G(y - .5, .2) + f.cheek * G(q - 1.32, .5) * G(y + .55 - smile * .15, .4) - .14 * f.cheek * G(q - 1.25, .4) * G(y + 1.5, .45)
+      + .17 * lipT * G(z, .52) * G(y + 1.42, .13) + .2 * lipT * G(z, .46) * G(y + 1.74, .15) - .1 * G(z, .7) * G(y + 1.57, .07) + .2 * f.chin * G(z, .6) * G(y + 2.5, .3) - .1 * G(z, .55) * G(y + 2.04, .14) - old * .1 * G(q - .75 + (y + 1.2) * .3, .1) * G(y + 1.2, .4); };
+  const faceX = (y, z) => { const s = Math.min(1, (Math.abs(z) / (along(wide, y)(1) * W)) ** (1 / .86)); return skull(Math.asin(s) * Math.sign(z || 1), y)[0] + relief(y, z) * Math.sqrt(1 - s * s); };
+  // 머리선: 이마, 귀 앞, 목덜미 높이. 짧게 민 자리는 살 위에 머리색을 섞는다
+  const HAIRLINE = { bolt: [1.45, .5, -1.3], frost: [1.5, .4, -1.3], scout: [1.5, .2, -1.3], gard: [1.5, .5, -1.2], veil: [1.42, .1, -1.35], grav: [1.55, .4, -1.2], howser: [1.75, .1, -1.4] }[id] || [1.45, -.1, -1.5];
+  const hairline = a => { const q = Math.abs(a); return q < .62 ? HAIRLINE[0] : q < .95 ? mixN(HAIRLINE[0], HAIRLINE[1], (q - .62) / .33) : q < 1.75 ? HAIRLINE[1] : mixN(HAIRLINE[1], HAIRLINE[2], Math.min(1, (q - 1.75) / .7)); };
+  const buzz = { veil: .82, grav: .18, howser: .9, scout: .8, bolt: .8, frost: .85, gard: .75, mist: .9, hawk: .9 }[id] ?? .9;
+  { const half = fine ? [0, .06, .14, .23, .34, .46, .6, .78, 1, 1.3, 1.62, 2, 2.42, 2.8] : [0, .3, .72, 1.3, 2.1], as = [...half.slice(1).map(a => -a).reverse(), ...half, Math.PI], ys = fine ? [-3, -2.88, -2.66, -2.42, -2.2, -2.02, -1.87, -1.74, -1.64, -1.56, -1.46, -1.35, -1.12, -.9, -.74, -.58, -.34, -.12, .08, .28, .5, .72, 1.1, 1.5, 1.95, 2.4, 2.75, 2.92] : [-3, -2.5, -1.56, -.74, 0, .6, 1.5, 2.3, 2.92];
+    as.unshift(-Math.PI); const pos = [], index = [], color = [], n = as.length, c = new THREE.Color(), sk = lin3(skinC), dk = lin3(mixC(skinC, '#4a1c1c', .4)), hr = lin3(hairC), lp = lin3(lipC), bl = lin3('#c8433a');
+    ys.forEach((y, j) => as.forEach((a, i) => { let [x, z] = skull(a, y); const co = Math.cos(a), q = Math.abs(z); if (co > 0) x += relief(y, z) * co ** .5; pos.push(x, y, z); c.copy(sk);
+      if (co > 0) { c.lerp(f.lid ? lin3(f.lid) : dk, (f.lid ? .62 : .38) * G(q - .88, .5) * G(y - .16, .24)); c.lerp(dk, .22 * G(q - .28, .2) * G(y + .84, .12)); c.lerp(bl, (.08 + .3 * (f.blush || 0)) * G(q - 1.25, .45) * G(y + .6, .38)); if (f.paint) c.lerp(lin3(f.paint), .8 * G(q - 1.15, .4) * G(y + .42, .09));
+        const mouth = q < .74 + smile * .15 && y > -1.9 && y < -1.32 ? 1 : 0; if (mouth) { c.lerp(lp, 1 - .8 * (q / .9) ** 4); if (Math.abs(y + 1.56) < .02) c.lerp(dk, .75); } if (old) c.lerp(dk, old * .32 * (G(q - .78 + (y + 1.2) * .3, .09) * G(y + 1.2, .45) + G(y - 1.05, .07) * G(z, .9))); if (f.scar && z > 0) c.lerp(lin3('#e2a08a'), .55 * G(z - 1.1 - (y + .4) * .35, .08) * G(y + .5, .6));
+        if (f.stub && !mouth) c.lerp(hr, f.stub * .62 * Math.max(0, Math.min(1, (-1.02 - y + (q > 1.35 ? .9 : 0) - .5 * G(q - .95, .3)) * 3)) ); }
+      if (f.stub && co <= 0 && co > -.35 && y < -.9) c.lerp(hr, f.stub * .4);
+      if (y < -2.8) c.lerp(dk, .3); const hl = hairline(a), h = Math.max(0, Math.min(1, (y - hl) / .22)); c.lerp(hr, h * buzz); color.push(c.r, c.g, c.b);
+      const k = j * n + i; if (j && i) index.push(k - n - 1, k - 1, k, k - n - 1, k, k - n); }));
+    mesh(pos, index, skin, he, { color, seam: n }); }
+  const shadeSkin = pm(mixC(skinC, '#4a1c1c', .36), .7, 0), [open, slant, big] = f.eye, lash = pm(f.liner ? '#120c10' : mixC(skinC, '#1a0d0c', .8), .8, 0), browM = pm(id === 'warden' || id === 'howser' || id === 'blink' ? mixC(hairC, '#55504e', .35) : mixC(hairC, '#0e0a0c', .35), .8, 0);
+  const visor = id === 'arc' || id === 'hawk';
+  if (!fine && !visor) { // 중간 거리: 눈썹, 눈, 입만 색 조각으로
+    const pos = [], idx = [], col = [], patch = (c, ...v) => { const k = lin3(c), n = pos.length / 3; for (const [y, z] of v) { pos.push(faceX(y, z) + .22, y, z); col.push(k.r, k.g, k.b); } idx.push(n, n + 1, n + 2, n, n + 2, n + 3); }, dark = mixC(skinC, '#120a0c', .8);
+    for (const s of [-1, 1]) for (const [c, y, h] of [[dark, .56, .1], [dark, .05, .13]]) { const a = [y - h, .4 * s], b = [y - h + .06, 1.4 * s], d = [y + h + .1, 1.4 * s], e = [y + h, .4 * s]; s > 0 ? patch(c, a, e, d, b) : patch(c, a, b, d, e); } patch(lipC, [-1.7, -.6], [-1.7, .6], [-1.42, .6], [-1.42, -.6]);
+    mesh(pos, idx, lash, he, { color: col }); }
+  for (const s of [-1, 1]) {
+    // 귀
+    sph(.6, skin, -.15, -.25, s * 2.02 * W, .62, 1.22, .42, he); sph(.36, shadeSkin, -.08, -.22, s * 2.2 * W, .6, 1.2, .35, he);
+    if (!fine || visor) continue;
+    const at = (y, z, off = 0) => [faceX(y, z * s) + off, y, z * s];
+    const z0 = .42, z1 = 1.34, zm = .88, e = open * big, yi = -.03, yo = -.03 + slant * .9; // 눈구석, 눈꼬리
+    const eye = (y, z, off) => { const x = 1.98 - .5 * Math.max(0, z - .5) ** 1.5 * .62; return [x + off, y, z * s]; }; // 눈알 면
+    { const pts = [], n = 7; for (let i = 0; i <= n; i++) { const t = i / n, z = mixN(z0, z1, t), m = mixN(yi, yo, t), arch = Math.sin(Math.PI * t) ** .75; pts.push([z, m + e * arch * .62, m - e * arch * .45]); }
+      const pos = [], idx = []; pts.forEach(([z, a, c], i) => { pos.push(...eye(a, z, 0), ...eye(c, z, 0)); if (i) { const k = i * 2, w = [k - 2, k, k - 1, k, k + 1, k - 1]; idx.push(...(s > 0 ? w : [w[0], w[2], w[1], w[3], w[5], w[4]])); } }); mesh(pos, idx, pm('#e9ded2', .5, 0), he);
+      const line = (k, r, m, off, d = 0) => { for (let i = 1; i < pts.length; i++) bar(eye(pts[i - 1][k] + d, pts[i - 1][0], off), eye(pts[i][k] + d, pts[i][0], off), r, m, he); };
+      line(1, .045 + .025 * (f.liner || 0), lash, .02); line(2, .022, shadeSkin, .01); line(1, .075, shadeSkin, -.01, .12);
+      if (f.liner) bar(eye(pts[7][1], z1, .03), eye(pts[7][1] + .1 * f.liner, z1 + .16 * f.liner, .02), .06, lash, he, .015); }
+    const iris = put(new THREE.CircleGeometry(.22 * big, 12).rotateY(P2), pm(f.iris, .4, 0), ...eye((yi + yo) / 2 + e * .1, zm, .035), he); iris.scale.y = Math.min(1, e * 2.6); put(new THREE.CircleGeometry(.105 * big, 8).rotateY(P2), blk, ...eye((yi + yo) / 2 + e * .1, zm, .045), he); put(new THREE.CircleGeometry(.05, 5).rotateY(P2), gmat('#ffffff'), ...eye((yi + yo) / 2 + e * .32, zm - .07 * s, .06), he);
+    const [bt, ba] = f.eb, by = .48 - ba * .28; bar(at(by, .3, .02), at(by + .16 + ba * .55, 1.02, .02), bt, browM, he, bt * .95); bar(at(by + .16 + ba * .55, 1.02, .02), at(by + .02 + ba * .5, 1.55, .02), bt * .95, browM, he, bt * .3);
   }
-  // 턱·광대·관자놀이·두개골 단면과 눈꺼풀, 코, 입술
-  const jaw=heavy?1.67:lean?1.21:1.44;
-  loft([[33.99,.14,.18,1.21],[34.24,1.18,.96,.93],[34.86,1.86,jaw,.38],[35.78,2.21,1.89,.11],[36.46,2.34,2.14,0],[37.03,2.28,2.13,-.04],[37.58,2.45,2.19,-.03],[38.48,2.23,2.08,-.19],[39.36,1.65,1.56,-.3],[39.81,.4,.5,-.29],[39.83,0,0]],skin);
-  loft([[35.91,.15,.29,2.24],[36.13,.39,.38,2.39],[36.42,.26,.25,2.34],[37.47,.16,.16,2.19]],skin);
-  const lip=pm(mixC(skinC,'#84222e',.57));
-  sph(.56,lip,2.27,35.38,0,.22,.23,1.19);
-  sph(.51,shade,2.25,35.25,0,.21,.17,1);
-  for(const s of [-1,1]){
-    const eyeZ=.92*s;
-    sph(.54,ivory,2.07,36.88,eyeZ,.39,.46,1).rotation.y=s*.42;
-    sph(.24,pm('#372323'),2.26,36.88,s*.86,.51,1,1);
-    sph(.15,rubber,2.36,36.89,s*.86,.5,1,1);
-    sph(.058,ivory,2.44,36.95,s*.81);
-    bar([2.33,37.04,s*.43],[1.89,37.16,s*1.43],.07,blk,ub,.095);
-    bar([2.43,37.42,s*.33],[2,37.7,s*1.4],.13,hair,ub,.108);
-    bar([2,37.7,s*1.4],[1.64,37.59,s*1.71],.106,hair,ub,.036);
-    sph(.55,skin,-.11,36.44,s*2.12,.67,1.27,.67);
-    sph(.32,shade,-.05,36.46,s*2.4,.69,1.22,.29);
-    if(lean||id==='grav')put(To(.32,.083),gold,.03,35.73,s*2.32);
+  if (fine && grin) { const n = 6; for (let i = 0; i < n; i++) { const z = ((i + .5) / n - .5) * 1.3, y = -1.6 + .32 * z * z, w = .13 * (1 - (z / .95) ** 2); box(.1, .34 - .2 * Math.abs(z) , .2, pm('#fff6ea', .4, 0), faceX(y, z) + .06, y, z, he, 0); } }
+  if (f.freckle && fine) for (let i = 0; i < 14; i++) { const z = Math.sin(i * 7.1) * 1.25, y = -.55 + .28 * Math.sin(i * 3.7); if (Math.abs(z) > .3) sph(.045, shadeSkin, faceX(y, z), y, z, .4, 1, 1, he); }
+  if (!['iron', 'frost', 'howser', 'lumi', 'gard', 'scout'].includes(id)) for (const s of [-1, 1]) if (id !== 'grav' && id !== 'mirror' && id !== 'ember' && id !== 'warden') put(To(.3, .07), gold, -.05, -1.1, s * 2.08 * W, he).rotation.set(0, .5 * s, 0);
+  // ---- 머리카락 ----
+  const scalp = (a, e, off = 0) => new THREE.Vector3(-.28 + (2.5 + off) * Math.cos(e) * Math.cos(a), .52 + (2.42 + off) * Math.sin(e), (2.1 * W + off) * Math.cos(e) * Math.sin(a)), out = v => v.clone().sub(new THREE.Vector3(-.28, .3, 0)).normalize();
+  const hairM = k => k ? pm(mixC(hairC, k < 0 ? '#000000' : ['mirror', 'spark', 'gard', 'bolt', 'frost', 'ember', 'mist'].includes(id) ? '#6a7088' : '#ffd9b0', Math.abs(k)), .5, .05) : hair;
+  function shell(line, vol, { k = 22, rid = .1, sweep = 0, m = hair, top = 2.97, a0 = -Math.PI, a1 = Math.PI } = {}) { // 두피를 덮는 머리: 빗질한 결이 이랑으로 보인다
+    const nu = fine ? Math.max(12, Math.round(k * 2 * (a1 - a0) / TAU)) : 9, nv = fine ? 6 : 3, pos = [], index = [], shade = [];
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const v = j / nv, a = a0 + (a1 - a0) * i / nu, l = line(a), y = l + (top - l) * (1 - (1 - v) ** 1.55), [x, z] = skull(a, Math.min(2.92, y)), d = new THREE.Vector3(x + .3, Math.max(.05, y - .4), z).normalize(), w = Math.sin(k * (a + sweep * v)), r = vol(a, v) + (fine ? rid * w * (1 - v * .7) : 0); pos.push(x + d.x * r, y + d.y * r, z + d.z * r); shade.push(.92 + .2 * w * (1 - v * .6) - (v < .05 ? .16 : 0)); const q = j * (nu + 1) + i; if (j && i) index.push(q - nu - 2, q - 1, q, q - nu - 2, q, q - nu - 1); }
+    mesh(pos, index, m, he, { shade });
   }
-  if(id==='bolt')box(.14,.26,1.32,ivory,2.52,36.47,0).rotation.x=.12;
-  if(['blink','spark','lumi','mist'].includes(id)){
-    for(const s of [-1,1])bar([2.43,35.71,0],[2.15,35.31,s*.94],.17,hair,ub,id==='lumi' ? .33:.11);
-    if(id!=='lumi')loft([[33.72,.48,.51,1.28],[34.12,1.31,1.25,.88],[34.86,1.95,jaw+.13,.36]],hair);
+  function strands(n, e0, len, r, flow, { wave = .3, tint = 1, seg = 4, tip = .05, e1 = 1.45, skip } = {}) { // 두피에 고르게 심은 곱슬·물결 다발. flow(a, e)가 눕는 방향
+    if (!fine) return shell(a => Math.max(hairline(a), .5 + 2.4 * Math.sin(e0)), () => Math.min(.8, len * .5)); // 멀리서는 다발 대신 덩어리 하나
+    for (let i = 0; i < n; i++) { const t = (i + .5) / n, e = Math.asin(mixN(Math.sin(e0), Math.sin(e1), t)), a = ((i * 2.39996 + 1) % TAU) - Math.PI; if (skip && skip(a, e)) continue; const s = scalp(a, e, .05), O = out(s), F = new THREE.Vector3(...flow(a, e)), L = len * (.8 + .4 * Math.abs(Math.sin(i * 5.3))), side = new THREE.Vector3().crossVectors(O, F).normalize(), wv = k => side.clone().multiplyScalar(wave * Math.sin(i * 2.7 + k * 2.2) * L * .5);
+      lock([s, s.clone().addScaledVector(O, L * .42).addScaledVector(F, L * .16).add(wv(1)), s.clone().addScaledVector(O, L * .5).addScaledVector(F, L * .6).add(wv(2)), s.clone().addScaledVector(O, L * (.3 + wave * .3)).addScaledVector(F, L).add(wv(3))], r, tip, hairM([0, .1, -.2, 0, .18][i % 5] * tint), { seg }); }
   }
-  if(id!=='grav'){
-    const close=hairK==='crop'||id==='howser';
-    sph(2.4,hair,-.27,37.92,0,1.07,close ? .84:1.02,.96);
-    sph(2.15,hair,-1.05,36.95,0,.83,1.21,1);
-    if(!close){
-      for(let i=-5;i<=5;i++){
-        const a=i*.285,q=Math.sin(a),r=Math.cos(a),m=i%3?hair:hairLight;
-        if(hairK==='pony'){bar([2.12*r-.1,38.42-.62*q*q,q*2.12],[-1.2,40.05-.75*q*q,q*1.75],.36,m,ub,.42);bar([-1.2,40.05-.75*q*q,q*1.75],[-2.55,38.6,q*.8],.42,m,ub,.36);continue;}
-        const tip=id==='scout'?37.65:hairK==='long'?37.94:38.23+q*.41;
-        bar([-.75,39.46,q*1.88],[1.46*r,39.67-.66*q*q,q*2.18],.66,m,ub,.74);
-        const swept=['blink','spark','scout','mirror'].includes(id);
-        bar([1.46*r,39.67-.66*q*q,q*2.18],[2.66*r,tip-.43*q*q+.31*Math.sin(i*1.7),q*2.52+(swept ? .73 : .11)],.74,m,ub,.09);
-        if(['bolt','arc','lumi'].includes(id)&&fine)for(let c=0;c<2;c++)sph(.82,c?hairLight:m,.2-1.3*c+Math.cos(i*3.1)*.7,40-.5*q*q+Math.sin(i*2.3)*.3,q*(2.1-.2*c),1.15,.95,1).rotation.set(i,c,i);
-        if(id==='spark'){
-          const twist=Math.cos(i*2.1);
-          bar([.5*r,39.72,q*1.7],[-1.47+.72*twist,40.93+.52*twist,q*2.29],.71,hair,ub,.05);
-        }
-        if(['bolt','lumi','arc'].includes(id))sph(.76,m,1.77*r,39.52+Math.sin(i*7)*.36,q*2.34,1.27,1,.95);
-        if(['mirror','blink'].includes(id))bar([-.45,39.25,q*2.03],[-2.67,id==='mirror'?29+Math.abs(i)*.49:36.6,q*2.74],.71,m,ub,.19);
-      }
-      if(hairK==='pony'){
-        sph(1.44,hair,-2.6,38.57,0);
-        for(let j=-2;j<=2;j++){
-          let prev=[-2.56,38.62,j*.43];
-          const n=id==='sona'?11:id==='gard'?9:6;
-          for(let i=1;i<=n;i++){
-            const pt=[-2.64-2*Math.sin(i*.29)-i*.15,38.62-i*1.43,j*(.44+i*.087)+.26*Math.sin(i*1.7+j)];
-            bar(prev,pt,.48,i===2?gold:hair,ub,i===n ? .09:.55);prev=pt;
-          }
-        }
-      }
+  const allLine = a => hairline(a) - .04, dread = (pts, r, m, o) => lock(pts, r, r * .8, m, { sides: 5, seg: 5, blunt: 1, dark: .8, ...o });
+  switch (id) {
+    case 'bolt': // 옆을 민 검은 곱슬
+      shell(a => Math.abs(a) < .6 ? 1.35 : 1.15 - (Math.abs(a) > 2 ? .7 : 0), () => .3, { k: 14 }); strands(44, .4, 1.25, .5, (a, e) => [Math.cos(a) * .55 + .2, -.75, Math.sin(a) * .6 + .1], { wave: 1.2, seg: 5, tip: .16 });
+      for (let i = 0; i < 5; i++) lock([[1.4, 2.4, .5 + i * .25], [2.5, 2.3, .9 + i * .22], [2.62 - i * .1, 1.4, 1.2 + i * .2], [2.3 - i * .14, .75 - i * .12, 1.15 + i * .22]], .34, .05, hairM(i % 2 ? .12 : 0), { seg: 5 }); break;
+    case 'spark': // 뒤로 넘긴 물결머리와 다듬은 수염
+      shell(allLine, (a, v) => .28 + .25 * Math.sin(v * 3), { k: 16, sweep: .5 }); strands(38, .02, 1.7, .55, (a, e) => [-.65 + .45 * Math.cos(a), -.75 - .5 * Math.cos(e), Math.sin(a) * .45], { wave: 1.1, tip: .12, seg: 5, skip: (a, e) => Math.abs(a) < 1.2 && e < .7 });
+      for (let i = -3; i <= 3; i++) lock([[1.6, 1.8, i * .5], [2.3 + .2 * Math.sin(i * 2.1), 2.75 + .3 * Math.sin(i * 1.7), i * .52 + .2], [1.1, 3.35 + .3 * Math.sin(i * 2.6), i * .6 + .5], [-1, 3, i * .75 + .8]], .62, .2, hairM(i % 2 ? .1 : 0), { seg: 5 }); break;
+    case 'iron': { // 머리를 두르고 어깨로 내려오는 굵은 땋은 머리, 파란 리본
+      shell(allLine, () => .2, { k: 26, rid: .07 }); const pts = []; for (let i = 0; i <= 8; i++) { const a = -2.6 + i * .62; pts.push([-.5 + 2.35 * Math.cos(a), 1.75 + .55 * Math.cos(a * 1), 2.25 * Math.sin(a)]); }
+      braid(pts, .72, 18, hairM(.08), { tip: 1 }); braid([[-2.4, .6, .9], [-2.5, -1.2, 2.1], [-.9, -2.9, 3.4], [1.9, -4.4, 3.5], [2.7, -7.2, 3.3], [2.5, -10.4, 3.2]], .88, 17, hairM(.08), { tip: .6 });
+      const bl = pm('#3d7bb8', .6, 0); lock(pts.map(([x, y, z]) => [x * 1.2, y + .42, z * 1.2]), .17, .17, bl, { seg: 14, dark: 1, light: 1 }); sph(.62, gold, 2.52, -10.7, 3.2, 1, .8, 1, he); break; }
+    case 'blink': // 뒤로 넘긴 흰머리와 구레나룻
+      shell(allLine, (a, v) => .25 + .3 * Math.sin(v * 3), { k: 17, sweep: .3 }); strands(38, .02, 1.65, .5, (a, e) => [-.7 + .5 * Math.cos(a), -.6 - .45 * Math.cos(e), Math.sin(a) * .55], { wave: 1, tip: .1, seg: 5, skip: (a, e) => Math.abs(a) < 1.2 && e < .65 });
+      for (let i = -3; i <= 3; i++) lock([[1.6, 1.8, i * .48], [2.35 + .2 * Math.sin(i * 1.9), 2.65 + .3 * Math.sin(i * 2.3), i * .55 + .1], [1.2, 3.35 + .3 * Math.sin(i * 1.6), i * .7 + .3], [-1.1, 3, i * .85 + .5]], .6, .15, hairM(i % 2 ? .1 : -.12), { seg: 5 });
+      for (const s of [-1, 1]) for (let j = 0; j < 4; j++) lock([[.55 + j * .1, -.3 - j * .42, s * 2 * W], [.95 + j * .1, -.8 - j * .4, s * (2.12 - j * .1) * W], [.95 + j * .12, -1.35 - j * .36, s * (1.95 - j * .14) * W]], .3, .06, hairM(.12));
+      break;
+    case 'sona': case 'mist': case 'hawk': { // 뒤로 당겨 묶은 땋은 머리·드레드
+      shell(allLine, (a, v) => .1 + .12 * v, { k: 20, rid: .09, m: id === 'hawk' ? pm('#1a1416', .6, 0) : hair }); const S = id === 'sona', H = id === 'hawk', n = S ? 22 : H ? 18 : 19, hub = S ? [-1.7, 2.7, 0] : [-2.5, 1.9, 0];
+      if (S) { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; lock([[-1.6, 2.5, 0], [-1.7 + 1.5 * Math.cos(a), 3.7 + .7 * Math.sin(a * 2), 1.5 * Math.sin(a)], [-2.6 + 1.3 * Math.cos(a), 3.5, 1.35 * Math.sin(a)], [-2.6, 2.5, 0]], .5, .5, hairM(i % 2 ? .1 : 0), { seg: 5, sides: 5, blunt: 1 }); } }
+      put(To(S ? .95 : .85, .24), gold, ...hub, he).rotation.set(0, P2, 0);
+      for (let i = 0; i < n; i++) { const t = i / (n - 1) - .5, r1 = Math.sin(i * 4.7), r2 = Math.cos(i * 2.9);
+        if (S) { const L = 11 + r1 * 3.4, z = t * 5.6; dread([[-2.2, 2.4, t * 1.4], [-3.2 - Math.abs(r2) * .5, 1, z * .6], [-3.4 - Math.abs(r2) * .7, -L * .45, z * .95 + r1 * .3], [-3 - Math.abs(r2) * .6, 1 - L, z + r2 * .5]], .3, hairM(r1 > .3 ? .12 : 0), { seg: 6 }); if (i % 3 === 0) put(Cy(.38, .38, .6, 7), gold, -3.3 - Math.abs(r2) * .66, -L * .55, z * .97 + r1 * .2, he); }
+        else if (H) { const an = r1 * 1.5, L = 3 + r2 * .8, z = Math.sin(i * 2.4) * 1.8; dread([[-2.5, 1.9, z * .2], [-3.6, 2.2 + Math.cos(i * 2.4) * .8, z * .7], [-3.8 - L * .4, 1.8 + Math.cos(i * 2.4) * 1.9, z * 1.3], [-3.9 - L * .5 , .2 + Math.cos(i * 2.4) * 2 - Math.abs(an) * .4, z * 1.6]], .34, hairM(r1 > 0 ? .12 : 0)); }
+        else { const z = Math.sin(i * 2.4) * 2, y = Math.cos(i * 2.4); dread([[-2.5, 1.9, z * .2], [-3.5, 3 + y * .9, z * .6], [-4.4, 2.3 + y * 1.3, z], [-4.3 - Math.abs(r1) * .5, -.6 + y * 1.2 - Math.abs(r2) * 1.6, z * 1.25]], .34, hairM(r1 > .4 ? .1 : 0)); if (i % 4 === 0) put(Cy(.42, .42, .5, 7), gold, -4.5, .8 + y * 1.2, z * 1.15, he); } }
+      break; }
+    case 'arc': // 숱 많은 붉은 곱슬
+      shell(a => hairline(a) - .05, () => .3, { k: 15 }); strands(48, .02, 1.45, .52, (a, e) => [Math.cos(a) * .5 + .05, -.75 - .4 * Math.cos(e), Math.sin(a) * .55 + .1], { wave: 1.2, seg: 5, tip: .1, skip: (a, e) => Math.abs(a) < .9 && e < .55 });
+      for (let i = -3; i <= 3; i++) lock([[1.5, 2.3, i * .5], [2.6, 2.55, i * .58], [2.85, 1.75, i * .62 + .3], [2.45, 1.05 + (i & 1) * .25, i * .6 + .1]], .4, .06, hairM(i % 2 ? .16 : 0), { seg: 5 }); break;
+    case 'veil': case 'grav': break; // 짧게 민 머리: 살 위에 색만 입힌다
+    case 'scout': { // 옆을 민 흰 바가지 머리
+      const n = fine ? 34 : 12; shell(a => Math.abs(a) < .8 ? .95 : 1, (a, v) => .42 + .28 * Math.sin(v * 2.6), { k: 24, rid: .06 });
+      for (let i = 0; i < n; i++) { const a = -2.5 + 5 * i / (n - 1), c = Math.cos(a), s = Math.sin(a), y = .62 + .12 * Math.sin(i * 5.1) - (Math.abs(a) > 1 ? .25 : 0); lock([scalp(a, 1.1, .42), scalp(a, .62, .6), scalp(a, .22, .62), [-.28 + 2.95 * c, y, 2.52 * s]], .34, .2, hairM([0, .1, -.12][i % 3]), { flat: .5, dark: .9, light: 1.08 }); } break; }
+    case 'haze': // 헐렁하게 틀어 올린 붉은 머리
+      shell(allLine, (a, v) => .2 + .16 * Math.sin(v * 3), { k: 18, sweep: .25 }); sph(1.6, hair, -1.9, 3.3, 0, 1, .95, 1, he);
+      for (let i = 0; i < 14; i++) { const a = i * 2.4, r = 1.5 + .2 * Math.sin(i * 3); lock([[-1.9 + r * .8 * Math.cos(a), 3.2 + .8 * Math.sin(a * 1.3), r * .7 * Math.sin(a)], [-1.9 + r * 1.25 * Math.cos(a + .6), 3.4 + .9 * Math.sin(a), r * 1.2 * Math.sin(a + .6)], [-1.9 + r * 1.15 * Math.cos(a + 1.5), 3.6 + .7 * Math.cos(a), r * 1.15 * Math.sin(a + 1.5)], [-1.9 + r * 1.35 * Math.cos(a + 2.3), 3.1 + .9 * Math.sin(a * 2), r * 1.3 * Math.sin(a + 2.3)]], .4, .12, hairM([0, .16, -.15][i % 3]), { seg: 5 }); }
+      for (const s of [-1, 1]) for (let j = 0; j < 2; j++) lock([[1.7 - j * 1.2, 1.6 - j * .8, s * 1.6], [2.15 - j * 1.4, .7 - j * .8, s * 2.15], [1.7 - j * 1.2, -.4 - j * .7, s * 2.3], [1.85 - j * 1.2, -1.5 - j * .5, s * 2.15]], .16, .04, hairM(.15), { seg: 5 }); break;
+    case 'frost': // 위로 세운 짧은 머리
+      shell(a => Math.abs(a) < .7 ? 1.4 : 1.35 - (Math.abs(a) > 2 ? .5 : 0), () => .22, { k: 14 }); strands(44, .55, 1.15, .36, (a, e) => [.45 + .3 * Math.cos(a), .35, Math.sin(a) * .5 + .2], { wave: .25, seg: 3 }); break;
+    case 'gard': // 옆을 줄무늬로 밀고 뒤로 길게 땋은 머리
+      shell(a => Math.abs(a) < .55 ? 1.45 : Math.abs(a) < 2.5 ? 1.62 : -.9, (a, v) => .26 + .22 * Math.sin(v * 3), { k: 18, sweep: .2 });
+      for (let i = -3; i <= 3; i++) lock([[1.6, 1.7, i * .34], [2.05 + .15 * Math.sin(i * 2), 2.25 + .12 * Math.sin(i * 1.7), i * .42], [.6, 3 + .1 * Math.sin(i * 2.6), i * .5], [-1.6, 2.75, i * .45], [-2.9, 1.2, i * .22]], .55, .4, hairM(i % 2 ? .08 : 0), { seg: 6 }); for (const s of [-1, 1]) if (fine) for (let j = 0; j < 3; j++) lock([[.9, .75 + j * .36, s * (2.06 - j * .06) * W], [-.4, .95 + j * .38, s * (2.13 - j * .1) * W], [-1.6, 1.05 + j * .36, s * (1.88 - j * .1) * W]], .045, .045, skin, { seg: 3, dark: 1, light: 1.05 });
+      lock([[1.9, 1.7, -.8], [2.6, 1.6, -1.3], [2.5, .2, -1.75], [2.1, -1.2, -1.7]], .13, .03, hair, { seg: 5 }); braid([[-2.8, 1.3, 0], [-3.7, -.8, .1], [-3.8, -4, .3], [-3.3, -8, .5], [-3.2, -11, .5]], .95, 15, hairM(.08), { tip: .45, band: 7 }); break;
+    case 'warden': { // 금고리로 묶은 고리 모양 흰머리
+      shell(allLine, (a, v) => .3 + .22 * Math.sin(v * 3), { k: 24, rid: .07, sweep: .35 }); for (const s of [-1, 1]) for (let j = 0; j < 3; j++) lock([[1.7 - j * .5, 1.55 - j * .1, s * (.5 + j * .5)], [.7 - j * .3, 1.4 - j * .5, s * 2.3], [-1.2, .2 - j * .3, s * 2.35], [-2.8, .5, s * .5]], .4, .3, hairM(j % 2 ? .12 : 0), { seg: 5 });
+      for (const d of [-.5, 0, .5]) { lock([[-1.8, 2.6, d * .6], [-2.6, 4.2, d], [-4.2, 3.9, d], [-4.7, 2, d], [-3.8, .5, d], [-2.6, .5, d * .6]], .42, .42, hairM(d ? .1 : 0), { seg: 9, sides: 5, dark: .95 }); lock([[-3.2, .4, d], [-3.7, -1.2, d * 1.2], [-3.4, -3, d * 1.3], [-3.7, -4.8, d]], .36, .06, hairM(d ? .1 : 0), { seg: 5 }); }
+      const c1 = put(Cy(1, 1.05, 1, 10), gold, -2.6, 3.7, 0, he); c1.rotation.z = .5; const c2 = put(Cy(.95, 1.05, 1.1, 10), gold, -3.3, .4, 0, he); c2.rotation.z = -.3; for (const s of [-1, 1]) box(.16, 1.1, .5, gold, .05, -1.45, s * 2.12, he); break; }
+    case 'lumi': // 갈색 곱슬과 콧수염
+      shell(allLine, () => .28, { k: 13 }); strands(46, .02, 1.15, .55, (a, e) => [Math.cos(a) * .5, -.65 - .3 * Math.cos(e), Math.sin(a) * .5], { wave: 1.3, seg: 5, tip: .18, skip: (a, e) => Math.abs(a) < .95 && e < .75 }); break;
+    case 'ember': // 땋아 틀어 올린 큰 머리와 금장식
+      shell(allLine, (a, v) => .16 + .14 * v, { k: 18, rid: .11 }); sph(1.75, hair, -1.6, 2.9, 0, 1, .95, 1.08, he);
+      for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, y = i % 2; braid([[-1.4 + 1.9 * Math.cos(a), 1.9 + y * .7, 2 * Math.sin(a)], [-1.6 + 2.1 * Math.cos(a + .55), 3.3 + y * .5, 2.15 * Math.sin(a + .55)], [-1.7 + 1.1 * Math.cos(a + 1.1), 4.35 + y * .2, 1.15 * Math.sin(a + 1.1)]], .58, 5, hairM(i % 3 === 1 ? .1 : 0), { tip: .9 }); if (i % 3 === 0) box(.7, .6, .6, gold, -1.6 + 2.45 * Math.cos(a + .5), 3.2, 2.5 * Math.sin(a + .5), he, .25); }
+      for (const s of [-1, 1]) { lock([[1.6, 1.6, s * 1.3], [2.2, .6, s * 1.8], [1.6, -.5, s * 2.1], [1.9, -1.6, s * 1.95], [1.6, -2.6, s * 2.05]], .14, .04, hair, { seg: 7 }); const q = put(Oc(.5), gold, -.05, -1.6, s * 2.1, he); q.scale.set(.4, 1.7, .75); } break;
+    case 'fuse': // 양쪽으로 묶은 보라색 만두머리와 고글
+      shell(allLine, (a, v) => .24 + .15 * Math.sin(v * 3), { k: 20 }); for (const s of [-1, 1]) { sph(1.35, hair, -.9, 2.5, s * 2.45, 1, 1, 1, he); for (let i = 0; i < 9; i++) { const a = i * 2.4; lock([[-.9 + 1.2 * Math.cos(a), 2.5 + 1.2 * Math.sin(a), s * 2.1], [-.9 + 1.45 * Math.cos(a + .7), 2.5 + 1.45 * Math.sin(a + .7), s * 2.8], [-.9 + .9 * Math.cos(a + 1.5), 2.5 + .95 * Math.sin(a + 1.5), s * 3.7]], .38, .16, hairM([0, .18, -.15][i % 3]), { seg: 4 }); }
+        for (let i = 0; i < 3; i++) lock([[-.9, 3, s * 3], [-1.2 + i * .5, 4 + i * .2, s * (3.6 + i * .3)], [-1.4 + i * .8, 4.3 - i * .5, s * (4.6 + i * .2)]], .16, .03, hairM(.18)); lock([[1.7, 1.8, s * .8], [2.5, 1.2, s * 1.5], [2.1, -.4, s * 2.05], [2.3, -2.2 - (s > 0 ? .8 : 0), s * 2]], .24, .03, hairM(.15), { seg: 5 }); }
+      for (let i = -2; i <= 2; i++) lock([[1.7, 2, i * .5], [2.6, 1.7, i * .5 + .25], [2.55, .85 + Math.abs(i) * .1, i * .45 + .4]], .32, .04, hairM(i % 2 ? .18 : 0)); break;
+    case 'howser': // 짧게 깎은 흰머리
+      shell(a => hairline(a), (a, v) => .13 + .16 * v, { k: 30, rid: .05 }); if (fine) strands(40, .6, .5, .22, (a, e) => [.5, .5, 0], { wave: .1, seg: 2, tip: .1 }); break;
+    case 'mirror': // 허리까지 흐르는 검은 생머리
+      shell(allLine, (a, v) => .26 + .2 * Math.sin(v * 3), { k: 20, sweep: .15 });
+      for (let i = 0; i < 26; i++) { const t = i / 25 - .5, a = Math.PI + t * 3.5, c = Math.cos(a), s = Math.sin(a), L = 11 + 3 * Math.sin(i * 4.1); lock([scalp(a, .9, .3), [-.4 + 2.95 * c, .6, 2.6 * s], [-.9 + 2.9 * c, -4, 2.7 * s + .3 * Math.sin(i)], [-1.2 + 2.8 * c + Math.sin(i * 1.7) * .3, -L * .72, 2.7 * s + .4 * Math.sin(i * 2)], [-1.6 + 2.8 * c, -L, 2.5 * s + .5 * Math.sin(i * 2)]], .52, .05, hairM([0, .16, -.1, .08][i % 4]), { seg: 6, flat: .55, dark: .9 }); }
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) lock([[1.3, 2.75, s * (.15 + i * .3)], [2.4 - i * .3, 2.1, s * (.9 + i * .45)], [2.1 - i * .4, .2, s * (1.75 + i * .22)], [1.8 - i * .4, -2.4 - i, s * (2 + i * .15)]], .3, .04, hairM(i % 2 ? .16 : 0), { seg: 5, flat: .6 }); break;
+  }
+  // 수염
+  const beard = (n, y0, y1, r) => { for (let i = 0; i < n; i++) { const z = ((i + .5) / n - .5) * 2.3, y = y0 + .35 * z * z; lock([[faceX(y, z) - .1, y, z], [faceX(y, z) + .14, y - .3, z * .96], [faceX(y1, z * .6) - .02 + .1, y1 + .32 * z * z, z * .72]], r, .05, hairM(i % 3 ? 0 : .08), { seg: 3 }); } };
+  if (id === 'spark') beard(11, -2.02, -3.1, .3); if (id === 'mist') beard(7, -2.05, -3.3, .24); if (id === 'hawk') beard(5, -2.2, -2.9, .16);
+  if (['spark', 'mist', 'lumi', 'blink'].includes(id)) for (const s of [-1, 1]) { const T = id === 'lumi' ? .46 : id === 'blink' ? .1 : .17; for (let j = 0; j < (id === 'lumi' ? 3 : 1); j++) lock([[faceX(-1.1, .1) + .02, -1.12 - j * .06, s * .1], [faceX(-1.2, .5) + .16, -1.16 - j * .1, s * .55], [faceX(-1.45, 1) + .06, -1.42 + (id === 'lumi' ? .16 : -.25) - j * .14, s * (id === 'lumi' ? 1.25 : .98)]], T, .05, hairM(j ? .1 : 0), { seg: 4 }); }
+  // ---- 몸통 ----
+  const w = b.wa, bl = b.belly || 0, ht = b.hp, top = [[19.4, wx * 1.06, ht * .95, 0], [21.2, wx * 1.02, mixN(w, ht, .4), bl * .4], [22.8, wx, w, bl * .8], [24.6, mixN(wx, cd, .25), mixN(w, sw, .2), bl], [26.6, mixN(wx, cd, .7), mixN(w, sw, .66), bl * .6], [28.8, cd * 1.03, sw * .97, .14], [30.4, cd, sw * 1.02, 0], [31.5, cd * .86, sw * .93, -.15], [32.4, cd * .66, sw * .62, -.3], [33.3, 1.3 * b.nk, 1.4 * b.nk, -.4]];
+  const chest = v => { if (v[0] > 0) { const q = Math.abs(v[2]) - sw * .43; v[0] += (.2 + bust * 1.5) * G(q, sw * .36) * (v[1] < 28.3 ? G(v[1] - 28.3, 1.5) : G(v[1] - 28.3, 2.3)); } };
+  const onBody = (a, y, off = .1) => { const at = along(top, y), v = [at(3) + at(1) * Math.cos(a), y, at(2) * Math.sin(a)]; chest(v); return [v[0] + off * Math.cos(a), y, v[2] + off * Math.sin(a)]; };
+  const folds = slim ? .02 : baggy ? .062 : .042;
+  // 천 조각 무늬(각도 a: 0 정면, ±π/2 옆): 캐릭터마다 다른 색 나눔
+  const neck = (a, y, lo) => y > lo && Math.abs(a) < (y - lo) * .2 ? skinC : 0, fr = a => Math.abs(a), PT = {
+    bolt: [(a, y) => fr(a) > 1.15 && fr(a) < 1.95 && y < 29.5 ? K.side : y > 30.6 - fr(a) * .4 && y < 31.4 - fr(a) * .4 && fr(a) > .6 ? '#eadbbd' : fr(a) < 1.1 && y < 23.4 && y > 22.3 ? K.side : 0, (a, y, s) => Math.sin(a) * s < -.45 && y > -6 ? K.pp : Math.abs(Math.sin(a) * s - .5 - (y + 4) * .1) < .16 && Math.cos(a) > 0 ? '#eadbbd' : 0],
+    iron: [(a, y) => fr(a) < .3 || (y > 30.3 && fr(a) < 1.1) ? '#e6d9bf' : fr(a) > 1.2 && fr(a) < 2 ? K.side : fr(a) < .55 && y < 24.5 ? '#e6d9bf' : 0],
+    sona: [(a, y) => neck(a, y, 29.4) || (fr(a) < .45 && y > 26 ? '#2f2628' : fr(a) > 1.3 && y < 28 ? K.side : 0), (a, y, s) => Math.sin(a) * s > .55 ? K.pp : 0, (a, y, s) => Math.sin(a) * s > .5 && y > -4.5 ? K.pp : 0, (a, y, s) => fr(a) > 1.9 && y < 2.2 || y > 3.6 && Math.cos(a - s) < -.3 && y < 5.2 ? K.side : 0],
+    arc: [(a, y) => y < 27.4 - a * 1.6 && y > 21.5 && fr(a) < 2.4 ? K.side : 0, (a, y, s) => Math.abs(y + 6.4 + Math.sin(a) * s * .8) < .8 ? '#ef7f17' : s > 0 ? K.pp : 0, (a, y, s) => Math.sin(a) * s > .1 && y < -2.4 - Math.cos(a) * 2 ? '#b8a894' : s > 0 ? (Math.sin(a) < -.1 ? '#ef7f17' : K.pp) : Math.sin(a) > .75 ? '#ef7f17' : 0, (a, y, s) => fr(a) > 2.3 && y < 3.4 ? '#2f4163' : y > 3.3 && y < 4.8 && Math.sin(a) * s > -.3 ? '#b8a894' : 0],
+    veil: [(a, y) => fr(a) < .25 ? K.side : y > 28.5 && fr(a) < 1.3 ? '#b98a9c' : fr(a) > 1.2 ? K.side : 0, (a, y, s) => Math.sin(a * 1 + y * .55) > .55 ? K.pp : 0, (a, y) => Math.sin(a + y * .7) > .5 ? '#8c5464' : 0],
+    scout: [(a, y) => fr(a) > 1.25 && fr(a) < 1.95 || y > 31.2 ? K.side : 0, (a, y, s) => Math.sin(a) * s < -.35 && y > -7 + Math.cos(a) * 2 ? K.pp : 0, (a, y, s) => Math.sin(a + s * y * .5) > .55 ? K.pp : 0, (a, y, s) => fr(a) > 2 && y < 3 || y > 3.2 && Math.sin(a) * s < -.3 ? K.pp : 0],
+    haze: [(a, y) => neck(a, y, 28.8), 0, (a, y, s) => Math.cos(a) > .3 && y < -4.6 && y > -7 ? '#cf571d' : Math.sin(a) * s > .3 && y < -1 ? K.pp : 0, (a, y, s) => y > 3.4 && Math.sin(a) * s > -.2 ? '#b8a48b' : 0],
+    frost: [(a, y) => fr(a) < .55 && fr(a) > .14 ? K.side : 0, 0, (a, y, s) => y < -4.6 && Math.cos(a) > -.3 ? (y < -5.8 ? '#c4bcae' : K.pp) : 0, (a, y, s) => fr(a) > 2.2 && y < 2 || y > 4.2 && y < 5 ? K.side : 0],
+    grav: [(a, y) => fr(a) > .9 && y < 28 ? K.side : 0], warden: [(a, y) => fr(a) < .26 && y > 28 ? '#ecdfc8' : 0],
+    fuse: [(a, y) => fr(a) < 1.2 && y < 30 ? '#3f2f5e' : 0, (a, y, s) => Math.sin(a) * s > .5 && y > -5 ? K.pp : 0, (a, y, s) => y > -2.2 + Math.sin(a * 2) * 1.6 || Math.sin(a) * s < -.75 ? '#3f2f5e' : 0],
+    howser: [(a, y) => fr(a) > 1.2 && fr(a) < 1.9 ? K.side : 0], ember: [(a, y) => neck(a, y, 29.3) ? skinC : fr(a) < .1 ? '#c08a34' : 0], hawk: [(a, y) => fr(a) < .07 ? '#a58238' : 0], lumi: [(a, y) => fr(a) > 1.2 ? K.side : 0],
+  }[id] || [], pnt = (k, s) => PT[k] ? (a, y) => PT[k](a, y, s) : undefined;
+  const topM = dye(K.top), slM = dye(K.sl), faM = dye(K.fa), glM = dye(K.gl), paM = dye(K.pa), shM = dye(K.pa2), bootM = pm(K.boot, .48, .08), btM = pm(K.bt, .4, .2), soleM = id === 'veil' ? gmat(K.sole) : pm(K.sole, .8, 0), beltM = pm(K.belt, .5, .1), colM = dye(K.col || K.top);
+  form([[15.9, .8, .7], [16.8, wx * .8, ht * .62], [18.2, wx * 1.04, ht * .95], [19.6, wx * 1.07, ht * .99], [21.3, wx * 1.02, mixN(w, ht, .42), bl * .4]], paM, { parent: body, n: 16, div: 1 });
+  form(top, topM, { n: 20, fold: folds, freq: 1.25, seed: id.length, bump: chest, paint: pnt(0) });
+  form([[31.4, 1.4 * b.nk, 1.9 * b.nk, -.35], [32.6, 1.16 * b.nk, 1.3 * b.nk, -.4], [34, 1.05 * b.nk, 1.1 * b.nk, -.35], [35.6, 1.1 * b.nk, 1.15 * b.nk, -.2]], skin, { n: 12, div: 1 });
+  const strap = (path, wd, m, off = .06, th = .22) => { // 몸에 붙는 끈: [각도, 높이] 점을 잇는다
+    if (!fine && wd < .4) return; const pos = [], index = [], N = (path.length - 1) * (fine ? 5 : 2), p = t => { const k = Math.min(path.length - 2, Math.floor(t)), q = t - k; return new THREE.Vector3(...onBody(mixN(path[k][0], path[k + 1][0], q), mixN(path[k][1], path[k + 1][1], q), off)); };
+    for (let i = 0; i <= N; i++) { const t = i / N * (path.length - 1), c = p(t), T = p(Math.min(path.length - 1, t + .05)).sub(p(Math.max(0, t - .05))).normalize(), O = new THREE.Vector3(c.x, 0, c.z).normalize(), S = new THREE.Vector3().crossVectors(O, T).normalize();
+      for (const [k, h] of [[-1, 0], [-.82, th], [.82, th], [1, 0]]) { const v = c.clone().addScaledVector(S, k * wd).addScaledVector(O, h); pos.push(v.x, v.y - 20, v.z); }
+      if (i) for (let j = 0; j < 3; j++) { const q = i * 4 + j; index.push(q - 4, q, q - 3, q, q + 1, q - 3); } }
+    mesh(pos, index, m, ub);
+  };
+  const on = (a, y, off, parent = ub) => { const q = new THREE.Group(), v = onBody(a, y, off); q.position.set(v[0], parent === ub ? v[1] - 20 : v[1], v[2]); q.rotation.y = -a; parent.add(q); return q; }; // 몸 겉면에 붙이는 자리
+  const buckle = (a, y, m = steel, k = 1) => { const q = on(a, y, .26); box(.3, 1.05 * k, 1.35 * k, m, 0, 0, 0, q, .25); box(.34, .5 * k, .7 * k, blk, .04, 0, 0, q, 0); };
+  const pouch = (a, y, c, W = 1.9, H = 2.2, D = 1.1) => { const q = on(a, y, D * .5 + .2); box(D, H, W, pm(c, .6, .05), 0, 0, 0, q, .22); box(D * 1.12, H * .4, W * 1.08, mixM(c, .16), .02, H * .33, 0, q, .2); box(.2, H * .3, W * .26, steel, D * .58, H * .08, 0, q, 0); };
+  const canister = (a, y, c, parent = ub, off = .9) => { const q = on(a, y, off, parent); put(Cy(.66, .66, 2.9, 9), steel, 0, 0, 0, q); put(Cy(.7, .7, 1.4, 9), gmat(c), 0, 0, 0, q); put(Cy(.45, .55, .5, 8), blk, 0, 1.6, 0, q); };
+  const disc = (r, h, m, glow, parent, x, y, z) => { const q = new THREE.Group(); q.position.set(x, parent === ub ? y - 20 : y, z); parent.add(q); put(Cy(r * .93, r, h * .5, 18), m, 0, h * .25, 0, q); put(Cy(r, r * .93, h * .5, 18), m, 0, -h * .25, 0, q); put(Cy(r * 1.01, r * 1.01, h * .22, 18), glow, 0, 0, 0, q); put(Cy(r * .5, r * .56, .16, 14), blk, 0, h * .55, 0, q); return q; };
+  const emblem = (a = .42, y = 29.7, c = '#efe2c8', off = .1) => { const q = on(a, y, off); put(new THREE.TorusGeometry(.6, .2, 4, 6).rotateY(P2), pm(c, .5, 0), 0, 0, 0, q); };
+  // 허리띠
+  const beltAt = (y, m, h = 1.15, k = .28) => form([[y - h / 2, 0, 0], [y - h / 2 + .02, 1, 1], [y + h / 2 - .02, 1, 1], [y + h / 2, 0, 0]].map(([v, q]) => { const at = along(top, v); return [v, at(1) + (q ? k : 0), at(2) + (q ? k : 0), at(3)]; }), m, { n: 18, div: 1 });
+  beltAt(21.3, beltM); buckle(0, 21.3, ['grav', 'ember', 'warden', 'mist'].includes(id) ? gold : steel, 1.15);
+  // 세운 옷깃
+  const collar = (h, m, inn, trim, r = 1, open = .5, flare = .5) => drape([[33 + h, 2 * r + flare, 2.1 * r + flare, -.55], [33 + h * .45, 1.75 * r + flare * .3, 1.95 * r + flare * .3, -.4], [31.9, 1.85 * r, 2.55 * r, -.3]], open, TAU - open, m, inn, { trim: 0, edge: trim, ew: .05, res: 3 });
+  // ---- 다리 ----
+  u.pose = pose; const L = b.leg, hz = ht * .5, knees = K.knee && pm(K.knee, .4, .25), fs = (baggy ? 1.2 : 1.1) + (L - 1) * .42, robe = id === 'grav';
+  for (const s of [-1, 1]) {
+    const leg = new THREE.Group(), kn = new THREE.Group(), ft = new THREE.Group(), i = s > 0 ? 1 : 0;
+    leg.position.set(0, 19, s * hz); leg.rotation.set(-s * pose.wide, -s * pose.out - pose.twist * .6, 0); leg.add(kn); body.add(leg); kn.position.y = -8.6; leg.userData.kn = kn; u.legs.push(leg); kn.add(ft); ft.position.y = -9; ft.rotation.set(s * pose.wide, 0, -(pose.hip[i] + pose.kn[i]) * .8); ft.scale.setScalar(fs);
+    const k = (rows, x = L) => rows.map(([h, a, c, d]) => [h, a * x, c * x, d || 0]), bare = K.shorts;
+    if (id === 'bolt') { form(k([[-9.1, 1.3, 1.25], [-7.4, 1.42, 1.36], [-5, 1.86, 1.72, .1], [-2.4, 2.2, 2.05, .05], [-.2, 2.2, 2.05], [1.7, 1.5, 1.4]]), paM, { parent: leg, n: 16, fold: .012, paint: pnt(1, s) }); }
+    else if (bare) { form(k([[-9, 1.22, 1.2], [-7.4, 1.45, 1.4], [-5, 1.82, 1.7, .1], [-3, 2, 1.85]]), skin, { parent: leg, n: 14 }); form(k([[-5.1, 1.75, 1.65], [-5, 2.15, 2], [-2.4, 2.28, 2.1], [0, 2.25, 2.05], [1.6, 1.5, 1.4]]), paM, { parent: leg, n: 14, fold: .025 }); }
+    else form(k(slim ? [[-9.2, 1.24, 1.22], [-7.5, 1.4, 1.35], [-5, 1.82, 1.68, .08], [-2.4, 2.15, 1.98, .05], [-.2, 2.18, 2.02], [1.7, 1.5, 1.4]] : baggy ? [[-9.4, 1.75, 1.7], [-8, 2.12, 2.05], [-5.4, 2.42, 2.3], [-2.4, 2.45, 2.25], [-.2, 2.25, 2.05], [1.7, 1.5, 1.4]] : [[-9.3, 1.5, 1.45], [-7.6, 1.75, 1.7], [-5, 2.05, 1.95], [-2.4, 2.25, 2.1], [-.2, 2.2, 2.04], [1.7, 1.5, 1.4]]), paM, { parent: leg, n: 16, div: 3, fold: folds * 1.15, freq: 1.6, seed: s, paint: pnt(1, s) });
+    if (id === 'bolt') { // 의족: 붉은 정강이 껍데기, 뒤로 휜 검은 날, 관절 고리
+      form([[-7.6, .3, .28, .5], [-5.4, .8, .8, .35], [-2.6, 1.2, 1.15, .2], [-.4, 1.25, 1.2, .1], [.9, 1.05, 1.05]], shM, { parent: kn, n: 10 }); form([[-2.2, .5, .7, 1.15], [-1.2, .9, 1.3, 1], [.6, 1, 1.45, .9], [1.7, .7, .95, .8]], ivory, { parent: kn, n: 8, sq: .7, div: 1 });
+      for (const d of [-.75, .75]) lock([[-.9, -.2, d], [-2.7, -2.6, d], [-2.3, -5.6, d * .8], [-.5, -8.2, d * .7]], .5, .36, blk, { parent: kn, seg: 7, blunt: 1, dark: 1.3, light: 1.3 }); lock([[-1.4, -.4, 0], [-3.05, -2.7, 0], [-2.7, -5.6, 0], [-.9, -8.6, 0]], .24, .2, gold, { parent: kn, seg: 7, blunt: 1, dark: .9 });
+      for (const [x, y, r] of [[-1.3, -.2, .85], [-.5, -8.4, .8]]) { put(Cy(r, r, 2.7, 12), gun, x, y, 0, kn).rotateX(P2); put(Cy(r * .55, r * .55, 2.9, 10), gold, x, y, 0, kn).rotateX(P2); }
+    } else {
+      form(k(bare ? [[-6, 1.3, 1.25, -.2], [-3.2, 1.62, 1.5, -.25], [-.6, 1.32, 1.28], [.8, 1.15, 1.15]] : slim ? [[-9.4, .98, .98], [-7, 1.08, 1.06], [-4.4, 1.42, 1.36, -.22], [-2.4, 1.48, 1.4, -.22], [-.6, 1.3, 1.26], [.8, 1.15, 1.15]] : baggy ? [[-7.7, 1.2, 1.2], [-7.2, 1.85, 1.78], [-5.6, 2.25, 2.12, -.05], [-3.2, 2.12, 2, -.1], [-.9, 1.9, 1.84], [.8, 1.5, 1.5]] : K.bh >= 5 ? [[-8.6, .95, .95], [-4, 1.12, 1.08], [-2.6, 1.3, 1.26], [-1.9, 1.78, 1.7], [-.8, 1.6, 1.55], [.8, 1.3, 1.3]] : [[-8.6, 1.5, 1.45], [-6, 1.6, 1.55, -.1], [-3, 1.68, 1.6, -.15], [-.7, 1.55, 1.5], [.8, 1.3, 1.3]]), bare ? skin : shM, { parent: kn, n: 16, fold: bare ? 0 : folds * 1.35, freq: 1.7, seed: s + 2, paint: pnt(2, s) });
+      if (baggy && !robe) form(k([[-8.3, 1.1, 1.1], [-8.1, 1.32, 1.3], [-7.4, 1.4, 1.36], [-7.2, 1.2, 1.2]]), mixM(K.pa2, -.3), { parent: kn, n: 12, div: 1 }); // 발목 조임
+      if (K.bh) { const h = K.bh, q = fs; form([[-9.6, 1.3, 1.16], [-8.8, 1.26, 1.14, -.08], [-8.8 + h * .5, 1.36, 1.26, -.16], [-8.8 + h, 1.6, 1.48, -.14], [-8.7 + h, 1.3, 1.2, -.14]].map(r => [r[0], r[1] * q, r[2] * q, r[3] || 0]), bootM, { parent: kn, n: 14, div: 1 });
+        const bandY = h > 4 ? [-7.6, -5.4] : [-7.3]; for (const y of bandY) form([[y - .3, 1, 1], [y - .28, 1.5, 1.38, -.1], [y + .28, 1.54, 1.42, -.1], [y + .3, 1, 1]].map(r => [r[0], r[1] * q, r[2] * q, r[3] || 0]), btM, { parent: kn, n: 12, div: 1 }); }
     }
+    // 신발
+    const pointy = id === 'mirror' || id === 'grav' || id === 'warden';
+    if (pointy) { form([[-1.2, 2.5, .95, 1.1], [-.6, 2.4, 1.05, 1], [.1, 1.7, 1, .4], [.8, 1.15, 1, 0], [1.3, 1, .95, 0]], bootM, { parent: ft, n: 14, div: 1 }); const q = put(Co(1.02, 4.2, 6), id === 'grav' ? gold : bootM, 4.4, -.85, 0, ft); q.rotation.z = -P2 - .05; q.scale.set(.75, 1, 1); box(1.5, .5, 1.5, soleM, -1, -1.2, 0, ft, .2); }
+    else { form([[-1.15, 2.4, 1.12, .95], [-.55, 2.42, 1.22, .95], [.05, 1.95, 1.14, .6], [.65, 1.42, 1.06, .18], [1.3, 1.12, 1.02, 0]], bootM, { parent: ft, n: 16, sq: .82, div: 1 }); form([[-1.5, 2.35, 1.1, .95], [-1.46, 2.62, 1.32, .98], [-.95, 2.7, 1.4, 1], [-.92, 2.3, 1.1, .95]], soleM, { parent: ft, n: 16, sq: .78, div: 1 });
+      form([[-1, .9, 1.16, 2.4], [-.5, .95, 1.18, 2.36], [-.05, .5, .85, 2.1]], btM, { parent: ft, n: 10, sq: .85, div: 1 }); if (fine) { for (let j = 0; j < 3; j++) box(.3, .16, 1.35 - j * .1, j % 2 ? btM : ivory, 1.55 - j * .36, .28 + j * .3, 0, ft, 0).rotation.z = -.75; box(.5, 1.2, 1.5, btM, -1.35, -.1, 0, ft, .25); } }
+    if (knees) { form([[-1.9, .3, .9, 1.75 * L], [-1.5, .55, 1.4, 1.8 * L], [.7, .6, 1.5, 1.85 * L], [1.4, .3, .9, 1.7 * L]], knees, { parent: kn, n: 8, sq: .55, div: 1 }); box(.25, 1.2, 1.3, mixM(K.knee, .25), 2.42 * L, -.2, 0, kn, 0); form([[-1.5, 1.6 * L, 1.6 * L], [-1.48, 2.16 * L, 2.08 * L], [-1, 2.16 * L, 2.08 * L], [-.98, 1.6 * L, 1.6 * L]], blk, { parent: kn, n: 12, div: 1 }); }
+    if (baggy && !['spark', 'grav', 'mist', 'haze'].includes(id)) { const q = new THREE.Group(); q.position.set(.1, -5, s * 2.32 * L); q.rotation.x = -s * .06; leg.add(q); box(2.6, 2.9, .7, mixM(K.pa, -.1), 0, 0, 0, q, .25); box(2.75, .85, .85, mixM(K.pa, .14), 0, 1.25, s * .04, q, .25); }
   }
-  const gm=gunModel(GUNX[o.w]?o.w:'pistol',4);gm.scale.setScalar(1.57);gm.rotation.y=-P2;gm.position.set(7.4,6.61,0);ub.add(gm);g.userData.gun=gm;
-  // ---- 캐릭터마다 다른 옷과 장비 (컨셉아트 기준) ----
-  const TAU=Math.PI*2,[armL,armR]=g.userData.arms.map(a=>a.userData.el),bk=-waist-1.1; // 왼팔(z-)은 앞손잡이, 오른팔(z+)은 방아쇠
-  const canister=(x,y,z,c,parent=ub)=>{put(Cy(.7,.7,2.6,fine?10:6),steel,x,y,z,parent);put(Cy(.74,.74,1.2,fine?10:6),gmat(c),x,y,z,parent);};
-  const tail=(len,out,inn,o={},a=.62)=>drape([[22.2,waist+.5,hip+.15],[22.2-len*.35,waist+1.7,hip+1.2,-.5],[22.2-len,waist+3.6,hip+2.7,-1.3]],a,TAU-a,out,inn,{parent:body,fold:.09,...o}); // 앞이 트인 코트 자락
-  const lapel=(m,trim)=>drape([[33.4,2.6,2.9,-.3],[31.6,waist+1,sw*.98,.1],[27,waist+1.15,sw*.95,.1],[22,waist+.55,hip+.2]],.42,TAU-.42,m,m,{edge:trim,ew:.03}); // 앞을 연 겉옷 몸판
-  switch(id){
-    case 'bolt':
-      for(const s of [-1,1]){ // 등의 분사구, 흰 줄, 의족 날
-        bar([bk+.6,30.5,s*1.9],[bk-1.9,27.2,s*2.5],1.05,ar);put(Cy(1.15,.9,1),blk,bk-2.2,26.9,s*2.55).rotation.z=-.7;sph(.7,gmat('#ff9a4a'),bk-2.5,26.5,s*2.58);
-        bar([1.2,32,s*3.4],[waist+.75,24,s*2.9],.36,ivory);canister(-.6,19.6,s*(hip+1),'#ffb347');
-        const up=g.userData.arms[s>0?1:0],leg=g.userData.legs[s>0?1:0],kn=leg.userData.kn;
-        box(4.6,.3,.9,ivory,3,1.35,0,up);bar([.6,-1,s*1.75],[1.2,-7,s*1.1],.4,ivory,leg);
-        bar([-1,-1.2,0],[-2.7,-5,0],.5,blk,kn,.42);bar([-2.7,-5,0],[-.6,-9.2,0],.42,blk,kn,.55);put(Cy(.8,.8,2.4),gold,-2.7,-5,0,kn).rotateX(P2);
-      }break;
-    case 'spark':{
-      const teal=pm('#17667a',.6,.05),deep=pm('#0f3f55',.7,0);
-      drape([[33.3,2.5,2.9,-.3],[31.6,waist+1.4,sw+1.6,-.1],[28.5,waist+2.4,sw+3.3,-.5],[24.5,waist+3.3,sw+3.7,-1.2]],.95,TAU-.95,teal,deep,{fold:.07,k:9,hem:2.6,hk:4,trim:gold,edge:gold});
-      for(let j=0;j<5;j++){const a=1.5+j*.8,e=put(new THREE.CircleGeometry(.85,8),gold,(waist+3.15)*Math.cos(a)-1,27,(sw+3.75)*Math.sin(a));e.lookAt(e.position.clone().multiplyScalar(2).setY(7).applyMatrix4(ub.matrixWorld));}
-      box(.35,10,2.6,teal,waist+1.15,15.6,0,body);box(.4,10,.3,gold,waist+1.2,15.6,1.2,body);box(.4,10,.3,gold,waist+1.2,15.6,-1.2,body);sph(.9,gmat('#2b8fd0'),waist+1.25,12.4,0,.25,1.2,1,body);
-      for(const s of [-1,1]){for(const d of [0,1]){const x=-.6-d*1.7,z=s*(3.3+d*1.5);bar([x,31.8,z],[x-.6,35,z+s*.8],.24,gold);bar([x-.6,35,z+s*.8],[x-.4,37,z+s*.1],.16,gold);sph(.42,gmat('#a9b4ff'),x-.4,37.2,z+s*.1);}}
-      for(const e of [armL,armR])bar([2.4,0,0],[4.4,0,0],1.12,gold,e,1.1);break;}
-    case 'iron':{
-      drape([[31.4,waist+.8,sw*.95,.12],[28.5,waist+1.02,sw,.2],[24.5,waist+.5,sw*.86]],-.42,.42,ivory,ivory);
-      const sh=new THREE.Group();sh.position.set(2.2,-.4,-3.1);sh.rotation.set(0,.12,.18);armL.add(sh); // 왼팔의 큰 방패
-      const plate=(rx,ry,d,m,z)=>{const q=put(new THREE.SphereGeometry(1,fine?18:9,fine?8:5,0,TAU,0,P2).rotateX(-P2),m,0,0,z,sh);q.scale.set(rx,ry,d);};
-      plate(6.2,8.6,2.4,pm('#2c479d',.35,.3),0);plate(5.2,7.4,2.9,pm('#e6d9bf',.4,.2),-.1);
-      put(new THREE.TorusGeometry(1.5,.34,4,6),gold,0,1,-3.05,sh);
-      canister(.4,34,-3.9,'#7de0ff');for(const l of g.userData.legs){box(1.6,5.2,3,pm('#2c479d',.35,.3),1,-4.7,0,l.userData.kn,.35);box(1.2,1.4,3.2,ivory,1.5,-7.2,0,l.userData.kn,.35);}break;}
-    case 'blink':{
-      const coat=pm('#e09420',.7,.02),dark=pm('#3a2a22',.8,0);
-      lapel(coat,dark);tail(17,coat,dark,{hem:2.4,trim:ivory,tw:.1,edge:dark});
-      for(let j=0;j<3;j++){const q=put(To(1.95+j*.3,.17),gold,3.5,0,0,armL);q.rotation.set(j*1.1,P2+j*.5,0);}
-      put(Cy(.95,.95,.3,12),gold,waist+.9,19.3,2.3).rotateZ(P2);
-      for(const s of [-1,1])put(To(.62,.08),gold,2.62,36.88,s*.92).rotateY(P2);break;}
-    case 'sona':{
-      const red=pm('#6e2036',.75,0),bow=new THREE.Group();
-      lapel(topM,red);drape([[21.6,waist+.7,hip+.3],[18,waist+1.3,hip+.9],[13.5,waist+1.7,hip+1.5]],.75,TAU-.75,red,mixM('#6e2036',-.3),{parent:body,hem:4,hk:2,fold:.05,trim:gold});
-      for(const s of [-1,1]){put(earGeo,gold,0,36.7,s*2.48);put(To(.95,.2),blk,0,36.7,s*3);}
-      put(Cy(1.5,1.2,8,10),pm('#3a2622'),bk-.6,28,3).rotation.set(-.35,0,.12);
-      for(let j=0;j<5;j++){const x=bk-1+Math.cos(j*1.3)*.8,z=4.6+Math.sin(j*1.3)*.8;bar([x,31,z-.6],[x-.3,35.5,z+.6],.12,ivory);put(To(.6,.16),gold,x-.3,36,z+.7).rotateY(P2);}
-      bow.position.set(bk-.9,26,-1.4);bow.rotation.x=.5;ub.add(bow);bow.position.y-=20;
-      for(const d of [-1,1]){bar([0,0,0],[-.4,5*d,1.3],.42,ivory,bow);bar([-.4,5*d,1.3],[0,9.5*d,-.6],.36,gold,bow,.16);bar([0,9.5*d,-.6],[0,0,-1.6],.06,steel,bow);}break;}
-    case 'arc':{
-      const org=pm('#ef7f17',.75,0),navy=pm('#2a3a55',.8,0);
-      loft([[21.6,waist+.62,hip+.2],[23,waist+.95,hip+.3],[25.5,waist+.95,sw*.93]],navy,ub,fine?16:8,.04);
-      drape([[33.6,2.7,3.1,-.5],[32,3.9,4.2,-1.2],[29.8,3.1,3.6,-2]],1.1,TAU-1.1,org,navy); // 뒤로 젖힌 두건
-      bar([waist+1.1,30.6,-3.2],[waist+1.15,23,2.8],.5,beltM);box(.7,1.6,1.6,steel,waist+1.35,27,-.3);
-      for(const l of g.userData.legs)box(2.6,1,3.9,org,.2,-6.2,0,l,.3);
-      canister(-.5,19.4,-(hip+1.2),'#ffa030');canister(1.4,19.2,-(hip+1.2),'#ffa030');
-      loft([[36.2,2.55,2.35],[36.35,2.68,2.45],[37.35,2.68,2.45],[37.5,2.55,2.35]],pm('#30343e',.3,.4));box(.35,.95,3.5,gmat('#ff8a1e'),2.62,36.85,0,ub);break;}
-    case 'veil':{
-      const pk=pm('#e8b6c4',.2,.5),pk2=pm('#c98fae',.3,.4);
-      drape([[34.6,2.7,3,-.5],[32.4,waist+1.2,sw+1.1,-.2],[28,waist+2.1,sw+3.2,-.4],[22,waist+3.4,sw+4,-1.4],[13,waist+4.8,sw+3.6,-2.6]],1,TAU-1,pk,pk2,{fold:.12,k:5,hem:5,hk:2.5,flat:true});
-      drape([[21.8,waist+.6,hip+.2],[17,waist+1.5,hip+1.1],[11.5,waist+2,hip+1.7]],-1.2,1.1,pk,pk2,{parent:body,hem:4,hk:2,flat:true});break;}
-    case 'scout':{
-      box(2.6,6.4,5.6,blk,bk+.1,28.2,0);sph(1.7,steel,bk-1.9,29.6,0);sph(.8,gmat('#d9a8ff'),bk-3.2,29.6,0);
-      for(const a of [-1,1])for(const b of [-1,1]){bar([bk-1.9,29.6,0],[bk-2.4,29.6+a*3,b*3.6],.3,steel);const w=put(Oc(2.3),pm('#cdb2ec',.15,.5),bk-2.5,29.6+a*3.7,b*4.6);w.scale.set(.18,.5,1);w.rotation.x=-a*b*.65;}
-      put(To(2.35,.16),gmat('#d9a8ff'),-.4,33.9,0).rotateX(P2);
-      for(const l of g.userData.legs)box(2.7,.8,4,blk,.1,-6.4,0,l,.3);break;}
-    case 'haze':{
-      const org=pm('#d35a1e',.75,0),lin=pm('#c9b89f',.8,0);
-      lapel(org,lin);drape([[22.3,waist+.75,hip+.4],[17,waist+1.6,hip+1.2]],.8,TAU-.8,org,lin,{parent:body,fold:.04,trim:blk});
-      drape([[33.6,3,3.4,-.6],[31.6,4.6,4.9,-1.5],[29,3.6,4.2,-2.4]],1,TAU-1,org,lin);
-      for(const s of [-1,1]){put(Cy(.95,.8,.9,10),steel,2.7,32.6,s*1.3).rotateZ(P2);put(Cy(.55,.55,.2,8),gmat('#ffb060'),3.2,32.6,s*1.3).rotateZ(P2);}
-      canister(1.6,19.6,-(hip+1.3),'#ff9a3c');canister(.1,19.6,-(hip+1.4),'#ff9a3c');
-      sph(3.7,ivory,bk-1.9,26,0);put(To(3.75,.55),org,bk-1.9,26,0).rotateX(P2);put(Cy(1.2,1.2,1),gmat('#ff9a3c'),bk-5.3,26,0).rotateZ(P2);
-      sph(1.75,hair,-2.2,39.3,0);for(const s of [-1,1])sph(1.1,hair,-1.9,39.6,s*1.3);break;}
-    case 'mist':{
-      const v=pm('#a4dcc6',.25,.35),v2=pm('#6fae9a',.4,.2);
-      drape([[34.4,2.9,3.2,-.4],[32,waist+1.5,sw+1.5,-.1],[28,waist+2.3,sw+3.2,-.4],[20,waist+3.2,sw+3.6,-1.1],[9,waist+4.6,sw+3.8,-2]],.95,TAU-.95,v,v2,{fold:.08,k:11,hem:2.6,hk:4});
-      drape([[21.8,waist+.55,hip+.2],[12,waist+1.7,hip+1.4],[4,waist+2.6,hip+2.2]],-1.6,1.6,mixM('#2f544d',.15),v2,{parent:body,fold:.09,k:13});
-      box(.3,11,1.1,pm('#8a9636'),waist+1.6,15,-1.2,body);put(To(6.4,.5),gold,bk-1.6,36.5,0).rotateY(P2);box(.9,1.8,2,gold,bk-1.6,42.8,0);
-      for(let j=0;j<3;j++)put(To(1,.12),gold,3+j*.55,0,0,armL).rotateY(P2);break;}
-    case 'frost':{
-      const red=pm('#b7322c',.75,0),fur=pm('#e9e0d2',.9,0),ice=gmat('#8fe6ff');
-      drape([[22.4,waist+.8,hip+.4],[18,waist+1.6,hip+1.2],[13.6,waist+2,hip+1.6]],.3,TAU-.3,topM,red,{parent:body,fold:.03,trim:red,tw:.14,edge:red});
-      drape([[31.6,waist+.75,sw*.95,.1],[28.8,waist+1,sw,.2],[22.6,waist+.3,hip]],-.2,.2,red,red);
-      for(let j=0;j<(fine?17:9);j++){const a=j*TAU/(fine?17:9);if(Math.cos(a)>.86)continue;sph(1.55,fur,2.9*Math.cos(a)-.5,32.8+Math.sin(j*2.7)*.35,4*Math.sin(a),1,1.05,1.05).rotation.set(j,j*2,0);}
-      box(4.4,3.9,3.9,ivory,2,0,0,armR,.25);for(const a of [-1,1]){put(Cy(.55,.55,3.6),ice,2,1.4*a,2.1,armR).rotateZ(P2);box(5,.8,.8,steel,2,2.1*a,1.6,armR);}
-      for(const l of g.userData.legs)for(let j=0;j<3;j++)put(Co(.35,1.1,5),steel,1.2+j*1.05,-10.6,(j%2-.5)*1.6,l.userData.kn).rotateX(Math.PI);break;}
-    case 'grav':{
-      const pu=pm('#5c2650',.7,.05),in2=pm('#c9b9a8',.8,0);
-      drape([[21.8,waist+.6,hip+.2],[14,waist+3.6,hip+3.2],[7,waist+5.4,hip+5]],.5,TAU-.5,pu,in2,{parent:body,fold:.05,k:9,trim:gold,tw:.1,edge:gold,ew:.04});
-      drape([[33.2,2.4,2.7,-.2],[31,waist+1.5,sw+1.8],[29,waist+1.9,sw+2.5]],0,TAU,pu,in2,{trim:gold,tw:.14});
-      loft([[32,1.9,2.2,-.1],[35.2,1.72,1.85,-.35]],pu);for(const h of [33,34.9])put(To(1.95,.17),gold,-.2,h,0).rotateX(P2);
-      for(const e of [armL,armR]){bar([.6,0,0],[4.3,0,0],1.5,pu,e,2.35);bar([4.2,0,0],[4.7,0,0],2.4,gold,e,2.4);}
-      sph(1.35,pm('#0b0610',.2,0),waist+1.5,26,0);for(const r of [1.8,2.4])put(To(r,.16),gmat('#d08bff'),waist+1.5,26,0).rotation.set(.5,P2-.4,r);
-      for(let j=0;j<6;j++){const a=1.1+j*.82,q=put(new THREE.DodecahedronGeometry(1.05),gold,-1.5+8.6*Math.cos(a),33+Math.sin(j*2)*2.4,8.6*Math.sin(a));q.rotation.set(j,j,0);}
-      for(const s of [-1,1])box(.3,2.2,.5,gold,0,34.9,s*2.6);break;}
-    case 'gard':{
-      const y=pm('#f0b820',.45,.15),gy=pm('#6f6d76',.4,.35);
-      for(const [e,s] of [[armL,-1],[armR,1]]){const q=new THREE.Group();q.position.set(1.4,-1.2,s*2.4);q.rotation.z=.2;e.add(q);
-        box(1.2,1.2,1.6,steel,0,.6,-s*.8,q);box(5.4,15,1.2,gy,0,-2,0,q,.2);box(3.6,13.4,.7,y,-.3,-2,s*.85,q,.25);box(2,4,.5,y,1.6,-7,s*.7,q,.2);box(1,3,.5,gy,-.3,-2,s*1.15,q);}
-      drape([[22.4,waist+.8,hip+.5],[19.5,waist+1.4,hip+1.3],[13,waist+1.6,hip+1.6]],1.2,TAU-1.2,y,mixM('#f0b820',-.3),{parent:body,fold:.08,hem:3,trim:ivory,tw:.16});
-      loft([[31.6,2.6,2.9,.1],[32.6,2.7,3,.1]],pm('#e0a01c',.4,.2));break;}
-    case 'warden':{
-      const mr=pm('#7a1f2e',.7,.02),iv=pm('#ecdfc8',.8,0);
-      drape([[22,waist+.6,hip+.3],[13,waist+2.8,hip+2.4],[3.4,waist+4.6,hip+4]],.42,TAU-.42,mr,iv,{parent:body,fold:.08,k:8,trim:gold,tw:.05,edge:gold});
-      drape([[22,waist+.5,hip+.2],[13,waist+1.5,hip+1],[5.5,waist+2.1,hip+1.6]],-.75,.75,iv,mr,{parent:body,fold:.06,trim:gold});
-      drape([[33.4,2.4,2.8,-.3],[31.4,waist+1.4,sw+1.6],[28.6,waist+1.8,sw+2.2,-.4]],.7,TAU-.7,iv,mr,{trim:gold,edge:gold});
-      for(const e of [armL,armR]){bar([.2,0,0],[3.9,-.9,0],1.5,mr,e,2.6);bar([3.8,-.9,0],[4.2,-1,0],2.65,gold,e,2.65);}
-      put(To(8,.42),gold,bk-1.5,35,0).rotateY(P2);put(To(6.9,.2),gold,bk-1.5,35,0).rotateY(P2);for(const s of [-1,1])put(To(4.2,.26),gold,bk-1.7,28.4,s*6).rotateY(P2);
-      for(let j=0;j<5;j++){const a=.3+j*.64;box(.8,1.4,1,gold,bk-1.5,35+8*Math.sin(a),8*Math.cos(a));}
-      for(const s of [0,1]){put(Cy(.75,.75,1.9,10),pm('#c9282c'),waist+1.5,18.6-s,1.5+s*1.9,body);for(const h of [-1,1])put(Cy(.95,.95,.25,10),gold,waist+1.5,18.6-s+h,1.5+s*1.9,body);}
-      sph(1.7,hair,-2.6,39.4,0);put(To(1.5,.5),gold,-2,39.2,0).rotation.set(0,P2,0);break;}
-    case 'hawk':{
-      const f1=pm('#2747a8',.45,.15),f2=pm('#1b2f78',.5,.1);
-      for(let r=0;r<(fine?5:3);r++)for(let j=0;j<(fine?8:5);j++){ // 깃털 망토: 줄마다 겹쳐 내려온다
-        const a=1.15+j*(fine ? .5:.8)+(r%2)*.22,rr=1+r*.17,y=31.5-r*(fine?4:6.4),L=6.4+r*1.3;
-        const q=put(Oc(1),(j+r)%2?f1:f2,(waist+1.1)*rr*Math.cos(a)-.5-r*.4,y-L*.3,(sw+1.1)*rr*Math.sin(a));q.scale.set(.32,L*.62,1.55);q.rotation.order='YXZ';q.rotation.y=-a;q.rotation.z=.2;}
-      for(let j=0;j<4;j++){const a=1.5+j*1.1;bar([(waist+2.6)*Math.cos(a)-1.8,14,(sw+3)*Math.sin(a)],[(waist+2.9)*Math.cos(a)-2.2,9,(sw+3.2)*Math.sin(a)],.7,j%2?f1:gold,ub,.05);}
-      loft([[36.3,2.55,2.35],[37.5,2.6,2.38]],pm('#3a2a22'));for(const s of [-1,1]){put(Cy(.95,.95,.7,12),gold,2.6,36.95,s*1.02).rotateZ(P2);put(Cy(.65,.65,.2,10),gmat('#ffcf4a'),3,36.95,s*1.02).rotateZ(P2);}
-      bar([waist+1.05,31,1.6],[waist+.6,23,-2.4],.4,beltM);break;}
-    case 'lumi':{
-      const org=pm('#e87a2c',.7,.02);
-      for(let j=0;j<10;j++){const q=put(new THREE.TorusGeometry(3.6,1.35,fine?8:5,3,TAU/10),j%2?ivory:org,-.3,32.6,0);q.rotation.set(P2,0,j*TAU/10);q.scale.y=1.12;}
-      box(1.4,3.6,4.2,ivory,waist+1.5,28.4,0,ub,.3);box(3.4,7,6.4,ivory,bk-.5,27.5,0,ub,.25);
-      for(const [w,h] of [[1,3.2],[3.2,1]])box(.4,h,w,pm('#d8342e'),bk-2.3,28,0);
-      for(const s of [-1,1]){box(2.6,3.6,2.2,ivory,0,18.4,s*(hip+1.7),ub,.25);box(.8,1.8,.3,pm('#d8342e'),0,18.4,s*(hip+2.9));box(1.8,.8,.3,pm('#d8342e'),0,18.4,s*(hip+2.9));canister(waist+.4,19.4,s*(hip-.4),'#ff6f9d');}
-      for(const e of [armL,armR])box(1.6,1,2.3,ivory,4.6,1.2,0,e,.3);break;}
-    case 'ember':{
-      const bk2=pm('#28222a',.4,.15),wine=pm('#6a2430',.75,0);
-      lapel(bk2,gold);tail(18,bk2,wine,{hem:4,hk:2.5,trim:gold,tw:.05,edge:gold});
-      drape([[35,3,3.3,-.6],[32.6,2.7,3,-.3]],.8,TAU-.8,bk2,gold);
-      for(const l of g.userData.legs){bar([1.7,-1,0],[1.5,-7.4,.5],.17,gold,l);bar([1.5,-1.6,0],[1.1,-6,0],.17,gold,l.userData.kn);}
-      for(let j=0;j<(fine?12:6);j++){const a=j*(fine ? .9:1.8),x=j*(fine ? .38:.76);sph(.62-.02*j,gmat(j%3?'#ff8a1e':'#ffd257'),x,1.75*Math.cos(a),1.75*Math.sin(a),1.5,1,1,armR);}
-      put(Cy(1.2,1.4,2.6,10),gmat('#ff9a2a'),.2,17.2,-(hip+2));for(const h of [15.7,18.7])put(Cy(1.55,1.55,.5,10),gold,.2,h,-(hip+2));put(To(.9,.15),gold,.2,19.8,-(hip+2));
-      for(let j=0;j<7;j++)sph(1.15,hair,-1.6+Math.cos(j*.9)*1.1,39.9+Math.sin(j*2)*.5,Math.sin(j*.9)*1.5);for(const s of [-1,1])put(Oc(.55),gold,0,34.9,s*2.4).scale.set(.4,1.7,.8);break;}
-    case 'fuse':{
-      const lime=pm('#bcd020',.75,0);
-      for(let j=0;j<4;j++){put(Cy(3.1,3.1,1.25,fine?16:8),steel,bk-1.6,24.6+j*1.7,0);put(Cy(3.16,3.16,.4,fine?16:8),gmat('#e6ff3a'),bk-1.6,24.6+j*1.7,0);}
-      drape([[33,2.6,3,-.2],[31.4,waist+.9,sw],[27.5,waist+1,sw*.97],[23,waist+.7,hip+.3]],.95,TAU-.95,lime,lime);
-      for(const s of [-1,1]){sph(1.75,hair,-.9,39.4,s*2.6);for(let j=0;j<4;j++)bar([-.9,39.6,s*2.8],[-1.2+Math.cos(j*1.6)*1.6,40.6+Math.sin(j*1.6)*1.2,s*4.6],.5,hair,ub,.04);canister(.4,19.2,s*(hip+1.3),'#e6ff3a');}
-      loft([[38.2,2.62,2.38],[39.1,2.4,2.2]],pm('#2c2420'));for(const s of [-1,1]){put(Cy(.95,.95,.7,12),steel,2.55,38.75,s*1.05).rotateZ(P2);put(Cy(.7,.7,.2,10),gmat('#ffe14a'),2.95,38.75,s*1.05).rotateZ(P2);}
-      for(const l of g.userData.legs)box(3,3.2,.7,lime,.2,-4.2,(l.position.z>0?1:-1)*2.5,l,.2);break;}
-    case 'howser':{
-      const gun=pm('#4d4c52',.35,.5);
-      bar([bk-1.6,22,3],[bk-3,42,4.4],2.5,gun,ub,2.9);bar([bk-2.9,41,4.3],[bk-3.05,42.6,4.45],3.15,steel);bar([bk-3.04,42.55,4.44],[bk-3.06,42.7,4.46],2.2,pm('#0c0c0f',.9,0));
-      bar([bk-2.35,33,3.7],[bk-2.55,35.4,3.95],2.85,pm('#e8692c'));box(2.4,7,6,gun,bk+.1,28,0,ub,.25);
-      for(const s of [-1,1]){bar([bk-.4,24,s*4.6],[bk-1.6,13,s*6],.62,steel);bar([bk-1.6,13,s*6],[bk-1.8,8,s*6.2],.42,pm('#e8692c'));box(2.6,1,1.8,gun,bk-1.8,7.6,s*6.2);box(1.3,2.2,1.9,blk,waist+1.35,24,s*1.9,ub,.25);box(2.6,1.4,2.7,gun,-.2,32.2,s*(sw-.4),ub,.35);}
-      break;}
-    case 'mirror':{
-      const sil2=pm('#d4d2de',.05,.9),mag=pm('#8a2f7c',.6,.1);
-      drape([[34.6,3,3.3,-.5],[32.4,waist+1,sw+.6],[28,waist+1.2,sw+.5],[22,waist+.7,hip+.4]],.5,TAU-.5,sil2,mag,{flat:true});
-      for(const s of [-1,1]){const p=put(Oc(2.5),sil2,-.2,32.2,s*(sw+.9));p.scale.set(.85,.5,1.25);p.rotation.x=-s*.3;}
-      drape([[22,waist+.6,hip+.3],[15,waist+2,hip+1.6],[5.5,waist+3.6,hip+2.8,-1]],.7,TAU-.7,sil2,mag,{parent:body,hem:6,hk:3,flat:true});
-      drape([[21.8,waist+.4,hip],[14,waist+1.7,hip+1.3],[3.6,waist+3,hip+2.3,-1]],.95,TAU-.95,mag,mag,{parent:body,hem:3,hk:4,fold:.06});
-      for(let j=0;j<5;j++){const a=1.7+j*.72,q=put(Oc(1.6),pm('#dfe6ff',.02,1),-2+7*Math.cos(a),29+Math.sin(j*2.4)*6,7.4*Math.sin(a));q.scale.set(.16,1.3,.75);q.rotation.set(j*.4,-a,.2);}
-      loft([[30.6,1,.5,waist+.2],[32.4,.6,.55,1.6]],mag);break;}
+  // ---- 팔 ----
+  const am = b.arm, az = sw + .15, armY = Math.asin(Math.min(.75, (az - 1.16) / 8.08)), hs = .88 + am * .13;
+  for (const s of [-1, 1]) {
+    const up = new THREE.Group(), el = new THREE.Group(); up.position.set(0, 10.75, s * az); up.rotation.set(0, s * armY, -1.05); el.position.x = 5.4; el.rotation.z = 1.1; up.add(el); ub.add(up); up.userData.el = el; u.arms.push(up);
+    const U = limb(up), E = limb(el), k = (rows, x = am) => rows.map(([h, a, c, d]) => [h, a * x, c * x, d || 0]), bareU = K.sl === 'skin', bareE = K.fa === 'skin', puff = baggy || id === 'sona' || id === 'blink';
+    form(k(bareU ? [[-1.3, .6, .7], [-.6, 1.3, 1.25], [.4, 1.58, 1.5], [1.5, 1.42, 1.35], [2, 1.3, 1.25], [3.1, 1.42, 1.3, -.06], [4.4, 1.12, 1.08], [5.7, .98, .98]] : puff ? [[-1.3, .7, .8], [-.6, 1.25, 1.2], [.4, 1.5, 1.42], [2, 1.62, 1.54], [4, 1.68, 1.6], [5.3, 1.45, 1.42], [6, .9, .9]] : [[-1.3, .6, .7], [-.6, 1.2, 1.15], [.4, 1.42, 1.34], [2, 1.34, 1.26], [4, 1.18, 1.12], [5.7, 1.06, 1.06], [6.2, .7, .7]]), slM, { parent: U, n: 13, div: 2, fold: bareU ? 0 : folds * 1.2, freq: 2, seed: s, paint: pnt(3, s) });
+    form(k(bareE ? [[-.7, .7, .7], [0, 1.02, 1.02], [1.2, 1.18, 1.12], [2.4, 1.02, .98], [3.8, .74, .74], [4.8, .64, .68]] : puff ? [[-.8, .8, .8], [0, 1.4, 1.36], [1.2, 1.55, 1.48], [2.5, 1.42, 1.36], [3.3, .98, .96], [3.8, .86, .86], [4.4, .8, .8]] : [[-.7, .8, .8], [0, 1.06, 1.05], [1.2, 1.18, 1.12], [2.6, 1, .97], [4.4, .78, .78]]), faM, { parent: E, n: 12, div: 2, fold: bareE ? 0 : folds * 1.4, freq: 2.3, seed: s + 1 });
+    const band = (g2, y, r, h, m, r2 = r) => form([[y - h / 2, r * .5, r * .5], [y - h / 2 + .02, r, r], [y + h / 2 - .02, r2, r2], [y + h / 2, r * .5, r * .5]], m, { parent: g2, n: 12, div: 1 });
+    band(U, 2.6, (puff && !bareU ? 1.86 : 1.52) * am, .95, tm); // 팀 색 완장
+    if (bareE && !bareU) { band(U, 5.2, 1.62 * am, 1.5, id === 'howser' ? pm('#b9bcc4', .8, 0) : mixM(K.sl, -.22), 1.5 * am); band(U, 5.3, 1.7 * am, .5, id === 'howser' ? pm('#d5d6da', .8, 0) : mixM(K.sl, .08)); } // 걷어 올린 소매
+    const glove = K.gl !== 'skin'; if (glove) { band(E, 4.1, .98 * hs * (am > 1.3 ? 1.14 : 1), 1.4, glM, .9 * hs); if (fine) band(E, 3.9, 1.06 * hs * (am > 1.3 ? 1.14 : 1), .4, pm(K.bt, .4, .3)); } else if (!['blink', 'mist'].includes(id)) band(E, 4.3, .86, .4, gold);
+    const hand = new THREE.Group(); hand.position.set(5.5, -.1, -s * .05); hand.scale.setScalar(hs); el.add(hand); box(1.75, 1.7, 1.25, glM, 0, 0, 0, hand, .4);
+    for (let j = 0; j < 4; j++) { const q = new THREE.Group(); q.position.set(-.55 + j * .42, .1, -s * .75); hand.add(q); box(.4, 1.1, .5, glM, 0, .1, 0, q, .35); box(.38, .62, .46, glove && !['lumi', 'gard', 'arc', 'scout', 'haze', 'howser', 'fuse', 'spark', 'bolt'].includes(id) ? glM : skin, 0, -.68, -s * .16, q, .35); } bar([-.5, .4, -s * .3], [.75, .95, -s * .75], .27, glM, hand, .22);
+    if (fine && glove) box(1.2, .3, .9, pm(K.bt === K.gl ? '#5a5f6a' : K.bt, .4, .25), 0, .88, 0, hand, .3);
   }
-  g.userData.body = body; g.userData.ub = ub;
-  if (classic()) return g; // 뼈대와 조각만 필요하다: bakedModel이 구워서 쓴다
-  const blob = new THREE.Mesh(zoneGeo, blobMat); blob.scale.setScalar(10); blob.position.y = 0.4; g.add(blob); // 발밑 그림자
-  const tag = label(o.n, COL[o.t]); tag.position.y = 52; g.userData.tag = tag;
-  // 탐지에 걸렸을 때만 켜지는 실루엣: 벽에 가려지지 않고 그려져서 벽 너머로 빛나 보인다
-  const glow = new THREE.MeshBasicMaterial({ color: '#ffe14d', transparent: true, opacity: 0.75, depthTest: false, depthWrite: false, fog: false }), sil = new THREE.Group();
-  for (const [w, h, d, y] of [[6, 13, 10, 26.5], [7, 7, 7, 36.8], [5, 19, 8, 9.5]]) { const c = new THREE.Mesh(unitBox, glow); c.scale.set(w, h, d); c.position.y = y; c.renderOrder = 10; sil.add(c); }
-  sil.visible = false; g.userData.sil = sil;
-  const geos = g.userData.geos = []; g.traverse(o => { if (o.isGroup && o !== sil) o.userData.mergeMe = true; }); g.traverse(o => { if (o.userData.mergeMe) { delete o.userData.mergeMe; mergeStatic(o, geos); } });
-  const flash = new THREE.Mesh(Sp(1.6, 8, 6), gmat('#ffd27a')); flash.position.set(7.4 - GUNX[GUNX[o.w]?o.w:"pistol"][0]*1.57, 6.8, 0); flash.visible = false; ub.add(flash); g.userData.flash = flash; // 총구 불꽃 (쏠 때 잠깐, 합치지 않아야 켜고 끌 수 있다)
-  g.add(tag, sil); g.userData.sig = sigOf(o); scene.add(g); return g;
+  const gm = gunModel(GUNX[o.w] ? o.w : 'pistol', 4); gm.scale.setScalar(1.57); gm.rotation.y = -P2; gm.position.set(7.4, 6.61, 0); ub.add(gm); u.gun = gm;
+  // ---- 캐릭터마다 다른 겉옷과 장비 ----
+  const [armL, armR] = u.arms.map(a => a.userData.el), [upL, upR] = u.arms, [legL, legR] = u.legs, bk = -cd - .5, hipX = wx * 1.05, both = f2 => { f2(-1, armL, upL, legL); f2(1, armR, upR, legR); };
+  const skirt = (len, o2, i2, opt = {}, a = .62, grow = 1) => drape([[21.6, hipX + .4, ht + .2], [21.6 - len * .35, hipX + 1.2 * grow, ht + 1.1 * grow, -.5], [21.6 - len, hipX + 2.8 * grow, ht + 2.5 * grow, -1.4]], a, TAU - a, o2, i2, { parent: body, fold: .08, ...opt }); // 허리 아래로 퍼지는 자락
+  const jacket = (m, inn, { open = .5, lo = 21.8, k = .45, edge = null, trim = null } = {}) => drape([[32.7, 2.2, 2.7, -.3], [31.6, cd + .15, sw * .95, -.1], [30, cd + k + bust * 1.2, sw + .35], [27.6, cd + k + bust * 1.2, sw * .92 + .25], [24.8, mixN(wx, cd, .4) + k + .2 + bl, mixN(w, sw, .3) + .5], [lo, wx + k + .2 + bl * .5, mixN(w, ht, .5) + .5]], open, TAU - open, m, inn, { edge, ew: .035, trim, tw: .06, fold: .02, k: 5 }); // 앞을 연 겉옷
+  const band2 = (p, x, r, h, m) => bar([x - h / 2, 0, 0], [x + h / 2, 0, 0], r * am, m, p), ub2 = up => { const q = new THREE.Group(); q.position.copy(up.position); ub.add(q); return q; };
+  switch (id) {
+    case 'bolt': emblem(-.45); collar(2.3, colM, mixM(K.col, -.4), ivory); strap([[0, 32], [0, 22]], .16, pm('#d9b070', .3, .5));
+      both((s, e, up, leg) => { const q = on(Math.PI - s * .55, 30, .3); bar([-.6, -1.6, 0], [.9, 1.4, 0], .95, topM, q, .75); put(Cy(.62, .72, .7, 10), blk, 1.15, 1.8, 0, q).rotation.z = -.5; sph(.42, gmat('#ffb070'), 1.4, 2.1, 0, 1, 1, 1, q); canister(s * 1.75, 20.2, '#ffb347');
+        lock([[.2, 1.5 * am, 0], [2.6, 1.5 * am, 0], [5.2, 1.15 * am, 0]], .5, .3, ivory, { parent: up, flat: .4, dark: 1, light: 1 }); lock([[0, 1.05, s * .5], [2, 1.15, s * .4], [3.4, .9, 0]], .34, .2, ivory, { parent: e, flat: .4, dark: 1, light: 1 }); }); break;
+    case 'spark': { const teal = pm('#17667a', .6, .05), deep = pm('#0f3f55', .7, 0), eye = (parent, x, y, z, r, a, tilt = 0) => { const q = new THREE.Group(); q.position.set(x, parent === ub ? y - 20 : y, z); q.rotation.set(0, -a, 0); parent.add(q); for (const [k, c, d] of [[1, '#c98a35', 0], [.72, '#1f8a86', .06], [.42, '#16275e', .12]]) { const e = put(new THREE.CircleGeometry(r * k, 9).rotateY(P2), pm(c, .4, .2), d, -r * (1 - k) * .4, 0, q); e.scale.y = 1.35; } };
+      jacket(topM, topM, { open: .2, k: .1 }); collar(2.6, teal, ivory, gold, 1.05, .55, .7);
+      const R = [[33.2, 2.3, 2.8, -.4, .2], [32.5, cd + 1, sw + .8, -.2, .3], [30.6, cd + 2, sw + 2.6, -.1, .5], [27.6, cd + 2.6, sw + 3.1, -.5, 1], [23, cd + 3.1, sw + 3.3, -1.2, 1.7]], a0 = .55, a1 = TAU - 1.15; drape(R, a0, a1, teal, deep, { fold: .075, k: 8, hem: 3, hk: 3, trim: gold, edge: gold, ew: .02, tw: .05 }); // 오른쪽으로 치우친 공작 망토
+      if (fine) for (let r = 0; r < 2; r++) for (let j = 0; j < 7; j++) { const a = .85 + j * .62 + r * .3, at = along([...R].reverse(), 25.6 + r * 3.2), wv = 1 + .075 * (Math.sin(8 * a + (1 - r * .4) * 1.4)) * .8; eye(ub, at(3) + (at(1) * wv + .16) * Math.cos(a), 25.6 + r * 3.2, at(4) + (at(2) * wv + .16) * Math.sin(a), .72 - r * .14, a); }
+      drape([[21.2, hipX + .5, ht + .3], [15, hipX + 1.1, ht + .9], [8.4, hipX + 1.5, ht + 1.2]], -.34, .3, teal, deep, { parent: body, trim: gold, edge: gold, ew: .12, tw: .06, hem: 1.4, hk: 4, fold: .03 }); for (const y of [16.4, 11.4]) eye(body, hipX + (y > 14 ? 1.15 : 1.5), y, 0, y > 14 ? .55 : .85, 0);
+      skirt(12, paM, mixM(K.pa, -.3), { trim: gold, tw: .05, fold: .1, k: 9, hem: 3.4, hk: 1.5 }, .5, .55); strap([[0, 23.4], [P2, 23], [Math.PI, 23.4], [TAU - P2, 23], [TAU, 23.4]], .6, ivory);
+      both((s, e) => { for (const [d, h] of [[0, 4.4], [1.5, 3.6]]) { const x = -.7 - d * .7, z = s * (3 + d); bar([x, 31.4, z], [x - .4, 32.8, z + s * .5], .34, pm('#6a3a22', .4, .4)); lock([[x - .4, 32.8, z + s * .5], [x - .7, 33.6 + h * .3, z + s * 1.2], [x - .6, 33.2 + h * .55, z + s * .7], [x - .8, 32.8 + h, z + s * 1.5]].map(([a, y, c]) => [a, y - 20, c]), .15, .1, gold, { parent: ub, seg: 6, sides: 3, blunt: 1, dark: 1 }); } bar([2.6, 0, 0], [4.6, 0, 0], .92 * am, beltM, e, .84); for (const x of [2.7, 4.5]) bar([x, 0, 0], [x + .25, 0, 0], .98 * am, gold, e); }); canister(.75, 20.4, '#4fd0c8'); canister(1.15, 20.2, '#ffb84a'); pouch(-1.5, 20.4, '#4a3428'); break; }
+    case 'iron': { const blue = pm('#2c479d', .35, .25), cream = pm('#e6d9bf', .4, .12), dark = pm('#22283f', .5, .2), org = pm('#d8702a', .5, 0); collar(2.2, cream, blue, blue, 1.2, .6, .4); emblem(.5, 29.8, '#ffb060'); strap([[-1.2, 32], [-.6, 28], [0, 24]], .3, cream);
+      const sh = new THREE.Group(); sh.position.set(2.4, -1.2, -2.7 - am * .5); sh.rotation.set(-.1, -.5, .12); armL.add(sh); // 왼팔의 큰 방패
+      const slab = (rx, ry, d, m, z, y = 0, n = 6) => { const q = put(new THREE.SphereGeometry(1, fine ? n * 3 : 6, fine ? 5 : 3, 0, TAU, 0, P2).rotateX(-P2), m, 0, y, z, sh); q.scale.set(rx, ry, d); return q; }; slab(6.7, 9.4, 1.5, dark, .25, -.4); slab(6.2, 8.8, 2.2, blue, 0, -.2); slab(5.5, 7.4, 2.7, cream, 0, .5); { const q = put(new THREE.CircleGeometry(1, fine ? 18 : 6), dark, 0, -.4, .25, sh); q.scale.set(6.7, 9.4, 1); } put(new THREE.TorusGeometry(1.35, .42, 4, 6), org, .2, .6, -2.75, sh); for (const [x, y] of [[-2.4, 4.4], [2.4, 4.4], [-2.8, -3], [2.8, -3]]) put(Cy(.34, .34, .4, 7), gold, x, y, -1.95, sh).rotateX(P2);
+      both((s, e, up, leg) => { const kn = leg.userData.kn, W = L; form([[-1.4, .4, .5], [-.8, 1.5, 1.4], [.6, 1.66, 1.6], [1.7, 1.6, 1.55], [1.75, 1, 1]].map(r => [r[0], r[1] * am, r[2] * am, -.2]), blue, { parent: limb(up), n: 12, div: 1 }); bar([3.4, 0, 0], [4.1, 0, 0], 1.38 * am, dark, up); bar([1.2, 0, 0], [2.6, 0, 0], 1.1 * am, ivory, e, .98 * am); bar([2.5, 0, 0], [4.3, 0, 0], .98 * am, cream, e, .86 * am); box(1.7, .5, 1.7, blue, 3.4, .95 * am, 0, e, .3);
+        bar([0, -6.2, 0], [0, -5.4, 0], 1.98 * W, dark, leg, 2.02 * W); form([[-8.4, 1.5, 1.45], [-6, 1.85, 1.75, -.1], [-3, 2.05, 1.95, -.15], [-1.4, 1.9, 1.85], [-1.35, 1.4, 1.4]].map(r => [r[0], r[1] * W, r[2] * W, r[3] || 0]), blue, { parent: kn, n: 12, sq: .75, div: 1 }); form([[-2.4, .6, 1, 1.3 * W], [-1.6, .9, 1.75, 1.35 * W], [.9, .95, 1.85, 1.3 * W], [2, .5, 1.2, 1.2 * W]], cream, { parent: kn, n: 8, sq: .6, div: 1 }); box(1, 4.2, 1.5, cream, 1.65 * W, -5.4, 0, kn, .35); box(1.2, 1.3, 3.6 * W, cream, 1.1, -8.2, 0, kn, .3); });
+      canister(.95, 33, '#7de0ff', ub, -.2); pouch(1.1, 20.7, '#3a2c28'); pouch(-1.1, 20.7, '#3a2c28', 2.2, 2.6); break; }
+    case 'blink': { const coat = pm('#dd9122', .7, .02), dark = pm('#3d3230', .8, 0), stripe = pm('#ecd6a4', .7, 0); jacket(coat, dark, { open: .62, k: .5, edge: dark }); collar(3, coat, dark, dark, 1.08, .75, 1.05); emblem(.85, 29.6, '#3d3230');
+      skirt(16.5, coat, dark, { hem: 4, hk: 1.5, trim: stripe, tw: .06, edge: dark, ew: .02 }, .75, 1.25); strap([[.5, 32], [.1, 27], [-.7, 22.5]], .28, dye(K.strap)); strap([[-.5, 32], [-.1, 27], [.7, 22.5]], .28, dye(K.strap)); strap([[-.9, 24.2], [0, 24], [.9, 24.2]], .5, dye(K.strap)); buckle(0, 24, gold, .9);
+      const w1 = on(.55, 18.6, .9); put(Cy(.95, .95, .32, 14), gold, 0, 0, 0, w1).rotateZ(P2); put(Cy(.74, .74, .36, 14), ivory, .02, 0, 0, w1).rotateZ(P2); bar([-.2, .9, 0], [-.5, 2.6, 0], .1, gold, w1); if (fine) for (const [y, z] of [[.4, 0], [.1, .3]]) bar([.22, 0, 0], [.22, y, z], .05, blk, w1);
+      for (let j = 0; j < 4; j++) { const q = put(To(1.5 + (j % 2) * .45, .13), gold, 2.5 + j * .5, 0, 0, armL); q.rotation.set(j * .9, P2 + (j % 2 ? .5 : -.3), 0); } for (let j = 0; j < 5; j++) put(Cy(.42, .42, .24, 8), gold, 2.6 + (j % 3) * .7, 1.35 * Math.cos(j * 1.3), 1.35 * Math.sin(j * 1.3), armL).rotation.x = j; bar([3.3, 0, 0], [4.4, 0, 0], .9, blk, armR);
+      both((s, e, up, leg) => { form([[-1.4, .4, .5], [-.7, 1.6, 1.55], [.7, 1.85, 1.75], [2, 1.7, 1.6]].map(r => [r[0], r[1] * am, r[2] * am, 0]), coat, { parent: limb(up), n: 11, div: 1 }); const z = s * 1.02; if (fine) { put(new THREE.TorusGeometry(.62, .06, 5, 16).rotateY(P2), gold, 2.35 - .15, 0, z * .86, he).rotation.y = s * .25; bar([2.08, .1, s * 1.42], [-.1, .1, s * 2.12], .05, gold, he); } }); if (fine) bar([2.45, .1, -.3], [2.45, .1, .3], .05, gold, he); bar([.1, -5.2, 0], [.1, -4.5, 0], 2.18, beltM, legR); pouch(-1.35, 20, '#6b4a30', 1.4, 2.4, .9); break; }
+    case 'sona': { const red = pm('#6e2036', .75, 0), dk = pm('#2f2628', .7, 0); jacket(topM, red, { open: .42, k: .35, edge: red, lo: 23.8 }); collar(2.8, topM, red, red, 1.05, .6, .7); emblem(.6, 30, '#3a2226'); drape([[24.6, wx + .5, w + .5], [21.6, hipX + .55, ht + .3], [17.4, hipX + 1.1, ht + .7]], -.5, .5, topM, red, { trim: red, hem: 1.8, hk: 3, edge: red, ew: .06 });
+      drape([[21.6, hipX + .45, ht + .3], [17, hipX + .9, ht + .9], [11, hipX + 1.3, ht + 1.3]], .7, 2.5, red, mixM('#6e2036', -.3), { parent: body, hem: 2.4, hk: 2, fold: .05, edge: gold, ew: .02 }); drape([[21.6, hipX + .45, ht + .3], [17, hipX + .9, ht + .8], [6.5, hipX + 1.5, ht + 1.4]], TAU - 2, TAU - .75, red, mixM('#6e2036', -.3), { parent: body, hem: 3, hk: 3, fold: .06 });
+      strap([[1.1, 31.5], [.3, 28.4], [-.7, 25]], .36, dk); strap([[-1.1, 31.6], [-.45, 28.6], [.4, 25.6]], .3, dk); beltAt(24.6, dk, .8); both((s, e, up) => { put(Cy(1.05, 1.15, .75, 14), gold, -.15, -.15, s * 2.35 * W, he).rotateX(P2); put(Cy(.78, .78, .85, 12), pm('#3a2a26', .5, .2), -.15, -.15, s * 2.38 * W, he).rotateX(P2); put(Cy(.42, .42, .95, 10), gold, -.15, -.15, s * 2.38 * W, he).rotateX(P2); bar([2.9, 0, 0], [4.6, 0, 0], .9, red, e, .84); });
+      if (fine) lock([[-.1, .9, -2.2], [-.4, 2.6, -1.4], [-.4, 2.6, 1.4], [-.1, .9, 2.2]], .16, .16, blk, { seg: 6 });
+      const qv = new THREE.Group(); qv.position.set(bk - .8, 8.4, 2.6); qv.rotation.x = -.32; qv.rotation.z = .14; ub.add(qv); put(Cy(1.35, 1.05, 7.4, 12), pm('#3a2622', .6, .1), 0, 0, 0, qv); for (const y of [3.2, -2.6]) put(Cy(1.45, 1.42, .6, 12), gold, 0, y, 0, qv); for (let j = 0; j < 5; j++) { const a = j * 1.26, x = .7 * Math.cos(a), z = .7 * Math.sin(a); bar([x, 3, z], [x * 1.5, 6.6, z * 1.5], .1, steel, qv); put(To(.62, .15), gold, x * 1.6, 7.2, z * 1.6, qv).rotateY(P2); put(Cy(.2, .2, .2, 7), ivory, x * 1.6, 7.2, z * 1.6, qv).rotateZ(P2); }
+      const bow = new THREE.Group(); bow.position.set(bk - 1.5, 6, -2.2); bow.rotation.set(.42, .2, 0); ub.add(bow); for (const d of [-1, 1]) { lock([[0, 0, 0], [0, 2.4 * d, 1.1], [0, 6 * d, .7], [0, 9.6 * d, -1.4]], .55, .2, ivory, { parent: bow, seg: 6, blunt: 1, dark: 1, light: 1 }); lock([[.3, 2.6 * d, 1.2], [.35, 6 * d, .95], [.2, 9.3 * d, -1]], .22, .16, gold, { parent: bow, seg: 5, blunt: 1, dark: 1 }); bar([0, 9.5 * d, -1.35], [0, 0, -1.5], .05, steel, bow); } bar([0, -1.5, .15], [0, 1.5, .15], .6, red, bow);
+      const t1 = on(.95, 20.2, .6); for (const [r, c, d] of [[1.15, gold, 0], [.85, pm('#4a3026'), .06], [.55, gold, .12], [.26, blk, .18]]) put(Cy(r, r, .4, 14), c, d, 0, 0, t1).rotateZ(P2); pouch(1.5, 21, '#4a3026'); break; }
+    case 'arc': { const org = pm('#ef7f17', .75, 0), navy = pm('#2a3a55', .8, 0), pale = pm('#b8a894', .8, 0), blkS = dye('#2f2c33'); drape([[24.4, mixN(wx, cd, .2) + .6, w + .7], [22.6, wx + .95, w + 1], [21.3, wx + .5, w + .6]], 0, TAU, navy, navy, { fold: .06, k: 9 });
+      drape([[33.9, 2.6, 2.9, -.7], [32.9, 3.6, 3.9, -1.3], [31.2, 3.6, 4, -1.9], [29.4, 2.4, 3, -2.2]], .95, TAU - .95, org, navy, { fold: .06, k: 6, edge: navy }); both((s, e, up) => { lock([[1.9, 32.3 - 20, s * .7], [cd + .5, 30 - 20, s * .8], [cd + .55, 27.6 - 20, s * .75]], .11, .11, blk, { parent: ub, blunt: 1 }); });
+      strap([[1.05, 32], [.5, 29], [-.3, 25], [-1, 22.4]], .55, blkS); strap([[1.35, 31.6], [.75, 28.6], [0, 24.6], [-.6, 22.2]], .24, pale); buckle(-.05, 26.6, steel, 1.1); emblem(-.62, 29.7, '#2a3a55'); canister(1.3, 19.6, '#ff9a2a'); canister(1.75, 19.4, '#ff9a2a'); tape([[hipX + .4, 21, 1.6], [hipX + 1.1, 16, 2.4], [hipX + .9, 11, 2.9], [hipX + 1.3, 8, 3]], .42, pale);
+      form([[-.62, .4, .4], [-.6, 2.36, 2.2 * W], [.62, 2.42, 2.22 * W], [.64, .4, .4]].map(r => [r[0], r[1], r[2], -.05]), pm('#30343e', .3, .4), { parent: he, n: 18, div: 1 }); drape([[.62, 2.62, 2.3 * W, -.05], [-.15, 2.72, 2.34 * W, -.05], [-.78, 2.42, 2.12 * W, 0]], -.85, .85, gmat('#ff8a1e'), blk, { parent: he, trim: blk, tw: .1, edge: blk, ew: .06 }); if (fine) for (const s of [-1, 1]) box(.06, .16, .9, gmat('#ffd9a0'), 2.78, .3, s * .75, he, 0).rotation.y = s * -.35; break; }
+    case 'veil': { const pal = ['#e9b7c6', '#d7a6cc', '#f0c3a8', '#c9a4d6', '#e2a3a8', '#cfd3e6'], pk = pm('#e0b0c2', .15, .5), in2 = pm('#a9789a', .4, .3), pc = k => (q, v) => pal[Math.floor(Math.abs(Math.sin(q * 3.7 + v * 2.3 + k) * 97)) % 6];
+      collar(3, pk, in2, null, 1.15, .7, 1); drape([[33, 2.5, 3, -.4, .1], [32.3, cd + 1, sw + 1, -.2, .2], [30.4, cd + 1.8, sw + 2.6, -.2, .3], [27.4, cd + 2.1, sw + 2.7, -.5, .5], [22.5, cd + 3, sw + 3.6, -1.1, .7], [17, cd + 3.6, sw + 3.4, -1.6, .6]], .5, TAU - 1.25, pk, in2, { fold: .1, k: 5, hem: 6, hk: 2.2, flat: true, paint: pc(1) });
+      drape([[22, hipX + .5, ht + .3], [17, hipX + 1.4, ht + 1.4], [12, hipX + 2.1, ht + 2.2], [6.5, hipX + 2.6, ht + 2.5]], -1.9, .35, pk, in2, { parent: body, hem: 6, hk: 1.8, fold: .08, k: 5, flat: true, paint: pc(3) }); emblem(-.6, 29.4, '#33242e'); strap([[.9, 31.8], [0, 28], [-.8, 23.4]], .26, beltM); both((s, e, up, leg) => { const p2 = pm('#a8697c', .3, .3); form([[-7.4, .5, .5, .9], [-5, .9, 1.2, 1.1], [-2.6, .6, .7, 1.4]], p2, { parent: leg, n: 6, div: 1 }); form([[-6.4, .4, .5, .8], [-3, .75, 1, .75], [0, .8, 1.1, .8], [1, .3, .4, .9]], p2, { parent: leg.userData.kn, n: 6, div: 1 }); lock([[.6, 1.2, 0], [2.6, 1.15, 0], [5, .95, 0]], .5, .2, p2, { parent: up, flat: .4 }); });
+      pouch(1.35, 19.4, '#2c2229', 1.3, 3, 1); bar([0, -3.7, 0], [0, -3, 0], 2.12, beltM, legR); break; }
+    case 'scout': { const pu = dye('#5d3f7c'), web = dye('#2b2833'); collar(1.9, pu, web, web, 1, .3, .15); emblem(-.5, 29.6, '#2b2833'); strap([[0, 31.8], [0, 22.4]], .13, web); both((s, e, up) => { strap([[s * .75, 32.2], [s * .8, 28.6], [s * 1.2, 25.4], [s * 2.2, 25]], .4, web); buckle(s * .8, 28.7, blk, .8); bar([3.6, 0, 0], [4.4, 0, 0], 1.2, web, e); bar([5, 0, 0], [6, 0, 0], 1.66 * am, pu, up, 1.45 * am); }); strap([[-.8, 30.2], [0, 30], [.8, 30.2]], .3, web); buckle(0, 30, steel, .7);
+      drape([[24.4, mixN(wx, cd, .2) + .5, w + .7], [22.9, wx + .75, w + .85], [21.6, wx + .4, w + .5]], 0, TAU, topM, web, { fold: .05, k: 10 });
+      const d = new THREE.Group(); d.position.set(bk - 1.1, 9.2, 0); ub.add(d); box(1.7, 5.6, 4.4, web, .4, -1.2, 0, d, .25); put(new THREE.DodecahedronGeometry(1.5), pm('#4a3a5e', .4, .3), -1.3, .8, 0, d); sph(.62, gmat('#d9a8ff'), -2.5, .8, 0, 1, 1, 1, d); for (const a of [-1, 1]) for (const c of [-1, 1]) { bar([-1.2, .8, 0], [-1.6, .8 + a * 1.9, c * 2.3], .22, steel, d); const q = put(Oc(2.3), pm('#cdb2ec', .12, .5), -1.7, .8 + a * 2.7, c * 3.7, d); q.scale.set(.12, .42, 1); q.rotation.x = -a * c * .55; } // 등에 접어 멘 드론
+      both((s, e, up, leg) => { lock([[1.9, 1.2, s * .6], [2.35, -2, s * 1.2], [1.4, -4.6, s * 2.1]], .3, .28, web, { parent: leg, flat: .4, blunt: 1, dark: 1, light: 1 }); bar([0, -3.6, 0], [0, -3, 0], 2.5 * L, web, leg); }); pouch(-1.55, 19, '#2b2833', 1.4, 2.8); break; }
+    case 'haze': { const org = pm('#cf571d', .75, 0), lin = pm('#b8a48b', .8, 0), dk = pm('#3a3234', .6, .05); jacket(org, lin, { open: .72, k: .6, lo: 20.6, edge: dk }); drape([[21.4, hipX + 1, ht + .7], [17.4, hipX + 1.6, ht + 1.4], [14, hipX + 1.7, ht + 1.6]], .95, TAU - .95, org, lin, { parent: body, fold: .05, trim: lin, tw: .16, hem: 1.6, hk: 2 });
+      drape([[33.7, 3, 3.4, -.7], [32.8, 4.1, 4.5, -1.3], [30.8, 4.2, 4.7, -2], [28.6, 2.8, 3.6, -2.5]], .95, TAU - .95, org, lin, { fold: .06, k: 6, edge: lin }); emblem(1.1, 30, '#efe2c8'); drape([[28.4, cd + bust * 1.5 + .25, sw * .8], [25.6, wx + bl + .75, w * .9], [22, wx + bl * .8 + .45, w * .95]], -.85, .85, topM, topM, { fold: .02 });
+      form([[31.6, 2.1, 2.5, .1], [31.7, 2.6, 3, .1], [32.6, 2.55, 2.9, 0], [32.7, 2, 2.3, 0]], dk, { n: 16, div: 1 }); for (const s of [-1, 1]) { const q = new THREE.Group(); q.position.set(2.5, 11.9, s * 1.25); q.rotation.set(0, -s * .4, -.25); ub.add(q); put(Cy(.92, .8, 1.1, 12), steel, .3, 0, 0, q).rotateZ(P2); put(Cy(.62, .62, .2, 10), gmat('#e88a34'), .9, 0, 0, q).rotateZ(P2); put(To(.86, .14), dk, .86, 0, 0, q).rotateY(P2); } box(1, .7, 1.4, dk, 2.8, 31.9, 0, ub, .3);
+      both((s, e, up, leg) => { form([[-1.5, .5, .6], [-.6, 1.62, 1.6], [.8, 1.95, 1.9], [2.2, 2, 1.95], [2.25, 1.4, 1.4]].map(r => [r[0], r[1] * am, r[2] * am, -.1]), org, { parent: limb(up), n: 12, div: 1 }); });
+      canister(.4, 19.8, '#ff9a3c'); canister(.8, 19.8, '#ff9a3c'); pouch(1.25, 20.2, '#4a4040', 2.6, 3, 1.5);
+      const q = new THREE.Group(); q.position.set(bk - 3, 5.2, 0); ub.add(q); sph(3.1, ivory, 0, 0, 0, 1, 1, 1, q); put(To(3.12, .5), org, 0, 0, 0, q).rotateX(P2); put(To(3.12, .42), dk, 0, 0, 0, q); put(Cy(1.15, 1.25, .7, 12), dk, -2.9, 0, 0, q).rotateZ(P2); put(Cy(.78, .78, .75, 10), gmat('#ff9a3c'), -3, 0, 0, q).rotateZ(P2); for (const s of [-1, 1]) bar([.6, 2.6, s * 1.2], [1, 8.2, s * 1.2], .24, steel, q); bar([1, 8.2, -1.2], [1, 8.2, 1.2], .3, dk, q); break; }
+    case 'mist': { const v = pm('#9fd3bd', .22, .3), v2 = pm('#5f9c88', .4, .15), edge = pm('#d8f4e6', .2, .3), ol = pm('#8a9636', .6, .1), ruf = { hem: 1.6, hk: 5, trim: edge, tw: .05 }; collar(2.6, v, v2, edge, 1.25, .75, 1.1); strap([[-.35, 31.6], [-.1, 27.5]], .3, skin); strap([[.35, 31.6], [.1, 27.5]], .3, skin);
+      drape([[33.1, 2.5, 3, -.4], [32.5, cd + 1, sw + 1, -.2], [30.6, cd + 2, sw + 2.7, -.1], [28.2, cd + 2.3, sw + 3, -.2], [26, cd + 2.5, sw + 3.2, -.3]], .5, TAU - .5, v, v2, { fold: .05, k: 9, ...ruf, edge }); drape([[28.4, cd + 1, sw + 1.7, -.5], [22, cd + 2.1, sw + 2.8, -1], [15, cd + 3, sw + 3.2, -1.5], [8.5, cd + 3.6, sw + 3.3, -1.9]], .85, TAU - .85, v, v2, { fold: .09, k: 9, hem: 3, hk: 3, trim: edge, tw: .03, edge, ew: .015 });
+      drape([[21.6, hipX + .4, ht + .2], [15, hipX + 1, ht + .8], [8, hipX + 1.7, ht + 1.4], [2.4, hipX + 2.1, ht + 1.9]], -1.7, 1.7, mixM('#2f544d', .12), v2, { parent: body, fold: .07, k: 14, res: 9 }); drape([[21.5, hipX + .6, ht + .4], [14, hipX + 1.5, ht + 1.4], [10.5, hipX + 2, ht + 1.9]], .55, 1.9, v, v2, { parent: body, fold: .08, k: 8, ...ruf, hem: 3 }); drape([[21.5, hipX + .6, ht + .4], [14, hipX + 1.5, ht + 1.4], [12, hipX + 2, ht + 1.9]], TAU - 1.9, TAU - .55, v, v2, { parent: body, fold: .08, k: 8, ...ruf, hem: 3 });
+      strap([[-1, 24.6], [0, 23.6], [1, 24.6]], .4, ol); for (const z of [-.7, .9]) tape([[hipX + .7, 21, z], [hipX + 1.3, 16, z * 1.2], [hipX + 1.5, z < 0 ? 8 : 12, z * 1.3]], .34, ol); pouch(.5, 21, '#a9a58e', 1.6, 2);
+      const r = new THREE.Group(); r.position.set(-.6, 18.2, ht + 3.6); r.rotation.set(0, .8, 0); body.add(r); put(new THREE.TorusGeometry(2.7, .42, fine ? 6 : 3, fine ? 24 : 9), gold, 0, 0, 0, r); for (let j = 0; j < 4; j++) box(1, 1, 1.1, pm('#b98232', .35, .5), 2.7 * Math.cos(j * P2), 2.7 * Math.sin(j * P2), 0, r, .2); // 허리에 찬 물 고리
+      for (const [x, e] of [[2.8, armL], [3.4, armL], [3.6, armR]]) put(To(.92, .14), gold, x, 0, 0, e).rotateY(P2); for (let j = 0; j < 6; j++) sph(.2, gold, cd + .35, 30.4 - Math.abs(j - 2.5) * -.35, (j - 2.5) * .42); break; }
+    case 'frost': { const red = pm('#b7322c', .75, 0), fur = pm('#ece4d8', .9, 0), fur2 = pm('#cfc4b6', .9, 0), ice = gmat('#8fe6ff'), web = dye('#8d8576'), white = pm('#d9d3c8', .45, .15); jacket(topM, red, { open: .3, k: .5, edge: red }); drape([[21.8, hipX + .9, ht + .6], [17.6, hipX + 1.6, ht + 1.4], [12.8, hipX + 2, ht + 1.9]], .34, TAU - .34, topM, red, { parent: body, fold: .04, trim: red, tw: .13, edge: red, hem: 1, hk: 2 });
+      for (let j = 0; j < (fine ? 34 : 9); j++) { const a = .62 + (j / (fine ? 33 : 8)) * (TAU - 1.24), k = j % 2, c = Math.cos(a), s = Math.sin(a), x = -.5 + 2.75 * c, z = 3.1 * s, y = 12.7 - k * .4; if (fine) lock([[x, y, z], [x + 1.1 * c, y + 1.1 - k * .8, z + 1.2 * s], [x + 2.1 * c, y + .3 - k * 1.3, z + 2.3 * s]], 1.05, .1, k ? fur2 : fur, { parent: ub, seg: 3, dark: .85, light: 1.05 }); else sph(1.5, fur, x, y + 20, z); }
+      emblem(-.55, 29.8, '#efe2c8'); both((s, e, up) => { strap([[s * .62, 31.4], [s * .5, 28], [s * .3, 24.6], [s * .5, 22]], .38, web); }); strap([[-1.3, 27.6], [0, 28], [1.3, 27.6]], .38, web); strap([[-1.2, 24.4], [0, 24.4], [1.2, 24.4]], .3, web); buckle(0, 28, white, 1); for (const a of [-.9, -.45, .45, .9]) pouch(a, 21.2, '#b5ad9f', 1.5, 1.5, .7);
+      const q = new THREE.Group(); q.position.set(1.7, 0, .1); armR.add(q); box(5, 4.4, 4.2, white, 0, 0, 0, q, .16); box(5.3, .9, 4.5, steel, 0, 1.6, 0, q, .2); box(5.3, .9, 4.5, steel, 0, -1.6, 0, q, .2); for (const z of [-1, 1]) for (const y of [-.75, .75]) put(Cy(.5, .5, 3.9, 8), ice, 0, y, z * 2.15, q).rotateZ(P2); for (const y of [-1.1, 1.1]) put(Cy(.5, .5, 3.4, 8), ice, 0, y > 0 ? 2.3 : -2.3, y * .8, q).rotateZ(P2); put(new THREE.TorusGeometry(.75, .24, 4, 6), blk, 0, 0, 2.2, q); // 오른팔 얼음 발사기
+      both((s, e, up, leg) => { const kn = leg.userData.kn; for (let j = 0; j < 4; j++) for (const z of [-1, 1]) put(Co(.24, .9, 5), steel, -.9 + j * 1.35, -10.45, z * 1.35, kn).rotateX(Math.PI); lock([[1.9, 1, s * 1.6], [2.8, -3, s * 2.4], [2.2, -5.4, s * 2.7]], .26, .24, red, { parent: leg, blunt: 1, seg: 5, dark: 1, light: 1 }); put(To(.62, .16), red, 2.1, -6, s * 2.8, leg); }); break; }
+    case 'grav': { const pu = pm('#5c2650', .7, .05), dp = pm('#43183c', .8, 0), iv = '#c9bba8', in2 = pm('#b7a899', .8, 0); collar(3, pu, dp, gold, .85, .16, .1);
+      drape([[33, 2.1, 2.6, -.4], [32.4, cd + .7, sw + .8, -.2], [30.6, cd + 1.4, sw + 2.5], [29, cd + 1.6, sw + 2.9]], .12, TAU - .12, pu, in2, { trim: gold, tw: .2, edge: gold, ew: .02 }); emblem(-.38, 30.2, '#efe2c8'); both((s, e, up) => { strap([[s * .25, 32], [s * .3, 28], [s * .7, 24], [s * .5, 22]], .24, gold); });
+      drape([[21.6, hipX + .5, ht + .3], [16, hipX + 2.6, ht + 2.6], [11.6, hipX + 4.2, ht + 4.4]], .34, TAU - .34, pu, in2, { parent: body, trim: gold, tw: .11, edge: gold, ew: .025, paint: (q, v) => { const t = (q * 8) % 1; return Math.abs(t - .5) < .06 ? '#caa050' : Math.abs(t - .5) < v * .42 && Math.floor(q * 8) % 2 ? iv : 0; }, res: 6 }); drape([[12.2, hipX + 4, ht + 4.2], [8, hipX + 4.9, ht + 5.4], [5, hipX + 5.2, ht + 5.8]], .4, TAU - .4, pu, in2, { parent: body, trim: gold, tw: .16, edge: gold, ew: .03, hem: .9, hk: 4, paint: (q, v) => Math.abs((q * 8) % 1 - .5) < .05 ? '#caa050' : 0, res: 6 });
+      both((s, e, up, leg) => { form([[-1.2, 1, 1], [0, 1.9, 1.9], [1.6, 2.2, 2.1], [3.2, 1.9, 1.8], [4, 1.35, 1.3]], pu, { parent: limb(up), n: 14, fold: .05, freq: 2.4 }); band2(up, 4, 1.45, .5, gold); form([[-.4, 1.35, 1.3], [1.4, 1.8, 1.7, .3], [3.4, 2.5, 2.2, .9], [4.1, 2.75, 2.35, 1.1]], pu, { parent: limb(e), n: 14, fold: .04 }); form([[3.6, 2.5, 2.2, .95], [3.62, 2.72, 2.4, 1], [4.2, 2.9, 2.5, 1.15], [4.22, 2.5, 2.1, 1.1]], gold, { parent: limb(e), n: 14, div: 1 }); form([[4.05, 2.5, 2.1, 1.1], [4.07, .3, .3, .4]], dp, { parent: limb(e), n: 12, div: 1 }); });
+      const bh = new THREE.Group(); bh.position.set(cd + 2.1, 4.8, 0); ub.add(bh); sph(1.05, pm('#0b0610', .2, 0), 0, 0, 0, 1, 1, 1, bh); [[1.35, '#f0d8ff'], [1.75, '#b46bff'], [2.2, '#6a3bb0']].forEach(([r, c], j) => { const q = put(To(r, .13), gmat(c), 0, 0, 0, bh); q.rotation.set(.35 * j, P2 - .5, .2); });
+      for (let j = 0; j < 4; j++) { const a = 1.3 + j * 1.2, q = put(new THREE.DodecahedronGeometry(1.05 - (j % 2) * .3), pm('#a9a2a6', .35, .5), -1.5 + 8 * Math.cos(a), 32 + Math.sin(j * 2) * 2.4, 8 * Math.sin(a)); q.rotation.set(j, j, 0); } for (const s of [-1, 1]) { box(.26, .5, .5, gold, -.05, -1.1, s * 2 * W, he, 0); box(.24, 2.6, .5, gold, -.05, -2.6, s * 2.02 * W, he, 0); } break; }
+    case 'gard': { const y = pm('#f0b820', .45, .1), gy = pm('#77747c', .38, .35), dk = pm('#4a484f', .5, .25), y2 = dye(K.strap); collar(2.2, y, dk, dk, 1.12, .6, .6); both((s, e) => { strap([[s * .7, 32.2], [s * .55, 28.6], [s * .42, 24.4], [s * .42, 22]], .42, y2); strap([[s * 2.4, 32], [s * 2.7, 27], [s * 2.8, 22]], .42, y2); buckle(s * .5, 26, gold, .75); });
+      const go = new THREE.Group(); go.position.set(cd + .45, 11.5, 0); go.rotation.z = -.2; ub.add(go); box(.8, 1.3, 3.8, y, 0, 0, 0, go, .35); drape([[.45, .62, 1.7], [-.45, .62, 1.7]], -1, 1, gmat('#ffca5a'), dk, { parent: go });
+      const ns = [[-1, armL], [1, armR]]; for (const [s, e] of ns) { bar([.3, 0, 0], [1.6, 0, 0], 1.42 * am, dk, e, 1.32 * am); bar([.6, 0, 0], [1.2, 0, 0], 1.5 * am, y, e, 1.46 * am); const q = new THREE.Group(); q.position.set(1.5, -1.6, s * (1.5 + am)); q.rotation.set(-s * .05, 0, .16); e.add(q); // 양팔의 큰 문짝 방패
+        box(1.4, 1.4, 1.6, gy, 0, 1.4, -s * .9, q); put(Cy(.62, .62, 1.9, 12), steel, 0, 2.6, -s * .6, q).rotateX(P2); box(6, 14.6, .9, dk, 0, -2.2, 0, q, .2); box(5.2, 3.9, .75, y, .2, 2.6, s * .5, q, .22); box(3.6, 5, .75, y, -.7, -2.2, s * .5, q, .22); box(5.2, 3.6, .75, y, .2, -7, s * .5, q, .22); box(1.3, 5.4, 1, gy, 2, -2.2, s * .35, q, .2); box(1, 12, 1, gy, -2.9, -2, s * .1, q, .2); put(new THREE.TorusGeometry(.75, .25, 4, 6), blk, -.6, 2.7, s * .95, q); for (const v of [-1, 1]) bar([1.9, -8, -s * .75], [1.9, -1, -s * .75], .3, steel, q); }
+      drape([[22.2, wx + .75, mixN(w, ht, .6) + .7], [20.8, hipX + 1, ht + .7], [16.6, hipX + 1.2, ht + 1.2], [12, hipX + 1.5, ht + 1.5]], 1, TAU - .8, y, mixM('#f0b820', -.3), { fold: .07, k: 8, hem: 3.4, hk: 1.4, paint: (q, v) => v > .72 && v < .86 ? '#cfd2d6' : 0 }); beltAt(20.9, y, 1.1, .75); sph(1.05, y, hipX + 1, 20.7, -.9, .7, 1, 1.1); for (const [z, l] of [[-1.5, 5.4], [-.4, 4.2]]) tape([[hipX + 1, 20.6, -.9], [hipX + 1.6, 18, z], [hipX + 1.5, 20 - l - 1, z * 1.3]].map(([a, v, c]) => [a, v - 20, c]), .85, y, ub, 4);
+      pouch(1.15, 20.6, '#36343a', 2, 2.2); pouch(1.75, 20.6, '#36343a', 1.8, 2.2); const wr = on(.62, 17.6, .8); bar([0, 1.6, 0], [0, -1.6, 0], .3, steel, wr); put(To(.55, .22), steel, 0, -2, 0, wr).rotateY(P2); box(.12, .85, .95, ivory, 2.02, -.75, 1.15, he, .2).rotation.set(.3, -.62, .1); break; }
+    case 'warden': { const mr = pm('#7a1f2e', .7, .02), iv = pm('#ecdfc8', .8, 0), pl = pm('#7d7a80', .35, .4), th = gmat('#ff6a7a'); collar(1.5, mr, iv, iv, 1.05, .4, .2); drape([[31, cd * .98 + .3, sw * .78], [28.4, cd + .55 + bust, sw * .9], [25.4, mixN(wx, cd, .5) + .55, mixN(w, sw, .5)]], -.95, .95, pl, pl, { edge: gold, trim: gold, tw: .1, ew: .03 });
+      drape([[33.1, 2.2, 2.7, -.4], [32.5, cd + .8, sw + .9, -.2], [30.8, cd + 1.6, sw + 2.6, -.1], [28.4, cd + 1.8, sw + 2.9, -.2]], .42, TAU - .42, mr, iv, { trim: gold, tw: .07, edge: gold, ew: .02, paint: q => q < .13 || q > .87 ? '#e3d5bc' : 0 }); emblem(.85, 29.8, '#3a2a28'); beltAt(22.6, mr, 2.4, .35); beltAt(23.7, gold, .3, .42);
+      drape([[21.8, hipX + .5, ht + .3], [14, hipX + 2.2, ht + 2.1], [7.6, hipX + 3.7, ht + 3.4], [3.2, hipX + 4.6, ht + 4.1]], .55, TAU - .55, mr, iv, { parent: body, fold: .085, k: 9, trim: gold, tw: .03, edge: gold, ew: .012, res: 6, hem: 1.2, hk: 3 }); drape([[21.8, hipX + .5, ht + .3], [14, hipX + 1.4, ht + 1.2], [7, hipX + 2.1, ht + 1.8]], -.75, .75, iv, mr, { parent: body, fold: .05, k: 9, trim: gold, tw: .04, edge: gold, ew: .03, hem: 2, hk: 2 }); drape([[21.8, hipX + .8, ht + .5], [15, hipX + 1.8, ht + 1.4], [10, hipX + 2.5, ht + 1.8]], -.2, .2, mr, mr, { parent: body, trim: gold, edge: gold, ew: .1 });
+      both((s, e, up) => { form([[-1.3, .8, .9], [-.4, 1.8, 1.7], [1.6, 2, 1.9, .1], [3.6, 2.15, 1.9, .3], [5.6, 2.3, 1.9, .5]], mr, { parent: limb(up), n: 13, fold: .04 }); form([[-.6, 1.5, 1.4, .2], [1, 2.3, 1.7, .9], [2.8, 3.3, 1.9, 1.9], [3.9, 4, 2, 2.6]], iv, { parent: limb(e), n: 14, fold: .03 }); form([[3.5, 3.6, 1.8, 2.4], [3.52, 4, 2.1, 2.5], [4.1, 4.2, 2.15, 2.75], [4.12, 3.7, 1.8, 2.7]], gold, { parent: limb(e), n: 14, div: 1 }); form([[4, 3.7, 1.8, 2.7], [4.02, .3, .3, 1.6]], pm('#7a1f2e', .8, 0), { parent: limb(e), n: 12, div: 1 }); if (fine) for (let j = 0; j < 5; j++) sph(.3, pm('#f4ead4', .6, 0), 1.2 + j * .55, -2.2 - Math.sin(j * 2) * .8, s * 1.95, 1, 1, .4, e); });
+      for (const [r, t, y, z] of [[7.2, .34, 35.4, 0], [6.1, .16, 35.4, 0], [4.2, .22, 28.6, 5.6], [3, .16, 26.6, 7]]) put(new THREE.TorusGeometry(r, t, fine ? 5 : 3, fine ? 34 : 10), gold, bk - 1.6, y, z).rotateY(P2); for (let j = 0; j < 6; j++) { const a = P2 + j * TAU / 6; box(.9, j ? 1.1 : 2.4, 1.1, pm('#b98232', .35, .5), bk - 1.6, 35.4 + 7.2 * Math.sin(a), 7.2 * Math.cos(a), ub, .2).rotation.x = j ? 0 : 0; } bar([bk + .2, 29.6, 0], [bk - 1.6, 30, 0], .5, gold);
+      for (const s of [0, 1]) { const x = hipX + 1.7, z = 1 + s * 1.9, y = 18.4 - s * .8; bar([x - .4, 21, z], [x, y + 1.3, z], .07, th, body); put(Cy(.62, .62, 1.7, 10), pm('#d02c3c', .4, 0), x, y, z, body); for (const h of [-1, 1]) put(Cy(.85, .85, .24, 12), gold, x, y + h * .95, z, body); bar([x, y - 1, z], [x, y - 3.4, z], .09, gold, body, .3); } break; }
+    case 'hawk': { const c1 = pm('#2747a8', .42, .15), c2 = pm('#1b2f78', .5, .1), c3 = pm('#3a62c4', .4, .15), dk = pm('#1f1d24', .5, .1); collar(3, dk, c2, gold, .95, .55, .7);
+      const rows = fine ? 6 : 3; for (let r = 0; r < rows; r++) { const t = r / (rows - 1), n = fine ? 9 : 5; for (let j = 0; j < n; j++) { // 오른쪽 어깨에서 겹겹이 내려오는 깃털 망토
+          const a = .5 + (j + (r % 2) * .5) * (2.75 / n) + t * .25, y = 32.9 - t * 12.8, rx = cd + (r ? 1.7 : .9) + t * 1.5, rz = sw + (r ? 2.6 : 1.2) + t * 1.4, len = 3.6 + t * 6.2, wd = 1 + t * .25, c = Math.cos(a), s = Math.sin(a), x = rx * c - .4 - t * 1.4, z = rz * s;
+          const q = put(Oc(1), [c1, c2, c3][(j + r) % 3], x + .3 * c, y - len * .42, z + .3 * s); q.scale.set(.2, len * .62, wd); q.rotation.order = 'YXZ'; q.rotation.y = -a; q.rotation.z = .16 + t * .05; q.rotation.x = (j / n - .5) * -.25; if (r === rows - 1 && fine) { const e = put(Oc(1), gold, x + .75 * c, y - len * .86, z + .75 * s); e.scale.set(.16, len * .17, .4); e.rotation.order = 'YXZ'; e.rotation.y = -a; e.rotation.z = .2; } } }
+      for (let j = 0; j < 9; j++) { const a = (j % 3 - 1) * .75, r = Math.floor(j / 3), q = put(Oc(1), [c1, c3, c2][(j + r) % 3], .2 + r * 1.5, 1.35 * Math.cos(a), 1.35 * Math.sin(a) + .2, upR); q.scale.set(2.1, .22, .85); q.rotation.set(a, 0, .1); } // 어깨를 덮는 깃털
+      drape([[32.4, 2.5, 2.9, -.3], [30.8, cd + .8, sw + 1.1], [28.6, cd + 1.1, sw + 1.4]], TAU - 1.9, TAU - .9, c1, c2, { hem: 1.2, trim: gold }); emblem(.75, 30.4, '#ffc55c');
+      strap([[-.55, 32], [.1, 28], [.9, 23]], .3, beltM); strap([[-1, 23.6], [0, 23.4], [1, 23.6]], .42, beltM); buckle(.1, 23.5, pm('#3a62c4', .4, .3), .9); both((s, e, up, leg) => { for (const x of [.6, 2.2]) lock([[x, .95 * am, s * .3], [x + 1, .98 * am, 0], [x + 1.8, .8 * am, -s * .2]], .07, .05, gold, { parent: e }); lock([[1.7, 0, s * 1], [1.5, -4, s * 1.2], [1.25, -8, s * .7]], .08, .08, gold, { parent: leg, sides: 3, dark: 1 }); }); bar([0, -4.6, 0], [0, -3.9, 0], 2, beltM, legR); bar([0, -3, 0], [0, -2.4, 0], 2.08, beltM, legL); pouch(.85, 20.7, '#8a7a5c', 1.6, 1.9); pouch(.35, 20.7, '#8a7a5c', 1.5, 1.9);
+      const tr = on(1, 17.6, 1.1); sph(.62, gun, 0, 0, 0, 1, 1, 1, tr); for (let j = 0; j < 5; j++) { const a = j * 1.26, c = Math.cos(a), s = Math.sin(a); lock([[0, 0, 0], [c * .9, .3, s * .9], [c * 1.25, -1, s * 1.25], [c * .5, -2.2, s * .5]], .3, .04, steel, { parent: tr, seg: 5 }); }
+      form([[-.35, .4, .4], [-.33, 2.3, 2.14 * W], [.5, 2.36, 2.18 * W], [.52, .4, .4]].map(r => [r[0], r[1], r[2], -.05]), pm('#3a2a22', .5, .1), { parent: he, n: 18, div: 1 }); for (const s of [-1, 1]) { const q = new THREE.Group(); q.position.set(2.05, .05, s * .92); q.rotation.y = -s * .22; he.add(q); put(Cy(.86, .92, .8, 14), gold, .2, 0, 0, q).rotateZ(P2); put(Cy(.6, .6, .1, 12), gmat('#ffcf4a'), .62, 0, 0, q).rotateZ(P2); put(Cy(.24, .24, .14, 8), pm('#b06a1a', .3, .3), .64, 0, 0, q).rotateZ(P2); } break; }
+    case 'lumi': { const org = pm('#e07a30', .72, .02), wh = pm('#e9e2d6', .6, .02), red = pm('#cf3a30', .5, 0), dk = pm('#3a383e', .6, .1); jacket(org, wh, { open: .4, k: .7, lo: 21.4, edge: dk }); { const at = a => [-.5 + 3.3 * Math.cos(a), 13 - .5 * Math.cos(a), 3.9 * Math.sin(a)]; for (let j = 0; j < 7; j++) { const a0 = .5 + j * (TAU - 1) / 7, a1 = .5 + (j + 1) * (TAU - 1) / 7; lock([at(a0), at((a0 * 2 + a1) / 3), at((a0 + a1 * 2) / 3), at(a1)], 1.35, 0, j % 2 ? wh : org, { parent: ub, sides: 9, seg: 3, blunt: 2, dark: 1, light: 1 }); } } for (const s of [-1, 1]) form([[28.6, .7, .7, cd + .9, s * 1.5], [30.4, 1.1, 1.05, cd + .8, s * 1.75], [32.6, 1.2, 1.15, 2.2, s * 1.85]], org, { n: 9 });
+      box(1.1, 4, 4.4, wh, cd + 1.35, 28, 0, ub, .22); box(1.25, 1.1, 4.6, mixM('#e9e2d6', -.12), cd + 1.4, 29.6, 0, ub, .25); { const q = put(new THREE.TorusGeometry(.62, .2, 4, 6).rotateY(P2), blk, cd + 1.95, 27.9, 0); } both((s, e, up) => { strap([[s * .95, 31.6], [s * .95, 27], [s * .9, 23]], .45, dk); buckle(s * .95, 28.8, gold, .8); form([[-1.5, .5, .6], [-.7, 1.55, 1.55], [.7, 1.78, 1.72], [1.9, 1.62, 1.6], [1.95, 1.1, 1.1]].map(r => [r[0], r[1] * am, r[2] * am, -.15]), wh, { parent: limb(up), n: 12, div: 1 }); const q = new THREE.Group(); q.position.set(5.3, 1.6, 0); e.add(q); box(1.8, .8, 2.2, wh, 0, 0, 0, q, .25); box(1.2, .3, 1.3, gmat('#ff6f9d'), 0, .48, 0, q, 0); });
+      const kit = (a, W2, H) => { const q = on(a, 18.6, 1.5); box(2.4, H, W2, wh, 0, 0, 0, q, .22); box(2.6, H * .36, W2 * 1.05, mixM('#e9e2d6', -.1), 0, H * .34, 0, q, .25); box(.3, 1.7, .6, red, 1.28, -.3, 0, q, 0); box(.3, .6, 1.7, red, 1.28, -.3, 0, q, 0); }; kit(1.45, 4.2, 4); kit(-1.45, 3.2, 3.6); canister(.75, 19.2, '#ff5f8f', ub, 1.2); canister(-.75, 19.2, '#ff5f8f', ub, 1.2);
+      box(2.6, 6.6, 5.8, wh, bk - .9, 27.6, 0, ub, .22); box(.3, 3, 1, red, bk - 2.25, 27.8, 0); box(.3, 1, 3, red, bk - 2.25, 27.8, 0); tape([[hipX + .3, 21, 2.8], [hipX + .9, 16, 3.6], [hipX + .8, 12.4, 3.9]], .75, org); break; }
+    case 'ember': { const lt = pm('#2b252d', .38, .15), wine = pm('#6a2430', .75, 0), dk = pm('#1d181f', .6, .05); jacket(lt, wine, { open: .5, k: .4, lo: 25.6, edge: gold, trim: gold }); collar(3.1, lt, wine, gold, 1.05, .72, 1); emblem(.8, 29.8); skirt(16.5, lt, wine, { hem: 4.2, hk: 1.5, trim: gold, tw: .035, edge: gold, ew: .015, fold: .07 }, 1, 1.15); both((s, e, up, leg) => { strap([[s * .3, 28], [s * .35, 24.6], [s * .55, 22]], .08, gold); form([[-1.4, .4, .5], [-.8, 1.5, 1.45], [.5, 1.82, 1.75], [1.5, 1.75, 1.7], [1.55, 1.2, 1.2]].map(r => [r[0], r[1], r[2], -.15]), lt, { parent: limb(up), n: 12, div: 1 }); band2(up, 1.5, 1.8, .3, gold); band2(up, -.2, 1.78, .25, gold); for (const x of [.7, 2.2]) band2(e, x, 1.22 - x * .06, .24, gold);
+        lock([[1.95 * L, .2, 0], [2.1 * L, -3.4, s * .5], [1.7 * L, -6, -s * .3], [1.45 * L, -8.2, s * .3]], .1, .1, gold, { parent: leg, sides: 3, seg: 6, blunt: 1, dark: 1 }); lock([[.2, 0, s * 2 * L], [.4, -4, s * 1.85 * L], [.2, -8, s * 1.3 * L]], .1, .1, gold, { parent: leg, sides: 3, seg: 5, blunt: 1, dark: 1 }); lock([[1.35, .5, s * .3], [1.4, -2, -s * .3], [1.5, -4, s * .3]], .1, .1, gold, { parent: leg.userData.kn, sides: 3, blunt: 1, dark: 1 }); });
+      for (let j = 0; j < 7; j++) { const a = j * .9, a2 = a + 1.5, r = 1.45, x = -.6 + j * .75; lock([[x, r * Math.cos(a), r * Math.sin(a)], [x + .9, r * 1.35 * Math.cos(a + .7), r * 1.35 * Math.sin(a + .7)], [x + 1, r * 1.5 * Math.cos(a2), r * 1.5 * Math.sin(a2)], [x + .3, r * 2.1 * Math.cos(a2 + .4), r * 2.1 * Math.sin(a2 + .4)]], .7, .04, gmat(['#ff7a14', '#ffb52e', '#ffe07a'][j % 3]), { parent: armR, seg: 7, sides: 5, dark: 1, light: 1 }); } // 오른팔을 감은 불꽃
+      pouch(1.2, 20.4, '#4a3426', 1.7, 2.6); pouch(1.7, 19.4, '#4a3426', 2, 3); const q = on(-1.5, 17.4, 1.9); bar([0, 3.4, 0], [0, 2, 0], .12, gold, q); put(To(.75, .14), gold, 0, 2.3, 0, q); put(Cy(.75, 1.1, .7, 12), gold, 0, 1.5, 0, q); put(Cy(1.15, 1.25, 2.5, 12), gmat('#ffa030'), 0, 0, 0, q); put(Oc(.8), gmat('#fff0a0'), .7, 0, 0, q); put(Cy(1.35, 1.45, .6, 12), gold, 0, -1.4, 0, q); for (let j = 0; j < 4; j++) bar([1.25 * Math.cos(j * P2 + .8), -1.3, 1.25 * Math.sin(j * P2 + .8)], [1.1 * Math.cos(j * P2 + .8), 1.3, 1.1 * Math.sin(j * P2 + .8)], .13, gold, q); break; }
+    case 'fuse': { const lime = pm('#bcd020', .75, 0), pu = dye('#3f2f5e'), dk = dye('#2b2833'), mt = pm('#5b5862', .4, .4), gl = gmat('#e6ff3a'); collar(1.9, lime, mixM('#bcd020', -.3), null, 1, .6, .6); drape([[30.2, cd + .3 + bust, sw * .62], [27, cd + .45 + bust * .8, sw * .7], [22, wx + .4, w]], -.95, .95, pu, pu, { trim: dk, edge: dk, ew: .03 }); emblem(0, 28.6, '#efe2c8', .75); both((s, e, up) => { strap([[s * .55, 30], [s * .75, 32], [s * 2.3, 31.6], [s * 2.6, 27]], .42, pu); buckle(s * .52, 30, steel, .7); strap([[s * 1.35, 31], [s * 1.3, 26]], .3, dk); bar([5, 0, 0], [6.1, 0, 0], 1.7 * am, mixM('#bcd020', -.18), up, 1.5 * am); }); strap([[-.9, 25], [0, 24.8], [.9, 25]], .32, dk);
+      for (let j = 0; j < 4; j++) { const q = disc(2.9, 1.35, mt, gl, ub, bk - 1.9, 25.2 + j * 1.75, .2 * Math.sin(j * 2)); q.rotation.set(.05 * Math.sin(j * 3), j, .04); } both(s => bar([bk + .1, 24, s * 2], [bk - 1.4, 24, s * 2.6], .4, dk)); const d1 = disc(1.9, 1.1, mt, gl, ub, .5, 18.4, ht + 2); d1.rotation.set(P2 - .15, 0, 0); disc(1.7, 1, mt, gl, ub, -.6, 17.9, ht + 3.1).rotation.set(P2 - .15, 0, 0); pouch(-1.3, 20.2, '#3f2f5e', 1.8, 2.4); pouch(.6, 20.6, '#3f2f5e', 1.6, 1.9); pouch(-.7, 20.6, '#2b2833', 1.3, 1.8);
+      form([[1.15, .4, .4], [1.17, 2.62, 2.32 * W], [1.9, 2.35, 2.12 * W], [1.92, .4, .4]].map(r => [r[0], r[1], r[2], -.15]), pm('#2c2420', .5, .1), { parent: he, n: 18, div: 1 }); for (const s of [-1, 1]) { const q = new THREE.Group(); q.position.set(2.25, 1.75, s * 1); q.rotation.set(0, -s * .3, .42); he.add(q); put(Cy(.86, .92, .85, 14), gold, .1, 0, 0, q).rotateZ(P2); put(Cy(.62, .62, .12, 12), gmat('#ffe14a'), .56, 0, 0, q).rotateZ(P2); } box(.1, .62, .72, ivory, 1.95, -.72, 1.25, he, .2).rotation.set(.35, -.6, 0); both((s, e, up, leg) => { bar([0, -4.2, 0], [0, -3.6, 0], 2.52 * L, dk, leg); for (const x of [0, 2]) box(.9, .2, 1.4, gmat('#ffb13a'), x, -10.62, 0, leg.userData.kn, 0); }); break; }
+    case 'howser': { const org = pm('#e0632a', .5, .05), web = pm('#4a433e', .6, .05), pl = pm('#6a6a72', .4, .3), st = pm('#5a5660', .38, .4); collar(1.9, colM, topM, null, 1.35, .55, .5); drape([[31, cd * .95 + .4, sw * .72], [29, cd + .65, sw * .9], [26.4, mixN(wx, cd, .6) + .75, sw * .78], [25, mixN(wx, cd, .3) + .55, w * .8]], -1, 1, pl, gun, { trim: gun, edge: gun, ew: .04 }); emblem(.4, 29.4); emblem(-.4, 29.4, '#8f9098');
+      const m = new THREE.Group(); m.position.set(bk - .6, 10.4, sw * .78); m.rotation.set(.2, 0, .42); ub.add(m); put(Cy(2.15, 2.0, 11.5, 18), st, 0, 2.4, 0, m); put(Cy(2.55, 2.45, 3.6, 18), st, 0, 7.6, 0, m); put(Cy(2.62, 2.62, .6, 18), gun, 0, 9.3, 0, m); put(Cy(1.95, 1.95, .15, 16), pm('#0c0c0f', .9, 0), 0, 9.62, 0, m); put(Cy(2.6, 2.56, .9, 18), org, 0, 7, 0, m); for (const y of [-1.6, 1.6, 4.4]) put(Cy(2.32, 2.32, .7, 16), gun, 0, y, 0, m); put(Cy(1.2, 1.6, 2, 12), gun, 0, -4, 0, m); box(2, 5, 1.4, gun, 1.2, 1, -1.8, m, .25); // 오른쪽 어깨에 멘 박격포
+      box(2, 6.6, 6.4, web, bk + .1, 27.6, 0, ub, .25); both((s, e, up, leg) => { strap([[s * .95, 32], [s * .9, 28.4], [s * 1.05, 25], [s * 1.2, 22]], .62, web); buckle(s * .9, 30.4, pl, 1.1); strap([[s * .5, 24], [s * 1.4, 25.4]], .34, web); box(3, 1, 3, pl, .4, 1.62 * am, 0, up, .3); box(1.8, 1.8, .4, mixM('#2c4474', .12), 1.6, .2, s * 1.62 * am, up, .2); bar([.2, -3.2, 0], [.2, -2.5, 0], 2.36 * L, web, leg);
+        const q = new THREE.Group(); q.position.set(bk + .6, 20, s * (ht + 1)); q.rotation.x = -s * .3; body.add(q); sph(1, gun, 0, 0, 0, 1, 1, 1, q); bar([0, 0, 0], [-.6, -6.4, 0], .72, st, q); bar([-.6, -6.2, 0], [-1, -14.4, 0], .46, steel, q); bar([-.86, -11, 0], [-.96, -13, 0], .56, org, q); sph(.85, gun, -.6, -6.3, 0, 1, 1, 1, q); const ft = box(3.2, .9, 2.6, gun, -1.1, -15, 0, q, .3); ft.rotation.x = s * .3; box(1.4, 1.2, 1.4, gun, -1.05, -14.3, 0, q, .3); });
+      for (const a of [-1.25, -.85, -.45, .45, .85, 1.25]) pouch(a, 21.2, '#5a5048', 1.7, 2, 1); pouch(-1.6, 18.4, '#3f4a5c', 1.8, 3); pouch(1.6, 18.4, '#3f4a5c', 1.8, 3); break; }
+    case 'mirror': { const si = pm('#a5a3b4', .05, .9), mag = pm('#8a2f7c', .6, .1), tint = ['#c4c2d0', '#85829a', '#e6e1e2', '#64627a', '#a3adc6', '#b79dbb'], pc = k => (q, v) => tint[Math.floor(Math.abs(Math.sin(q * 4.1 + v * 1.9 + k) * 89)) % 6]; collar(2.6, si, mag, mag, 1, .6, .5);
+      drape([[32.6, 2.3, 2.8, -.3], [31.4, cd + .5, sw + .4], [28.6, cd + .75, sw + .45], [25, mixN(wx, cd, .4) + .6, mixN(w, sw, .3) + .5], [22, wx + .45, w + .5]], .42, TAU - .42, si, mag, { flat: true, paint: pc(1) }); for (const s of [-1, 1]) { const q = new THREE.Group(), v = onBody(s * .62, 29.6, .85); q.position.set(v[0], v[1] - 20, v[2]); q.rotation.set(0, -s * .5, -.12); ub.add(q); const lp = put(Oc(1), si, 0, 0, 0, q); lp.scale.set(.32, 3, 1.35); lp.rotation.x = s * .42; const p2 = put(Oc(1), si, -.6, 32, s * (sw + 1.1)); p2.scale.set(2, .75, 2.5); p2.rotation.x = s * .22; }
+      strap([[-.09, 32], [0, 28.6]], .42, mag); strap([[-.42, 30], [0, 24.4], [.1, 22]], .1, mag); emblem(.95, 29, '#2a2630'); beltAt(22.4, mag, .7, .5);
+      drape([[21.6, hipX + .5, ht + .3], [16, hipX + 1.5, ht + 1.3], [10, hipX + 2.3, ht + 2.1], [4.6, hipX + 3.1, ht + 2.7]], .45, TAU - .45, si, mag, { parent: body, hem: 7.5, hk: 2.5, flat: true, paint: pc(4) }); drape([[21.4, hipX + .3, ht], [13, hipX + 1.3, ht + 1.1], [5.4, hipX + 2.3, ht + 1.9]], .7, TAU - .7, mag, mixM('#8a2f7c', -.25), { parent: body, hem: 3, hk: 4, hp: .8, fold: .08, k: 9 });
+      both((s, e, up, leg) => { form([[-1, .7, .7], [.2, 1.72, 1.6], [2.4, 1.45, 1.4], [4.6, 1.4, 1.35], [5.8, 1.05, 1.05]], si, { parent: limb(up), n: 6, div: 1, paint: (a, y) => tint[Math.floor(Math.abs(Math.sin(a * 5 + y * 3)) * 6) % 6] }); form([[-.4, 1.15, 1.1], [1.4, 1.35, 1.25], [3.4, 1.02, 1], [4.2, 1.25, 1.2]], si, { parent: limb(e), n: 6, div: 1, paint: (a, y) => tint[Math.floor(Math.abs(Math.sin(a * 7 + y * 2)) * 6) % 6] }); drape([[1.2, 1.6, 1.6], [-2.6, 2.2, 2.4], [-6, 2.7, 3]], s > 0 ? .9 : TAU - 2.4, s > 0 ? 2.4 : TAU - .9, mag, mag, { parent: ub2(up), hem: 2.6, hk: 2, fold: .05 }); form([[-6.4, .3, .4, .9], [-3.6, .9, 1.1, .7], [-.4, 1, 1.2, .6], [1.4, .3, .5, .8]], si, { parent: leg.userData.kn, n: 5, div: 1 }); const g2 = put(Oc(.42), pm('#4a4858', .2, .6), -.05, -1.4, s * 2.1 * W, he); g2.scale.set(.4, 1.7, .8); });
+      for (let j = 0; j < 5; j++) { const a = 1.7 + j * .72, q = put(Oc(1.5), pm(tint[j], .02, 1), -2 + 7 * Math.cos(a), 30 + Math.sin(j * 2.4) * 6, 7.6 * Math.sin(a)); q.scale.set(.14, 1.4 - (j % 2) * .5, .75); q.rotation.set(j * .5, -a, .2); } break; }
+  }
+  u.body = body; u.ub = ub; return g; // 뼈대와 조각만 필요하다: bakedModel이 구워서 쓴다
 }
 // 움직임: 서버에서 받은 것(속도, 방향, 높이, 앉기, 쏨, 체력 줄어듦, 스킬 사용)으로 자세를 만든다. 위치를 미리 짐작하지는 않는다
 const LEG1 = 8.6, LEG2 = 10.45, ease = t => t * t * (3 - 2 * t), win = (now, t0, ms) => t0 && now >= t0 && now - t0 < ms ? (now - t0) / ms : -1;
@@ -2114,19 +2176,19 @@ function legPose(u, hip, knee) { // 엉덩이·무릎 각도를 넣고, 발이 �
 function animModel(g, st, now, dt) {
   const u = g.userData, sp = Math.min(1.4, (st.spd || 0) / 130), lerp = (k, v, r = 10) => (u[k] = (u[k] || 0) + (v - (u[k] || 0)) * Math.min(1, dt * r));
   u.ph = (u.ph || 0) + (st.fwd < -0.3 ? -1 : 1) * Math.min(st.spd || 0, 200) * dt / 8.5; // 발걸음은 실제로 움직인 거리에 맞춘다 (뒷걸음이면 거꾸로)
-  const k = lerp('mv', sp > 0.12 ? 1 : 0), c = lerp('cz', st.cz ? 1 : 0, 12), a = lerp('air', st.air ? 1 : 0, 14), amp = (0.3 + 0.38 * Math.min(1, sp)) * (1 - 0.5 * c);
-  const hip = [0, 1].map(i => Math.sin(u.ph + i * Math.PI) * amp * k * (1 - a) + 0.9 * c + (i ? 0.25 : 0.75) * a);
-  const knee = [0, 1].map(i => -Math.max(0, Math.cos(u.ph + i * Math.PI)) * (0.7 + 0.5 * sp) * k * (1 - a) - 0.08 * k - 1.55 * c - (i ? 0.7 : 1.3) * a);
+  const k = lerp('mv', sp > 0.12 ? 1 : 0), c = lerp('cz', st.cz ? 1 : 0, 12), a = lerp('air', st.air ? 1 : 0, 14), amp = (0.3 + 0.38 * Math.min(1, sp)) * (1 - 0.5 * c), rest = (1 - k) * (1 - c) * (1 - a), P = u.pose; // rest: 가만히 서 있을 때만 캐릭터마다 다른 자세를 섞는다
+  const hip = [0, 1].map(i => Math.sin(u.ph + i * Math.PI) * amp * k * (1 - a) + 0.9 * c + (i ? 0.25 : 0.75) * a + P.hip[i] * rest);
+  const knee = [0, 1].map(i => -Math.max(0, Math.cos(u.ph + i * Math.PI)) * (0.7 + 0.5 * sp) * k * (1 - a) - 0.08 * k - 1.55 * c - (i ? 0.7 : 1.3) * a + P.kn[i] * rest);
   u.body.position.y = -legPose(u, hip, knee) * (1 - a);
   const fire = Math.max(0, 1 - (now - (st.shotT || 0)) / 140), hitK = win(now, st.hitT, 320), rl = win(now, st.rlT, st.rlMs || 1500), cast = win(now, st.castT, 550);
   const flinch = hitK < 0 ? 0 : Math.sin(Math.PI * Math.min(1, hitK * 2.2)) * (1 - hitK) * 0.45;
-  u.ub.rotation.z = -0.13 * k * Math.min(1, sp) - 0.22 * c + 0.07 * fire + flinch + Math.sin(now / 720 + u.sig.length) * 0.012; // 뛰면 앞으로 숙이고, 쏘면 뒤로 튀고, 맞으면 젖혀진다. 서 있으면 숨쉬기
+  u.ub.rotation.z = -0.13 * k * Math.min(1, sp) - 0.22 * c + 0.07 * fire + flinch + Math.sin(now / 720 + u.sig.length) * 0.012 + P.lean * rest; u.ub.rotation.x = P.sway * rest; // 뛰면 앞으로 숙이고, 쏘면 뒤로 튀고, 맞으면 젖혀진다. 서 있으면 숨쉬기
   u.ub.rotation.y = Math.sin(u.ph) * 0.09 * k * (1 - a) + (hitK < 0 ? 0 : Math.sin(hitK * 9) * 0.06 * (1 - hitK));
   u.ub.position.y = 20 + Math.sin(now / 650) * 0.12 + Math.abs(Math.cos(u.ph)) * 0.35 * k;
   const [L, Rt] = u.arms, w = rl < 0 ? 0 : Math.sin(Math.PI * rl), lift = cast < 0 ? 0 : Math.sin(Math.PI * Math.min(1, cast * 1.6)), swing = Math.sin(u.ph) * 0.06 * k;
-  L.rotation.z = -1.05 - 0.55 * w + 0.95 * lift + swing + 0.5 * a; L.userData.el.rotation.z = 1.1 + 0.5 * w - 1.0 * lift; L.rotation.y = -0.46 - 0.3 * w + 0.25 * lift; // 장전하면 왼손이 탄창으로, 스킬을 쓰면 왼팔을 앞으로 뻗는다
+  L.rotation.z = -1.05 - 0.55 * w + 0.95 * lift + swing + 0.5 * a; L.userData.el.rotation.z = 1.1 + 0.5 * w - 1.0 * lift; L.rotation.y = -Rt.rotation.y - 0.3 * w + 0.25 * lift; // 장전하면 왼손이 탄창으로, 스킬을 쓰면 왼팔을 앞으로 뻗는다
   Rt.rotation.z = -1.05 + 0.12 * fire - swing * 0.5 + 0.3 * a; Rt.userData.el.rotation.z = 1.1;
-  const gun = u.gun; gun.position.set(7.4 - 1.3 * fire - 1.2 * w, 6.61 - 3.4 * w + 0.4 * fire, 0); gun.rotation.set(1.0 * w, -P2, 0.12 * fire - 0.35 * w); // 반동은 뒤로, 장전은 총을 기울여 내린다
+  const gun = u.gun; gun.position.set(7.4 - 1.3 * fire - 1.2 * w, 6.61 - 3.4 * w + 0.4 * fire, 0); gun.rotation.set(1.0 * w, -P2, 0.12 * fire - 0.35 * w - P.lean * rest); // 반동은 뒤로, 장전은 총을 기울여 내린다
   u.flash.visible = now - (st.shotT || 0) < 55; if (u.flash.visible) u.flash.scale.setScalar(0.7 + Math.random() * 0.7);
 }
 function dieAnim(g, t) { // 무릎이 꺾이며 주저앉다가 뒤로 쓰러진다. 팔은 벌어지고 총은 떨군다

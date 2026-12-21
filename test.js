@@ -554,3 +554,11 @@ console.log('규칙 점검 통과');
   assert(!/bakeParts|bakedModel\(|gunModel\((?!GUNX)/.test(fr) && /if \(!playing\(\)\) warmModels\(\)/.test(fr), '교전 중에는 모형을 새로 굽지 않는다');
   console.log('캐릭터 모형 거리 조절 점검 통과');
 }
+
+{ // 캐릭터 20명 모두 체형·옷 표에 있어야 모형이 만들어진다
+  const table = n => { const a = html.indexOf(`const ${n} = {`); assert(a >= 0, n); return vm.runInNewContext(`(${html.slice(html.indexOf('{', a), html.indexOf('\n};', a) + 2)})`); };
+  const ids = Object.keys(table('SUIT')).sort();
+  assert.equal(ids.length, 20);
+  for (const n of ['SCULPT', 'COSTUME']) assert.deepEqual(Object.keys(table(n)).sort(), ids, n);
+  console.log('캐릭터 체형·옷 표 점검 통과');
+}
