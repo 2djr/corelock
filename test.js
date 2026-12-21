@@ -502,3 +502,43 @@ console.log('규칙 점검 통과');
   assert(!/material\.dispose\(\)|Mat\.clone\(\)\)[^)]|new THREE\.Mesh\w*Material/.test(fr.replace(/pooled\([^;]*?\)\)/g, "")), 'frame()가 매 장면 재질을 만들거나 버림');
   console.log('효과 재질 돌려 쓰기 점검 통과');
 }
+
+// 실제 서버가 보내는 방벽 목록으로 시야가 닫히고 열리는 시점을 검사한다.
+{
+  const view = vm.createContext({});
+  vm.runInContext(html.slice(html.indexOf('function rayRect('),html.indexOf('function rayCircle(')),view);
+  const from={x:240,y:600}, to={x:360,y:600};
+  const wall=[291,535,18,130];
+  assert(view.behindBarrier(to,from,[wall]));
+  assert(!view.behindBarrier(from,{x:280,y:600},[wall]));
+  assert(!view.behindBarrier(from,{x:360,y:800},[wall]));
+  assert(view.behindBarrier({x:300,y:500},{x:300,y:700},[wall]));
+  for (const seconds of [5,6,8]) {
+    const room=sb.newRoom();
+    const id=sb.step(room,'',{},[{t:'pick',team:0,char:'gard'}],1000).id;
+    const other=sb.step(room,'',{},[{t:'pick',team:1,char:'bolt'}],1000).id;
+    sb.step(room,'',{key:sb.ADMIN_KEY},[{t:'start',map:'depot'}],1000);
+    function update(now,events=[]) {
+      sb.step(room,other,{},[],now);
+      return sb.step(room,id,{},events,now).br;
+    }
+    for(let now=1500;now<14000;now+=500) update(now);
+    const end=14000+seconds*1000;
+    assert(view.behindBarrier(from,to,update(14000,[{t:'wall',r:wall,d:seconds}])));
+    for(let now=14500;now<end;now+=500) update(now);
+    assert(view.behindBarrier(from,to,update(end-1)));
+    assert(!view.behindBarrier(from,to,update(end)));
+  }
+  console.log('방벽 시야 차단 및 5·6·8초 만료 점검 통과');
+}
+
+{
+  const ctx = vm.createContext({ chromebook: false });
+  vm.runInContext(html.slice(html.indexOf('let leanEffects'),html.indexOf('let fpsStart')),ctx);
+  const sample = fps => vm.runInContext('trackFrameBudget('+fps+');leanEffects',ctx);
+  assert.equal(sample(27),false);
+  assert.equal(sample(26),true);
+  for(let n=0;n<9;n++) assert.equal(sample(52),true);
+  assert.equal(sample(52),false);
+  console.log('30 FPS 목표 장식 효과 조절 점검 통과');
+}
