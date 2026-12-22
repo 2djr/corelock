@@ -78,6 +78,10 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
     TITLES[101 + i] = { n: name(id) + ' 장인', t: 3, how: name(id) + ' 숙련도 ' + MASTER_PT, now: st => st.pt(id), goal: MASTER_PT, gr: 'char' };
     steps(701 + i * 5, 'char', 'wc_' + id, name(id) + ' 캐릭터로 #번 이기기', [1, 5, 15, 40, 100], [name(id) + ' 새내기', name(id) + ' 단골', name(id) + ' 에이스', name(id) + ' 영웅', name(id) + '의 전설']);
   });
+  // 칭호의 배지: art/card-badges.webp에서 몇 번째 칸인지(docs/game-art의 연결 목록과 같다). 상점 칭호는 도전 과제가 아니라 배지가 없다
+  const BADGES = 'a cards cb char cl collection d df dm dr dy far fb fin g gf gh gun hs jp k k_knife ks low m2 m3 m4 m5 map mastery mk mv nd ob ot pf pl pw r rv sk speed sv tk tp ul w ws'.split(' '), KIND = { k: 'gun', wm: 'map', wc: 'char' },
+    ONE = { 18: 'mv', 25: 'hs', 26: 'hs', 27: 'sv', 28: 'char', 29: 'char', 30: 'char', 31: 'collection', 32: 'collection', 33: 'collection', 34: 'collection', 35: 'gf', 36: 'cards', 37: 'cards', 38: 'cards', 202: 'speed' };
+  for (const [k, o] of Object.entries(TITLES)) if (o.goal) o.bd = BADGES.indexOf(ONE[k] || (BADGES.includes(o.key) ? o.key : o.key ? KIND[o.key.split('_')[0]] : 'mastery'));
   const pic = n => 'art/card-' + n + '.webp';
   const has = (o, key, st, cs) => o.cost === 0 || !!cs[key] || !!o.goal && o.now(st) >= o.goal;
   // 배너 뽑기: 등급을 확률대로 정하고 그 등급에서 아직 없는 것을 준다. 다 모은 등급은 빼고 나머지로 확률을 나눈다. 없으면 0
@@ -88,5 +92,5 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
     for (let t = 1; t < ODDS.length; t++) if (left[t].length && (x -= ODDS[t]) < 0) return left[t][Math.floor(rnd() * left[t].length)];
     return left.findLast(l => l.length)?.[0] || 0;
   };
-  return { CARDS, TITLES, pic, has, ODDS, draw };
+  return { CARDS, TITLES, BADGES, pic, has, ODDS, draw };
 };
