@@ -675,7 +675,7 @@ console.log('규칙 점검 통과');
   const names = (from, re) => { const i = html.indexOf(from); assert(i > 0, from); return [...html.slice(i, html.indexOf('\n};', i)).matchAll(re)].map(m => m[1]); }, scenes = names('const FINS = {', /^  '?([^'(\n]+?)'?\(q\) \{/gm), dust = Object.keys(vm.runInContext('(' + html.match(/const FIN_DUST = (\{.*?\});/)[1] + ')', g));
   for (const s of SKINS) { assert.strictEqual(scenes.includes(s.n), s.t > 1, s.n + ' 막킬 연출은 영웅부터'); assert(s.t < 1 || dust.includes(s.n), s.n + ' 입자 없음'); }
   assert.strictEqual(String(sb.FIN_SKINS), String(SKINS.flatMap((s, i) => s.t > 1 ? i + 1 : [])), 'rules.js의 FIN_SKINS가 SKINS와 다름');
-  let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647, hit = [0, 0, 0, 0, 0], N = 40000;
+  let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647, hit = [0, 0, 0, 0, 0, 0], N = 40000;
   for (let i = 0; i < N; i++) hit[SKINS[drawSkin({}, rnd).k - 1].t]++;
   TIERS.forEach((t, i) => assert(Math.abs(hit[i] / N * 100 - t.p) < 1, `${t.n} 확률 ${hit[i] / N * 100}`));
   const own = {}; for (let i = 0; i < total; i++) { const d = drawSkin(own, rnd); assert(d && !own[d.k + d.w], '가진 스킨이 또 나옴'); assert(!SKINS[d.k - 1].gift, '선물 스킨은 뽑기에서 나오지 않는다'); own[d.k + d.w] = 1; } assert.strictEqual(drawSkin(own, rnd), null);
@@ -706,7 +706,7 @@ console.log('규칙 점검 통과');
 { // 총 움직임: 꺼내기, 살펴보기, 장전, 발사가 끝나면 어느 총이든 제자리로 돌아온다
   const m = vm.createContext({ Math, TAU: Math.PI * 2, P2: Math.PI / 2 }), cut = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
   vm.runInContext((cut('const GUNX =', '\n') + '\n' + cut('const REST =', '\n') + '\n' + cut('const EQ =', '\nconst tmpV =')).replace(/^const /gm, 'var '), m);
-  for (const w of Object.keys(m.GUNX)) for (let T = 0; T < 5; T++) { const at = o => m.gunMotion(w, T, o), rest = at({}), near = (o, why) => { const q = at(o); ['pose', 'body', 'right', ...m.GUNX[w][1] ? ['left'] : []].forEach(k => q[k].forEach((v, i) => assert(Math.abs(k === 'body' && i < 3 ? Math.sin((v - rest[k][i]) / 2) : v - rest[k][i]) < .12, `${w} ${T} ${why} ${k}[${i}] ${v}`))); };
+  for (const w of Object.keys(m.GUNX)) for (let T = 0; T < 6; T++) { const at = o => m.gunMotion(w, T, o), rest = at({}), near = (o, why) => { const q = at(o); ['pose', 'body', 'right', ...m.GUNX[w][1] ? ['left'] : []].forEach(k => q[k].forEach((v, i) => assert(Math.abs(k === 'body' && i < 3 ? Math.sin((v - rest[k][i]) / 2) : v - rest[k][i]) < .12, `${w} ${T} ${why} ${k}[${i}] ${v}`))); };
     near({ eq: .9999 }, '꺼내기 끝'); near({ ins: .0001 }, '살펴보기 처음'); near({ ins: .9999 }, '살펴보기 끝'); near({ rl: .0001 }, '장전 처음'); near({ rl: .9999 }, '장전 끝'); near({ since: 3 }, '발사 뒤');
     for (let i = 1; i < 20; i++) for (const o of [{ eq: i / 20 }, { ins: i / 20 }, { rl: i / 20 }, { since: i / 20, kick: .5, shots: 3 }]) assert(at(o).pose.every(Number.isFinite), w + ' 움직임 값'); }
   console.log('총 움직임 점검 통과');

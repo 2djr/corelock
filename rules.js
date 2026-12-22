@@ -91,7 +91,7 @@ function giveDevice(s) { // 장치는 공격팀에서 한 명만 든다. 사람�
   if (pool.length) pool[Math.floor(Math.random() * pool.length)].dv = 1;
 }
 function dropDevice(s, q, now) { if (q.dv) { q.dv = 0; s.dd = { x: q.x, y: q.y }; say(s, '장치가 바닥에 떨어졌습니다', now); } }
-var FIN_SKINS = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 33, 34, 35, 36]; // 막킬 연출이 있는 스킨 번호: 영웅부터. index.html의 SKINS와 짝 (test.js가 확인)
+var FIN_SKINS = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 33, 34, 35, 36, 37]; // 막킬 연출이 있는 스킨 번호: 영웅부터. index.html의 SKINS와 짝 (test.js가 확인)
 var FIN_MS = 5400; // 막킬 연출 3.9초 + 제자리로 돌아와 숨 돌릴 시간. index.html의 FIN_LIFE와 짝
 function endRound(s, team, why, now) {
   s.sc[team]++; s.rd++; s.ph = 'end'; s.end = now + (now - (s.fin || 0) < 1000 ? FIN_MS : 4000); // 막킬로 끝났으면 연출을 다 보여 주고 다음 라운드로
