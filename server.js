@@ -21,7 +21,7 @@ const rulesJs = fs.readFileSync(path.join(__dirname, 'rules.js')); // AI와 연�
 const server = http.createServer((req, res) => {
   const file = req.url.split("?")[0];
   if (file.startsWith('/api/')) return account(req, res);
-  if (/^\/art\/[1-8]\.jpg$/.test(file)) { res.setHeader("Content-Type","image/jpeg"); return fs.createReadStream(path.join(__dirname,"public",file)).on("error",()=>{res.statusCode=404;res.end();}).pipe(res); }
+  if (/^\/art\/([1-9]|10)\.jpg$/.test(file)) { res.setHeader("Content-Type","image/jpeg"); return fs.createReadStream(path.join(__dirname,"public",file)).on("error",()=>{res.statusCode=404;res.end();}).pipe(res); }
   if (req.url.split('?')[0] === '/rules.js') { res.setHeader('Content-Type', 'text/javascript; charset=utf-8'); return res.end(rulesJs); }
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.end(html);
