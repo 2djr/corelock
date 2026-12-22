@@ -836,6 +836,11 @@ console.log('규칙 점검 통과');
   assert.strictEqual(got(TITLES, 't', { w: 3, k: 5, n: { w: 5, k: 60, k_rifle: 10, wm_depot: 1, wc_spark: 1 } }), '1,14,19,201,271,531,601,706', '전적과 경기에서 센 것 중 큰 쪽을 쓴다');
   { const T = Object.values(TITLES), names = T.map(o => o.n); assert.strictEqual(new Set(names).size, names.length, '이름이 같은 칭호: ' + names.filter((n, i) => names.indexOf(n) !== i)); assert(T.every(o => o.gr && !/#/.test(o.how || '')));
     const rules = fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'); for (const o of T) if (o.key) assert(/^(k|wm|wc)_/.test(o.key) || rules.includes(`'${o.key}'`) || html.includes(`addCount('${o.key}'`) || /^m[2-5]$/.test(o.key), '아무도 세지 않는 과제: ' + o.key); }
+  assert.strictEqual(CARDS[23].a + ' ' + CARDS[58].a, 'vista-porcelain vista-portal', '배너 번호가 밀리면 저장된 배너가 바뀐다: 새 것은 맨 뒤에');
+  { const { ODDS, draw } = w.cardBook(ids, id => id), hit = [0, 0, 0, 0, 0, 0], N = 40000; let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; assert.strictEqual(ODDS.reduce((a, b) => a + b), 100);
+    for (let i = 0; i < N; i++) hit[CARDS[draw(none, {}, rnd)].t]++; ODDS.forEach((p, t) => assert(Math.abs(hit[t] / N * 100 - p) < 1, '배너 뽑기 확률 ' + t));
+    const cs = {}, all = Object.keys(CARDS).length - 1; for (let i = 0; i < all; i++) { const k = draw(none, cs, rnd); assert(k && !cs['c' + k] && CARDS[k].cost, '가진 배너가 또 나옴'); cs['c' + k] = 1; } assert.strictEqual(draw(none, cs, rnd), 0);
+    assert(![...Array(500)].some(() => draw({ ...none, pt: () => 300 }, {}, rnd) > 100), '숙련도로 이미 얻은 캐릭터 배너는 나오지 않는다'); }
   const s = sb.newRoom(), K = { key: sb.ADMIN_KEY }, a = sb.step(s, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }, { t: 'skin', eq: {}, cd: 17, tt: 'x' }], 0).id; sb.LINE = 5000; sb.step(s, '', K, [{ t: 'bot', team: 1 }, { t: 'start', map: 'depot' }], 0);
   assert.strictEqual(s.end, 17000); s.rd = 1; sb.startRound(s, 0); assert.strictEqual(s.end, 12000); sb.LINE = 0;
   const out = sb.step(s, a, {}, [], 1), me = out.pl.find(q => q[0] === a), bot = out.pl.find(q => q[0] !== a); assert.deepStrictEqual([me[21], me[22], bot[21], out.kb], [17, 1, -1, null].map(v => v));

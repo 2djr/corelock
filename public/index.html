@@ -177,16 +177,17 @@
   #login input{box-sizing:border-box;width:100%;font:inherit;font-size:17px;padding:12px;border:1px solid #8ccac566;border-radius:0;background:#00121e;color:#fff}#login :focus-visible{outline:2px solid #7df4e5;outline-offset:2px}
   #login button{font:inherit;font-size:15px;padding:10px;border:0;border-radius:0;background:none;color:#7df4e5;cursor:pointer}#login #lgo{background:#c9291c;color:#fff;font-size:17px;font-weight:900;padding:14px}#login button:disabled{opacity:.6}#lerr{color:#ff9a8f;font-size:14px;word-break:keep-all}#lerr:empty{display:none}
   #reveal{display:none;position:fixed;inset:0;background:#020d17f2;z-index:5;flex-direction:column;align-items:center;justify-content:center;gap:26px;overflow:auto;padding:20px}
-  #reveal.open{display:flex}#cards{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:12px;width:min(92vw,calc(var(--n)*230px))}
-  #cards div{border:1px solid var(--c);border-top:4px solid var(--c);background:#0a1c27;padding-bottom:10px;text-align:center;animation:flipin .45s calc(var(--i)*.13s) backwards;font-weight:700;font-size:14px;word-break:keep-all}
-  #cards small{display:block;color:var(--c)}#cards .t3,#cards .t4,#cards .t5{box-shadow:0 0 26px var(--c)}#cards .t4{animation:flipin .45s calc(var(--i)*.13s) backwards,burn 1.4s 1.6s infinite alternate}
-  #cards .t5{border:2px solid transparent;background:linear-gradient(#0a0f33,#0a0f33) padding-box,var(--aur) 0 0/300% 100% border-box;animation:flipin .9s calc(var(--i)*.13s) backwards,aur 5s linear infinite,burn 1.4s 1.6s infinite alternate}#cards .t5 small,#lines h3.t5,#odds .t5,#gunName.t5{background:var(--aur) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900;animation:aur 5s linear infinite}#gunView.t5{border-image:var(--aur) 1}
+  #reveal.open{display:flex}#cards{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:12px;width:min(92vw,calc(var(--n)*230px))}#cards.wide{width:min(94vw,max(480px,calc(var(--n)*290px)))}#cards.wide small{padding-top:8px}
+  #pullName.wide{bottom:auto;top:50%;transform:translateY(-50%)}#pullName .pc{width:min(76vw,150vh);margin:0 auto 3vh;box-shadow:0 0 60px var(--c);animation:finWord .5s both}
+  #cards>div{border:1px solid var(--c);border-top:4px solid var(--c);background:#0a1c27;padding-bottom:10px;text-align:center;animation:flipin .45s calc(var(--i)*.13s) backwards;font-weight:700;font-size:14px;word-break:keep-all}
+  #cards small{display:block;color:var(--c)}#cards>.t3,#cards>.t4,#cards>.t5{box-shadow:0 0 26px var(--c)}#cards>.t4{animation:flipin .45s calc(var(--i)*.13s) backwards,burn 1.4s 1.6s infinite alternate}
+  #cards>.t5{border:2px solid transparent;background:linear-gradient(#0a0f33,#0a0f33) padding-box,var(--aur) 0 0/300% 100% border-box;animation:flipin .9s calc(var(--i)*.13s) backwards,aur 5s linear infinite,burn 1.4s 1.6s infinite alternate}#cards>.t5 small,#lines h3.t5,#odds .t5,#gunName.t5{background:var(--aur) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900;animation:aur 5s linear infinite}#gunView.t5{border-image:var(--aur) 1}
   :root{--aur:linear-gradient(90deg,#7df4ff,#a78bff,#ff8ae2,#ffe08a,#7df4ff)}@keyframes aur{to{background-position:300% 0}}
   @keyframes flipin{from{opacity:0;transform:perspective(600px) rotateY(80deg) scale(.8)}}@keyframes burn{to{box-shadow:0 0 54px var(--c)}}
   #pull,#pullName,#reveal:not(.pulling) #pullSkip,#reveal.pulling #cards,#reveal.pulling .actions{display:none}#reveal.pulling #pull,#reveal.pulling #pullName{display:block}#reveal.pulling{background:#020d17;cursor:pointer}
   #pull{position:absolute;inset:0;width:100%;height:100%}#reveal.pulling #pullSkip{display:block;position:absolute;right:28px;bottom:28px;opacity:.8}
   #pullName{position:absolute;left:0;right:0;bottom:11vh;text-align:center;pointer-events:none;word-break:keep-all}#pullName p{margin:0;padding:12px 0 14px;background:linear-gradient(90deg,transparent 22%,#020a14c8 38%,#020a14c8 62%,transparent 78%);animation:pullIn .3s both}@keyframes pullIn{from{opacity:0;transform:scaleX(.4)}}
-  #cards div{position:relative}#cards :is(.t2,.t3,.t4,.t5)::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 42%,#ffffffa0 50%,transparent 58%) 130% 0/260% 100% no-repeat;animation:shine .8s calc(var(--i)*.13s + .4s) both}#cards :is(.t4,.t5)::after{animation:shine 2.6s calc(var(--i)*.13s + .4s) infinite both}@keyframes shine{45%,to{background-position:-60% 0}}#pullName small,#pullName b{display:block;color:var(--c)}#pullName small{font-size:22px;font-weight:900;letter-spacing:.5em;margin-right:-.5em;text-shadow:0 0 16px var(--c);animation:finWord .45s both}
+  #cards>div{position:relative}#cards>:is(.t2,.t3,.t4,.t5)::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 42%,#ffffffa0 50%,transparent 58%) 130% 0/260% 100% no-repeat;animation:shine .8s calc(var(--i)*.13s + .4s) both}#cards>:is(.t4,.t5)::after{animation:shine 2.6s calc(var(--i)*.13s + .4s) infinite both}@keyframes shine{45%,to{background-position:-60% 0}}#pullName small,#pullName b{display:block;color:var(--c)}#pullName small{font-size:22px;font-weight:900;letter-spacing:.5em;margin-right:-.5em;text-shadow:0 0 16px var(--c);animation:finWord .45s both}
   #pullName b{font-size:clamp(28px,4.6vw,64px);font-weight:900;color:#fff;text-shadow:0 0 26px var(--c),0 2px 8px #000a;animation:finWord .55s .12s both}
   #pullName.t5 small,#pullName.t5 b{background:var(--aur) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 14px #5fd8ffb0);animation:finWord .55s both,aur 4s linear infinite}
   @media(max-width:900px){.racks{grid-template:auto/1fr;height:auto}#lines{max-height:24vh}#gunRow{grid-template-columns:repeat(6,1fr)}#cards{grid-template-columns:repeat(min(var(--n),3),1fr)}}
@@ -214,7 +215,7 @@
     #console{align-items:flex-start;flex-direction:column}.actions{justify-content:flex-start}
     .manual{grid-template-columns:1fr}#proom button{margin:4px 0}
   }
-  @media(prefers-reduced-motion:reduce){#panel .screen,#cards div,#cards .t4,#cards .t5,#cards .t5 small,#lines h3.t5,#odds .t5,#gunName.t5,#cards div::after{animation:none!important}}
+  @media(prefers-reduced-motion:reduce){#panel .screen,#cards>div,#cards>.t4,#cards>.t5,#cards>.t5 small,#lines h3.t5,#odds .t5,#gunName.t5,#cards>div::after{animation:none!important}}
 /* 프로필 카드: 움직이는 것은 transform과 opacity뿐이라 화면 그리기를 막지 않는다 */
 .pc{position:relative;aspect-ratio:3.2;overflow:hidden;container-type:inline-size;background:#0a1c27;color:#fff;text-align:left;border:1px solid var(--c);isolation:isolate}
 .pc img,.pc i,.pc u{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}.pc .b{opacity:0}
@@ -381,14 +382,14 @@
 <div class="racks"><div id="lines"></div>
 <div class="show"><canvas id="gunView" width="960" height="420"></canvas><div class="plate"><div><b id="gunName"></b><p id="gunDesc"></p></div><button id="wear"></button></div><div id="gunRow"></div></div></div>
 <div id="odds"></div>
+</section>
 <div id="reveal" role="dialog" aria-modal="true" aria-label="뽑기 결과"><canvas id="pull"></canvas><div id="pullName"></div><button class="cta" id="pullSkip">건너뛰기</button><div id="cards"></div><div class="actions"><button class="cta" id="again"></button><button class="cta" id="revealOk">확인</button></div></div>
-</section>
 <section id="prof" class="screen">
-<div class="vault"><div><div class="eyeline"><em></em> PROFILE</div><h2>프로필 <small id="cardN"></small></h2></div><div class="draw"><div><b id="coreC"></b><small>경기에서 이기면 100, AI 상대는 20</small></div></div></div>
-<div class="desk"><div class="mycard"><div id="bigCard"></div><div class="plate"><div><b id="pickN"></b><p id="pickD" aria-live="polite"></p></div><button id="pickB"></button></div><p class="tip">경기 시작, 나에게 쓰러진 상대의 화면, 최우수 선수 화면에 이 카드가 나옵니다.</p></div>
-<div class="album"><div class="tabs" role="group" aria-label="모음"><button data-tab="c">카드</button><button data-tab="t">칭호 · 도전 과제</button></div><div id="titleGr" role="group" aria-label="칭호 묶음"></div><div id="cardGrid"></div></div></div>
+<div class="vault"><div><div class="eyeline"><em></em> PROFILE</div><h2>프로필 <small id="cardN"></small></h2></div><div class="draw"><div><b id="coreC"></b><small>경기에서 이기면 100, AI 상대는 20</small></div><button class="cta" id="drawC1"></button><button class="cta" id="drawC10"></button></div></div>
+<div class="desk"><div class="mycard"><div id="bigCard"></div><div class="plate"><div><b id="pickN"></b><p id="pickD" aria-live="polite"></p></div><button id="pickB"></button></div><p class="tip">경기 시작, 나에게 쓰러진 상대의 화면, 최우수 선수 화면에 이 배너가 나옵니다.</p><p class="tip" id="oddsC"></p></div>
+<div class="album"><div class="tabs" role="group" aria-label="모음"><button data-tab="c">배너</button><button data-tab="t">칭호 · 도전 과제</button></div><div id="titleGr" role="group" aria-label="칭호 묶음"></div><div id="cardGrid"></div></div></div>
 </section>
-<section id="mine" class="screen pane"><div class="eyeline"><em></em> MY PAGE</div><h2 id="mineT"></h2><button id="mineCard" aria-label="프로필 카드 바꾸기"></button><p id="mineP"></p><dl id="mineN"></dl><h3>내 전적</h3><dl id="mineR"></dl><div class="board" id="mineC"></div>
+<section id="mine" class="screen pane"><div class="eyeline"><em></em> MY PAGE</div><h2 id="mineT"></h2><button id="mineCard" aria-label="프로필 배너 바꾸기"></button><p id="mineP"></p><dl id="mineN"></dl><h3>내 전적</h3><dl id="mineR"></dl><div class="board" id="mineC"></div>
 <h3>끼운 스킨</h3><dl id="mineW"></dl>
 <div class="row"><button class="cta" id="minePlay">플레이　→</button><button class="cta" id="mineGuns">무기고</button><button id="mineOut">로그아웃</button></div></section>
 <section id="rank" class="screen pane"><div class="eyeline"><em></em> LEADERBOARD</div><h2>순위</h2>
@@ -4374,13 +4375,14 @@ function draw(n) {
   bag.c -= cost; saveBag(); // 결과를 먼저 저장하고 보여 준다: 창을 닫아도 사라지지 않는다
   startPull(got, () => showGot(got, n === 10 ? 5 : 1, `한 번 더 · ${cost}`, bag.c < cost, () => draw(n)));
 }
+const pullTier = g => g.cd ? CARDS[g.cd].t : SKINS[g.k - 1].t; // 뽑기에서 나온 것은 스킨 { k, w } 아니면 배너 { cd }
 function showGot(got, cols, label, off, again) { // 얻은 스킨을 카드로 펼친다
   photoJobs.length = 0; audio();
   $('cards').style.setProperty('--n', cols); $('cards').textContent = '';
-  got.forEach((g, i) => { const t = SKINS[g.k - 1].t, G = TIERS[SKINS[g.k - 1].t], d = document.createElement('div'), s = document.createElement('small'); s.textContent = G.n; d.className = 't' + t; d.style.setProperty('--c', G.c); d.style.setProperty('--i', i); d.append(photo(g.k, g.w), s, sname(g.k, g.w)); $('cards').append(d);
-    setTimeout(() => { for (let j = 0; j <= t; j++) chime(440 * 1.26 ** j, .4 + t * .06, 0, j * .06); if (t > 2) play('reveal', .5 + t * .1, 0, { rate: 1.2 - t * .06 }); }, i * 130); if (t > 4) setTimeout(() => cry(g.k, .8, 0), 300 + i * 130); });
-  const best = got.reduce((a, g) => SKINS[g.k - 1].t > SKINS[a.k - 1].t ? g : a); Object.assign(look, best);
-  $('again').textContent = label; $('again').disabled = off; $('again').onclick = again; $('reveal').classList.add('open'); $('revealOk').focus(); armoryUI();
+  got.forEach((g, i) => { const t = pullTier(g), G = TIERS[t], d = document.createElement('div'), s = document.createElement('small'); s.textContent = G.n; d.className = 't' + t; d.style.setProperty('--c', G.c); d.style.setProperty('--i', i); d.append(...g.cd ? [cardEl(g.cd, 0, null, false), s, CARDS[g.cd].n] : [photo(g.k, g.w), s, sname(g.k, g.w)]); $('cards').append(d);
+    setTimeout(() => { for (let j = 0; j <= t; j++) chime(440 * 1.26 ** j, .4 + t * .06, 0, j * .06); if (t > 2) play('reveal', .5 + t * .1, 0, { rate: 1.2 - t * .06 }); }, i * 130); if (t > 4 && g.k) setTimeout(() => cry(g.k, .8, 0), 300 + i * 130); });
+  const best = got.reduce((a, g) => pullTier(g) > pullTier(a) ? g : a); $('cards').classList.toggle('wide', !!best.cd); if (best.cd) { prof.tab = 'c'; prof.c = best.cd; } else Object.assign(look, best);
+  $('again').textContent = label; $('again').disabled = off; $('again').onclick = again; $('reveal').classList.add('open'); $('revealOk').focus(); if (best.cd) return profUI(); armoryUI();
   photoJobs.sort((a, b) => $('cards').contains(b.cv) - $('cards').contains(a.cv));
 }
 // 뽑기 연출: 코어 결정이 등급 색을 하나씩 거치며 차오르다 깨지고, 전설부터는 하나하나(없으면 가장 좋은 것) 크게 보여 준 뒤 카드로 넘어간다. 등급이 높을수록 길고 화려하다
@@ -4410,21 +4412,21 @@ function pullStage() { // 한 번만 만든다
 }
 function startPull(got, done) {
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return done();
-  const tier = g => SKINS[g.k - 1].t, up = [...got].sort((a, b) => tier(a) - tier(b)), rare = up.filter(g => tier(g) > 2); audio(); photoJobs.length = 0;
+  const up = [...got].sort((a, b) => pullTier(a) - pullTier(b)), rare = up.filter(g => pullTier(g) > 2); audio(); photoJobs.length = 0;
   pull = { list: rare.length ? rare : up.slice(-1), best: up[up.length - 1], done, i: -1, t0: performance.now(), step: -1, held: [] }; $('pullName').textContent = ''; $('reveal').classList.add('open', 'pulling'); $('pullSkip').focus();
 }
 function pullNext(all) { // 다음 장면으로. all이면 바로 카드로
   const P = pull; if (P.i >= 0) dropHero(P); P.i++; P.t0 = performance.now(); $('pullName').textContent = '';
   if (all || P.i >= P.list.length) { P.held.forEach(h => h && freeGun(h)); pull = null; $('reveal').classList.remove('pulling'); return P.done(); }
-  const { k, w } = P.list[P.i], sk = SKINS[k - 1], T = sk.t, G = TIERS[sk.t], a = document.createElement('small'), b = document.createElement('b'), p = document.createElement('p'), el = $('pullName'); p.append(a, b); a.textContent = G.n; b.textContent = sname(k, w); el.className = 't' + T; el.style.setProperty('--c', G.c);
-  P.name = setTimeout(() => el.replaceChildren(p), T > 2 ? EQ[T] * 700 : 150);
-  play('crash', .5 + T * .08); play('finhit', .3 + T * .12, 0, { rate: 1.3 - T * .08 }); if (T > 1) [523, 784, 1046, 1568].slice(0, T).forEach((f, i) => setTimeout(() => pull === P && chime(f, .5), 120 + i * 90)); if (T > 2) play('reveal', .4 + T * .1, 0, { rate: 1.2 - T * .06 }); if (T > 4) { bakeApex(sk.deco); setTimeout(() => pull === P && cry(k, .6, 0), EQ[5] * 700); }
+  const { k, w, cd } = P.list[P.i], sk = SKINS[k - 1], T = pullTier(P.list[P.i]), G = TIERS[T], a = document.createElement('small'), b = document.createElement('b'), p = document.createElement('p'), el = $('pullName'); p.append(a, b); a.textContent = G.n; b.textContent = cd ? CARDS[cd].n : sname(k, w); el.className = 't' + T + (cd ? ' wide' : ''); el.style.setProperty('--c', G.c);
+  P.name = setTimeout(() => el.replaceChildren(...cd ? [cardEl(cd, 0, null, true)] : [], p), T > 2 && !cd ? EQ[T] * 700 : 150);
+  play('crash', .5 + T * .08); play('finhit', .3 + T * .12, 0, { rate: 1.3 - T * .08 }); if (T > 1) [523, 784, 1046, 1568].slice(0, T).forEach((f, i) => setTimeout(() => pull === P && chime(f, .5), 120 + i * 90)); if (T > 2) play('reveal', .4 + T * .1, 0, { rate: 1.2 - T * .06 }); if (T > 4 && !cd) { bakeApex(sk.deco); setTimeout(() => pull === P && cry(k, .6, 0), EQ[5] * 700); }
 }
 function dropHero(P) { clearTimeout(P.name); if (P.dust) { stage.scene.remove(P.dust); P.dust.geometry.dispose(); P.dust.material.dispose(); P.dust = null; } if (P.spin) { stage.scene.remove(P.spin); P.spin = null; } }
 function pullFrame() {
-  const P = pull, s = stage || (stage = pullStage()), n = P.held.length; if (n < P.list.length) { const g = P.list[n], sk = SKINS[g.k - 1]; P.held.push(bakeGun(g.w, g.k)); if (sk.t > 4) { APEX.warm(sk.deco); bakeApex(sk.deco); apexLive(sk.deco, 0, renderer.domElement.width, renderer.domElement.height); } else if (sk.t > 3) skyReady(sk.deco); } // 총은 결정이 차오르는 동안 한 장면에 하나씩 굽는다
-  const T = SKINS[P.best.k - 1].t, now = performance.now(), el = renderer.domElement, cv = $('pull'), W = el.width, H = el.height, x = cv.getContext('2d'); let t = (now - P.t0) / 1000; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  if (P.i < 0 ? t > PULL_UP[T] && P.held.length === P.list.length : t > PULL_SHOW[SKINS[P.list[P.i].k - 1].t]) { pullNext(); if (!pull) return; t = 0; }
+  const P = pull, s = stage || (stage = pullStage()), n = P.held.length; if (n < P.list.length && P.list[n].cd) { P.held.push(null); const C = CARDS[P.list[n].cd]; for (const a of C.b ? [C.a, C.a + '-b'] : [C.a]) new Image().src = BOOK.pic(a); } else if (n < P.list.length) { const g = P.list[n], sk = SKINS[g.k - 1]; P.held.push(bakeGun(g.w, g.k)); if (sk.t > 4) { APEX.warm(sk.deco); bakeApex(sk.deco); apexLive(sk.deco, 0, renderer.domElement.width, renderer.domElement.height); } else if (sk.t > 3) skyReady(sk.deco); } // 총은 결정이 차오르는 동안 한 장면에 하나씩 굽는다
+  const T = pullTier(P.best), now = performance.now(), el = renderer.domElement, cv = $('pull'), W = el.width, H = el.height, x = cv.getContext('2d'); let t = (now - P.t0) / 1000; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  if (P.i < 0 ? t > PULL_UP[T] && P.held.length === P.list.length : t > PULL_SHOW[pullTier(P.list[P.i])]) { pullNext(); if (!pull) return; t = 0; }
   const { u, cam, core, bits } = s, tan = Math.tan(.209), asp = W / H; u.T.value = now / 1000 % 1000; u.asp.value = cam.aspect = asp; let flash = 0, bars = 0, shake = 0;
   if (P.i < 0) { // 차오르기
     const e = Math.min(1, t / PULL_UP[T]), at = Math.min(T, Math.floor(e * (T + 1))), G = TIERS[at], beat = e * (T + 1) - at; if (at !== P.step) { P.step = at; P.col = G.c; play('ready', .45 + at * .08, 0, { rate: .75 * 1.12 ** at }); }
@@ -4432,10 +4434,11 @@ function pullFrame() {
     const k = (.35 + .65 * sm(e, 0, .2)) * (1 + .22 * Math.max(0, 1 - beat * 4) * (at > 0)) * (1 + e * e * .12); core.visible = true; core.scale.set(k * .8, k * 1.3, k * .8); core.rotation.set(0, now / 700 + e * e * 5, .12); shake = e ** 4 * (.02 + T * .018);
     cam.position.set(-15 + e * e * 3.2, .3, 0); flash = Math.max(0, .22 - beat * .9) * (at > 0);
   } else { // 총 보여 주기
-    const g = P.list[P.i], sk = SKINS[g.k - 1], t1 = sk.t, G = TIERS[sk.t], held = P.held[P.i]; u.c.value.setStyle(G.c, THREE.LinearSRGBColorSpace); u.lit.value = 1; u.hit.value = t; u.tier.value = t1; if (t1 > 4) { u.tier.value = 4; u.c.value.setStyle(sk.deco === 'moon' ? '#ffd9a6' : '#ffae4a', THREE.LinearSRGBColorSpace); } core.visible = false; P.n = 24 + t1 * 13;
-    u.sky.value = t1 > 3 ? 1 : 0; s.scene.background = t1 > 4 ? apexLive(sk.deco, t, W, H) : t1 > 3 ? skyReady(sk.deco) : null; s.scene.backgroundIntensity = t1 > 4 ? .8 : 1;
+    const g = P.list[P.i], sk = SKINS[g.k - 1], t1 = pullTier(g), G = TIERS[t1], held = P.held[P.i]; u.c.value.setStyle(G.c, THREE.LinearSRGBColorSpace); u.lit.value = 1; u.hit.value = t; u.tier.value = t1; if (t1 > 4) { u.tier.value = 4; u.c.value.setStyle(sk?.deco === 'moon' ? '#ffd9a6' : '#ffae4a', THREE.LinearSRGBColorSpace); } core.visible = false; P.n = 24 + t1 * 13;
+    if (g.cd) { u.sky.value = 0; s.scene.background = null; cam.position.set(-15, .3, 0); } // 배너는 그림이 화면 위에 따로 뜬다
+    else { u.sky.value = t1 > 3 ? 1 : 0; s.scene.background = t1 > 4 ? apexLive(sk.deco, t, W, H) : t1 > 3 ? skyReady(sk.deco) : null; s.scene.backgroundIntensity = t1 > 4 ? .8 : 1;
     moveGun(held, g.k, now / 1000, g.w, gunMotion(g.w, t1, { eq: Math.min(1, t / EQ[t1]) })); if (P.spin) s.scene.remove(P.spin); const [spin, len] = onStand(held, .5 + (1 - sm(t, 0, .9)) * 2.4 + Math.sin(t * .8) * .3 - t * .06); P.spin = spin; const d = Math.max(len / 2 / (tan * asp), 3.1 / tan / 2 * 1.25) * 1.58; spin.position.y = d * tan * .2; s.scene.add(spin); cam.position.set(-d * (.5 + .5 * sm(t, 0, .7) - Math.min(.1, t * .03)), 1.1, 0);
-    if (FIN_DUST[sk.n]) { if (!P.dust) { P.dust = dustOf(sk, g.k, [0, 60, 90, 140, 200, 300][t1], 3); P.dust.scale.setScalar(d * tan * .24); P.dust.position.set(1.2, -d * tan * .45, 0); s.scene.add(P.dust); } P.dust.material.uniforms.T.value = t; }
+    if (FIN_DUST[sk.n]) { if (!P.dust) { P.dust = dustOf(sk, g.k, [0, 60, 90, 140, 200, 300][t1], 3); P.dust.scale.setScalar(d * tan * .24); P.dust.position.set(1.2, -d * tan * .45, 0); s.scene.add(P.dust); } P.dust.material.uniforms.T.value = t; } }
     flash = Math.max(0, 1 - t / (.22 + t1 * .05)) ** 1.5; bars = t1 > 3 ? sm(t, 0, .4) : 0; shake += Math.max(0, .5 - t) * (.1 + t1 * .1);
   }
   for (let i = 0; i < 90; i++) { // 조각: 차오를 때 결정으로 모여들고, 깨지면 흩어진다
@@ -4527,11 +4530,12 @@ function profUI(open) {
   if (open) { prof.c = CARDS[bag.cd] ? bag.cd : 1; prof.t = TITLES[bag.tt] ? bag.tt : 1; }
   const st = cardStat(), tab = prof.tab, list = tab === 'c' ? CARDS : TITLES, keys = Object.keys(list).map(Number), k = prof[tab], o = list[k], got = cardGot(tab, k, st), worn = cardWorn(tab) === k;
   for (const b of $('prof').querySelectorAll('[data-tab]')) { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-pressed', String(b.dataset.tab === tab)); }
-  $('coreC').textContent = '코어 ' + bag.c; $('cardN').textContent = `카드 ${st.cards} / ${Object.keys(CARDS).length} · 칭호 ${Object.keys(TITLES).filter(t => cardGot('t', t, st)).length} / ${Object.keys(TITLES).length}`;
+  $('coreC').textContent = '코어 ' + bag.c; $('cardN').textContent = `배너 ${st.cards} / ${Object.keys(CARDS).length} · 칭호 ${Object.keys(TITLES).filter(t => cardGot('t', t, st)).length} / ${Object.keys(TITLES).length}`;
+  const left = Object.keys(CARDS).length - st.cards; $('drawC1').textContent = `배너 1번 뽑기 · ${DRAW_COST}`; $('drawC10').textContent = `10번 뽑기 · ${DRAW10_COST}`; $('drawC1').disabled = bag.c < DRAW_COST || left < 1; $('drawC10').disabled = bag.c < DRAW10_COST || left < 10;
   $('bigCard').replaceChildren(cardEl(prof.c, prof.t, $('name').value, true));
   $('pickN').textContent = o.n; $('pickN').style.color = TIERS[o.t].c;
   const goal = o.goal ? o.how + ` (지금 ${Math.floor(o.now(st) * 10) / 10})` : '';
-  $('pickD').textContent = TIERS[o.t].n + (tab === 'c' ? ' 카드' : ' 칭호') + (got ? '' : (goal && ' · ' + goal) + (o.goal && !acct && tab === 'c' ? ', 숙련도는 로그인해야 쌓입니다' : ''));
+  $('pickD').textContent = TIERS[o.t].n + (tab === 'c' ? ' 배너' : ' 칭호') + (got ? '' : (goal && ' · ' + goal) + (o.goal && !acct && tab === 'c' ? ', 숙련도는 로그인해야 쌓입니다' : ''));
   const b = $('pickB'); b.className = worn ? 'on' : ''; b.disabled = worn || !got && !(o.cost <= bag.c); b.textContent = worn ? '장착 중' : got ? '장착' : o.cost ? '코어 ' + o.cost + '로 받기' : '아직 잠김';
   const box = $('cardGrid'), at = box.scrollTop, focus = box.contains(document.activeElement) && document.activeElement.dataset.k; box.textContent = '';
   const chips = $('titleGr'); chips.hidden = tab === 'c';
@@ -4554,6 +4558,15 @@ function profUI(open) {
   box.scrollTop = at;
 }
 for (const b of $('prof').querySelectorAll('[data-tab]')) b.onclick = () => { prof.tab = b.dataset.tab; $('cardGrid').scrollTop = 0; profUI(); };
+$('oddsC').textContent = '배너 뽑기 확률: ' + BOOK.ODDS.map((p, t) => p && `${TIERS[t].n} ${p}%`).filter(Boolean).join(', ') + '. 이미 가진 배너는 나오지 않고, 마음에 드는 것은 바로 살 수도 있습니다.';
+function drawCards(n) {
+  loadBag(); const cost = n === 10 ? DRAW10_COST : DRAW_COST, st = cardStat(), got = []; if (bag.c < cost) return;
+  for (let i = 0; i < n; i++) { const cd = BOOK.draw(st, bag.cs); if (!cd) break; bag.cs['c' + cd] = 1; got.push({ cd }); }
+  if (!got.length) return;
+  bag.c -= cost; saveBag(); // 스킨 뽑기처럼 결과를 먼저 저장하고 보여 준다
+  startPull(got, () => showGot(got, n === 10 ? 4 : 1, `한 번 더 · ${cost}`, bag.c < cost || Object.keys(CARDS).length - cardStat().cards < n, () => drawCards(n)));
+}
+$('drawC1').onclick = () => drawCards(1); $('drawC10').onclick = () => drawCards(10);
 $('pickB').onclick = () => {
   loadBag(); const tab = prof.tab, k = prof[tab], o = (tab === 'c' ? CARDS : TITLES)[k];
   if (!cardGot(tab, k, cardStat())) { if (!(o.cost <= bag.c)) return profUI(); bag.c -= o.cost; bag.cs[tab + k] = 1; play('coins'); }
