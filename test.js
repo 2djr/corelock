@@ -459,7 +459,7 @@ console.log('규칙 점검 통과');
   const shots = [], noop = () => {};
   const ctx = vm.createContext({
     performance, gunSound: noop, send: noop, steady: () => false, aiming: () => false,
-    inZone: () => false, barriers: () => [], WALLS: [], others: [], S: {}, fx: [],
+    inZone: () => false, barriers: () => [], WALLS: [], others: [], S: {}, fx: [], shotN: 0, insT: 0,
     M: { floor: () => -10000 }, eye: () => 30,
     me: { x: 0, y: 0, pvx: 0, pvy: 0, gnd: true, heat: 8, burst: 4 },
     yaw: 0.31, pitch: 0.12, Math: Object.assign(Object.create(Math), {
@@ -645,6 +645,8 @@ console.log('규칙 점검 통과');
   const { TIERS, SKINS, SKIN_GUNS, drawSkin } = g, total = SKINS.length * SKIN_GUNS.length;
   assert.strictEqual(TIERS.reduce((a, t) => a + t.p, 0), 100); assert(TIERS.every((_, t) => SKINS.some(s => s.t === t))); assert.strictEqual(new Set(SKINS.map(s => s.n)).size, SKINS.length);
   for (const s of SKINS) { assert(html.includes(`${s.n}: ()`) || html.includes(`'${s.n}': ()`), s.n + ' 무늬 없음'); assert(!s.deco || html.includes(`\n  ${s.deco}(q)`), s.n + ' 모양 없음'); }
+  const names = (from, re) => { const i = html.indexOf(from); assert(i > 0, from); return [...html.slice(i, html.indexOf('\n};', i)).matchAll(re)].map(m => m[1]); }, scenes = names('const FINS = {', /^  '?([^'(\n]+?)'?\(q\) \{/gm), dust = Object.keys(vm.runInContext('(' + html.match(/const FIN_DUST = (\{.*?\});/)[1] + ')', g));
+  for (const n of ['기본', ...SKINS.map(s => s.n)]) assert(scenes.includes(n) && dust.includes(n), n + ' 막킬 연출 없음');
   let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647, hit = [0, 0, 0, 0, 0], N = 40000;
   for (let i = 0; i < N; i++) hit[SKINS[drawSkin({}, rnd).k - 1].t]++;
   TIERS.forEach((t, i) => assert(Math.abs(hit[i] / N * 100 - t.p) < 1, `${t.n} 확률 ${hit[i] / N * 100}`));
@@ -659,11 +661,25 @@ console.log('규칙 점검 통과');
   const row = () => sb.step(s, b, {}, [], 2000).pl.find(r => r[0] === a); assert.strictEqual(row()[20], 19);
   sb.step(s, a, {}, [{ t: 'drop' }], 2000); assert.strictEqual(s.dr[0].k, 19); assert.strictEqual(sb.skinOf(s.pl[a]), 0);
   Object.assign(s.pl[b], { x: s.dr[0].x, y: s.dr[0].y, w: 'pistol' }); sb.step(s, b, { sp: sb.tok(s, s.pl[b]), x: s.dr[0].x, y: s.dr[0].y, a: 0 }, [], 2100); assert.strictEqual(s.pl[b].w, 'rifle'); assert.strictEqual(sb.skinOf(s.pl[b]), 19, '주운 총은 원래 주인의 스킨');
-  const ev0 = s.ev.length; sb.hurt(s, s.pl[b], s.pl[a], 500, 'rifle', 0, 2200); assert(s.ev.slice(ev0).some(e => e.t === 'kfx' && e.v[2] === 19), '스킨 처치 효과가 없음'); assert.strictEqual(sb.skinOf(s.pl[b]), 19);
+  { // 처치 효과와 막킬. 마지막 한 명일 때만 fin이고, 장치를 설치한 뒤 공격팀이 전멸한 것은 라운드가 끝난 게 아니라 fin이 아니다
+    const a2 = enter(s, [{ t: 'pick', team: 0, char: 'iron' }]), P = s.pl, kill = (by, q, src) => { const n = s.ev.length; P[q].al = true; P[q].hp = 100; P[q].und = 0; sb.hurt(s, by && P[by], P[q], 500, src, 0, 2200); return s.ev.slice(n).filter(e => e.t === 'kfx' || e.t === 'fin').map(e => [e.t, e.v[2], e.v[3]].join()).join(' '); };
+    P[a].al = P[a2].al = true; P[a2].hp = 100; assert.strictEqual(kill(b, a, 'rifle'), 'kfx,19,', '한 명 남았으면 보통 처치 효과'); assert.strictEqual(sb.skinOf(P[b]), 19);
+    assert.strictEqual(kill(b, a2, 'rifle'), 'fin,19,' + b, '마지막 한 명은 막킬'); assert.strictEqual(kill(b, a2, 'boom'), 'fin,0,' + b, '스킬 막킬은 기본 연출'); assert.strictEqual(kill(a, a2, 'rifle'), '', '같은 팀은 아님');
+    s.ph = 'planted'; const rd = s.rd; s.rd = 0; assert.strictEqual(kill(b, a2, 'rifle'), 'kfx,19,'); s.rd = 99; assert.strictEqual(kill(b, a2, 'rifle'), 'fin,19,' + b); s.rd = rd; s.ph = 'live'; delete P[a2];
+  }
   sb.finish(s, 1, '', 3000); assert.strictEqual(String(sb.step(s, b, {}, [], 3000).rw), s.gid + ',300'); assert.strictEqual(String(sb.step(s, a, {}, [], 3000).rw), s.gid + ',0');
   s.ph = 'end'; assert.strictEqual(sb.step(s, b, {}, [], 3000).rw, null, '라운드를 이긴 것으로는 코어를 주지 않는다');
   const v = sb.newRoom(), me = enter(v, [{ t: 'pick', team: 0, char: 'bolt' }]); sb.step(v, '', K, [{ t: 'bot', team: 1 }, { t: 'start', map: 'depot' }], 1000); sb.finish(v, 0, '', 2000); assert.strictEqual(sb.step(v, me, {}, [], 2000).rw[1], 100, '봇하고만 한 경기');
   console.log('총 스킨과 뽑기 점검 통과');
+}
+
+{ // 총 움직임: 꺼내기, 살펴보기, 장전, 발사가 끝나면 어느 총이든 제자리로 돌아온다
+  const m = vm.createContext({ Math, TAU: Math.PI * 2, P2: Math.PI / 2 }), cut = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
+  vm.runInContext((cut('const GUNX =', '\n') + '\n' + cut('const REST =', '\n') + '\n' + cut('const EQ =', '\nconst tmpV =')).replace(/^const /gm, 'var '), m);
+  for (const w of Object.keys(m.GUNX)) for (let T = 0; T < 5; T++) { const at = o => m.gunMotion(w, T, o), rest = at({}), near = (o, why) => { const q = at(o); ['pose', 'body', 'right', ...m.GUNX[w][1] ? ['left'] : []].forEach(k => q[k].forEach((v, i) => assert(Math.abs(k === 'body' && i < 3 ? Math.sin((v - rest[k][i]) / 2) : v - rest[k][i]) < .12, `${w} ${T} ${why} ${k}[${i}] ${v}`))); };
+    near({ eq: .9999 }, '꺼내기 끝'); near({ ins: .0001 }, '살펴보기 처음'); near({ ins: .9999 }, '살펴보기 끝'); near({ rl: .0001 }, '장전 처음'); near({ rl: .9999 }, '장전 끝'); near({ since: 3 }, '발사 뒤');
+    for (let i = 1; i < 20; i++) for (const o of [{ eq: i / 20 }, { ins: i / 20 }, { rl: i / 20 }, { since: i / 20, kick: .5, shots: 3 }]) assert(at(o).pose.every(Number.isFinite), w + ' 움직임 값'); }
+  console.log('총 움직임 점검 통과');
 }
 
 { // 걸음: 디딘 발은 땅에서 미끄러지거나 파고들지 않고, 몸은 크게 출렁이지 않는다

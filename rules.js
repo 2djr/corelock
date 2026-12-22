@@ -126,8 +126,13 @@ function hurt(s, by, q, dmg, src, part, now, noLink) {
   if (q.hp > 0) return;
   dropDevice(s, q, now); // 장치를 들고 죽으면 그 자리에 떨어진다
   if (q.w !== 'pistol') (s.dr = s.dr || []).push({ x: q.x, y: q.y, w: q.w, k: skinOf(q), t: now }); // 죽으면 들고 있던 총을 떨어뜨린다
-  if (by && by.t !== q.t && (WEAPONS[src] || src === 'knife')) { var fk = src === 'knife' ? (by.eq && by.eq.knife) || 0 : skinOf(by); if (fk) s.ev.push({ q: ++s.seq, t: 'kfx', by: '', v: [Math.round(q.x), Math.round(q.y), fk] }); } // 스킨 처치 효과
-  q.wk = null; q.al = false; q.w = 'pistol'; q.ar = 0; q.d++; q.lk = q.bm = null;
+  q.al = false;
+  if (by && by.t !== q.t) { // 처치 효과. 이 한 명으로 라운드가 끝나면(공격팀은 장치를 설치하기 전에만) 막킬: [x, y, 스킨 번호, 쏜 사람]
+    var gun = WEAPONS[src] || src === 'knife', fk = !gun ? 0 : src === 'knife' ? (by.eq && by.eq.knife) || 0 : skinOf(by);
+    var last = !teamOf(s, q.t).some(function (m) { return m.al; }) && (s.ph === 'live' || s.ph === 'planted' && q.t !== atkTeam(s));
+    if (last || fk) s.ev.push({ q: ++s.seq, t: last ? 'fin' : 'kfx', by: '', v: [Math.round(q.x), Math.round(q.y), fk].concat(last ? [byId] : []) });
+  }
+  q.wk = null; q.w = 'pistol'; q.ar = 0; q.d++; q.lk = q.bm = null;
   if (by) { by.k++; by.cr = Math.min(MAX_CR, by.cr + KILL_CR); by.u = Math.min(ULT, (by.u || 0) + 1); }
   var helps = []; // 도움: 쓰러지기 전 10초 안에 피해를 준 다른 사람 (처치한 사람 제외)
   for (k in q.dm || {}) if (k !== byId && s.pl[k] && now - q.dm[k] <= 10000) { s.pl[k].as = (s.pl[k].as || 0) + 1; helps.push(s.pl[k].n); }
