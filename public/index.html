@@ -3641,8 +3641,13 @@ const flashGeo = new THREE.SphereGeometry(1.6, 8, 6);
 // 라운드 준비 시간에 캐릭터를 장면마다 하나씩 미리 구워, 교전 중 처음 마주칠 때 끊기지 않게 한다
 // 화면에서 작게 보이면 가벼운 모형을 쓴다. 조준경으로 당겨 보면 그만큼 가깝게 친다
 const detailFor = g => g.userData.lod?.(g.position.distanceTo(camera.position) * camera.fov / 75 * (slowWindows > 1 ? 2 : 1)); // 프레임이 떨어지면 해상도 대신 이 거리를 줄인다
-let compiled = false;
-function warmModels() { const fks = [...others.values(), S.my || {}].map(q => q.sk).filter(k => SKINS[k - 1]?.t > 1), ap = fks.find(k => SKINS[k - 1].t > 4 && !APEX.warm(SKINS[k - 1].deco, scene, camera)), fk = fks.find(k => SKINS[k - 1].t < 5 && !finCache.has(k)); if (S.ph !== 'lobby' && ap) { bakeApex(SKINS[ap - 1].deco); return; } if (S.ph !== 'lobby' && fk && finCache.size < 3) { for (const o of [finModel(fk).root, killDust(fk, 0), ...SKINS[fk - 1].t === 4 ? [spiritOf(fk)] : []]) renderer.compile(o, camera, scene); return; } const sk = [bag.eq.knife, S.my?.sk].find(k => SHOWS[SKINS[k - 1]?.n] && !shows.has(k)); if (S.ph !== 'lobby' && sk) return void renderer.compile(showOf(sk).root, camera, scene); const o = S.roster && S.roster.find(o => o.t != null && SUIT[o.c] && !bakedModels[o.c + o.t]); if (o) bakedModel(o.c, o.t); else if (!compiled && models.size) { compiled = true; fxWarm(); renderer.compile(scene, camera); } } // 셰이더도 미리 준비한다
+let compiled = false, primeAt = 0; const primes = [];
+const prime = (...os) => { for (const o of os) renderer.compile(o, camera, scene); primes.push(os); primeAt = performance.now() + 400; };
+function drawPrimes() { // 그래픽 카드는 처음 그릴 때 한 번 더 준비하므로 구석 두 칸에 미리 그려 본다. 곧바로 게임 화면이 덮는다
+  const g = new THREE.Group(); camera.getWorldDirection(g.position).multiplyScalar(150).add(camera.position); g.add(...primes.shift().filter(o => !o.parent)); scene.add(g);
+  renderer.setScissor(0, 0, 2, 2); renderer.setScissorTest(true); renderer.render(scene, camera); renderer.setScissorTest(false); scene.remove(g); g.clear();
+}
+function warmModels() { if (primes.length && performance.now() > primeAt) return drawPrimes(); const fks = [...others.values(), S.my || {}].map(q => q.sk).filter(k => SKINS[k - 1]?.t > 1), ap = fks.find(k => SKINS[k - 1].t > 4 && !APEX.warm(SKINS[k - 1].deco, scene, camera)), low = fks.filter(k => SKINS[k - 1].t < 5), fk = low.find(k => !finCache.has(k)); for (const k of low) { const p = PUPS[SKINS[k - 1].n]; if (p && S.ph !== 'lobby') finTex(p.art); } if (S.ph !== 'lobby' && ap) { bakeApex(SKINS[ap - 1].deco); return; } if (S.ph !== 'lobby' && fk && low.filter(k => finCache.has(k)).length < 3) { flareGeo(fk); return prime(finModel(fk).root, killDust(fk, 0), ...SKINS[fk - 1].t === 4 ? [spiritOf(fk)] : []); } const sk = [bag.eq.knife, S.my?.sk].find(k => SHOWS[SKINS[k - 1]?.n] && !shows.has(k)); if (S.ph !== 'lobby' && sk) return prime(showOf(sk).root); const o = S.roster && S.roster.find(o => o.t != null && SUIT[o.c] && !bakedModels[o.c + o.t]); if (o) bakedModel(o.c, o.t); else if (!compiled && models.size) { compiled = true; fxWarm(); renderer.compile(scene, camera); } } // 셰이더도 미리 준비한다
 const G = (d, s) => Math.exp(-(d * d) / (s * s)), mixN = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const lin3s = {}, lin3 = c => lin3s[c] || (lin3s[c] = new THREE.Color(c)); // 정점 색은 선형 값으로 섞는다
 const curve = pts => new THREE.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : new THREE.Vector3(...p)));
@@ -5134,22 +5139,23 @@ let lastHitSnd = 0, dmgNum = null, killT = 0, lastShot = null, hitDir = null, rl
 const hitSound = part => { const t = performance.now(); if (t - lastHitSnd < 40) return; lastHitSnd = t; play(part === 'head' ? 'head' : 'hit', part === 'head' ? 0.9 : 0.8, 0, { rate: jit(0.03) }); };
 let lastGun = 0, myStep = 0;
 // 막킬 연출 한 번: 자리를 벽에서 조금 떼고, 쏜 사람 쪽을 보게 세운다. 죽은 사람은 그 둘레를 도는 화면으로 본다
-const finCine = now => !!finNow?.f.q && now - finNow.t > FIN_CUT; // 장면을 가리는 아래쪽 표시를 잠시 치운다
+const finCine = now => !!finNow?.f?.q && now - finNow.t > FIN_CUT; // 장면을 가리는 아래쪽 표시를 잠시 치운다
 const FIN_CUT = 850; let finNow = null, finT = -1e9, finLife = 4; const finGroup = new THREE.Group(); scene.add(finGroup);
-const openWay = (x, y, a, far) => { for (let d = 14; d < far; d += 14) if (WALLS.some(r => circRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 3, r))) return d - 14; return far; }; // 그쪽으로 벽까지의 거리
+const openWay = (x, y, a, far, walls = WALLS) => { for (let d = 14; d < far; d += 14) if (walls.some(r => circRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 3, r))) return d - 14; return far; }; // 그쪽으로 벽까지의 거리
 // 초월의 마무리는 맵 대신 새 세계를 그린다(apexfin.js). 걸린 초를 돌려주고, 아니면 0. 닫히는 원(5.6초부터) 너머로는 다시 내 눈이 보인다
 const APEX = window.apexFin(THREE, renderer), apexT = now => finNow?.apex ? Math.max(.001, (now - finNow.t) / 1000) : 0;
 // 그림에서 뜬 마무리의 자리: 앞(카메라)과 양옆이 가장 트인 곳을 처치 지점 가까이에서 고른다. 좁으면 장면 전체가 그대로 작아진다
 function finStage(x, y, who, F, wide) {
-  let best = null; const N = 24, home = Math.atan2((who?.y ?? y) - y, (who?.x ?? x + 1) - x);
-  for (let c = 0; c < 17; c++) { const d = c ? c % 2 ? 45 : 95 : 0, a = (c >> 1) * TAU / 8; if (d && openWay(x, y, a, d + 14) < d) continue; const X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d; if (d && Math.abs(M.floor(X, Y) - M.floor(x, y)) > 2) continue;
-    const ray = [...Array(N).keys()].map(i => openWay(X, Y, i * TAU / N, Math.max(F * .75, wide) + 14)), at = i => ray[(i + N) % N];
+  let best = null; const N = 24, reach = Math.max(F * .75, wide) + 14, near = WALLS.filter(r => circRect(x, y, reach + 110, r)), home = Math.atan2((who?.y ?? y) - y, (who?.x ?? x + 1) - x);
+  for (let c = 0; c < 17; c++) { const d = c ? c % 2 ? 45 : 95 : 0, a = (c >> 1) * TAU / 8; if (d && openWay(x, y, a, d + 14, near) < d) continue; const X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d; if (d && Math.abs(M.floor(X, Y) - M.floor(x, y)) > 2) continue;
+    const ray = [...Array(N).keys()].map(i => openWay(X, Y, i * TAU / N, reach, near)), at = i => ray[(i + N) % N];
     for (let i = 0; i < N; i++) { const u = Math.min(1, Math.min(at(i - 1), at(i), at(i + 1)) / (F * .72), at(i - 6) / wide, at(i + 6) / wide, (at(i + 12) + 20) / 60), v = u * (1 + .08 * Math.cos(i * TAU / N - home)) - d * .0012; if (!best || v > best.v) best = { v, u, x: X, y: Y, view: i * TAU / N }; } }
   return best;
 }
 function startPup([x, y, k, by]) {
   const now = performance.now(), sk = SKINS[k - 1], f = finModel(k), g = finStage(x, y, by === myId ? me : others.get(by), f.p.F, f.p.wide), s = Math.max(.4, g.u) * (sk.t > 3 ? 1 : 1.15);
   finGroup.clear(); finGroup.add(f.root); f.root.position.set(g.x, M.floor(g.x, g.y), g.y); f.root.rotation.y = Math.atan2(Math.cos(g.view), Math.sin(g.view));
+  f.q.mirror.visible = slowWindows < 2; // 정말 느린 기기에서는 바닥에 비친 모습만 뺀다
   finNow = { t: now, x: g.x, y: g.y, k, T: sk.t, f, view: g.view, s, s0: s, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }; f.p.sound?.(Math.max(.35, 1 - dist(me, { x, y }) / 1800), panOf({ x, y }) * .6);
 }
 function pupFrame(n, T, alive, L) {
