@@ -324,7 +324,9 @@ Object.assign(BOTSK, {
 });
 function kitMark(q,team,end) { q.mkT=Math.max(end,q.mkT||0); q.mkTeam=team; }
 function kitCast(s,id,p,k,now,range) {
-  if (NEW_KITS.indexOf(p.c)<0) return;
+  if (NEW_KITS.indexOf(p.c)<0) { // 기존 요원: 효과는 저마다의 이벤트가 맡고, 여기서는 썼다는 것만 남에게 알린다 (소리와 몸짓)
+    var px=Math.round(p.x), py=Math.round(p.y); s.ev.push({ q: ++s.seq, t: 'kit', by: id, v: [id,k,px,py,px,py] }); return;
+  }
   var key=p.c+k, a=p.a, cs=Math.cos(a), sn=Math.sin(a);
   var d=clamp(num(range)?range:220,30,420);
   while(d>0 && (!clear(s,p.x,p.y,p.x+d*cs,p.y+d*sn) || inWall(s,p.x+d*cs,p.y+d*sn,5))) d-=10;
@@ -658,8 +660,8 @@ function step(s, id, me, evs, now) {
       if(NEW_KITS.indexOf(p.c)>=0){
         if(p.sil>now || (p.kitCD || (p.kitCD=[]))[e.k]>now) continue;
         p.kitCD[e.k]=now+[12000,16000,18000][e.k];
-        kitCast(s,id,p,e.k,now,e.range);
       }
+      kitCast(s,id,p,e.k,now,e.range);
       p.sk[e.k]--;
     } } // 스킬 한 번 사용
     else if (e.t === 'work') { // 장치를 설치하거나 해체하기 시작함·멈춤: 가까운 사람에게 소리로 들린다

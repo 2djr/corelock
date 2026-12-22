@@ -422,6 +422,18 @@ console.log('규칙 점검 통과');
   sb.step(r, '', K, [{ t: 'pause' }], tt); tt += 20000; look(me); sb.step(r, '', K, [{ t: 'pause' }], tt); assert.strictEqual(r.tools[0].end - tt, left, '장판'); assert.strictEqual(P.hull - tt, hull, '상태');
   console.log('신규 요원 스킬이 상대에게 보이는지 점검 통과', seen.size + '가지');
 }
+// 2026-12-22 기존 요원 20명: 스킬을 쓰면 남에게 한 번 알리고(쓴 사람에게는 아님), 화면의 표가 실제 스킬과 맞는지
+{ use(MAPS1); const r = sb.newRoom(); let tt = 1000; const join = (team, char) => sb.step(r, '', {}, [{ t: 'pick', team, char }], tt).id, me = join(0, 'bolt'), foe = join(1, 'bolt');
+  sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], tt); while (r.ph !== 'live') { tt += 500; for (const i of [me, foe]) sb.step(r, i, {}, [], tt); }
+  const P = r.pl[me], old = Object.keys(sb.CD_OK).filter(c => !sb.NEW_KITS.includes(c)); assert.strictEqual(old.length, 20);
+  for (const c of old) for (let k = 0; k < 4; k++) { P.c = c; P.sk = [2, 2, 2]; P.u = 99; const q0 = r.seq, heard = i => sb.step(r, i, { q: q0 }, [], tt).ev.filter(v => v.t === 'kit');
+    sb.step(r, me, {}, [k < 3 ? { t: 'use', k } : { t: 'ult' }], tt); const h = heard(foe); assert.strictEqual(h.length, 1, c + k); assert.deepStrictEqual([h[0].v[0], h[0].v[1]], [me, k]); assert(h[0].v.every(v => v != null)); assert.strictEqual(heard(me).length, 0, c + k + ': 내게 되돌아오지 않음'); }
+  P.sk = [0, 0, 0]; P.u = 0; const q0 = r.seq; sb.step(r, me, {}, [{ t: 'use', k: 0 }, { t: 'ult' }], tt); assert(!sb.step(r, foe, { q: q0 }, [], tt).ev.some(v => v.t === 'kit'), '못 쓰면 알리지 않음');
+  const cut = n => { const i = html.indexOf(`const ${n} = `); return html.slice(i, html.indexOf('\n', i)); }, keys = [...cut('SNEAK').matchAll(/'(\w+)'/g)].map(m => m[1]).concat([...html.slice(html.indexOf('const BUFFX = {'), html.indexOf('function kitSeen')).matchAll(/^  (\w+): \[/gm)].map(m => m[1])); assert(keys.length > 20);
+  for (const k of keys) assert(old.includes(k.slice(0, -1)) && '0123'.includes(k.at(-1)), k);
+  const models = html.slice(html.indexOf('const KITMODEL'), html.indexOf('const kitGeos')); for (const m of cut('KITUSE').matchAll(/'(\w+)'/g)) assert(new RegExp(`\\b${m[1]}: a =>`).test(models), m[1] + ': 모형이 없음');
+  console.log('기존 요원 스킬이 상대에게 들리는지 점검 통과');
+}
 
 // 2026-12 스킬 개편: 서버가 계산하는 새 스킬들
 { use(MAPS1); const r = sb.newRoom(); let tt = 1000; const ids = {};
@@ -611,7 +623,7 @@ console.log('규칙 점검 통과');
   const a = vm2.runInContext('[addM(1, null, "#fff", .5), addM(1, null, "#f00", .2)]', ctx); vm2.runInContext('for (const k in poolN) poolN[k] = 0', ctx);
   const b = vm2.runInContext('addM(1, null, "#0f0", .3)', ctx);
   assert(b.material === a[0].material && a[0].material !== a[1].material && b.material.opacity === 0.3);
-  const fr = html.slice(html.indexOf('function frame()'), html.indexOf('renderer.render(scene, camera)'));
+  const f0 = html.indexOf('function frame()'), fr = html.slice(f0, html.indexOf('renderer.render(scene, camera)', f0));
   assert(!/material\.dispose\(\)|Mat\.clone\(\)\)[^)]|new THREE\.Mesh\w*Material/.test(fr.replace(/pooled\([^;]*?\)\)/g, "")), 'frame()가 매 장면 재질을 만들거나 버림');
   console.log('효과 재질 돌려 쓰기 점검 통과');
 }
@@ -696,7 +708,7 @@ console.log('규칙 점검 통과');
   assert.equal(seen(100), 100);
   ctx.camera.fov = 15; assert.equal(seen(500), 100);
   ctx.camera.fov = 75; ctx.slowWindows = 2; assert.equal(seen(100), 200);
-  const fr = html.slice(html.indexOf('function frame()'), html.indexOf('renderer.render(scene, camera)'));
+  const f0 = html.indexOf('function frame()'), fr = html.slice(f0, html.indexOf('renderer.render(scene, camera)', f0));
   assert(!/bakeParts|bakedModel\(|gunModel\((?!GUNX)/.test(fr) && /if \(!playing\(\)\) warmModels\(\)/.test(fr), '교전 중에는 모형을 새로 굽지 않는다');
   console.log('캐릭터 모형 거리 조절 점검 통과');
 }
