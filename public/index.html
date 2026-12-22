@@ -215,6 +215,7 @@
 #fin b{display:block;font-size:46px;line-height:1.05;letter-spacing:.2em;margin-right:-.2em;font-weight:900;color:#fff;text-shadow:0 0 18px var(--c),0 2px 0 rgba(0,0,0,.5);animation:finWord .5s both}
 #fin p{margin:5px 0 0;font-size:17px;font-weight:700;white-space:nowrap}#fin em{font-style:normal;color:var(--t);margin-left:10px}
 #fin.t3 b{font-size:56px}#fin.t4 b{font-size:64px}
+#fin.pup i{display:none}#fin.pup div{bottom:18px;padding:7px 60px 9px;animation-duration:var(--life)}#fin.pup b{font-size:30px}#fin.pup p{margin-top:3px;font-size:15px}
 #fin.t5 b{font-size:78px;background:var(--aur) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 14px #5fd8ffb0) drop-shadow(0 2px 0 #0008);animation:finWord .5s both,aur 4s linear infinite}
 #fin.t5 i{background:radial-gradient(ellipse at 50% 45%,transparent 48%,#7df4ff55 88%,#a070ffb0 112%,#ff8ae2 140%)}#fin.t5 div::before,#fin.t5 div::after{background:var(--aur);height:3px}
 @keyframes finEdge{0%{opacity:0}6%{opacity:.85}30%{opacity:.42}80%{opacity:.36}100%{opacity:0}}
@@ -2342,7 +2343,7 @@ const dustMat = (sk, kind, rise) => new THREE.ShaderMaterial({ defines: { KIND: 
   fragmentShader: DOT_FRAG });
 // ---- 막킬 연출: 영웅 등급부터, 상대 팀의 마지막 한 명을 쓰러뜨리면 그 자리에서 총 스킨의 컨셉이 4초 동안 펼쳐진다. 등급이 오를수록 크고 오래 움직인다 ----
 // 1칸은 등급에 따라 11~21. y 위, -z가 쏜 사람 쪽. q.rig(자리, 움직임(o, T 초), 만들기)는 통째로 움직이는 묶음. 조각은 한 번만 구워 두고 움직이기만 한다
-const FIN_S = [11, 13, 15, 18, 21, 24], FIN_LIFE = [3.9, 3.9, 3.9, 3, 4.5, 6], sm = (T, a, b) => { const u = Math.max(0, Math.min(1, (T - a) / (b - a))); return u * u * (3 - 2 * u); }, pop = (T, a, d = .4) => { const u = Math.max(0, Math.min(1, (T - a) / d)) - 1; return u <= -1 ? .001 : 1 + 2.7 * u * u * u + 1.7 * u * u; }, sizeTo = (o, v) => o.scale.setScalar(Math.max(.001, v)), hop = (T, a, d) => T > a && T < a + d ? Math.sin((T - a) / d * Math.PI) : 0;
+const FIN_S = [11, 13, 15, 18, 21, 24], FIN_LIFE = [3.9, 3.9, 3.9, 3, 4.5, 6], lifeOf = k => FIN_LIFE[SKINS[k - 1].t], sm = (T, a, b) => { const u = Math.max(0, Math.min(1, (T - a) / (b - a))); return u * u * (3 - 2 * u); }, pop = (T, a, d = .4) => { const u = Math.max(0, Math.min(1, (T - a) / d)) - 1; return u <= -1 ? .001 : 1 + 2.7 * u * u * u + 1.7 * u * u; }, sizeTo = (o, v) => o.scale.setScalar(Math.max(.001, v)), hop = (T, a, d) => T > a && T < a + d ? Math.sin((T - a) / d * Math.PI) : 0;
 const ringOf = (n, r, fn, a0 = 0) => { for (let i = 0; i < n; i++) { const a = a0 + i * TAU / n; fn(Math.sin(a) * r, -Math.cos(a) * r, a, i); } }; // 둥글게 늘어놓기. a = 0이 쏜 사람 쪽
 const aroundOf = (g, m, n, r, from, fn) => { for (let i = g; i < n; i += m) { const a = from + (TAU - from * 2) * i / (n - 1); fn(Math.sin(a) * r, -Math.cos(a) * r, a, i); } }; // 얼굴 앞을 비워 두고 둘러세우기
 const crystalAt = (q, m, x, z, tx, tz, r, l, y = -.2) => { const c = q.put(crystalGeo, m, x, y, z); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(tx, 1, tz).normalize()); c.scale.set(r, l, r); return c; };
@@ -2539,21 +2540,151 @@ function dustOf(sk, k, n, wait) { // 터지는 입자. 다섯 중 wait개는 뒤
 const finCache = new Map(); // 세 개까지만 들고 있는다
 function finModel(k) {
   const was = finCache.get(k); if (was) { finCache.delete(k); finCache.set(k, was); return was; }
+  const f = PUPS[SKINS[k - 1].n] ? pupModel(k) : oldFin(k); finCache.set(k, f);
+  if (finCache.size > 3) { const [old, v] = finCache.entries().next().value; finCache.delete(old); v.root.traverse(m => { m.geometry?.dispose(); if (m.material && m.material !== v.mat) m.material.dispose(); }); v.mat?.dispose(); v.q?.tex.dispose(); }
+  return f;
+}
+function pupModel(k) { const p = PUPS[SKINS[k - 1].n], f = p.make(), root = new THREE.Group(); root.add(f.f.m, f.q.mirror, f.q.mesh); if (f.m) root.add(f.m.m); return Object.assign(f, { root, p }); }
+function oldFin(k) {
   const sk = SKINS[k - 1], g = new THREE.Group(), mat = skinShade(k, skinMat(k).map), movers = g.userData.movers = [], put = (geo, m, x, y, z) => { const a = new THREE.Mesh(geo, m); a.position.set(x, y, z); g.add(a); return a; };
   const state = FINS[sk.n](kit('fin', g, k, 2, put)) || (() => ({})), root = new THREE.Group(), made = new Map([[null, root]]), parts = [];
   for (const o of movers) { o.userData.p = o.position.clone(); o.parent.remove(o); } // 묶음을 모두 떼어 따로 굽는다
   movers.reverse(); // 바깥 묶음부터
   for (const o of movers) { const m = new THREE.Group(), geo = (o.position.set(0, 0, 0), o.rotation.set(0, 0, 0), o.scale.set(1, 1, 1), painted(o, k), bakeParts(o)); if (geo.index.count) { const b = new THREE.Mesh(geo, mat); b.frustumCulled = false; m.add(b); } m.userData = { base: o.userData.p, anim: o.userData.anim }; made.set(o, m); made.get(o.userData.up || null).add(m); parts.push(m); }
   const dust = dustOf(sk, k, [50, 80, 120, 180, 260, 420][sk.t], 3); root.add(dust); let wyrm = null; if (sk.deco === 'dragon') { wyrm = wyrmOf(k, 2, 1); wyrm.userData.u.way.value.set(3.1, 22, 5.2, 2.47); wyrm.userData.u.fat.value = .62; root.add(wyrm); }
-  root.scale.setScalar(FIN_S[sk.t]); const f = { root, parts, mat, dust, state, wyrm }; finCache.set(k, f);
-  if (finCache.size > 3) { const [old, v] = finCache.entries().next().value; finCache.delete(old); v.root.traverse(m => m.geometry?.dispose()); v.mat.dispose(); v.dust.material.dispose(); v.wyrm?.material.dispose(); }
-  return f;
+  root.scale.setScalar(FIN_S[sk.t]); return { root, parts, mat, dust, state, wyrm };
 }
 function finPose(f, T) { // T초의 모습
   const st = { ...REST, ...f.state(T) }; for (const m of f.parts) { const u = m.userData; m.position.copy(u.base); m.rotation.set(0, 0, 0); m.scale.set(1, 1, 1); m.visible = true; u.anim(m, T, st); }
-  const u = f.mat.userData.u; u.gone.value = sm(T, 3.1, FIN_LIFE) * 1.15 - .1; u.hot.value = Math.max(0, 1 - T * 2); f.dust.material.uniforms.T.value = T; skinTime.value = performance.now() / 1000;
+  const u = f.mat.userData.u; u.gone.value = sm(T, 3.1, 3.9) * 1.15 - .1; u.hot.value = Math.max(0, 1 - T * 2); f.dust.material.uniforms.T.value = T; skinTime.value = performance.now() / 1000;
   if (f.wyrm) { const w = f.wyrm.userData.u; w.swim.value = (1 - (1 - Math.max(0, Math.min(1, (T - .4) / 1.7))) ** 2.2) * 27.4 + Math.sin(T * 3) * .12 + sm(T, 2.85, 4.4) * 60; w.gape.value = .12 + sm(T, 1.95, 2.15) * (1 - sm(T, 2.7, 2.95)) * (.75 + .08 * Math.sin(T * 40)); w.gone.value = u.gone.value; w.hot.value = st.kick * .6; w.surge.value = 26 - (T * 34) % 40; } // 솟아올라, 멈춰 울부짖고, 떠난다
 }
+// <PUPS>
+// ---- 그림에서 뜬 마무리(전설, 신화): 컨셉아트의 주인공을 조각으로 오려(tools/fin.py, relief.js의 'fin-이름') 관절로 움직인다 ----
+// 조각 모두가 한 번, 바닥에 비친 모습이 한 번, 바닥 무늬가 한 번, 흩날리는 것이 한 번에 그려진다. 좌표는 컨셉아트 픽셀(x 오른쪽, y 위, z 카메라 쪽), 가운데가 처치 지점. 재질은 판이 시작되기 전에 만들어 둔다
+const FIN_ART = { fox: 'art/fin-fox.webp', dragon: 'art/fin-dragon.webp' }, finTexs = {}, finTex = n => finTexs[n] || (finTexs[n] = Object.assign(new THREE.TextureLoader().load(FIN_ART[n], t => renderer.initTexture(t)), { premultiplyAlpha: true, colorSpace: THREE.NoColorSpace, anisotropy: 2 }));
+const unb = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer), PMA = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
+const FLAT = `vec4 onFloor( vec4 w ) { w.y = 2. * fy - w.y; vec3 c = cameraPosition; float t = ( c.y - fy ) / max( 1., c.y - w.y ); return vec4( c + ( w.xyz - c ) * t, 1. ); }`; // 바닥 아래로 뒤집은 점을 눈에서 본 자리의 바닥에 붙인다
+const PUP_VS = `precision highp sampler2D; uniform sampler2D B; uniform float time, fy; attribute vec4 sk; attribute float pid; varying vec2 vUv, vP; varying vec4 vA, vB; varying float vT, vH, vF; varying vec4 vC; uniform float cut; ${FLAT}
+  vec4 row( float r, int i ) { return texelFetch( B, ivec2( i, int( r + .5 ) ), 0 ); }
+  vec3 bone( float b, vec4 p ) { return vec3( dot( row( b, 0 ), p ), dot( row( b, 1 ), p ), dot( row( b, 2 ), p ) ); }
+  void main() { vA = row( pid, 0 ); vB = row( pid, 3 ); vec4 c = row( pid, 1 ), w = row( pid, 2 ), p = vec4( position, 1. ); vC = c; vT = sk.w; vUv = uv; vF = vA.z > -.5 || vA.w < 1.5 || vB.x + vB.z + vB.w + vC.a > .001 || cut < 900. ? 1. : 0.;
+    p.xy += w.xy * vT * sin( time * w.z + w.w - vT * 4.5 ); vec3 q = mix( bone( sk.x, p ), bone( sk.y, p ), sk.z ); vP = q.xz; vH = q.y; vec4 g = modelMatrix * vec4( q, 1. );
+    #ifdef MIRROR
+      g.x += sin( q.y * .16 + time * 3. ) * min( q.y, 40. ) * .05; g = onFloor( g );
+    #endif
+    gl_Position = vA.x < .004 ? vec4( 2., 2., 2., 0. ) : projectionMatrix * viewMatrix * g; }`;
+const PUP_FS = `uniform sampler2D map; uniform vec3 glow; uniform float cut, disc; varying vec2 vUv, vP; varying vec4 vA, vB; varying float vT, vH, vF; varying vec4 vC;
+  float nz( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. * f ); vec4 h = fract( sin( vec4( 0., 1., 57., 58. ) + dot( i, vec2( 1., 57. ) ) ) * 43758.5 ); return mix( mix( h.x, h.y, f.x ), mix( h.z, h.w, f.x ), f.y ); }
+  void main() { vec4 c = texture2D( map, vUv ); vec3 k = c.rgb * vC.rgb; float al = vA.x;
+    if ( vF > .5 ) { float r = length( vP ), edge = 0.; al *= smoothstep( vA.z - .08, vA.z, vT ) * ( 1. - smoothstep( vA.w, vA.w + .08, vT ) ); // 변하는 중인 조각만 이 길로 온다
+      if ( vB.z > .001 ) { float n = nz( vUv * 130. ) * .4 + nz( vUv * 420. ) * .6, e = n - vB.z * 1.1 + .06; al *= smoothstep( 0., .05, e ); edge = ( 1. - smoothstep( .02, .16, e ) ) * c.a; }
+      al *= 1. - smoothstep( cut - 16., cut, r ); edge += smoothstep( cut - 34., cut - 10., r ) * c.a;
+      float red = clamp( ( c.r - max( c.g, c.b ) ) * 2.6, 0., 1. ), s = ( vT - vB.y ) * 6.; k = mix( k, glow * ( .35 * c.a + .85 * dot( c.rgb, vec3( .3, .55, .15 ) ) ), min( 1., vC.a + vB.w * exp( - s * s ) ) ); k += glow * ( red * vB.x + edge * .9 ); }
+    #ifdef MIRROR
+      float d = length( vP ); al *= .42 * ( 1. - smoothstep( disc * .55, disc * .95, d ) ) * ( 1. - smoothstep( 60., 300., vH ) );
+    #endif
+    gl_FragColor = vec4( k * al, c.a * al * ( 1. - vA.y ) ); }`;
+// 조각 묶음. list: [조각, 이름, 붙을 곳([이름, 관절])] 뒤에 있는 것부터. n[이름]의 값을 바꾸면 움직인다: x y z 자리, r 기울기, ry rx 돌림, s sx sy 크기, j 관절마다의 꺾임, k 관절마다의 크기, a 짙기, add 빛처럼 더하기, lo hi 뿌리에서 끝까지 중 보일 구간, col 빛깔, soul 빛으로만 된 모습, mark 붉은 무늬의 빛, sweep [자리, 세기], melt 녹아 사라짐, wave [가로, 세로, 빠르기, 때], mat 자리를 통째로, curve(i) 등뼈의 i째 마디가 놓일 [x, y, z, 각도, 길이, 굵기]
+function puppet(art, cx, gy, glow, list) {
+  const D = RELIEF['fin-' + art].p, n = {}, V = [], U = [], K = [], P = [], F = []; let nb = 0; for (const [p] of list) nb += D.find(d => d.n === p).b.length; const N = nb + list.length, B = new Float32Array(N * 16), nodes = []; let at = 0;
+  list.forEach(([p, name, up], i) => { const d = D.find(q => q.n === p), v = unb(d.v, Int16Array), k = unb(d.k, Uint8Array), f = unb(d.f, Uint16Array), base = V.length / 3; for (let j = 0; j < v.length; j += 5) { V.push(v[j] / 16 - cx, gy - v[j + 1] / 16, v[j + 2] / 16); U.push(v[j + 3] / 32767, 1 - v[j + 4] / 32767); const q = j / 5 * 4; K.push(at + k[q], at + k[q + 1], k[q + 2] / 255, k[q + 3] / 255); P.push(nb + i); } for (const q of f) F.push(base + q);
+    nodes.push(n[name || p] = { b: d.b.map(([x, y, u]) => [x - cx, gy - y, u]), at, row: nb + i, up: up && n[up[0]], ub: up ? up[1] : 0, m: d.b.map(() => new THREE.Matrix4()), rect: d.r, j: d.b.map(() => 0), k: d.b.map(() => 1) }); at += d.b.length; });
+  const g = new THREE.BufferGeometry(); for (const [k, a, w] of [['position', V, 3], ['uv', U, 2], ['sk', K, 4], ['pid', P, 1]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, w)); g.setIndex(F);
+  const tex = new THREE.DataTexture(B, 4, N, THREE.RGBAFormat, THREE.FloatType), u = { map: { value: finTex(art) }, B: { value: tex }, time: { value: 0 }, fy: { value: 0 }, cut: { value: 999 }, disc: { value: 200 }, glow: { value: new THREE.Color(glow).convertLinearToSRGB() } }, make = (defines, o) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...PMA, defines, uniforms: u, vertexShader: PUP_VS, fragmentShader: PUP_FS })); m.frustumCulled = false; m.renderOrder = o; return m; };
+  const reset = () => { for (const o of nodes) { Object.assign(o, { x: 0, y: 0, z: 0, r: 0, rx: 0, ry: 0, s: 1, sx: 1, sy: 1, a: 1, add: 0, lo: -1, hi: 2, mark: 0, melt: 0, soul: 0, mat: null, curve: null, col: null, wave: null, sweep: null }); o.j.fill(0); o.k.fill(1); } };
+  const write = () => { for (const o of nodes) { const [px, py] = o.b[0]; M4a.makeRotationFromEuler(EU.set(o.rx, o.ry, o.r, 'YXZ')).scale(V3.set(o.s * o.sx, o.s * o.sy, o.s)); M4a.setPosition(px + o.x, py + o.y, o.z); M4a.multiply(M4b.makeTranslation(-px, -py, 0)); if (o.up) M4a.premultiply(o.up.m[o.ub]);
+      if (o.mat) M4a.copy(o.mat).multiply(M4b.makeTranslation(-px, -py, 0));
+      o.b.forEach(([x, y, up], i) => { const m = o.m[i], w = o.curve?.(i); if (w) { m.makeRotationZ(w[3]).scale(V3.set(w[4] ?? 1, w[5] ?? w[4] ?? 1, 1)); m.setPosition(w[0], w[1], w[2]); m.multiply(M4b.makeTranslation(-x, -y, 0)); } else if (o.j[i] || o.k[i] !== 1) { m.makeRotationZ(o.j[i]).scale(V3.set(o.k[i], o.k[i], 1)); m.setPosition(x, y, 0); m.multiply(M4b.makeTranslation(-x, -y, 0)); } else m.identity(); if (!w) m.premultiply(up < 0 ? M4a : o.m[up]); const e = m.elements, q = (o.at + i) * 16; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) B[q + r * 4 + c] = e[c * 4 + r]; });
+      const q = o.row * 16, w = o.wave, c = o.col; B[q] = o.a; B[q + 1] = o.add; B[q + 2] = o.lo; B[q + 3] = o.hi; B[q + 4] = c ? c[0] : 1; B[q + 5] = c ? c[1] : 1; B[q + 6] = c ? c[2] : 1; B[q + 7] = o.soul; for (let i = 0; i < 4; i++) B[q + 8 + i] = w ? w[i] : 0; B[q + 12] = o.mark; B[q + 13] = o.sweep ? o.sweep[0] : 0; B[q + 14] = o.melt; B[q + 15] = o.sweep ? o.sweep[1] : 0; } tex.needsUpdate = true; };
+  const where = (name, i, x, y) => V3.set(x - cx, gy - y, 0).applyMatrix4(n[name].m[i]); // 그림의 한 점이 지금 있는 자리(지난 장면의 자세)
+  return { n, u, tex, g, mesh: make({}, 32), mirror: make({ MIRROR: 1 }, 31), reset, write, where };
+}
+const mul = s => (a, b) => (s = s * 16807 % 2147483647, a + (b - a) * s / 2147483647), rectOf = (art, n) => RELIEF['fin-' + art].p.find(d => d.n === n).r, put = (o, x, y, v) => Object.assign(o, v, { x: x - o.b[0][0], y: y - o.b[0][1] });
+const M4a = new THREE.Matrix4(), M4b = new THREE.Matrix4(), EU = new THREE.Euler(), V3 = new THREE.Vector3();
+// 바닥 무늬. 스킨마다 vec4 draw(p 가운데서의 자리, r 거리, a 각도)만 다르다. ring은 모든 장면을 여닫는 빛의 원
+function finFloor(R, c1, c2, draw) {
+  const u = { T: { value: 0 }, R: { value: R }, open: { value: 0 }, ring: { value: 0 }, lit: { value: 1 }, k: { value: new THREE.Vector4() }, hit: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, -9, 0)) }, c1: { value: new THREE.Color(c1).convertLinearToSRGB() }, c2: { value: new THREE.Color(c2).convertLinearToSRGB() } };
+  const NZ = `float nz( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. * f ); vec4 h = fract( sin( vec4( 0., 1., 57., 58. ) + dot( i, vec2( 1., 57. ) ) ) * 43758.5 ); return mix( mix( h.x, h.y, f.x ), mix( h.z, h.w, f.x ), f.y ); }`, g = new THREE.RingGeometry(0, R, 72, 44).rotateX(-P2);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...PMA, uniforms: u, vertexShader: `uniform float T; uniform vec4 hit[ 4 ]; varying vec2 vP, vW; ${NZ}
+      void main() { vP = position.xz; vec2 s = vec2( nz( vP * .05 + T * .5 ) - .5, nz( vP * .07 - T * .4 ) - .5 ) * .5; // 파문은 꼭짓점에서 센다
+        for ( int i = 0; i < 4; i ++ ) { vec2 d = vP - hit[ i ].xy; float l = length( d ) + .01, t = T - hit[ i ].z, f = l - t * 95.; if ( t > 0. ) s += d / l * sin( f * .22 ) * exp( - f * f / 700. ) * hit[ i ].w * exp( - t * 1.3 ); } vW = s; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }`,
+    fragmentShader: `uniform float T, R, open, ring, lit; uniform vec4 k; uniform vec3 c1, c2; varying vec2 vP, vW; ${NZ}
+      ${draw}
+      void main() { float r = length( vP ), q = r - ring; vec4 c = vec4( 0. ); if ( r < open ) c = draw( vP, r, atan( vP.x, vP.y ) ) * smoothstep( open, open - 26., r ) * smoothstep( R, R * .72, r );
+        if ( abs( q ) < 40. ) { float g = exp( - q * q * .2 ) + .32 * exp( - q * q * .0044 ); c.rgb += mix( c1, vec3( 1. ), .55 * exp( - q * q * .39 ) ) * g * lit; c.a = max( c.a, g * lit * .5 ); } gl_FragColor = c; }` }));
+  m.position.y = 1.2; m.renderOrder = 30; m.frustumCulled = false; return { m, u };
+}
+// 흩날리는 것: 조각 하나마다 태어난 때와 자리가 있고, 셰이더가 옮긴다. o: spr 그림 [u0, v0, u1, v1], p 자리, v 빠르기, b 태어난 때, l 수명, s 크기, col, add, turn
+function finMotes(art, list, { g = 0, swirl = 0, drag = 1.4, sway = 0 } = {}) {
+  const P = [], V = [], S = [], R = [], C = []; let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647;
+  for (const o of list) { P.push(...o.p); V.push(...o.v, o.turn ?? 1); S.push(o.b, o.l, o.s, rnd()); R.push(o.spr[0], o.spr[1], o.spr[2] - o.spr[0], o.spr[3] - o.spr[1]); C.push(...(o.col || [1, 1, 1]), o.add ?? 0); }
+  const geo = new THREE.BufferGeometry(); for (const [k, a, w] of [['position', P, 3], ['vel', V, 4], ['seed', S, 4], ['rect', R, 4], ['tint', C, 4]]) geo.setAttribute(k, new THREE.Float32BufferAttribute(a, w));
+  const u = { map: { value: finTex(art) }, T: { value: 0 }, px: { value: 400 }, cut: { value: 999 }, f: { value: new THREE.Vector4(g, swirl, drag, sway) }, from: { value: new THREE.Vector3() } };
+  const m = new THREE.Points(geo, new THREE.ShaderMaterial({ ...PMA, uniforms: u, vertexShader: `attribute vec4 vel, seed, rect, tint; uniform float T, px; uniform vec4 f; varying vec4 vR, vC; varying vec3 vS; varying float vD;
+      void main() { float t = T - seed.x, a = t / seed.y, e = ( 1. - exp( - f.z * t ) ) / f.z; vec3 p = position + vel.xyz * e; p.y += f.x * ( t - e ); p.xz += f.w * vec2( sin( t * 2.3 + seed.w * 40. ), cos( t * 1.9 + seed.w * 23. ) ) * min( t, 1. ); float s = f.y * t; p.xz = mat2( cos( s ), sin( s ), - sin( s ), cos( s ) ) * p.xz; p.y = max( p.y, 1. );
+        vec4 mv = modelViewMatrix * vec4( p, 1. ); gl_Position = projectionMatrix * mv; float al = t < 0. || a > 1. ? 0. : smoothstep( 0., .1, a ) * ( 1. - smoothstep( .72, 1., a ) ); vC = tint * vec4( vec3( al ), 1. ); vR = rect; vD = length( p.xz ); float q = seed.w * 6.28 + vel.w * t * ( seed.w * 5. - 2.5 ); vS = vec3( cos( q ), sin( q ), mix( 1., .32 + .68 * abs( cos( t * 3.1 * vel.w + seed.w * 9. ) ), min( vel.w, 1. ) ) );
+        gl_PointSize = al > 0. ? seed.z * px * projectionMatrix[ 1 ][ 1 ] * length( modelMatrix[ 0 ].xyz ) / - mv.z : 0.; if ( al <= 0. ) gl_Position = vec4( 2., 2., 2., 0. ); }`,
+    fragmentShader: `uniform sampler2D map; uniform float cut; varying vec4 vR, vC; varying vec3 vS; varying float vD; void main() { vec2 q = gl_PointCoord - .5; q = vec2( q.x * vS.x + q.y * vS.y, q.y * vS.x - q.x * vS.y ); q.x /= vS.z; if ( max( abs( q.x ), abs( q.y ) ) > .5 || vD > cut ) discard; q += .5; vec4 c = texture2D( map, vec2( vR.x + q.x * vR.z, 1. - vR.y - q.y * vR.w ) ); gl_FragColor = vec4( c.rgb * vC.rgb, c.a * max( vC.r, max( vC.g, vC.b ) ) * ( 1. - vC.a ) ); }` }));
+  m.frustumCulled = false; m.renderOrder = 33; m.onBeforeRender = rd => { u.px.value = rd.getCurrentViewport(view4).w / 2; m.material.uniformsNeedUpdate = true; }; return { m, u };
+}
+const eo = (T, a, b, p = 3) => 1 - (1 - Math.max(0, Math.min(1, (T - a) / (b - a)))) ** p, back = (T, a, b, k = 1.5) => { const u = Math.max(0, Math.min(1, (T - a) / (b - a))) - 1; return 1 + (k + 1) * u * u * u + k * u * u; }, lerp = (a, b, t) => a + (b - a) * t, hump = (T, a, b, c, d) => sm(T, a, b) * (1 - sm(T, c, d)); // 빠르게 가서 천천히 서기, 조금 지나쳤다 돌아오기, 켜졌다 꺼지기
+// 길 위의 자리: 점들을 잇는 부드러운 길을 고르게 재어 둔다. at(l) = [x, y, 나아가는 각도]
+function track(pts) { const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], 0))), N = 500; c.arcLengthDivisions = 800; const L = c.getLength(), T = []; for (let i = 0; i <= N; i++) { const p = c.getPointAt(i / N); T.push([p.x, p.y]); }
+  return { L, at: l => { const f = Math.max(0, Math.min(N - 1.001, l / L * N)), i = f | 0, u = f - i, a = T[i], b = T[i + 1], p = T[Math.max(0, i - 4)], q = T[Math.min(N, i + 5)]; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, Math.atan2(q[1] - p[1], q[0] - p[0])]; } }; }
+const WATER = `vec4 draw( vec2 p, float r, float a ) { vec2 w = vW; float f = 1. - r / R, s = max( 0., 1. - abs( w.x * 1.6 + w.y * .7 - .18 ) ); s *= s; s *= s; s *= s; float e = ( p.x - k.x + w.x * 26. ) / 34.;
+  vec3 c = c2 * ( .55 + .45 * f + w.y * .25 ) + c1 * ( s * .16 + clamp( length( w ) - .35, 0., 1. ) * .5 ) + vec3( 1., .95, .85 ) * exp( - e * e ) * smoothstep( - 30., 60., p.y ) * k.y * ( .35 + .65 * s ); return vec4( c, 1. ) * ( .5 + .38 * f ); }`; // 물: 파문과 달빛 기둥. k.x 달의 자리, k.y 밝기
+const PUPS = {
+  구미호: { art: 'fox', F: 384, wide: 290, R: 310, // 마지막 여우불이 여우의 눈에 들어가 봉인을 푼다
+    make() {
+      const fire = [...Array(8).keys()], q = puppet('fox', 300, 306, '#8fe9ff', [['soft', 'mist'], ['moon'], ...fire.map(i => ['fire', 'b' + i]), ['t2', 't9'], ['t3'], ['t2'], ['t1'], ['t8'], ['t7'], ['t4'], ['t5'], ['t6'], ['body'], ['soft', 'eye'], ['glint', 'star'], ...fire.map(i => ['fire', 'f' + i]), ['soft', 'aura'], ['fire', 'nine'], ['bloom'], ['t2', 'wipe']]), f = finFloor(310, '#9fe8ff', '#0d1c48', WATER), P = [], R = mul(9), r = n => rectOf('fox', n);
+      const tips = [[88, 66], [208, 34], [337, 50], [54, 210], [60, 262], [106, 234], [460, 284], [250, 40], [160, 60], [70, 130], [90, 200], [150, 270], [300, 70], [340, 110], [420, 90], [380, 180], [440, 160]];
+      for (let i = 0; i < 26; i++) P.push({ spr: r('petal'), p: [R(-300, 300), R(120, 300), R(-120, 150)], v: [R(-50, -10), R(-8, 8), R(-10, 10)], b: R(.2, 2.6), l: R(1.6, 2.6), s: R(7, 12) });
+      for (let i = 0; i < 150; i++) { const [x, y] = tips[i % tips.length], b = 3.42 + (i % tips.length) / tips.length * .36 + R(0, .2); P.push({ spr: r('petal'), p: [x - 300 + R(-34, 34), 306 - y + R(-30, 30), R(-20, 50)], v: [R(40, 240), R(-10, 120), R(-60, 130)], b, l: R(.8, 1.3), s: R(8, 16), col: i % 4 ? null : [1.1, 1.05, 1.1] }); }
+      for (let i = 0; i < 40; i++) P.push({ spr: r('soft'), p: [R(-200, 200), R(2, 30), R(-120, 120)], v: [R(-8, 8), R(40, 110), 0], b: R(.1, 2.8), l: R(.9, 1.6), s: R(3, 7), col: [.35, .85, 1], add: 1, turn: 0 });
+      return { q, f, m: finMotes('fox', P, { g: -70, sway: 14 }) }; },
+    cam: T => ({ yaw: lerp(-.46, .06, sm(T, .3, 3.2)), h: lerp(54, 132, sm(T, .2, 2.8)), look: lerp(112, 128, sm(T, .5, 2.4)), d: lerp(1.14, 1.02, sm(T, 0, 3.3)) }),
+    pose({ q, f, m }, T) { const n = q.n, U = f.u;
+      U.k.value.set(120, .5 * hump(T, .3, 1, 3.7, 4.2), 0, 0); [[60, 20, 1.92, 1.5], [0, 0, .12, 1.6], [-60, 6, 1.25, .8], [124, 0, 3.32, 1.7]].forEach((h, i) => U.hit.value[i].set(...h));
+      put(n.mist, 0, 150, { z: -70, sx: 17, sy: 11, a: .66 * hump(T, .1, .9, 3.8, 4.3), col: [.05, .08, .22] }); put(n.moon, 118, lerp(150, 236, eo(T, .1, 1.6)), { z: -60, s: .98, a: .95 * hump(T, .15, .9, 3.75, 4.25) });
+      for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + T * 1.25 + .3, u = eo(T, .06 + i * .07, .8 + i * .07), z = Math.sin(a), gone = 1 - sm(T, 3.3 + i * .05, 3.6 + i * .05), R = lerp(60, 226, u); for (const [k, on] of [['b', z < 0], ['f', z >= 0]]) { const o = n[k + i]; put(o, Math.cos(a) * R, lerp(-40, 66 + 34 * Math.sin(i * 2.1 + T * 1.7), u), { z: z * R * .42, s: .95 + .16 * z, a: on ? u * gone : 0, add: .75, wave: [7, 3, 9, i] }); } }
+      const w = eo(T, 1.0, 2.05, 2), lift = hop(T, 1.15, .72), b = n.body, inn = sm(T, .92, 1.45), out = sm(T, 3.72, 4.12); // 한 걸음
+      b.x = lerp(-52, 0, w); b.y = Math.sin(T * 2.4) * .8 - lift * 2; b.a = sm(T, .86, 1.3); b.soul = 1 - sm(T, 1.1, 1.6); b.melt = Math.max(.55 * (1 - inn), out); b.j[1] = .02 * Math.sin(T * 2.4); b.j[2] = -.07 * lift; b.j[3] = lerp(-.42, 0, sm(T, 1.5, 2.7)) - .22 * sm(T, 3.35, 3.7); b.j[4] = lerp(-.3, 0, sm(T, 1.6, 2.8)) - .2 * sm(T, 3.35, 3.7) + .03 * Math.sin(T * 1.7);
+      b.j[5] = lerp(-.34, 0, w) + .5 * lift; b.j[6] = -.95 * lift; b.j[7] = lerp(.34, 0, w); b.j[8] = -.16 * (1 - w); b.j[9] = lerp(-.2, 0, w) + .32 * hop(T, 1.35, .6); b.j[10] = .3 * hop(T, 1.35, .6);
+      b.mark = 1.5 * hump(T, 3.18, 3.36, 3.7, 4); b.sweep = [1.05 - 1.2 * sm(T, 3.2, 3.62), .8 * hump(T, 3.16, 3.24, 3.56, 3.7)];
+      ['t3', 't2', 't9', 't1', 't4', 't5', 't6', 't7', 't8'].forEach((k, i) => { const o = n[k], t0 = 1.32 + i * .15, turn = [1.75, 1.05, 1.6, .55, .1, -.3, -.62, -1.2, -1.2][i], e = back(T, t0, t0 + .85, 1.2), sw = Math.sin(T * 2.1 - i * .8); o.x = b.x; o.y = b.y; o.r = turn * (1 - e) + sw * .018 + (k === 't9' ? -.98 : 0); o.s = lerp(.3, k === 't9' ? .82 : 1, back(T, t0, t0 + .75, .8)); o.a = sm(T, t0, t0 + .16); o.soul = 1 - sm(T, t0 + .1, t0 + .55); o.hi = lerp(1.1, -.1, sm(T, 3.45 + i * .035, 3.98 + i * .02)); o.mark = b.mark * sm(T, 3.3, 3.5); o.sweep = [lerp(-.2, 1.3, sm(T, 3.3, 3.75)), .7 * hump(T, 3.28, 3.36, 3.66, 3.78)];
+        const c = [-1, 1, 1, 1, 1, 1, -1, 1, 1][i]; for (let j = 0; j < o.j.length; j++) { const ej = back(T, t0 + j * .07, t0 + .85 + j * .07, 1.4); o.j[j] = c * .5 * (1 - ej) + Math.sin(T * 2.3 - i * .8 - j * .75) * .028 * (j + 1) * ej + (T > 3.4 ? -.05 * j * sm(T, 3.4, 3.9) : 0); } });
+      const e = q.where('body', 4, 431, 66).clone(), u = sm(T, 2.5, 3.22), fly = hump(T, 2.5, 2.62, 3.16, 3.26), o = n.nine; const X = lerp(190, e.x, u), Y = lerp(30, e.y, u) + Math.sin(u * 3.1) * 46; put(o, X, Y, { z: lerp(100, 12, u), s: lerp(1.9, .3, u), r: -.9 * u, a: fly, add: .7, wave: [8, 3, 10, 0] });
+      put(n.aura, X, Y + 14, { z: o.z, s: lerp(3.4, .8, u), a: fly * .7, add: 1, col: [.3, .8, 1] });
+      put(n.eye, e.x, e.y, { z: 14, s: .5 + .7 * hop(T, 3.16, .4), a: .8 * hump(T, 3.1, 3.2, 3.75, 3.95), add: 1, col: [.35, .9, 1] }); put(n.star, e.x, e.y, { z: 15, r: T * .6, s: .2 + 1.1 * hop(T, 3.16, .55), a: hump(T, 3.14, 3.2, 3.5, 3.72), add: 1 });
+      Object.assign(n.bloom, { x: -188, y: 26, z: 60, s: 1.25, r: .03 * Math.sin(T * 1.3), a: hump(T, .2, .8, 3.7, 4.1) });
+      const p = sm(T, 3.42, 4.16), z = n.wipe; Object.assign(z, { x: lerp(-420, 240, p) - 20, y: lerp(-270, -190, p), z: 118, s: 1.95, r: lerp(-.6, -2.3, p), a: hump(T, 3.42, 3.52, 3.98, 4.16), melt: sm(T, 3.72, 4.12) }); for (let j = 0; j < z.j.length; j++) z.j[j] = .16 * Math.sin(p * 3 - j * .5); } },
+  용오름: { art: 'dragon', F: 400, wide: 280, R: 300, // 여의주를 쫓던 청룡이 오로라가 된다
+    make() {
+      const q = puppet('dragon', 305, 325, '#5dffe0', [['soft', 'mist'], ['soft', 'halo'], ['veil', 'veil2'], ['jet', 'j0'], ['jet', 'j1'], ['jet', 'j2'], ['waveL', 'wl0'], ['waveR', 'wr0'], ['veil'], ['trunk'], ['head'], ['pearl'], ['glint', 'star'], ['waveL'], ['waveR'], ['soft', 'foam'], ['soft', 'foam2'], ['soft', 'drop']]), f = finFloor(310, '#bfeaff', '#0a2a5c', WATER), P = [], R = mul(21), s = rectOf('dragon', 'soft'), g = rectOf('dragon', 'glint');
+      for (let i = 0; i < 130; i++) { const a = R(0, TAU), d = R(10, 130) * R(.3, 1), b = R(.1, 2.9); P.push({ spr: s, p: [Math.cos(a) * d, 2, Math.sin(a) * d * .7], v: [Math.cos(a) * R(10, 70), R(160, 460), Math.sin(a) * R(10, 60)], b, l: R(.7, 1.3), s: R(3, 9), col: [.72, .9, 1], add: .35, turn: 0 }); }
+      for (let i = 0; i < 46; i++) P.push({ spr: g, p: [R(-190, 190), R(60, 300), R(-20, 50)], v: [R(-12, 12), R(10, 50), 0], b: R(3.1, 3.9), l: R(.5, .9), s: R(10, 26), col: i % 3 ? [.45, 1, .88] : [.8, .7, 1], add: 1, turn: .3 });
+      const way = track([[60, -900], [90, -420], [120, -150], [150, -20], [165, 45], [143, 98], [120, 118], [85, 128], [45, 126], [5, 121], [-35, 118], [-70, 125], [-97, 143], [-111, 167], [-112, 195], [-100, 221], [-69, 241]]);
+      return { q, f, way, m: finMotes('dragon', P, { g: -430, drag: .5 }) }; },
+    cam: T => ({ yaw: lerp(.34, -.1, sm(T, .5, 3.6)), h: lerp(26, 60, sm(T, .4, 3)), look: lerp(86, 176, sm(T, .7, 2.7)), d: lerp(1.02, 1.06, sm(T, .8, 3)) }), // 물보라 아래에서 위로
+    pose({ q, f, way }, T) { const n = q.n, U = f.u, far = way.L, h = lerp(far - 470, far, sm(T, .72, 2.95)) + 7 * hop(T, 2.92, .5), calm = 1 - sm(T, 2.5, 3.1), gone = sm(T, 3.5, 4.1), fade = hump(T, .1, .7, 3.7, 4.2);
+      U.k.value.set(60, .3 * hump(T, .5, 1.2, 3.6, 4.1), 0, 0); [[0, 0, .1, 1.7], [140, 0, .95, 1.6], [140, 0, 1.7, 1.2], [90, 10, 4.02, 1.6]].forEach((v, i) => U.hit.value[i].set(...v));
+      put(n.mist, 0, 170, { z: -60, sx: 16, sy: 12, a: .62 * fade, col: [.03, .1, .26] });
+      const wob = (l, k) => 7 * Math.sin(l * .021 - T * 5) * k * calm, spot = l => { const p = way.at(l), w = wob(l, 1); return [p[0] - Math.sin(p[2]) * w, p[1] + Math.cos(p[2]) * w, p[2]]; };
+      const S = q.n.trunk.b.length, LEN = 600; n.trunk.curve = i => { const s = n.trunk.b[i][0] + 305, p = spot(h - s); return [p[0], p[1] + gone * (30 + 20 * Math.sin(i * .7)), 0, p[2] + Math.PI, 1, sm(s, 0, 30) * .06 + .94 - .45 * sm(s, 380, 600)]; };
+      n.trunk.sweep = [lerp(-.12, 1.1, sm(T, 3.02, 3.66)), .95 * hump(T, 3, 3.08, 3.6, 3.8)]; n.trunk.soul = .75 * sm(T, 3.35, 3.8); n.trunk.a = 1 - sm(T, 3.75, 4.1); n.trunk.melt = gone * .9;
+      const p = spot(h), rest = way.at(far)[2], turn = p[2] - rest, left = sm(-Math.cos(p[2]), -.25, .35), H = n.head; H.mat = (H.keep ||= new THREE.Matrix4()).makeRotationZ(p[2]).multiply(M4b.makeRotationX(Math.PI * left)).multiply(M4b.makeRotationZ(-rest)).setPosition(p[0], p[1], 4 + 30 * hop(left, 0, 1));
+      H.j[1] = .1 * Math.sin(T * 5 - 1) * calm + .03 * Math.sin(T * 2.2); H.j[2] = .14 * Math.sin(T * 5 - 1.8) * calm + .05 * Math.sin(T * 2.2 - .8); H.j[4] = -.1 * hump(T, 2.3, 2.5, 2.95, 3.1); H.wave = [2, 7, 4.2, 0]; H.soul = sm(T, 3.45, 3.85); H.a = 1 - sm(T, 3.8, 4.1); H.melt = gone * .9; H.sweep = [lerp(1.1, -.1, sm(T, 2.98, 3.14)), .8 * hump(T, 2.96, 3, 3.1, 3.2)];
+      const up = eo(T, .08, 1.15), near = sm(T, 2.75, 3.05), px = lerp(lerp(0, 89, sm(T, .3, 1.4)), 56, near), py = lerp(-20, 300, up) - 26 * near + 4 * Math.sin(T * 2.6), lit = hump(T, 2.98, 3.12, 3.7, 4); put(n.pearl, px, py, { z: 16, s: .95 + .12 * lit, r: T * .35, a: sm(T, .05, .2) * (1 - sm(T, 3.75, 3.95)) }); put(n.halo, px, py, { z: 8, s: 2.2 + 1.3 * lit + .2 * Math.sin(T * 4), a: (.45 + .15 * lit) * sm(T, .1, .4) * (1 - sm(T, 3.75, 3.95)), add: .9, col: [.7, .92, 1] }); put(n.star, px - 21, py - 5, { z: 20, s: 1.7 * hop(T, 2.98, .6), r: T, a: hump(T, 2.98, 3.03, 3.3, 3.55), add: 1 });
+      for (let i = 0; i < 3; i++) { const u = (T * 1.25 + i / 3) % 1, k = hump(T, .12, .5, 2.7, 3.4); put(n['j' + i], [0, -14, 16][i], 80 + 150 * u * k + 20, { z: -20 + i * 8, sx: .8 + .35 * i * .5, sy: (.75 + .55 * u) * lerp(.2, 1, eo(T, .1, .8)), a: k * Math.sin(u * Math.PI) * .85, add: .35 }); }
+      const swell = eo(T, .15, .7) * (1 - sm(T, 3.3, 4)); for (const [k, x, z, s, d] of [['waveL', -118, 74, .95, 0], ['waveR', 128, 66, .95, .8], ['wl0', -190, -70, .9, 1.7], ['wr0', 196, -64, .9, 2.6]]) put(n[k], x + Math.sin(T * 1.4 + d) * 7, 2 + 3 * Math.sin(T * 2.3 + d), { z, s, sy: swell * (.88 + .12 * Math.sin(T * 2.1 + d)), a: swell * .96, wave: [6, 3, 3, d] });
+      put(n.foam, 0, 14, { z: 30, sx: 5.4, sy: 1.5, a: .75 * hump(T, .06, .3, 3, 3.6), add: .7, col: [.75, .93, 1] });
+      put(n.foam2, 146, 10, { z: 24, sx: 3, sy: 1.2, a: .85 * hump(T, .8, 1.1, 3.4, 3.9), add: .5, col: [.8, .95, 1] });
+      const v = sm(T, 3.35, 3.95) * (1 - sm(T, 4.12, 4.4)); [['veil', 0, 1], ['veil2', 40, .8]].forEach(([k, off, amp], c) => { const o = n[k]; o.a = v * (c ? .6 : 1); o.add = .45; o.wave = [0, 10, 3, c * 2]; o.curve = i => { const l = h - 20 - i * (22 + c * 4) - off * .6, w = way.at(l); return [w[0] + Math.sin(T * 2 + i * .6 + c) * 8 + off * .7, Math.max(-60, w[1]) - 26 + off * .7 + 34 * gone, c ? -20 : 6, .12 * Math.sin(i * .5 + T * 1.5), 1, amp * lerp(.4, 1.25, v)]; }; });
+      const d = Math.max(0, T - 3.72), y = 288 - 1900 * d * d * 1.6; put(n.drop, 70, Math.max(3, y), { z: 20, s: .3, sy: 1.5, a: y > 3 ? sm(T, 3.7, 3.76) : 0, add: .3, col: [.85, 1, 1] });
+    } },
+};
+// </PUPS>
 const freeGun = held => held.traverse(m => m.geometry?.dispose());
 const roughly = make => { plainBox = true; try { return make(); } finally { plainBox = false; } }; // 멀리서 볼 모형은 모서리를 깎지 않는다  // 남이 든 총과 떨어진 총: 총마다 한 번만 굽는다
 const flareGeos = {}, flareGeo = k => flareGeos[k] || (flareGeos[k] = (() => { // 안쪽은 희고 바깥은 스킨 빛깔인 별
@@ -4878,21 +5009,47 @@ let lastHitSnd = 0, dmgNum = null, killT = 0, lastShot = null, hitDir = null, rl
 const hitSound = part => { const t = performance.now(); if (t - lastHitSnd < 40) return; lastHitSnd = t; play(part === 'head' ? 'head' : 'hit', part === 'head' ? 0.9 : 0.8, 0, { rate: jit(0.03) }); };
 let lastGun = 0, myStep = 0;
 // 막킬 연출 한 번: 자리를 벽에서 조금 떼고, 쏜 사람 쪽을 보게 세운다. 죽은 사람은 그 둘레를 도는 화면으로 본다
-const FIN_CUT = 850, NIGHT = new THREE.Color(); let finNow = null, finT = -1e9, nightW = 0; const finGroup = new THREE.Group(); scene.add(finGroup); // nightW: 막킬이 맵을 스킨의 하늘로 물들인 정도, NIGHT: 그때 안개 색
+const finCine = now => !!finNow?.f.q && now - finNow.t > FIN_CUT; // 장면을 가리는 아래쪽 표시를 잠시 치운다
+const FIN_CUT = 850, NIGHT = new THREE.Color(); let finNow = null, finT = -1e9, finLife = 4, nightW = 0; const finGroup = new THREE.Group(); scene.add(finGroup); // nightW: 막킬이 맵을 스킨의 하늘로 물들인 정도, NIGHT: 그때 안개 색
 const openWay = (x, y, a, far) => { for (let d = 14; d < far; d += 14) if (WALLS.some(r => circRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 3, r))) return d - 14; return far; }; // 그쪽으로 벽까지의 거리
 const endNight = () => { if (nightW) scene.fog.color.copy(finNow.day); nightW = 0; };
+// 그림에서 뜬 마무리의 자리: 앞(카메라)과 양옆이 가장 트인 곳을 처치 지점 가까이에서 고른다. 좁으면 장면 전체가 그대로 작아진다
+function finStage(x, y, who, F, wide) {
+  let best = null; const N = 24, home = Math.atan2((who?.y ?? y) - y, (who?.x ?? x + 1) - x);
+  for (let c = 0; c < 17; c++) { const d = c ? c % 2 ? 45 : 95 : 0, a = (c >> 1) * TAU / 8; if (d && openWay(x, y, a, d + 14) < d) continue; const X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d; if (d && Math.abs(M.floor(X, Y) - M.floor(x, y)) > 2) continue;
+    const ray = [...Array(N).keys()].map(i => openWay(X, Y, i * TAU / N, Math.max(F * .75, wide) + 14)), at = i => ray[(i + N) % N];
+    for (let i = 0; i < N; i++) { const u = Math.min(1, Math.min(at(i - 1), at(i), at(i + 1)) / (F * .72), at(i - 6) / wide, at(i + 6) / wide, (at(i + 12) + 20) / 60), v = u * (1 + .08 * Math.cos(i * TAU / N - home)) - d * .0012; if (!best || v > best.v) best = { v, u, x: X, y: Y, view: i * TAU / N }; } }
+  return best;
+}
+function startPup([x, y, k, by]) {
+  const now = performance.now(), sk = SKINS[k - 1], f = finModel(k), g = finStage(x, y, by === myId ? me : others.get(by), f.p.F, f.p.wide), s = Math.max(.4, g.u) * (sk.t > 3 ? 1 : .86);
+  finGroup.clear(); finGroup.add(f.root); f.root.position.set(g.x, M.floor(g.x, g.y), g.y); f.root.rotation.y = Math.atan2(Math.cos(g.view), Math.sin(g.view));
+  endNight(); finNow = { day: scene.fog.color.clone(), t: now, x: g.x, y: g.y, k, T: sk.t, f, view: g.view, s, s0: s, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }; f.p.sound?.(Math.max(.35, 1 - dist(me, { x, y }) / 1800), panOf({ x, y }) * .6);
+}
+function pupFrame(n, T, alive, L) {
+  const { f } = n, { p, q, m } = f, h = M.floor(n.x, n.y), c = p.cam(n.calm ? L / 2 : T); // calm: 카메라를 세워 둔다
+  n.s = alive ? Math.max(n.s0 * .3, Math.min(n.s, Math.hypot(camera.position.x - n.x, camera.position.z - n.y) / p.F * 1.15)) : n.s0; f.root.scale.setScalar(n.s);
+  const shut = T > L - .4 ? lerp(p.wide * 1.25, 0, sm(T, L - .4, L - .03)) : 999, R = p.R; q.reset(); p.pose(f, T); q.write(); q.u.time.value = f.f.u.T.value = T; q.u.fy.value = h + 1.4 * n.s; q.u.cut.value = shut; q.u.disc.value = R; if (m) { m.u.T.value = T; m.u.cut.value = shut; }
+  const o = eo(T, 0, .5); f.f.u.open.value = Math.min(shut, R * eo(T, .05, .8) * 1.1); f.f.u.ring.value = Math.min(shut, R * .8 * o); f.f.u.lit.value = (T < .5 ? 1 : .55 + .45 * sm(T, L - .5, L - .3)) * sm(T, 0, .08); f.f.u.R.value = R;
+  if (!alive) { const a = n.view + c.yaw, d = p.F * .6516 * n.s * c.d; camera.position.set(n.x + Math.cos(a) * d, h + c.h * n.s, n.y + Math.sin(a) * d); camera.lookAt(n.x, h + c.look * n.s, n.y); }
+}
 function startFin([x, y, k, by]) {
+  finLife = lifeOf(k); finT = performance.now(); if (PUPS[SKINS[k - 1].n]) { startPup([x, y, k, by]); finNow.life = finLife; finShow(k, by, { x, y }); return; }
   const now = performance.now(), sk = SKINS[k - 1], T = sk.t, who = by === myId ? me : others.get(by), far = FIN_S[T] * 5; let ox = 0, oy = 0; const spot = { x, y };
   for (let i = 0; i < 12; i++) { const a = i * TAU / 12, c = 1 - openWay(x, y, a, far) / far; ox -= Math.cos(a) * c; oy -= Math.sin(a) * c; }
   const l = Math.hypot(ox, oy), go = l ? Math.min(far * .7, l * far * .3, openWay(x, y, Math.atan2(oy, ox), far) * .6) : 0; if (go) { x += ox / l * go; y += oy / l * go; }
   let view = 0, best = -1; for (let i = 0; i < 12; i++) { const a = i * TAU / 12, d = Math.min(...[-.34, 0, .34].map(e => openWay(x, y, a + e, FIN_S[T] * 17))) * (1 + .15 * Math.cos(a - Math.atan2((who?.y ?? y) - y, (who?.x ?? x + 1) - x))); if (d > best) { best = d; view = a; } }
   let room = 1; for (let i = 0; i < 6; i++) { const a = i * TAU / 12; room = Math.min(room, (openWay(x, y, a, far) + openWay(x, y, a + Math.PI, far)) / (FIN_S[T] * 8)); } const size = FIN_S[T] * Math.max(.55, room); // 좁은 골목에서는 작게
   finGroup.clear(); const f = finModel(k); if (T > 3) { skyReady(sk.deco); NIGHT.set(SKY[sk.deco][1]); if (T > 4) heavens(k); } { f.root.scale.setScalar(size); finGroup.add(f.root); f.root.position.set(x, M.floor(x, y), y); f.root.rotation.y = Math.atan2(-Math.cos(view), -Math.sin(view)); } // 정면은 모두가 함께 보는 카메라 쪽
-  endNight(); finT = now; finNow = { day: scene.fog.color.clone(), t: now, x, y, k, T, f, view, s: size, s0: size, dist: Math.min(best / 1.15, size * (T > 4 ? 11 : 14)), calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
-  const name = S.roster.find(o => o.id === by)?.n || '', el = $('fin'); $('finName').textContent = name; $('finSkin').textContent = sk.n; el.style.setProperty('--c', sk.c[3]); el.style.setProperty('--t', TIERS[sk.t].c); el.className = ''; void el.offsetWidth; el.className = 'on t' + T; finSound(k, spot);
+  endNight(); finNow = { life: finLife, day: scene.fog.color.clone(), t: now, x, y, k, T, f, view, s: size, s0: size, dist: Math.min(best / 1.15, size * (T > 4 ? 11 : 14)), calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
+  finShow(k, by, spot);
+}
+function finShow(k, by, spot) { const sk = SKINS[k - 1], T = sk.t;
+  const name = S.roster.find(o => o.id === by)?.n || '', el = $('fin'); $('finName').textContent = name; $('finSkin').textContent = sk.n; el.style.setProperty('--c', sk.c[3]); el.style.setProperty('--t', TIERS[sk.t].c); el.className = ''; void el.offsetWidth; el.className = 'on t' + T + (PUPS[sk.n] ? ' pup' : ''); el.style.setProperty('--life', finLife + 's'); finSound(k, spot);
 }
 function finFrame(now, alive) { // 고리와 빛기둥은 매 장면, 조각들은 finPose가 움직인다
-  const n = finNow; if (!n) return; const T = (now - n.t) / 1000; if (T > FIN_LIFE || S.ph === 'prep') { endNight(); finNow = null; finGroup.clear(); $('fin').className = ''; return; }
+  const n = finNow; if (!n) return; const T = (now - n.t) / 1000; if (T > n.life || S.ph === 'prep') { endNight(); finNow = null; finGroup.clear(); $('fin').className = ''; return; }
+  if (n.f.q) return pupFrame(n, T, alive, n.life);
   if (alive) { n.s = Math.max(n.s0 * .25, Math.min(n.s, Math.hypot(camera.position.x - n.x, camera.position.z - n.y) / 11)); } else n.s = n.s0; // 코앞에서 잡으면 눈앞을 덮지 않게 작게
   n.f.root.scale.setScalar(n.s);
   const sk = SKINS[n.k - 1], c = sk.c, s = n.s, f = M.floor(n.x, n.y), put = (geo, tex, col, op, x, y, z, h, r) => { if (op <= .01) return; const m = addM(geo, tex, col, op); m.scale.set(x, y, z); m.position.set(n.x, f + h, n.y); if (r) m.rotation.y = r; dyn.add(m); }, gone = 1 - sm(T, 3, 3.8);
@@ -6090,8 +6247,8 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       });
       ctx.restore();
     }
-    ctx.drawImage(statusStrip,0,CH-height);
-    text(my.cr+' CR   /   '+Math.round(ping)+' ms',CW-pad,baseline+8,12,'#9ff3de','right');
+    if (!finCine(now)) { ctx.drawImage(statusStrip,0,CH-height);
+    text(my.cr+' CR   /   '+Math.round(ping)+' ms',CW-pad,baseline+8,12,'#9ff3de','right'); }
     if (my.u >= ULT && (me.lastU ?? ULT) < ULT) { ultReadyT = now; play('ready'); } me.lastU = my.u; // 필살기가 막 준비됨
     if (now - ultReadyT < 2000) text(`필살기 준비 완료: [X] ${c.ab.X[0]}`, CW / 2, sy - 18, 22, gc);
     if (me.darkT > 0) { const g = ctx.createRadialGradient(CW / 2, CH / 2, CH * 0.12, CW / 2, CH / 2, CH * 0.55); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.97)'); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); text(`암전! ${me.darkT.toFixed(1)}초`, CW / 2, CH * 0.3, 24, '#c9b6ff'); } // 베일의 암전: 가운데만 보이고 미니맵도 가려진다
@@ -6160,7 +6317,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   if (!ADMIN && !lobbyOpen && !locked && alive && !TOUCH) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(CW/2-149,70,298,30);text('클릭하여 조준　 /　 ESC 마우스 해제',CW/2,90,13,'#d5f6f0'); }
   if (S.pz) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, CH / 2 - 60, CW, 90); text('일시정지', CW / 2, CH / 2, 44, '#ffd166'); }
   if (S.ph === 'prep') text(`${role} 준비! ${tm}`, CW / 2, CH / 2 - 80, 44, '#ffd166');
-  if (my && my.al) for (const t of [FIN_CUT, FIN_LIFE * 1000]) { const a = 1 - Math.abs(now - finT - t) / 170; if (a > 0) { ctx.fillStyle = `rgba(4,12,20,${a})`; ctx.fillRect(0, 0, CW, CH); } } // 내 눈과 막킬 장면을 오갈 때 잠깐 어두워진다
+  if (my && my.al) for (const t of [FIN_CUT, finLife * 1000]) { const a = 1 - Math.abs(now - finT - t) / 170; if (a > 0) { ctx.fillStyle = `rgba(4,12,20,${a})`; ctx.fillRect(0, 0, CW, CH); } } // 내 눈과 막킬 장면을 오갈 때 잠깐 어두워진다
   if (S.msg !== msgWas) { msgWas = S.msg; msgT = now; }
   if (S.msg) { const CH = finNow ? 392 : hud.height, k = Math.min(1, (now - msgT) / 250), bw2 = CW * (0.3 + 0.7 * k); const g = ctx.createLinearGradient(CW / 2 - bw2 / 2, 0, CW / 2 + bw2 / 2, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(10,14,24,.78)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(CW / 2 - bw2 / 2, CH / 2 - 128, bw2, 76); ctx.fillStyle = 'rgba(255,209,102,.8)'; ctx.fillRect(CW / 2 - bw2 * 0.3, CH / 2 - 128, bw2 * 0.6, 2); ctx.fillRect(CW / 2 - bw2 * 0.3, CH / 2 - 54, bw2 * 0.6, 2); ctx.globalAlpha = k; text(S.msg, CW / 2, CH / 2 - 76, 40 + (1 - k) * 16, '#ffd166', 'center', CW * 0.9); ctx.globalAlpha = 1; } // 라운드 알림: 가운데 띠가 펼쳐지며 글자가 들어온다
   drawFps(now, Math.round(20 + H * ms));
