@@ -42,7 +42,8 @@ function cleanBag(b) {
   for (const k of Object.keys(obj(b.ch)).slice(0, 100)) if (/^[a-z]{1,12}$/.test(k)) ch[k] = 1;
   for (const [w, k] of Object.entries(obj(b.eq)).slice(0, 30)) if (/^[a-z]{1,12}$/.test(w) && no(k) && own[k + w]) eq[w] = k;
   const cs = {}, card = k => Number.isInteger(k) && k > 0 && k < 1000 ? k : 1; for (const k of Object.keys(obj(b.cs)).slice(0, 500)) if (/^[ct]\d{1,3}$/.test(k)) cs[k] = 1; // 카드와 칭호
-  return { c: Math.min(1e7, Math.max(0, Math.floor(+b.c) || 0)), own, ch, eq, cs, cd: card(b.cd), tt: card(b.tt), last: typeof b.last === 'string' ? b.last.slice(0, 40) : Number.isFinite(b.last) ? b.last : 0 };
+  const n = {}; for (const [k, v] of Object.entries(obj(b.n)).slice(0, 300)) if (/^[a-z][a-z0-9]{0,2}(_[a-z]{1,12})?$/.test(k) && v > 0) n[k] = Math.min(1e9, Math.floor(v)); // 도전 과제에서 센 것
+  return { c: Math.min(1e7, Math.max(0, Math.floor(+b.c) || 0)), own, ch, eq, cs, n, cd: card(b.cd), tt: card(b.tt), last: typeof b.last === 'string' ? b.last.slice(0, 40) : Number.isFinite(b.last) ? b.last : 0 };
 }
 
 const TRIES = 10, WAIT = 300000, SIGNUPS = 300; // 한 아이디는 10번 틀리면 5분 쉬고, 새 아이디는 1시간에 300개까지
