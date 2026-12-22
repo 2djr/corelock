@@ -1,9 +1,9 @@
 """마무리 컨셉아트의 주인공을 조각으로 오려 움직일 수 있는 얇은 입체로 만든다.
 
 실행: python3 tools/fin.py <그림 폴더> [이름 ...]
-그림 폴더에는 4배로 키운 그림(이름4.png)과 주인공만 남긴 그림(이름_rgba.png, 3배)이 있어야 한다. 조각의 자리는 fin_parts.py에 적는다(그림 픽셀).
+그림 폴더에는 키운 그림(이름4.png, 그림 1픽셀이 x칸, 보통 4)과 주인공만 남긴 그림(이름_rgba.png, 3배)이 있어야 한다. 조각의 자리는 fin_parts.py에 적는다(그림 픽셀).
 결과: public/art/fin-이름.webp (조각을 모은 한 장), public/relief.js의 'fin-이름' (조각의 모양과 관절)
-조각: n 이름, poly 테두리(없으면 네모 box), path 뿌리에서 끝까지의 관절, limb 가지 [어느 관절에서, 맡을 자리, 관절들], mode cut(주인공만) raw(테두리 그대로) glow(어두운 배경 위의 빛) paint(함수로 그림)
+조각: n 이름, poly 테두리(없으면 네모 box), path 뿌리에서 끝까지의 관절, limb 가지 [어느 관절에서, 맡을 자리, 관절들], dome 가운데만 눌리는 판 [가운데 x, y, 반지름 둘], mode cut(주인공만) raw(테두리 그대로) glow(어두운 배경 위의 빛) paint(함수로 그림)
 """
 import sys, os, json, base64
 import numpy as np, cv2
@@ -80,6 +80,7 @@ def part(p, art, cut):
     for up, zone, lp in p.get('limb', []):
         zm = np.array([cv2.pointPolygonTest(np.float32(zone), (float(x), float(y)), False) >= 0 for x, y in P]); n = len(lp) - 1; at = len(bones); bones += [[*map(float, q), up if i == 0 else at + i - 1] for i, q in enumerate(lp[:-1])]
         u = near(lp, P); q = np.clip(u - .5, -1, n - 1); f0 = np.floor(q); f = q - f0; f = f * f * (3 - 2 * f); lb0 = np.where(f0 < 0, max(up, 0), at + f0); lb1 = at + np.minimum(f0 + 1, n - 1); b0, b1, w = np.where(zm, lb0, b0), np.where(zm, lb1, b1), np.where(zm, f, w)
+    if 'dome' in p: x, y, rx, ry = p['dome']; r = np.clip(1 - ((P[:, 0] - x) / rx) ** 2 - ((P[:, 1] - y) / ry) ** 2, 0, 1); bones = [[x, y, -1], [x, y, 0]]; b0, b1, w = np.zeros(len(P)), np.ones(len(P)), r * r * (3 - 2 * r)  # 북 가죽처럼 가운데만 움직이는 판
     if 'line' in p or 'flat' in p: bones = [[b[0], b[1], -1] for b in bones]
     return tex, dict(n=p['n'], b=bones, x=[round(x0, 2), round(y0, 2), round(x0 + W / k, 2), round(y0 + H / k, 2)], v=np.dstack([V[:, 0], V[:, 1], V[:, 2], V[:, 3], V[:, 4]])[0], sk=np.dstack([b0, b1, w, t])[0], f=F)
 
@@ -90,7 +91,7 @@ def pack(sizes, W):  # 큰 것부터 낮은 자리에
     return at, int(np.ceil(sky.max() / 4) * 4)
 
 def build(name, A):
-    n = A['art']; big = cv2.imread(f'{SRC}/{n}4.png')[..., ::-1] if n else None; art = cv2.resize(big, (big.shape[1] * K // 4, big.shape[0] * K // 4), interpolation=cv2.INTER_AREA) if n else None
+    n = A['art']; big = cv2.imread(f'{SRC}/{n}4.png')[..., ::-1] if n else None; X = A.get('x', 4); art = cv2.resize(big, (big.shape[1] * K // X, big.shape[0] * K // X), interpolation=cv2.INTER_AREA) if n else None
     cut = np.array(Image.open(f'{SRC}/{n}_rgba.png')) if n and os.path.exists(f'{SRC}/{n}_rgba.png') else None
     done = [part(p, art, cut) for p in A['parts']]; W = A.get('w', 2048); at, H = pack([d[0].shape[1::-1] for d in done], W); atlas = np.zeros((H, W, 4), np.uint8); out = []
     for (tex, d), (x, y) in zip(done, at):
