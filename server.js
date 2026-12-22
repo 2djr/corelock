@@ -26,7 +26,7 @@ setInterval(() => { for (const [k, r] of rooms) if (Date.now() - r.at > 600000) 
 
 const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
 const rulesJs = fs.readFileSync(path.join(__dirname, 'rules.js')); // AI와 연습(?solo=1)은 규칙을 브라우저에서 돌린다
-// 총 모양(relief.js, apex.js), 마무리(forms.js, fin3d.js, finacts.js, apexfin.js)와 그림: 한 번 받은 브라우저에는 바뀌지 않았다고만 알려 준다(304)
+// 총 모양(relief.js, apex.js), 마무리(forms.js, fin3d.js, finacts.js, apexfin.js), 초월 둘러보기(apexshow.js)와 그림: 한 번 받은 브라우저에는 바뀌지 않았다고만 알려 준다(304)
 const casts = {}, castFile = file => casts[file] || (casts[file] = (b => ({ body: file.endsWith('.js') ? zlib.gzipSync(b) : b, tag: '"' + crypto.createHash('sha1').update(b).digest('hex') + '"' }))(fs.readFileSync(path.join(__dirname, 'public', file))));
 const sendCast = (req, res, file) => {
   let f; try { f = castFile(file); } catch { res.statusCode = 404; return res.end(); }
@@ -37,7 +37,7 @@ const server = http.createServer((req, res) => {
   const file = req.url.split("?")[0];
   if (file.startsWith('/api/')) return account(req, res);
   if (/^\/art\/([1-9]|10)\.jpg$/.test(file)) { res.setHeader("Content-Type","image/jpeg"); return fs.createReadStream(path.join(__dirname,"public",file)).on("error",()=>{res.statusCode=404;res.end();}).pipe(res); }
-  if (/^\/((cards|relief|forms|fin3d|finacts|apex|apexfin)\.js|art\/(gun|fin|form|card|full|thumb)-[a-z]+(-[a-z]+){0,2}\.webp|art\/intro\/[a-z]+\.webp)$/.test(file)) return sendCast(req, res, file);
+  if (/^\/((cards|relief|forms|fin3d|finacts|apex|apexfin|apexshow)\.js|art\/(gun|fin|form|card|full|thumb)-[a-z]+(-[a-z]+){0,2}\.webp|art\/intro\/[a-z]+\.webp)$/.test(file)) return sendCast(req, res, file);
   if (req.url.split('?')[0] === '/rules.js') { res.setHeader('Content-Type', 'text/javascript; charset=utf-8'); return res.end(rulesJs); }
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.end(html);
