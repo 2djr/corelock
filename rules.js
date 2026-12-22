@@ -230,6 +230,7 @@ function botThink(s, id, p, dt, now) {
     if (now >= p.rt && now >= (p.nf || 0)) {
       p.nf = now + (p.w === 'pistol' ? 500 : 260);
       var hit = Math.random() < 0.45 - 0.25 * fd / 900, miss = hit ? 0 : (Math.random() < 0.5 ? 30 : -30);
+      if (miss && !clear(s, p.x, p.y, foe.x + miss, foe.y + miss)) miss = clear(s, p.x, p.y, foe.x - miss, foe.y - miss) ? -miss : 0; // 빗나간 총알이 벽을 뚫고 그려지지 않게
       s.ev.push({ q: ++s.seq, t: 'shot', by: id, v: [Math.round(p.x), Math.round(p.y), Math.round(foe.x + miss), Math.round(foe.y + miss)] });
       if (hit) { var roll = Math.random(), part = roll < 0.15 ? 'head' : roll < 0.3 ? 'legs' : 'body'; hurt(s, p, foe, Math.round(wp.dmg * PARTS[part]), p.w, part, now); }
     }
@@ -430,7 +431,7 @@ function step(s, id, me, evs, now) {
       }
     }
     else if (e.t === 'flash' || e.t === 'slowp') { // 섬광 / 둔화 충격: 맞는지는 각자 브라우저가 판단
-      if (num(e.x) && num(e.y)) s.ev.push({ q: ++s.seq, t: e.t, by: id, v: [e.x, e.y, p.t] });
+      if (num(e.x) && num(e.y)) s.ev.push({ q: ++s.seq, t: e.t, by: id, v: num(e.cx) && num(e.cy) ? [e.x, e.y, p.t, e.cx, e.cy] : [e.x, e.y, p.t] }); // cx, cy = 휘거나 튕긴 길의 가운데 점
     }
     else if (e.t === 'mark') { // 위치 핑: 우리 팀에게만 전달, 1.5초에 한 번
       if (num(e.x) && num(e.y) && p.t != null && now - (p.mk || 0) >= 1500) { p.mk = now; s.ev.push({ q: ++s.seq, t: 'mark', by: id, team: p.t, v: [Math.round(e.x), Math.round(e.y)] }); }
