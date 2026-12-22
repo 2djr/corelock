@@ -542,3 +542,23 @@ console.log('규칙 점검 통과');
   assert.equal(sample(52),false);
   console.log('30 FPS 목표 장식 효과 조절 점검 통과');
 }
+
+{ // 멀리 있는 캐릭터는 가벼운 모형, 조준경으로 당겨 보거나 가까우면 자세한 모형을 쓴다
+  const ctx = vm.createContext({ slowWindows: 0, camera: { fov: 75, position: null } });
+  vm.runInContext(html.match(/const detailFor = .*/)[0].replace('const', 'var'), ctx);
+  const seen = d => { let r; ctx.detailFor({ position: { distanceTo: () => d }, userData: { lod: v => (r = v) } }); return r; };
+  assert.equal(seen(100), 100);
+  ctx.camera.fov = 15; assert.equal(seen(500), 100);
+  ctx.camera.fov = 75; ctx.slowWindows = 2; assert.equal(seen(100), 200);
+  const fr = html.slice(html.indexOf('function frame()'), html.indexOf('renderer.render(scene, camera)'));
+  assert(!/bakeParts|bakedModel\(|gunModel\((?!GUNX)/.test(fr) && /if \(!playing\(\)\) warmModels\(\)/.test(fr), '교전 중에는 모형을 새로 굽지 않는다');
+  console.log('캐릭터 모형 거리 조절 점검 통과');
+}
+
+{ // 캐릭터 20명 모두 체형·옷 표에 있어야 모형이 만들어진다
+  const table = n => { const a = html.indexOf(`const ${n} = {`); assert(a >= 0, n); return vm.runInNewContext(`(${html.slice(html.indexOf('{', a), html.indexOf('\n};', a) + 2)})`); };
+  const ids = Object.keys(table('SUIT')).sort();
+  assert.equal(ids.length, 20);
+  for (const n of ['SCULPT', 'COSTUME']) assert.deepEqual(Object.keys(table(n)).sort(), ids, n);
+  console.log('캐릭터 체형·옷 표 점검 통과');
+}
