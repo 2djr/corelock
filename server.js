@@ -60,7 +60,7 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', ws => {
       if (members) {
         const who = Array.isArray(evs) && evs.findLast(e => e && e.t === 'acct'), p = r.s.pl[out.id];
         if (who && p) members.whois(who.tok).then(async a => { p.acct = a; live.mark(p, null); const c = a && await members.clanOf(a); if (c && p.acct === a) live.mark(p, c); }).catch(e => console.error('계정 확인 실패:', e.message)); // 누구의 전적으로 쌓을지
-        if (was !== 'over' && r.s.ph === 'over') { const rows = rules.tally(r.s), w = r.s.war; members.record(rows); members.earn(rows, w && { no: w.no, n: w.n, h: w.h, win: r.s.win }); }
+        if (was !== 'over' && r.s.ph === 'over') { const rows = rules.tally(r.s), w = r.s.war; members.record(rows); members.earn(rows, w && { no: w.no, n: w.n, h: w.h, win: r.s.win }); members.addDaily(rules.daily(r.s)); }
       }
       const mine = r.s.pl[out.id]; if (mine && mine.acct) out.nw = news.get(mine.acct) || 0;
       ws.send(JSON.stringify(out));

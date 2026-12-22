@@ -93,6 +93,14 @@ function tally(s) { // 끝난 경기의 기록: 아이디와 캐릭터마다 한
   return Object.keys(rows).map(function (k) { return rows[k]; }).filter(function (r) { return r.g || r.pt; });
 }
 
+// 오늘의 퀘스트(daily.js)에 셀 것: 끝까지 있던 로그인한 사람이 이번 경기에서 한 일(ct). AI와 한 경기도 세지만, 한 사람이 양 팀에 들어간 경기(s.cut)와 라운드마다 한 발도 안 쏜 사람은 뺀다
+function daily(s) {
+  var by = {}, out = []; if (s.cut) return out;
+  for (var i in s.pl) { var p = s.pl[i]; if (!p.acct || p.t == null || !p.cnt || p.cnt.id !== s.gid || (p.sn || 0) + p.k < Math.max(1, s.sc[0] + s.sc[1])) continue;
+    if (!by[p.acct] || p.sn > by[p.acct].sn) by[p.acct] = p; } // 한 계정이 창 둘로 들어왔으면 하나만
+  for (var k in by) out.push({ id: k, n: by[k].cnt }); return out;
+}
+
 function startRound(s, now) {
   if ([0, 1].every(function (t) { return teamOf(s, t).some(function (m) { return !m.bot; }); })) s.vs = 1; // 두 팀 모두 사람이 있었던 경기
   seat(s, 1);
