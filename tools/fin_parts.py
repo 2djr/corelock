@@ -89,9 +89,10 @@ dragon = dict(art='findragon', parts=[
     mote('jet', streaks(), k=1.6), dict(mote('veil', aurora(), k=1), cell=30, path=[(-20 + 30 * i, 130) for i in range(21)], flat=1), SOFT, GLINT])
 
 # ---- 불새 ----
-def firekey(c): r, g, b, l = rgbl(c); return ss(34, 66, r - b)
+def firekey(c): r, g, b, l = rgbl(c); return ss(66, 104, r + g - 2 * b)  # 분홍 안개는 빼고 주홍과 크림빛만
 def leafkey(c): r, g, b, l = rgbl(c); return ss(50, 95, r - b)
 def topfade(c): return np.clip(np.arange(c.shape[0]) / 3 / 16, 0, 1)[:, None] * np.ones((1, c.shape[1]))
+def tipfade(c): h, w = c.shape[:2]; y, x = np.mgrid[:h, :w] / 3; return 1 - ss(262, 322, x) * (y > 250)
 def trail(w=300, h=18, col=(255, 214, 140)):  # 끝이 가늘어지는 빛줄기
     def f(): x = np.linspace(0, 1, w)[None]; y = np.linspace(-1, 1, h)[:, None]; k = np.sin(np.pi * x ** .6) ** 1.2; a = np.exp(-(y / (.16 + .5 * k)) ** 2 * 2.2) * k; hot = np.exp(-(y / .22) ** 2)[..., None] * k[..., None]; return np.dstack([np.float32(col) * (1 - hot) + 255 * hot, a * 255]).astype(np.float32)
     return f
@@ -99,13 +100,55 @@ def TRAIL(col, n='trail'): return dict(mote(n, trail(col=col), k=1), cell=20, pa
 def leaf(n, x0, y0, x1, y1): return dict(n=n, mode='raw', key=leafkey, fg=1, poly=[(x0, y0), (x1, y0), (x1, y1), (x0, y1)], cell=999, puff=0, s=.8)
 WL = [(30, -1), (166, -1), (188, 14), (208, 38), (226, 54), (241, 69), (263, 79), (290, 86), (300, 100), (287, 113), (262, 117), (235, 121), (200, 121), (165, 117), (100, 105), (95, 98), (120, 93), (115, 84), (60, 78), (0, 62), (0, 48), (60, 58), (36, 38), (32, 10)]
 WR = [(306, 104), (314, 88), (334, 71), (360, 61), (378, 57), (404, 42), (412, 21), (420, 39), (432, 29), (447, 5), (457, 5), (456, 40), (449, 60), (438, 80), (421, 97), (398, 107), (370, 117), (330, 123), (304, 119)]
-BIRD = [(266, 50), (268, 22), (284, 18), (302, 26), (302, 48), (328, 69), (327, 80), (314, 83), (321, 98), (316, 111), (301, 118), (293, 132), (284, 146), (290, 160), (294, 171), (276, 169), (264, 156), (257, 180), (241, 206), (231, 206), (226, 190), (215, 200), (212, 214), (232, 221), (262, 219), (291, 236), (272, 240), (273, 257), (250, 250), (236, 243), (252, 255), (290, 268), (326, 284), (326, 297), (300, 304), (250, 298), (212, 280), (190, 272), (164, 268), (156, 250), (145, 238), (118, 233), (115, 212), (130, 204), (105, 196), (108, 180), (140, 187), (150, 172), (160, 152), (200, 132), (238, 130), (262, 110), (280, 104), (283, 88), (289, 72), (270, 57)]
+BIRD = [(266, 50), (268, 22), (284, 18), (302, 26), (302, 48), (328, 69), (327, 80), (314, 83), (321, 98), (316, 111), (301, 118), (293, 132), (284, 146), (290, 160), (294, 171), (276, 169), (264, 156), (257, 180), (241, 206), (231, 206), (226, 190), (215, 200), (212, 214), (232, 221), (262, 219), (291, 236), (272, 240), (273, 257), (250, 250), (236, 243), (252, 255), (290, 268), (326, 284), (326, 294), (300, 296), (256, 289), (222, 274), (196, 266), (172, 258), (160, 243), (148, 233), (122, 228), (115, 212), (130, 204), (105, 196), (108, 180), (140, 187), (150, 172), (160, 152), (200, 132), (238, 130), (262, 110), (280, 104), (283, 88), (289, 72), (270, 57)]
 phoenix = dict(art='finphoenix', parts=[
     dict(n='wingL', mode='raw', key=lambda c: firekey(c) * topfade(c), fg=1, soft=2, poly=WL, path=[(292, 97), (226, 84), (160, 62), (50, 18)], cell=12, puff=.3),
     dict(n='wingR', mode='raw', key=firekey, fg=1, soft=2, poly=WR, path=[(310, 104), (356, 84), (402, 62), (452, 12)], cell=12, puff=.3),
-    dict(n='bird', mode='raw', key=firekey, fg=1, soft=1.8, poly=BIRD, path=[(303, 96), (274, 128), (224, 160), (188, 196), (186, 234), (228, 266), (312, 292)], cell=11, puff=.5, limb=[(0, [(262, 14), (332, 14), (332, 86), (288, 86), (262, 66)], [(303, 90), (304, 70), (296, 30)])]),
+    dict(n='bird', mode='raw', key=lambda c: firekey(c) * tipfade(c), fg=1, soft=1.8, poly=BIRD, path=[(303, 96), (274, 128), (224, 160), (188, 196), (186, 234), (228, 266), (312, 292)], cell=11, puff=.5, limb=[(0, [(262, 14), (332, 14), (332, 86), (288, 86), (262, 66)], [(303, 90), (304, 70), (296, 30)])]),
     dict(n='gate', mode='raw', soft=1, poly=[(429.5, 221), (433, 217), (456, 215), (468, 203), (482, 207), (555, 199), (563, 200), (566, 210), (582, 221), (568, 230), (546, 234), (546, 292), (536, 299), (528, 306), (478, 306), (470, 296), (479, 291), (479, 236), (440, 232)], cell=40, puff=.05),
     leaf('leaf0', 62, 204, 103, 241), leaf('leaf1', 536, 74, 588, 123), leaf('leaf2', 330, 173, 365, 202), leaf('leaf3', 281, 195, 312, 221),
     mote('moon', moon(lit=(255, 240, 220), dark=(206, 160, 150), seed=5), k=560 / 2 / 1.28 / 100), TRAIL((255, 176, 84)), SOFT, GLINT])
 
-ARTS = dict(fox=fox, dragon=dragon, phoenix=phoenix)
+# ---- 천문의 ----
+def chart(R=100, k=3):  # 둥근 천문도: 남색 하늘, 스물여덟 구역, 금빛 별자리
+    def f():
+        q = 2; n = int((R + 3) * k * 2 * q); c = n / 2; g = np.random.default_rng(28); y, x = (np.mgrid[:n, :n] - c) / (R * k * q); r = np.hypot(x, y); ln = np.zeros((n, n), np.float32); hot = np.zeros((n, n), np.float32); P = lambda a, d: (int((c + np.cos(a) * d * R * k * q) * 8), int((c + np.sin(a) * d * R * k * q) * 8))
+        nb = sum(cv2.resize(g.random((2 ** i, 2 ** i)).astype(np.float32), (n, n), interpolation=cv2.INTER_CUBIC) * .5 ** (i - 2) for i in range(2, 8)) / 2; way = np.exp(-((y * .8 + x * .6 + .18 * np.sin(x * 3)) / .2) ** 2)
+        def L(a, b, w, v, t=ln): u = np.zeros_like(t); cv2.line(u, a, b, 1., w, cv2.LINE_AA, 3) if False else cv2.line(t, a, b, float(v), w, cv2.LINE_AA, 3)
+        for d, w, v in [(.985, 9, 1), (.95, 2, .8), (.8, 2, .5), (.78, 4, .75), (.52, 3, .6), (.27, 4, .75), (.25, 2, .5)]: cv2.circle(ln, (int(c * 8), int(c * 8)), int(d * R * k * q * 8), v, w, cv2.LINE_AA, 3)
+        cv2.ellipse(ln, (int((c + 40 * q) * 8), int((c - 30 * q) * 8)), (int(.56 * R * k * q * 8), int(.5 * R * k * q * 8)), 20, 0, 360, .45, 2, cv2.LINE_AA, 3); aa = np.cumsum(g.uniform(.6, 1.4, 28)); aa *= 2 * np.pi / aa[-1]
+        for a in aa: L(P(a, .27), P(a, .95), 2, .38)
+        for i in range(120): a = i * np.pi / 60; L(P(a, .95), P(a, .985 - (.06 if i % 10 == 0 else 0)), 3, .9)
+        for a in np.r_[aa, aa + .1]:
+            d = g.uniform(.33, .84); p = [(a + g.uniform(-.05, .05), d)]
+            for _ in range(g.integers(2, 6)): p.append((p[-1][0] + g.uniform(-.13, .13) / max(.4, p[-1][1]), float(np.clip(p[-1][1] + g.uniform(-.1, .1), .3, .9))))
+            for u, v in zip(p, p[1:]): L(P(*u), P(*v), 3, .95)
+            for u in p: cv2.circle(hot, P(*u), int(g.uniform(3.4, 7.4) * q / 2 * 8), 1., -1, cv2.LINE_AA, 3)
+        for _ in range(420): u = (g.uniform(0, 7), g.uniform(0, .94) ** .6); cv2.circle(hot, P(*u), int(g.uniform(.8, 2.2) * q / 2 * 8), float(g.uniform(.3, .9)), -1, cv2.LINE_AA, 3)
+        s = lambda t: cv2.resize(t, (n // q, n // q), interpolation=cv2.INTER_AREA); m = lambda t: s(np.float32(t)); r, nb, way, ln, hot = map(m, (r, nb, way, ln, hot)); bl = cv2.GaussianBlur(ln, (0, 0), 3) + 1.6 * cv2.GaussianBlur(hot, (0, 0), 4)
+        base = np.float32([14, 24, 84]) + np.float32([34, 58, 150])[None, None] * (np.clip(1 - r, 0, 1) ** 1.2 * .8 + nb * .35)[..., None] + np.float32([120, 130, 190]) * (way * nb * .5)[..., None]; col = base + np.float32([255, 196, 110]) * (.55 * bl)[..., None]; col = col * (1 - ln[..., None]) + np.float32([255, 214, 140]) * ln[..., None]; col = col * (1 - hot[..., None]) + np.float32([255, 252, 236]) * hot[..., None]
+        return np.dstack([col.clip(0, 255), 255 * np.clip((1 - r) * R * k, 0, 1) * (.86 + .14 * np.maximum(ln, hot).clip(0, 1))]).astype(np.float32)
+    return f
+def shine(R=100, k=2):  # 유리 구의 그늘과 되비침
+    def f():
+        n = int((R + 8) * k * 2); y, x = (np.mgrid[:n, :n] - n / 2) / (R * k); r = np.hypot(x, y); a = np.arctan2(y, x); inn = np.clip((1 - r) * R * k, 0, 1); dark = ss(.5, 1.02, np.hypot(x + .22, y + .26) * .82) * .8 * inn
+        rim = (np.exp(-((r - .965) / .02) ** 2) * (.35 + .65 * np.clip(np.cos(a + 2.3), 0, 1)) + .6 * np.exp(-((r - .9) / .08) ** 2) * np.clip(np.cos(a - .9), 0, 1) ** 2) * inn + np.exp(-np.clip(r - 1, 0, 9) * 38) * .3 * (r > 1); spec = np.exp(-(((x + .42) * .8 + (y + .5) * .6) / .12) ** 2 - (((x + .42) * -.6 + (y + .5) * .8) / .3) ** 2) * .55 * inn
+        h = np.clip(rim + spec, 0, 1); al = h + dark * (1 - h); return np.dstack([(np.float32([196, 220, 255]) * h[..., None] + np.float32([5, 8, 34]) * (dark * (1 - h))[..., None]) / np.maximum(al, 1e-3)[..., None], al * 255]).astype(np.float32)
+    return f
+def polar(n=420):  # 북극성: 긴 빛살 넷, 짧은 빛살 열둘
+    def f():
+        y, x = (np.mgrid[:n, :n] + .5) / n * 2 - 1; r = np.hypot(x, y); a = np.arctan2(y, x); ray = lambda m, ph, L, w: np.exp(-(np.abs((a - ph + np.pi / m) % (2 * np.pi / m) - np.pi / m) * r / (w * np.clip(1 - r / L, 1e-3, 1))) ** 2) * np.clip(1 - r / L, 0, 1) ** .6
+        v = np.clip(ray(4, 0, 1, .022) + .9 * ray(4, np.pi / 4, .52, .024) + .7 * ray(8, np.pi / 8, .34, .018) + 1.3 * np.exp(-(r / .11) ** 2) + .3 * np.exp(-(r / .3) ** 2) * np.clip(1 - r, 0, 1), 0, 1); hot = np.clip(v * 1.6 - .5, 0, 1)[..., None]; return np.dstack([np.float32([255, 206, 128]) * (1 - hot) + np.float32([255, 253, 244]) * hot, v * 255]).astype(np.float32)
+    return f
+def inset(P, d): m = np.zeros((1400, 2600), np.uint8); cv2.fillPoly(m, [np.int32(np.float32(P) * 4)], 255); m = cv2.erode(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(d * 8) + 1,) * 2)); c = max(cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0], key=cv2.contourArea); return [(float(x) / 4, float(y) / 4) for x, y in c[:, 0]]  # 테두리를 안으로 d만큼
+def strip(n, L, half, more, seg, s=1): L = np.float32(L); d = np.gradient(L, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); q = np.dstack([-d[:, 1], d[:, 0]])[0] * 24; return dict(n=n, mode='raw', poly=[*map(tuple, L + q), *map(tuple, (L - q)[::-1])], line=L, half=half, more=more, seg=seg, puff=0, cell=12, s=s)
+SL = [(129, 8), (100, 27), (72, 52), (50, 84), (36, 114), (31.5, 140), (35, 170), (45, 200), (62, 226), (86, 246), (116, 262), (150, 273), (187, 278), (179, 262), (184, 250), (208, 235), (190, 221), (166, 197), (146, 171), (130, 145), (117, 115), (110, 85), (111, 55), (117, 30)]
+SR = [(510, 37), (536, 51), (560, 73), (578, 99), (588, 125), (590.5, 150), (584, 176), (570, 200), (546, 224), (516, 245), (480, 261), (440, 272), (408, 277), (426, 264), (451, 248), (476, 228), (500, 200), (519, 170), (532, 140), (535.5, 110), (532, 85), (523, 60)]
+orrery = dict(art='finorrery', parts=[
+    dict(n='shellL', soft=1, puff=.35, cell=26, poly=SL, keep=inset(SL, 6)),
+    dict(n='shellR', soft=1, puff=.35, cell=26, poly=SR, keep=inset(SR, 6)),
+    strip('bandA', [(196, 113), (203, 86), (214, 63), (230, 43), (241, 34)], (11.5, 16), [80, 150, 140], 18), strip('bandB', [(398, 197), (370, 207), (340, 215), (300, 222), (262, 228), (236, 231)], (7.5, 5), 150, 18), strip('side', [(245, 105), (275, 86), (300, 73), (330, 61), (360, 53), (390, 49.5), (415, 50.5), (440, 57)], (3.4, 6), 190, 18),
+    dict(n='hub', puff=.7, cell=8, poly=[(176, 116), (194, 118), (205, 132), (206, 152), (198, 168), (184, 175), (172, 170), (162, 152), (159, 138), (163, 124)]),
+    dict(mote('chart', chart(), k=3, at=(-103, -103)), cell=17, path=[(-103 + 206 * i / 12, 0) for i in range(13)], flat=1), mote('shine', shine(), k=2), mote('polar', polar(), k=2), SOFT, GLINT])
+
+ARTS = dict(fox=fox, orrery=orrery, dragon=dragon, phoenix=phoenix)

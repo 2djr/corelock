@@ -57,8 +57,7 @@ def part(p, art, cut):
             L = np.float32(p['line']); n0 = 40; q = np.linspace(0, len(L) - 1, (len(L) - 1) * n0 + 1); i = np.minimum(q.astype(int), len(L) - 2); t = (q - i)[:, None]; G = lambda j: L[np.clip(j, 0, len(L) - 1)]; a0, a1, a2, a3 = G(i - 1), G(i), G(i + 1), G(i + 2)
             C = .5 * (2 * a1 + (a2 - a0) * t + (2 * a0 - 5 * a1 + 4 * a2 - a3) * t * t + (3 * a1 - a0 - 3 * a2 + a3) * t ** 3); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; n = int(d[-1] * K); e = np.linspace(0, d[-1], n); C = np.dstack([np.interp(e, d, C[:, 0]), np.interp(e, d, C[:, 1])])[0]; g = np.gradient(C, axis=0); g = cv2.GaussianBlur(np.float32(g), (1, 61), 1, sigmaY=18, borderType=cv2.BORDER_REPLICATE); g /= np.linalg.norm(g, axis=1, keepdims=True); nr = np.dstack([-g[:, 1], g[:, 0]])[0]
             lo, hi = p['half']; o = np.arange(-lo * K, hi * K) / K; mx = np.float32((C[None, :, 0] + o[:, None] * nr[None, :, 0]) * K); my = np.float32((C[None, :, 1] + o[:, None] * nr[None, :, 1]) * K); rgb = cv2.remap(fill(rgb, (a > .5).astype(np.float32)) * (1 - a[..., None]) + rgb * a[..., None], mx, my, cv2.INTER_CUBIC).clip(0, 255); a = cv2.remap(a, mx, my, cv2.INTER_LINEAR)
-            m = int(p.get('more', 0) * K)
-            if m: b = 14 * K; w = np.clip(np.arange(b) / b, 0, 1)[None]; rr, ra = rgb[:, ::-1][:, :m + b], a[:, ::-1][:, :m + b]; j = rgb.shape[1] - b; rgb = np.hstack([rgb[:, :j], rgb[:, j:] * (1 - w[..., None]) + rr[:, :b] * w[..., None], rr[:, b:]]); a = np.hstack([a[:, :j], a[:, j:] * (1 - w) + ra[:, :b] * w, ra[:, b:]])
+            for m in [int(q * K) for q in np.atleast_1d(p.get('more', 0)) if q]: b = 14 * K; w = np.clip(np.arange(b) / b, 0, 1)[None]; rr, ra = rgb[:, ::-1][:, :m + b], a[:, ::-1][:, :m + b]; j = rgb.shape[1] - b; rgb = np.hstack([rgb[:, :j], rgb[:, j:] * (1 - w[..., None]) + rr[:, :b] * w[..., None], rr[:, b:]]); a = np.hstack([a[:, :j], a[:, j:] * (1 - w) + ra[:, :b] * w, ra[:, b:]])
             tp = p.get('taper', 0) * K; a = a * np.clip((a.shape[1] - np.arange(a.shape[1])) / max(1, tp), 0, 1)[None] if tp else a; LEN = a.shape[1] / K; p = dict(p, path=[[LEN * i / p['seg'], 0] for i in range(p['seg'] + 1)]); OFF = lo
         ys, xs = np.where(a > .02); X0, Y0, X1, Y1 = max(xs.min() - 3, 0), max(ys.min() - 3, 0), xs.max() + 4, ys.max() + 4
         rgb, a = rgb[Y0:Y1, X0:X1], a[Y0:Y1, X0:X1]; x0, y0 = X0 / K, Y0 / K - (OFF if 'line' in p else 0)
@@ -99,7 +98,7 @@ def build(name, A):
         d['v'] = b64(np.dstack([v[:, 0] * 16, v[:, 1] * 16, v[:, 2] * 16, (x + v[:, 3] * w) / W * 32767, (y + v[:, 4] * h) / H * 32767])[0], '<i2'); d['k'] = b64(np.dstack([sk[:, 0], sk[:, 1], sk[:, 2] * 255, sk[:, 3] * 255])[0], 'u1'); d['f'] = b64(f, '<u2'); d['b'] = [[round(q, 1) for q in b] for b in d['b']]; d['r'] = [round(q, 5) for q in (x / W, y / H, (x + w) / W, (y + h) / H)]; out.append(d)
     Image.fromarray(atlas).save(f'{ROOT}/public/art/fin-{name}.webp', quality=A.get('q', 86), alpha_quality=92, method=6)
     if os.environ.get('SHOW'): b = np.zeros_like(atlas[..., :3]); b[:] = (70, 110, 80); a = atlas[..., 3:] / 255.; Image.fromarray((atlas[..., :3] * a + b * (1 - a)).astype(np.uint8)).save(f'{SRC}/fin_{name}.jpg', quality=88)
-    print(name, (W, H), os.path.getsize(f'{ROOT}/public/art/fin-{name}.webp') // 1024, 'KB', {d['n']: len(d['f']) * 3 // 4 // 2 // 3 for d in out}); return dict(p=out)
+    print(name, (W, H), os.path.getsize(f'{ROOT}/public/art/fin-{name}.webp') // 1024, 'KB', {d['n']: len(d['f']) * 3 // 4 // 2 // 3 for d in out}); return dict(p=out, h=round(H / W, 4))
 
 if __name__ == '__main__':
     js = f'{ROOT}/public/relief.js'
