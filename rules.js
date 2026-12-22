@@ -114,6 +114,8 @@ function botChar(s, b) { // 봇은 팀에 아직 없는 캐릭터 중 하나를 
   b.c = left[Math.floor(Math.random() * left.length)]; b.n = CD_OK[b.c] + ' 봇';
 }
 
+function pickUp(p, o) { p.w = o.w; p.wk = [o.w, o.k || 0]; p.gn = [(p.gn ? p.gn[0] : 0) + 1, o.m == null ? null : o.m]; } // 바닥의 총을 든다. gn = [몇 번째로 주웠는지, 남은 탄(모르면 null = 가득)]
+function ammoLeft(e) { return num(e.m) ? clamp(Math.floor(e.m), 0, 99) : null; } // 내려놓는 총에 남은 탄
 function tok(s, p) { return s.sp * 100 + (p.rs || 0); } // 이 값이 바뀌면 그 사람은 서버가 정한 위치에서 다시 시작
 // 피해 주기: 기록을 남기고, 죽으면 처치 처리. by는 가해자(없을 수 있음), src는 총 이름 또는 'burn'/'boom'
 function hurt(s, by, q, dmg, src, part, now, noLink) {
@@ -402,7 +404,7 @@ function step(s, id, me, evs, now) {
       if (s.dd && s.ph === 'live' && p.t === atkTeam(s) && near(p, s.dd.x, s.dd.y, 32)) { p.dv = 1; s.dd = null; say(s, p.n + ' 님이 장치를 주웠습니다', now); } // 떨어진 장치는 공격팀만 줍는다
       if (p.w === 'pistol' && s.dr) for (var dn = 0; dn < s.dr.length; dn++) { // 권총만 들고 있으면 떨어진 총을 밟아서 줍는다
         var dr = s.dr[dn];
-        if (near(p, dr.x, dr.y, 32) && (dr.by !== id || now - dr.t > 1500)) { p.w = dr.w; p.wk = [dr.w, dr.k || 0]; s.dr.splice(dn, 1); break; }
+        if (near(p, dr.x, dr.y, 32) && (dr.by !== id || now - dr.t > 1500)) { pickUp(p, dr); s.dr.splice(dn, 1); break; }
       }
     }
   }
@@ -619,7 +621,13 @@ function step(s, id, me, evs, now) {
       if (dead) { dead.al = true; dead.hp = 40; dead.x = p.x; dead.y = p.y; dead.a = p.a; dead.rs = (dead.rs || 0) + 1; say(s, p.n + ' 님이 ' + dead.n + ' 님을 되살렸습니다', now); }
     }
     else if (e.t === 'drop') { // 총 버리기: 그 자리에 떨어지고 권총을 든다. 팀원이 주울 수 있다.
-      if (p.w !== 'pistol') { (s.dr = s.dr || []).push({ x: p.x, y: p.y, w: p.w, k: skinOf(p), t: now, by: id }); p.w = 'pistol'; }
+      if (p.w !== 'pistol') { (s.dr = s.dr || []).push({ x: p.x, y: p.y, w: p.w, k: skinOf(p), t: now, by: id, m: ammoLeft(e) }); p.w = 'pistol'; }
+    }
+    else if (e.t === 'take') { // 바닥의 총으로 바꾸기: 앞에 있는 총을 들고, 들고 있던 총은 그 자리에 놓는다 (권총은 놓지 않는다)
+      var sg = (s.dr || []).filter(function (o) { return o.w === e.w && near(o, e.x, e.y, 3); })[0], sf = sg && GEO && GEO[s.map];
+      if (!sg || !near(p, sg.x, sg.y, 90) || !clear(s, p.x, p.y, sg.x, sg.y, (p.z || 0) + 30, (sf && sf.floor ? sf.floor(sg.x, sg.y) : 0) + 30)) continue; // 남이 먼저 가져갔거나, 멀거나, 벽 너머
+      var old = p.w === 'pistol' ? [] : [{ x: sg.x, y: sg.y, w: p.w, k: skinOf(p), t: now, by: id, m: ammoLeft(e) }];
+      s.dr.splice.apply(s.dr, [s.dr.indexOf(sg), 1].concat(old)); pickUp(p, sg);
     }
     else if (e.t === 'door') { if (p.al && (s.ph === 'live' || s.ph === 'planted' || s.ph === 'prep')) doorUse(s, p, e.i | 0, now); }
     else if (e.t === 'plant') {
@@ -715,7 +723,7 @@ function step(s, id, me, evs, now) {
     sm: s.sm.map(function (o) { return [Math.round(o.x), Math.round(o.y), o.r]; }), br: s.br.map(function (o) { return o.r.concat([o.id, o.hp, o.fake || 0]); }),
     ob: (s.ob || []).map(function (o) { return [o.id, o.k, o.x, o.y, o.team, o.x2, o.y2, o.by]; }),
     rv: s.rv.map(function (o) { return [o.x, o.y, o.r, o.team]; }),
-    orb: s.orb || [], tp: pads(s) || [], dw: s.dw || [], sk: p && p.sk ? p.sk : [0, 0, 0],
+    orb: s.orb || [], tp: pads(s) || [], dw: s.dw || [], sk: p && p.sk ? p.sk : [0, 0, 0], gn: (p && p.gn) || [0, null],
     ff: p && p.t != null ? [teamOf(s, p.t).filter(function (m) { return !m.bot && m.ff; }).length, teamOf(s, p.t).filter(function (m) { return !m.bot; }).length, p.ff ? 1 : 0] : [0, 0, 0],
     zn: s.zn.map(function (o) { return [o.x, o.y, o.r, o.kind, o.team]; }),
     map: s.map, log: !p || p.al ? [] : (p.log || []).slice(-40),

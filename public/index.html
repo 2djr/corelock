@@ -222,7 +222,7 @@
   <button data-k="KeyV" data-toggle style="right:140px;bottom:226px">앉기</button>
   <button data-k="KeyR" style="right:30px;bottom:260px">장전</button>
   <button data-k="zoom" data-toggle style="right:106px;bottom:302px">조준</button>
-  <button data-k="KeyF" style="right:216px;bottom:150px">설치<br>해체</button>
+  <button data-k="KeyF" style="right:216px;bottom:150px;font-size:12px">설치 해체<br>총 바꾸기</button>
   <button data-k="KeyQ" style="right:30px;bottom:360px">Q</button>
   <button data-k="KeyE" style="right:106px;bottom:378px">E</button>
   <button data-k="KeyC" style="right:182px;bottom:378px">C</button>
@@ -736,6 +736,10 @@ const steady = () => me.aimT > 0 || me.slideT > 0 || me.braced; // 총알이 퍼
 const smokes = () => !extra.length ? S.sm : S.sm.concat(extra.filter(o => o.s).map(o => o.s));
 const eye = () => EYE - (me.cr ? 10 : 0) + me.z; // 내 눈높이
 const solids = () => !extra.length && !S.br.length ? WALLS : WALLS.concat(barriers());
+const nearGun = () => { // 바꿔 들 수 있는 바닥의 총: 손 닿는 거리에서 바라보는 쪽에 있는 것 (발밑은 어느 쪽을 봐도 된다)
+  let best = null, bs = 1; for (const g of (S && S.dr) || []) { const d = dist(me, { x: g[0], y: g[1] }), a = Math.atan2(g[1] - me.y, g[0] - me.x) - yaw, off = d < 22 ? 0 : Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) / 0.8, sc = Math.max(off, d / 75); if (sc < bs && Math.abs(M.floor(g[0], g[1]) - me.z) < 40 && !(d > 1 && solids().some(r => rayRect(me.x, me.y, (g[0] - me.x) / d, (g[1] - me.y) / d, r) < d))) { bs = sc; best = g; } }
+  return best;
+};
 const nearDoor = () => { let best = -1, bd = 110; (M.doors || []).forEach(([x, y, w, h], i) => { const d = Math.hypot(me.x - x - w / 2, me.y - y - h / 2); if (d < bd) { bd = d; best = i; } }); return best; };
 // 벽이 없고, 한 걸음에 오를 수 있는 높이. 단에서 옆으로 떨어져 단에 바짝 붙어 있을 때는(둘레 높이가 이미 높음) 더 높아지지 않는 쪽으로는 움직일 수 있다: 안 그러면 계단 옆에 낀다.
 const free = (x, y) => { if (solids().some(r => circRect(x, y, R, r))) return false; const t = M.top(x, y), lim = me.z + STEP; return t <= lim || (M.floor(x, y) <= lim && t <= M.top(me.x, me.y)); };
@@ -3414,7 +3418,8 @@ function apply(r) {
       if (e.t === 'boom') boomSound({ x: e.v[0], y: e.v[1] });
     }
   }
-  if (S.my && S.my.w !== me.w) { me.w = S.my.w; me.ammo = WEAPONS[me.w].mag; me.rl = 0; me.bq = 0; } // 총을 샀거나 잃었을 때
+  const took = r.gn[0] !== (me.gn ?? 0); me.gn = r.gn[0]; // 바닥에서 주웠으면 그 총에 남아 있던 탄 그대로
+  if (S.my && (took || S.my.w !== me.w)) { me.w = S.my.w; me.ammo = Math.min(WEAPONS[me.w].mag, (took ? r.gn[1] : null) ?? 99); me.rl = 0; me.bq = 0; if (took) { noise(0.25, 0.07, 2600); tone(0.18, 0.08, 320, 520, 'square'); } } // 총을 샀거나 잃었거나 주웠을 때
   if (S.ph === 'planted' && phWas !== 'planted' && S.dev) plantSound(S.dev); // 장치 설치 완료: 모두에게 들림
   if (phWas === 'planted' && S.ph === 'end' && /해체/.test(S.msg || '')) defuseSound(devWas || me); // 장치 해체 완료
   phWas = S.ph; devWas = S.dev || devWas;
@@ -3674,7 +3679,7 @@ $('featureBolt').onclick=()=>{openView('draft');if(!$('chars').firstChild.disabl
 $('modeBtn').textContent=local||gs?'조작 안내':'친구와 대전';
 if(!local&&!gs)$('modeBtn').onclick=()=>{openView('draft');$('proom').scrollIntoView({block:'nearest'});};
 if(local)$('enter').firstChild.textContent='연습 플레이';
-for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift · Ctrl','사격 · 조준|좌클릭 · 우클릭','재장전 · 총 버리기|R · G','총 살펴보기|Y','총 · 근접 무기|1 2 · 3 (휠로도 전환)','위치 핑|Z · 휠 클릭','무기고 여닫기 · 큰 지도|B · M','스킬 · 필살기|Q E C · X','장치 설치 · 해체|4 또는 F 길게 · F 길게','점수판 · 마우스 해제|Tab · Esc','팀 신호 · 항복 투표|. 누르고 1~4 · P','감도 조절 · 시점 회전|[ ] · ← →']){
+for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift · Ctrl','사격 · 조준|좌클릭 · 우클릭','재장전 · 총 버리기|R · G','총 살펴보기|Y','떨어진 총 바꿔 들기|총 앞에서 F','총 · 근접 무기|1 2 · 3 (휠로도 전환)','위치 핑|Z · 휠 클릭','무기고 여닫기 · 큰 지도|B · M','스킬 · 필살기|Q E C · X','장치 설치 · 해체|4 또는 F 길게 · F 길게','점수판 · 마우스 해제|Tab · Esc','팀 신호 · 항복 투표|. 누르고 1~4 · P','감도 조절 · 시점 회전|[ ] · ← →']){
   const [label,key]=pair.split('|');const row=document.createElement('div');row.innerHTML=label+'<b>'+key+'</b>';document.querySelector('.manual').append(row);
 }
 openView(new URLSearchParams(location.search).has('room')?'draft':'home');
@@ -3962,7 +3967,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') bigMap = !bigMap;
   if (e.code === 'KeyB' && S) { if (S.ph === 'prep') { shopShut = !shopShut; shopUI(); } else note('무기고는 준비 시간에만 열 수 있습니다'); }
   if (e.code === 'KeyY' && !shopOn()) inspect();
-  if (e.code === 'KeyG') send({ t: 'drop' }); // 총 버리기 (팀원에게 주기)
+  if (e.code === 'KeyG') send({ t: 'drop', m: me.ammo }); // 총 버리기 (팀원에게 주기)
   if (e.code === 'KeyR' && me.rl <= 0 && me.ammo < WEAPONS[me.w].mag) me.rl = WEAPONS[me.w].rl;
   if (e.code === 'Space' && me.gnd && playing() && S.my && S.my.al && me.prog === 0 && !me.braced && !(myFl() & (FL.root | FL.hvy))) me.vz = 150; // 점프 (무게 추에 맞으면 못 뜀)
   const buy = Object.keys(SHOP)[SHOPKEY.indexOf(e.code)]; // 총은 숫자 키 1~9, 0, 방탄복은 Y U, 스킬은 J K L (Shift를 누르고 있어도 같은 키)
@@ -4509,7 +4514,10 @@ function simulate(dt) {
   }
   if (!acting) me.prog = 0;
   else if ((progTick += dt) > (S.ph === 'planted' ? 0.4 : 0.22)) { progTick = 0; if (S.ph === 'planted') { noise(0.18, 0.03, 5000); tone(0.08, 0.05, 2200, 1800, 'square'); } else tone(0.14, 0.05, 1000 + Math.random() * 600, 1000 + Math.random() * 600, 'square'); } // 설치 중 = 버튼 누르는 삐 소리, 해체 중 = 선 끊는 딸깍
-  const fDown = keys.has('KeyF'); if (fDown && !me.fWas && !acting && nearDoor() >= 0) send({ t: 'door', i: nearDoor() }); me.fWas = fDown; // 셔터 문 여닫기 (짧게 F)
+  const fDown = keys.has('KeyF'); if (fDown && !me.fWas && !acting) { // 짧게 F: 앞에 떨어진 총으로 바꾸기, 없으면 셔터 문 여닫기
+    const g = nearGun(); if (g) { send({ t: 'take', x: g[0], y: g[1], w: g[2], m: me.ammo }); me.knife = false; } else if (nearDoor() >= 0) send({ t: 'door', i: nearDoor() });
+  }
+  me.fWas = fDown;
   let f = 0, r = 0;
   for (const c of keys) if (MOVE[c]) { f += MOVE[c][0]; r += MOVE[c][1]; }
   const n = Math.hypot(f, r) || 1;
@@ -4678,11 +4686,12 @@ function frame() {
       const col2 = addM(colGeo, scanTex, c, 0.3); col2.material.map.offset.y = -now / 900; col2.scale.set(r * 0.35, 80, r * 0.35); col2.position.set(x, f, y); dyn.add(col2); }
   }
   for (const [x, y, w, h, , hp] of sightWalls) { const m = new THREE.Mesh(unitBox, hp < 125 ? crackMat2 : barrierMat2); const height = WALLH + M.floor(x+w/2,y+h/2); m.scale.set(w,height,h); m.position.set(x+w/2,height/2,y+h/2); m.renderOrder = -10; dyn.add(m); } // 절반 넘게 닳으면 어두워짐
-  for (const [x, y, w, k0] of S.dr || []) { // 떨어진 총: 그 총 모양이 노란 고리 위에서 돈다 (권총만 들고 밟으면 줍는다)
+  const aim = S.my && S.my.al && playing() ? nearGun() : null;
+  for (const [x, y, w, k0] of S.dr || []) { // 떨어진 총: 그 총 모양이 노란 고리 위에서 돈다 (권총만 들고 밟으면 줍고, F로 바꿔 든다). 지금 F로 들 수 있는 총은 고리가 크다
     const k = SKINS[k0 - 1] ? k0 : 0, g = classic() ? new THREE.Mesh(gunGeo(GUNX[w] ? w : 'pistol', true, k), gunMat(k)) : gunModel(GUNX[w] ? w : 'pistol', 4), f = M.floor(x, y);
     g.scale.setScalar(2.4);
     g.position.set(x, f + 8 + Math.sin(now / 300), y); g.rotation.y = now / 600; dyn.add(g);
-    const r = new THREE.Mesh(ringGeo, dropMat); r.scale.setScalar(13); r.position.set(x, f + 0.8, y); dyn.add(r);
+    const r = new THREE.Mesh(ringGeo, dropMat); r.scale.setScalar(x === aim?.[0] && y === aim[1] ? 20 : 13); r.position.set(x, f + 0.8, y); dyn.add(r);
   }
   const device=(x,y,lit)=>{
     const base=M.floor(x,y);
@@ -5006,7 +5015,7 @@ function frame() {
         : atk ? '장치가 터질 때까지 지키세요'
         : S.ph === 'planted' ? (S.dev && dist(me, S.dev) < 45 ? '[F] 길게 눌러 장치 해체' : '장치가 설치됐습니다! 미니맵의 깜빡이는 곳으로 가서 해체하세요')
         : '거점 방어　/　장치 설치 저지';
-      const di = nearDoor(), tip2 = di >= 0 && !(tip[0] === '[') ? `[F] 셔터 ${S.dw && S.dw[di] ? '열기' : '닫기'}` : tip;
+      const di = nearDoor(), fg = nearGun(), tip2 = tip[0] === '[' ? tip : fg ? `[F] ${WEAPONS[fg[2]].name} ${me.w === 'pistol' ? '줍기' : '바꿔 들기'}` : di >= 0 ? `[F] 셔터 ${S.dw && S.dw[di] ? '열기' : '닫기'}` : tip;
       const active=tip2[0]==='[',y=active?CH*.63:locked||TOUCH?80:123;
       const width=Math.min(CW-24,tip2.length*13+25);
       ctx.fillStyle='#041621c7';ctx.fillRect((CW-width)/2,y-19,width,29);
