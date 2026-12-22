@@ -159,7 +159,7 @@
   #rankBtn[hidden]{display:none}#rank{width:min(94%,980px)}#rank .row{align-items:center}#rank select{font:inherit;padding:10px 14px;background:#00121e;color:#fff;border:1px solid #8ccac566}
   #rankS{display:flex;gap:6px;flex-wrap:wrap}#panel #rankS button{padding:10px 16px;border:1px solid #8ccac544;font-weight:700}#panel #rankS button.on{background:var(--ice);color:#071927}
   .board{overflow-x:auto}.board table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:16px}.board th{font-size:13px;color:#a0beca;font-weight:600}.board th,.board td{padding:9px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid #ffffff1f}.board .l{text-align:left}.board td.s{color:#ffd984;font-weight:900}.board tr.me td{background:#7df4e526}
-  #chars .char{position:relative}#chars small{position:absolute;top:4px;right:4px;padding:1px 6px;background:#00121ed9;color:#ffd984;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}#chars small:empty{display:none}#skills .rec{margin:0 0 10px;color:#ffd984;font-weight:700;font-size:14px}
+  #chars .char{position:relative}#chars small{position:absolute;top:4px;right:4px;padding:1px 6px;background:#00121ed9;color:#ffd984;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}#chars small:empty{display:none}#chars .lock i{filter:grayscale(1) brightness(.55)}#chars .lock b{color:#a0beca}#chars .see{border-color:var(--ice)}#panel #skills .cta{gap:14px;margin:0 0 14px;padding:13px 22px}#skills .rec{margin:0 0 10px;color:#ffd984;font-weight:700;font-size:14px}
   #acct[hidden]{display:none}#mine dl{display:flex;flex-wrap:wrap;gap:12px;margin:0}#mine dl div{background:#00121ebb;border-left:3px solid var(--ice);padding:14px 18px;min-width:66px}#mine dt{font-size:13px;color:#bdd2dd}#mine dd{margin:4px 0 0;font-size:24px;font-weight:900}#mine .row{gap:14px;align-items:center}#acct{font-size:14px;white-space:nowrap;color:#bdd2dd}
   #login{box-sizing:border-box;width:min(400px,94vw);padding:30px;border:1px solid #8ccac544;border-top:3px solid #ff5345;border-radius:0;background:#061c28;color:#fff9ec}#login::backdrop{background:#020d17d9}
   #login form,#login label{display:flex;flex-direction:column;gap:14px}#login label{gap:6px;font-size:14px;color:#bdd2dd}#login h2{margin:0;font-size:28px}#login p{margin:0;font-size:14px;line-height:1.6;color:#bdd2dd;word-break:keep-all}
@@ -267,7 +267,7 @@
   </div>
 </div>
 <dialog id="login" aria-labelledby="loginT"><form method="dialog">
-<h2 id="loginT">들어가기</h2><p>처음이면 쓰고 싶은 아이디와 비밀번호를 그냥 넣으세요. 다음에도 똑같이 넣으면 내 코어와 스킨이 그대로 있습니다.</p>
+<h2 id="loginT">들어가기</h2><p>처음이면 쓰고 싶은 아이디와 비밀번호를 그냥 넣으세요. 다음에도 똑같이 넣으면 내 코어, 캐릭터, 스킨이 그대로 있습니다.</p>
 <label>아이디<input id="lid" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="2" maxlength="12" pattern="[A-Za-z0-9_가-힣]+" title="한글, 영어, 숫자로 2~12자"></label>
 <label>비밀번호<input id="lpw" type="password" required minlength="6" maxlength="72" autocomplete="current-password"></label>
 <p>아이디는 다른 사람에게 보이니 본명은 쓰지 마세요. 비밀번호는 6자 이상, 잊어버리면 찾을 수 없습니다.</p>
@@ -4016,15 +4016,17 @@ for (const id of rosterIds) {
   b.className = 'char'; b.dataset.char = id; b.title = c.name+' · '+c.role;
   b.innerHTML = '<i></i><b>'+c.name+'</b><small></small>';
   artwork(b.firstChild,id,false);
-  b.onclick = () => { if (previewing) return showBio(id); sel.char = id; pick(); };
+  b.onclick = () => { if (previewing) return showBio(id); peek = owned(id) ? null : id; if (peek) return markSel(); sel.char = id; pick(); };
   $('chars').append(b);
 }
+let peek = null; // 아직 사지 않아 구경만 하는 캐릭터
 const pick = () => { send({ t: 'pick', team: sel.team, char: sel.char }); markSel(); };
 function markSel() {
   const id = sel.char || 'bolt';
   $('chosen').textContent = '내 선택 · ' + CHARS[id].name;
-  showBio(id);
+  showBio(peek || id);
   for (const b of $('chars').children) {
+    b.classList.toggle('see', b.dataset.char === peek);
     b.classList.toggle('on', b.dataset.char === id);
     b.setAttribute('aria-pressed', String(b.dataset.char === id));
   }
@@ -4036,20 +4038,32 @@ function showBio(id) {
   artwork($('figure'),id,true);
   $('skills').innerHTML = '<div class="callsign">'+id.toUpperCase()+'</div><h2>'+c.name+' <small>'+c.role+'</small></h2>'+(acct && rec ? '<p class="rec">숙련도 '+recOf(id).pt+(recOf(id).g ? ' · '+recOf(id).g+'경기 '+recOf(id).w+'승 · 킬뎃 '+kdOf(recOf(id))+' · 명중률 '+accOf(recOf(id)) : '')+'</p>' : '')+Object.entries(c.ab).map(([key,[name,cd,desc]]) =>
     '<article><kbd>'+key+'</kbd><div><b>'+name+'</b><small>'+(key==='X'?'필살기':cd+'초')+'</small><p>'+desc+'</p></div></article>').join('');
+  if (owned(id)) return;
+  const b = document.createElement('button'), short = CHAR_COST - bag.c;
+  b.className = 'cta'; b.disabled = short > 0; b.textContent = short > 0 ? `코어 ${short} 더 모으면 살 수 있음` : `코어 ${CHAR_COST}으로 사기`; b.onclick = () => buyChar(id);
+  $('skills').children[1].after(b);
 }
 const lobbyPanel=$('panel');
-// ---- 무기고: 코어, 뽑기, 스킨 장착. 이 브라우저(localStorage)에 두고, 로그인했으면 계정에도 저장한다 ----
-// shortcut: 가진 스킨을 서버가 확인하지 않는다(모양만 바뀌고 성능은 같다). 계정에도 화면이 계산한 값이 저장된다
-const bag = { c: 0, own: {}, eq: {}, last: 0 };
+// ---- 무기고: 코어, 뽑기, 스킨 장착, 산 캐릭터. 이 브라우저(localStorage)에 두고, 로그인했으면 계정에도 저장한다 ----
+// shortcut: 가진 스킨과 캐릭터, 코어를 서버가 확인하지 않는다(브라우저 개발자 도구로 고칠 수 있다). 그러는 사람이 생기면 보상과 구매를 서버로 옮긴다
+const bag = { c: 0, own: {}, ch: {}, eq: {}, last: 0 };
+// 처음부터 쓰는 캐릭터: 직업마다 하나. rules.js CD_OK의 앞 여섯 명과 같아야 한다(같은 팀에서 겹치면 서버가 앞에서부터 빈 캐릭터를 준다)
+const FREE_CHARS = ['bolt', 'haze', 'lumi', 'sona', 'gard', 'ember'], CHAR_COST = 500, owned = id => FREE_CHARS.includes(id) || !!bag.ch[id];
+const taken = id => S?.my?.t != null && S.roster.some(o => o.t === S.my.t && o.id !== myId && o.c === id); // 같은 팀이 이미 고른 캐릭터
+function buyChar(id) {
+  loadBag(); if (!owned(id) && bag.c >= CHAR_COST) { bag.c -= CHAR_COST; bag.ch[id] = 1; saveBag(); play('coins'); }
+  if (owned(id)) { peek = null; if (taken(id)) lastSig = ''; else { sel.char = id; pick(); } }
+  recUI();
+}
 let acct = store('acct'); // 로그인한 계정 { id, tok, up: 아직 서버에 못 올린 변화가 있음 }
 const bagKey = () => acct ? 'bag:' + acct.id : 'bag';
-const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, eq: b.eq || {}, last: b.last || 0 }); }, saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
+const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, ch: b.ch || {}, eq: b.eq || {}, last: b.last || 0 }); }, saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
 loadBag();
 const sendSkins = () => { send({ t: 'skin', eq: bag.eq }); if (!local && !gs) send({ t: 'acct', tok: acct && acct.tok }); }; // 로그인한 사람은 누구인지도 알려야 전적이 계정에 쌓인다
 let gain = 0;
 function earn(gid, core) { // 이긴 경기마다 한 번만 받는다
   if (bag.last === gid) return; loadBag(); if (bag.last === gid) return;
-  bag.last = gid; bag.c += core; saveBag();
+  bag.last = gid; bag.c += core; saveBag(); recUI();
   gain = core; if (core) { play('coins'); }
 }
 const look = { k: 19, w: 'rifle' }, wname = w => w === 'knife' ? '칼' : WEAPONS[w].name.split(' ').slice(1).join(' '), sname = (k, w) => SKINS[k - 1].n + ' ' + wname(w);
@@ -4208,13 +4222,13 @@ async function pushBag() { // 코어나 스킨이 바뀔 때마다 계정에 올
   }
   pushing = false;
 }
-function setBag(b) { Object.assign(bag, { c: 0, own: {}, eq: {}, last: 0 }, b); if (b) store(bagKey(), bag); else loadBag(); rec = null; recUI(); loadRec(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); }
+function setBag(b) { peek = null; lastSig = ''; Object.assign(bag, { c: 0, own: {}, ch: {}, eq: {}, last: 0 }, b); if (b) store(bagKey(), bag); else loadBag(); rec = null; recUI(); loadRec(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); }
 // ---- 전적과 순위: 서버가 센 값을 받아 보여 주기만 한다 ----
 let rec = null, recGid = 0, rankBy = 'pt', rankN = 0; // rec: 캐릭터마다 내 전적. 아직 못 받았으면 null
 const NOREC = { pt: 0, g: 0, w: 0, k: 0, d: 0, a: 0, sn: 0, hn: 0 }, recOf = id => rec[id] || NOREC;
 const kdOf = o => (o.k / Math.max(1, o.d)).toFixed(2), accOf = o => o.sn ? Math.round(o.hn / o.sn * 100) + '%' : '-';
 function recUI() {
-  for (const b of $('chars').children) b.lastChild.textContent = acct && rec && recOf(b.dataset.char).pt || '';
+  for (const b of $('chars').children) { const id = b.dataset.char, has = owned(id); b.classList.toggle('lock', !has); b.lastChild.textContent = !has ? '코어 ' + CHAR_COST : acct && rec && recOf(id).pt || ''; }
   $('bio').dataset.id = ''; markSel(); if (lobbyPanel.dataset.view === 'mine') mineUI();
 }
 async function loadRec() {
@@ -4245,7 +4259,7 @@ function mineUI() { // 개인 페이지: 내 코어, 등급별로 모은 스킨,
   const cell = (k, v, c) => { const d = document.createElement('div'), t = document.createElement('dt'), n = document.createElement('dd'); t.textContent = k; n.textContent = v; if (c) d.style.borderColor = c; d.append(t, n); return d; };
   const own = Object.keys(bag.own), worn = Object.entries(bag.eq).filter(([, k]) => SKINS[k - 1]);
   $('mineT').textContent = acct.id;
-  $('mineN').replaceChildren(cell('코어', bag.c), cell('모은 스킨', own.length + ' / ' + skinTotal(bag.own)), ...TIERS.map((T, t) => cell(T.n, own.filter(k => SKINS[parseInt(k) - 1] && groupOf(SKINS[parseInt(k) - 1]) === t).length, T.c)).reverse());
+  $('mineN').replaceChildren(cell('코어', bag.c), cell('캐릭터', rosterIds.filter(owned).length + ' / ' + rosterIds.length), cell('모은 스킨', own.length + ' / ' + skinTotal(bag.own)), ...TIERS.map((T, t) => cell(T.n, own.filter(k => SKINS[parseInt(k) - 1] && groupOf(SKINS[parseInt(k) - 1]) === t).length, T.c)).reverse());
   const all = Object.entries(rec || {}).map(([ch, o]) => ({ ch, ...o })).sort((a, b) => b.pt - a.pt || b.g - a.g), sum = all.reduce((s, o) => { for (const k in NOREC) s[k] += o[k]; return s; }, { ...NOREC });
   $('mineR').replaceChildren(...COLS.map(([t, f]) => cell(t, f(sum)))); $('mineC').replaceChildren(...all.length ? [board([['캐릭터', o => CHARS[o.ch]?.name || o.ch, 'l'], ...COLS], all)] : []);
   $('mineW').replaceChildren(...worn.map(([w, k]) => cell(wname(w), SKINS[k - 1].n, TIERS[groupOf(SKINS[k - 1])].c))); if (!worn.length) $('mineW').textContent = '아직 없습니다. 무기고에서 뽑아 끼워 보세요.';
@@ -4292,7 +4306,7 @@ for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift �
   const [label,key]=pair.split('|');const row=document.createElement('div');row.innerHTML=label+'<b>'+key+'</b>';document.querySelector('.manual').append(row);
 }
 openView(new URLSearchParams(location.search).has('room')?'draft':'home');
-$('roles').firstChild.click();
+$('roles').firstChild.click(); recUI();
 for (const b of document.querySelectorAll('[data-team]')) b.onclick = () => { sel.team = +b.dataset.team; pick(); };
 let lastSig = '', lobbyOpen = true;
 function lobbyUI() {
@@ -4317,9 +4331,10 @@ function lobbyUI() {
   }
   for(const b of document.querySelectorAll('[data-team]')) b.classList.toggle('on',mine&&Number(b.dataset.team)===S.my.t);
   if (mine) sel.char = S.my.c; // 서버가 정해 준 캐릭터 (같은 팀에서 겹치면 바뀔 수 있음)
+  if (!owned(sel.char)) { sel.char = FREE_CHARS[0]; pick(); } // 로그아웃하거나 다른 계정으로 바꿔 이제 내 것이 아니면 기본 캐릭터로
   for (const b of document.querySelectorAll('[data-char]')) {
     const id = b.dataset.char;
-    b.disabled = mine && S.roster.some(o => o.t === S.my.t && o.id !== myId && o.c === id); // 같은 팀이 이미 고른 것은 못 고름
+    b.disabled = owned(id) && taken(id); // 잠긴 캐릭터는 팀원이 쓰고 있어도 구경하고 살 수 있다
   }
   markSel();
 }
