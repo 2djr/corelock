@@ -1,0 +1,186 @@
+{
+  "width": 800,
+  "height": 250,
+  "banners": [
+    {
+      "n": "청화의 달",
+      "a": "vista-porcelain",
+      "path": "public/art/card-vista-porcelain.webp"
+    },
+    {
+      "n": "태양의 품",
+      "a": "vista-solar",
+      "path": "public/art/card-vista-solar.webp"
+    },
+    {
+      "n": "달맞이 구미호",
+      "a": "vista-sakura",
+      "path": "public/art/card-vista-sakura.webp"
+    },
+    {
+      "n": "오로라의 청룡",
+      "a": "vista-azure",
+      "path": "public/art/card-vista-azure.webp"
+    },
+    {
+      "n": "눈송이 마을",
+      "a": "vista-globe",
+      "path": "public/art/card-vista-globe.webp"
+    },
+    {
+      "n": "단풍 불새",
+      "a": "vista-maple",
+      "path": "public/art/card-vista-maple.webp"
+    },
+    {
+      "n": "폭풍의 북",
+      "a": "vista-drum",
+      "path": "public/art/card-vista-drum.webp"
+    },
+    {
+      "n": "심연의 등불",
+      "a": "vista-kraken",
+      "path": "public/art/card-vista-kraken.webp"
+    },
+    {
+      "n": "은하 궤도",
+      "a": "vista-saturn",
+      "path": "public/art/card-vista-saturn.webp"
+    },
+    {
+      "n": "금송의 산군",
+      "a": "vista-pine",
+      "path": "public/art/card-vista-pine.webp"
+    },
+    {
+      "n": "구름 위 비취궁",
+      "a": "vista-jade",
+      "path": "public/art/card-vista-jade.webp"
+    },
+    {
+      "n": "서리맥의 결정",
+      "a": "vista-quartz",
+      "path": "public/art/card-vista-quartz.webp"
+    },
+    {
+      "n": "붉은 일식",
+      "a": "vista-wolf",
+      "path": "public/art/card-vista-wolf.webp"
+    },
+    {
+      "n": "숲의 왕",
+      "a": "vista-stag",
+      "path": "public/art/card-vista-stag.webp"
+    },
+    {
+      "n": "물결의 춤",
+      "a": "vista-koi",
+      "path": "public/art/card-vista-koi.webp"
+    },
+    {
+      "n": "검은 전령",
+      "a": "vista-raven",
+      "path": "public/art/card-vista-raven.webp"
+    },
+    {
+      "n": "하늘고래",
+      "a": "vista-whale",
+      "path": "public/art/card-vista-whale.webp"
+    },
+    {
+      "n": "수정 나비",
+      "a": "vista-iris",
+      "path": "public/art/card-vista-iris.webp"
+    },
+    {
+      "n": "벚꽃 야간열차",
+      "a": "vista-train",
+      "path": "public/art/card-vista-train.webp"
+    },
+    {
+      "n": "지구 너머",
+      "a": "vista-orbit",
+      "path": "public/art/card-vista-orbit.webp"
+    },
+    {
+      "n": "네온 질주",
+      "a": "vista-rider",
+      "path": "public/art/card-vista-rider.webp"
+    },
+    {
+      "n": "천공의 성",
+      "a": "vista-citadel",
+      "path": "public/art/card-vista-citadel.webp"
+    },
+    {
+      "n": "붉은 검객",
+      "a": "vista-ronin",
+      "path": "public/art/card-vista-ronin.webp"
+    },
+    {
+      "n": "달빛 항해",
+      "a": "vista-corsair",
+      "path": "public/art/card-vista-corsair.webp"
+    },
+    {
+      "n": "마법사 냥이",
+      "a": "vista-witch",
+      "path": "public/art/card-vista-witch.webp"
+    },
+    {
+      "n": "초승달 토끼",
+      "a": "vista-rabbit",
+      "path": "public/art/card-vista-rabbit.webp"
+    },
+    {
+      "n": "가을 레서판다",
+      "a": "vista-panda",
+      "path": "public/art/card-vista-panda.webp"
+    },
+    {
+      "n": "웃는 우파루파",
+      "a": "vista-axolotl",
+      "path": "public/art/card-vista-axolotl.webp"
+    },
+    {
+      "n": "보물 지킴이",
+      "a": "vista-hatchling",
+      "path": "public/art/card-vista-hatchling.webp"
+    },
+    {
+      "n": "구름잠 웰시코기",
+      "a": "vista-corgi",
+      "path": "public/art/card-vista-corgi.webp"
+    },
+    {
+      "n": "별을 읽는 천문의",
+      "a": "vista-orrery",
+      "path": "public/art/card-vista-orrery.webp"
+    },
+    {
+      "n": "흑요석 장미",
+      "a": "vista-thorn",
+      "path": "public/art/card-vista-thorn.webp"
+    },
+    {
+      "n": "시간의 서고",
+      "a": "vista-sands",
+      "path": "public/art/card-vista-sands.webp"
+    },
+    {
+      "n": "설야의 등불",
+      "a": "vista-lantern",
+      "path": "public/art/card-vista-lantern.webp"
+    },
+    {
+      "n": "잠든 왕국",
+      "a": "vista-manta",
+      "path": "public/art/card-vista-manta.webp"
+    },
+    {
+      "n": "별의 문",
+      "a": "vista-portal",
+      "path": "public/art/card-vista-portal.webp"
+    }
+  ]
+}
