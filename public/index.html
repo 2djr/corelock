@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>코어록 CORELOCK</title>
+<!-- 글꼴 프리텐다드(OFL): 화면에 나온 글자가 든 조각만 받는다. 못 받으면 기기의 고딕체로 나온다 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
 <style>
-  html, body { margin: 0; height: 100%; background: #0b0f17; color: #e8edf5; font-family: system-ui, "Noto Sans KR", sans-serif; overflow: hidden; }
+  html, body { margin: 0; height: 100%; background: #0b0f17; color: #e8edf5; font-family: "Pretendard Variable", "Noto Sans KR", sans-serif; overflow: hidden; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   body.play #c { cursor: none; } /* 고정이 안 되는 환경에서도 경기 화면 위에서는 커서를 숨긴다 */
   #h { pointer-events: none; }
@@ -32,7 +34,7 @@
   #admin { display: none; position: fixed; right: 10px; top: 70px; width: 300px; max-height: calc(100vh - 90px); overflow: auto; background: rgba(8, 11, 18, .9); border: 1px solid #263044; border-radius: 10px; padding: 12px; }
   #admin h3 { margin: 0 0 8px; } #alist button, #aall { display: block; width: 100%; text-align: left; margin-top: 6px; font-size: 13px; }
   #astart { background: #1f6f4a; border-color: #2f9a69; } #aerr { color: #ff8a8a; font-size: 13px; margin-top: 6px; }
-  select { font: inherit; background: #0f1420; color: inherit; border: 1px solid #3a4866; border-radius: 8px; padding: 6px; }
+  textarea { font: inherit; } select { font: inherit; background: #0f1420; color: inherit; border: 1px solid #3a4866; border-radius: 8px; padding: 6px; }
   #shop { display: none; position: fixed; left: 50%; bottom: 116px; transform: translateX(-50%); width: min(900px, 96vw); background: rgba(8, 11, 18, .88); border: 1px solid #263044; border-radius: 10px; padding: 10px 12px; }
   #shop .row { margin-top: 8px; } #credits { color: #9ad0ff; font-size: 14px; }
   button:disabled { opacity: .4; cursor: not-allowed; }
@@ -62,7 +64,7 @@
   @keyframes arrive{from{opacity:0;transform:translateY(8px)}}
   #home{justify-content:center;padding:6vh 6.5vw 9vh;position:relative;min-height:470px}
   .campaign{width:min(44vw,760px)}
-  .eyeline,.callsign,footer span,.featured span{font:700 12px/1.4 'Helvetica Neue',Arial,sans-serif;letter-spacing:.24em;color:var(--ice);gap:14px}
+  .eyeline,.callsign,footer span,.featured span{font-size:12px;line-height:1.4;font-weight:700;letter-spacing:.24em;color:var(--ice);gap:14px}
   .eyeline em{background:repeating-linear-gradient(90deg,var(--red) 0 5px,transparent 5px 8px);width:22px;height:13px;transform:skew(-22deg)}
   #home h1{margin:20px 0 15px;filter:drop-shadow(0 3px 18px #06172266)}
   #home h1 svg{width:100%;display:block}
@@ -75,15 +77,15 @@
   #quick{gap:24px;margin-top:23px;font-weight:700;font-size:15px}
   #quick button+button{padding-left:24px;border-left:1px solid #ffffff69}
   .featured{position:absolute;bottom:6vh;right:var(--pad);text-align:right;border-right:3px solid var(--red);padding-right:18px}
-  #panel .featured button{display:block;margin-top:5px;font:italic 900 25px Arial}
-  .featured small{font:600 13px system-ui;margin:0 12px}
+  #panel .featured button{display:block;margin-top:5px;font-size:25px;font-weight:900}
+  .featured small{font-size:13px;font-weight:600;margin:0 12px}
   [data-view=home] footer{display:none}
   footer{justify-content:space-between;padding:18px var(--pad);font-size:14px}
   footer span{color:#9fb6c0;font-size:10px}
   #draft{padding:3vh var(--pad) 0;justify-content:center}
   .selection{display:grid;grid-template-columns:39fr 27fr 31fr;gap:3vw;align-items:center}
-  #panel h2{font-size:clamp(26px,2.35vw,42px);letter-spacing:-.055em;margin:8px 0 20px}
-  #panel h2 small{font:700 14px system-ui;letter-spacing:0;color:var(--ice);margin-left:6px}
+  #panel h2{font-size:clamp(26px,2.35vw,42px);letter-spacing:-.03em;margin:8px 0 20px}
+  #panel h2 small{font-size:14px;font-weight:700;letter-spacing:0;color:var(--ice);margin-left:6px}
   #chars{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(4px,.5vw,10px)}
   #chars .char{overflow:hidden;position:relative;background:#102f3d;clip-path:polygon(0 0,100% 0,100% 92%,90% 100%,0 100%);border:2px solid transparent}
   #chars i{background-repeat:no-repeat;aspect-ratio:1.21;display:block}
@@ -93,10 +95,10 @@
   #chars button:disabled{filter:grayscale(1)}
   .artboard{background:#f9edda;position:relative;justify-self:center;width:min(100%,26vh);clip-path:polygon(12% 0,100% 0,100% 94%,88% 100%,0 100%,0 6%)}
   #figure{aspect-ratio:.445;background-size:411% auto;background-repeat:no-repeat}
-  .callsign{font-size:clamp(26px,3.3vw,60px);font-weight:1000;letter-spacing:-.04em;font-style:italic;color:#f9efdb}
+  .callsign{font-size:clamp(26px,3.3vw,60px);font-weight:1000;letter-spacing:-.04em;color:#f9efdb}
   #bio h2{font-size:24px;margin:0 0 17px}
   #skills article{display:flex;gap:15px;padding:clamp(8px,1.6vh,18px) 0;border-top:1px solid #b3e6ff38}
-  #skills kbd{width:32px;height:32px;flex:none;display:grid;place-items:center;background:#b7fff217;border:1px solid #9cffed77;color:var(--ice);font:700 18px monospace}
+  #skills kbd{width:32px;height:32px;flex:none;display:grid;place-items:center;background:#b7fff217;border:1px solid #9cffed77;color:var(--ice);font-family:inherit;font-size:18px;font-weight:700}
   #skills article:last-child kbd{color:#ff927c;border-color:currentColor}
   #skills small{font-size:12px;color:#a0beca;margin-left:10px}
   #skills p{margin:4px 0 0;font-size:clamp(12px,1vw,16px);color:#cbd9df;line-height:1.55;word-break:keep-all}
@@ -2105,9 +2107,10 @@ const ringGeo = new THREE.RingGeometry(0.94, 1, 48).rotateX(-Math.PI / 2);
 
 function label(text, color, size = 1) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64;
-  const x = c.getContext('2d'); x.font = '600 34px system-ui, "Noto Sans KR", sans-serif'; x.textAlign = 'center';
-  x.lineWidth = 6; x.strokeStyle = 'rgba(0,0,0,.8)'; x.strokeText(text, 128, 44); x.fillStyle = color; x.fillText(text, 128, 44);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
+  const x = c.getContext('2d'); x.font = '600 34px "Pretendard Variable", "Noto Sans KR", sans-serif'; x.textAlign = 'center';
+  const draw = () => { x.clearRect(0, 0, 256, 64); x.lineWidth = 6; x.strokeStyle = 'rgba(0,0,0,.8)'; x.strokeText(text, 128, 44); x.fillStyle = color; x.fillText(text, 128, 44); }; draw();
+  const map = new THREE.CanvasTexture(c), s = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, transparent: true }));
+  if (!document.fonts.check(x.font, text)) document.fonts.load(x.font, text).then(() => { draw(); map.needsUpdate = true; }, () => {}); // 글꼴이 늦게 오면 이름표를 다시 그린다
   s.scale.set(40 * size, 10 * size, 1); return s;
 }
 const mapGroup = new THREE.Group(); scene.add(mapGroup);
@@ -2184,7 +2187,7 @@ const FACADE = {
     paintWindow(x, 12, 17, 58, 17, { frame: '#2d3744', bars: 5, sill: '#55606e' }); paintWindow(x, 98, 17, 26, 17, { frame: '#2d3744', bars: 2, sill: '#55606e', glow: 1 });
     x.fillStyle = '#2b333f'; x.fillRect(132, 15, 22, 21); for (let y = 17; y < 35; y += 2.6) { x.fillStyle = '#77828f'; x.fillRect(133.5, y, 19, 1.3); }
     for (const [py, r, c] of [[43, 1.6, '#c8703a'], [47.5, 1.1, '#8d99a6']]) { x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(0, py + r, 164, 1.8); x.fillStyle = grad(x, 0, py - r, 0, py + r, '#ffffff', c, '#2a2420'); x.fillRect(0, py - r, 164, r * 2); for (let i = 10; i < 164; i += 41) { x.fillStyle = '#39424d'; x.fillRect(i, py - r - .6, 3, r * 2 + 1.2); } }
-    x.fillStyle = 'rgba(38,48,62,.85)'; x.font = '800 27px system-ui, sans-serif'; x.fillText('07', 98, 80); x.fillStyle = '#e07b2a'; x.fillRect(98, 84, 31, 1.8);
+    x.fillStyle = 'rgba(38,48,62,.85)'; x.font = '800 27px "Pretendard Variable", "Noto Sans KR", sans-serif'; x.fillText('07', 98, 80); x.fillStyle = '#e07b2a'; x.fillRect(98, 84, 31, 1.8);
     x.fillStyle = '#4b5665'; x.fillRect(22, 57, 32, 27); x.fillStyle = '#2b333f'; x.fillRect(24, 59, 28, 23); for (let y = 61; y < 81; y += 3.4) { x.fillStyle = '#8b96a3'; x.fillRect(25, y, 26, 1.9); }
     for (let i = -8; i < 164; i += 8) { x.fillStyle = '#e8b02c'; x.beginPath(); x.moveTo(i, 100); x.lineTo(i + 4, 94); x.lineTo(i + 8, 94); x.lineTo(i + 4, 100); x.fill(); } },
   cross(x) { // 옛 거리: 아래층은 벽돌, 위층은 회벽, 차양과 꽃 상자
@@ -2218,7 +2221,7 @@ const FACADE = {
       for (let r = 4; r < 78; r += 4.1) { x.fillStyle = grad(x, px + r, 0, px + r + 4.1, 0, 'rgba(255,255,255,.22)', 'rgba(255,255,255,.04)', 'rgba(0,0,0,.36)', 'rgba(0,0,0,.1)'); x.fillRect(px + r, py + 4, 4.1, 41); }
       x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(px, py, 82, 1); x.fillRect(px, py + 45, 82, 5); x.fillRect(px, py, 1.2, 50); x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(px + 1.2, py + 1, 80, 1.1); x.fillRect(px + 1.2, py + 1, 1, 48);
       x.fillStyle = '#20262c'; for (const [a, b] of [[1.5, 1.5], [75.5, 1.5], [1.5, 44], [75.5, 44]]) x.fillRect(px + a, py + b, 5, 4.5);
-      x.fillStyle = 'rgba(255,248,232,.85)'; x.font = '800 11px system-ui, sans-serif'; x.fillText(name, px + 13, py + 21, 48); x.font = '600 4px system-ui, sans-serif'; x.fillText('MAX 30,480 KG', px + 13, py + 27); 
+      x.fillStyle = 'rgba(255,248,232,.85)'; x.font = '800 11px "Pretendard Variable", "Noto Sans KR", sans-serif'; x.fillText(name, px + 13, py + 21, 48); x.font = '600 4px "Pretendard Variable", "Noto Sans KR", sans-serif'; x.fillText('MAX 30,480 KG', px + 13, py + 27); 
       for (let k = 0; k < 9; k++) { const rx = px + 5 + (k * 37 + i * 13) % 72; x.fillStyle = grad(x, 0, py + 2, 0, py + 14 + k * 3, 'rgba(90,40,15,.5)', 'rgba(90,40,15,0)'); x.fillRect(rx, py + 2, 1.1 + k % 3 * .5, 12 + k * 3); } }); },
 };
 const facadeTex = id => paintCanvas(1024, 640, 164, 100, x => { FACADE[id](x); x.fillStyle = grad(x, 0, 0, 0, 13, 'rgba(18,16,34,.5)', 'rgba(18,16,34,0)'); x.fillRect(0, 0, 164, 13); x.fillStyle = grad(x, 0, 100, 0, 80, 'rgba(22,18,28,.55)', 'rgba(22,18,28,0)'); x.fillRect(0, 80, 164, 20); });
@@ -2244,7 +2247,7 @@ function groundLight(id) {
   layer(5, .75, '#1c1a30', y => { for (const [rx, ry, rw, rh] of rects) y.fillRect(rx - 5, ry - 5, rw + 10, rh + 10); });
   const t = new THREE.CanvasTexture(c); t.channel = 1; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t;
 }
-const siteTex = n => paintCanvas(256, 256, 128, 128, x => { x.fillStyle = 'rgba(255,190,70,.14)'; x.fillRect(0, 0, 128, 128); x.strokeStyle = 'rgba(255,205,96,.95)'; x.lineWidth = 2.4; x.strokeRect(3, 3, 122, 122); x.lineWidth = 7; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { x.beginPath(); x.moveTo(a ? 124 : 4, b ? 96 : 32); x.lineTo(a ? 124 : 4, b ? 124 : 4); x.lineTo(a ? 96 : 32, b ? 124 : 4); x.stroke(); } x.lineWidth = 2; x.beginPath(); x.arc(64, 64, 32, 0, 7); x.stroke(); x.fillStyle = 'rgba(255,214,120,.9)'; x.font = '900 42px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText(n, 64, 79); });
+const siteTex = n => paintCanvas(256, 256, 128, 128, x => { x.fillStyle = 'rgba(255,190,70,.14)'; x.fillRect(0, 0, 128, 128); x.strokeStyle = 'rgba(255,205,96,.95)'; x.lineWidth = 2.4; x.strokeRect(3, 3, 122, 122); x.lineWidth = 7; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { x.beginPath(); x.moveTo(a ? 124 : 4, b ? 96 : 32); x.lineTo(a ? 124 : 4, b ? 124 : 4); x.lineTo(a ? 96 : 32, b ? 124 : 4); x.stroke(); } x.lineWidth = 2; x.beginPath(); x.arc(64, 64, 32, 0, 7); x.stroke(); x.fillStyle = 'rgba(255,214,120,.9)'; x.font = '900 42px "Pretendard Variable", "Noto Sans KR", sans-serif'; x.textAlign = 'center'; x.fillText(n, 64, 79); });
 // 담 밖 먼 풍경: 한 변에 한 덩어리로 구워 한 번씩 그린다
 function buildSkyline(id) {
   const out = new THREE.Group(), sides = [0, 1, 2, 3].map(() => new THREE.Group()); let g; const add = (geo, c, x, y, z) => { const m = new THREE.Mesh(geo, pm(c, .85, 0)); m.position.set(x, y, z); g.add(m); return m; };
@@ -2433,8 +2436,8 @@ function buildMap(id) {
       const t=cvTex(512,(p,n)=>{
         p.fillStyle=frameC;p.fillRect(0,0,n,n);
         p.fillStyle=signal;p.fillRect(0,0,n,42);p.fillRect(0,455,n,57);
-        p.fillStyle='#fffbec';p.font='900 286px Arial';p.textAlign='center';p.fillText(code,256,337);
-        p.font='bold 50px Arial';p.fillText(district,256,421);
+        p.fillStyle='#fffbec';p.font='900 286px "Pretendard Variable", "Noto Sans KR", sans-serif';p.textAlign='center';p.fillText(code,256,337);
+        p.font='bold 50px "Pretendard Variable", "Noto Sans KR", sans-serif';p.fillText(district,256,421);
         for(let j=0;j<11;j++)p.fillRect(14+j*46,471,25,18);
       });
       signMaterials[code]=new THREE.MeshBasicMaterial({map:t,toneMapped:false});
@@ -2655,7 +2658,7 @@ function buildMap(id) {
   for (const s of SITES) { // 거점: 바닥에 노란 테두리와 글자
     const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
     x.fillStyle = 'rgba(255,209,102,.22)'; x.fillRect(0, 0, 256, 256); x.strokeStyle = '#ffd166'; x.lineWidth = 12; x.setLineDash([28, 14]); x.strokeRect(8, 8, 240, 240);
-    x.font = '700 150px system-ui, sans-serif'; x.textAlign = 'center'; x.fillStyle = 'rgba(255,209,102,.8)'; x.fillText(s.n, 128, 180);
+    x.font = '700 150px "Pretendard Variable", "Noto Sans KR", sans-serif'; x.textAlign = 'center'; x.fillStyle = 'rgba(255,209,102,.8)'; x.fillText(s.n, 128, 180);
     put(new THREE.PlaneGeometry(s.w, s.h).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }), s.x + s.w / 2, 0.6, s.y + s.h / 2, false);
     const l = label('거점 ' + s.n, '#ffd166', 4); l.position.set(s.x + s.w / 2, WALLH + 60, s.y + s.h / 2); mapGroup.add(l);
   }
@@ -4559,8 +4562,8 @@ function simulate(dt) {
 
 // ---- 그리기 ----
 function paintText(ctx, s, x, y, size = 18, color = '#e8edf5', align = 'center', max = 0) { // max: 이 너비를 넘으면 글씨를 줄여서 맞춘다
-  if (max) { ctx.font = `600 ${size}px system-ui, "Noto Sans KR", sans-serif`; const w = ctx.measureText(s).width; if (w > max) size = Math.max(9, size * max / w); }
-  ctx.font = `600 ${size}px system-ui, "Noto Sans KR", sans-serif`; ctx.textAlign = align;
+  if (max) { ctx.font = `600 ${size}px "Pretendard Variable", "Noto Sans KR", sans-serif`; const w = ctx.measureText(s).width; if (w > max) size = Math.max(9, size * max / w); }
+  ctx.font = `600 ${size}px "Pretendard Variable", "Noto Sans KR", sans-serif`; ctx.textAlign = align;
   ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillText(s, x + 1, y + 1);
   ctx.fillStyle = color; ctx.fillText(s, x, y);
 }
@@ -4897,7 +4900,7 @@ function frame() {
   text('R '+String(S.rd).padStart(2,'0'),-74,28,13,'#b9d7da');
   text(S.ph==='planted'?'설치됨':role,73,28,14,S.ph==='planted'?'#ff7668':'#82ebda');
   ctx.restore();
-  S.feed.forEach((s, i) => { ctx.font = '600 15px system-ui, "Noto Sans KR", sans-serif'; const w = ctx.measureText(s).width + 20; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.roundRect(CW - 14 - w, 24 + i * 26, w, 22, 5); ctx.fill(); ctx.fillStyle = '#ffd166'; ctx.fillRect(CW - 14 - w, 24 + i * 26, 3, 22); text(s, CW - 24, 40 + i * 26, 15, '#ffe7a8', 'right'); }); // 알림 줄: 반투명 띠 위에
+  S.feed.forEach((s, i) => { ctx.font = '600 15px "Pretendard Variable", "Noto Sans KR", sans-serif'; const w = ctx.measureText(s).width + 20; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.roundRect(CW - 14 - w, 24 + i * 26, w, 22, 5); ctx.fill(); ctx.fillStyle = '#ffd166'; ctx.fillRect(CW - 14 - w, 24 + i * 26, 3, 22); text(s, CW - 24, 40 + i * 26, 15, '#ffe7a8', 'right'); }); // 알림 줄: 반투명 띠 위에
   if (S.ph === 'planted' && S.dev) { const rem = S.left - (now - leftAt), gap = Math.max(110, Math.min(1000, rem / 35)); if (now - beepT > gap) { beepT = now; const v = Math.max(0.15, 1 - dist(me, S.dev) / 1800); tone(0.18 * v, 0.07, rem < 8000 ? 1600 : 1250, rem < 8000 ? 1600 : 1250, 'square', panOf(S.dev)); } } // 장치 삐 소리: 터질 때가 가까울수록 빨라진다
   while (chat.length && now - chat[0].t > 5000) chat.shift();
   chat.forEach((c, i) => text(c.s, 18, CH * 0.36 + i * 22, 16, '#9be7ff', 'left')); // 빠른 말 (우리 팀)
@@ -4951,7 +4954,7 @@ function frame() {
         ctx.save();ctx.translate(x,sy+22);ctx.rotate(Math.PI*.25);
         ctx.fillStyle=ready?tint:'#243441';ctx.fillRect(-12,-12,24,24);
         if(delay>0){ctx.fillStyle='#86baba66';ctx.fillRect(-12,-12,24,24*Math.min(1,delay/(a4(c.ab[k]) ? .5 : cd||1)));}
-        ctx.restore();ctx.font='900 15px system-ui';ctx.textAlign='center';ctx.fillStyle=ready?'#021720':'#fff';
+        ctx.restore();ctx.font='900 15px "Pretendard Variable", "Noto Sans KR", sans-serif';ctx.textAlign='center';ctx.fillStyle=ready?'#021720':'#fff';
         ctx.fillText(delay>0?Math.ceil(delay):k,x,sy+27);
         paintText(ctx, (delay>0?k+' ':'')+name,x,sy+55,14,ready?'#fff':'#b5c2ce','center',cw-16);
         const dx=(cw-26)/total;
