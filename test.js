@@ -846,6 +846,9 @@ console.log('규칙 점검 통과');
   assert.strictEqual(got(CARDS, 'c', {}), '1'); assert.strictEqual(got(TITLES, 't', {}), '1'); assert.strictEqual(got(CARDS, 'c', { pt: id => id === 'spark' ? 300 : 0 }, { c5: 1 }), '1,5,102');
   assert.strictEqual(got(TITLES, 't', { w: 10, g: 12, sn: 100, hn: 31 }, { t2: 1 }), '1,2,14,15,25,271,276'); assert.strictEqual(got(TITLES, 't', { g: 9, sn: 10, hn: 10, k: 40 }), '1,201,276');
   assert.strictEqual(got(TITLES, 't', { w: 3, k: 5, n: { w: 5, k: 60, k_rifle: 10, wm_depot: 1, wc_spark: 1 } }), '1,14,19,201,271,531,601,706', '전적과 경기에서 센 것 중 큰 쪽을 쓴다');
+  { const want = JSON.parse(fs.readFileSync(path.join(__dirname, 'docs/game-art/manifest.json'), 'utf8')).titles, B = w.cardBook(ids, id => id, GUNS.map(g => [g, g]), MAPK.map(m => [m, m])).BADGES;
+    assert.deepStrictEqual(fs.readdirSync(path.join(__dirname, 'public/art/badges')).map(f => f.slice(0, -4)).sort(), B, '배지 차례가 다르다: tools/badges.py를 다시 돌리고 BADGES를 고칠 것');
+    for (const k in want) assert.strictEqual(B[TITLES[k].bd], want[k].badge, '배지가 연결 목록과 다름: ' + k); for (const k in TITLES) assert.strictEqual(TITLES[k].bd >= 0, !!TITLES[k].goal, '배지 없는 도전 과제: ' + k); }
   { const T = Object.values(TITLES), names = T.map(o => o.n); assert.strictEqual(new Set(names).size, names.length, '이름이 같은 칭호: ' + names.filter((n, i) => names.indexOf(n) !== i)); assert(T.every(o => o.gr && !/#/.test(o.how || '')));
     const rules = fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'); for (const o of T) if (o.key) assert(/^(k|wm|wc)_/.test(o.key) || rules.includes(`'${o.key}'`) || html.includes(`addCount('${o.key}'`) || /^m[2-5]$/.test(o.key), '아무도 세지 않는 과제: ' + o.key); }
   assert.strictEqual(CARDS[23].a + ' ' + CARDS[58].a, 'vista-porcelain vista-portal', '배너 번호가 밀리면 저장된 배너가 바뀐다: 새 것은 맨 뒤에');

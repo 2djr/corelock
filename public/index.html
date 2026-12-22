@@ -245,6 +245,8 @@
 .pc p{position:absolute;z-index:3;left:4.5%;right:4%;bottom:7%;margin:0;line-height:1.2;text-shadow:0 1px 3px #000c}
 .pc p b,.pc p span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc p b{font-size:8.6cqw;font-weight:900;color:#fff}.pc p span{font-size:5cqw;font-weight:800;color:var(--tc)}
 .pc em{position:absolute;z-index:3;right:3%;top:7%;font-style:normal;font-size:4.2cqw;font-weight:700;padding:.5cqw 2cqw;background:#020b14b8}
+.bd{display:inline-block;width:1.45em;height:1.45em;margin-right:.3em;vertical-align:-.38em;background:url(art/card-badges.webp) 0 0/800% 600%}.pc p .bd{display:inline-block;overflow:visible}
+#cardGrid .word .bd{float:left;width:52px;height:52px;margin:0 10px 2px -4px}#cardGrid .word i{clear:both}#cardGrid .lock .bd{filter:grayscale(.5) brightness(.85)}#won .bd{float:left;width:46px;height:46px;margin:0 10px 0 -4px}
 .pc i{inset:-100% 0 0 -50%;width:150%;height:200%;background:var(--p) 0 0/33.3333% 50%;opacity:.9}
 .pc u{width:28%;left:-40%;background:linear-gradient(100deg,transparent,#ffffff4d,transparent);z-index:2}
 .pc.t5{border:0}.pc.t5::after{width:100%;background:none;border:max(2px,.7cqw) solid;border-image:var(--aur) 1}.pc.t5 p b{text-shadow:0 0 14px #7df4ff90,0 1px 3px #000}
@@ -257,9 +259,9 @@
 .tabs{display:flex;gap:6px;margin-bottom:10px}#panel .tabs button{padding:10px 26px;border:1px solid #8ccac544;font-weight:800}#panel .tabs .on{background:var(--ice);color:#071927}
 #cardGrid{height:60vh;overflow:auto;padding:4px 8px 20px 4px;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;align-content:start;align-items:start}#cardGrid h3{grid-column:1/-1;margin:8px 0 0;font-size:15px;color:var(--c)}#cardGrid h3:first-child{margin-top:0}
 #panel #cardGrid button{text-align:left;min-width:0;outline:2px solid transparent;outline-offset:2px}#panel #cardGrid button.on,#panel #cardGrid button:focus-visible{outline-color:#fff}#cardGrid .cap{display:flex;justify-content:space-between;gap:8px;padding:5px 2px 0;font-size:13px;font-weight:700}#cardGrid small{color:#a0beca;font-weight:600;white-space:nowrap}#cardGrid .worn small{color:var(--ice)}
-#cardGrid .lock .pc{filter:saturate(.7) brightness(.8)}#cardGrid .word{display:block;padding:12px 14px;background:#0a1c27;border-left:4px solid var(--c);font-size:17px;font-weight:900;color:var(--c)}#cardGrid .word small{display:block;margin-top:3px;font-size:13px;white-space:normal;word-break:keep-all}#cardGrid .lock .word{opacity:.82}#cardGrid .word i{display:block;position:relative;height:18px;margin-top:8px;background:#ffffff14;font-style:normal;overflow:hidden}#cardGrid .word i:before{content:'';position:absolute;inset:0;background:var(--c);opacity:.45;transform:scaleX(var(--v));transform-origin:0 0}#cardGrid .word i:after{content:attr(data-v);position:absolute;inset:0;font-size:12px;line-height:18px;text-align:center;color:#fff}
+#cardGrid .lock .pc{filter:saturate(.7) brightness(.8)}#cardGrid .word{display:flow-root;padding:12px 14px;background:#0a1c27;border-left:4px solid var(--c);font-size:17px;font-weight:900;color:var(--c)}#cardGrid .word small{display:block;margin-top:3px;font-size:13px;white-space:normal;word-break:keep-all}#cardGrid .lock .word{opacity:.82}#cardGrid .word i{display:block;position:relative;height:18px;margin-top:8px;background:#ffffff14;font-style:normal;overflow:hidden}#cardGrid .word i:before{content:'';position:absolute;inset:0;background:var(--c);opacity:.45;transform:scaleX(var(--v));transform-origin:0 0}#cardGrid .word i:after{content:attr(data-v);position:absolute;inset:0;font-size:12px;line-height:18px;text-align:center;color:#fff}
 #titleGr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}#titleGr[hidden]{display:none}#panel #titleGr button{padding:6px 12px;border:1px solid #8ccac533;font-size:13px;font-weight:700}#panel #titleGr .on{background:var(--ice);color:#071927}#titleGr:not([hidden])+#cardGrid{height:52vh}
-#won{position:fixed;top:calc(21vh + 52px);left:14px;z-index:5;min-width:210px;padding:9px 20px 11px 14px;background:#0a1c27ee;border-left:5px solid var(--c);color:#fff;pointer-events:none;visibility:hidden;transform:translateX(-40px);opacity:0;transition:transform .3s,opacity .3s,visibility .3s}#won.on{visibility:visible;transform:none;opacity:1}#won small{display:block;font-size:13px;color:#a0beca;font-weight:700}#won b{display:block;font-size:20px;font-weight:900;color:var(--c)}#panel #cardGrid .worn .word{background:#17474d}
+#won{position:fixed;top:calc(21vh + 52px);left:14px;z-index:5;min-width:210px;padding:9px 20px 11px 14px;background:#0a1c27ee;border-left:5px solid var(--c);color:#fff;pointer-events:none;visibility:hidden;transform:translateX(-40px);opacity:0;transition:transform .3s,opacity .3s,visibility .3s}#won.on{visibility:visible;transform:none;opacity:1}#won small{display:block;font-size:13px;color:#a0beca;font-weight:700}#won b{display:block;white-space:nowrap;font-size:20px;font-weight:900;color:var(--c)}#panel #cardGrid .worn .word{background:#17474d}
 #panel #mineCard{width:min(100%,420px);margin:6px 0 12px}
 #pcards{position:fixed;inset:0;z-index:4;pointer-events:none;display:none;color:#fff}#pcards.line,#pcards.kill,#pcards.mvp{display:block}#pcards .cap{font-weight:900;text-shadow:0 1px 4px #000}
 #pcards.line{background:linear-gradient(90deg,#03101bd9,#03101b80 50%,#03101bd9),var(--map) center/cover,#03101b;animation:pcRoom var(--life) both}
@@ -4542,11 +4544,12 @@ const cardStat = () => {
   Object.assign(st, { pt: id => rec?.[id]?.pt || 0, wins: rows.filter(o => o.w).length, chars: rosterIds.filter(owned).length, skins: own.length, apex: own.filter(k => SKINS[parseInt(k) - 1].t > 4).length, xmas: own.some(k => SKINS[parseInt(k) - 1].deco === 'xmas') ? 1 : 0 });
   st.cards = Object.keys(CARDS).filter(k => BOOK.has(CARDS[k], 'c' + k, st, bag.cs)).length; return st;
 };
+const badge = T => { if (!(T?.bd >= 0)) return ''; const e = document.createElement('span'); e.className = 'bd'; e.style.backgroundPosition = T.bd % 8 / 7 * 100 + '% ' + Math.floor(T.bd / 8) / 5 * 100 + '%'; return e; }; // 칭호의 배지. 없으면 빈 글
 function cardEl(cd, tt, name, live, tag) { // 이름은 다른 사람이 적은 글이라 textContent로만 넣는다
   const C = CARDS[cd] || CARDS[1], T = TITLES[tt], el = document.createElement('div'), add = (t, cls, src) => { const e = document.createElement(t); if (cls) e.className = cls; if (src) { e.decoding = 'async'; e.alt = ''; e.draggable = false; if (!live) e.loading = 'lazy'; e.src = src; } el.append(e); return e; };
   el.className = 'pc t' + C.t + (live ? ' live' : ''); el.style.setProperty('--c', TIERS[C.t].c); add('img', 'a', BOOK.pic(C.a));
   if (live) { if (C.b) add('img', 'b ' + C.b, BOOK.pic(C.a + '-b')); if (C.p) add('i', C.p === 'spark' || C.p === 'bubble' ? 'up' : C.p).style.setProperty('--p', `url(${BOOK.pic('p-' + C.p)})`); if (C.t) add('u'); }
-  if (name != null) { const p = add('p'), s = document.createElement('span'), b = document.createElement('b'); s.textContent = T ? T.n : 'AI 봇'; b.textContent = name; el.style.setProperty('--tc', T ? TIERS[T.t].c : '#a9bcc6'); p.append(s, b); }
+  if (name != null) { const p = add('p'), s = document.createElement('span'), b = document.createElement('b'); s.append(badge(T), T ? T.n : 'AI 봇'); b.textContent = name; el.style.setProperty('--tc', T ? TIERS[T.t].c : '#a9bcc6'); p.append(s, b); }
   if (tag) add('em').textContent = tag; return el;
 }
 const cardOf = (o, live, tag) => cardEl(o.cd < 0 ? 101 + rosterIds.indexOf(o.c) : o.cd, o.cd < 0 ? 0 : TITLES[o.tt] ? o.tt : 1, o.n, live, tag);
@@ -4559,7 +4562,7 @@ function profUI(open) {
   $('coreC').textContent = '코어 ' + bag.c; $('cardN').textContent = `배너 ${st.cards} / ${Object.keys(CARDS).length} · 칭호 ${Object.keys(TITLES).filter(t => cardGot('t', t, st)).length} / ${Object.keys(TITLES).length}`;
   const left = Object.keys(CARDS).length - st.cards; $('drawC1').textContent = `배너 1번 뽑기 · ${DRAW_COST}`; $('drawC10').textContent = `10번 뽑기 · ${DRAW10_COST}`; $('drawC1').disabled = bag.c < DRAW_COST || left < 1; $('drawC10').disabled = bag.c < DRAW10_COST || left < 10;
   $('bigCard').replaceChildren(cardEl(prof.c, prof.t, $('name').value, true));
-  $('pickN').textContent = o.n; $('pickN').style.color = TIERS[o.t].c;
+  $('pickN').replaceChildren(tab === 't' ? badge(o) : '', o.n); $('pickN').style.color = TIERS[o.t].c;
   const goal = o.goal ? o.how + ` (지금 ${Math.floor(o.now(st) * 10) / 10})` : '';
   $('pickD').textContent = TIERS[o.t].n + (tab === 'c' ? ' 배너' : ' 칭호') + (got ? '' : (goal && ' · ' + goal) + (o.goal && !acct && tab === 'c' ? ', 숙련도는 로그인해야 쌓입니다' : ''));
   const b = $('pickB'); b.className = worn ? 'on' : ''; b.disabled = worn || !got && !(o.cost <= bag.c); b.textContent = worn ? '장착 중' : got ? '장착' : o.cost ? '코어 ' + o.cost + '로 받기' : '아직 잠김';
@@ -4572,7 +4575,7 @@ function profUI(open) {
       const o = list[k], got = cardGot(tab, k, st), worn = cardWorn(tab) === k, b = document.createElement('button'), s = document.createElement('small'); b.dataset.k = k; b.style.setProperty('--c', TIERS[o.t].c);
       b.className = (got ? '' : 'lock ') + (worn ? 'worn ' : '') + (prof[tab] === k ? 'on' : ''); s.textContent = worn ? '장착 중' : got ? tab === 't' && o.how || '보유' : o.cost ? '코어 ' + o.cost : o.how;
       if (tab === 'c') { const cap = document.createElement('div'); cap.className = 'cap'; cap.append(o.n, s); b.append(cardEl(k, 0, null, false), cap); }
-      else { const w = document.createElement('div'); w.className = 'word'; w.append(o.n, s); if (o.goal && !got) { const i = document.createElement('i'), v = Math.min(o.now(st), o.goal); i.style.setProperty('--v', v / o.goal); i.dataset.v = (Math.floor(v * 10) / 10).toLocaleString('en') + ' / ' + o.goal.toLocaleString('en'); w.append(i); } b.append(w); }
+      else { const w = document.createElement('div'); w.className = 'word'; w.append(badge(o), o.n, s); if (o.goal && !got) { const i = document.createElement('i'), v = Math.min(o.now(st), o.goal); i.style.setProperty('--v', v / o.goal); i.dataset.v = (Math.floor(v * 10) / 10).toLocaleString('en') + ' / ' + o.goal.toLocaleString('en'); w.append(i); } b.append(w); }
       b.onclick = () => { prof[tab] = k; profUI(); }; box.append(b); if (focus === String(k)) b.focus({ preventScroll: true });
     }
   };
@@ -4629,7 +4632,7 @@ function countTick(r, now) {
     if (S.ph === 'over' || S.ph === 'lobby') saveBag(); else { store(bagKey(), bag); if (acct) { acct.up = 1; store('acct', acct); } } // 계정에는 경기가 끝날 때 올린다. 그 전에 나가면 다음에 들어올 때 올라간다
   }
   if (now > wonOff && !finNow && (wonQ.length || wonOff)) { const o = wonQ.shift(), el = $('won'); wonOff = o ? now + 3400 : 0; el.className = o ? 'on' : ''; if (!o) return;
-    el.style.setProperty('--c', TIERS[o.t].c); el.firstChild.textContent = '도전 과제 달성' + (wonQ.length ? ' · ' + wonQ.length + '개 더' : ''); el.lastChild.textContent = '칭호 “' + o.n + '”'; play('coins'); }
+    el.style.setProperty('--c', TIERS[o.t].c); el.querySelector('small').textContent = '도전 과제 달성' + (wonQ.length ? ' · ' + wonQ.length + '개 더' : ''); el.lastChild.textContent = '칭호 “' + o.n + '”'; if (el.children.length > 2) el.firstChild.remove(); el.prepend(badge(o)); play('coins'); }
 }
 function cardTick(now) { // 서버 답이 올 때마다
   if (ADMIN) return;
