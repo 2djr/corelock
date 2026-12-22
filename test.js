@@ -689,17 +689,17 @@ console.log('규칙 점검 통과');
 }
 
 { // 총 스킨: 뽑기 확률과 중복, 규칙(번호 나르기, 주운 총, 처치 효과, 이긴 경기 보상)
-  const g = vm.createContext({ Math }); vm.runInContext(html.slice(html.indexOf('// SKINS-BEGIN'), html.indexOf('// SKINS-END')) + ';Object.assign(globalThis, { TIERS, SKINS, SKIN_GUNS, drawSkin, giftOf, skinTotal, groupOf })', g);
-  const { TIERS, SKINS, SKIN_GUNS, drawSkin, giftOf, skinTotal, groupOf } = g, total = skinTotal({}), xm = SKINS.findIndex(s => s.gift) + 1;
+  const g = vm.createContext({ Math }); vm.runInContext(html.slice(html.indexOf('// SKINS-BEGIN'), html.indexOf('// SKINS-END')) + ';Object.assign(globalThis, { TIERS, SKINS, SKIN_GUNS, drawSkin, giftOf, skinTotal })', g);
+  const { TIERS, SKINS, SKIN_GUNS, drawSkin, giftOf, skinTotal } = g, total = skinTotal({}), xm = SKINS.findIndex(s => s.gift) + 1;
   assert.strictEqual(total, SKINS.filter(s => !s.gift).length * SKIN_GUNS.length); assert.strictEqual(skinTotal({ [xm + 'rifle']: 1 }), total + 1);
   { const end = Date.parse(SKINS[xm - 1].gift + 'T23:59:59+09:00'); assert.strictEqual(giftOf(end), xm, '마지막 날 밤까지 받을 수 있다'); assert.strictEqual(giftOf(end + 1000), 0, '기간이 지나면 받을 수 없다'); }
-  assert.strictEqual(TIERS.reduce((a, t) => a + t.p, 0), 100); assert(TIERS.every((_, t) => SKINS.some(s => groupOf(s) === t))); assert.strictEqual(new Set(SKINS.map(s => s.n)).size, SKINS.length);
+  assert.strictEqual(TIERS.reduce((a, t) => a + t.p, 0), 100); assert(TIERS.every((_, t) => SKINS.some(s => s.t === t))); assert.strictEqual(new Set(SKINS.map(s => s.n)).size, SKINS.length);
   for (const s of SKINS) { assert(html.includes(`${s.n}: ()`) || html.includes(`'${s.n}': ()`), s.n + ' 무늬 없음'); assert(!s.deco || html.includes(`\n  ${s.deco}(q)`), s.n + ' 모양 없음'); }
   const names = (from, re) => { const i = html.indexOf(from); assert(i > 0, from); return [...html.slice(i, html.indexOf('\n};', i)).matchAll(re)].map(m => m[1]); }, scenes = names('const FINS = {', /^  '?([^'(\n]+?)'?\(q\) \{/gm), dust = Object.keys(vm.runInContext('(' + html.match(/const FIN_DUST = (\{.*?\});/)[1] + ')', g));
   for (const s of SKINS) { assert.strictEqual(scenes.includes(s.n), s.t > 1, s.n + ' 막킬 연출은 영웅부터'); assert(s.t < 1 || dust.includes(s.n), s.n + ' 입자 없음'); }
   assert.strictEqual(String(sb.FIN_SKINS), String(SKINS.flatMap((s, i) => s.t > 1 ? i + 1 : [])), 'rules.js의 FIN_SKINS가 SKINS와 다름');
   let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647, hit = TIERS.map(() => 0), N = 40000;
-  for (let i = 0; i < N; i++) hit[groupOf(SKINS[drawSkin({}, rnd).k - 1])]++;
+  for (let i = 0; i < N; i++) hit[SKINS[drawSkin({}, rnd).k - 1].t]++;
   TIERS.forEach((t, i) => assert(Math.abs(hit[i] / N * 100 - t.p) < 1, `${t.n} 확률 ${hit[i] / N * 100}`));
   const own = {}; for (let i = 0; i < total; i++) { const d = drawSkin(own, rnd); assert(d && !own[d.k + d.w], '가진 스킨이 또 나옴'); assert(!SKINS[d.k - 1].gift, '선물 스킨은 뽑기에서 나오지 않는다'); own[d.k + d.w] = 1; } assert.strictEqual(drawSkin(own, rnd), null);
 

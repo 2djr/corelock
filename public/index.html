@@ -918,8 +918,7 @@ const pmCache = {}, pm = (c, rough = 0.6, metal = 0.15) => GFX !== 'high' ? glos
 // SKINS-BEGIN (test.js도 이 구간을 읽는다)
 // 총 스킨: 컨셉 하나가 무기 11종 전부에 있다. 번호 = 배열 순서 + 1이고 저장되므로 새 컨셉은 맨 뒤에만 붙인다.
 // gift가 있으면 뽑기에서 빠지는 선물 스킨, t 등급, c [쇠, 어두운 부분, 장식, 빛(예광탄, 총구 불꽃)], pat 무늬(PATTERN), deco 덧붙이는 모양(DECO), snd 총소리에 얹는 음 [처음, 끝, 종류, 길이], flow 무늬가 흐르는 빠르기
-const TIERS = [{ n: '일반', c: '#9db2c0', p: 46 }, { n: '희귀', c: '#45a6ff', p: 30 }, { n: '영웅', c: '#b16cff', p: 15 }, { n: '전설', c: '#ffb52e', p: 5.5 }, { n: '신화', c: '#ff4a70', p: 1.5 }, { n: '초월', c: '#7df4ff', p: .5 }, { n: '기타', c: '#ff5cc0', p: 1.5 }];
-const groupOf = s => s.etc ? 6 : s.t; // 기타는 등급 밖의 묶음: 뽑기와 목록에서만 따로 놀고, 화려함은 t를 따른다
+const TIERS = [{ n: '일반', c: '#9db2c0', p: 47.5 }, { n: '희귀', c: '#45a6ff', p: 30 }, { n: '영웅', c: '#b16cff', p: 15 }, { n: '전설', c: '#ffb52e', p: 5.5 }, { n: '신화', c: '#ff4a70', p: 1.5 }, { n: '초월', c: '#7df4ff', p: .5 }];
 const SKINS = [
   { n: '모래바람', t: 0, c: ['#8d7b5e', '#4b4032', '#e2c98f', '#ffe2a0'], d: '바짝 마른 사막의 얼룩무늬' },
   { n: '숲그늘', t: 0, c: ['#56614a', '#23291f', '#9fb46a', '#e4ffa8'], d: '나뭇잎 사이로 빛이 떨어진 얼룩무늬' },
@@ -979,12 +978,12 @@ const SKINS = [
   { n: '조각보', t: 0, c: ['#c9b48a', '#4a3340', '#f5e9cf', '#ffe9c0'], d: '할머니가 자투리 천으로 이어 붙인 보자기' },
   { n: '물감 범벅', t: 0, c: ['#b9bcc2', '#2c2c34', '#ff4f8a', '#ffffff'], d: '미술실에서 넘어진 뒤 생긴 작품' },
   { n: '악보', t: 0, c: ['#a89878', '#2a221a', '#8c2f2f', '#fff0cf'], d: '한 번도 끝까지 못 친 피아노 소곡' },
-  { n: '네온 해태', t: 4, etc: 1, c: ['#e9edf2', '#14121c', '#ff2b4a', '#35f0ff'], d: '간판 불빛 속에서 눈을 뜬 해태가 네온 이빨로 어둠을 문다', deco: 'neon', snd: [180, 1500, 'square', .16], flow: .02, dots: ['#ff3fb4', '#35f0ff'] },
+  { n: '네온 해태', t: 4, c: ['#e9edf2', '#14121c', '#ff2b4a', '#35f0ff'], d: '간판 불빛 속에서 눈을 뜬 해태가 네온 이빨로 어둠을 문다', deco: 'neon', snd: [180, 1500, 'square', .16], flow: .02, dots: ['#ff3fb4', '#35f0ff'] },
 ];
 const DRAW_COST = 100, DRAW10_COST = 900, SKIN_GUNS = ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper', 'knife'];
 // 한 번 뽑기: 등급을 확률대로 정하고 그 등급에서 아직 없는 것을 준다. 다 모은 등급은 빼고 나머지로 확률을 나눈다. own = { '번호+무기': 1 }
 function drawSkin(own, rnd = Math.random) {
-  const left = TIERS.map((_, t) => SKINS.flatMap((s, i) => groupOf(s) === t && !s.gift ? SKIN_GUNS.filter(w => !own[i + 1 + w]).map(w => ({ k: i + 1, w })) : []));
+  const left = TIERS.map((_, t) => SKINS.flatMap((s, i) => s.t === t && !s.gift ? SKIN_GUNS.filter(w => !own[i + 1 + w]).map(w => ({ k: i + 1, w })) : []));
   let x = rnd() * TIERS.reduce((a, T, t) => a + (left[t].length ? T.p : 0), 0);
   for (let t = 0; t < TIERS.length; t++) if (left[t].length && (x -= TIERS[t].p) < 0) return left[t][Math.floor(rnd() * left[t].length)];
   return left.findLast(l => l.length)?.[0] || null; // 전부 모았으면 null
@@ -3925,9 +3924,9 @@ function armoryUI() {
   const gift = giftUI(); if (!$('gift').hidden) { const c = photo(gift, 'rifle'); c.id = 'giftPic'; $('giftPic').replaceWith(c); } $('lines').textContent = '';
   for (let t = TIERS.length - 1; t >= 0; t--) { // 높은 등급부터
     const h = document.createElement('h3'); h.textContent = TIERS[t].n; h.className = 't' + t; h.style.setProperty('--c', TIERS[t].c); $('lines').append(h);
-    SKINS.forEach((s, i) => { if (groupOf(s) !== t || s.gift && gift !== i + 1 && !SKIN_GUNS.some(w => bag.own[i + 1 + w])) return; const b = document.createElement('button'), n = document.createElement('small'); n.textContent = `${SKIN_GUNS.filter(w => bag.own[i + 1 + w]).length}/11`; const nm = document.createElement('span'); nm.textContent = s.n; if (s.gift) { const g = document.createElement('i'); g.textContent = '한정'; nm.append(g); } b.append(nm, n); b.style.setProperty('--c', TIERS[t].c); b.classList.toggle('on', look.k === i + 1); b.onclick = () => { look.k = i + 1; photoJobs.length = 0; const y = $('lines').scrollTop; armoryUI(); $('lines').scrollTop = y; }; $('lines').append(b); });
+    SKINS.forEach((s, i) => { if (s.t !== t || s.gift && gift !== i + 1 && !SKIN_GUNS.some(w => bag.own[i + 1 + w])) return; const b = document.createElement('button'), n = document.createElement('small'); n.textContent = `${SKIN_GUNS.filter(w => bag.own[i + 1 + w]).length}/11`; const nm = document.createElement('span'); nm.textContent = s.n; if (s.gift) { const g = document.createElement('i'); g.textContent = '한정'; nm.append(g); } b.append(nm, n); b.style.setProperty('--c', TIERS[t].c); b.classList.toggle('on', look.k === i + 1); b.onclick = () => { look.k = i + 1; photoJobs.length = 0; const y = $('lines').scrollTop; armoryUI(); $('lines').scrollTop = y; }; $('lines').append(b); });
   }
-  const G = TIERS[groupOf(T)]; $('gunView').style.setProperty('--c', G.c); $('gunName').textContent = sname(look.k, look.w); $('gunName').className = $('gunView').className = 't' + T.t; $('gunDesc').textContent = `${G.n} · ${T.d}`;
+  const G = TIERS[T.t]; $('gunView').style.setProperty('--c', G.c); $('gunName').textContent = sname(look.k, look.w); $('gunName').className = $('gunView').className = 't' + T.t; $('gunDesc').textContent = `${G.n} · ${T.d}`;
   $('wear').textContent = !has ? '아직 없음' : worn ? '장착 해제' : '장착'; $('wear').disabled = !has; $('wear').classList.toggle('on', !!worn);
   $('gunRow').textContent = '';
   for (const w of SKIN_GUNS) { const b = document.createElement('button'); b.append(photo(look.k, w), wname(w)); b.title = sname(look.k, w); b.className = (bag.own[look.k + w] ? '' : 'lock ') + (w === look.w ? 'on ' : '') + (bag.eq[w] === look.k ? 'worn' : ''); b.onclick = () => { look.w = w; photoJobs.length = 0; armoryUI(); }; $('gunRow').append(b); }
@@ -3956,7 +3955,7 @@ function draw(n) {
 function showGot(got, cols, label, off, again) { // 얻은 스킨을 카드로 펼친다
   photoJobs.length = 0; audio();
   $('cards').style.setProperty('--n', cols); $('cards').textContent = '';
-  got.forEach((g, i) => { const t = SKINS[g.k - 1].t, G = TIERS[groupOf(SKINS[g.k - 1])], d = document.createElement('div'), s = document.createElement('small'); s.textContent = G.n; d.className = 't' + t; d.style.setProperty('--c', G.c); d.style.setProperty('--i', i); d.append(photo(g.k, g.w), s, sname(g.k, g.w)); $('cards').append(d);
+  got.forEach((g, i) => { const t = SKINS[g.k - 1].t, G = TIERS[SKINS[g.k - 1].t], d = document.createElement('div'), s = document.createElement('small'); s.textContent = G.n; d.className = 't' + t; d.style.setProperty('--c', G.c); d.style.setProperty('--i', i); d.append(photo(g.k, g.w), s, sname(g.k, g.w)); $('cards').append(d);
     setTimeout(() => { for (let j = 0; j <= t; j++) chime(440 * 1.26 ** j, .4 + t * .06, 0, j * .06); if (t > 2) play('reveal', .5 + t * .1, 0, { rate: 1.2 - t * .06 }); }, i * 130); if (t > 4) setTimeout(() => roarSound(.8, 0), 300 + i * 130); });
   const best = got.reduce((a, g) => SKINS[g.k - 1].t > SKINS[a.k - 1].t ? g : a); Object.assign(look, best);
   $('again').textContent = label; $('again').disabled = off; $('again').onclick = again; $('reveal').classList.add('open'); $('revealOk').focus(); armoryUI();
@@ -3995,7 +3994,7 @@ function startPull(got, done) {
 function pullNext(all) { // 다음 장면으로. all이면 바로 카드로
   const P = pull; if (P.i >= 0) dropHero(P); P.i++; P.t0 = performance.now(); $('pullName').textContent = '';
   if (all || P.i >= P.list.length) { P.held.forEach(h => h && freeGun(h)); pull = null; $('reveal').classList.remove('pulling'); return P.done(); }
-  const { k, w } = P.list[P.i], sk = SKINS[k - 1], T = sk.t, G = TIERS[groupOf(sk)], a = document.createElement('small'), b = document.createElement('b'), p = document.createElement('p'), el = $('pullName'); p.append(a, b); a.textContent = G.n; b.textContent = sname(k, w); el.className = 't' + T; el.style.setProperty('--c', G.c);
+  const { k, w } = P.list[P.i], sk = SKINS[k - 1], T = sk.t, G = TIERS[sk.t], a = document.createElement('small'), b = document.createElement('b'), p = document.createElement('p'), el = $('pullName'); p.append(a, b); a.textContent = G.n; b.textContent = sname(k, w); el.className = 't' + T; el.style.setProperty('--c', G.c);
   P.name = setTimeout(() => el.replaceChildren(p), T > 2 ? EQ[T] * 700 : 150);
   play('crash', .5 + T * .08); play('finhit', .3 + T * .12, 0, { rate: 1.3 - T * .08 }); if (T > 1) [523, 784, 1046, 1568].slice(0, T).forEach((f, i) => setTimeout(() => pull === P && chime(f, .5), 120 + i * 90)); if (T > 2) play('reveal', .4 + T * .1, 0, { rate: 1.2 - T * .06 }); if (T > 4) setTimeout(() => pull === P && roarSound(.9, 0), EQ[5] * 700);
 }
@@ -4006,12 +4005,12 @@ function pullFrame() {
   if (P.i < 0 ? t > PULL_UP[T] && P.held.length === P.list.length : t > PULL_SHOW[SKINS[P.list[P.i].k - 1].t]) { pullNext(); if (!pull) return; t = 0; }
   const { u, cam, core, bits } = s, tan = Math.tan(.209), asp = W / H; u.T.value = now / 1000 % 1000; u.asp.value = cam.aspect = asp; let flash = 0, bars = 0, shake = 0;
   if (P.i < 0) { // 차오르기
-    const e = Math.min(1, t / PULL_UP[T]), at = Math.min(T, Math.floor(e * (T + 1))), G = at === T ? TIERS[groupOf(SKINS[P.best.k - 1])] : TIERS[at], beat = e * (T + 1) - at; if (at !== P.step) { P.step = at; P.col = G.c; play('ready', .45 + at * .08, 0, { rate: .75 * 1.12 ** at }); }
+    const e = Math.min(1, t / PULL_UP[T]), at = Math.min(T, Math.floor(e * (T + 1))), G = TIERS[at], beat = e * (T + 1) - at; if (at !== P.step) { P.step = at; P.col = G.c; play('ready', .45 + at * .08, 0, { rate: .75 * 1.12 ** at }); }
     u.c.value.setStyle(P.col, THREE.LinearSRGBColorSpace); u.lit.value = e * e * (.35 + T * .13); u.hit.value = -1; u.tier.value = at; u.sky.value = 0; s.scene.background = null; P.n = 14 + T * 15;
     const k = (.35 + .65 * sm(e, 0, .2)) * (1 + .22 * Math.max(0, 1 - beat * 4) * (at > 0)) * (1 + e * e * .12); core.visible = true; core.scale.set(k * .8, k * 1.3, k * .8); core.rotation.set(0, now / 700 + e * e * 5, .12); shake = e ** 4 * (.02 + T * .018);
     cam.position.set(-15 + e * e * 3.2, .3, 0); flash = Math.max(0, .22 - beat * .9) * (at > 0);
   } else { // 총 보여 주기
-    const g = P.list[P.i], sk = SKINS[g.k - 1], t1 = sk.t, G = TIERS[groupOf(sk)], held = P.held[P.i]; u.c.value.setStyle(G.c, THREE.LinearSRGBColorSpace); u.lit.value = 1; u.hit.value = t; u.tier.value = t1; core.visible = false; P.n = 24 + t1 * 13;
+    const g = P.list[P.i], sk = SKINS[g.k - 1], t1 = sk.t, G = TIERS[sk.t], held = P.held[P.i]; u.c.value.setStyle(G.c, THREE.LinearSRGBColorSpace); u.lit.value = 1; u.hit.value = t; u.tier.value = t1; core.visible = false; P.n = 24 + t1 * 13;
     u.sky.value = t1 > 3 ? 1 : 0; s.scene.background = t1 > 3 ? skyReady(sk.deco) : null;
     moveGun(held, g.k, now / 1000, g.w, gunMotion(g.w, t1, { eq: Math.min(1, t / EQ[t1]) })); if (P.spin) s.scene.remove(P.spin); const [spin, len] = onStand(held, .5 + (1 - sm(t, 0, .9)) * 2.4 + Math.sin(t * .8) * .3 - t * .06); P.spin = spin; const d = Math.max(len / 2 / (tan * asp), 3.1 / tan / 2 * 1.25) * 1.58; spin.position.y = d * tan * .2; s.scene.add(spin); cam.position.set(-d * (.5 + .5 * sm(t, 0, .7) - Math.min(.1, t * .03)), 1.1, 0);
     if (FIN_DUST[sk.n]) { if (!P.dust) { P.dust = dustOf(sk, g.k, [0, 60, 90, 140, 200, 300][t1], 3); P.dust.scale.setScalar(d * tan * .24); P.dust.position.set(1.2, -d * tan * .45, 0); s.scene.add(P.dust); } P.dust.material.uniforms.T.value = t; }
@@ -4080,10 +4079,10 @@ function mineUI() { // 개인 페이지: 내 코어, 등급별로 모은 스킨,
   const cell = (k, v, c) => { const d = document.createElement('div'), t = document.createElement('dt'), n = document.createElement('dd'); t.textContent = k; n.textContent = v; if (c) d.style.borderColor = c; d.append(t, n); return d; };
   const own = Object.keys(bag.own), worn = Object.entries(bag.eq).filter(([, k]) => SKINS[k - 1]);
   $('mineT').textContent = acct.id;
-  $('mineN').replaceChildren(cell('코어', bag.c), cell('모은 스킨', own.length + ' / ' + skinTotal(bag.own)), ...TIERS.map((T, t) => cell(T.n, own.filter(k => SKINS[parseInt(k) - 1] && groupOf(SKINS[parseInt(k) - 1]) === t).length, T.c)).reverse());
+  $('mineN').replaceChildren(cell('코어', bag.c), cell('모은 스킨', own.length + ' / ' + skinTotal(bag.own)), ...TIERS.map((T, t) => cell(T.n, own.filter(k => SKINS[parseInt(k) - 1] && SKINS[parseInt(k) - 1].t === t).length, T.c)).reverse());
   const all = Object.entries(rec || {}).map(([ch, o]) => ({ ch, ...o })).sort((a, b) => b.pt - a.pt || b.g - a.g), sum = all.reduce((s, o) => { for (const k in NOREC) s[k] += o[k]; return s; }, { ...NOREC });
   $('mineR').replaceChildren(...COLS.map(([t, f]) => cell(t, f(sum)))); $('mineC').replaceChildren(...all.length ? [board([['캐릭터', o => CHARS[o.ch]?.name || o.ch, 'l'], ...COLS], all)] : []);
-  $('mineW').replaceChildren(...worn.map(([w, k]) => cell(wname(w), SKINS[k - 1].n, TIERS[groupOf(SKINS[k - 1])].c))); if (!worn.length) $('mineW').textContent = '아직 없습니다. 무기고에서 뽑아 끼워 보세요.';
+  $('mineW').replaceChildren(...worn.map(([w, k]) => cell(wname(w), SKINS[k - 1].n, TIERS[SKINS[k - 1].t].c))); if (!worn.length) $('mineW').textContent = '아직 없습니다. 무기고에서 뽑아 끼워 보세요.';
 }
 $('minePlay').onclick = () => openView('draft'); $('mineGuns').onclick = () => openView('armory');
 function signIn(r) { acct = { id: r.id, tok: r.tok, up: 0 }; store('acct', acct); setBag(r.bag); $('name').value = r.id; sendName(); acctUI(); $('mineP').textContent = r.fresh ? '처음 쓰는 아이디라 새로 만들었습니다. 원래 쓰던 아이디가 있다면 로그아웃하고 아이디를 다시 확인하세요.' : '다시 오셨네요.'; openView('mine'); }
@@ -4607,7 +4606,7 @@ function startFin([x, y, k, by]) {
   let room = 1; for (let i = 0; i < 6; i++) { const a = i * TAU / 12; room = Math.min(room, (openWay(x, y, a, far) + openWay(x, y, a + Math.PI, far)) / (FIN_S[T] * 8)); } const size = FIN_S[T] * Math.max(.55, room); // 좁은 골목에서는 작게
   finGroup.clear(); const f = finModel(k); if (T > 3) { skyReady(sk.deco); NIGHT.set(SKY[sk.deco][1]); if (T > 4) heavens(k); } { f.root.scale.setScalar(size); finGroup.add(f.root); f.root.position.set(x, M.floor(x, y), y); f.root.rotation.y = Math.atan2(-Math.cos(view), -Math.sin(view)); } // 정면은 모두가 함께 보는 카메라 쪽
   endNight(); finT = now; finNow = { day: scene.fog.color.clone(), t: now, x, y, k, T, f, view, s: size, s0: size, dist: Math.min(best / 1.15, size * (T > 4 ? 11 : 14)), calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
-  const name = S.roster.find(o => o.id === by)?.n || '', el = $('fin'); $('finName').textContent = name; $('finSkin').textContent = sk.n; el.style.setProperty('--c', sk.c[3]); el.style.setProperty('--t', TIERS[groupOf(sk)].c); el.className = ''; void el.offsetWidth; el.className = 'on t' + T; finSound(k, spot);
+  const name = S.roster.find(o => o.id === by)?.n || '', el = $('fin'); $('finName').textContent = name; $('finSkin').textContent = sk.n; el.style.setProperty('--c', sk.c[3]); el.style.setProperty('--t', TIERS[sk.t].c); el.className = ''; void el.offsetWidth; el.className = 'on t' + T; finSound(k, spot);
 }
 function finFrame(now, alive) { // 고리와 빛기둥은 매 장면, 조각들은 finPose가 움직인다
   const n = finNow; if (!n) return; const T = (now - n.t) / 1000; if (T > FIN_LIFE || S.ph === 'prep') { endNight(); finNow = null; finGroup.clear(); $('fin').className = ''; return; }
