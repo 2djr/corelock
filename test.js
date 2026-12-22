@@ -397,6 +397,31 @@ console.log('규칙 점검 통과');
   const s1 = r.seq; ev('scout', { t: 'rv', x: 1200, y: 700, r: 200, d: 1.5, dr: 1 }); const pe = r.ev.find(e => e.q > s1 && e.t === 'ping'); assert(pe && pe.v[3] === 1, '드론 표시'); assert(r.rv.some(v => v.team === 0 && v.x === 1200));
   console.log('새 캐릭터 셋(그래비, 블링크, 스카우트) 점검 통과');
 }
+// 2026-12-22 신규 요원 10명: 스킬을 쓴 순간과 걸린 상태가 상대 화면에도 가는지
+{ use(MAPS1); const client = eval(html.match(/const KIT_ST = (\[[^\]]+\])/)[1]); assert.deepStrictEqual([...sb.KIT_ST], client, '상태 순서가 화면과 서버에서 같아야 함');
+  const r = sb.newRoom(); let tt = 1000; const join = (team, char) => sb.step(r, '', {}, [{ t: 'pick', team, char }], tt).id, me = join(0, 'pleat'), mate = join(0, 'lumi'), foe = join(1, 'bolt'), all = [me, mate, foe], K = { key: sb.ADMIN_KEY };
+  sb.step(r, '', K, [{ t: 'start', map: 'depot' }], tt);
+  const tick = ms => { for (const end = tt + ms; tt < end;) { tt += 100; for (const i of all) sb.step(r, i, {}, [], tt); } }, look = id => sb.step(r, id, {}, [], tt);
+  while (r.ph !== 'live') tick(500);
+  const P = r.pl[me], E = r.pl[foe], put = (q, x, y, a = 0) => { q.x = q.ox = x; q.y = q.oy = y; q.a = a; q.mb = null; q.hp = 100; }, seen = new Set(), used = [];
+  for (const c of sb.NEW_KITS) for (let k = 0; k < 4; k++) {
+    r.tools = []; r.br = r.br.filter(w => !w.fold); for (const i of all) for (const v of client) r.pl[i][v] = 0; P.c = c; P.kc = {}; put(P, 900, 700); put(E, 1030, 700, 3.14); put(r.pl[mate], 900, 760); r.dr = c === 'tally' ? [{ x: 1000, y: 700, w: 'rifle', m: 5, end: tt + 9e4 }] : []; const q0 = r.seq;
+    sb.kitCast(r, me, P, k, tt, 60);
+    const o = sb.step(r, foe, { q: q0 }, [], tt), e = o.ev.filter(v => v.t === 'kit'); assert.strictEqual(e.length, 1, c + k + ': 상대가 시전을 한 번 들어야 함'); assert.strictEqual(e[0].v[0], me); assert.strictEqual(e[0].v[1], k); assert(e[0].v.slice(2, 6).every(Number.isFinite), c + k);
+    for (const z of o.tools) seen.add(z[3]); for (const w of o.br) if (w[7]) seen.add(w[7]); for (const i of all) client.forEach((v, n) => { if (o.pl.find(q => q[0] === i)[19] & 1024 << n) used.push(v); });
+    if (o.tools.length + o.br.filter(w => w[7]).length === 0 && !['tally0', 'tally1', 'spindle0', 'spindle1', 'kiln1'].includes(c + k)) assert(r.tools.length || all.some(i => client.some(v => r.pl[i][v] > tt)), c + k + ': 남는 것이 없음');
+  }
+  const src = n => html.slice(html.indexOf(`const ${n} = `), html.indexOf('\n}', html.indexOf(`const ${n} = `))), draw = src('KITDRAW'), walls = html.match(/const WALK = .*/)[0];
+  for (const k of seen) assert(new RegExp(`\\b${k}[(:]`).test(draw + walls), k + ': 화면에 그리는 그림이 없음');
+  assert(used.includes('reflect') && used.includes('hull') && used.includes('jammed') && used.includes('chorus'), '상태가 상대에게 보여야 함 ' + used);
+  // 톱니 덫: 적에게는 가까이 가야 보인다
+  r.tools = []; P.c = 'ratchet'; put(P, 900, 700); sb.kitCast(r, me, P, 1, tt, 110); const trap = r.tools[0], has = id => look(id).tools.some(z => z[3] === 'ratchet1');
+  put(E, trap.x + trap.r + 200, trap.y); assert(!has(foe), '멀면 안 보임'); assert(has(mate), '같은 팀은 보임'); put(E, trap.x + trap.r + 40, trap.y); assert(has(foe), '가까우면 보임');
+  // 일시정지: 장판과 상태의 남은 시간이 그대로
+  r.tools = []; put(E, 1600, 1300); P.c = 'keel'; sb.kitCast(r, me, P, 0, tt, 110); sb.kitCast(r, me, P, 2, tt, 110); const left = r.tools[0].end - tt, hull = P.hull - tt; assert(hull > 0);
+  sb.step(r, '', K, [{ t: 'pause' }], tt); tt += 20000; look(me); sb.step(r, '', K, [{ t: 'pause' }], tt); assert.strictEqual(r.tools[0].end - tt, left, '장판'); assert.strictEqual(P.hull - tt, hull, '상태');
+  console.log('신규 요원 스킬이 상대에게 보이는지 점검 통과', seen.size + '가지');
+}
 
 // 2026-12 스킬 개편: 서버가 계산하는 새 스킬들
 { use(MAPS1); const r = sb.newRoom(); let tt = 1000; const ids = {};
