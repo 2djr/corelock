@@ -233,9 +233,11 @@
 #prof{padding:2.4vh var(--pad) 0;gap:1.6vh}.desk{display:grid;grid-template-columns:minmax(300px,42%) 1fr;gap:30px;align-items:start}.mycard{display:flex;flex-direction:column;gap:14px;min-width:0}
 #panel #pickB{padding:12px 26px;border:1px solid var(--ice);font-weight:800;font-size:16px}#panel #pickB:disabled{border-color:#5b7480;color:#8fa6b1;opacity:1}#panel #pickB.on{background:var(--ice);color:#071927}.mycard .tip{margin:0;color:#a0beca;font-size:14px;word-break:keep-all}
 .tabs{display:flex;gap:6px;margin-bottom:10px}#panel .tabs button{padding:10px 26px;border:1px solid #8ccac544;font-weight:800}#panel .tabs .on{background:var(--ice);color:#071927}
-#cardGrid{height:60vh;overflow:auto;padding:4px 8px 20px 4px;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;align-content:start}#cardGrid h3{grid-column:1/-1;margin:8px 0 0;font-size:15px;color:var(--c)}#cardGrid h3:first-child{margin-top:0}
+#cardGrid{height:60vh;overflow:auto;padding:4px 8px 20px 4px;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;align-content:start;align-items:start}#cardGrid h3{grid-column:1/-1;margin:8px 0 0;font-size:15px;color:var(--c)}#cardGrid h3:first-child{margin-top:0}
 #panel #cardGrid button{text-align:left;min-width:0;outline:2px solid transparent;outline-offset:2px}#panel #cardGrid button.on,#panel #cardGrid button:focus-visible{outline-color:#fff}#cardGrid .cap{display:flex;justify-content:space-between;gap:8px;padding:5px 2px 0;font-size:13px;font-weight:700}#cardGrid small{color:#a0beca;font-weight:600;white-space:nowrap}#cardGrid .worn small{color:var(--ice)}
-#cardGrid .lock .pc{filter:saturate(.7) brightness(.8)}#cardGrid .word{display:block;padding:12px 14px;background:#0a1c27;border-left:4px solid var(--c);font-size:17px;font-weight:900;color:var(--c)}#cardGrid .word small{display:block;margin-top:3px;font-size:13px;white-space:normal;word-break:keep-all}#cardGrid .lock .word{opacity:.72}#panel #cardGrid .worn .word{background:#17474d}
+#cardGrid .lock .pc{filter:saturate(.7) brightness(.8)}#cardGrid .word{display:block;padding:12px 14px;background:#0a1c27;border-left:4px solid var(--c);font-size:17px;font-weight:900;color:var(--c)}#cardGrid .word small{display:block;margin-top:3px;font-size:13px;white-space:normal;word-break:keep-all}#cardGrid .lock .word{opacity:.82}#cardGrid .word i{display:block;position:relative;height:18px;margin-top:8px;background:#ffffff14;font-style:normal;overflow:hidden}#cardGrid .word i:before{content:'';position:absolute;inset:0;background:var(--c);opacity:.45;transform:scaleX(var(--v));transform-origin:0 0}#cardGrid .word i:after{content:attr(data-v);position:absolute;inset:0;font-size:12px;line-height:18px;text-align:center;color:#fff}
+#titleGr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}#titleGr[hidden]{display:none}#panel #titleGr button{padding:6px 12px;border:1px solid #8ccac533;font-size:13px;font-weight:700}#panel #titleGr .on{background:var(--ice);color:#071927}#titleGr:not([hidden])+#cardGrid{height:52vh}
+#won{position:fixed;top:calc(21vh + 52px);left:14px;z-index:5;min-width:210px;padding:9px 20px 11px 14px;background:#0a1c27ee;border-left:5px solid var(--c);color:#fff;pointer-events:none;visibility:hidden;transform:translateX(-40px);opacity:0;transition:transform .3s,opacity .3s,visibility .3s}#won.on{visibility:visible;transform:none;opacity:1}#won small{display:block;font-size:13px;color:#a0beca;font-weight:700}#won b{display:block;font-size:20px;font-weight:900;color:var(--c)}#panel #cardGrid .worn .word{background:#17474d}
 #panel #mineCard{width:min(100%,420px);margin:6px 0 12px}
 #pcards{position:fixed;inset:0;z-index:4;pointer-events:none;display:none;color:#fff}#pcards.line,#pcards.kill,#pcards.mvp{display:block}#pcards .cap{font-weight:900;text-shadow:0 1px 4px #000}
 #pcards.line{background:radial-gradient(ellipse at 50% 50%,#0b2a3a,#03101b 75%);animation:pcRoom var(--life) both}
@@ -246,7 +248,7 @@
 #pcards.kill>div{position:absolute;left:50%;bottom:142px;width:min(420px,56vw,64vh);margin-left:max(-210px,-28vw,-32vh);animation:pcUp var(--life) .25s both}#pcards.kill .cap{font-size:15px;color:#ff9a9a;padding-bottom:5px}
 #pcards.mvp>div{position:absolute;left:50%;bottom:calc(50vh + 196px);width:min(520px,60vw,calc((50vh - 280px)*3.2));transform:translateX(-50%);animation:pcMvp .6s both}
 @keyframes pcRoom{0%{opacity:0}5%,91%{opacity:1}100%{opacity:0}}@keyframes pcIn{from{transform:translateX(var(--x));opacity:0}}@keyframes pcUp{0%{transform:translateY(50px);opacity:0}7%,92%{transform:none;opacity:1}100%{opacity:0}}@keyframes pcMvp{from{transform:translateX(-50%) scale(1.5);opacity:0}}
-@media(max-width:900px){.desk{grid-template-columns:1fr}#cardGrid{height:auto;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}@media(max-height:640px){#pcards.mvp{display:none}#pcards.kill>div{bottom:118px}}
+@media(max-width:900px){.desk{grid-template-columns:1fr}#cardGrid,#titleGr:not([hidden])+#cardGrid{height:auto;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}@media(max-height:640px){#pcards.mvp{display:none}#pcards.kill>div{bottom:118px}}
 @media(prefers-reduced-motion:reduce){.pc.live *{animation:none!important}#pcards .side>div,#pcards .vs b,#pcards.mvp>div{animation:none}}
 /* 막킬: 이름표와 화면 가장자리 빛 */
 #fin{position:fixed;inset:0;pointer-events:none;display:none;z-index:4;color:#fff;text-align:center}
@@ -277,7 +279,7 @@
 </head>
 <body>
 <canvas id="c"></canvas><canvas id="h"></canvas>
-<div id="pcards" aria-hidden="true"></div>
+<div id="pcards" aria-hidden="true"></div><div id="won" role="status"><small></small><b></b></div>
 <div id="fin"><i></i><div><b>마무리</b><p><span id="finName"></span><em id="finSkin"></em></p></div></div>
 <div id="touch">
   <div id="stick"><i></i></div>
@@ -384,7 +386,7 @@
 <section id="prof" class="screen">
 <div class="vault"><div><div class="eyeline"><em></em> PROFILE</div><h2>프로필 <small id="cardN"></small></h2></div><div class="draw"><div><b id="coreC"></b><small>경기에서 이기면 100, AI 상대는 20</small></div></div></div>
 <div class="desk"><div class="mycard"><div id="bigCard"></div><div class="plate"><div><b id="pickN"></b><p id="pickD" aria-live="polite"></p></div><button id="pickB"></button></div><p class="tip">경기 시작, 나에게 쓰러진 상대의 화면, 최우수 선수 화면에 이 카드가 나옵니다.</p></div>
-<div class="album"><div class="tabs" role="group" aria-label="모음"><button data-tab="c">카드</button><button data-tab="t">칭호</button></div><div id="cardGrid"></div></div></div>
+<div class="album"><div class="tabs" role="group" aria-label="모음"><button data-tab="c">카드</button><button data-tab="t">칭호 · 도전 과제</button></div><div id="titleGr" role="group" aria-label="칭호 묶음"></div><div id="cardGrid"></div></div></div>
 </section>
 <section id="mine" class="screen pane"><div class="eyeline"><em></em> MY PAGE</div><h2 id="mineT"></h2><button id="mineCard" aria-label="프로필 카드 바꾸기"></button><p id="mineP"></p><dl id="mineN"></dl><h3>내 전적</h3><dl id="mineR"></dl><div class="board" id="mineC"></div>
 <h3>끼운 스킨</h3><dl id="mineW"></dl>
@@ -4165,7 +4167,7 @@ function apply(r) {
   worldSound(now);
   phWas = S.ph; devWas = S.dev || devWas;
   if (r.rw) { earn(...r.rw); if (recGid !== r.rw[0]) { recGid = r.rw[0]; setTimeout(loadRec, 2000); } } // 경기가 끝나면 쌓인 전적을 다시 받는다
-  cardTick(now); shopUI();
+  cardTick(now); countTick(r, now); shopUI();
   if (S.my && S.my.hp < lastHp) { hurt = 1; play(S.my.ar < lastAr ? 'armor' : 'hurt', 0.95, 0, { rate: jit() }); if (lastShot && now - lastShot.t < 500) hitDir = { a: Math.atan2(lastShot.y - me.y, lastShot.x - me.x), t: now }; } // 맞으면 둔탁한 소리와 쏜 방향 표시
   if (S.my && S.my.al && lastHp > 0 && S.my.hp >= lastHp + 15 && playing()) healed = 1; // 치유를 받음
   lastHp = S.my ? S.my.hp : 100; lastAr = S.my ? S.my.ar : 0;
@@ -4282,7 +4284,7 @@ function showBio(id) {
 const lobbyPanel=$('panel');
 // ---- 무기고: 코어, 뽑기, 스킨 장착, 산 캐릭터. 이 브라우저(localStorage)에 두고, 로그인했으면 계정에도 저장한다 ----
 // shortcut: 가진 스킨과 캐릭터, 코어를 서버가 확인하지 않는다(브라우저 개발자 도구로 고칠 수 있다). 그러는 사람이 생기면 보상과 구매를 서버로 옮긴다
-const bag = { c: 0, own: {}, ch: {}, eq: {}, cs: {}, cd: 1, tt: 1, last: 0 }; // cs: 산 카드와 칭호('c2', 't5'), cd와 tt: 끼운 카드와 칭호
+const bag = { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0 }; // cs: 산 카드와 칭호('c2', 't5'), cd와 tt: 끼운 카드와 칭호, n: 도전 과제에서 센 것
 // 처음부터 쓰는 캐릭터: 직업마다 하나. rules.js CD_OK의 앞 여섯 명과 같아야 한다(같은 팀에서 겹치면 서버가 앞에서부터 빈 캐릭터를 준다)
 const FREE_CHARS = ['bolt', 'haze', 'lumi', 'sona', 'gard', 'ember'], CHAR_COST = 500, owned = id => FREE_CHARS.includes(id) || !!bag.ch[id];
 const taken = id => S?.my?.t != null && S.roster.some(o => o.t === S.my.t && o.id !== myId && o.c === id); // 같은 팀이 이미 고른 캐릭터
@@ -4293,7 +4295,8 @@ function buyChar(id) {
 }
 let acct = store('acct'); // 로그인한 계정 { id, tok, up: 아직 서버에 못 올린 변화가 있음 }
 const bagKey = () => acct ? 'bag:' + acct.id : 'bag';
-const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, ch: b.ch || {}, eq: b.eq || {}, cs: b.cs || {}, cd: b.cd || 1, tt: b.tt || 1, last: b.last || 0 }); for (const w in bag.eq) if (!skinLive(bag.eq[w])) delete bag.eq[w]; }, ownList = () => Object.keys(bag.own).filter(skinLive), saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
+let ctDirty = false; // bag.n에 아직 저장하지 않은 것이 있나
+const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, ch: b.ch || {}, eq: b.eq || {}, cs: b.cs || {}, n: ctDirty ? bag.n : b.n || {}, cd: b.cd || 1, tt: b.tt || 1, last: b.last || 0 }); for (const w in bag.eq) if (!skinLive(bag.eq[w])) delete bag.eq[w]; }, ownList = () => Object.keys(bag.own).filter(skinLive), saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
 loadBag();
 const sendSkins = () => { send({ t: 'skin', eq: bag.eq, cd: bag.cd, tt: bag.tt }); if (!local && !gs) send({ t: 'acct', tok: acct && acct.tok }); }; // 로그인한 사람은 누구인지도 알려야 전적이 계정에 쌓인다
 let gain = 0;
@@ -4460,7 +4463,7 @@ async function pushBag() { // 코어나 스킨이 바뀔 때마다 계정에 올
   }
   pushing = false;
 }
-function setBag(b) { peek = null; lastSig = ''; Object.assign(bag, { c: 0, own: {}, ch: {}, eq: {}, cs: {}, cd: 1, tt: 1, last: 0 }, b); if (b) store(bagKey(), bag); else loadBag(); rec = null; recUI(); loadRec(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); }
+function setBag(b) { peek = null; ctDirty = false; lastSig = ''; Object.assign(bag, { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0 }, b); if (b) store(bagKey(), bag); else loadBag(); rec = null; recUI(); loadRec(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); }
 // ---- 전적과 순위: 서버가 센 값을 받아 보여 주기만 한다 ----
 let rec = null, recGid = 0, rankBy = 'pt', rankN = 0; // rec: 캐릭터마다 내 전적. 아직 못 받았으면 null
 const NOREC = { pt: 0, g: 0, w: 0, k: 0, d: 0, a: 0, sn: 0, hn: 0 }, recOf = id => rec[id] || NOREC;
@@ -4503,9 +4506,10 @@ function mineUI() { // 개인 페이지: 내 코어, 등급별로 모은 스킨,
   $('mineW').replaceChildren(...worn.map(([w, k]) => cell(wname(w), SKINS[k - 1].n, TIERS[SKINS[k - 1].t].c))); if (!worn.length) $('mineW').textContent = '아직 없습니다. 무기고에서 뽑아 끼워 보세요.';
 }
 // ---- 프로필 카드와 칭호: 목록은 cards.js. 기록으로 얻는 것은 저장하지 않고 볼 때마다 전적에서 센다 ----
-const BOOK = window.cardBook(rosterIds, id => CHARS[id].name), { CARDS, TITLES } = BOOK, prof = { tab: 'c', c: 1, t: 1 };
+const BOOK = window.cardBook(rosterIds, id => CHARS[id].name, ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper'].map(w => [w, WEAPONS[w].name]), ['depot', 'cross', 'garden', 'harbor', 'summit', 'mill'].map(m => [m, MAPS[m].name])), { CARDS, TITLES } = BOOK, prof = { tab: 'c', c: 1, t: 1, gr: 'near' };
+const cardSum = () => { const st = { ...NOREC, n: bag.n }; for (const o of Object.values(rec || {})) for (const k in NOREC) st[k] += o[k]; return st; };
 const cardStat = () => {
-  const own = ownList(), rows = Object.values(rec || {}), st = { ...NOREC }; for (const o of rows) for (const k in NOREC) st[k] += o[k];
+  const own = ownList(), rows = Object.values(rec || {}), st = cardSum();
   Object.assign(st, { pt: id => rec?.[id]?.pt || 0, wins: rows.filter(o => o.w).length, chars: rosterIds.filter(owned).length, skins: own.length, apex: own.filter(k => SKINS[parseInt(k) - 1].t > 4).length, xmas: own.some(k => SKINS[parseInt(k) - 1].deco === 'xmas') ? 1 : 0 });
   st.cards = Object.keys(CARDS).filter(k => BOOK.has(CARDS[k], 'c' + k, st, bag.cs)).length; return st;
 };
@@ -4518,6 +4522,7 @@ function cardEl(cd, tt, name, live, tag) { // 이름은 다른 사람이 적은 
 }
 const cardOf = (o, live, tag) => cardEl(o.cd < 0 ? 101 + rosterIds.indexOf(o.c) : o.cd, o.cd < 0 ? 0 : TITLES[o.tt] ? o.tt : 1, o.n, live, tag);
 const cardGot = (tab, k, st) => BOOK.has((tab === 'c' ? CARDS : TITLES)[k], tab + k, st, bag.cs), cardWorn = tab => tab === 'c' ? bag.cd : bag.tt;
+const GROUPS = [['near', '곧 달성'], ['got', '받은 칭호'], ['fight', '전투'], ['win', '승리'], ['team', '팀플레이'], ['play', '스킬과 맵'], ['gun', '무기'], ['map', '맵'], ['char', '캐릭터'], ['have', '모으기'], ['shop', '상점']];
 function profUI(open) {
   if (open) { prof.c = CARDS[bag.cd] ? bag.cd : 1; prof.t = TITLES[bag.tt] ? bag.tt : 1; }
   const st = cardStat(), tab = prof.tab, list = tab === 'c' ? CARDS : TITLES, keys = Object.keys(list).map(Number), k = prof[tab], o = list[k], got = cardGot(tab, k, st), worn = cardWorn(tab) === k;
@@ -4529,16 +4534,23 @@ function profUI(open) {
   $('pickD').textContent = TIERS[o.t].n + (tab === 'c' ? ' 카드' : ' 칭호') + (got ? '' : (goal && ' · ' + goal) + (o.goal && !acct && tab === 'c' ? ', 숙련도는 로그인해야 쌓입니다' : ''));
   const b = $('pickB'); b.className = worn ? 'on' : ''; b.disabled = worn || !got && !(o.cost <= bag.c); b.textContent = worn ? '장착 중' : got ? '장착' : o.cost ? '코어 ' + o.cost + '로 받기' : '아직 잠김';
   const box = $('cardGrid'), at = box.scrollTop, focus = box.contains(document.activeElement) && document.activeElement.dataset.k; box.textContent = '';
-  for (let t = TIERS.length - 1; t >= 0; t--) {
-    const of = keys.filter(k => list[k].t === t); if (!of.length) continue;
-    const h = document.createElement('h3'); h.textContent = TIERS[t].n; h.style.setProperty('--c', TIERS[t].c); box.append(h);
+  const chips = $('titleGr'); chips.hidden = tab === 'c';
+  if (tab === 't') { chips.replaceChildren(...GROUPS.map(([g, n]) => { const b = document.createElement('button'), of = keys.filter(k => list[k].gr === g); b.textContent = of.length ? n + ' ' + of.filter(k => cardGot('t', k, st)).length + '/' + of.length : n; b.className = prof.gr === g ? 'on' : ''; b.setAttribute('aria-pressed', String(prof.gr === g)); b.onclick = () => { prof.gr = g; box.scrollTop = 0; profUI(); chips.children[GROUPS.findIndex(o => o[0] === g)].focus(); }; return b; })); }
+  const add = (h, c, of) => {
+    if (!of.length) return; const e = document.createElement('h3'); e.textContent = h; e.style.setProperty('--c', c); box.append(e);
     for (const k of of) {
-      const o = list[k], got = cardGot(tab, k, st), worn = cardWorn(tab) === k, b = document.createElement('button'), s = document.createElement('small'); b.dataset.k = k; b.style.setProperty('--c', TIERS[t].c);
-      b.className = (got ? '' : 'lock ') + (worn ? 'worn ' : '') + (prof[tab] === k ? 'on' : ''); s.textContent = worn ? '장착 중' : got ? '보유' : o.cost ? '코어 ' + o.cost : o.how;
-      if (tab === 'c') { const cap = document.createElement('div'); cap.className = 'cap'; cap.append(o.n, s); b.append(cardEl(k, 0, null, false), cap); } else { const w = document.createElement('div'); w.className = 'word'; w.append(o.n, s); b.append(w); }
+      const o = list[k], got = cardGot(tab, k, st), worn = cardWorn(tab) === k, b = document.createElement('button'), s = document.createElement('small'); b.dataset.k = k; b.style.setProperty('--c', TIERS[o.t].c);
+      b.className = (got ? '' : 'lock ') + (worn ? 'worn ' : '') + (prof[tab] === k ? 'on' : ''); s.textContent = worn ? '장착 중' : got ? tab === 't' && o.how || '보유' : o.cost ? '코어 ' + o.cost : o.how;
+      if (tab === 'c') { const cap = document.createElement('div'); cap.className = 'cap'; cap.append(o.n, s); b.append(cardEl(k, 0, null, false), cap); }
+      else { const w = document.createElement('div'); w.className = 'word'; w.append(o.n, s); if (o.goal && !got) { const i = document.createElement('i'), v = Math.min(o.now(st), o.goal); i.style.setProperty('--v', v / o.goal); i.dataset.v = (Math.floor(v * 10) / 10).toLocaleString('en') + ' / ' + o.goal.toLocaleString('en'); w.append(i); } b.append(w); }
       b.onclick = () => { prof[tab] = k; profUI(); }; box.append(b); if (focus === String(k)) b.focus({ preventScroll: true });
     }
-  }
+  };
+  const far = k => list[k].goal ? list[k].now(st) / list[k].goal : 0; // 얼마나 왔나
+  if (tab === 'c') for (let t = TIERS.length - 1; t >= 0; t--) add(TIERS[t].n, TIERS[t].c, keys.filter(k => list[k].t === t));
+  else if (prof.gr === 'near') add('거의 다 온 도전 과제', '#fff', keys.filter(k => list[k].goal && !cardGot('t', k, st)).sort((a, b) => far(b) - far(a) || list[a].t - list[b].t || a - b).slice(0, 24));
+  else if (prof.gr === 'got') add('받은 칭호', '#fff', keys.filter(k => cardGot('t', k, st)).sort((a, b) => list[b].t - list[a].t || a - b));
+  else { const of = keys.filter(k => list[k].gr === prof.gr); add(GROUPS.find(g => g[0] === prof.gr)[1], '#fff', of.sort((a, b) => cardGot('t', b, st) - cardGot('t', a, st) || !cardGot('t', a, st) && far(b) - far(a) || list[a].t - list[b].t || a - b)); }
   box.scrollTop = at;
 }
 for (const b of $('prof').querySelectorAll('[data-tab]')) b.onclick = () => { prof.tab = b.dataset.tab; $('cardGrid').scrollTop = 0; profUI(); };
@@ -4557,6 +4569,28 @@ function lineUp(now) {
     S.roster.filter(o => o.t === t).slice(0, 5).forEach((o, i) => { const C = CARDS[o.cd], e = cardOf(o, o.id === myId || C?.t > 3, CHARS[o.c].name); e.style.setProperty('--i', i); if (o.id === myId) e.classList.add('me'); d.append(e); }); return d; };
   const vs = document.createElement('div'), b = document.createElement('b'), m = document.createElement('span'); vs.className = 'vs'; b.textContent = 'VS'; m.textContent = MAPS[S.map]?.name || ''; vs.append(b, m);
   lineEnd = now + LINE_MS; showCards('line', LINE_MS, side(S.my.t, 'l'), side(1 - S.my.t, 'r'), vs);
+}
+// 도전 과제: 서버가 이번 경기에서 센 것이 늘어나면 계정의 bag.n에 더하고, 목표를 넘으면 알려 준다. 저장은 싸우지 않는 때에만 한다
+const GOALS = {}; for (const o of Object.values(TITLES)) if (o.key) (GOALS[o.key] ||= []).push(o);
+let seenCt = store('ct') || {}, wonOff = 0; const wonQ = [];
+function addCount(key, d) { // 늘어난 만큼 더하고, 이번에 목표를 넘은 칭호를 줄 세운다
+  const st = cardSum(), was = GOALS[key]?.map(o => o.now(st) >= o.goal); bag.n[key] = (bag.n[key] || 0) + d; ctDirty = true;
+  GOALS[key]?.forEach((o, i) => { if (!was[i] && o.now(st) >= o.goal) wonQ.push(o); });
+}
+function countTick(r, now) {
+  if (r.ct && !tut) {
+    const id = r.ct.id + myId; if (seenCt.id !== id) seenCt = { id, n: {} };
+    for (const k in r.ct) { const d = r.ct[k] - (seenCt.n[k] || 0); if (k === 'id' || !(d > 0)) continue; seenCt.n[k] = r.ct[k]; addCount(k, d);
+      if (k === 'g') { // 경기가 끝났다: 연승과 날짜는 화면이 센다. sw: 지금 연승, dd: 마지막으로 경기한 날
+        const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5); if (bag.n.dd !== day) { bag.n.dd = day; addCount('dy', 1); }
+        bag.n.sw = r.ct.w ? (bag.n.sw || 0) + 1 : 0; if (bag.n.sw > (bag.n.ws || 0)) addCount('ws', bag.n.sw - (bag.n.ws || 0)); } }
+  }
+  if (ctDirty && S.ph !== 'live' && S.ph !== 'planted') { 
+    loadBag(); ctDirty = false; store('ct', seenCt);
+    if (S.ph === 'over' || S.ph === 'lobby') saveBag(); else { store(bagKey(), bag); if (acct) { acct.up = 1; store('acct', acct); } } // 계정에는 경기가 끝날 때 올린다. 그 전에 나가면 다음에 들어올 때 올라간다
+  }
+  if (now > wonOff && !finNow && (wonQ.length || wonOff)) { const o = wonQ.shift(), el = $('won'); wonOff = o ? now + 3400 : 0; el.className = o ? 'on' : ''; if (!o) return;
+    el.style.setProperty('--c', TIERS[o.t].c); el.firstChild.textContent = '도전 과제 달성' + (wonQ.length ? ' · ' + wonQ.length + '개 더' : ''); el.lastChild.textContent = '칭호 “' + o.n + '”'; play('coins'); }
 }
 function cardTick(now) { // 서버 답이 올 때마다
   if (ADMIN) return;

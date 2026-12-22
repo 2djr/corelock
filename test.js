@@ -825,16 +825,34 @@ console.log('규칙 점검 통과');
 { // 프로필 카드: 번호와 그림이 맞는지, 얻는 조건, 서버가 번호와 쓰러뜨린 사람을 알려 주는지
   const ids = [...html.match(/const SUIT = \{([\s\S]*?)\n\};/)[1].matchAll(/^  (\w+):/gm)].map(m => m[1]), w = {}; new Function('window', fs.readFileSync(path.join(__dirname, 'public', 'cards.js'), 'utf8'))(w);
   assert.strictEqual(ids.slice(0, 30).join(' '), 'bolt spark iron blink sona arc veil scout haze mist frost grav gard warden hawk lumi ember fuse howser mirror pleat tally nacre spindle kiln ratchet chime ink keel moth', '캐릭터 카드 번호가 밀리면 저장된 카드가 바뀐다: 새 캐릭터는 맨 뒤에');
-  const { CARDS, TITLES, pic, has } = w.cardBook(ids, id => id), there = n => assert(fs.existsSync(path.join(__dirname, 'public', pic(n))), '없는 카드 그림: ' + n);
+  const list = re => [...html.match(re)[1].matchAll(/'(\w+)'/g)].map(m => m[1]), GUNS = list(/CHARS\[id\]\.name, \[([^\]]+)\]\.map/), MAPK = list(/WEAPONS\[w\]\.name\]\), \[([^\]]+)\]\.map/);
+  assert.strictEqual(GUNS.slice(0, 10).join(' ') + ' / ' + MAPK.slice(0, 6).join(' '), 'pistol burst magnum smg shotgun carbine rifle dmr lmg sniper / depot cross garden harbor summit mill', '총과 맵 칭호의 번호가 밀리면 저장된 칭호가 바뀐다: 새 것은 맨 뒤에');
+  assert.deepStrictEqual([[...GUNS].sort().join(), [...MAPK].sort().join()], [Object.keys(sb.WEAPONS).sort().join(), Object.keys(sb.MAPS).sort().join()], '새 총이나 새 맵이 칭호 목록에 없다');
+  const { CARDS, TITLES, pic, has } = w.cardBook(ids, id => id, GUNS.map(g => [g, g + ' 총']), MAPK.map(m => [m, m])), there = n => assert(fs.existsSync(path.join(__dirname, 'public', pic(n))), '없는 카드 그림: ' + n);
   for (const c of Object.values(CARDS)) { there(c.a); if (c.b) there(c.a + '-b'); if (c.p) there('p-' + c.p); }
   const none = { pt: () => 0, w: 0, k: 0, a: 0, g: 0, d: 0, sn: 0, hn: 0, wins: 0, chars: 6, skins: 0, apex: 0, xmas: 0, cards: 1 }, got = (o, x, st, cs = {}) => Object.keys(o).filter(k => has(o[k], x + k, { ...none, ...st }, cs)).join();
   assert.strictEqual(got(CARDS, 'c', {}), '1'); assert.strictEqual(got(TITLES, 't', {}), '1'); assert.strictEqual(got(CARDS, 'c', { pt: id => id === 'spark' ? 300 : 0 }, { c5: 1 }), '1,5,102');
-  assert.strictEqual(got(TITLES, 't', { w: 10, g: 12, sn: 100, hn: 31 }, { t2: 1 }), '1,2,14,15,25'); assert.strictEqual(got(TITLES, 't', { g: 9, sn: 10, hn: 10, k: 40 }), '1');
+  assert.strictEqual(got(TITLES, 't', { w: 10, g: 12, sn: 100, hn: 31 }, { t2: 1 }), '1,2,14,15,25,271,276'); assert.strictEqual(got(TITLES, 't', { g: 9, sn: 10, hn: 10, k: 40 }), '1,201,276');
+  assert.strictEqual(got(TITLES, 't', { w: 3, k: 5, n: { w: 5, k: 60, k_rifle: 10, wm_depot: 1, wc_spark: 1 } }), '1,14,19,201,271,531,601,706', '전적과 경기에서 센 것 중 큰 쪽을 쓴다');
+  { const T = Object.values(TITLES), names = T.map(o => o.n); assert.strictEqual(new Set(names).size, names.length, '이름이 같은 칭호: ' + names.filter((n, i) => names.indexOf(n) !== i)); assert(T.every(o => o.gr && !/#/.test(o.how || '')));
+    const rules = fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'); for (const o of T) if (o.key) assert(/^(k|wm|wc)_/.test(o.key) || rules.includes(`'${o.key}'`) || html.includes(`addCount('${o.key}'`) || /^m[2-5]$/.test(o.key), '아무도 세지 않는 과제: ' + o.key); }
   const s = sb.newRoom(), K = { key: sb.ADMIN_KEY }, a = sb.step(s, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }, { t: 'skin', eq: {}, cd: 17, tt: 'x' }], 0).id; sb.LINE = 5000; sb.step(s, '', K, [{ t: 'bot', team: 1 }, { t: 'start', map: 'depot' }], 0);
   assert.strictEqual(s.end, 17000); s.rd = 1; sb.startRound(s, 0); assert.strictEqual(s.end, 12000); sb.LINE = 0;
   const out = sb.step(s, a, {}, [], 1), me = out.pl.find(q => q[0] === a), bot = out.pl.find(q => q[0] !== a); assert.deepStrictEqual([me[21], me[22], bot[21], out.kb], [17, 1, -1, null].map(v => v));
   s.ph = 'live'; s.end = 1e6; sb.hurt(s, s.pl[bot[0]], s.pl[a], 500, 'rifle', 'body', 2); assert.strictEqual(sb.step(s, a, {}, [], 2).kb, bot[0]); sb.startRound(s, 3); assert.strictEqual(sb.step(s, a, {}, [], 3).kb, null);
   console.log('프로필 카드 점검 통과');
+}
+
+{ // 도전 과제: 한 일이 그 사람에게만 세어지고, 새 경기에서는 처음부터 센다
+  const K = { key: sb.ADMIN_KEY }, s = sb.newRoom(), join = (team, char) => sb.step(s, '', {}, [{ t: 'pick', team, char }], 0).id, a = join(0, 'bolt'), a2 = join(0, 'iron'), b = join(1, 'lumi'), b2 = join(1, 'sona'), P = s.pl, ct = (id, now) => JSON.parse(JSON.stringify(sb.step(s, id, {}, [], now).ct));
+  sb.step(s, '', K, [{ t: 'start', map: 'depot' }], 1000); assert.strictEqual(ct(a, 1000), null); const live = () => { s.ph = 'live'; s.end = 1e9; for (const i in P) Object.assign(P[i], { al: true, hp: 100, ar: 0, und: 0 }); }, id = s.gid;
+  live(); P[a].x = 0; P[b].x = 1000; P[b].y = P[a].y; sb.hurt(s, P[a2], P[b], 30, 'pistol', 'body', 1100); sb.hurt(s, P[a], P[b], 500, 'rifle', 'head', 1100); sb.hurt(s, P[a], P[a2], 500, 'boom', 'body', 1100); P[a].hp = 9; sb.hurt(s, P[a], P[b2], 500, 'boom', 'body', 1100);
+  assert.deepStrictEqual(ct(a, 1200), { id, dm: 170, k: 2, k_rifle: 1, hs: 1, far: 1, fb: 1, ks: 1, low: 1, m2: 1, r: 1, sv: 1, cl: 1 }, '혼자 남아 두 명을 잡고 이긴 라운드'); assert.deepStrictEqual(ct(a2, 1200), { id, dm: 30, a: 1, d: 1, r: 1 }, '같은 팀에게 쓰러진 것은 상대의 킬이 아님');
+  assert.strictEqual(ct(a, 4000), null, '바뀐 것이 없으면 보내지 않는다');
+  for (let i = 0; i < 5; i++) { live(); sb.endRound(s, i < 3 ? 1 : 0, '', 5000); } assert.strictEqual(ct(a, 5000).pf, 2); s.sc = [6, 0]; sb.finish(s, 0, '', 6000);
+  const w = ct(a, 6000); assert.deepStrictEqual([w.g, w.w, w.wm_depot, w.wc_bolt, w.nd, w.pw, w.cb, w.mv], [1, 1, 1, 1, 1, 1, undefined, 1]); assert.deepStrictEqual([ct(b, 6000).g, ct(b, 6000).w], [1, undefined]);
+  s.ph = 'lobby'; sb.step(s, '', K, [{ t: 'start', map: 'depot' }], 9000); assert.strictEqual(ct(a, 9000), null); sb.hurt(s, P[a], P[b], 500, 'knife', 'body', 9100); const n = ct(a, 9100); assert.deepStrictEqual([n.id, n.k, n.k_knife, n.g], [9000, 1, 1, undefined]);
+  console.log('도전 과제 점검 통과');
 }
 
 { // 숙련도와 전적: 이긴 사람의 캐릭터만 점수가 오르고, 전적은 두 팀 모두 사람일 때만, 로그인한 사람 것만 센다
@@ -891,9 +909,9 @@ console.log('규칙 점검 통과');
     setBag: async (tok, bag) => { const r = find(tok); if (r) r.bag = bag; return !!r; },
   });
   const no = (p, code) => assert.rejects(p, e => e.code === code && !!e.msg);
-  const bag = { c: 300, own: { '19rifle': 1, '<b>': 1 }, ch: { iron: 1, '<b>': 1 }, eq: { rifle: 19, knife: 4 }, cs: { c2: 1, '<b>': 1 }, cd: 2, tt: 1e9, last: 'g1' };
+  const bag = { c: 300, own: { '19rifle': 1, '<b>': 1 }, ch: { iron: 1, '<b>': 1 }, eq: { rifle: 19, knife: 4 }, cs: { c2: 1, '<b>': 1 }, n: { k: 7.5, k_rifle: 3, sw: 0, k_x9: 1, w: '<b>', '<b>': 1 }, cd: 2, tt: 1e9, last: 'g1' };
   const a = await api.enter({ id: ' Hong1 ', pw: 'secret1', bag });
-  assert.strictEqual(a.id, 'hong1'); assert.deepStrictEqual(a.bag, { c: 300, own: { '19rifle': 1 }, ch: { iron: 1 }, eq: { rifle: 19 }, cs: { c2: 1 }, cd: 2, tt: 1, last: 'g1' });
+  assert.strictEqual(a.id, 'hong1'); assert.deepStrictEqual(a.bag, { c: 300, own: { '19rifle': 1 }, ch: { iron: 1 }, eq: { rifle: 19 }, cs: { c2: 1 }, n: { k: 7, k_rifle: 3 }, cd: 2, tt: 1, last: 'g1' });
   assert(!JSON.stringify([...rows]).includes('secret1') && !JSON.stringify([...rows]).includes(a.tok), '비밀번호와 열쇠를 그대로 저장하면 안 됨');
   assert(a.fresh); await no(api.enter({ id: '<b>', pw: 'secret1' }), 400); await no(api.enter({ id: 'kim', pw: '123' }), 400);
   await no(api.enter({ id: 'hong1', pw: 'wrong-pw' }), 401);
