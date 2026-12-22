@@ -123,6 +123,15 @@ use(MAPS1);
   s.pl[a].w = 'rifle'; sb.step(s, a, at(a), [{ t: 'drop' }], t += 50); assert.strictEqual(s.pl[a].w, 'pistol'); assert.strictEqual(s.dr.length, 1);
   sb.step(s, a, at(a), [], t += 50); assert.strictEqual(s.pl[a].w, 'pistol', '버린 직후에는 다시 줍지 않음');
   sb.step(s, a, at(a), [], t += 2000); assert.strictEqual(s.pl[a].w, 'rifle'); assert.strictEqual(s.dr.length, 0);
+  { // 총 바꾸기(F): 바닥 총을 들고 내 총은 그 자리에. 남은 탄과 스킨이 따라가고, 멀거나 벽 너머거나 이미 없으면 안 된다
+    const P = s.pl[a], [px, py] = [P.x, P.y], g = { x: px + 40, y: py, w: 'smg', k: 19, t }, take = (o, m) => sb.step(s, a, at(a), [{ t: 'take', x: o.x, y: o.y, w: o.w, m }], t += 50);
+    s.dr = [g]; let r = take(g, 7); assert.strictEqual(P.w, 'smg'); assert.strictEqual(sb.skinOf(P), 19); assert.strictEqual(r.gn[1], null, '남은 탄을 모르는 총은 가득');
+    assert.strictEqual(s.dr.length, 1); assert.deepStrictEqual([s.dr[0].w, s.dr[0].x, s.dr[0].m], ['rifle', g.x, 7]);
+    const n = r.gn[0]; take(g, 7); assert.strictEqual(P.w, 'smg', '이미 없는 총'); r = take(s.dr[0], 30); assert.strictEqual(P.w, 'rifle'); assert.deepStrictEqual([...r.gn], [n + 1, 7], '탄이 채워지지 않는다');
+    s.dr[0].x = px + 200; take(s.dr[0], 7); assert.strictEqual(P.w, 'rifle', '멀면 안 됨');
+    s.dr[0].x = px + 40; s.br.push({ id: 999, r: [px + 15, py - 30, 10, 60], hp: 250, end: t + 9999 }); take(s.dr[0], 7); assert.strictEqual(P.w, 'rifle', '막혀 있으면 안 됨'); s.br.pop();
+    P.w = 'pistol'; take(s.dr[0], 7); assert.strictEqual(P.w, 'smg'); assert.strictEqual(s.dr.length, 0, '권총은 놓지 않는다'); P.w = 'rifle';
+  }
   // 장치: 공격팀 한 명만 들고, 죽으면 떨어지고, 공격팀만 줍는다
   assert.strictEqual(s.pl[a].dv, 1); assert.strictEqual(sb.step(s, a, {}, [], t).car, a); assert.strictEqual(sb.step(s, b, {}, [], t).car, null, '수비팀은 누가 들었는지 모름');
   s.pl[a].hp = 1; s.pl[b].a = Math.PI; s.pl[b].hb = 7; sb.step(s, b, at(b), [{ t: 'hit', target: a }], t += 50);
