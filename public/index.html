@@ -249,7 +249,7 @@
 #fin b{display:block;font-size:46px;line-height:1.05;letter-spacing:.2em;margin-right:-.2em;font-weight:900;color:#fff;text-shadow:0 0 18px var(--c),0 2px 0 rgba(0,0,0,.5);animation:finWord .5s both}
 #fin p{margin:5px 0 0;font-size:17px;font-weight:700;white-space:nowrap}#fin em{font-style:normal;color:var(--t);margin-left:10px}
 #fin.t3 b{font-size:56px}#fin.t4 b{font-size:64px}
-#fin.pup i{display:none}#fin.pup div{bottom:18px;padding:7px 60px 9px;animation-duration:var(--life)}#fin.pup b{font-size:30px}#fin.pup p{margin-top:3px;font-size:15px}
+#fin.pup i{display:none}#fin.pup.cine div{bottom:18px}#fin.pup div{padding:7px 60px 9px;animation-duration:var(--life)}#fin.pup b{font-size:30px}#fin.pup p{margin-top:3px;font-size:15px}
 #fin.t5 b{font-size:78px;background:var(--aur) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 14px #5fd8ffb0) drop-shadow(0 2px 0 #0008);animation:finWord .5s both,aur 4s linear infinite}
 #fin.t5 i{background:radial-gradient(ellipse at 50% 45%,transparent 48%,#7df4ff55 88%,#a070ffb0 112%,#ff8ae2 140%)}#fin.t5 div::before,#fin.t5 div::after{background:var(--aur);height:3px}
 @keyframes finEdge{0%{opacity:0}6%{opacity:.85}30%{opacity:.42}80%{opacity:.36}100%{opacity:0}}
@@ -5140,8 +5140,8 @@ addEventListener('click', e => { if (e.target.closest?.('button')) { audio(); pl
 let lastHitSnd = 0, dmgNum = null, killT = 0, lastShot = null, hitDir = null, rlOn = false; // 타격감: 명중음, 피해 숫자, 처치 표시, 맞은 방향
 const hitSound = part => { const t = performance.now(); if (t - lastHitSnd < 40) return; lastHitSnd = t; play(part === 'head' ? 'head' : 'hit', part === 'head' ? 0.9 : 0.8, 0, { rate: jit(0.03) }); };
 let lastGun = 0, myStep = 0;
-// 막킬 연출 한 번: 자리를 벽에서 조금 떼고, 쏜 사람 쪽을 보게 세운다. 죽은 사람은 그 둘레를 도는 화면으로 본다
-const finCine = now => !!finNow?.f?.q && now - finNow.t > FIN_CUT; // 장면을 가리는 아래쪽 표시를 잠시 치운다
+// 마무리 한 번: 처치한 자리에 세우고, 저마다 보던 눈 그대로 본다. 볼 눈이 없는 사람(죽었고 따라 볼 팀원도 없음)만 둘레를 도는 화면으로 본다
+const finEye = () => S.my?.al ? { x: me.x, y: me.y, a: yaw } : others.get(follow);
 const FIN_CUT = 850; let finNow = null, finT = -1e9, finLife = 4; const finGroup = new THREE.Group(); scene.add(finGroup);
 const openWay = (x, y, a, far, walls = hard()) => { for (let d = 14; d < far; d += 14) if (walls.some(r => circRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 3, r))) return d - 14; return far; }; // 그쪽으로 벽까지의 거리
 // 초월의 마무리는 맵 대신 새 세계를 그린다(apexfin.js). 걸린 초를 돌려주고, 아니면 0. 닫히는 원(5.6초부터) 너머로는 다시 내 눈이 보인다
@@ -5155,18 +5155,28 @@ function finStage(x, y, who, F, wide, arc = [-1, 1]) { // arc: 카메라가 도�
   return best;
 }
 const lowRoof = (x, y) => { const f = M.floor(x, y); return M.boxes ? Math.min(1, Math.max(.45, (M.ceil(x, y, f) - f) / 150)) : 1; }; // 천장이 낮은 1층에서는 마무리도 작게
+// 보던 눈 그대로 볼 때의 자리: 눈에서 벽에 가리지 않고, 양옆이 트이고, 코앞이 아닌 곳
+function eyeStage(x, y, eye, F, wide) {
+  let best = null; const near = hard().filter(r => circRect(x, y, wide + 180, r));
+  for (let c = 0; c < 25; c++) { const d = c && [45, 95, 160][(c - 1) >> 3], a = c * TAU / 8; if (d && openWay(x, y, a, d + 14, near) < d) continue; const X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d; if (d && Math.abs(M.floor(X, Y) - M.floor(x, y)) > 2) continue;
+    const view = Math.atan2(eye.y - Y, eye.x - X), D = Math.hypot(eye.x - X, eye.y - Y), way = (e, far) => openWay(X, Y, view + e, far, near), u = Math.min(1, way(TAU / 4, wide) / wide, way(-TAU / 4, wide) / wide, (way(Math.PI, 40) + 20) / 60);
+    const v = Math.min(u, D / F) + (openWay(X, Y, view, D) >= D ? 1 : 0) - .2 * Math.cos(view - eye.a) - d * .0012; if (!best || v > best.v) best = { v, u, x: X, y: Y, view }; }
+  return best;
+}
 function startPup([x, y, k, by]) {
-  const now = performance.now(), sk = SKINS[k - 1], f = finModel(k), g = finStage(x, y, by === myId ? me : others.get(by), f.p.F, f.p.wide, f.p.arc), s = Math.max(.4, g.u) * (sk.t > 3 ? 1 : 1.15) * lowRoof(g.x, g.y);
+  const now = performance.now(), sk = SKINS[k - 1], f = finModel(k), eye = finEye(), g = eye ? eyeStage(x, y, eye, f.p.F * (f.p.up || 1), f.p.wide) : finStage(x, y, by === myId ? me : others.get(by), f.p.F, f.p.wide, f.p.arc), s = Math.max(.4, g.u) * (sk.t > 3 ? 1 : 1.15) * lowRoof(g.x, g.y);
+  if (eye) g.view -= f.p.cam(lifeOf(k) * .6).yaw; // 장면이 가장 멋진 쪽이 눈을 향하게
   finGroup.clear(); finGroup.add(f.root); f.root.position.set(g.x, M.floor(g.x, g.y), g.y); f.root.rotation.y = Math.atan2(Math.cos(g.view), Math.sin(g.view));
   f.q.mirror.visible = slowWindows < 2; // 정말 느린 기기에서는 바닥에 비친 모습만 뺀다
   finNow = { t: now, x: g.x, y: g.y, k, T: sk.t, f, view: g.view, s, s0: s, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }; f.p.sound?.(Math.max(.35, 1 - dist(me, { x, y }) / 1800), panOf({ x, y }) * .6);
 }
-function pupFrame(n, T, alive, L) {
+const finSeen = n => { const a = Math.atan2(camera.position.z - n.y, camera.position.x - n.x), d = Math.hypot(camera.position.x - n.x, camera.position.z - n.y); return openWay(n.x, n.y, a, d) >= d; }; // 벽 너머에서 보면 벽 위로 솟은 만큼만 보인다
+function pupFrame(n, T, own, L) { // own: 보던 눈 그대로
   const { f } = n, { p, q } = f, h = M.floor(n.x, n.y), c = p.cam(n.calm ? L / 2 : T); // calm: 카메라를 세워 둔다
-  n.s = alive ? Math.max(n.s0 * .3, Math.min(n.s, Math.hypot(camera.position.x - n.x, camera.position.z - n.y) / p.F * 1.15)) : n.s0; f.root.scale.setScalar(n.s);
-  const shut = T > L - .4 ? lerp(p.wide * 1.25, 0, sm(T, L - .4, L - .03)) : 999, R = p.R; q.u.cut.value = shut / q.mesh.scale.x; q.u.pull.value = p.pull || 110; q.reset(); p.pose(f, T); q.pose(); q.u.time.value = f.f.u.T.value = T; q.u.fy.value = h + 1.4 * n.s; q.u.disc.value = R; for (const o of f.x) { o.u.T.value = T; o.u.cut.value = shut; }
+  n.s = own ? Math.max(n.s0 * .3, Math.min(n.s, Math.hypot(camera.position.x - n.x, camera.position.z - n.y) / p.F / (p.up || 1))) : n.s0; f.root.scale.setScalar(n.s);
+  const shut = T > L - .4 ? lerp(p.wide * 1.25, 0, sm(T, L - .4, L - .03)) : 999, R = p.R; q.u.cut.value = shut / q.mesh.scale.x; n.pull = lerp(n.pull ?? 1, !own || finSeen(n) ? 1 : 0, .2); q.u.pull.value = (p.pull || 110) * n.pull; q.reset(); p.pose(f, T); q.pose(); q.u.time.value = f.f.u.T.value = T; q.u.fy.value = h + 1.4 * n.s; q.u.disc.value = R; for (const o of f.x) { o.u.T.value = T; o.u.cut.value = shut; }
   const o = eo(T, 0, .5); f.f.u.open.value = Math.min(shut, R * eo(T, .05, .8) * 1.1); f.f.u.ring.value = Math.min(shut, R * .8 * o); f.f.u.lit.value = (T < .5 ? 1 : .55 + .45 * sm(T, L - .5, L - .3)) * sm(T, 0, .08); f.f.u.R.value = R;
-  if (!alive) { const a = n.view + c.yaw, d = p.F * .6516 * n.s * c.d; camera.position.set(n.x + Math.cos(a) * d, h + c.h * n.s, n.y + Math.sin(a) * d); camera.lookAt(n.x, h + c.look * n.s, n.y); }
+  if (!own) { const a = n.view + c.yaw, d = p.F * .6516 * n.s * c.d; camera.position.set(n.x + Math.cos(a) * d, h + c.h * n.s, n.y + Math.sin(a) * d); camera.lookAt(n.x, h + c.look * n.s, n.y); }
 }
 function startFin([x, y, k, by]) {
   const now = finT = performance.now(), sk = SKINS[k - 1], T = sk.t; finLife = lifeOf(k); if (PUPS[sk.n]) { startPup([x, y, k, by]); finNow.life = finLife; finShow(k, by, { x, y }); return; }
@@ -5175,22 +5185,22 @@ function startFin([x, y, k, by]) {
   for (let i = 0; i < 12; i++) { const a = i * TAU / 12, c = 1 - openWay(x, y, a, far) / far; ox -= Math.cos(a) * c; oy -= Math.sin(a) * c; }
   const l = Math.hypot(ox, oy), go = l ? Math.min(far * .7, l * far * .3, openWay(x, y, Math.atan2(oy, ox), far) * .6) : 0; if (go) { x += ox / l * go; y += oy / l * go; }
   let view = 0, best = -1; for (let i = 0; i < 12; i++) { const a = i * TAU / 12, d = Math.min(...[-.34, 0, .34].map(e => openWay(x, y, a + e, FIN_S[T] * 17))) * (1 + .15 * Math.cos(a - Math.atan2((who?.y ?? y) - y, (who?.x ?? x + 1) - x))); if (d > best) { best = d; view = a; } }
-  let room = 1; for (let i = 0; i < 6; i++) { const a = i * TAU / 12; room = Math.min(room, (openWay(x, y, a, far) + openWay(x, y, a + Math.PI, far)) / (FIN_S[T] * 8)); } const size = FIN_S[T] * Math.max(.55, room) * lowRoof(x, y); // 좁은 골목에서는 작게
-  finGroup.clear(); const f = finModel(k); { f.root.scale.setScalar(size); finGroup.add(f.root); f.root.position.set(x, M.floor(x, y), y); f.root.rotation.y = Math.atan2(-Math.cos(view), -Math.sin(view)); } // 정면은 모두가 함께 보는 카메라 쪽
+  let room = 1; for (let i = 0; i < 6; i++) { const a = i * TAU / 12; room = Math.min(room, (openWay(x, y, a, far) + openWay(x, y, a + Math.PI, far)) / (FIN_S[T] * 8)); } const eye = finEye(), size = FIN_S[T] * Math.max(.55, room) * lowRoof(x, y) * (eye && room === 1 ? Math.max(1, Math.min(1.5, Math.hypot(eye.x - x, eye.y - y) / FIN_S[T] / 14)) : 1); // 좁은 골목에서는 작게, 멀리서 보면 조금 크게
+  if (eye) view = Math.atan2(eye.y - y, eye.x - x); finGroup.clear(); const f = finModel(k); { f.root.scale.setScalar(size); finGroup.add(f.root); f.root.position.set(x, M.floor(x, y), y); f.root.rotation.y = Math.atan2(-Math.cos(view), -Math.sin(view)); } // 정면은 보는 눈 쪽
   finNow = { life: finLife, t: now, x, y, k, T, f, view, s: size, s0: size, dist: Math.min(best / 1.15, size * 14), calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
   finShow(k, by, spot);
 }
 function finShow(k, by, spot) { const sk = SKINS[k - 1], T = sk.t;
   const name = S.roster.find(o => o.id === by)?.n || '', el = $('fin'); $('finName').textContent = name; $('finSkin').textContent = sk.n; el.style.setProperty('--c', sk.c[3]); el.style.setProperty('--t', TIERS[sk.t].c); el.className = ''; void el.offsetWidth; el.className = 'on t' + T + (PUPS[sk.n] ? ' pup' : ''); el.style.setProperty('--life', finLife + 's'); finSound(k, spot);
 }
-function finFrame(now, alive) { // 고리와 빛기둥은 매 장면, 조각들은 finPose가 움직인다
+function finFrame(now, own) { // 고리와 빛기둥은 매 장면, 조각들은 finPose가 움직인다
   const n = finNow; if (!n) return; const T = (now - n.t) / 1000; if (T > n.life || S.ph === 'prep') { finNow = null; finGroup.clear(); $('fin').className = ''; document.body.classList.remove('apex'); return; }
   if (n.apex) return void document.body.classList.toggle('apex', T < 5.7);
-  M.ref = n.z ??= M.ref; onLv(n.z, () => finDraw(n, T, alive));
+  M.ref = n.z ??= M.ref; onLv(n.z, () => finDraw(n, T, own));
 }
-function finDraw(n, T, alive) {
-  if (n.f.q) return pupFrame(n, T, alive, n.life);
-  if (alive) { n.s = Math.max(n.s0 * .25, Math.min(n.s, Math.hypot(camera.position.x - n.x, camera.position.z - n.y) / 11)); } else n.s = n.s0; // 코앞에서 잡으면 눈앞을 덮지 않게 작게
+function finDraw(n, T, own) {
+  $('fin').classList.toggle('cine', !own); if (n.f.q) return pupFrame(n, T, own, n.life);
+  if (own) { n.s = Math.max(n.s0 * .25, Math.min(n.s, Math.hypot(camera.position.x - n.x, camera.position.z - n.y) / 11)); } else n.s = n.s0; // 코앞에서 잡으면 눈앞을 덮지 않게 작게
   n.f.root.scale.setScalar(n.s);
   const sk = SKINS[n.k - 1], c = sk.c, s = n.s, f = M.floor(n.x, n.y), put = (geo, tex, col, op, x, y, z, h, r) => { if (op <= .01) return; const m = addM(geo, tex, col, op); m.scale.set(x, y, z); m.position.set(n.x, f + h, n.y); if (r) m.rotation.y = r; dyn.add(m); }, gone = 1 - sm(T, 3, 3.8);
   finPose(n.f, T);
@@ -5198,7 +5208,7 @@ function finDraw(n, T, alive) {
   { const w = 1 - sm(T, .1, 1), a = Math.atan2(camera.position.x - n.x, camera.position.z - n.y); put(beamGeo, beamTex, c[3], w, s * (.8 + w * 2.6), s * 15, 1, 0, a); put(beamGeo, beamTex, '#fffdf4', w, s * (.2 + w), s * 13, 1, 0, a); }
   { const w = n.f.state(T).beam || 0, a = Math.atan2(camera.position.x - n.x, camera.position.z - n.y); put(beamGeo, beamTex, c[3], w, s * (.5 + w * 1.6), s * 17, 1, 0, a); put(beamGeo, beamTex, '#fffdf4', w, s * w * .7, s * 16, 1, 0, a); }
   put(flatGeo, runeTex, c[3], .75 * gone * sm(T, 0, .4), s * 4.4, 1, s * 4.4, 1, T * .5); put(flatGeo, glowTex, c[3], .5 * gone * sm(T, 0, .3), s * 7, 1, s * 7, .8);
-  if (!alive) { const a = n.view + (n.calm ? 0 : (T - 1.9) * .16), d = Math.max(s * 5, n.dist) * (1.05 - T * .03), h = f + s * 3.6 + d * .12; camera.position.set(n.x + Math.cos(a) * d, h, n.y + Math.sin(a) * d); camera.lookAt(n.x, f + s * (2.6 + n.T * .3), n.y); }
+  if (!own) { const a = n.view + (n.calm ? 0 : (T - 1.9) * .16), d = Math.max(s * 5, n.dist) * (1.05 - T * .03), h = f + s * 3.6 + d * .12; camera.position.set(n.x + Math.cos(a) * d, h, n.y + Math.sin(a) * d); camera.lookAt(n.x, f + s * (2.6 + n.T * .3), n.y); }
 }
 // 신화의 무기고와 뽑기 뒤에 펼치는 하늘: [위에서 아래로 네 색, 안개, 구름빛]
 const SKY = {
@@ -6266,7 +6276,7 @@ function frame() {
   const my = S.my; let alive = my && my.al && my.t != null;
   // 카메라: 살아 있으면 1인칭, 죽으면 위에서 내려다보기
   let watch = ADMIN ? follow : null; // 누구 눈으로 보는가: 관리자가 고른 학생, 또는 죽은 뒤 살아 있는 팀원
-  if (!ADMIN && !alive && my && my.t != null && playing()) {
+  if (!ADMIN && !alive && my && my.t != null && (playing() || finNow && !finNow.apex)) {
     const mates = [...others].filter(([, q]) => q.t === my.t).map(([id]) => id);
     if (!mates.includes(follow)) follow = mates[0] ?? null;
     watch = follow;
@@ -6419,13 +6429,13 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     const q = others.get(watch), qe = EYE - (q.cz ? 10 : 0) + q.z;
     camera.position.set(q.x, qe, q.y); camera.lookAt(q.x + Math.cos(q.a), qe, q.y + Math.sin(q.a));
   } else { camera.position.set(W / 2, Math.max(H, W / camera.aspect) / 1.45, H / 2 + 1); camera.lookAt(W / 2, 0, H / 2); }
-  if (finNow && now - finNow.t > FIN_CUT && apexT(now) < 5.5) alive = false; // 막킬 연출은 어디에 있든 모두 같은 장면으로 본다
-  finFrame(now, alive); const fp = alive || others.has(watch) || !!finNow;
+  const cine = !!finNow && (finNow.apex ? now - finNow.t > FIN_CUT && apexT(now) < 5.5 : !alive && !others.has(watch)); if (cine) alive = false; // 초월만 모두 새 세계로 넘어가고, 나머지는 보던 눈 그대로
+  finFrame(now, !cine); const fp = alive || others.has(watch) || !!finNow;
   scene.fog.far = fp ? 3200 : 1e6; scene.fog.near = fp ? 900 : 1e6 - 1;
   if (mapGroup.userData.roofs) mapGroup.userData.roofs.visible = fp; // 위에서 내려다볼 때는 집 지붕을 걷어 안이 보이게 한다
   if (!alive && others.has(watch) && models.has(watch)) models.get(watch).visible = false;
   const zoom = scoped(), ads = alive && aiming(), rush = alive && (me.dashT > 0 || me.launchT > 0) ? 8 : 0, fov = ads ? AIMFOV[me.w] : 75 + rush; // 돌진할 때 시야가 살짝 넓어져 빨라 보인다
-  const near = finNow?.f?.q && !alive ? 55 * finNow.s : 2; // 마무리를 찍는 카메라 코앞에 걸리는 등이나 난간은 건너뛴다
+  const near = finNow?.f?.q && cine ? 55 * finNow.s : 2; // 마무리를 찍는 카메라 코앞에 걸리는 등이나 난간은 건너뛴다
   if (camera.fov !== fov || camera.near !== near) { camera.fov = fov; camera.near = near; camera.updateProjectionMatrix(); }
   const gkey = me.knife ? 'knife' : me.w, gsk = my ? (me.knife ? bag.eq.knife : my.sk) || 0 : 0, gk = SKINS[gsk - 1] ? gsk : 0; if (my && gkey + my.t + my.c + gk !== vmKey) viewGun(gkey, my.t, gk);
   vm.visible = !!alive && !zoom; kick *= 0.8;
@@ -6602,7 +6612,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       });
       ctx.restore();
     }
-    if (!finCine(now)) { ctx.drawImage(statusStrip,0,CH-height);
+    if (!cine || !finNow?.f?.q) { ctx.drawImage(statusStrip,0,CH-height);
     text(my.cr+' CR   /   '+Math.round(ping)+' ms',CW-pad,baseline+8,12,'#9ff3de','right'); }
     if (my.u >= ULT && (me.lastU ?? ULT) < ULT) { ultReadyT = now; play('ready'); } me.lastU = my.u; // 필살기가 막 준비됨
     if (now - ultReadyT < 2000) text(`필살기 준비 완료: [X] ${c.ab.X[0]}`, CW / 2, sy - 18, 22, gc);
@@ -6673,9 +6683,9 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   if (!ADMIN && !lobbyOpen && !locked && alive && !TOUCH) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(CW/2-149,70,298,30);text('클릭하여 조준　 /　 ESC 마우스 해제',CW/2,90,13,'#d5f6f0'); }
   if (S.pz) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, CH / 2 - 60, CW, 90); text('일시정지', CW / 2, CH / 2, 44, '#ffd166'); }
   if (S.ph === 'prep') text(`${role} 준비! ${tm}`, CW / 2, CH / 2 - 80, 44, '#ffd166');
-  if (my && my.al && finNow && !finNow.apex) for (const t of [FIN_CUT, finLife * 1000]) { const a = 1 - Math.abs(now - finT - t) / 170; if (a > 0) { ctx.fillStyle = `rgba(4,12,20,${a})`; ctx.fillRect(0, 0, CW, CH); } } // 내 눈과 막킬 장면을 오갈 때 잠깐 어두워진다
   if (S.msg !== msgWas) { msgWas = S.msg; msgT = now; }
-  if (S.msg) { const CH = finNow ? 392 : hud.height, k = Math.min(1, (now - msgT) / 250), bw2 = CW * (0.3 + 0.7 * k); const g = ctx.createLinearGradient(CW / 2 - bw2 / 2, 0, CW / 2 + bw2 / 2, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(10,14,24,.78)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(CW / 2 - bw2 / 2, CH / 2 - 128, bw2, 76); ctx.fillStyle = 'rgba(255,209,102,.8)'; ctx.fillRect(CW / 2 - bw2 * 0.3, CH / 2 - 128, bw2 * 0.6, 2); ctx.fillRect(CW / 2 - bw2 * 0.3, CH / 2 - 54, bw2 * 0.6, 2); ctx.globalAlpha = k; text(S.msg, CW / 2, CH / 2 - 76, 40 + (1 - k) * 16, '#ffd166', 'center', CW * 0.9); ctx.globalAlpha = 1; } // 라운드 알림: 가운데 띠가 펼쳐지며 글자가 들어온다
+  const stay = finNow && !finNow.apex ? Math.max(0, Math.min(1, (1500 - now + msgT) / 300)) : 1; // 마무리가 피어나면 알림 띠가 비켜 준다
+  if (S.msg && stay) { ctx.globalAlpha = stay; const CH = finNow ? 392 : hud.height, k = Math.min(1, (now - msgT) / 250), bw2 = CW * (0.3 + 0.7 * k); const g = ctx.createLinearGradient(CW / 2 - bw2 / 2, 0, CW / 2 + bw2 / 2, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(10,14,24,.78)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(CW / 2 - bw2 / 2, CH / 2 - 128, bw2, 76); ctx.fillStyle = 'rgba(255,209,102,.8)'; ctx.fillRect(CW / 2 - bw2 * 0.3, CH / 2 - 128, bw2 * 0.6, 2); ctx.fillRect(CW / 2 - bw2 * 0.3, CH / 2 - 54, bw2 * 0.6, 2); ctx.globalAlpha = k * stay; text(S.msg, CW / 2, CH / 2 - 76, 40 + (1 - k) * 16, '#ffd166', 'center', CW * 0.9); ctx.globalAlpha = 1; } // 라운드 알림: 가운데 띠가 펼쳐지며 글자가 들어온다
   if (tut) tutMark();
   drawFps(now, Math.round(20 + H * ms));
 }
