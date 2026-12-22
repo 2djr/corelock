@@ -6,7 +6,14 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
   [['코어록', 'core', 0], ['새벽 능선', 'ridge', 1], ['오로라', 'aurora', 1, 'star'], ['밤의 도시', 'neon', 1], ['벚꽃 언덕', 'blossom', 1, 'petal'], ['모래 언덕', 'dunes', 1], ['안개 숲', 'woods', 1, 'spark'], ['푸른 파도', 'wave', 1], ['유성우', 'meteor', 1, 'star'],
     ['천둥북', 'thunder', 3, 'spark', 'on'], ['심해등불', 'deep', 3, 'bubble', 'on'], ['은하수', 'galaxy', 3, 'star', 'on'], ['산군', 'tiger', 3, 'leaf', 'on'], ['비취궁', 'jade', 3, 'spark', 'on'], ['서리맥', 'frost', 3, 'snow', 'on'],
     ['구미호', 'fox', 4, 'petal', 'on'], ['천문의', 'orrery', 4, 'star', 'on'], ['불새', 'bird', 4, 'leaf', 'on'], ['화이트 크리스마스', 'xmas', 4, 'snow', 'on'], ['용오름', 'dragon', 4, 'bubble', 'on'],
-    ['문폴', 'moon', 5, 'star', 'swap'], ['태양 불사조', 'sun', 5, 'spark', 'on']].forEach(([n, a, t, p, b], i) => { CARDS[i + 1] = { n, a, t, p, b, cost: COST[t] }; });
+    ['문폴', 'moon', 5, 'star', 'swap'], ['태양 불사조', 'sun', 5, 'spark', 'on'],
+    // 여기부터 재혁이 그린 배너 36종 (docs/banners)
+    ['청화의 달', 'vista-porcelain', 5, 'petal', 'on'], ['태양의 품', 'vista-solar', 5, 'spark', 'on'], ['달맞이 구미호', 'vista-sakura', 4, 'petal', 'on'], ['오로라의 청룡', 'vista-azure', 4, 'star', 'on'], ['눈송이 마을', 'vista-globe', 4, 'snow', 'on'], ['단풍 불새', 'vista-maple', 4, 'leaf', 'on'],
+    ['폭풍의 북', 'vista-drum', 3, 'spark', 'on'], ['심연의 등불', 'vista-kraken', 3, 'bubble', 'on'], ['은하 궤도', 'vista-saturn', 3, 'star', 'on'], ['금송의 산군', 'vista-pine', 3, 'leaf', 'on'], ['구름 위 비취궁', 'vista-jade', 3, 'spark', 'on'], ['서리맥의 결정', 'vista-quartz', 3, 'snow', 'on'],
+    ['붉은 일식', 'vista-wolf', 3, 'spark', 'on'], ['숲의 왕', 'vista-stag', 3, 'leaf', 'on'], ['물결의 춤', 'vista-koi', 3, 'petal', 'on'], ['검은 전령', 'vista-raven', 3, 'petal', 'on'], ['하늘고래', 'vista-whale', 3, 'star', 'on'], ['수정 나비', 'vista-iris', 3, 'spark', 'on'],
+    ['벚꽃 야간열차', 'vista-train', 2, 'petal'], ['지구 너머', 'vista-orbit', 2, 'star'], ['네온 질주', 'vista-rider', 2, 'spark'], ['천공의 성', 'vista-citadel', 2, 'petal'], ['붉은 검객', 'vista-ronin', 2, 'leaf'], ['달빛 항해', 'vista-corsair', 2, 'star'],
+    ['마법사 냥이', 'vista-witch', 2, 'spark'], ['초승달 토끼', 'vista-rabbit', 2, 'star'], ['가을 레서판다', 'vista-panda', 2, 'leaf'], ['웃는 우파루파', 'vista-axolotl', 2, 'bubble'], ['보물 지킴이', 'vista-hatchling', 2, 'spark'], ['구름잠 웰시코기', 'vista-corgi', 2, 'star'],
+    ['별을 읽는 천문의', 'vista-orrery', 4, 'star', 'on'], ['흑요석 장미', 'vista-thorn', 1, 'petal'], ['시간의 서고', 'vista-sands', 1, 'spark'], ['설야의 등불', 'vista-lantern', 1, 'snow'], ['잠든 왕국', 'vista-manta', 1, 'bubble'], ['별의 문', 'vista-portal', 1, 'star']].forEach(([n, a, t, p, b], i) => { CARDS[i + 1] = { n, a, t, p, b, cost: COST[t] }; });
   // st: 지금까지의 기록 { g, w, k, d, a, sn, hn, wins 이겨 본 캐릭터 수, chars 가진 캐릭터 수, skins 가진 스킨 수, apex 초월 스킨 수, xmas, cards 가진 카드 수, pt(캐릭터), n 도전 과제에서 센 것 }
   // [이름, 등급, 값(숫자) 또는 [얻는 법, 지금 값, 목표]]
   const TITLES = {}, acc = st => st.sn ? st.hn / st.sn * 100 : 0;
@@ -18,7 +25,7 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
     ['사냥꾼', 1, ['50킬 하기', 'k', 50]], ['해결사', 2, ['300킬 하기', 'k', 300]], ['일당백', 3, ['1000킬 하기', 'k', 1000]], ['든든한 어깨', 1, ['도움 30번 하기', 'a', 30]], ['최고의 단짝', 2, ['도움 150번 하기', 'a', 150]], ['백전노장', 3, ['경기 100번 하기', 'g', 100]],
     ['매의 눈', 2, ['10경기 넘게 하고 명중률 30% 넘기', st => st.g < 10 ? 0 : acc(st), 30]], ['명사수', 3, ['20경기 넘게 하고 명중률 40% 넘기', st => st.g < 20 ? 0 : acc(st), 40]], ['불사신', 3, ['20경기 넘게 하고 킬뎃 2 넘기', st => st.g < 20 ? 0 : st.k / Math.max(1, st.d), 2]],
     ['팔방미인', 2, ['캐릭터 10명으로 이기기', wins, 10]], ['만능 요원', 4, ['캐릭터 30명으로 이기기', wins, 30]], ['드림팀 감독', 4, ['캐릭터 30명 모으기', st => st.chars, 30]],
-    ['수집가', 1, ['총 스킨 20개 모으기', st => st.skins, 20]], ['큰손', 2, ['총 스킨 100개 모으기', st => st.skins, 100]], ['박물관장', 3, ['총 스킨 300개 모으기', st => st.skins, 300]], ['초월자', 5, ['초월 스킨 얻기', st => st.apex, 1]], ['산타의 친구', 4, ['화이트 크리스마스 스킨 받기', st => st.xmas, 1]], ['카드 수집가', 3, ['카드 15장 모으기', st => st.cards, 15]],
+    ['수집가', 1, ['총 스킨 20개 모으기', st => st.skins, 20]], ['큰손', 2, ['총 스킨 100개 모으기', st => st.skins, 100]], ['박물관장', 3, ['총 스킨 300개 모으기', st => st.skins, 300]], ['초월자', 5, ['초월 스킨 얻기', st => st.apex, 1]], ['산타의 친구', 4, ['화이트 크리스마스 스킨 받기', st => st.xmas, 1]], ['배너 수집가', 3, ['배너 15장 모으기', st => st.cards, 15]], ['배너 부자', 3, ['배너 40장 모으기', st => st.cards, 40]], ['배너 박물관', 4, ['배너 80장 모으기', st => st.cards, 80]],
   ].forEach(([n, t, how], i) => { TITLES[i + 1] = { n, t, ...(Array.isArray(how) ? { how: how[0], goal: how[2], ...(typeof how[1] === 'string' ? { key: how[1], now: count(how[1]) } : { now: how[1] }) } : { cost: how }), gr: GR(i + 1) }; });
   const steps = (id, gr, key, how, goals, names) => names.forEach((n, i) => { TITLES[id + i] = { n, t: i, how: how.replace('#', goals[i].toLocaleString('en')), goal: goals[i], key, now: count(key), gr }; }); // 다섯 단계짜리 과제 하나
   // 도전 과제. [묶음, 열쇠(rules.js의 ct가 세는 이름. ws와 dy는 화면이 센다), 하는 일, 목표 다섯, 칭호 다섯]
@@ -73,5 +80,13 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
   });
   const pic = n => 'art/card-' + n + '.webp';
   const has = (o, key, st, cs) => o.cost === 0 || !!cs[key] || !!o.goal && o.now(st) >= o.goal;
-  return { CARDS, TITLES, pic, has };
+  // 배너 뽑기: 등급을 확률대로 정하고 그 등급에서 아직 없는 것을 준다. 다 모은 등급은 빼고 나머지로 확률을 나눈다. 없으면 0
+  const ODDS = [0, 40, 42, 12, 5, 1];
+  const draw = (st, cs, rnd = Math.random) => {
+    const left = ODDS.map((_, t) => Object.keys(CARDS).map(Number).filter(k => CARDS[k].t === t && !has(CARDS[k], 'c' + k, st, cs)));
+    let x = rnd() * ODDS.reduce((a, p, t) => a + (left[t].length ? p : 0), 0);
+    for (let t = 1; t < ODDS.length; t++) if (left[t].length && (x -= ODDS[t]) < 0) return left[t][Math.floor(rnd() * left[t].length)];
+    return left.findLast(l => l.length)?.[0] || 0;
+  };
+  return { CARDS, TITLES, pic, has, ODDS, draw };
 };
