@@ -698,3 +698,27 @@ console.log('규칙 점검 통과');
   }
   console.log('걸음 점검 통과');
 }
+
+(async () => { // 계정: 저장소를 메모리로 바꿔 들어가기, 저장, 막는 것들을 본다
+  const rows = new Map(), find = tok => [...rows.values()].find(r => tok && r.tok === tok);
+  const api = require('./accounts').accounts({
+    add: async (id, pw, tok, bag) => !rows.has(id) && !!rows.set(id, { id, pw, tok, bag }),
+    byId: async id => rows.get(id), byTok: async tok => find(tok),
+    setTok: async (id, tok) => { rows.get(id).tok = tok; },
+    setBag: async (tok, bag) => { const r = find(tok); if (r) r.bag = bag; return !!r; },
+  });
+  const no = (p, code) => assert.rejects(p, e => e.code === code && !!e.msg);
+  const bag = { c: 300, own: { '19rifle': 1, '<b>': 1 }, eq: { rifle: 19, knife: 4 }, last: 'g1' };
+  const a = await api.enter({ id: ' Hong1 ', pw: 'secret1', bag });
+  assert.strictEqual(a.id, 'hong1'); assert.deepStrictEqual(a.bag, { c: 300, own: { '19rifle': 1 }, eq: { rifle: 19 }, last: 'g1' });
+  assert(!JSON.stringify([...rows]).includes('secret1') && !JSON.stringify([...rows]).includes(a.tok), '비밀번호와 열쇠를 그대로 저장하면 안 됨');
+  assert(a.fresh); await no(api.enter({ id: '<b>', pw: 'secret1' }), 400); await no(api.enter({ id: 'kim', pw: '123' }), 400);
+  await no(api.enter({ id: 'hong1', pw: 'wrong-pw' }), 401);
+  const b = await api.enter({ id: 'hong1', pw: 'secret1' }); assert.strictEqual(b.bag.c, 300); assert(!b.fresh);
+  await no(api.me({ tok: a.tok }), 401); await no(api.save({ tok: a.tok, bag: {} }), 401); // 다른 기기에서 로그인하면 앞의 열쇠는 못 쓴다
+  await api.save({ tok: b.tok, bag: { ...bag, c: 50 } }); assert.strictEqual((await api.me({ tok: b.tok })).bag.c, 50);
+  await api.logout({ tok: b.tok }); await no(api.me({ tok: b.tok }), 401); await no(api.save({ bag: {} }), 401);
+  const bad = await Promise.allSettled(Array.from({ length: 15 }, () => api.enter({ id: 'hong1', pw: 'wrong-pw' })));
+  assert.strictEqual(bad.filter(x => x.reason.code === 429).length, 5); await no(api.enter({ id: 'hong1', pw: 'secret1' }), 429); // 10번 틀리면 맞는 비밀번호도 잠시 막힌다
+  console.log('계정 점검 통과');
+})().catch(e => { console.error(e); process.exit(1); });
