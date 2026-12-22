@@ -1747,7 +1747,7 @@ function makeModel(o) {
   const gun = new THREE.Mesh(gunGeo(w, true), heldMaterial); gun.scale.setScalar(kit.gunScale); ub.add(gun);
   const flash = new THREE.Mesh(flashGeo, gmat('#ffd27a')); flash.position.set(7.4 - GUNX[w][0] * kit.gunScale, 6.8, 0); flash.visible = false; ub.add(flash);
   const tag = label(o.n, COL[o.t]); tag.position.y = 52; g.add(tag);
-  Object.assign(u, { pose: kit.pose, body, ub, legs: [l0, l1], arms: [a0, a1], gun, flash, tag, sil, skel, sig: sigOf(o), lod: d => { skinMesh.geometry = d < 125 ? kit.near : d < 300 ? kit.mid : kit.far; gun.geometry = gunGeo(w, d > 125); } });
+  Object.assign(u, { pose: kit.pose, body, ub, legs: [l0, l1], arms: [a0, a1], gun, flash, muz: -GUNX[w][0] * kit.gunScale, tag, sil, skel, sig: sigOf(o), lod: d => { skinMesh.geometry = d < 125 ? kit.near : d < 300 ? kit.mid : kit.far; gun.geometry = gunGeo(w, d > 125); } });
   scene.add(g); return g;
 }
 const flashGeo = new THREE.SphereGeometry(1.6, 8, 6);
@@ -2018,6 +2018,7 @@ function richModel(o, fine = true) {
     if (id === 'bolt') { form(k([[-9.1, 1.3, 1.25], [-7.4, 1.42, 1.36], [-5, 1.86, 1.72, .1], [-2.4, 2.2, 2.05, .05], [-.2, 2.2, 2.05], [1.7, 1.5, 1.4]]), paM, { parent: leg, n: 16, fold: .012, paint: pnt(1, s) }); }
     else if (bare) { form(k([[-9, 1.22, 1.2], [-7.4, 1.45, 1.4], [-5, 1.82, 1.7, .1], [-3, 2, 1.85]]), skin, { parent: leg, n: 14 }); form(k([[-5.1, 1.75, 1.65], [-5, 2.15, 2], [-2.4, 2.28, 2.1], [0, 2.25, 2.05], [1.6, 1.5, 1.4]]), paM, { parent: leg, n: 14, fold: .025 }); }
     else form(k(slim ? [[-9.2, 1.24, 1.22], [-7.5, 1.4, 1.35], [-5, 1.82, 1.68, .08], [-2.4, 2.15, 1.98, .05], [-.2, 2.18, 2.02], [1.7, 1.5, 1.4]] : baggy ? [[-9.4, 1.75, 1.7], [-8, 2.12, 2.05], [-5.4, 2.42, 2.3], [-2.4, 2.45, 2.25], [-.2, 2.25, 2.05], [1.7, 1.5, 1.4]] : [[-9.3, 1.5, 1.45], [-7.6, 1.75, 1.7], [-5, 2.05, 1.95], [-2.4, 2.25, 2.1], [-.2, 2.2, 2.04], [1.7, 1.5, 1.4]]), paM, { parent: leg, n: 16, div: 3, fold: folds * 1.15, freq: 1.6, seed: s, paint: pnt(1, s) });
+    if (id !== 'bolt') { const r = bare ? 1.3 : slim ? 1.32 : baggy ? 1.98 : 1.62; form(k([-.98, -.7, 0, .7, .98].map(h => [h * r, r * Math.sqrt(1 - h * h), r * Math.sqrt(1 - h * h) * .96])), bare ? skin : paM, { parent: kn, n: fine ? 12 : 8, div: 1 }); } // 무릎을 깊이 굽혀도 바지 속이 비어 보이지 않게 막는다
     if (id === 'bolt') { // 의족: 붉은 정강이 껍데기, 뒤로 휜 검은 날, 관절 고리
       form([[-7.6, .3, .28, .5], [-5.4, .8, .8, .35], [-2.6, 1.2, 1.15, .2], [-.4, 1.25, 1.2, .1], [.9, 1.05, 1.05]], shM, { parent: kn, n: 10 }); form([[-2.2, .5, .7, 1.15], [-1.2, .9, 1.3, 1], [.6, 1, 1.45, .9], [1.7, .7, .95, .8]], ivory, { parent: kn, n: 8, sq: .7, div: 1 });
       for (const d of [-.75, .75]) lock([[-.9, -.2, d], [-2.7, -2.6, d], [-2.3, -5.6, d * .8], [-.5, -8.2, d * .7]], .5, .36, blk, { parent: kn, seg: 7, blunt: 1, dark: 1.3, light: 1.3 }); lock([[-1.4, -.4, 0], [-3.05, -2.7, 0], [-2.7, -5.6, 0], [-.9, -8.6, 0]], .24, .2, gold, { parent: kn, seg: 7, blunt: 1, dark: .9 });
@@ -2030,8 +2031,8 @@ function richModel(o, fine = true) {
     }
     // 신발
     const pointy = id === 'mirror' || id === 'grav' || id === 'warden';
-    if (pointy) { form([[-1.2, 2.5, .95, 1.1], [-.6, 2.4, 1.05, 1], [.1, 1.7, 1, .4], [.8, 1.15, 1, 0], [1.3, 1, .95, 0]], bootM, { parent: ft, n: 14, div: 1 }); const q = put(Co(1.02, 4.2, 6), id === 'grav' ? gold : bootM, 4.4, -.85, 0, ft); q.rotation.z = -P2 - .05; q.scale.set(.75, 1, 1); box(1.5, .5, 1.5, soleM, -1, -1.2, 0, ft, .2); }
-    else { form([[-1.15, 2.4, 1.12, .95], [-.55, 2.42, 1.22, .95], [.05, 1.95, 1.14, .6], [.65, 1.42, 1.06, .18], [1.3, 1.12, 1.02, 0]], bootM, { parent: ft, n: 16, sq: .82, div: 1 }); form([[-1.5, 2.35, 1.1, .95], [-1.46, 2.62, 1.32, .98], [-.95, 2.7, 1.4, 1], [-.92, 2.3, 1.1, .95]], soleM, { parent: ft, n: 16, sq: .78, div: 1 });
+    if (pointy) { form([[-1.21, .1, .1, 1.1], [-1.2, 2.5, .95, 1.1], [-.6, 2.4, 1.05, 1], [.1, 1.7, 1, .4], [.8, 1.15, 1, 0], [1.3, 1, .95, 0]], bootM, { parent: ft, n: 14, div: 1 }); const q = put(Co(1.02, 4.2, 6), id === 'grav' ? gold : bootM, 4.4, -.85, 0, ft); q.rotation.z = -P2 - .05; q.scale.set(.75, 1, 1); box(1.5, .5, 1.5, soleM, -1, -1.2, 0, ft, .2); }
+    else { form([[-1.15, 2.4, 1.12, .95], [-.55, 2.42, 1.22, .95], [.05, 1.95, 1.14, .6], [.65, 1.42, 1.06, .18], [1.3, 1.12, 1.02, 0]], bootM, { parent: ft, n: 16, sq: .82, div: 1 }); form([[-1.51, .1, .1, .95], [-1.5, 2.35, 1.1, .95], [-1.46, 2.62, 1.32, .98], [-.95, 2.7, 1.4, 1], [-.92, 2.3, 1.1, .95]], soleM, { parent: ft, n: 16, sq: .78, div: 1 });
       form([[-1, .9, 1.16, 2.4], [-.5, .95, 1.18, 2.36], [-.05, .5, .85, 2.1]], btM, { parent: ft, n: 10, sq: .85, div: 1 }); if (fine) { for (let j = 0; j < 3; j++) box(.3, .16, 1.35 - j * .1, j % 2 ? btM : ivory, 1.55 - j * .36, .28 + j * .3, 0, ft, 0).rotation.z = -.75; box(.5, 1.2, 1.5, btM, -1.35, -.1, 0, ft, .25); } }
     if (knees) { form([[-1.9, .3, .9, 1.75 * L], [-1.5, .55, 1.4, 1.8 * L], [.7, .6, 1.5, 1.85 * L], [1.4, .3, .9, 1.7 * L]], knees, { parent: kn, n: 8, sq: .55, div: 1 }); box(.25, 1.2, 1.3, mixM(K.knee, .25), 2.42 * L, -.2, 0, kn, 0); form([[-1.5, 1.6 * L, 1.6 * L], [-1.48, 2.16 * L, 2.08 * L], [-1, 2.16 * L, 2.08 * L], [-.98, 1.6 * L, 1.6 * L]], blk, { parent: kn, n: 12, div: 1 }); }
     if (baggy && !['spark', 'grav', 'mist', 'haze'].includes(id)) { const q = new THREE.Group(); q.position.set(.1, -5, s * 2.32 * L); q.rotation.x = -s * .06; leg.add(q); box(2.6, 2.9, .7, mixM(K.pa, -.1), 0, 0, 0, q, .25); box(2.75, .85, .85, mixM(K.pa, .14), 0, 1.25, s * .04, q, .25); }
@@ -2173,30 +2174,46 @@ function legPose(u, hip, knee) { // 엉덩이·무릎 각도를 넣고, 발이 �
   let down = 0; u.legs.forEach((l, i) => { l.rotation.z = hip[i]; l.userData.kn.rotation.z = knee[i]; down = Math.max(down, LEG1 * Math.cos(hip[i]) + LEG2 * Math.cos(hip[i] + knee[i])); });
   return LEG1 + LEG2 - down;
 }
+const STRIDE = run => 30 + 40 * run; // 한 바퀴(두 걸음)에 나아가는 거리
+function gait(p, run) { // 걸음 한 바퀴(p 0~1)에서 두 다리의 각도. 디딘 발은 땅에 붙어 있고, 골반은 낮고 고르게 가며 발을 디딜 때마다 살짝 눌린다. run 0 걷기, 1 뛰기
+  const on = 0.56 - 0.3 * run, half = STRIDE(run) * on / 2, dip = (0.35 + 0.45 * run) * Math.sin(Math.PI * Math.min(1, (p * 2 % 1) / 0.7)), H = Math.sqrt(18.9 ** 2 - half * half) - dip, hip = [], knee = [];
+  for (const i of [0, 1]) {
+    const q = (p + i / 2) % 1, t = (q - on) / (1 - on), x = t < 0 ? half - 2 * half * q / on : half * (2 * ease(t) - 1) - 6 * run * Math.sin(Math.PI * t) * (1 - t), y = H - (t < 0 ? 0 : (1.6 + 2.8 * run) * Math.sin(Math.PI * t ** 0.75)); // 뻗은 발은 뒤에 남았다가 낮게 앞으로 온다
+    const d = Math.min(18.95, Math.hypot(x, y)), k = Math.acos((d * d - LEG1 ** 2 - LEG2 ** 2) / (2 * LEG1 * LEG2));
+    knee.push(-k); hip.push(Math.atan2(x, y) + Math.atan2(LEG2 * Math.sin(k), LEG1 + LEG2 * Math.cos(k)));
+  }
+  return { hip, knee, down: LEG1 + LEG2 - H, dip };
+}
 function animModel(g, st, now, dt) {
   const u = g.userData, sp = Math.min(1.4, (st.spd || 0) / 130), lerp = (k, v, r = 10) => (u[k] = (u[k] || 0) + (v - (u[k] || 0)) * Math.min(1, dt * r));
-  u.ph = (u.ph || 0) + (st.fwd < -0.3 ? -1 : 1) * Math.min(st.spd || 0, 200) * dt / 8.5; // 발걸음은 실제로 움직인 거리에 맞춘다 (뒷걸음이면 거꾸로)
-  const k = lerp('mv', sp > 0.12 ? 1 : 0), c = lerp('cz', st.cz ? 1 : 0, 12), a = lerp('air', st.air ? 1 : 0, 14), amp = (0.3 + 0.38 * Math.min(1, sp)) * (1 - 0.5 * c), rest = (1 - k) * (1 - c) * (1 - a), P = u.pose; // rest: 가만히 서 있을 때만 캐릭터마다 다른 자세를 섞는다
-  const hip = [0, 1].map(i => Math.sin(u.ph + i * Math.PI) * amp * k * (1 - a) + 0.9 * c + (i ? 0.25 : 0.75) * a + P.hip[i] * rest);
-  const knee = [0, 1].map(i => -Math.max(0, Math.cos(u.ph + i * Math.PI)) * (0.7 + 0.5 * sp) * k * (1 - a) - 0.08 * k - 1.55 * c - (i ? 0.7 : 1.3) * a + P.kn[i] * rest);
-  u.body.position.y = -legPose(u, hip, knee) * (1 - a);
+  const run = Math.max(0, Math.min(1, (sp - 0.35) / 0.55)), back = (st.fwd ?? 1) < -0.3 ? -1 : 1; // 발걸음은 실제로 움직인 거리에 맞춘다 (뒷걸음이면 거꾸로)
+  u.ph = ((u.ph || 0) + back * Math.min(st.spd || 0, 200) * dt / (STRIDE(run) * g.scale.y) + 1) % 1;
+  const k = lerp('mv', sp > 0.12 ? 1 : 0, 8), c = lerp('cz', st.cz ? 1 : 0, 9), a = lerp('air', st.air ? 1 : 0, 14), rest = (1 - k) * (1 - c) * (1 - a), P = u.pose; // rest: 가만히 서 있을 때만 캐릭터마다 다른 자세를 섞는다
+  const acc = k * sp - lerp('sv', k * sp, 4.5), side = lerp('side', Math.max(-0.8, Math.min(0.8, Math.atan2((st.side || 0) * back, Math.abs(st.fwd ?? 1)))) * k, 7); // 출발하면 앞으로 숙이고 멈추면 버틴다. 옆으로 가면 골반이 가는 쪽을 본다
+  if (u.wasAir && !st.air) u.landT = now; u.wasAir = st.air;
+  const ld = win(now, u.landT, 420), sink = (ld < 0 ? 0 : Math.sin(Math.PI * Math.sqrt(ld))) + Math.max(0, -acc) * 0.5, G = gait(u.ph, run), wave = Math.sin(u.ph * Math.PI * 2) * k * (1 - a), go = k * (1 - c * 0.45);
+  const mix = (still, move) => (still * (1 - go) + move * go) * (1 - a);
+  const hip = [0, 1].map(i => mix(P.hip[i] * rest + 0.9 * c, G.hip[i] + 0.5 * c) + 0.35 * sink + (i ? 0.25 : 0.75) * a);
+  const knee = [0, 1].map(i => mix(P.kn[i] * rest - 1.55 * c, G.knee[i] - 0.85 * c) - 0.75 * sink - (i ? 0.7 : 1.3) * a);
+  const stand = legPose(u, hip, knee); u.body.position.y = -(stand + (G.down - stand) * go * (1 - c) * (1 - Math.min(1, sink))) * (1 - a); u.body.position.z = -wave * 0.45; u.body.rotation.y = -side;
   const fire = Math.max(0, 1 - (now - (st.shotT || 0)) / 140), hitK = win(now, st.hitT, 320), rl = win(now, st.rlT, st.rlMs || 1500), cast = win(now, st.castT, 550);
   const flinch = hitK < 0 ? 0 : Math.sin(Math.PI * Math.min(1, hitK * 2.2)) * (1 - hitK) * 0.45;
-  u.ub.rotation.z = -0.13 * k * Math.min(1, sp) - 0.22 * c + 0.07 * fire + flinch + Math.sin(now / 720 + u.sig.length) * 0.012 + P.lean * rest; u.ub.rotation.x = P.sway * rest; // 뛰면 앞으로 숙이고, 쏘면 뒤로 튀고, 맞으면 젖혀진다. 서 있으면 숨쉬기
-  u.ub.rotation.y = Math.sin(u.ph) * 0.09 * k * (1 - a) + (hitK < 0 ? 0 : Math.sin(hitK * 9) * 0.06 * (1 - hitK));
-  u.ub.position.y = 20 + Math.sin(now / 650) * 0.12 + Math.abs(Math.cos(u.ph)) * 0.35 * k;
-  const [L, Rt] = u.arms, w = rl < 0 ? 0 : Math.sin(Math.PI * rl), lift = cast < 0 ? 0 : Math.sin(Math.PI * Math.min(1, cast * 1.6)), swing = Math.sin(u.ph) * 0.06 * k;
-  L.rotation.z = -1.05 - 0.55 * w + 0.95 * lift + swing + 0.5 * a; L.userData.el.rotation.z = 1.1 + 0.5 * w - 1.0 * lift; L.rotation.y = -Rt.rotation.y - 0.3 * w + 0.25 * lift; // 장전하면 왼손이 탄창으로, 스킬을 쓰면 왼팔을 앞으로 뻗는다
-  Rt.rotation.z = -1.05 + 0.12 * fire - swing * 0.5 + 0.3 * a; Rt.userData.el.rotation.z = 1.1;
-  const gun = u.gun; gun.position.set(7.4 - 1.3 * fire - 1.2 * w, 6.61 - 3.4 * w + 0.4 * fire, 0); gun.rotation.set(1.0 * w, -P2, 0.12 * fire - 0.35 * w - P.lean * rest); // 반동은 뒤로, 장전은 총을 기울여 내린다
-  u.flash.visible = now - (st.shotT || 0) < 55; if (u.flash.visible) u.flash.scale.setScalar(0.7 + Math.random() * 0.7);
+  const lean = P.lean * rest - (0.07 + 0.09 * run) * k * back - 0.22 * c - 0.3 * acc - 0.12 * sink - 0.025 * G.dip * k; // 몸이 기울어도 총구는 앞을 본다
+  u.ub.rotation.z = lean + 0.07 * fire + flinch + Math.sin(now / 720 + u.sig.length) * 0.012; u.ub.rotation.x = P.sway * rest + wave * 0.03; // 뛰면 앞으로 숙이고, 쏘면 뒤로 튀고, 맞으면 젖혀진다. 서 있으면 숨쉬기
+  u.ub.rotation.y = side - wave * 0.05 + (hitK < 0 ? 0 : Math.sin(hitK * 9) * 0.06 * (1 - hitK));
+  u.ub.position.y = 20 + Math.sin(now / 650) * 0.12;
+  const [L, Rt] = u.arms, w = rl < 0 ? 0 : Math.sin(Math.PI * rl), lift = cast < 0 ? 0 : Math.sin(Math.PI * Math.min(1, cast * 1.6)), swing = -0.03 * G.dip * k;
+  L.rotation.z = -1.05 - 0.55 * w + 0.95 * lift + swing; L.userData.el.rotation.z = 1.1 + 0.5 * w - 1.0 * lift; L.rotation.y = -Rt.rotation.y - 0.3 * w + 0.25 * lift; // 장전하면 왼손이 탄창으로, 스킬을 쓰면 왼팔을 앞으로 뻗는다
+  Rt.rotation.z = -1.05 + 0.12 * fire + swing; Rt.userData.el.rotation.z = 1.1;
+  const gun = u.gun; gun.position.set(7.4 - 1.3 * fire - 1.2 * w, 6.61 - 3.4 * w + 0.4 * fire, 0); gun.rotation.set(0.06 * fire - 0.35 * w - lean, -P2, -1.0 * w, 'YXZ'); // 반동은 뒤로, 장전은 총을 기울여 내린다
+  u.flash.visible = now - (st.shotT || 0) < 55; if (u.flash.visible) { const r = gun.rotation.x; u.flash.scale.setScalar(0.7 + Math.random() * 0.7); u.flash.position.set(gun.position.x + u.muz * Math.cos(r), gun.position.y + 0.2 + u.muz * Math.sin(r), 0); }
 }
 function dieAnim(g, t) { // 무릎이 꺾이며 주저앉다가 뒤로 쓰러진다. 팔은 벌어지고 총은 떨군다
   const u = g.userData, k1 = ease(Math.min(1, t / 260)), k2 = ease(Math.max(0, Math.min(1, (t - 160) / 520)));
   u.body.position.y = -legPose(u, [0.55 * k1 - 0.3 * k2, 0.75 * k1 - 0.2 * k2], [-1.3 * k1 + 0.6 * k2, -1.6 * k1 + 0.7 * k2]) * (1 - k2 * 0.6);
   u.ub.rotation.z = -0.35 * k1 * (1 - k2) + 0.35 * k2; u.ub.rotation.y = 0.25 * k2;
   for (const [i, arm] of u.arms.entries()) { arm.rotation.z = -1.05 + 1.6 * k2; arm.rotation.y = (i ? 1 : -1) * (0.35 + 0.9 * k2); arm.userData.el.rotation.z = 1.1 - 0.9 * k2; }
-  u.gun.position.y = 8.6 - 9 * k2; u.gun.rotation.x = 1.2 * k2; u.flash.visible = false;
+  u.gun.position.y = 8.6 - 9 * k2; u.gun.rotation.set(0, -P2, -1.2 * k2, 'YXZ'); u.flash.visible = false;
   g.rotation.z = k2 * Math.PI / 2;
 }
 
@@ -2251,7 +2268,7 @@ function apply(r) {
     if (o.id === myId || !o.al || o.t == null) continue;
     seen.add(o.id);
     const q = others.get(o.id) || { x: o.x, y: o.y, a: o.a };
-    if (q.lt && now - q.lt > 30) { const mx = o.x - q.tx, my = o.y - q.ty, md = Math.hypot(mx, my); q.spd = (q.spd || 0) * 0.5 + md / (now - q.lt) * 500; if (md > 1) q.fwd = (mx * Math.cos(o.a) + my * Math.sin(o.a)) / md; } // 초당 이동 거리(뛰는지 걷는지), 앞으로 가는지 뒤로 가는지
+    if (q.lt && now - q.lt > 30) { const mx = o.x - q.tx, my = o.y - q.ty, md = Math.hypot(mx, my); q.spd = (q.spd || 0) * 0.5 + md / (now - q.lt) * 500; if (md > 1) q.fwd = (mx * Math.cos(o.a) + my * Math.sin(o.a)) / md, q.side = (my * Math.cos(o.a) - mx * Math.sin(o.a)) / md; } // 초당 이동 거리(뛰는지 걷는지), 앞으로 가는지 뒤로 가는지
     if (o.hp < (q.hp0 ?? o.hp)) q.hitT = now; q.hp0 = o.hp; if (q.w !== o.w) q.n2 = 0; // 맞으면 움찔, 총이 바뀌면 탄 수 처음부터
     q.lt = now;
     Object.assign(q, { tx: o.x, ty: o.y, ta: o.a, z: o.z, cz: o.cz, hp: o.hp, t: o.t, n: o.n, c: o.c, w: o.w, fl: o.fl || 0 }); others.set(o.id, q);
@@ -3319,7 +3336,7 @@ function frame() {
     let g = models.get(id);
     if (g && g.userData.sig !== sigOf(q)) { dropModel(g); g = null; }
     if (!g) { g = makeModel(q); models.set(id, g); }
-    g.position.set(q.x, q.z, q.y); g.rotation.y = -q.a; g.rotation.z = 0; g.userData.dieT = 0; g.visible = q.vis && !q.covered; g.userData.sil.visible = q.detected; g.userData.tag.visible = !S.my || S.my.t == null || q.t === S.my.t; if (g.visible) detailFor(g), animModel(g, { spd: q.spd > 20 ? q.spd : 0, fwd: q.fwd, cz: q.cz, air: (q.z || 0) - M.floor(q.x, q.y) > 3, shotT: q.shotT, rlT: q.rlT, rlMs: q.rlMs, hitT: q.hitT, castT: q.castT }, now, dt); // 상대 팀 이름표는 숨긴다 (관리자와 관전자는 모두 봄)
+    g.position.set(q.x, q.z, q.y); g.rotation.y = -q.a; g.rotation.z = 0; g.userData.dieT = 0; g.visible = q.vis && !q.covered; g.userData.sil.visible = q.detected; g.userData.tag.visible = !S.my || S.my.t == null || q.t === S.my.t; if (g.visible) detailFor(g), animModel(g, { spd: q.spd > 20 ? q.spd : 0, fwd: q.fwd, side: q.side, cz: q.cz, air: (q.z || 0) - M.floor(q.x, q.y) > 3, shotT: q.shotT, rlT: q.rlT, rlMs: q.rlMs, hitT: q.hitT, castT: q.castT }, now, dt); // 상대 팀 이름표는 숨긴다 (관리자와 관전자는 모두 봄)
     if (q.spd > 100 && now - (q.step || 0) > 330 && !hushed(q, q.fl)) { q.step = now; stepSound(dist(me, q), panOf(q)); } // 뛰는 사람의 발소리 (걸으면 안 남)
     if (my && q.t !== my.t) { q.trail = q.trail || []; if (q.spd > 20 && now - (q.trT || 0) > 350) { q.trT = now; q.trail.push([q.tx, q.ty, now]); } while (q.trail.length && now - q.trail[0][2] > 8000) q.trail.shift(); } // 소나의 발자국 추적용: 적이 지나간 자리
   }
