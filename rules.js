@@ -179,19 +179,23 @@ function fair(s, p, q, now) {
 }
 // 이동 보고 검사: 벽 안이 아니고, 낼 수 있는 속도 안이어야 한다. 돌진 같은 순간 이동 스킬용 여유분(bb)이 따로 있다.
 function moveOk(s, p, x, y, now) {
-  var dt = Math.min(1000, now - (p.mt || now)); p.mt = now;
+  var dt = Math.min(8000, now - (p.mt || now)); p.mt = now; // 8초 넘게 끊기면 나간 사람으로 정리된다
   if (p.mb == null) { p.mb = 330; p.bb = 330; }
-  p.mb = Math.min(330, p.mb + 270 * dt / 1000); p.bb = Math.min(330, p.bb + 110 * dt / 1000);
+  p.mb = Math.min(Math.max(330, 270 * dt / 1000), p.mb + 270 * dt / 1000); p.bb = Math.min(330, p.bb + 110 * dt / 1000);
   var d = Math.sqrt((x - p.x) * (x - p.x) + (y - p.y) * (y - p.y));
-  // 높이: 서 있던 바닥보다 36(점프 + 한 걸음) 넘게 높은 곳으로는 못 간다. 떨어질 때는 서버가 아는 높이를 천천히 낮춘다.
-  var g = GEO[s.map], gz = p.gz || 0, f = g && g.floor ? g.floor(x, y) : 0;
+  // 높이: 서 있던 바닥보다 36(점프 + 한 걸음) 넘게 높은 곳으로는 못 간다. 뛰어내리는 중(점프해서 땅에 닿기까지 0.9초)에는 뛰기 전 높이를 기억해 준다.
+  // 계단은 두 보고 사이의 길을 따라가며 본다: 도착점만 보면 계단을 돌진으로 오를 때 거부되어 뒤로 끌려간다.
+  var g = GEO[s.map], gz = p.gz || 0, f = g && g.floor ? g.floor(x, y) : 0, lim = p.hop > now ? 62 : 36, up = gz;
+  if (f > gz + lim) for (var k = 8; k < d; k += 8) { var fk = g.floor(p.x + (x - p.x) * k / d, p.y + (y - p.y) * k / d); if (fk > up && fk <= up + lim) up = fk; }
   // 벽은 화면과 같은 방식(원, 반지름 14)으로 보되 조금 너그럽게 12: 네모로 검사하면 모서리를 돌 때 정상 이동이 거부되어 뒤로 끌려간다.
   // 높이는 서 있는 자리의 바닥만 본다: 단 옆에 바짝 붙어 걷는 것은 정상이다.
   var w = walls(s) || [];
   for (var i = 0; i < w.length; i++) { var cx = x - clamp(x, w[i][0], w[i][0] + w[i][2]), cy = y - clamp(y, w[i][1], w[i][1] + w[i][3]); if (cx * cx + cy * cy < 144) return false; }
   if (g && g.doors && s.dw) for (var di = 0; di < g.doors.length; di++) if (s.dw[di] && segRect(p.x, p.y, x, y, g.doors[di])) return false; // 닫힌 셔터는 얇아서 건너뛰기도 막는다
-  if (d > p.mb + p.bb || f > gz + (p.hop > now ? 62 : 36)) return false;
-  p.gz = Math.max(f, gz - 150 * dt / 1000);
+  if (f > up + lim) f = Math.min(g.floor(x - 1, y - 1), g.floor(x + 1, y - 1), g.floor(x - 1, y + 1), g.floor(x + 1, y + 1)); // 단 옆에 바짝 붙으면 좌표를 반올림하다 단 위로 넘어온다
+  if (d > p.mb + p.bb || f > up + lim) return false;
+  if (f >= gz || now - (p.gzT || 0) > 900) p.gz = f;
+  if (f >= p.gz) p.gzT = now;
   var use = Math.min(p.mb, d); p.mb -= use; p.bb -= d - use;
   return true;
 }
@@ -333,7 +337,7 @@ function foes(s, t) { var a = []; for (var i in s.pl) if (s.pl[i].al && s.pl[i].
 function explode(s, x, y, r, dmg, by, team, now) { foes(s, team).forEach(function (v) { if (near(v, x, y, r)) hurt(s, by, v, dmg, 'boom', 'body', now); }); s.ev.push({ q: ++s.seq, t: 'boom', by: '', v: [Math.round(x), Math.round(y), r] }); }
 function shove(s, q, ang, d) { // 밀쳐내기: 벽이나 단에 닿을 때까지 밀고, 밀린 사람 화면에 새 자리를 알려 준다
   var g = GEO && GEO[s.map], x = q.x, y = q.y;
-  for (var k = 10; k <= d; k += 10) { var nx = q.x + Math.cos(ang) * k, ny = q.y + Math.sin(ang) * k; if (inWall(s, nx, ny, 13) || (g && g.top && g.top(nx, ny) > (q.gz || 0))) break; x = nx; y = ny; }
+  for (var k = 10; k <= d; k += 10) { var nx = q.x + Math.cos(ang) * k, ny = q.y + Math.sin(ang) * k; if (inWall(s, nx, ny, 15) || (g && g.top && g.top(nx, ny) > (q.gz || 0))) break; x = nx; y = ny; }
   q.x = q.ox = Math.round(x); q.y = q.oy = Math.round(y); q.fx = [q.x, q.y]; q.mb = null;
 }
 function segDist(px, py, x1, y1, x2, y2) { var dx = x2 - x1, dy = y2 - y1, t = clamp(((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(px - x1 - dx * t, py - y1 - dy * t); }
@@ -353,21 +357,28 @@ function step(s, id, me, evs, now) {
     var fix = null;
     if (p.al && !s.pz && me.sp === tok(s, p) && num(me.x) && num(me.y) && num(me.a)) {
       p.a = me.a; p.cz = me.c ? 1 : 0;
+      // 높이 뛰는 일은 이동 검사보다 먼저 본다: 느린 인터넷에서는 뛰었다는 신호와 이미 올라선 자리가 한꺼번에 온다
+      if (evs.some(function (e) { return e && ((e.t === 'st' && e.k === 'hop' && p.c === 'bolt') || (e.t === 'blast' && p.c === 'fuse')); })) p.hop = Math.max(p.hop || 0, now + 1500);
+      var jg = GEO && GEO[s.map]; if (jg && jg.jp && now > (p.jpT || 0)) for (var jk = 0; jk < jg.jp.length; jk++) { // 점프 패드: 화면이 날려 보내고, 서버는 높이 검사를 잠깐 풀어 준다. 두 보고 사이에 밟고 지나갈 수 있어서 150 안이면 풀어 준다
+        var jd = Math.min(Math.hypot(p.x - jg.jp[jk][0], p.y - jg.jp[jk][1]), Math.hypot(me.x - jg.jp[jk][0], me.y - jg.jp[jk][1]));
+        if (jd < 150) p.hop = Math.max(p.hop || 0, now + 1800);
+        if (jd < 40) { p.mb = null; p.jpT = now + 600; }
+      }
       if (p.fx) { fix = p.fx; p.fx = null; p.mb = null; p.mt = now; } // 밀려났으면 서버가 정한 자리를 먼저 알려 준다
       else if (moveOk(s, p, me.x, me.y, now)) {
         if (!p.ot || now - p.ot > 150) { p.ox = p.x; p.oy = p.y; p.ot = now; } // 조금 전 위치 (명중 검사의 지연 보정용)
         p.x = me.x; p.y = me.y;
         if (!p.trT || now - p.trT >= 200) { p.trT = now; (p.tr = p.tr || []).push([now, p.x, p.y]); if (p.tr.length > 20) p.tr.shift(); } // 블링크의 되감기용 발자취 (4초)
       } else fix = [Math.round(p.x), Math.round(p.y)]; // 말이 안 되는 이동: 받아들이지 않고 원래 자리로 돌려보낸다
-      var gm = GEO[s.map], fz = gm && gm.floor ? gm.floor(p.x, p.y) : 0; p.z = clamp(+me.z || 0, fz, Math.max(fz, p.gz || 0) + (p.hop > now ? 70 : 40)); // 높이는 바닥과 점프 범위 안에서만 믿는다
+      var gm = GEO[s.map], fz = gm && gm.floor ? Math.min(gm.floor(p.x, p.y), p.gz || 0) : 0; p.z = clamp(+me.z || 0, fz, Math.max(fz, p.gz || 0) + (p.hop > now ? 70 : 40)); // 높이는 바닥과 점프 범위 안에서만 믿는다
       if (p.al && (s.ph === 'live' || s.ph === 'planted')) for (var oi = (s.orb || []).length - 1; oi >= 0; oi--) if (near(p, s.orb[oi][0], s.orb[oi][1], 45)) { s.orb.splice(oi, 1); p.u = Math.min(ULT, (p.u || 0) + 1); } // 필살기 구슬 줍기
       var tp = pads(s);
-      if (tp && (s.ph === 'live' || s.ph === 'planted') && now > (p.tpT || 0)) for (var tk = 0; tk < 2; tk++) if (near(p, tp[tk][0], tp[tk][1], 34)) { // 순간이동 통로: 서버가 옮기고 화면에 새 자리를 알려 준다
-        var to = tp[1 - tk]; p.x = p.ox = to[0]; p.y = p.oy = to[1]; p.gz = 0; p.z = 0; p.mb = null; p.tpT = now + 6000; fix = [to[0], to[1]];
+      if (p.tpO && !(tp && tp.some(function (q) { return near(p, q[0], q[1], 34); }))) p.tpO = 0; // 도착한 통로에서 한 번 내려와야 다시 탈 수 있다: 안 그러면 가만히 서 있다가 되돌아간다
+      if (tp && (s.ph === 'live' || s.ph === 'planted') && now > (p.tpT || 0) && !p.tpO) for (var tk = 0; tk < 2; tk++) if (near(p, tp[tk][0], tp[tk][1], 34)) { // 순간이동 통로: 서버가 옮기고 화면에 새 자리를 알려 준다
+        var to = tp[1 - tk]; p.x = p.ox = to[0]; p.y = p.oy = to[1]; p.gz = 0; p.z = 0; p.mb = null; p.tpT = now + 6000; p.tpO = 1; fix = [to[0], to[1]];
         s.ev.push({ q: ++s.seq, t: 'tp', by: '', v: [tp[tk][0], tp[tk][1], to[0], to[1]] }); break;
       }
       if (s.zn.some(function (z) { return z.kind === 'grav' && near(p, z.x, z.y, z.r); })) p.hop = Math.max(p.hop || 0, now + 600); // 그래비의 무중력 구역: 높이 뛰므로 높이 검사를 풀어 준다
-      var jg = GEO[s.map]; if (jg && jg.jp) for (var jk = 0; jk < jg.jp.length; jk++) if (near(p, jg.jp[jk][0], jg.jp[jk][1], 40) && now > (p.jpT || 0)) { p.hop = now + 1800; p.mb = null; p.jpT = now + 600; } // 점프 패드: 화면이 날려 보내고, 서버는 높이 검사를 잠깐 풀어 준다
       if (s.dd && s.ph === 'live' && p.t === atkTeam(s) && near(p, s.dd.x, s.dd.y, 32)) { p.dv = 1; s.dd = null; say(s, p.n + ' 님이 장치를 주웠습니다', now); } // 떨어진 장치는 공격팀만 줍는다
       if (p.w === 'pistol' && s.dr) for (var dn = 0; dn < s.dr.length; dn++) { // 권총만 들고 있으면 떨어진 총을 밟아서 줍는다
         var dr = s.dr[dn];
