@@ -42,7 +42,7 @@ function num(v) { return typeof v === 'number' && isFinite(v); }
 // 총 스킨: 번호만 나눠 준다 (모양은 index.html의 SKINS). 주운 총은 원래 주인의 스킨 그대로다
 function skinNo(eq, w) { var k = eq && eq[w]; return num(k) && k > 0 && k < 100 ? Math.floor(k) : 0; }
 function skinOf(p) { return p.wk && p.wk[0] === p.w ? p.wk[1] : (p.eq && p.eq[p.w]) || 0; }
-var WIN_CORE = 300, WIN_CORE_BOT = 100; // 경기(라운드가 아니라)를 이기면 받는 코어. 봇하고만 한 경기는 적게
+var WIN_CORE = 100, WIN_CORE_BOT = 20; // 경기(라운드가 아니라)를 이기면 받는 코어. 봇하고만 한 경기는 적게
 function finish(s, w, why, now) { s.ph = 'over'; s.end = now + 8000; s.win = w; s.msg = TEAM[w] + ' 팀 최종 승리!' + why; s.log = [s.sc[0], s.sc[1], TEAM[w]]; }
 
 function startRound(s, now) {

@@ -706,9 +706,9 @@ console.log('규칙 점검 통과');
     const len = at => { const q = { ...s, sc: [0, 0], pl: {} }; sb.endRound(q, 1, '', at); return q.end - at; }; assert(len(2300) >= +/FIN_LIFE = ([\d.]+)/.exec(html)[1] * 1000 + 1000, '막킬 연출이 끝난 뒤에 다음 라운드로 넘어간다'); assert.strictEqual(len(60000), 4000, '막킬 없이 끝나면 그대로');
     s.fin = 0; const wk = P[b].wk; P[b].wk = ['rifle', 6]; assert.strictEqual(kill(b, a2, 'rifle'), 'kfx,6,', '막킬 연출은 영웅부터'); assert(!s.fin, '연출이 없으면 라운드를 더 기다리지 않는다'); P[b].wk = wk; delete P[a2];
   }
-  sb.finish(s, 1, '', 3000); assert.strictEqual(String(sb.step(s, b, {}, [], 3000).rw), s.gid + ',300'); assert.strictEqual(String(sb.step(s, a, {}, [], 3000).rw), s.gid + ',0');
+  sb.finish(s, 1, '', 3000); assert.strictEqual(String(sb.step(s, b, {}, [], 3000).rw), s.gid + ',100'); assert.strictEqual(String(sb.step(s, a, {}, [], 3000).rw), s.gid + ',0');
   s.ph = 'end'; assert.strictEqual(sb.step(s, b, {}, [], 3000).rw, null, '라운드를 이긴 것으로는 코어를 주지 않는다');
-  const v = sb.newRoom(), me = enter(v, [{ t: 'pick', team: 0, char: 'bolt' }]); sb.step(v, '', K, [{ t: 'bot', team: 1 }, { t: 'start', map: 'depot' }], 1000); sb.finish(v, 0, '', 2000); assert.strictEqual(sb.step(v, me, {}, [], 2000).rw[1], 100, '봇하고만 한 경기');
+  const v = sb.newRoom(), me = enter(v, [{ t: 'pick', team: 0, char: 'bolt' }]); sb.step(v, '', K, [{ t: 'bot', team: 1 }, { t: 'start', map: 'depot' }], 1000); sb.finish(v, 0, '', 2000); assert.strictEqual(sb.step(v, me, {}, [], 2000).rw[1], 20, '봇하고만 한 경기');
   console.log('총 스킨과 뽑기 점검 통과');
 }
 
