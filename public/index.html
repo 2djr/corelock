@@ -61,7 +61,7 @@
   #bar nav button.active:after{content:"";position:absolute;bottom:-1px;height:4px;background:var(--red);inset-inline:-6px}
   #panel button:hover,#panel a:hover,#bar .gear.active{color:var(--ice)}
   .screen{display:none}
-  [data-view=home] #home,[data-view=draft] #draft,[data-view=armory] #armory,[data-view=card] #prof,[data-view=options] #options,[data-view=mine] #mine,[data-view=rank] #rank,[data-view=guide] #guide{display:flex;flex-direction:column;flex:1;animation:arrive .32s ease-out}
+  [data-view=home] #home,[data-view=draft] #draft,[data-view=play] #play,[data-view=room] #room,[data-view=armory] #armory,[data-view=card] #prof,[data-view=options] #options,[data-view=mine] #mine,[data-view=rank] #rank,[data-view=guide] #guide{display:flex;flex-direction:column;flex:1;animation:arrive .32s ease-out}
   @keyframes arrive{from{opacity:0;transform:translateY(8px)}}
   #home{justify-content:center;padding:6vh 6.5vw 9vh;position:relative;min-height:470px}
   .campaign{width:min(44vw,760px)}
@@ -118,14 +118,33 @@
   .actions{justify-content:flex-end}
   #status{font-size:13px;color:#bdd2dd;max-width:245px;word-break:keep-all}
   #panel .box{background:none;border:0;padding:0;min-width:110px}
-  #panel .box button,#panel #proom button,#options button{padding:11px 20px;background:#88c3df19!important;border:1px solid #91cadd55;font-size:14px;font-weight:700}
+  #panel .box button,#options button{padding:11px 20px;background:#88c3df19!important;border:1px solid #91cadd55;font-size:14px;font-weight:700}
   #panel .red button{box-shadow:inset 3px 0 #ff625c}
   #panel .blue button{box-shadow:inset 3px 0 #58acff}
-  #panel .box button.on,#options button.on,#panel #proom button:hover{background:#cefff3!important;color:#071927}
+  #panel .box button.on,#options button.on{background:#cefff3!important;color:#071927}
   .box ul{min-height:0;margin:0}
   .box li{font-size:12px;margin-top:6px}
-  #panel #proom{background:none!important;border:none!important;padding:0!important;font-size:14px}
-  #proom b{margin-right:14px}
+  #panel:is([data-view=room],[data-view=play]):before{background:url(art/intro/lobby.webp) center/cover}#panel:is([data-view=room],[data-view=play]):after{backdrop-filter:none;background:#03101b59}
+  /* 방 참여와 대기방. 대기방은 캐릭터 화면의 .selection을 가운데로 옮겨 와 함께 쓴다 */
+  .ways{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}.way{grid-column:span 3;padding:22px;background:#0b2a38c9;border:1px solid #8ccac544}.way:first-child{grid-column:1/-1;border-left:4px solid var(--red)}
+  #panel .way h3{margin:0;font-size:20px}.way p{margin:4px 0 16px}#panel .way .cta{color:#fff}#panel .way .cta:hover{color:#101f2b}.way .row{margin:0;align-items:stretch}#pform{display:flex}#panel #pform button{padding:0 22px;border:1px solid #91cadd55;border-left:0;font-weight:700}
+  [data-view=room] footer{display:none}
+  #room{padding:14px var(--pad) 16px;gap:12px}
+  #room .head{display:flex;align-items:center;gap:20px}#panel #room h2{margin:2px 0 0;font-size:30px;white-space:nowrap}#rstate{margin:0 0 0 auto;color:#cbd9df;font-size:14px;text-align:right;word-break:keep-all}
+  #panel #rcopy,#panel #rleave{padding:9px 16px;border:1px solid #91cadd55;font-size:14px;font-weight:700;white-space:nowrap}
+  .arena{flex:1;display:grid;grid-template-columns:210px 1fr 210px;gap:22px;min-height:0}
+  .squad{display:flex;flex-direction:column;gap:7px;--t:#ff625c}.squad.blue{--t:#58acff}
+  #panel .squad button{box-shadow:none}#panel .squad .top{display:flex;justify-content:space-between;align-items:center;height:38px;padding:0 12px;border-top:3px solid var(--t);background:#0b2a38c9;font-weight:800;font-size:15px}#panel .squad button.top:hover{background:var(--t);color:#071927}
+  .seat{position:relative;display:grid;grid-template-columns:62px 1fr;align-items:center;gap:10px;height:62px;background:#0b2a38c9;border:1px solid #8ccac52e}.seat.me{border-color:var(--ice)}.seat.ok{box-shadow:inset -4px 0 #7df4a8}
+  .seat i{height:60px;background-repeat:no-repeat;background-color:#f9edda}.seat b,.seat small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.seat b{font-size:14px}.seat small{font-size:12px;color:#a0beca;margin-top:2px}.seat.ok small{color:#7df4a8}.seat>div{min-width:0;padding-right:26px}
+  #panel .squad .seat .out{position:absolute;right:6px;top:4px;width:24px;height:24px;font-size:17px;line-height:1;color:#a0beca}#panel .seat .out:hover{color:var(--red)}
+  #panel .vacant{height:62px;background:#04141fb3;border:1px dashed #8ccac544;color:#a0beca;font-size:13px;font-weight:700;display:grid;place-items:center}
+  #stage .selection{grid-template-columns:1fr clamp(168px,14vw,300px) clamp(180px,13vw,260px);gap:20px;align-items:start}#stage .roster>.eyeline,#stage .roster>h2,#stage #preview,#stage #chosen,#stage #skills p:not(.rec){display:none}
+  #stage #chars{max-height:max(260px,calc(100dvh - 340px));grid-template-columns:repeat(auto-fill,minmax(clamp(68px,5vw,120px),1fr))}#stage #filters{margin-bottom:8px;gap:4px 12px}#stage #chars small{padding:0 4px;font-size:11px}#stage .artboard{width:100%}
+  #stage .callsign{font-size:26px}#panel #stage #bio h2{font-size:18px;margin:0 0 10px}#stage #skills article{padding:8px 0;gap:10px;align-items:center}#stage #skills kbd{width:26px;height:26px;font-size:14px}#stage #skills b{font-size:14px}#stage #skills small{margin-left:6px}#panel #stage #skills .cta{padding:10px 12px;font-size:13px}
+  .deck{display:flex;gap:18px;align-items:stretch;border-top:1px solid #d3f9ff38;padding-top:12px}#rmaps{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;min-width:0}
+  #panel .map{position:relative;height:84px;background:#0b2a38 center/cover;border:2px solid #8ccac52e;overflow:hidden;font-weight:800;font-size:14px}.map span{position:absolute;inset:auto 0 0;padding:3px 8px;background:#02121ecc;text-align:left}
+  #panel .map.on{border-color:var(--ice)}.map.on span{background:var(--ice);color:#071927}#panel .map:disabled{opacity:1;cursor:default}#panel .map:disabled:not(.on){opacity:.35}#panel #rgo{width:250px;justify-content:center;font-size:19px;padding:10px 18px;word-break:keep-all}#panel #rgo.wait,#panel #rgo.wait:hover{background:#24505a;color:#fff}
   #panel input:not(#name),#panel select{border-radius:2px;background:#00121ebb;accent-color:var(--red)}
   .pane{width:min(90%,820px);margin:auto;padding:6vh 0;line-height:1.7}
   #options .row{padding:24px 0;border-top:1px solid #ffffff33;margin-bottom:14px}
@@ -192,6 +211,8 @@
   #pullName.t5 small,#pullName.t5 b{background:var(--aur) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 14px #5fd8ffb0);animation:finWord .55s both,aur 4s linear infinite}
   @media(max-width:900px){.racks{grid-template:auto/1fr;height:auto}#lines{max-height:24vh}#gunRow{grid-template-columns:repeat(6,1fr)}#cards{grid-template-columns:repeat(min(var(--n),3),1fr)}}
   @media(max-width:900px){
+    .arena{grid-template-columns:1fr 1fr}#stage{grid-column:1/-1;grid-row:1}.deck,#room .head{flex-wrap:wrap}#rmaps{grid-template-columns:repeat(4,1fr);flex-basis:100%}#panel #rgo{width:100%;height:60px}
+    #stage .selection{grid-template-columns:190px 1fr}#stage #chars{max-height:300px}.way{grid-column:1/-1}
     .selection{grid-template-columns:1fr 1.3fr;gap:20px}
     .roster{grid-column:1/-1}
     #chars{grid-template-columns:repeat(10,1fr)}
@@ -213,7 +234,7 @@
     #skills article{gap:6px}#skills kbd{width:20px;height:20px;font-size:13px}
     #skills b{font-size:13px}#skills small{margin-left:4px;font-size:10px}
     #console{align-items:flex-start;flex-direction:column}.actions{justify-content:flex-start}
-    .manual{grid-template-columns:1fr}#proom button{margin:4px 0}
+    .manual{grid-template-columns:1fr}
   }
   @media(prefers-reduced-motion:reduce){#panel .screen,#cards>div,#cards>.t4,#cards>.t5,#cards>.t5 small,#lines h3.t5,#odds .t5,#gunName.t5,#cards>div::after{animation:none!important}}
 /* 프로필 카드: 움직이는 것은 transform과 opacity뿐이라 화면 그리기를 막지 않는다 */
@@ -241,11 +262,11 @@
 #won{position:fixed;top:calc(21vh + 52px);left:14px;z-index:5;min-width:210px;padding:9px 20px 11px 14px;background:#0a1c27ee;border-left:5px solid var(--c);color:#fff;pointer-events:none;visibility:hidden;transform:translateX(-40px);opacity:0;transition:transform .3s,opacity .3s,visibility .3s}#won.on{visibility:visible;transform:none;opacity:1}#won small{display:block;font-size:13px;color:#a0beca;font-weight:700}#won b{display:block;font-size:20px;font-weight:900;color:var(--c)}#panel #cardGrid .worn .word{background:#17474d}
 #panel #mineCard{width:min(100%,420px);margin:6px 0 12px}
 #pcards{position:fixed;inset:0;z-index:4;pointer-events:none;display:none;color:#fff}#pcards.line,#pcards.kill,#pcards.mvp{display:block}#pcards .cap{font-weight:900;text-shadow:0 1px 4px #000}
-#pcards.line{background:radial-gradient(ellipse at 50% 50%,#0b2a3a,#03101b 75%);animation:pcRoom var(--life) both}
+#pcards.line{background:linear-gradient(90deg,#03101bd9,#03101b80 50%,#03101bd9),var(--map) center/cover,#03101b;animation:pcRoom var(--life) both}
 #pcards .side{position:absolute;top:50%;width:min(40vw,calc((100vh - 170px)*.6));display:flex;flex-direction:column;gap:1.2vh;transform:translateY(-50%)}#pcards .side.l{left:max(4vw,calc(50vw - 95vh))}#pcards .side.r{right:max(4vw,calc(50vw - 95vh))}
 #pcards .side .cap{font-size:clamp(15px,3vh,26px);border-bottom:3px solid var(--c);padding-bottom:.6vh;color:var(--c)}#pcards .side.r .cap{text-align:right}
 #pcards .side>div{animation:pcIn .55s calc(.15s + var(--i)*.13s) cubic-bezier(.2,.9,.25,1) both;--x:-60vw}#pcards .side.r>div{--x:60vw}#pcards .me{box-shadow:0 0 0 3px #fff}
-#pcards .vs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-weight:900}#pcards .vs b{display:block;font-size:clamp(34px,9vh,92px);line-height:1;animation:finWord .5s .5s both}#pcards .vs span{font-size:clamp(12px,2.4vh,20px);color:#ffd166;white-space:nowrap}
+#pcards .vs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-weight:900}#pcards .vs b{display:block;font-size:clamp(34px,9vh,92px);line-height:1;animation:finWord .5s .5s both}#pcards .vs span{font-size:clamp(20px,4.4vh,40px);color:#ffd166;white-space:nowrap;text-shadow:0 2px 10px #000}
 #pcards.kill>div{position:absolute;left:50%;bottom:142px;width:min(420px,56vw,64vh);margin-left:max(-210px,-28vw,-32vh);animation:pcUp var(--life) .25s both}#pcards.kill .cap{font-size:15px;color:#ff9a9a;padding-bottom:5px}
 #pcards.mvp>div{position:absolute;left:50%;bottom:calc(50vh + 196px);width:min(520px,60vw,calc((50vh - 280px)*3.2));transform:translateX(-50%);animation:pcMvp .6s both}
 @keyframes pcRoom{0%{opacity:0}5%,91%{opacity:1}100%{opacity:0}}@keyframes pcIn{from{transform:translateX(var(--x));opacity:0}}@keyframes pcUp{0%{transform:translateY(50px);opacity:0}7%,92%{transform:none;opacity:1}100%{opacity:0}}@keyframes pcMvp{from{transform:translateX(-50%) scale(1.5);opacity:0}}
@@ -333,7 +354,7 @@
 <div id="lobby"><div id="panel" data-view="home">
 <header id="bar">
 <button class="logo" data-go="home" aria-label="코어록 홈"><svg viewBox="0 0 56 50" width="46" fill="currentColor"><path d="M0 24 14 1h26l-7 12H21l-7 11 6 11-7 12zM56 25 42 49H16l7-12h12l7-12-6-11 7-12z"/><path fill="#ff5445" d="M19 25 24 17H33L37 25 32 33H23Z"/></svg></button>
-<nav><button data-go="home">홈</button><button data-go="draft">캐릭터</button><button data-go="armory">무기고</button><button data-go="card">프로필</button><button data-go="rank" id="rankBtn" hidden>순위</button><button data-go="guide">플레이 가이드</button></nav>
+<nav><button data-go="home">홈</button><button data-go="room" id="roomBtn" hidden>대기방</button><button data-go="draft">캐릭터</button><button data-go="armory">무기고</button><button data-go="card">프로필</button><button data-go="rank" id="rankBtn" hidden>순위</button><button data-go="guide">플레이 가이드</button></nav>
 <label class="player"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg><input id="name" aria-label="닉네임" maxlength="12"><svg viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></svg></label>
 <button id="acct" hidden></button>
 <button data-go="options" aria-label="설정" class="gear"><svg viewBox="0 0 24 24"><path d="M3 7h8m4 0h6M3 17h4m4 0h10"/><circle cx="13" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg></button>
@@ -343,8 +364,8 @@
 <div class="eyeline"><em></em> TACTICAL SHOOTER</div>
 <h1 aria-label="CORELOCK"><svg viewBox="0 0 641 100" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><g transform="translate(17 0) skewX(-10)"><path transform="translate(0 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(78 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(156 0)" d="M0 0H58L72 14V52L58 65L76 100H48L31 65H24V100H0ZM24 21V44H48V21Z"/><path transform="translate(234 0)" d="M0 0H66V21H24V39H60V60H24V79H66V100H0Z"/><path transform="translate(312 0)" d="M0 0H24V78H63V100H0Z"/><path transform="translate(390 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(468 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(546 0)" d="M0 0H24V39L46 0H74L44 48L75 100H46L24 61V100H0Z"/></g></svg></h1>
 <div class="subhead">코어록 <i></i> 5 대 5 팀 전술 슈팅</div>
-<button class="cta" data-go="draft" id="enter"><span>플레이</span><svg viewBox="0 0 40 24"><path d="M1 12h35M25 2l11 10-11 10"/></svg></button>
-<div id="quick"><button data-tut></button><button id="modeBtn" data-go="guide"></button><button data-go="armory" id="armBtn">총 스킨 뽑기</button><button data-go="options">설정</button></div>
+<button class="cta" id="enter"><span>플레이</span><svg viewBox="0 0 40 24"><path d="M1 12h35M25 2l11 10-11 10"/></svg></button>
+<div id="quick"><button data-tut></button><button id="modeBtn"></button><button data-go="armory" id="armBtn">총 스킨 뽑기</button><button data-go="options">설정</button></div>
 </div>
 <div class="featured"><span>01　/　20</span><button id="featureBolt">BOLT <small>볼트　·　돌격</small> ↗</button></div>
 </main>
@@ -365,15 +386,20 @@
 </div>
 <div class="actions"><div id="status">서버 연결 중…</div>
 <div id="solobox" style="display:none"><button class="cta" id="solo">연습 시작　 →</button> <a id="tomain" href="?" style="display:none">대전 대기실</a></div>
-<div id="solohint"><a id="tosolo" class="cta" href="?solo=1">AI 연습전　 →</a></div></div>
 </div>
-  <div class="row" id="proom" style="align-items:center;background:#16213a;border:1px solid #3a4866;border-radius:10px;padding:10px 12px">
-    <span id="pmake"><b>친구들과 바로 경기하기</b> <button id="pnew" style="background:#1f6f4a;border-color:#2f9a69">방 만들기</button> 또는 <input id="pcode" placeholder="방 코드 4자리" maxlength="4" inputmode="numeric" style="width:120px"> <button id="pjoin">코드로 참가</button></span>
-    <span id="pctl" style="display:none"><b id="pinfo" style="color:#7fe0a0"></b> <label>맵 <select id="pmap"><option value="">무작위</option></select></label>
-      <button id="pbot0">레드 봇 추가</button><button id="pbot1">블루 봇 추가</button><button id="pnobot">봇 모두 빼기</button><button id="pstart" style="background:#1f6f4a;border-color:#2f9a69">경기 시작</button>
-      <a href="?" style="color:#ffd166">공식 대기실로</a></span>
-  </div>
-
+</div>
+</section>
+<section id="play" class="screen pane"><div class="eyeline"><em></em> PLAY</div><h2>어디서 할까요?</h2>
+<div class="ways">
+<div class="way" id="proom"><h3>친구와 대전</h3><p>방을 만들고 코드를 알려 주거나, 받은 코드로 들어갑니다.</p>
+<div class="row"><button class="cta" id="pnew">방 만들기</button><form id="pform"><input id="pcode" aria-label="방 코드 4자리" placeholder="방 코드 4자리" maxlength="4" inputmode="numeric" autocomplete="off"><button id="pjoin">참여</button></form></div></div>
+<div class="way"><h3>공식 대기방</h3><p>선생님이 여는 경기입니다. 선생님이 맵을 정하고 시작합니다.</p><button class="cta" id="pmain">들어가기</button></div>
+<div class="way" id="solohint"><h3>AI 연습전</h3><p>혼자서 AI와 2 대 2로 연습합니다.</p><a id="tosolo" class="cta" href="?solo=1">연습하기</a></div>
+</div></section>
+<section id="room" class="screen">
+<div class="head"><div><div class="eyeline"><em></em> WAITING ROOM</div><h2 id="roomT"></h2></div><button id="rcopy">초대 주소 복사</button><p id="rstate" aria-live="polite"></p><button id="rleave">방 나가기</button></div>
+<div class="arena"><div class="squad red" id="r0"></div><div id="stage"></div><div class="squad blue" id="r1"></div></div>
+<div class="deck"><div id="rmaps" role="group" aria-label="맵"></div><button class="cta" id="rgo"></button></div>
 </section>
 <section id="armory" class="screen">
 <div class="vault"><div><div class="eyeline"><em></em> ARMORY</div><h2>무기고 <small id="ownN"></small></h2></div>
@@ -4095,7 +4121,7 @@ function apply(r) {
     if (rect && S.br.some(b => !b[6] && rect.every((n,k)=>b[k]===n))) extra.splice(i,1);
   }
   const seen = new Set();
-  S.roster = r.pl.map(([id, n, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt]) => ({ id, n, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt }));
+  S.roster = r.pl.map(([id, n, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt, ok]) => ({ id, n, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt, ok }));
   if (r.fix) { me.x = r.fix[0]; me.y = r.fix[1]; me.rope = null; if (M.boxes && r.fix[2] != null) { me.z = r.fix[2]; me.vz = 0; } } // 서버가 이동을 받아들이지 않음: 서버가 아는 자리로 돌아간다
   S.my = S.roster.find(o => o.id === myId);
   if (S.my && S.my.k > (me.lastK ?? S.my.k)) { killT = now; me.ks = (me.ks || 0) + 1; play('kill', 0.9, 0, { rate: 2 ** ([0, 2, 4, 7, 12][Math.min(4, me.ks - 1)] / 12) }); } // 처치 확인
@@ -4581,7 +4607,7 @@ function lineUp(now) {
   const side = (t, cls) => { const d = document.createElement('div'), cap = document.createElement('div'); d.className = 'side ' + cls; d.style.setProperty('--c', COL[t]); cap.className = 'cap'; cap.textContent = TEAMN[t] + ' 팀 · ' + (S.atk === t ? '공격' : '수비'); d.append(cap);
     S.roster.filter(o => o.t === t).slice(0, 5).forEach((o, i) => { const C = CARDS[o.cd], e = cardOf(o, o.id === myId || C?.t > 3, CHARS[o.c].name); e.style.setProperty('--i', i); if (o.id === myId) e.classList.add('me'); d.append(e); }); return d; };
   const vs = document.createElement('div'), b = document.createElement('b'), m = document.createElement('span'); vs.className = 'vs'; b.textContent = 'VS'; m.textContent = MAPS[S.map]?.name || ''; vs.append(b, m);
-  lineEnd = now + LINE_MS; showCards('line', LINE_MS, side(S.my.t, 'l'), side(1 - S.my.t, 'r'), vs);
+  $('pcards').style.setProperty('--map', `url(${mapArt(S.map)})`); lineEnd = now + LINE_MS; showCards('line', LINE_MS, side(S.my.t, 'l'), side(1 - S.my.t, 'r'), vs);
 }
 // 도전 과제: 서버가 이번 경기에서 센 것이 늘어나면 계정의 bag.n에 더하고, 목표를 넘으면 알려 준다. 저장은 싸우지 않는 때에만 한다
 const GOALS = {}; for (const o of Object.values(TITLES)) if (o.key) (GOALS[o.key] ||= []).push(o);
@@ -4619,7 +4645,7 @@ function cardTick(now) { // 서버 답이 올 때마다
   if (finNow && $('pcards').className === 'kill') { showCards(); killBy = null; } // 마무리 장면을 가리지 않고, 끝난 뒤에 다시 보여 준다
   if (now > cardOff) { cardOff = Infinity; showCards(); }
 }
-$('mineCard').onclick = () => openView('card'); $('minePlay').onclick = () => openView('draft'); $('mineGuns').onclick = () => openView('armory');
+$('mineCard').onclick = () => openView('card'); $('minePlay').onclick = () => $('enter').click(); $('mineGuns').onclick = () => openView('armory');
 function signIn(r) { acct = { id: r.id, tok: r.tok, up: 0 }; store('acct', acct); setBag(r.bag); $('name').value = r.id; sendName(); acctUI(); $('mineP').textContent = r.fresh ? '처음 쓰는 아이디라 새로 만들었습니다. 원래 쓰던 아이디가 있다면 로그아웃하고 아이디를 다시 확인하세요.' : '다시 오셨네요.'; openView('mine'); }
 function signOut(msg) { store(bagKey(), null); acct = null; store('acct', null); setBag(); acctUI(); $('lid').value = ''; $('name').value = '플레이어' + Math.floor(Math.random() * 900 + 100); sendName(); // 같이 쓰는 기기에 앞사람 이름을 남기지 않는다
   if (lobbyPanel.dataset.view === 'mine') openView('home'); if (lobbyOpen) openLogin(msg); else note(msg); }
@@ -4646,37 +4672,44 @@ if (!gs && !new URLSearchParams(location.search).get('admin')) api('me', { tok: 
   if (!r.on) return; acctUI();
   if (!acct) openLogin(); else if (acct.up) { pushBag(); loadRec(); } else setBag(r.bag);
 }).catch(e => { if (e.code === 401) signOut(e.message); else if (e.code === 503) { acctUI(); if (acct && acct.up) pushBag(); } });
+const selection=document.querySelector('.selection');
 function openView(name){
   lobbyPanel.dataset.view=name;
+  if(name==='room'||name==='draft')$(name==='room'?'stage':'draft').prepend(selection);
   if(name==='armory'){look.k=giftLeft()||look.k;armoryUI();} if(name==='mine')mineUI(); if(name==='card')profUI(true); if(name==='rank')rankUI(); if(name==='home')giftUI();
   for(const b of $('bar').querySelectorAll('[data-go]')) b.classList.toggle('active',b.dataset.go===name);
   $('lobby').scrollTop=0;
 }
 for(const b of lobbyPanel.querySelectorAll('[data-go]')) b.onclick=()=>openView(b.dataset.go);
 $('featureBolt').onclick=()=>{openView('draft');if(!$('chars').firstChild.disabled)$('chars').firstChild.click();};
-$('modeBtn').textContent=local||gs?'조작 안내':'친구와 대전';
-if(!local&&!gs)$('modeBtn').onclick=()=>{openView('draft');$('proom').scrollIntoView({block:'nearest'});};
+$('enter').onclick=()=>openView(local?'draft':S&&inRoom()?'room':'play');
+$('modeBtn').textContent=local||gs?'조작 안내':'AI 연습전';
+$('modeBtn').onclick=()=>{if(local||gs)openView('guide');else $('tosolo').click();};
+if(!local)$('console').style.display='none';
 if(local)$('enter').firstChild.textContent='연습 플레이';
 for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift · Ctrl','사격 · 조준|좌클릭 · 우클릭','재장전 · 총 버리기|R · G','총 살펴보기|Y','떨어진 총 바꿔 들기|총 앞에서 F','총 · 근접 무기|1 2 · 3 (휠로도 전환)','위치 핑|Z · 휠 클릭','무기고 여닫기 · 큰 지도|B · M','스킬 · 필살기|Q E C · X','장치 설치 · 해체|4 또는 F 길게 · F 길게','점수판 · 마우스 해제|Tab · Esc','팀 신호 · 항복 투표|. 누르고 1~4 · P','감도 조절 · 시점 회전|[ ] · ← →']){
   const [label,key]=pair.split('|');const row=document.createElement('div');row.innerHTML=label+'<b>'+key+'</b>';document.querySelector('.manual').append(row);
 }
-openView(new URLSearchParams(location.search).has('room')?'draft':'home');
+openView(!new URLSearchParams(location.search).has('room')?'home':local?'draft':'room');
 $('roles').firstChild.click(); recUI();
 for (const b of document.querySelectorAll('[data-team]')) b.onclick = () => { sel.team = +b.dataset.team; pick(); };
-let lastSig = '', lobbyOpen = true;
+let lastSig = '', lobbyOpen = true, wasPlay = false, seated = null; // seated: 자동으로 팀에 앉힌 적이 있는 내 번호. 방장이 뺀 사람을 다시 앉히지 않는다
 function lobbyUI() {
   if (ADMIN) { lobbyOpen = false; $('lobby').style.display = 'none'; return adminUI(); }
   lobbyOpen = S.ph === 'lobby' || !S.my || S.my.t == null;
   $('lobby').style.display = lobbyOpen ? 'flex' : 'none';
-  if (!lobbyOpen) { if ($('login').open) $('login').close(); return; }
+  if (!lobbyOpen) { wasPlay = true; if ($('login').open) $('login').close(); return; }
   if (document.pointerLockElement) document.exitPointerLock();
   const mine = S.my && S.my.t != null;
-  $('pmake').style.display = S.free ? 'none' : ''; $('pctl').style.display = S.free && S.ph === 'lobby' ? '' : 'none';
-  $('pinfo').textContent = '학생 방 코드 ' + room.slice(2) + ' · 친구에게 알려 주세요';
-  $('status').textContent = local ? 'AI 연습전　 /　 2 대 2' : S.ph === 'lobby' ? (S.free ? '학생 방 · 팀을 고른 뒤 누구든 "경기 시작"을 누르면 정식 규칙(11라운드)으로 시작합니다' : '대기실 (방: ' + room + ') · 선생님이 시작하면 모두 함께 시작합니다')
-    : '경기 진행 중입니다. 팀을 고르면 다음 라운드부터 출전합니다.';
-  const sig = JSON.stringify([S.roster.map(o => [o.n, o.t, o.c]), S.ph]);
+  if (local) $('status').textContent = 'AI 연습전　 /　 2 대 2';
+  else {
+    if (wasPlay && S.ph === 'lobby' && mine) openView('room'); // 경기가 끝나면 다 같이 대기방으로
+    if (S.free && S.ph === 'lobby' && !mine && seated !== myId) { seated = myId; const n = t => S.roster.filter(o => o.t === t).length; sel.team = n(1) < n(0) ? 1 : 0; pick(); } // 학생 방에 들어오면 사람이 적은 팀에 앉힌다
+  }
+  wasPlay = false;
+  const sig = JSON.stringify([S.roster.map(o => [o.id, o.n, o.t, o.c, o.ok]), S.ph, S.host, S.pick]);
   if (sig === lastSig) return; lastSig = sig;
+  if (!local) roomUI();
   for (const t of [0, 1]) {
     const ul = $('t' + t); ul.textContent = '';
     for (const o of S.roster.filter(o => o.t === t)) {
@@ -4748,12 +4781,42 @@ function brDraw() {
 $('bmake').onclick = () => brMake(false); $('bshuf').onclick = () => brMake(true);
 $('bclear').onclick = () => { BR = null; store('bracket', null); brDraw(); };
 brDraw();
-// 학생 방: 선생님 없이 학생끼리 여는 정식 경기. 방 이름이 p-로 시작하면 서버가 그 방 안에서만 시작과 봇 넣기를 허락한다
-for (const [id, m] of Object.entries(MAPS)) $('pmap').add(new Option(m.name, id));
+// 학생 방: 선생님 없이 학생끼리 여는 정식 경기. 방 이름이 p-로 시작하면 서버가 먼저 들어온 사람을 방장으로 삼아 맵, 봇, 시작을 맡긴다
+const mapThumb = id => 'art/thumb-'+id+'.webp', mapArt = id => 'art/intro/'+id+'.webp'; // 고르는 칸은 작은 그림(tools/mapthumbs.py), 경기 시작 화면은 큰 그림
+const inRoom = () => S.free || S.my?.t != null;
 $('pnew').onclick = () => nav('?room=p-' + (1000 + Math.floor(Math.random() * 9000)));
-$('pjoin').onclick = () => { const c = $('pcode').value.replace(/\D/g, ''); if (c.length === 4) nav('?room=p-' + c); else $('pcode').focus(); };
-$('pbot0').onclick = () => send({ t: 'bot', team: 0 }); $('pbot1').onclick = () => send({ t: 'bot', team: 1 }); $('pnobot').onclick = () => send({ t: 'nobot' });
-$('pstart').onclick = () => send({ t: 'start', map: $('pmap').value });
+$('pform').onsubmit = e => { e.preventDefault(); const c = $('pcode').value.replace(/\D/g, ''); if (c.length === 4) nav('?room=p-' + c); else $('pcode').focus(); };
+$('pmain').onclick = () => S && !S.free ? openView('room') : nav('?room=main');
+$('rleave').onclick = () => nav('?');
+$('rcopy').onclick = () => navigator.clipboard.writeText(location.href).then(() => '복사했습니다', () => '코드 ' + room.slice(2)).then(t => { $('rcopy').textContent = t; setTimeout(() => $('rcopy').textContent = '초대 주소 복사', 2000); });
+$('rgo').onclick = () => { if (S.host === myId) send({ t: 'start' }); else send({ t: 'ok', on: S.my.ok ? 0 : 1 }); };
+for (const [id, name] of [['', '랜덤'], ...Object.entries(MAPS).map(([k, m]) => [k, m.name])]) {
+  const b = document.createElement('button'), n = document.createElement('span');
+  b.className = 'map'; b.dataset.map = id; b.style.backgroundImage = `url(${mapThumb(id || 'random')})`; n.textContent = name; b.append(n); b.onclick = () => send({ t: 'map', map: id }); $('rmaps').append(b);
+}
+function roomUI() { // 대기방: 두 팀의 자리, 맵, 시작
+  const host = S.free && S.host === myId, open = S.ph === 'lobby', me = S.my, people = S.roster.filter(o => o.t != null), el = (tag, cls, txt) => { const x = document.createElement(tag); x.className = cls; if (txt) x.textContent = txt; return x; };
+  $('roomBtn').hidden = !inRoom(); $('roomT').textContent = S.free ? '대기방 ' + room.slice(2) : '공식 대기방'; $('rcopy').hidden = !S.free;
+  const left = people.filter(o => o.cd >= 0 && !o.ok && o.id !== S.host), none = S.free ? S.roster.filter(o => o.t == null) : [];
+  for (const t of [0, 1]) {
+    const box = $('r' + t), list = people.filter(o => o.t === t), join = me?.t !== t && list.length < 5, top = el(join ? 'button' : 'div', 'top');
+    top.append(el('span', '', TEAMN[t] + ' 팀'), el('span', '', join ? '들어가기' : list.length + ' / 5')); if (join) top.onclick = () => { sel.team = t; pick(); };
+    box.replaceChildren(top, ...list.map(o => {
+      const bot = o.cd < 0, ok = open && (bot || o.ok), s = el('div', 'seat' + (o.id === myId ? ' me' : '') + (ok ? ' ok' : '')), face = el('i', ''), d = el('div', '');
+      artwork(face, o.c); d.append(el('b', '', bot ? 'AI' : o.n), el('small', '', CHARS[o.c].name + (bot || !open ? '' : o.id === S.host ? ' · 방장' : ok ? ' · 선택 완료' : ' · 고르는 중'))); s.append(face, d);
+      if (host && open && o.id !== myId) { const x = el('button', 'out', '×'); x.setAttribute('aria-label', (bot ? CHARS[o.c].name + ' 봇' : o.n) + ' 빼기'); x.onclick = () => send({ t: 'out', id: o.id }); s.append(x); }
+      return s;
+    }), ...Array.from({ length: Math.max(0, 5 - list.length) }, (_, i) => { const add = host && open && !i, v = el(add ? 'button' : 'div', 'vacant', add ? '+ AI 넣기' : '빈 자리'); if (add) v.onclick = () => send({ t: 'bot', team: t }); return v; }));
+  }
+  document.querySelector('.deck').style.display = open ? '' : 'none'; $('rmaps').style.visibility = S.free ? '' : 'hidden';
+  for (const b of $('rmaps').children) { const on = b.dataset.map === S.pick; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = !host; }
+  if (open && S.pick) new Image().src = mapArt(S.pick); // 시작할 때 바로 보이게 고른 맵만 미리 받는다
+  const wait = !host && me?.ok; $('rgo').disabled = me?.t == null || host && left.length > 0; $('rgo').classList.toggle('wait', !!wait);
+  $('rgo').textContent = host ? (left.length ? `${left.length}명이 고르는 중` : '게임 시작') : wait ? '선택 완료 ✓' : '캐릭터 선택 완료';
+  $('rstate').textContent = !open ? '경기 진행 중입니다. 캐릭터를 고르고 팀에 들어가면 다음 라운드부터 출전합니다.'
+    : (me?.t == null ? '들어갈 팀을 눌러 주세요.' : host ? (left.length ? '모두 캐릭터를 고르면 시작할 수 있습니다.' : '맵을 정하고 게임 시작을 누르세요.') : wait ? (S.free ? '방장이 시작하기를 기다리는 중입니다.' : '선생님이 시작하기를 기다리는 중입니다.') : '캐릭터를 고르고 선택 완료를 눌러 주세요.')
+    + (none.length ? ' 팀을 안 고른 사람: ' + none.map(o => o.n).join(', ') : '');
+}
 $('abot0').onclick = () => send({ t: 'bot', team: 0 }); $('abot1').onclick = () => send({ t: 'bot', team: 1 }); $('anobot').onclick = () => send({ t: 'nobot' });
 $('aall').onclick = () => { follow = null; lastSig = ''; };
 function adminUI() {
@@ -6826,7 +6889,7 @@ function boot(q) {
 }
 if (local) {
   window.GEO = MAPS; // 규칙이 벽 모양을 알아야 봇이 길을 찾는다
-  $('toadmin').parentNode.style.display = $('solohint').style.display = $('proom').style.display = 'none'; $('solobox').style.display = '';
+  $('toadmin').parentNode.style.display = $('solohint').style.display = 'none'; $('solobox').style.display = '';
   if (/[?&]solo=1/.test(location.search)) { $('tomain').style.display = ''; $('tomain').href = '?room=' + encodeURIComponent(new URLSearchParams(location.search).get('room') || 'main'); }
   if (/[?&]tut=1/.test(location.search)) { tut = { i: -1 }; history.replaceState(null, '', location.search.replace('&tut=1', '')); } // 새로 고치면 연습 화면
   $('solo').onclick = () => {

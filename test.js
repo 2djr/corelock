@@ -221,6 +221,18 @@ use(MAPS1);
   assert.strictEqual(r.ph, 'prep'); assert.strictEqual(Object.keys(r.pl).length, 3); assert(!r.pz); assert.strictEqual(o.free, 1);
   sb.step(r, u, {}, [{ t: 'stop' }], 3); assert.strictEqual(r.ph, 'lobby');
 }
+{ // 대기방: 방장만 맵, 봇, 시작. 모두 선택 완료여야 시작하고, 방장이 나가면 다음 사람이 방장
+  const r = sb.newRoom(); r.free = true; const go = (id, evs, t = 1) => sb.step(r, id, {}, evs, t);
+  const a = go('', [{ t: 'pick', team: 0, char: 'bolt' }]).id, b = go('', [{ t: 'pick', team: 1, char: 'lumi' }]).id;
+  let o = go(b, [{ t: 'map', map: 'mill' }, { t: 'bot', team: 0 }, { t: 'out', id: a }, { t: 'start' }]); assert.deepStrictEqual([o.host, o.pick, o.pl.length, r.pl[a].t, r.ph], [a, '', 2, 0, 'lobby']);
+  go(a, [{ t: 'start' }]); assert.strictEqual(r.ph, 'lobby', '아직 고르는 사람이 있음');
+  go(b, [{ t: 'ok', on: 1 }, { t: 'pick', team: 1, char: 'sona' }]); go(a, [{ t: 'start' }]); assert.strictEqual(r.ph, 'lobby', '다시 고르면 완료가 풀림');
+  go(b, [{ t: 'ok', on: 1 }]); o = go(a, [{ t: 'map', map: 'constructor' }]); assert.strictEqual(o.pick, ''); go(a, [{ t: 'map', map: 'mill' }, { t: 'start' }]);
+  assert.deepStrictEqual([r.ph, r.map, r.pl[b].ok], ['prep', 'mill', 0]); go(a, [{ t: 'stop' }]);
+  go(a, [{ t: 'out', id: b }, { t: 'out', id: 'toString' }, { t: 'out', id: a }, { t: 'map', map: '' }, { t: 'start' }]); assert.deepStrictEqual([r.pl[b].t, r.pl[a].t, r.ph, r.pick], [null, 0, 'prep', ''], '뺀 사람은 기다리지 않음');
+  go(a, [{ t: 'stop' }]); assert.strictEqual(go(b, [], 9000).host, b);
+  const m = sb.newRoom(); assert.strictEqual(sb.step(m, '', {}, [{ t: 'pick', team: 0 }, { t: 'start' }], 1).host, ''); assert.strictEqual(m.ph, 'lobby', '선생님 방에는 방장이 없음');
+}
 { // 근접 무기: 코앞에서만, 0.4초에 한 번, 피해 50
   const r = sb.newRoom(); let tt = 1000;
   const u = sb.step(r, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }], tt).id, v = sb.step(r, '', {}, [{ t: 'pick', team: 1, char: 'lumi' }], tt).id;
@@ -954,7 +966,7 @@ console.log('규칙 점검 통과');
   const { spawn } = require('child_process'), port = 20000 + process.pid % 20000, sv = spawn(process.execPath, [path.join(__dirname, 'server.js')], { env: { ...process.env, PORT: port, DATABASE_URL: '' }, stdio: ['ignore', 'pipe', 'inherit'] });
   sv.stdout.once('data', async () => {
     try {
-      const js = [...html.matchAll(/<script defer src="([^"]+)"/g)].map(m => m[1]), pics = fs.readdirSync(path.join(__dirname, 'public', 'art')).map(f => 'art/' + f);
+      const js = [...html.matchAll(/<script defer src="([^"]+)"/g)].map(m => m[1]), ls = d => fs.readdirSync(path.join(__dirname, 'public', d), { withFileTypes: true }).filter(f => f.isFile()).map(f => d + '/' + f.name), pics = [...ls('art'), ...ls('art/intro')];
       assert(js.length >= 6);
       for (const f of [...js, ...pics]) assert(Buffer.from(await (await fetch(`http://localhost:${port}/${f}`)).arrayBuffer()).equals(fs.readFileSync(path.join(__dirname, 'public', f))), '서버가 안 내려 주는 파일: ' + f);
       console.log('서버 파일 점검 통과');
