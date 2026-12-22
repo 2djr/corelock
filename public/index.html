@@ -136,6 +136,10 @@
   #panel .vault h2{margin:4px 0 0}
   .draw>div{text-align:right}#coreN{display:block;font-size:24px;color:#ffd984;font-variant-numeric:tabular-nums}.draw small{color:#a0beca}
   #panel .draw .cta{gap:14px;padding:13px 20px}#panel .cta:disabled{background:#41525c;opacity:.75}
+  .gift{display:flex;align-items:center;gap:22px;padding:10px 22px 10px 12px;color:#fff;border-left:5px solid #ffd984;background:radial-gradient(circle at 12px 14px,#ffffff59 2px,#0000 2.6px) 0 0/54px 46px,radial-gradient(circle at 38px 34px,#ffffff40 1.4px,#0000 2px) 0 0/72px 58px,linear-gradient(100deg,#0d5a35,#0f6e41 26%,#b3142a 60%,#8a0f22)}
+  .gift[hidden]{display:none}.gift>div{flex:1;min-width:0}.gift small{color:#ffe28a;font-weight:800}.gift b{display:block;font-size:25px;margin:1px 0 2px}.gift p{margin:0;font-size:15px;word-break:keep-all}
+  .gift canvas{position:static;width:190px;height:auto;display:block;background:#2b0a12;border:1px solid #ffd984}#panel .gift .cta{background:#ffd984;color:#3b0610;padding:15px 24px}#panel .gift .cta.on{background:#fff}
+  .gift:not([hidden])+.racks{height:calc(62vh - 104px)}#panel #quick .free{color:#ffd984;font-weight:900}#lines i{font-style:normal;font-size:11px;margin-left:8px;padding:1px 6px;background:#ffd984;color:#3b0610}
   .racks{display:grid;grid-template:minmax(0,1fr)/minmax(210px,24%) 1fr;gap:26px;min-height:0;height:62vh}
   #lines{overflow:auto;padding-right:6px}
   #lines h3{margin:12px 0 4px;font-size:13px;color:var(--c)}#lines h3:first-child{margin-top:0}
@@ -268,7 +272,7 @@
 <h1 aria-label="CORELOCK"><svg viewBox="0 0 641 100" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><g transform="translate(17 0) skewX(-10)"><path transform="translate(0 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(78 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(156 0)" d="M0 0H58L72 14V52L58 65L76 100H48L31 65H24V100H0ZM24 21V44H48V21Z"/><path transform="translate(234 0)" d="M0 0H66V21H24V39H60V60H24V79H66V100H0Z"/><path transform="translate(312 0)" d="M0 0H24V78H63V100H0Z"/><path transform="translate(390 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(468 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(546 0)" d="M0 0H24V39L46 0H74L44 48L75 100H46L24 61V100H0Z"/></g></svg></h1>
 <div class="subhead">코어록 <i></i> 5 대 5 팀 전술 슈팅</div>
 <button class="cta" data-go="draft" id="enter"><span>플레이</span><svg viewBox="0 0 40 24"><path d="M1 12h35M25 2l11 10-11 10"/></svg></button>
-<div id="quick"><button id="modeBtn" data-go="guide"></button><button data-go="armory">총 스킨 뽑기</button><button data-go="options">설정</button></div>
+<div id="quick"><button id="modeBtn" data-go="guide"></button><button data-go="armory" id="armBtn">총 스킨 뽑기</button><button data-go="options">설정</button></div>
 </div>
 <div class="featured"><span>01　/　20</span><button id="featureBolt">BOLT <small>볼트　·　돌격</small> ↗</button></div>
 </main>
@@ -302,6 +306,7 @@
 <section id="armory" class="screen">
 <div class="vault"><div><div class="eyeline"><em></em> ARMORY</div><h2>무기고 <small id="ownN"></small></h2></div>
 <div class="draw"><div><b id="coreN"></b><small>경기에서 이기면 300, AI 상대는 100</small></div><button class="cta" id="draw1"></button><button class="cta" id="draw10"></button></div></div>
+<div class="gift" id="gift" hidden><canvas id="giftPic"></canvas><div><small>한정판 신화 스킨</small><b id="giftName"></b><p id="giftDesc"></p></div><button class="cta" id="claim">무료로 받기</button></div>
 <div class="racks"><div id="lines"></div>
 <div class="show"><canvas id="gunView" width="960" height="420"></canvas><div class="plate"><div><b id="gunName"></b><p id="gunDesc"></p></div><button id="wear"></button></div><div id="gunRow"></div></div></div>
 <div id="odds"></div>
@@ -853,7 +858,7 @@ const glossy = (c, rough, metal) => { const k = c + rough + metal; if (!matCache
 const pmCache = {}, pm = (c, rough = 0.6, metal = 0.15) => GFX !== 'high' ? glossy(c, rough, metal) : pmCache[c + rough + metal] || (pmCache[c + rough + metal] = new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal }));
 // SKINS-BEGIN (test.js도 이 구간을 읽는다)
 // 총 스킨: 컨셉 하나가 무기 11종 전부에 있다. 번호 = 배열 순서 + 1이고 저장되므로 새 컨셉은 맨 뒤에만 붙인다.
-// t 등급, c [쇠, 어두운 부분, 장식, 빛(예광탄, 총구 불꽃)], pat 무늬(PATTERN), deco 덧붙이는 모양(DECO), snd 총소리에 얹는 음 [처음, 끝, 종류, 길이], flow 무늬가 흐르는 빠르기
+// gift가 있으면 뽑기에서 빠지는 선물 스킨, t 등급, c [쇠, 어두운 부분, 장식, 빛(예광탄, 총구 불꽃)], pat 무늬(PATTERN), deco 덧붙이는 모양(DECO), snd 총소리에 얹는 음 [처음, 끝, 종류, 길이], flow 무늬가 흐르는 빠르기
 const TIERS = [{ n: '일반', c: '#9db2c0', p: 48 }, { n: '희귀', c: '#45a6ff', p: 30 }, { n: '영웅', c: '#b16cff', p: 15 }, { n: '전설', c: '#ffb52e', p: 5.5 }, { n: '신화', c: '#ff4a70', p: 1.5 }];
 const SKINS = [
   { n: '모래바람', t: 0, c: ['#8d7b5e', '#4b4032', '#e2c98f', '#ffe2a0'], d: '바짝 마른 사막의 얼룩무늬' },
@@ -877,15 +882,21 @@ const SKINS = [
   { n: '구미호', t: 4, c: ['#e9c9a0', '#6b1f2a', '#ff5a4d', '#59e8ff'], d: '아홉 꼬리가 살랑이고 여우불이 총열을 맴돈다', deco: 'fox', snd: [900, 1500, 'sine', .2], flow: .012 },
   { n: '천문의', t: 4, c: ['#d8b25a', '#0d1738', '#ffe39a', '#9fc4ff'], d: '황금 고리가 돌며 별자리를 그리는 천문 기구', deco: 'orrery', snd: [660, 1320, 'triangle', .25], flow: .01 },
   { n: '불새', t: 4, c: ['#ffb03a', '#5a1208', '#ffe07a', '#ff7a1c'], d: '날갯짓할 때마다 깃털 끝이 타오른다', deco: 'phoenix', snd: [240, 700, 'sawtooth', .18], flow: .03 },
+  { n: '화이트 크리스마스', t: 4, c: ['#e9bf55', '#123c2a', '#e3243b', '#ffe9a3'], d: '루돌프가 빨간 코를 밝히고 꼬마 썰매가 총열을 도는 성탄 한정판', deco: 'xmas', snd: [1318, 1568, 'triangle', .22], dots: ['#ffffff', '#ffe28a'], gift: '2026-12-31', // 뽑기에는 나오지 않고, 이날(한국 시간)이 끝날 때까지 무기고에서 무료로 받는다
+    song: [[4, 0], [4, 1], [4, 2], [4, 4], [4, 5], [4, 6], [4, 8], [7, 9], [0, 10], [2, 11.5], [4, 12]] },
 ];
 const DRAW_COST = 100, DRAW10_COST = 900, SKIN_GUNS = ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper', 'knife'];
 // 한 번 뽑기: 등급을 확률대로 정하고 그 등급에서 아직 없는 것을 준다. 다 모은 등급은 빼고 나머지로 확률을 나눈다. own = { '번호+무기': 1 }
 function drawSkin(own, rnd = Math.random) {
-  const left = TIERS.map((_, t) => SKINS.flatMap((s, i) => s.t === t ? SKIN_GUNS.filter(w => !own[i + 1 + w]).map(w => ({ k: i + 1, w })) : []));
+  const left = TIERS.map((_, t) => SKINS.flatMap((s, i) => s.t === t && !s.gift ? SKIN_GUNS.filter(w => !own[i + 1 + w]).map(w => ({ k: i + 1, w })) : []));
   let x = rnd() * TIERS.reduce((a, T, t) => a + (left[t].length ? T.p : 0), 0);
   for (let t = 0; t < TIERS.length; t++) if (left[t].length && (x -= TIERS[t].p) < 0) return left[t][Math.floor(rnd() * left[t].length)];
   return left.findLast(l => l.length)?.[0] || null; // 전부 모았으면 null
 }
+// 지금 거저 받을 수 있는 선물 스킨의 번호. 없으면 0
+const giftOf = (now = Date.now()) => SKINS.findIndex(s => s.gift && now < Date.parse(s.gift + 'T00:00:00+09:00') + 864e5) + 1;
+// 모을 수 있는 수: 선물은 받은 것만 센다
+const skinTotal = own => SKINS.reduce((n, s, i) => n + SKIN_GUNS.filter(w => !s.gift || own[i + 1 + w]).length, 0);
 // SKINS-END
 
 // ---- 스킨 무늬: 사방으로 이어지는 512칸 그림 한 장. 두 번째 판(gl)에 흰색으로 칠한 곳은 그늘에서도 스스로 빛난다 ----
@@ -940,6 +951,12 @@ function patternTex(k) {
       for (let i = 0; i < 8; i++) at((i % 4) * 128 + (i > 3 ? 64 : 0), Math.floor(i / 4) * 256 + 10, 110, q => { q.scale(.66, .66); q.strokeStyle = '#d8b25a'; for (const [r, w] of [[78, 5], [68, 2], [40, 3]]) { q.lineWidth = w; q.beginPath(); q.arc(0, 0, r, 0, 7); q.stroke(); } for (let m = 0; m < 24; m++) { q.rotate(TAU / 24); q.fillStyle = '#d8b25a'; q.fillRect(68, -1.5, m % 6 ? 6 : 14, 3); } petals(q, 8, 40, 4, '#ffe39a'); });
       for (let i = 0; i < 16; i++) { const p = [[0, 0]]; for (let m = 0; m < 4; m++) p.push([p[m][0] + R(-30, 48), p[m][1] + R(-34, 34)]); at((i % 4) * 128 + R(60), Math.floor(i / 4) * 128 + R(60), 220, (q, g) => { line(q, p, g ? '#666' : '#9fc4ff', 2.4); p.forEach(s => dot(q, s[0], s[1], 5.5, '#fff')); }, true); } },
     불새: () => { fill('#c22a10'); for (let j = 17; j >= -1; j--) for (let i = 0; i < 8; i++) at(j * 32, i * 64 + (j & 1) * 32, 0, (q, g) => { q.rotate(-P2); for (const [s, c, e] of [[1, '#ffe27a', '#fff'], [.88, '#ff8a1f', '#333'], [.66, '#e8421a', '#000'], [.38, '#a81c0e', '#000']]) { q.fillStyle = g ? e : c; q.beginPath(); q.moveTo(-31 * s, -26 * s); q.quadraticCurveTo(-30 * s, 14 * s, 0, 34 * s); q.quadraticCurveTo(30 * s, 14 * s, 31 * s, -26 * s); q.fill(); } }, true); },
+    '화이트 크리스마스': () => { // 한 코씩 뜬 겨울 스웨터: 눈꽃, 사슴, 전나무 띠
+      const N = 64, z = PN2 / N, flake = ['0000100001', '1001100110', '0101101011', '0011111100', '1111011111', '0011111100', '0101101011', '1001100110', '0000100001'], deer = ['100000100000', '101001010000', '011110110000', '000111000000', '001111100011', '000011111111', '000001111110', '000001000010', '000001000010'], tree = ['000010000', '000111000', '001111100', '000111000', '001111100', '011111110', '001111100', '011111110', '111111111', '000010000'];
+      const art = (u, v, m, w, off) => m[v]?.[((u + off) % w + w) % w] === '1', col = (u, v) => { const b = v % 64;
+        if (b < 3) return (u + (b === 1 ? 0 : 1)) % 2 ? '#fff6e6' : '#166a41'; if (b >= 5 && b < 14) return art(u, b - 5, deer, 16, 0) ? '#fff6e6' : '#c4182e'; if (b === 16 || b === 18) return u % 4 < 2 ? '#fff6e6' : '#166a41'; if (b === 17) return '#166a41';
+        if (b >= 21 && b < 30) return art(u, b - 21, flake, 16, 3) ? '#ffffff' : '#c4182e'; if (b >= 32 && b < 35) return (u >> 1) % 2 === (b & 1) ? '#f3c95c' : '#166a41'; if (b >= 36 && b < 48) return art(u, b - 37, tree, 16, 4) ? '#fff6e6' : '#166a41'; if (b === 49 || b === 51) return u % 4 < 2 ? '#fff6e6' : '#c4182e'; if (b >= 53 && b < 62) return art(u, b - 53, flake, 16, 11) ? '#ffffff' : '#c4182e'; return '#c4182e'; };
+      fill('#7d0f1e'); for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) { x.fillStyle = col(u, v); for (const m of [-1, 1]) { x.beginPath(); x.ellipse(u * z + z / 2 + m * z * .24, v * z + z / 2, z * .24, z * .6, m * -.42, 0, 7); x.fill(); } if (v % 64 === 37 && (u + 4) % 16 === 4 || v % 64 === 17 && u % 8 === 3) for (const [q, c] of [[x, '#ffe9a3'], [gl, '#fff']]) dot(q, u * z + z / 2, v * z + z / 2, z * .62, c); } },
   })[SKINS[k - 1].n]();
   const a = x.getImageData(0, 0, PN2, PN2).data, b = gl.getImageData(0, 0, PN2, PN2).data; for (let i = 0; i < a.length; i += 4) a[i + 3] = 255 - b[i];
   const t = new THREE.DataTexture(new Uint8Array(a.buffer), PN2, PN2); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
@@ -983,6 +1000,7 @@ const SHELL = {
   tiger: { n: 2.2, warp: (z, a) => .035 * Math.sin(z * 2.6) * Math.cos(a * 2), s: [[.46, .52, -.92], [.34, .44, -.34], [.64, .62, -.76], [.46, .5, -.44], [.6, .5, -.64], [.56, .5, -.42]], k: [[0, .5, -.4], [.35, .7, -.3], [.7, .5, -.12], [1, -.32, -.34]] },
   fox: { n: 2.1, tail: 1, s: [[.2, .3, -.3], [.3, .42, -.32], [.58, .62, -.72], [.34, .48, -.28], [.52, .48, -.54], [.46, .46, -.34]], k: [[0, .36, -.32], [.35, .55, -.45], [.7, .56, -.1], [1, 1.1, 1.08]] },
   orrery: { n: 2.1, s: [[.4, .5, -.8], [.2, .44, .02], [.58, .6, -.66], [.38, .5, -.3], [.5, .48, -.44], [.4, .46, -.2]], k: [[0, .3, -.26], [.08, .55, -.5], [.2, .3, -.26], [.7, .4, -.36], [1, .04, 0]] },
+  xmas: { n: 2.5, tail: 1, s: [[.34, .44, -.5], [.32, .46, -.24], [.6, .62, -.72], [.42, .5, -.36], [.55, .5, -.54], [.46, .46, -.32]], k: [[0, .42, -.36], [.25, .56, -.46], [.7, .56, -.3], [.92, .5, .02], [1, .42, .3]] },
   phoenix: { n: 1.9, tail: 1, s: [[.2, .34, -.3], [.3, .44, -.3], [.6, .62, -.74], [.4, .5, -.38], [.56, .5, -.62], [.42, .46, -.3]], k: [[0, .42, -.4], [.25, .82, -.55], [.5, .62, -.2], [.75, .95, .1], [1, .75, .73]] },
 };
 function shellOf(w, st) {
@@ -995,7 +1013,29 @@ const crystalGeo = new THREE.LatheGeometry([[0, -.15], [.8, 0], [1, .55], [0, 1]
 // ---- 스킨 모양: 총에 덧붙이는 조각. q는 decorate가 만들어 주는 도구와 치수. f는 총 위의 자리(-1 개머리판 ~ 0 ~ 1 몸통 ~ 2 총열 덮개 끝), a는 각도, s는 좌우 ----
 // 조준할 때 앞이 보이도록 가운데 위쪽(x가 작고 y가 1.2 넘는 곳)에는 아무것도 두지 않는다
 const both = fn => { fn(-1); fn(1); };
+const starShape = new THREE.Shape(Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? .45 : 1; return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); })), star5Geo = new THREE.ExtrudeGeometry(starShape, { depth: .12, bevelThickness: .2, bevelSize: .16, bevelOffset: -.12, bevelSegments: 1 }).translate(0, 0, -.06);
+const XBULB = ['#ff4a4a', '#ffd23e', '#4df08a', '#58c4ff'];
+const bowOn = (q, m, x, y, z, S, o) => { both(s => { q.horn(m, [[x, y, z], [x + s * .5 * S, y + .42 * S, z - .05 * S], [x + s * .95 * S, y + .16 * S, z - .02 * S], [x + s * .5 * S, y - .1 * S, z], [x, y, z]], .12 * S, .12 * S, 0, o); q.horn(m, [[x, y, z], [x + s * .25 * S, y - .4 * S, z - .04 * S], [x + s * .5 * S, y - .8 * S, z]], .11 * S, .06 * S, 0, o); }); q.ball(m, .17 * S, x, y, z - .05 * S, o); }; // 리본
+const bellOn = (q, x, y, z, S, o) => { q.ball(q.S, .3 * S, x, y, z, o); q.horn(q.S, [[x, y - .05 * S, z], [x, y - .36 * S, z]], .3 * S, .42 * S, 0, o); q.ball(q.K, .11 * S, x, y - .42 * S, z, o); };
+// 썰매 행렬. m(앞, 위, 옆)이 자리를 정하므로 총열 둘레와 나무 둘레를 같은 모양이 돈다
+const deerOn = (q, m, S, red) => { const br = pm('#9a6236', .7, 0), dk = pm('#5d3920', .7, 0), h = (c, ps, a, b) => q.horn(c, ps.map(p => m(...p)), a * S, b * S);
+  h(br, [[-.44, .66, 0], [-.1, .6, 0], [.2, .62, 0], [.42, .72, 0]], .2, .19); q.ball(br, .2 * S, ...m(-.44, .66, 0)); q.ball(br, .2 * S, ...m(.42, .72, 0)); h(br, [[.4, .74, 0], [.58, .96, 0], [.66, 1.14, 0]], .15, .11); h(br, [[.6, 1.16, 0], [.8, 1.15, 0], [1, 1.06, 0]], .14, .08); q.ball(br, .14 * S, ...m(.62, 1.16, 0)); q.ball(red ? gmat('#ff2a2a') : q.K, (red ? .11 : .06) * S, ...m(1.04, 1.07, 0)); q.ball(q.wh, .1 * S, ...m(-.62, .76, 0)); h(q.M, [[.1, .84, 0], [.1, .62, .22], [.1, .4, 0], [.1, .62, -.22], [.1, .84, 0]], .035, .035); q.ball(q.S, .07 * S, ...m(.6, .86, 0));
+  both(w => { h(br, [[.36, .56, w * .1], [.62, .4, w * .11], [.82, .16, w * .11]], .08, .035); h(br, [[-.42, .54, w * .1], [-.62, .34, w * .11], [-.92, .2, w * .11]], .09, .035); q.ball(dk, .05 * S, ...m(.84, .13, w * .11)); q.ball(dk, .05 * S, ...m(-.95, .18, w * .11)); h(br, [[.6, 1.24, w * .1], [.52, 1.32, w * .27]], .05, .015); q.ball(q.K, .028 * S, ...m(.76, 1.22, w * .11)); h(q.S, [[.6, 1.26, w * .06], [.5, 1.48, w * .2], [.56, 1.78, w * .3]], .035, .012); h(q.S, [[.52, 1.45, w * .19], [.72, 1.56, w * .24]], .026, .01); h(q.S, [[.52, 1.6, w * .24], [.36, 1.74, w * .3]], .024, .01); }); };
+const sleighOn = (q, m, S) => { const skin = pm('#f0bd97', .6, 0), h = (c, ps, a, b) => q.horn(c, ps.map(p => m(...p)), typeof a === 'function' ? u => a(u) * S : a * S, b * S), B = (c, d, ...p) => q.ball(c, d * S, ...m(...p));
+  h(q.M, [[-.86, .92, 0], [-.7, .55, 0], [-.2, .42, 0], [.45, .44, 0], [.78, .66, 0]], u => .13 + .24 * Math.sin(Math.PI * (.18 + u * .72)), 0); h(q.S, [[-.95, 1.02, 0], [-.88, .92, 0]], .12, .12); both(w => { h(q.S, [[-.9, .98, w * .16], [-.66, .74, w * .34], [-.1, .66, w * .38], [.5, .66, w * .3], [.86, .86, w * .12]], .04, .04); h(q.S, [[-.95, .06, w * .28], [0, .02, w * .28], [.7, .04, w * .28], [1.08, .26, w * .26], [1, .5, w * .24], [.84, .44, w * .24]], .045, .035); for (const f of [-.5, .35]) h(q.S, [[f, .02, w * .28], [f, .34, w * .22]], .03, .03); });
+  B(pm('#8a5a34', .8, 0), .34, -.48, .92, 0); B(XBULB.map(c => pm(c, .4, .1))[3], .14, -.4, 1.26, .12); B(q.S, .12, -.56, 1.22, -.12);
+  B(q.M, .29, .1, .86, 0); h(q.K, [[.1, .8, .28], [.38, .8, 0], [.1, .8, -.28], [-.18, .8, 0], [.1, .8, .28]], .04, .04); B(skin, .17, .12, 1.24, 0); B(q.wh, .15, .2, 1.13, 0); B(q.wh, .1, .24, 1.04, 0); B(skin, .045, .3, 1.24, 0); h(q.M, [[.1, 1.32, 0], [.02, 1.56, 0], [-.18, 1.6, 0]], .16, .04); B(q.wh, .07, -.22, 1.58, 0); h(q.wh, [[.28, 1.34, 0], [.12, 1.35, .17], [-.05, 1.35, 0], [.12, 1.35, -.17], [.28, 1.34, 0]], .05, .05); both(w => { h(q.M, [[.1, 1.02, w * .2], [.34, .94, w * .24], [.52, .98, w * .14]], .09, .07); B(q.wh, .075, .54, .98, w * .14); }); };
 const HEAD = { // 짐승 머리: 총구를 문 얼굴이자 막킬 연출의 얼굴
+  deer(q) { const br = pm('#a0673a', .7, 0), lt = pm('#ecd0a8', .7, 0), dk = pm('#5d3920', .7, 0);
+    const hd = q.head([[3.1, .46, .46, -.5], [2.4, .7, .7, -.52], [1.8, .64, .6, -.4], [1.15, .46, .44, -.3], [.55, .44, .4, -.26], [.38, .28, .32, -.16]], [[2.3, .5, -.2, -.7], [1.3, .4, -.04, -.6], [.72, .34, -.02, -.5], [.56, .2, -.08, -.42]], lt, .2);
+    both(s => { hd.up((z, a) => { const at = (d, g, l) => hd.on(z(d), a(s, g), l), skin = (m, d0, d1, g, l, nu = 8) => q.sheet(m, (u, v) => { const d = d0 + (d1 - d0) * u, [g0, g1] = g(u); return at(d, s * (v * 2 - 1) * (g1 - g0) / 2 + (g0 + g1) / 2, l); }, nu, 8, .05);
+      skin(br, 1.12, 3.06, u => [-.75 + .5 * Math.sin(u * 3), 1.75], .035, 10); // 털빛 두 가지: 갈색 머리에 크림색 주둥이
+      q.ball(lt, .2, ...at(1.78, .46, -.07)); q.ball(q.K, .165, ...at(1.7, .5, .02)); q.ball(q.wh, .055, ...at(1.62, .64, .125)); q.ball(q.wh, .028, ...at(1.64, .34, .15)); q.vein2(hd, dk, [[2.04, .84], [1.78, 1.06], [1.46, 1.02]], s, z, a, .05, .03); // 눈과 눈썹
+      skin(pm('#ef8d78', .8, 0), 1.3, 1.62, u => [.14 - .2 * Math.sin(Math.PI * u) ** .6, .14 + .2 * Math.sin(Math.PI * u) ** .6], .05, 6); q.ball(dk, .055, ...at(.46, .5, .015)); q.ball(lt, .19, ...at(.66, .1, -.08)); // 볼과 콧구멍
+      q.vein2(hd, q.M, [[1.16, -1], [1.1, -.2], [1.1, .6], [1.14, 1.5]], s, z, a, .075, .075); q.vein2(hd, q.M, [[1.12, -.1], [1.7, -.18], [2.35, 0], [2.7, .5], [2.75, 1.5]], s, z, a, .06, .06); q.ball(q.S, .115, ...at(1.12, -.1, .07)); for (let i = 0; i < 4; i++) q.ball(q.S, .055, ...at(1.45 + i * .3, -.17 + i * .05, .09)); // 방울 달린 빨간 고삐
+      q.feather(br, [s * .5, .5, z(2.45)], [s * .95, .76, z(2.4)], [s * 1.34, .62, z(2.8)], .24, [0, .3, -1]); q.feather(lt, [s * .55, .5, z(2.38)], [s * .92, .72, z(2.32)], [s * 1.2, .61, z(2.64)], .14, [0, .3, -1]);
+      q.horn(q.S, [[s * .34, .6, z(2.6)], [s * .8, .92, z(2.85)], [s * 1.35, 1.02, z(2.6)], [s * 1.6, 1.12, z(2.05)]], .1, .025); q.horn(q.S, [[s * .8, .92, z(2.85)], [s * .98, 1.12, z(3.2)], [s * 1.02, 1.16, z(3.6)]], .07, .02); q.horn(q.S, [[s * 1.12, .98, z(2.75)], [s * 1.2, 1.1, z(2.3)], [s * 1.14, 1.15, z(1.95)]], .055, .015); q.horn(q.S, [[s * 1.35, 1.02, z(2.6)], [s * 1.62, .98, z(2.7)], [s * 1.84, 1.05, z(2.45)]], .05, .015); }); });
+    q.ball(gmat('#ff2a2a'), .21, 0, .42, q.hz(.4)); q.ball(q.wh, .06, 0, .58, q.hz(.3)); hd.jaw((z, a, o) => q.ball(lt, .19, ...hd.jon(z(.64), -P2, -.2), o)); },
   deep(q) {
     const hd = q.head([[3, .5, .48, -.5], [2.3, .86, .82, -.7], [1.6, .8, .7, -.5], [1, .62, .46, -.2]], [[2.5, .66, -.3, -.92], [1.6, .72, -.42, -1.02], [.85, .5, -.5, -.9]], q.P, .32);
     both(s => { hd.up((z, a) => { for (let i = 0; i < 5; i++) q.cone(q.wh, .06, .3 + (i % 2) * .16, ...hd.on(z(1.05 + i * .28), a(s, -.55), -.02), Math.PI - .2, 0, 0); q.ball(q.K, .25, ...hd.on(z(2), a(s, .5), 0)); q.ball(q.G, .18, ...hd.on(z(1.92), a(s, .5), .13)); q.feather(q.M2, hd.on(z(2.6), a(s, .1), 0), hd.on(z(3.1), a(s, .2), .7), [s * 1.5, .5, z(3.9)], .3, [0, 1, 0]); });
@@ -1098,6 +1138,21 @@ const DECO = {
       if (q.long) { const p = []; for (let i = 0; i < 9; i++) p.push([s * .42, -.05 - Math.sin(i * .2) * .62, 1.35 + i * .2]); q.horn(q.S, p, .07, .07); for (let i = 1; i < 9; i++) q.slab(q.G, .05, .12, .03, s * .5, p[i][1] - .1, p[i][2], 0); q.star(q.G, .3, s * .46, -.12, 2.8); } });
     q.spin([0, 0, zc], -.7, o => both(s => { for (let i = 0; i < 12; i++) { const a = i * TAU / 12, t = q.slab(q.S, .08, k * .16, k * .1, s * .68, Math.sin(a) * k * .98, Math.cos(a) * k * .98, 0, o); t.rotation.x = -a; } const h = q.slab(q.G, .05, k * .85, .05, s * .72, k * .3, 0, 0, o); h.rotation.x = 0; }));
     if (!q.knife) for (let i = 0; i < 12; i++) { const a = i * TAU / 12; q.cone(i % 2 ? q.S : q.G, .06, i % 2 ? .3 : .52, Math.cos(a) * .42, .13 + Math.sin(a) * .42, q.end + .35, 0, 0, a - P2); } q.ringAt(q.S, .44, .09, q.end + .35); },
+  xmas(q) { // 루돌프 머리, 빨간 리본을 단 화환, 깜빡이는 꼬마전구, 쌓인 눈, 총열을 도는 썰매, 개머리판에 씌운 산타 모자
+    const green = pm('#1d7a47', .8, 0), leaf = pm('#2f9a58', .8, 0), bulbs = XBULB.map(gmat), lamps = (fs, a0, amp, lift = .1) => { const at = i => { const f = fs[0] + (fs[1] - fs[0]) * i / fs[2]; return [f, a0 + Math.sin(i * 1.7) * amp]; };
+      both(s => { q.vein(green, s, Array.from({ length: fs[2] + 1 }, (_, i) => at(i)), .028, .028, .035); for (let i = 0; i <= fs[2]; i++) if (q.long || at(i)[0] >= 0) q.ball(q.dots[(i * 3 + 1) % 4], .07, ...q.at(s, ...at(i), lift - .02)); }); // 꺼진 전구
+      for (const g of [0, 1]) q.rig([0, 0, 0], (o, t, st) => { o.visible = st.kick > .3 || (t * 1.6 + g / 2) % 1 < .56; }, () => both(s => { for (let i = g; i <= fs[2]; i += 2) if (q.long || at(i)[0] >= 0) { q.ball(bulbs[i * 3 % 4], .088, ...q.at(s, ...at(i), lift)); q.ball(q.wh, .032, ...q.at(s, at(i)[0], at(i)[1] + .1, lift + .07)); } })); };
+    const wreath = (z, R, w) => q.rough(.65, () => { for (let i = 0; i < 16; i++) { const a = i * TAU / 16, b = a + .5, c = Math.cos(a), d = Math.sin(a); q.horn(i % 2 ? green : leaf, [[c * R, .13 + d * R, z], [Math.cos(a + .25) * (R + w * .5), .13 + Math.sin(a + .25) * (R + w * .5), z - w * (i % 2 ? .5 : -.4)], [Math.cos(b) * (R + w * (i % 3 ? .9 : .2)), .13 + Math.sin(b) * (R + w * (i % 3 ? .9 : .2)), z]], w * .9, .02); if (i % 3 === 0) q.ball(q.M, w * .55, c * (R + w * .5), .13 + d * (R + w * .5), z - w * .8); } q.ringAt(green, R, w * .8, z); });
+    if (!q.knife) HEAD.deer(q);
+    if (q.long) { wreath(q.hz(3.45), .6, .15); q.rig([0, -.52, q.hz(3.3)], (o, t, st) => { o.rotation.set(Math.sin(t * 2.3) * .16 - st.kick * .7, 0, Math.sin(t * 1.7) * .2); }, () => { bowOn(q, q.M, 0, -.02, -.12, .5); bellOn(q, -.13, -.42, -.05, .42); bellOn(q, .15, -.48, 0, .42); }); }
+    else if (q.knife) { wreath(-.55, .5, .13); q.rig([0, -.45, -.62], (o, t, st) => { o.rotation.set(Math.sin(t * 2.3) * .2, 0, Math.sin(t * 1.7) * .25); }, () => { bowOn(q, q.M, 0, 0, -.1, .55); bellOn(q, 0, -.45, 0, .5); }); for (let i = 0; i < 5; i++) both(s => q.vein(i % 2 ? q.S : q.wh, s, [[.2 + i * .28, -.9], [.3 + i * .28, 0], [.42 + i * .28, .9]], .05, .05, .02)); }
+    if (!q.knife) both(s => { q.plate(q.wh, .04, .96, s, t => [1.42, .5 + .13 * Math.sin(t * 21 + s) + .08 * Math.sin(t * 9)], .075); if (q.long) { q.plate(q.wh, 1.08, 1.7, s, t => [1.45, .42 + .14 * Math.sin(t * 17 + s)], .07); q.plate(q.wh, -.86, -.12, s, t => [1.45, .4 + .16 * Math.sin(t * 15 + s)], .06); } for (let i = 0; i < (q.long ? 7 : 4); i++) q.cone(q.wh, .045, .22 + i % 3 * .09, ...q.at(s, .1 + i * (q.long ? .13 : .22), .93, .05), Math.PI, 0, 0); });
+    if (q.long) lamps([-.8, 1.85, 17], -.1, .28); else lamps(q.knife ? [.1, 1.5, 7] : [.05, .95, 6], -.05, .3);
+    const zc = q.Z(.45), k = q.long ? .4 : q.knife ? .2 : .28; both(s => q.disc(q.dk, k * 1.12, .1, s * (q.knife ? .4 : .58), -.06, zc)); q.spin([0, -.06, zc], .8, o => both(s => { const a = q.put(star5Geo, q.S, s * (q.knife ? .46 : .66), 0, 0, o); a.rotation.y = P2; a.scale.set(k, k, .3); const b = q.put(star5Geo, q.G, s * (q.knife ? .5 : .72), 0, 0, o); b.rotation.y = P2; b.scale.set(k * .5, k * .5, .3); }));
+    if (!q.knife) { const S = q.long ? .3 : .22, rx = q.long ? 1.05 : .85, rz = q.long ? 1.7 : 1, m = off => (f, u, w) => [w * S, u * S, S * 2 - f * S - off]; // 썰매가 총 둘레를 타원으로 난다
+      q.rig([0, .2, q.Z(q.long ? .95 : .6)], (o, t, st) => { const a = -t * 1.25 - st.turn, vx = -Math.sin(a) * rx, vz = Math.cos(a) * rz; o.position.x += Math.cos(a) * rx; o.position.z += Math.sin(a) * rz; o.position.y += Math.sin(a * 2 + .6) * .16; o.rotation.set(Math.cos(a * 2 + .6) * -.14, Math.atan2(vx, vz), .22, 'YXZ'); }, () => { q.rough(.5, () => { sleighOn(q, m(0), S); deerOn(q, m(S * 2.3), S, 0); deerOn(q, m(S * 4.3), S, 1); q.horn(q.M, [[.5, .95, 0], [1.4, .85, 0], [2.4, .84, 0], [3.4, .84, 0], [4.4, .84, 0]].map(p => m(0)(...p)), .012, .012); }); for (let i = 0; i < 9; i++) q.star(i % 2 ? q.wh : q.G, .13 - i * .012, ...m(0)(-1.4 - i * .55, .5 + i % 2 * .3, (i % 3 - 1) * .4)); }); }
+    const hat = (p, L, dir) => q.sway(p, o => { const P = [[0, 0, 0], [0, L * .12, L * .4], [0, L * .02, L * .78], [L * .1, -L * .3, L * 1.02]].map(v => dir ? [v[0], -v[2], v[1]] : v); q.horn(q.M, P, u => (.5 - .4 * u) * L * .62, 0, 0, o); for (let i = 0; i < 9; i++) { const a = i * TAU / 9; q.ball(q.wh, L * .15, Math.cos(a) * L * .3, dir ? -.02 : Math.sin(a) * L * .3, dir ? Math.sin(a) * L * .3 : .02, o); } const e = P[3]; q.ball(q.wh, L * .17, e[0], e[1], e[2], o); });
+    if (q.knife) hat([0, 0, .9], .9); else if (q.long) hat([0, -.02, 1.5], 1.5); else hat([0, -1.9, .1], .8, 1); },
   phoenix(q) { // 접었다 펴는 큰 날개, 부리가 총구를 덮은 머리, 개머리판 자리의 꽁지깃
     const L = q.long ? 1.3 : .85; HEAD.phoenix(q);
     both(s => {
@@ -1113,7 +1168,7 @@ const decorate = (w, g, k, detail, put, h) => DECO[SKINS[k - 1].deco]?.(kit(w, g
 function kit(w, g, k, detail, put, h) { // 모양을 붙이는 도구 상자. 움직이는 조각은 묶음째 표시해 두면 손에 든 총과 막킬 연출에서 따로 움직인다
   const sk = SKINS[k - 1] || BASIC;
   const knife = w === 'knife', fin = w === 'fin', end = knife ? -5.2 : fin ? 0 : GUNX[w][0], len = -end, long = fin || !knife && !!GUNX[w][1], core = long ? 3 : knife ? 4 : len - .75; if (knife) { const d = new THREE.Group(), put0 = put; d.scale.x = .42; g.add(d); put = (...a) => { const m = put0(...a); d.add(m); return m; }; }
-  const [S, K, M, G] = [pm(sk.c[0], .3, .7), pm(sk.c[1], .6, .2), pm(sk.c[2], .35, .2), (sk.t > 2 ? pulseMat : gmat)(sk.c[3])], n = detail > 1 ? 1 : detail ? .6 : .34, few = v => Math.max(3, Math.round(v * n)), V = p => new THREE.Vector3(...p); let rig = null, box = null, off = V([0, 0, 0]); // rig 지금 만드는 묶음, box 그 안에서 자리만 옮긴 틀
+  const [S, K, M, G] = [pm(sk.c[0], .3, .7), pm(sk.c[1], .6, .2), pm(sk.c[2], .35, .2), (sk.t > 2 ? pulseMat : gmat)(sk.c[3])], few = v => Math.max(3, Math.round(v * n)), V = p => new THREE.Vector3(...p); let n = detail > 1 ? 1 : detail ? .6 : .34, rig = null, box = null, off = V([0, 0, 0]); // rig 지금 만드는 묶음, box 그 안에서 자리만 옮긴 틀
   const add = (geo, m, x = 0, y = 0, z = 0, o = box || rig) => { const a = put(geo, m, x, y, z); if (o) o.add(a); return a; };
   const mover = (p, anim, fn) => { const o = new THREE.Group(); o.position.set(...p).add(off); (rig || g).add(o); o.userData.up = rig; if (knife) o.userData.thin = .55; fn(o); o.userData.anim = anim; if (!fin) anim(o, 0, REST); g.userData.movers.push(o); return o; };
   const Z = f => long ? (f < 0 ? .3 - f * 2.75 : f < 1 ? -2.95 * f : -3.1 - (f - 1) * (-end - 1.4 - 3.1)) : knife ? -1 - f * 2.05 : .3 - f * (.3 - end - .45) / 2, A = (s, a) => s > 0 ? a : Math.PI - a;
@@ -1122,7 +1177,8 @@ function kit(w, g, k, detail, put, h) { // 모양을 붙이는 도구 상자. �
     slab: (m, a, b, d, x, y, z, r = .12, o) => add(rbox(a, b, d, r), m, x, y, z, o),
     tube: (m, r, d, x, y, z, o) => { const t = add(detail ? discGeo : unitCyl, m, x, y, z, o); t.scale.set(r, r, d); return t; },
     disc: (m, r, d, x, y, z, o) => { const t = q.tube(m, r * 2, d, x, y, z, o); t.rotation.y = P2; return t; },
-    ball: (m, r, x, y, z, o) => add(Sp(r, few(fin && r >= .5 ? 22 : r > .2 ? 12 : 8), few(fin && r >= .5 ? 14 : r > .2 ? 8 : 6)), m, x, y, z, o),
+    rough: (v, fn) => { const was = n; n *= v; fn(); n = was; }, // 작거나 많은 것은 면을 덜 쓴다
+    ball: (m, r, x, y, z, o) => add(Sp(r, few(fin && r >= .5 ? 22 : r > .2 ? 12 : r > .08 ? 8 : 6), few(fin && r >= .5 ? 14 : r > .2 ? 8 : r > .08 ? 6 : 4)), m, x, y, z, o),
     cone: (m, r, l, x, y, z, a, b, c, o) => { const t = add(Co(r, l, few(6)), m, x, y, z, o); t.rotation.set(a, b, c); t.translateY(l * .45); return t; },
     ringAt: (m, r, t, z, o) => knife && !o ? null : add(new THREE.TorusGeometry(r, t, few(7), few(32)), m, 0, o ? 0 : .13, z, o),
     cog: (m, r, x, y, z, o) => { q.disc(m, r, .1, x, y, z, o); q.disc(K, r * .7, .13, x, y, z, o); q.disc(m, r * .32, .17, x, y, z, o); for (let i = 0; i < 5; i++) { const a = i * TAU / 5, t = q.slab(m, .15, r * .85, r * .16, x, y + Math.cos(a) * r * .5, z + Math.sin(a) * r * .5, 0, o); t.rotation.x = a; } const c = detail ? 12 : 7; for (let i = 0; i < c; i++) { const a = i * TAU / c, t = q.slab(m, .1, r * .26, r * .26, x, y + Math.cos(a) * r * 1.08, z + Math.sin(a) * r * 1.08, 0, o); t.rotation.x = a; } },
@@ -1449,11 +1505,11 @@ const DOT_FRAG = `uniform vec3 c1, c2; varying float vA, vS; varying vec2 vR;
           float g = abs( sin( atan( t.y, t.x ) * 3. ) ); a = smoothstep( 1., .75, d ) * smoothstep( .32, .02, g * d ); w = .6;
         #endif
         a = min( a, 1. ) * vA; if ( a < .01 ) discard; vec3 c = mix( mix( c1, c2, step( .6, vS ) ), vec3( 1. ), w ); gl_FragColor = vec4( c * a, a * ( KIND == 2 || KIND == 4 || KIND == 6 ? 1. : .55 ) ); }`;
-const AURA = { ice: [6, -.7, 1], lava: [0, 1.2, .9], gear: [0, -1, .6], eaves: [4, -.6, 1], thunder: [5, .2, 1.3], deep: [2, .8, 1.1], galaxy: [1, .12, 1.2], tiger: [4, .5, .9], fox: [3, .9, 1.3], orrery: [1, .1, 1.3], phoenix: [3, 1.7, 1.1] }, auraMats = {};
+const AURA = { ice: [6, -.7, 1], lava: [0, 1.2, .9], gear: [0, -1, .6], eaves: [4, -.6, 1], thunder: [5, .2, 1.3], deep: [2, .8, 1.1], galaxy: [1, .12, 1.2], tiger: [4, .5, .9], fox: [3, .9, 1.3], orrery: [1, .1, 1.3], phoenix: [3, 1.7, 1.1], xmas: [6, -.6, 1.15] }, auraMats = {};
 function auraMat(k) {
   if (auraMats[k]) return auraMats[k]; const sk = SKINS[k - 1], [kind, rise] = AURA[sk.deco];
   return auraMats[k] = new THREE.ShaderMaterial({ defines: { KIND: kind }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    uniforms: { time: skinTime, px: { value: 400 }, calm: { value: 0 }, burst: { value: 0 }, rise: { value: rise }, c1: { value: new THREE.Color(sk.c[3]).convertLinearToSRGB() }, c2: { value: new THREE.Color(sk.c[2]).convertLinearToSRGB() } },
+    uniforms: { time: skinTime, px: { value: 400 }, calm: { value: 0 }, burst: { value: 0 }, rise: { value: rise }, c1: { value: new THREE.Color((sk.dots || sk.c)[sk.dots ? 0 : 3]).convertLinearToSRGB() }, c2: { value: new THREE.Color((sk.dots || sk.c)[sk.dots ? 1 : 2]).convertLinearToSRGB() } },
     vertexShader: `attribute vec4 seed; uniform float time, px, calm, burst, rise; varying float vA, vS; varying vec2 vR;
       void main() { float a = fract( time * ( .22 + seed.y * .3 ) * ( KIND == 5 ? 4. : 1. ) + seed.x ); vec3 p = position; vec2 o = normalize( p.xy + .001 );
         p.xy += o * ( .06 + a * .3 + burst * a * 2.4 ); p.y += rise * a * ( 1. + burst ); p.x += sin( time * 1.3 + seed.x * 40. ) * .16 * a; p.z += ( cos( time * .9 + seed.x * 25. ) * .2 + .5 * float( KIND == 3 || KIND == 0 ) ) * a;
@@ -1529,7 +1585,7 @@ function moveGun(held, k, t, w, mo) { // gunMotion의 결과를 총에 입힌다
   animGun(held, k, t, mo.st);
 }
 const dustMat = (sk, kind, rise) => new THREE.ShaderMaterial({ defines: { KIND: kind }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-  uniforms: { T: { value: 0 }, px: { value: 400 }, rise: { value: rise }, c1: { value: new THREE.Color(sk.c[3]).convertLinearToSRGB() }, c2: { value: new THREE.Color(sk.c[2]).convertLinearToSRGB() } },
+  uniforms: { T: { value: 0 }, px: { value: 400 }, rise: { value: rise }, c1: { value: new THREE.Color((sk.dots || sk.c)[sk.dots ? 0 : 3]).convertLinearToSRGB() }, c2: { value: new THREE.Color((sk.dots || sk.c)[sk.dots ? 1 : 2]).convertLinearToSRGB() } },
   vertexShader: `attribute vec4 seed, dir; uniform float T, px, rise; varying float vA, vS; varying vec2 vR;
     void main() { float life = .9 + seed.y * 1.1, a = ( T - dir.w ) / life, e = 1. - exp( - 2.6 * a * life ), s = a * .7; vec3 p = position + dir.xyz * e; p.xz = vec2( p.x * cos( s ) - p.z * sin( s ), p.x * sin( s ) + p.z * cos( s ) ); p.y = max( .06, p.y + rise * a * life * 1.7 );
       vec4 mv = modelViewMatrix * vec4( p, 1. ); gl_Position = projectionMatrix * mv; vS = seed.w; vA = a < 0. || a > 1. ? 0. : smoothstep( 0., .06, a ) * ( 1. - a * a ) * ( 1. - smoothstep( 3.4, 3.9, T ) );
@@ -1669,8 +1725,26 @@ const FINS = {
     q.rig(c, (o, T) => { const l = lock(T); sizeTo(o, pop(T, .35, .5) * (1 + Math.sin(T * 6) * .04 + l * .35)); o.rotation.set(0, Math.sin(T) * .2, T * .8); }, () => { q.ball(q.S, .85, 0, 0, 0); q.ball(q.G, .72, 0, 0, -.25); for (let i = 0; i < 16; i++) { const a = i * TAU / 16, l = i % 2 ? .75 : 1.35; q.cone(i % 2 ? q.S : q.G, .17, l, Math.cos(a) * .85, Math.sin(a) * .85, 0, 0, 0, a - P2); } });
     q.rig([0, .12, 0], (o, T) => { sizeTo(o, pop(T, .05, .7)); o.rotation.y = T * .45 + lock(T) * 1.5; }, () => { for (const [r, w, m] of [[5.4, .1, q.S], [4.6, .06, q.G], [2.6, .08, q.S]]) { const p = []; for (let i = 0; i <= 32; i++) p.push([Math.cos(i * TAU / 32) * r, 0, Math.sin(i * TAU / 32) * r]); q.horn(m, p, w, w); } ringOf(12, 5, (x, z, a, i) => { q.star(i % 3 ? q.S : q.G, i % 3 ? .3 : .5, x, .35, z); q.horn(q.S, [[x * .53, 0, z * .53], [x * .75, 0, z * .75], [x * .91, 0, z * .91]], .035, .035); }); });
     q.rig([0, c[1], 0], (o, T) => { sizeTo(o, pop(T, .5, .7)); o.rotation.y = -T * .3; }, () => { const P = []; for (let i = 0; i < 22; i++) { const a = i * 2.4, y = 1 - 2 * (i + .5) / 22, r = Math.sqrt(1 - y * y) * 5.7; P.push([Math.cos(a) * r, y * 4.6 + .5, Math.sin(a) * r]); q.star(i % 3 ? q.G : q.wh, .16 + i % 4 * .07, ...P[i]); } for (let i = 0; i < 19; i++) if (i % 4 < 3) q.horn(q.G, [P[i], mixA(P[i], P[i + 3], .5), P[i + 3]], .025, .025); });
-    q.rig([0, 0, 0], (o, T) => { const u = T - 2.15; o.visible = u > 0 && u < 1.3; const w = Math.min(1, u * 9) * (1 - sm(u, .7, 1.3)); o.scale.set(Math.max(.001, w), 1, Math.max(.001, w)); o.rotation.y = u * 3; }, () => { for (const [r, m] of [[.55, gmat('#ffffff')], [.95, q.G]]) { const t = q.tube(m, r * 2, 22, 0, 11, 0); t.rotation.x = P2; } ringOf(4, 1.2, (x, z, a) => { const p = []; for (let i = 0; i < 9; i++) p.push([Math.cos(a + i * .7) * 1.35, i * 2, Math.sin(a + i * .7) * 1.35]); q.horn(q.S, p, .12, .05); }); });
+    q.rig([0, 0, 0], (o, T) => { const u = T - 2.15; o.visible = u > 0 && u < 1.3; const w = Math.min(1, u * 9) * (1 - sm(u, .7, 1.3)); o.scale.set(Math.max(.001, w), 1, Math.max(.001, w)); o.rotation.y = u * 3; }, () => { ringOf(4, 1.2, (x, z, a) => { const p = []; for (let i = 0; i < 9; i++) p.push([Math.cos(a + i * .7) * 1.35, i * 2, Math.sin(a + i * .7) * 1.35]); q.horn(q.S, p, .12, .05); }); });
+    return T => ({ beam: sm(T, 2.15, 2.3) * (1 - sm(T, 2.85, 3.45)) });
   },
+  '화이트 크리스마스'(q) { const green = [pm('#176b3d', .8, 0), pm('#228a50', .8, 0), pm('#125a33', .8, 0)], brown = pm('#6b4327', .8, 0), snow = pm('#d3e2f2', .9, 0), bulbs = XBULB.map(gmat), H = 7.6, top = 7.9, rad = y => 3.1 * (1 - y / H) + .15;
+    q.rig([0, 0, 0], (o, T) => { const u = pop(T, 0, .6); o.scale.set(Math.max(.001, u), Math.max(.001, u), Math.max(.001, u)); }, () => { orb(q, snow, 0, -.12, 0, 5.4, .42, 5.4); ringOf(9, 4.3, (x, z, a, i) => orb(q, snow, x, .02, z, 1 + i % 3 * .3, .34 + i % 2 * .14, 1)); });
+    q.rig([0, 0, 0], (o, T) => { o.scale.y = Math.max(.001, sm(T, .1, .85)); }, () => q.horn(brown, [[0, 0, 0], [0, 1, 0], [0, H - .6, 0]], .5, .08));
+    for (let l = 0; l < 6; l++) { const y0 = .95 + l * 1.12, R = rad(y0) * 1.08, n = 13 - l; q.rig([0, y0, 0], (o, T) => { const u = pop(T, .15 + l * .1, .45), w = Math.max(.001, u); o.scale.set(w, w, w); o.rotation.y = (1 - sm(T, .15 + l * .1, .9 + l * .1)) * (l % 2 ? 2.4 : -2.4); o.position.y += Math.sin(T * 2.2 + l) * .03; }, () => q.rough(.68, () => { for (const k of [0, 1]) ringOf(n, 0, (x, z, a, i) => { const L = R * (k ? .8 : 1) * (.94 + i % 3 * .05), c = Math.sin(a), d = -Math.cos(a), h = k * .42; q.horn(green[(i + l + k) % 3], [[c * .1, .72 + h, d * .1], [c * L * .5, .42 + h, d * L * .5], [c * L * .86, -.02 + h, d * L * .86], [c * L, .06 + h, d * L]], u => (.4 - l * .03) * (1 - u) ** .55 * (.55 + u * .75) + .012, 0); if (!k || i % 2) q.horn(q.wh, [[c * L * .42, .72 + h - l * .02, d * L * .42], [c * L * .7, .44 + h, d * L * .7], [c * L * .93, .2 + h, d * L * .93]], u => .2 * Math.sin(Math.PI * (.15 + u * .8)), 0); }, k * Math.PI / n); })); }
+    const spiral = (n, f) => { for (let i = 0; i < n; i++) { const u = i / (n - 1), y = .9 + u * (H - 1.6), a = u * TAU * 4.2, R = rad(y) * 1.03 + .12; f([Math.sin(a) * R, y + .1, -Math.cos(a) * R], i); } }, gold = []; spiral(110, p => gold.push(p));
+    q.rig([0, 0, 0], (o, T) => { const u = sm(T, .75, 1.2); o.visible = u > .02; o.scale.set(1.35 - .35 * u, u, 1.35 - .35 * u); o.rotation.y = (1 - u) * 3; }, () => { q.horn(q.S, gold.filter((_, i) => !(i % 2)), .055, .04); spiral(40, (p, i) => q.ball(q.dots[(i + 1) % 4], .15, ...p)); });
+    for (const g of [0, 1]) q.rig([0, 0, 0], (o, T) => { o.visible = T > 1.1 && ((T * 2.2 + g / 2) % 1 < .58 || T > 1.2 && T < 1.5); }, () => spiral(40, (p, i) => { if (i % 2 === g) q.ball(bulbs[(i + 1) % 4], .2, p[0] * 1.02, p[1], p[2] * 1.02); }));
+    q.rig([0, top, 0], (o, T) => { const u = pop(T, 1.05, .4); o.position.y += (1 - sm(T, .95, 1.25)) * 5; o.visible = T > .95; o.rotation.y = (1 - sm(T, 1, 1.6)) * 9 + Math.sin(T * 2) * .25; sizeTo(o, u * (1 + hop(T, 1.25, .35) * .5)); }, () => { const a = q.put(star5Geo, q.S, 0, 0, 0); a.scale.set(.98, .98, 1.1); const b = q.put(star5Geo, q.G, 0, 0, -.1); b.scale.set(.7, .7, 1.3); q.put(star5Geo, q.G, 0, 0, .1).scale.set(.7, .7, 1.3); });
+    q.rig([0, top, .2], (o, T) => { const u = sm(T, 1.2, 1.5) * (1 - sm(T, 3, 3.6)); o.visible = u > .01; sizeTo(o, u * (1 + Math.sin(T * 5) * .08)); o.rotation.z = T * .5; }, () => { for (let i = 0; i < 12; i++) { const a = i * TAU / 12, l = i % 2 ? 1.5 : 2.5, t = q.put(octGeo, q.G, Math.cos(a) * (.9 + l * .5), Math.sin(a) * (.9 + l * .5), 0); t.scale.set(l * .5, .07, .07); t.rotation.z = a; } });
+    const gift = (x, z, S, c, rb, a) => { const b = q.slab(c, S, S * .86, S, x, S * .5, z, .05); b.rotation.y = a; const l = q.slab(c, S * 1.1, S * .2, S * 1.1, x, S * .96, z, .04); l.rotation.y = a; for (const [w, d] of [[1.13, .2], [.2, 1.13]]) { const t = q.slab(rb, S * w, S * 1.02, S * d, x, S * .56, z, .02); t.rotation.y = a; } bowOn(q, rb, x, S * 1.14, z, S * .5); }, reds = [q.M, pm('#1f8a52', .5, .1), pm('#3c7fd6', .5, .1), q.wh, pm('#f0b23a', .4, .3)];
+    [[[-2.5, -3.5, 1.25, 0, 3, .3], [3.6, -1.9, 1, 2, 4, -.4]], [[2.2, -3.6, 1.5, 1, 0, -.25], [-3.9, -1.6, .95, 4, 0, .5]], [[.1, -4.3, .95, 3, 0, .1], [-3.7, 1.6, 1.4, 0, 4, 0], [3.7, 1.4, 1.3, 1, 3, .4]]].forEach((L, g) => q.rig([0, 0, 0], (o, T) => { const a = .55 + g * .16, u = sm(T, a - .35, a); o.visible = T > a - .35; o.position.y = (1 - u) * 9 + hop(T, a, .28) * .9 + hop(T, a + .28, .18) * .3; }, () => L.forEach(([x, z, S, c, b, a]) => gift(x, z, S, reds[c], reds[b], a))));
+    const R = 5.6, S = 1.35, m = off => (f, u, w) => { const a = (f * S + off) / R; return [Math.cos(a) * (R + w * S), u * S, -Math.sin(a) * (R + w * S)]; }; // 썰매는 나무를 감아 올라 하늘로 떠난다
+    q.rig([0, 0, 0], (o, T) => { const u = sm(T, .35, .9), e = sm(T, 2.75, 3.8); o.visible = T > .35; o.rotation.set(Math.sin(T * 1.1) * .06, -1.9 + T * 2.25 + e, .1 + Math.sin(T * 1.3) * .05, 'YXZ'); o.position.y = .4 + sm(T, .4, 2.6) * 3.6 + e * 6; const w = Math.max(.001, u * (1.25 - .25 * u + e * .25)); o.scale.set(w, w, w); }, () => {
+      sleighOn(q, m(0), S); both(w => q.horn(q.M, [[.54, .98, w * .14], [1.5, .86, w * .16], [2.6, .84, w * .2], [4.4, .84, w * .2], [6.2, .84, w * .2]].map(p => m(0)(...p)), .025, .025)); for (let i = 0; i < 16; i++) q.star(i % 3 ? q.G : q.wh, (.42 - i * .02) * (i % 2 ? .6 : 1), ...m(0)(-1.5 - i * .42, .45 + Math.sin(i * 2.4) * .35, Math.cos(i * 1.9) * .35));
+      for (let d = 0; d < 3; d++) q.rig([0, 0, 0], (o, T) => { o.position.y = Math.sin(T * 9 - d * 1.3) * .16; }, () => q.rough(.75, () => deerOn(q, m(S * (2.35 + d * 1.95)), S, d === 2))); });
+    q.rig([-1.35, 0, -4.9], (o, T) => { const u = pop(T, 1.35, .4), w = Math.max(.001, u); o.scale.set(w, w * (1 + Math.sin(T * 8) * .03), w); o.rotation.z = Math.sin(T * 5) * .06; }, () => { q.ball(q.wh, .72, 0, .6, 0); q.ball(q.wh, .5, 0, 1.5, 0); q.ball(q.wh, .38, 0, 2.18, 0); q.cone(pm('#ff8a2a', .6, 0), .08, .45, 0, 2.16, -.34, -P2, 0, 0); both(s => { q.ball(q.K, .055, s * .14, 2.28, -.34); q.horn(brown, [[s * .45, 1.6, 0], [s * .85, 1.9, -.1], [s * 1.1, 2.3, -.1]], .05, .025); }); for (let i = 0; i < 3; i++) q.ball(q.K, .06, 0, 1.3 + i * .2, -.49 + Math.abs(i - 1) * .03); q.ringAt(q.M, .4, .1, 0, 0).position.set(0, 1.9, 0); const sc = q.ringAt(q.M, .36, .11, 0, 0); sc.position.set(0, 1.88, 0); sc.rotation.x = P2; q.horn(q.M, [[.25, 1.85, -.3], [.35, 1.5, -.5], [.32, 1.2, -.55]], .1, .08); q.tube(q.K, .95, .07, 0, 2.5, 0).rotation.x = P2; q.tube(q.K, .62, .5, 0, 2.76, 0).rotation.x = P2; q.tube(q.M, .65, .12, 0, 2.6, 0).rotation.x = P2; });
+    return T => ({ beam: sm(T, 1.2, 1.35) * (1 - sm(T, 1.5, 2.3)) }); },
   불새(q) { const beat = T => Math.sin(T * 5.2 - Math.sin(T * 5.2) * .5), rise = T => sm(T, .35, 1.3) * 3.2 + sm(T, 2.6, 3.8) * 10, gone = T => sm(T, 2.55, 3), wing = (L, s) => { for (let j = 0; j < 10; j++) { const a = -.38 + j * .17, l = L * (1 - Math.abs(j - 3) * .05), x = s * Math.cos(a) * l, z = Math.sin(a) * l, y = j * .03; q.feather(j % 2 ? q.P : q.M2, [0, y, j * .1], [x * .5, y - .4, z * .5 + .1], [x, y, z], .5, [0, 1, 0]); q.feather(q.G, [x * .7, y - .34, z * .72], [x * .9, y - .22, z * .9], [x * 1.18, y, z * 1.18], .26, [0, 1, 0]); q.ball(q.S, .1, x * 1.12, y - .12, z * 1.12); }
       for (let j = 0; j < 8; j++) { const a = -.3 + j * .2, l = L * .62; q.feather(j % 2 ? q.M : q.S, [0, -.12, j * .08], [s * Math.cos(a) * l * .5, -.62, Math.sin(a) * l * .5], [s * Math.cos(a) * l, -.42, Math.sin(a) * l], .36, [0, 1, 0]); } for (let j = 0; j < 6; j++) { const a = -.2 + j * .26, l = L * .34; q.feather(q.G, [0, -.3, j * .06], [s * Math.cos(a) * l * .5, -.72, Math.sin(a) * l * .5], [s * Math.cos(a) * l, -.6, Math.sin(a) * l], .24, [0, 1, 0]); } q.horn(q.S, [[0, -.1, -.1], [s * L * .35, -.42, -.62], [s * L * .8, -.2, -.5 - L * .2]], .22, .06); };
     q.rig([0, .6, 0], (o, T) => { const u = pop(T, .2, .6); o.position.y += rise(T) - (1 - u) * 4 - beat(T) * .2; o.position.z = 1.2; o.rotation.set(1.05 * sm(T, .3, .9) + gone(T) * .5, gone(T) * 0, Math.sin(T * 1.7) * .05, 'YXZ'); o.rotation.y = sm(T, 2.7, 3.8) * TAU; o.scale.setScalar(1.22 * u); }, () => {
@@ -1684,7 +1758,7 @@ const FINS = {
     return T => ({ kick: sm(T, 1.2, 1.4) * (1 - sm(T, 1.9, 2.2)) * 1.3 }); },
 };
 // 떠다니고 터지는 입자 [모양(AURA와 같다), 떠오르는 빠르기, 크기]
-const FIN_DUST = { 기본: [0, .8, 1], 모래바람: [0, .5, 1], 숲그늘: [4, .4, 1], 칠판: [0, -.4, .9], '체크 담요': [6, -.4, .9], 형광펜: [1, .3, 1], 벚꽃길: [4, -.25, 1.1], 파도결: [2, .7, 1.1], 과자가게: [1, .3, 1], 픽셀: [7, .5, 1], 수박화채: [2, -.8, .8], 서리결정: [6, -.3, 1.2], 용암굴: [0, 1.3, 1.2], 태엽공방: [0, -.5, 1], 단청: [4, -.2, 1.1], 천둥북: [5, .4, 1.8], 심해등불: [2, 1.1, 1.3], 은하수: [1, .2, 1.4], 산군: [4, .2, 1.2], 구미호: [3, 1, 1.5], 천문의: [1, .4, 1.5], 불새: [3, 1.6, 1.4] };
+const FIN_DUST = { 기본: [0, .8, 1], 모래바람: [0, .5, 1], 숲그늘: [4, .4, 1], 칠판: [0, -.4, .9], '체크 담요': [6, -.4, .9], 형광펜: [1, .3, 1], 벚꽃길: [4, -.25, 1.1], 파도결: [2, .7, 1.1], 과자가게: [1, .3, 1], 픽셀: [7, .5, 1], 수박화채: [2, -.8, .8], 서리결정: [6, -.3, 1.2], 용암굴: [0, 1.3, 1.2], 태엽공방: [0, -.5, 1], 단청: [4, -.2, 1.1], 천둥북: [5, .4, 1.8], 심해등불: [2, 1.1, 1.3], 은하수: [1, .2, 1.4], 산군: [4, .2, 1.2], 구미호: [3, 1, 1.5], 천문의: [1, .4, 1.5], 불새: [3, 1.6, 1.4], '화이트 크리스마스': [6, -.45, 1.35] };
 function dustOf(sk, k, n, wait) { // 터지는 입자. 다섯 중 wait개는 뒤늦게 피어오른다
   const [kind, rise, size] = FIN_DUST[sk.n], P = [], A = [], B = []; let r = k * 911 + 7; const R = () => (r = r * 16807 % 2147483647) / 2147483647;
   for (let i = 0; i < n; i++) { const a = R() * TAU, e = R(), late = i % 5 >= 5 - wait, q = late ? 1 + R() * 4 : .3; P.push(Math.cos(a) * q, late ? R() * 3 : 1.6, Math.sin(a) * q); const v = late ? .5 : 2.5 + R() * 4; A.push(Math.cos(a) * v, (e * 1.3 - .1) * v, Math.sin(a) * v, late ? .4 + R() * 2.3 : R() * .1); B.push(R(), R(), (.16 + R() * .22) * size, R()); }
@@ -3204,9 +3278,9 @@ function shootGun(held, w, tier, cv, turn) {
   held.position.set(0, .15, 0); held.position.z = -(end + tail) / 2; const spin = new THREE.Group(); spin.add(held); spin.rotation.set(.12, turn, 0);
   booth.clear(); booth.add(spin); booth.background = boothBg.set(TIERS[tier].c).multiplyScalar(.13).lerp(new THREE.Color('#0a1c27'), .6);
   boothCam.aspect = W / H; boothCam.position.set(-Math.max(len / 2 / (Math.tan(.209) * W / H), 3.1 / Math.tan(.209) / 2 * 1.25), 1.2, 0); boothCam.lookAt(0, -.2, 0); boothCam.updateProjectionMatrix();
-  const el = renderer.domElement; if (el.width < W || el.height < H) return;
-  renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.setScissorTest(true); renderer.render(booth, boothCam);
-  cv.getContext('2d').drawImage(el, 0, el.height - H, W, H, 0, 0, W, H);
+  const el = renderer.domElement, f = Math.min(1, el.width / W, el.height / H), w1 = Math.floor(W * f), h1 = Math.floor(H * f); // 창이 그림보다 작으면 줄여서 그린다
+  renderer.setViewport(0, 0, w1, h1); renderer.setScissor(0, 0, w1, h1); renderer.setScissorTest(true); renderer.render(booth, boothCam);
+  cv.getContext('2d').drawImage(el, 0, el.height - h1, w1, h1, 0, 0, W, H);
   renderer.setScissorTest(false); renderer.setViewport(0, 0, el.width, el.height);
 }
 const photos = {}, photoJobs = []; // 작은 사진은 한 번만 찍어 두고, 한 장면에 하나씩 찍는다
@@ -3218,25 +3292,35 @@ let shown = null, shownKey = '', lookT = 0, lookI = 0;
 function armoryFrame() {
   if (lobbyPanel.dataset.view !== 'armory') { if (shown) { freeGun(shown); shown = null; shownKey = ''; } return; }
   const t = performance.now() / 1000, job = photoJobs.shift();
-  if (job) { const held = bakeGun(job.w, job.k); animGun(held, job.k, 1); shootGun(held, job.w, SKINS[job.k - 1].t, job.cv, .35); photos[job.k + job.w] = job.cv; freeGun(held); }
+  if (job) { const held = bakeGun(job.w, job.k); moveGun(held, job.k, 4.5, job.w, gunMotion(job.w, SKINS[job.k - 1].t, {})); shootGun(held, job.w, SKINS[job.k - 1].t, job.cv, .35); photos[job.k + job.w] = job.cv; freeGun(held); }
   if ($('reveal').classList.contains('open')) return;
   const key = look.k + look.w; if (key !== shownKey) { if (shown) freeGun(shown); shown = bakeGun(look.w, look.k); shownKey = key; lookT = t; lookI = 0; }
   const T = SKINS[look.k - 1].t, mo = gunMotion(look.w, T, { eq: Math.min(1, (t - lookT) / EQ[T]), ins: lookI && t - lookI < INS[T] ? (t - lookI) / INS[T] : 0 }); moveGun(shown, look.k, t, look.w, mo); shootGun(shown, look.w, SKINS[look.k - 1].t, $('gunView'), matchMedia('(prefers-reduced-motion:reduce)').matches ? .35 : Math.sin(t * .6) * .75);
 }
 function armoryUI() {
-  const T = SKINS[look.k - 1], has = bag.own[look.k + look.w], worn = bag.eq[look.w] === look.k, left = SKINS.length * SKIN_GUNS.length - Object.keys(bag.own).length;
-  $('ownN').textContent = `${Object.keys(bag.own).length} / ${SKINS.length * SKIN_GUNS.length}`; $('coreN').textContent = `코어 ${bag.c}`;
+  const T = SKINS[look.k - 1], has = bag.own[look.k + look.w], worn = bag.eq[look.w] === look.k, all = skinTotal(bag.own), left = all - Object.keys(bag.own).length;
+  $('ownN').textContent = `${Object.keys(bag.own).length} / ${all}`; $('coreN').textContent = `코어 ${bag.c}`;
   $('draw1').textContent = `1번 뽑기 · ${DRAW_COST}`; $('draw10').textContent = `10번 뽑기 · ${DRAW10_COST}`; $('draw1').disabled = bag.c < DRAW_COST || left < 1; $('draw10').disabled = bag.c < DRAW10_COST || left < 10;
-  $('lines').textContent = '';
+  const gift = giftUI(); if (!$('gift').hidden) { const c = photo(gift, 'rifle'); c.id = 'giftPic'; $('giftPic').replaceWith(c); } $('lines').textContent = '';
   for (let t = TIERS.length - 1; t >= 0; t--) { // 높은 등급부터
     const h = document.createElement('h3'); h.textContent = TIERS[t].n; h.style.setProperty('--c', TIERS[t].c); $('lines').append(h);
-    SKINS.forEach((s, i) => { if (s.t !== t) return; const b = document.createElement('button'), n = document.createElement('small'); n.textContent = `${SKIN_GUNS.filter(w => bag.own[i + 1 + w]).length}/11`; b.append(s.n, n); b.style.setProperty('--c', TIERS[t].c); b.classList.toggle('on', look.k === i + 1); b.onclick = () => { look.k = i + 1; photoJobs.length = 0; const y = $('lines').scrollTop; armoryUI(); $('lines').scrollTop = y; }; $('lines').append(b); });
+    SKINS.forEach((s, i) => { if (s.t !== t || s.gift && gift !== i + 1 && !SKIN_GUNS.some(w => bag.own[i + 1 + w])) return; const b = document.createElement('button'), n = document.createElement('small'); n.textContent = `${SKIN_GUNS.filter(w => bag.own[i + 1 + w]).length}/11`; const nm = document.createElement('span'); nm.textContent = s.n; if (s.gift) { const g = document.createElement('i'); g.textContent = '한정'; nm.append(g); } b.append(nm, n); b.style.setProperty('--c', TIERS[t].c); b.classList.toggle('on', look.k === i + 1); b.onclick = () => { look.k = i + 1; photoJobs.length = 0; const y = $('lines').scrollTop; armoryUI(); $('lines').scrollTop = y; }; $('lines').append(b); });
   }
   $('gunView').style.setProperty('--c', TIERS[T.t].c); $('gunName').textContent = sname(look.k, look.w); $('gunDesc').textContent = `${TIERS[T.t].n} · ${T.d}`;
   $('wear').textContent = !has ? '아직 없음' : worn ? '장착 해제' : '장착'; $('wear').disabled = !has; $('wear').classList.toggle('on', !!worn);
   $('gunRow').textContent = '';
   for (const w of SKIN_GUNS) { const b = document.createElement('button'); b.append(photo(look.k, w), wname(w)); b.title = sname(look.k, w); b.className = (bag.own[look.k + w] ? '' : 'lock ') + (w === look.w ? 'on ' : '') + (bag.eq[w] === look.k ? 'worn' : ''); b.onclick = () => { look.w = w; photoJobs.length = 0; armoryUI(); }; $('gunRow').append(b); }
 }
+const giftLeft = () => { const k = giftOf(); return k && SKIN_GUNS.some(w => !bag.own[k + w]) ? k : 0; };
+function giftUI() { // 기간 안에 아직 받지 않은 선물이 있으면 무기고 위와 첫 화면에 알린다
+  const k = giftLeft(), s = SKINS[k - 1]; $('gift').hidden = !k; $('armBtn').textContent = k ? '크리스마스 신화 스킨 무료' : '총 스킨 뽑기'; $('armBtn').classList.toggle('free', !!k);
+  if (k) { const [, m, d] = s.gift.split('-'); $('giftName').textContent = s.n; $('giftDesc').textContent = `총 10종과 칼까지 모두 드립니다. ${+m}월 ${+d}일까지 받을 수 있고, 받은 스킨은 계속 쓸 수 있습니다.`; }
+  return giftOf();
+}
+$('claim').onclick = () => {
+  const k = giftLeft(); if (!k) return armoryUI(); loadBag(); const got = SKIN_GUNS.map(w => ({ k, w })); for (const w of SKIN_GUNS) bag.own[k + w] = 1; saveBag();
+  showGot(got, 6, '모두 장착', false, () => { loadBag(); for (const w of SKIN_GUNS) if (bag.own[k + w]) bag.eq[w] = k; saveBag(); sendSkins(); $('reveal').classList.remove('open'); photoJobs.length = 0; armoryUI(); }); look.w = 'rifle';
+};
 $('odds').textContent = '한 번 뽑을 때 확률'; for (const T of TIERS) { const b = document.createElement('b'); b.textContent = `${T.n} ${T.p}%`; b.style.setProperty('--c', T.c); $('odds').append(b); }
 $('odds').append('　이미 가진 스킨은 나오지 않습니다. 성능은 모두 같습니다.');
 $('gunView').onclick = () => { lookI = performance.now() / 1000; };
@@ -3246,12 +3330,15 @@ function draw(n) {
   const got = []; for (let i = 0; i < n; i++) { const g = drawSkin(bag.own); if (!g) break; bag.own[g.k + g.w] = 1; got.push(g); }
   if (!got.length) return;
   bag.c -= cost; saveBag(); // 결과를 먼저 저장하고 보여 준다: 창을 닫아도 사라지지 않는다
+  showGot(got, n === 10 ? 5 : 1, `한 번 더 · ${cost}`, bag.c < cost, () => draw(n));
+}
+function showGot(got, cols, label, off, again) { // 얻은 스킨을 카드로 펼친다
   photoJobs.length = 0; audio();
-  $('cards').style.setProperty('--n', n === 10 ? 5 : 1); $('cards').textContent = '';
+  $('cards').style.setProperty('--n', cols); $('cards').textContent = '';
   got.forEach((g, i) => { const t = SKINS[g.k - 1].t, d = document.createElement('div'), s = document.createElement('small'); s.textContent = TIERS[t].n; d.className = 't' + t; d.style.setProperty('--c', TIERS[t].c); d.style.setProperty('--i', i); d.append(photo(g.k, g.w), s, sname(g.k, g.w)); $('cards').append(d);
     setTimeout(() => { for (let j = 0; j <= t; j++) setTimeout(() => tone(.14 + t * .03, .2 + t * .08, 440 * 1.26 ** j, 440 * 1.26 ** j), j * 60); }, i * 130); });
   const best = got.reduce((a, g) => SKINS[g.k - 1].t > SKINS[a.k - 1].t ? g : a); Object.assign(look, best);
-  $('again').textContent = `한 번 더 · ${cost}`; $('again').disabled = bag.c < cost; $('again').onclick = () => draw(n); $('reveal').classList.add('open'); $('revealOk').focus(); armoryUI();
+  $('again').textContent = label; $('again').disabled = off; $('again').onclick = again; $('reveal').classList.add('open'); $('revealOk').focus(); armoryUI();
   photoJobs.sort((a, b) => $('cards').contains(b.cv) - $('cards').contains(a.cv));
 }
 $('draw1').onclick = () => draw(1); $('draw10').onclick = () => draw(10);
@@ -3271,14 +3358,14 @@ async function pushBag() { // 코어나 스킨이 바뀔 때마다 계정에 올
   }
   pushing = false;
 }
-function setBag(b) { Object.assign(bag, { c: 0, own: {}, eq: {}, last: 0 }, b); if (b) store(bagKey(), bag); else loadBag(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); }
+function setBag(b) { Object.assign(bag, { c: 0, own: {}, eq: {}, last: 0 }, b); if (b) store(bagKey(), bag); else loadBag(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); }
 function acctUI() { $('acct').hidden = false; $('acct').textContent = acct ? '내 페이지' : '들어가기'; }
 function mineUI() { // 개인 페이지: 내 코어, 등급별로 모은 스킨, 끼운 스킨
   if (!acct) return openView('home');
   const cell = (k, v, c) => { const d = document.createElement('div'), t = document.createElement('dt'), n = document.createElement('dd'); t.textContent = k; n.textContent = v; if (c) d.style.borderColor = c; d.append(t, n); return d; };
   const own = Object.keys(bag.own), worn = Object.entries(bag.eq).filter(([, k]) => SKINS[k - 1]);
   $('mineT').textContent = acct.id;
-  $('mineN').replaceChildren(cell('코어', bag.c), cell('모은 스킨', own.length + ' / ' + SKINS.length * SKIN_GUNS.length), ...TIERS.map((T, t) => cell(T.n, own.filter(k => SKINS[parseInt(k) - 1]?.t === t).length, T.c)).reverse());
+  $('mineN').replaceChildren(cell('코어', bag.c), cell('모은 스킨', own.length + ' / ' + skinTotal(bag.own)), ...TIERS.map((T, t) => cell(T.n, own.filter(k => SKINS[parseInt(k) - 1]?.t === t).length, T.c)).reverse());
   $('mineW').replaceChildren(...worn.map(([w, k]) => cell(wname(w), SKINS[k - 1].n, TIERS[SKINS[k - 1].t].c))); if (!worn.length) $('mineW').textContent = '아직 없습니다. 무기고에서 뽑아 끼워 보세요.';
 }
 $('minePlay').onclick = () => openView('draft'); $('mineGuns').onclick = () => openView('armory');
@@ -3310,7 +3397,7 @@ if (!gs && !new URLSearchParams(location.search).get('admin')) api('me', { tok: 
 }).catch(e => { if (e.code === 401) signOut(e.message); else if (e.code === 503) { acctUI(); if (acct && acct.up) pushBag(); } });
 function openView(name){
   lobbyPanel.dataset.view=name;
-  if(name==='armory')armoryUI(); if(name==='mine')mineUI();
+  if(name==='armory'){look.k=giftLeft()||look.k;armoryUI();} if(name==='mine')mineUI(); if(name==='home')giftUI();
   for(const b of $('bar').querySelectorAll('[data-go]')) b.classList.toggle('active',b.dataset.go===name);
   $('lobby').scrollTop=0;
 }
@@ -3495,15 +3582,17 @@ function startFin([x, y, k, by]) {
   let view = 0, best = -1; for (let i = 0; i < 12; i++) { const a = i * TAU / 12, d = Math.min(...[-.34, 0, .34].map(e => openWay(x, y, a + e, FIN_S[T] * 17))) * (1 + .15 * Math.cos(a - Math.atan2((who?.y ?? y) - y, (who?.x ?? x + 1) - x))); if (d > best) { best = d; view = a; } }
   let room = 1; for (let i = 0; i < 6; i++) { const a = i * TAU / 12; room = Math.min(room, (openWay(x, y, a, far) + openWay(x, y, a + Math.PI, far)) / (FIN_S[T] * 8)); } const size = FIN_S[T] * Math.max(.55, room); // 좁은 골목에서는 작게
   finGroup.clear(); const f = finModel(k); { f.root.scale.setScalar(size); finGroup.add(f.root); f.root.position.set(x, M.floor(x, y), y); f.root.rotation.y = who ? Math.atan2(x - who.x, y - who.y) : 0; }
-  finNow = { t: now, x, y, k, T, f, view, s: size, dist: Math.min(best / 1.15, size * 14), calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
+  finNow = { t: now, x, y, k, T, f, view, s: size, s0: size, dist: Math.min(best / 1.15, size * 14), calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
   const name = S.roster.find(o => o.id === by)?.n || '', el = $('fin'); $('finName').textContent = name; $('finSkin').textContent = sk ? sk.n : ''; el.style.setProperty('--c', sk ? sk.c[3] : '#ffd166'); el.style.setProperty('--t', sk ? TIERS[T].c : '#ffd166'); el.className = ''; void el.offsetWidth; el.className = 'on t' + T; finSound(k, spot);
 }
 function finFrame(now, alive) { // 고리와 빛기둥은 매 장면, 조각들은 finPose가 움직인다
   const n = finNow; if (!n) return; const T = (now - n.t) / 1000; if (T > FIN_LIFE || S.ph === 'prep') { finNow = null; finGroup.clear(); $('fin').className = ''; return; }
+  if (alive) { n.s = Math.max(n.s0 * .25, Math.min(n.s, Math.hypot(camera.position.x - n.x, camera.position.z - n.y) / 11)); n.f.root.scale.setScalar(n.s); } // 코앞에서 잡으면 눈앞을 덮지 않게 작게
   const sk = SKINS[n.k - 1], c = (sk || BASIC).c, s = n.s, f = M.floor(n.x, n.y), put = (geo, tex, col, op, x, y, z, h, r) => { if (op <= .01) return; const m = addM(geo, tex, col, op); m.scale.set(x, y, z); m.position.set(n.x, f + h, n.y); if (r) m.rotation.y = r; dyn.add(m); }, gone = 1 - sm(T, 3, 3.8);
   finPose(n.f, T);
   for (let i = 0; i <= 1 + n.T; i++) { const u = (T - i * .13) / .8; if (u > 0 && u < 1) put(flatGeo, ringTex, c[i % 2 ? 2 : 3], (1 - u) * .9, s * (1 + u * (5 + n.T)), 1, s * (1 + u * (5 + n.T)), 1.4 + i * .2); }
   { const w = 1 - sm(T, .1, 1), a = Math.atan2(camera.position.x - n.x, camera.position.z - n.y); put(beamGeo, beamTex, c[3], w, s * (.8 + w * 2.6), s * 15, 1, 0, a); put(beamGeo, beamTex, '#fffdf4', w, s * (.2 + w), s * 13, 1, 0, a); }
+  { const w = n.f.state(T).beam || 0, a = Math.atan2(camera.position.x - n.x, camera.position.z - n.y); put(beamGeo, beamTex, c[3], w, s * (.5 + w * 1.6), s * 17, 1, 0, a); put(beamGeo, beamTex, '#fffdf4', w, s * w * .7, s * 16, 1, 0, a); }
   if (n.T > 1) { put(flatGeo, runeTex, c[3], .75 * gone * sm(T, 0, .4), s * 4.4, 1, s * 4.4, 1, T * .5); put(flatGeo, glowTex, c[3], .5 * gone * sm(T, 0, .3), s * 7, 1, s * 7, .8); }
   if (n.T > 2) put(flatGeo, runeTex, c[2], .55 * gone * sm(T, .2, .8), s * 6, 1, s * 6, 1.2, -T * .3);
   if (!alive) { const a = n.view + (n.calm ? 0 : (T - 1.9) * .16), d = Math.max(s * 5, n.dist) * (1.05 - T * .03), h = f + s * 3.6 + d * .12; camera.position.set(n.x + Math.cos(a) * d, h, n.y + Math.sin(a) * d); camera.lookAt(n.x, f + s * (2.6 + n.T * .3), n.y); }
@@ -3511,6 +3600,7 @@ function finFrame(now, alive) { // 고리와 빛기둥은 매 장면, 조각들�
 const finSound = (k, p) => { // 쿵 하는 울림 뒤에 스킨마다 다른 가락
   const sk = SKINS[k - 1], T = sk ? sk.t : 0, v = Math.max(.35, 1 - dist(me, p) / 1800), pan = panOf(p) * .6, base = sk ? 220 * 2 ** ((k * 5 % 12) / 12) : 262, type = sk?.snd?.[2] || ['triangle', 'sine', 'square'][k % 3], sc = [[0, 4, 7, 12, 16], [0, 3, 7, 10, 12], [0, 2, 7, 9, 14], [0, 5, 7, 12, 17]][k % 4], n = 3 + T * 2;
   noise(.5 * v, .5 + T * .12, 500 + T * 80, pan); tone(.6 * v, .7 + T * .15, 130, 32, 'sine', pan);
+  if (sk?.song) { for (const [st, b] of sk.song) setTimeout(() => { const f = 523 * 2 ** (st / 12); tone(.2 * v, .32, f, f, 'triangle', pan); tone(.09 * v, .5, f * 2, f * 2, 'sine', -pan); tone(.05 * v, .12, 4200, 3900, 'sine', pan); }, 250 + b * 155); return; } // 방울 소리로 부르는 노래
   for (let i = 0; i < n; i++) setTimeout(() => { const f = base * 2 ** (sc[i % 5] / 12 + Math.floor(i / 5)); tone(.13 * v, .45 + T * .1, f, f * .995, type === 'sawtooth' ? 'triangle' : type, pan); if (T > 2) tone(.06 * v, .7, f * 2, f * 2, 'sine', -pan); }, 180 + i * (150 - T * 8));
   if (T > 1) setTimeout(() => { tone(.4 * v, .9, sk.c && T > 2 ? sk.snd[0] : 180, 40, 'triangle', pan); noise(.35 * v, .8, 900, pan); }, [0, 0, 1100, 1300, 1600][T]);
 };
