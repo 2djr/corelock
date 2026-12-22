@@ -41,7 +41,8 @@ function cleanBag(b) {
   for (const k of Object.keys(obj(b.own)).slice(0, 2000)) if (/^\d{1,2}[a-z]{1,12}$/.test(k)) own[k] = 1;
   for (const k of Object.keys(obj(b.ch)).slice(0, 100)) if (/^[a-z]{1,12}$/.test(k)) ch[k] = 1;
   for (const [w, k] of Object.entries(obj(b.eq)).slice(0, 30)) if (/^[a-z]{1,12}$/.test(w) && no(k) && own[k + w]) eq[w] = k;
-  return { c: Math.min(1e7, Math.max(0, Math.floor(+b.c) || 0)), own, ch, eq, last: typeof b.last === 'string' ? b.last.slice(0, 40) : Number.isFinite(b.last) ? b.last : 0 };
+  const cs = {}, card = k => Number.isInteger(k) && k > 0 && k < 1000 ? k : 1; for (const k of Object.keys(obj(b.cs)).slice(0, 500)) if (/^[ct]\d{1,3}$/.test(k)) cs[k] = 1; // 카드와 칭호
+  return { c: Math.min(1e7, Math.max(0, Math.floor(+b.c) || 0)), own, ch, eq, cs, cd: card(b.cd), tt: card(b.tt), last: typeof b.last === 'string' ? b.last.slice(0, 40) : Number.isFinite(b.last) ? b.last : 0 };
 }
 
 const TRIES = 10, WAIT = 300000, SIGNUPS = 300; // 한 아이디는 10번 틀리면 5분 쉬고, 새 아이디는 1시간에 300개까지

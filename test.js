@@ -46,6 +46,7 @@ use(MAPS1);
 }
 
 // 규칙 점검
+sb.LINE = 0; // 첫 라운드의 카드 소개 시간은 '프로필 카드 점검'에서만 본다
 const s = sb.newRoom(); let t = 1000, a, b;
 const sp = id => sb.tok(s, s.pl[id]);
 const put = (id, x, y) => { s.pl[id].x = x; s.pl[id].y = y; }; // 점검용: 원하는 자리에 세워 둔다
@@ -821,6 +822,21 @@ console.log('규칙 점검 통과');
   console.log('총 스킨과 뽑기 점검 통과');
 }
 
+{ // 프로필 카드: 번호와 그림이 맞는지, 얻는 조건, 서버가 번호와 쓰러뜨린 사람을 알려 주는지
+  const ids = [...html.match(/const SUIT = \{([\s\S]*?)\n\};/)[1].matchAll(/^  (\w+):/gm)].map(m => m[1]), w = {}; new Function('window', fs.readFileSync(path.join(__dirname, 'public', 'cards.js'), 'utf8'))(w);
+  assert.strictEqual(ids.slice(0, 30).join(' '), 'bolt spark iron blink sona arc veil scout haze mist frost grav gard warden hawk lumi ember fuse howser mirror pleat tally nacre spindle kiln ratchet chime ink keel moth', '캐릭터 카드 번호가 밀리면 저장된 카드가 바뀐다: 새 캐릭터는 맨 뒤에');
+  const { CARDS, TITLES, pic, has } = w.cardBook(ids, id => id), there = n => assert(fs.existsSync(path.join(__dirname, 'public', pic(n))), '없는 카드 그림: ' + n);
+  for (const c of Object.values(CARDS)) { there(c.a); if (c.b) there(c.a + '-b'); if (c.p) there('p-' + c.p); }
+  const none = { pt: () => 0, w: 0, k: 0, a: 0, g: 0, d: 0, sn: 0, hn: 0, wins: 0, chars: 6, skins: 0, apex: 0, xmas: 0, cards: 1 }, got = (o, x, st, cs = {}) => Object.keys(o).filter(k => has(o[k], x + k, { ...none, ...st }, cs)).join();
+  assert.strictEqual(got(CARDS, 'c', {}), '1'); assert.strictEqual(got(TITLES, 't', {}), '1'); assert.strictEqual(got(CARDS, 'c', { pt: id => id === 'spark' ? 300 : 0 }, { c5: 1 }), '1,5,102');
+  assert.strictEqual(got(TITLES, 't', { w: 10, g: 12, sn: 100, hn: 31 }, { t2: 1 }), '1,2,14,15,25'); assert.strictEqual(got(TITLES, 't', { g: 9, sn: 10, hn: 10, k: 40 }), '1');
+  const s = sb.newRoom(), K = { key: sb.ADMIN_KEY }, a = sb.step(s, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }, { t: 'skin', eq: {}, cd: 17, tt: 'x' }], 0).id; sb.LINE = 5000; sb.step(s, '', K, [{ t: 'bot', team: 1 }, { t: 'start', map: 'depot' }], 0);
+  assert.strictEqual(s.end, 17000); s.rd = 1; sb.startRound(s, 0); assert.strictEqual(s.end, 12000); sb.LINE = 0;
+  const out = sb.step(s, a, {}, [], 1), me = out.pl.find(q => q[0] === a), bot = out.pl.find(q => q[0] !== a); assert.deepStrictEqual([me[21], me[22], bot[21], out.kb], [17, 1, -1, null].map(v => v));
+  s.ph = 'live'; s.end = 1e6; sb.hurt(s, s.pl[bot[0]], s.pl[a], 500, 'rifle', 'body', 2); assert.strictEqual(sb.step(s, a, {}, [], 2).kb, bot[0]); sb.startRound(s, 3); assert.strictEqual(sb.step(s, a, {}, [], 3).kb, null);
+  console.log('프로필 카드 점검 통과');
+}
+
 { // 숙련도와 전적: 이긴 사람의 캐릭터만 점수가 오르고, 전적은 두 팀 모두 사람일 때만, 로그인한 사람 것만 센다
   const K = { key: sb.ADMIN_KEY }, enter = (s, evs) => sb.step(s, '', {}, evs, 0).id;
   const s = sb.newRoom(), a = enter(s, [{ t: 'pick', team: 0, char: 'bolt' }]), b = enter(s, [{ t: 'pick', team: 1, char: 'lumi' }]), P = s.pl;
@@ -875,9 +891,9 @@ console.log('규칙 점검 통과');
     setBag: async (tok, bag) => { const r = find(tok); if (r) r.bag = bag; return !!r; },
   });
   const no = (p, code) => assert.rejects(p, e => e.code === code && !!e.msg);
-  const bag = { c: 300, own: { '19rifle': 1, '<b>': 1 }, ch: { iron: 1, '<b>': 1 }, eq: { rifle: 19, knife: 4 }, last: 'g1' };
+  const bag = { c: 300, own: { '19rifle': 1, '<b>': 1 }, ch: { iron: 1, '<b>': 1 }, eq: { rifle: 19, knife: 4 }, cs: { c2: 1, '<b>': 1 }, cd: 2, tt: 1e9, last: 'g1' };
   const a = await api.enter({ id: ' Hong1 ', pw: 'secret1', bag });
-  assert.strictEqual(a.id, 'hong1'); assert.deepStrictEqual(a.bag, { c: 300, own: { '19rifle': 1 }, ch: { iron: 1 }, eq: { rifle: 19 }, last: 'g1' });
+  assert.strictEqual(a.id, 'hong1'); assert.deepStrictEqual(a.bag, { c: 300, own: { '19rifle': 1 }, ch: { iron: 1 }, eq: { rifle: 19 }, cs: { c2: 1 }, cd: 2, tt: 1, last: 'g1' });
   assert(!JSON.stringify([...rows]).includes('secret1') && !JSON.stringify([...rows]).includes(a.tok), '비밀번호와 열쇠를 그대로 저장하면 안 됨');
   assert(a.fresh); await no(api.enter({ id: '<b>', pw: 'secret1' }), 400); await no(api.enter({ id: 'kim', pw: '123' }), 400);
   await no(api.enter({ id: 'hong1', pw: 'wrong-pw' }), 401);
