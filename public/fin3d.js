@@ -11,12 +11,12 @@ window.fin3d = THREE => {
   const LIGHT = `vec3 shade( vec3 N, vec3 E, vec4 m, out vec3 add ) { float ne = max( dot( N, E ), 0. ), f = 1. - ne; f *= f * f; vec3 H = normalize( key + E ), lit = mix( gnd, sky, N.y * .5 + .5 ) + keyC * smoothstep( - .3, 1., dot( N, key ) ); // 달빛과 되비침
       if ( m.x > .01 ) { vec3 R = reflect( - E, N ); float s = smoothstep( - .15, .25, R.y ), w = pow( max( dot( R, key ), 0. ), 6. ); vec3 e = mix( gnd * .8, sky * 1.05, s ); e = mix( e, vec3( dot( e, vec3( .34 ) ) ), .6 ) + keyC * ( w * 1.9 + .42 * exp( - pow( ( R.y - .12 ) * 7., 2. ) ) ); lit = mix( lit, e * 1.32, m.x ); } // 쇠: 하늘과 바닥이 비친다
       add = rim * f * m.w * ( .35 + .65 * smoothstep( - .4, .7, N.y - N.x * key.x ) ); if ( m.y > .01 ) add += keyC * pow( max( dot( N, H ), 0. ), 12. + 90. * m.y ) * m.y * .9; return lit; }`;
-  const VS = `${BONE} ${FLOOR} uniform float time; uniform vec3 lampC, glow, key, keyC, sky, gnd, rim; uniform vec4 lamp[ 4 ]; attribute vec4 col, mt, bi, bw; varying vec2 vUv; varying vec3 vC, vI, vO, vQ; varying vec4 vG; varying vec3 vN, vE; varying vec4 vM; varying vec2 vA; ${LIGHT}
+  const VS = `${BONE} ${FLOOR} uniform float time; uniform vec3 lampC, glow, key, keyC, sky, gnd, rim; uniform vec4 lamp[ 4 ]; attribute vec4 col, mt, bi, bw; varying vec2 vUv; varying vec3 vC, vI, vO, vQ; varying vec4 vG; varying vec3 vN, vE; varying vec4 vM; varying vec2 vA, vF; ${LIGHT}
     void main() { vec4 p = vec4( position, 1. ), r0 = row( bi.x, 0 ) * bw.x, r1 = row( bi.x, 1 ) * bw.x, r2 = row( bi.x, 2 ) * bw.x; if ( bw.y > 0. ) { r0 += row( bi.y, 0 ) * bw.y; r1 += row( bi.y, 1 ) * bw.y; r2 += row( bi.y, 2 ) * bw.y; } if ( bw.z > 0. ) { r0 += row( bi.z, 0 ) * bw.z; r1 += row( bi.z, 1 ) * bw.z; r2 += row( bi.z, 2 ) * bw.z; }
       vec4 A = row( bi.w, 0 ), D = row( bi.w, 1 ); if ( A.x < .004 ) { gl_Position = vec4( 2., 2., 2., 0. ); return; } vUv = uv; vO = position; vec3 q = vec3( dot( r0, p ), dot( r1, p ), dot( r2, p ) ), N = normalize( vec3( dot( r0.xyz, normal ), dot( r1.xyz, normal ), dot( r2.xyz, normal ) ) ); vQ = q; vec4 g = modelMatrix * vec4( q, 1. ); vec3 E = transpose( mat3( modelMatrix ) ) * ( cameraPosition - g.xyz );
       float L = 0.; for ( int i = 0; i < 4; i ++ ) if ( lamp[ i ].w > .01 ) { vec3 d = lamp[ i ].xyz - q; float l = dot( d, d ); L += lamp[ i ].w * max( 0., dot( N, d ) / sqrt( l + 1. ) * .65 + .35 ) / ( 1. + l * .0009 ); }
       #ifdef MIRROR
-        g.x += sin( q.y * .16 + time * 3. ) * min( q.y, 40. ) * .05; float far = length( cameraPosition - g.xyz ); E.y = - E.y; g = onFloor( g );
+        g.x += sin( q.y * .16 + time * 3. ) * min( q.y, 40. ) * .05; float far = length( cameraPosition - g.xyz ); E.y = - E.y; g = onFloor( g ); vF = ( g.xz - modelMatrix[ 3 ].xz ) / length( modelMatrix[ 0 ].xyz );
       #endif
       E = normalize( E ); vec3 c = col.rgb * 1.275, add; float s = ( bw.w - D.x ) * 6.; s = min( 1., A.y + D.y * exp( - s * s ) ); // s: 빛으로만 된 정도
       #ifdef FINE
@@ -37,8 +37,11 @@ window.fin3d = THREE => {
     #else
       #define GRAIN .16
     #endif
-    uniform sampler2D map; uniform vec3 glow, key, keyC, sky, gnd, rim; uniform float cut, disc; varying vec2 vUv; varying vec3 vC, vI, vO, vQ; varying vec4 vG; varying vec3 vN, vE; varying vec4 vM; varying vec2 vA; ${NZ} ${LIGHT}
+    uniform sampler2D map; uniform vec3 glow, key, keyC, sky, gnd, rim; uniform float cut, disc; varying vec2 vUv; varying vec3 vC, vI, vO, vQ; varying vec4 vG; varying vec3 vN, vE; varying vec4 vM; varying vec2 vA, vF; ${NZ} ${LIGHT}
     void main() {
+      #ifdef MIRROR
+        float rim2 = 1. - smoothstep( disc * .8, disc, length( vF ) ); if ( rim2 < .01 ) discard; // 낮은 눈높이에서 비친 모습이 마무리 바닥 밖으로 새지 않게
+      #endif
       #ifdef MELT
         float edge = 0.;
         #ifndef AIR
@@ -57,7 +60,7 @@ window.fin3d = THREE => {
         c += glow * edge * 1.3;
       #endif
       #ifdef MIRROR
-        gl_FragColor = vec4( c, .5 * ( 1. - smoothstep( disc * .5, disc * .95, length( vQ.xz ) ) ) * ( 1. - smoothstep( 40., 260., vQ.y ) ) );
+        gl_FragColor = vec4( c, .5 * rim2 * ( 1. - smoothstep( disc * .5, disc * .95, length( vQ.xz ) ) ) * ( 1. - smoothstep( 40., 260., vQ.y ) ) );
       #else
         gl_FragColor = vec4( c, 1. );
       #endif
