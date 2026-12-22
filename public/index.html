@@ -5137,7 +5137,7 @@ function startPup([x, y, k, by]) {
 function pupFrame(n, T, alive, L) {
   const { f } = n, { p, q, m } = f, h = M.floor(n.x, n.y), c = p.cam(n.calm ? L / 2 : T); // calm: 카메라를 세워 둔다
   n.s = alive ? Math.max(n.s0 * .3, Math.min(n.s, Math.hypot(camera.position.x - n.x, camera.position.z - n.y) / p.F * 1.15)) : n.s0; f.root.scale.setScalar(n.s);
-  const shut = T > L - .4 ? lerp(p.wide * 1.25, 0, sm(T, L - .4, L - .03)) : 999, R = p.R; q.u.cut.value = shut / q.mesh.scale.x; q.reset(); p.pose(f, T); q.pose ? q.pose() : q.write(); q.u.time.value = f.f.u.T.value = T; q.u.fy.value = h + 1.4 * n.s; q.u.disc.value = R; for (const o of m ? [m] : f.x) { o.u.T.value = T; o.u.cut.value = shut; }
+  const shut = T > L - .4 ? lerp(p.wide * 1.25, 0, sm(T, L - .4, L - .03)) : 999, R = p.R; q.u.cut.value = shut / q.mesh.scale.x; if (q.u.pull) q.u.pull.value = p.pull || 110; q.reset(); p.pose(f, T); q.pose ? q.pose() : q.write(); q.u.time.value = f.f.u.T.value = T; q.u.fy.value = h + 1.4 * n.s; q.u.disc.value = R; for (const o of m ? [m] : f.x) { o.u.T.value = T; o.u.cut.value = shut; }
   const o = eo(T, 0, .5); f.f.u.open.value = Math.min(shut, R * eo(T, .05, .8) * 1.1); f.f.u.ring.value = Math.min(shut, R * .8 * o); f.f.u.lit.value = (T < .5 ? 1 : .55 + .45 * sm(T, L - .5, L - .3)) * sm(T, 0, .08); f.f.u.R.value = R;
   if (!alive) { const a = n.view + c.yaw, d = p.F * .6516 * n.s * c.d; camera.position.set(n.x + Math.cos(a) * d, h + c.h * n.s, n.y + Math.sin(a) * d); camera.lookAt(n.x, h + c.look * n.s, n.y); }
 }
