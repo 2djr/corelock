@@ -364,11 +364,13 @@ function botThink(s, id, p, dt, now) {
   }
   if (!act) { if (!atk && p.hold && s.ph === 'live') p.a = Math.atan2(site.y + site.h / 2 - p.y, site.x + site.w / 2 - p.x); return; }
   botCast(s, id, p, null, 0, 'act', now);
+  if (!p.pt) workEv(s, id, p, 1);
   p.pt = (p.pt || 0) + dt;
   if (act === 'plant' && p.pt >= 3000 && s.ph === 'live') { p.dv = 0; s.dev = { x: p.x, y: p.y }; s.ph = 'planted'; s.end = now + 35000; say(s, p.n + ' 님이 장치를 설치했습니다', now); p.pt = 0; }
   if (act === 'defuse' && p.pt >= 2500 && !s.dev.half) { s.dev.half = 1; p.dh = 1; say(s, '장치 해체 절반 완료', now); } // 절반은 끊겨도 남는다
   if (act === 'defuse' && p.pt >= (s.dev.half && !p.dh ? 2500 : 5000)) endRound(s, p.t, '장치 해체', now);
 }
+function workEv(s, id, p, on) { s.ev.push({ q: ++s.seq, t: 'work', by: id, v: [Math.round(p.x), Math.round(p.y), s.ph === 'planted' ? 1 : 0, on, s.dev && s.dev.half ? 1 : 0] }); }
 // ---- 스킬용 도구 ----
 function flags(m, now) { return (m.inv > now ? 1 : 0) | (m.shd > now ? 2 : 0) | (m.und > now ? 4 : 0) | (m.sil > now ? 8 : 0) | (m.root > now ? 16 : 0) | (m.brn > now ? 32 : 0) | (m.hsh > now ? 64 : 0) | (m.mkT > now ? 128 : 0) | (m.hvy > now ? 256 : 0) | (m.tst > now ? 512 : 0); } // 화면에 알려 줄 상태
 function foes(s, t) { var a = []; for (var i in s.pl) if (s.pl[i].al && s.pl[i].t != null && s.pl[i].t !== t) a.push(s.pl[i]); return a; }
@@ -493,6 +495,10 @@ function step(s, id, me, evs, now) {
     }
     else if (!playing() || !p.al) continue;
     else if (e.t === 'use') { if (p.sk && e.k >= 0 && e.k < 3 && p.sk[e.k] > 0) p.sk[Math.floor(e.k)]--; } // 스킬 한 번 사용
+    else if (e.t === 'work') { // 장치를 설치하거나 해체하기 시작함·멈춤: 가까운 사람에게 소리로 들린다
+      var wa = p.t === atkTeam(s), won = e.on && (wa ? s.ph === 'live' && p.dv : s.ph === 'planted' && near(p, s.dev.x, s.dev.y, 60)) ? 1 : 0;
+      if (won !== (p.wkOn || 0) && (!won || now - (p.wkT || 0) >= 200)) { p.wkOn = won; p.wkT = now; workEv(s, id, p, won); }
+    }
     else if (e.t === 'dhalf') { // 해체 절반: 여기까지 한 것은 끊겨도 남는다 (누가 이어서 해도 절반부터)
       if (s.ph === 'planted' && p.t !== atkTeam(s) && near(p, s.dev.x, s.dev.y, 60) && !s.dev.half) { s.dev.half = 1; say(s, '장치 해체 절반 완료', now); }
     }
