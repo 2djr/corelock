@@ -586,7 +586,7 @@ console.log('규칙 점검 통과');
   const a = vm2.runInContext('[addM(1, null, "#fff", .5), addM(1, null, "#f00", .2)]', ctx); vm2.runInContext('for (const k in poolN) poolN[k] = 0', ctx);
   const b = vm2.runInContext('addM(1, null, "#0f0", .3)', ctx);
   assert(b.material === a[0].material && a[0].material !== a[1].material && b.material.opacity === 0.3);
-  const at = html.indexOf('function frame()'), fr = html.slice(at, html.indexOf('renderer.render(scene, camera)', at));
+  const f0 = html.indexOf('function frame()'), fr = html.slice(f0, html.indexOf('renderer.render(scene, camera)', f0));
   assert(!/material\.dispose\(\)|Mat\.clone\(\)\)[^)]|new THREE\.Mesh\w*Material/.test(fr.replace(/pooled\([^;]*?\)\)/g, "")), 'frame()가 매 장면 재질을 만들거나 버림');
   console.log('효과 재질 돌려 쓰기 점검 통과');
 }
@@ -671,7 +671,7 @@ console.log('규칙 점검 통과');
   assert.equal(seen(100), 100);
   ctx.camera.fov = 15; assert.equal(seen(500), 100);
   ctx.camera.fov = 75; ctx.slowWindows = 2; assert.equal(seen(100), 200);
-  const at = html.indexOf('function frame()'), fr = html.slice(at, html.indexOf('renderer.render(scene, camera)', at));
+  const f0 = html.indexOf('function frame()'), fr = html.slice(f0, html.indexOf('renderer.render(scene, camera)', f0));
   assert(!/bakeParts|bakedModel\(|gunModel\((?!GUNX)/.test(fr) && /if \(!playing\(\)\) warmModels\(\)/.test(fr), '교전 중에는 모형을 새로 굽지 않는다');
   console.log('캐릭터 모형 거리 조절 점검 통과');
 }
