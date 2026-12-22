@@ -29,7 +29,7 @@ const server = http.createServer((req, res) => {
   const file = req.url.split("?")[0];
   if (file.startsWith('/api/')) return account(req, res);
   if (/^\/art\/([1-9]|10)\.jpg$/.test(file)) { res.setHeader("Content-Type","image/jpeg"); return fs.createReadStream(path.join(__dirname,"public",file)).on("error",()=>{res.statusCode=404;res.end();}).pipe(res); }
-  if (/^\/((relief|forms|fin3d|finacts|apex|apexfin)\.js|art\/(gun|fin|form|full)-[a-z]+(-n)?\.webp)$/.test(file)) return sendCast(req, res, file);
+  if (/^\/((cards|relief|forms|fin3d|finacts|apex|apexfin)\.js|art\/(gun|fin|form|card|full)-[a-z]+(-[a-z]+)?\.webp)$/.test(file)) return sendCast(req, res, file);
   if (req.url.split('?')[0] === '/rules.js') { res.setHeader('Content-Type', 'text/javascript; charset=utf-8'); return res.end(rulesJs); }
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.end(html);
