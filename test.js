@@ -505,6 +505,12 @@ console.log('규칙 점검 통과');
   // 자리 바꾸기와 걷어내기 권한
   at('mirror', 900, 700); const sw = ev('mirror', { t: 'swap', x: 1150, y: 700 }); assert.strictEqual(String(sw.fix), '1150,700,0');
   at('gard', 900, 700); assert(!ev('gard', { t: 'swap', x: 1300, y: 700 }).fix, '미러가 아니면 못 바꿈');
+  { // 베일: 투명화는 필살기 점수가 차야 하고, 암전(Q)은 주변 적에게만 걸린다
+    const enemy = ['gard', 'frost'], mate = 'iron'; ids.veil = ids.lumi; P('veil').c = 'veil';
+    park(); at('veil', 1000, 700); P('veil').inv = 0; P('veil').u = sb.ULT - 1; ev('veil', { t: 'st', k: 'cloak' }, { t: 'ult' }); assert(!(P('veil').inv > tt), '점수가 모자라면 투명해지지 않음');
+    P('veil').u = sb.ULT; ev('veil', { t: 'st', k: 'cloak' }, { t: 'ult' }); assert.strictEqual(P('veil').inv, tt + 4000); assert.strictEqual(P('veil').u, 0); assert(!r.ev.some(e => e.t === 'dark'), '필살기는 이제 암전이 아님');
+    at(enemy[0], 1300, 700); at(enemy[1], 1600, 700); at(mate, 1100, 700); P('veil').sk = [1, 0, 0]; ev('veil', { t: 'use', k: 0 });
+    assert.strictEqual(r.ev.filter(e => e.t === 'dark').map(e => e.v.join()).join('|'), ids[enemy[0]], '450 안의 적만'); P('veil').inv = 0; P('veil').c = 'lumi'; delete ids.veil; }
   { // 봇은 투명한 적을 못 본다 (코앞 150 안에서만)
     const q = sb.newRoom(); q.map = 'depot'; q.ev = q.ev || [];
     const bot = { bot: 1, t: 0, x: 300, y: 700, a: 0, al: true, w: 'pistol', g: 0 }, foe = { t: 1, x: 600, y: 700, al: true, inv: 5000 }; q.pl = { b: bot, f: foe };
