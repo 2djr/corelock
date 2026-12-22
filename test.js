@@ -136,7 +136,7 @@ use(MAPS1);
   assert.strictEqual(String(cr), '1900,2400,2900');
 }
 use(MAPS);
-for (const bm of ['cross', 'harbor']) for (let tries = 0, ok = false; !ok; tries++) { // 거점 2개 맵과 3개 맵(항구). 무작위 싸움이라 설치 없이 끝나는 경기가 가끔 있어 세 번까지 다시 해 본다
+for (const bm of ['cross', 'harbor', 'summit']) for (let tries = 0, ok = false; !ok; tries++) { // 거점 2개 맵과 3개 맵(항구). 무작위 싸움이라 설치 없이 끝나는 경기가 가끔 있어 세 번까지 다시 해 본다
   // 봇끼리 한 경기: 길을 찾아 움직이고, 싸우거나 장치를 설치해 라운드가 끝나야 한다
   const s = sb.newRoom(), K = { key: sb.ADMIN_KEY }; let t = 1000, planted = 0, n = 0;
   sb.step(s, '', K, [{ t: 'bot', team: 0 }, { t: 'bot', team: 0 }, { t: 'bot', team: 1 }, { t: 'bot', team: 1 }, { t: 'start', map: bm }], t);
@@ -429,6 +429,23 @@ console.log('규칙 점검 통과');
   assert.strictEqual(hit('magnum', 300, 'head'), 138, '대구경 권총 머리 한 방'); assert.strictEqual(hit('dmr', 700), 60); assert.strictEqual(hit('burst', 300), 16);
   sb.step(r, b, {}, [{ t: 'wall', r: [400, 600, 18, 150], d: 9 }], tt); const w0 = r.br[0].hp; A.w = 'lmg'; sb.step(r, a, {}, [{ t: 'bhit', id: r.br[0].id }], tt); assert.strictEqual(w0 - r.br[0].hp, 60, '기관총은 방벽 피해 두 배');
   console.log('총 10종 점검 통과'); }
+
+{ // 설산의 헤븐: 수비 봇이 계단으로 올라가 지키고, 거점을 내려다보며, 난간은 넘어 뛰어내릴 수만 있다
+  use(MAPS); const g = MAPS.summit, K = { key: sb.ADMIN_KEY }, s = sb.newRoom(); let t = 1000;
+  for (const side of ['atk', 'def']) for (const [x, y] of g.hold) { const f = sb.field({ map: 'summit' }, Math.floor(x / 30), Math.floor(y / 30)); assert(f.d[Math.floor(g[side][0] / 30) + Math.floor(g[side][1] / 30) * f.W] < 1e9, side + '에서 헤븐까지 길이 없음'); }
+  sb.step(s, '', K, [{ t: 'bot', team: 0 }, ...Array(5).fill({ t: 'bot', team: 1 }), { t: 'start', map: 'summit' }], t);
+  const atk = Object.values(s.pl).find(p => p.t === 0), up = new Set(), last = new Map();
+  for (let n = 0; n < 600; n++) { sb.step(s, '', K, [], t += 100); if (s.ph !== 'live') continue; atk.root = 1e9;
+    for (const p of Object.values(s.pl)) { if (p.t !== 1) continue; if (last.has(p)) assert(Math.abs((p.z || 0) - last.get(p)) <= 12, '봇이 2층 벽을 뚫고 오름 ' + [p.x, p.y, p.z, last.get(p)]); last.set(p, p.z || 0); if (g.hold.some(h => Math.hypot(h[0] - p.x, h[1] - p.y) < 45) && p.z === 48) up.add(p); } }
+  assert.strictEqual(up.size, 2, '헤븐마다 봇이 한 명씩 올라가야 함: ' + up.size);
+  g.sites.forEach((st, i) => { const [hx, hy] = g.hold[i]; let see = 0, all = 0; // 헤븐에서 거점 바닥이 넓게 보인다 (엄폐물 뒤는 안 보임)
+    for (let x = st.x + 15; x < st.x + st.w; x += 20) for (let y = st.y + 15; y < st.y + st.h; y += 20) { if (sb.inWall(s, x, y, 14)) continue; all++; if ([-120, -60, 0, 60, 120].some(o => { const px = i ? hx : hx + o, py = i ? hy + o : hy; return sb.clear(s, px, py, x, y, 78, 30); })) see++; }
+    assert(see / all > 0.7, `헤븐에서 거점 ${st.n}가 ${see}/${all}만 보임`); });
+  const v = t => ({ mt: t }), rail = g.plats.find(p => p[4] === 62), cx = rail[0] + 300, top = rail[1] - 16, mid = rail[1] + rail[3] / 2, low = rail[1] + rail[3] + 16;
+  let q = { x: cx, y: top, gz: 48, gzT: 1000, ...v(1000) }; assert(sb.moveOk(s, q, cx, mid, 1200) && (q.y = mid) && sb.moveOk(s, q, cx, low, 1400), '난간을 넘어 뛰어내리기');
+  q = { x: cx, y: low, ...v(1000) }; assert(!sb.moveOk(s, q, cx, top, 1300), '거점에서 헤븐으로 바로는 못 오름');
+  console.log('헤븐 점검 통과');
+}
 
 { // 항구의 셔터 문과 점프 패드
   use(MAPS); const r = sb.newRoom(); let tt = 1000; const g = MAPS.harbor;

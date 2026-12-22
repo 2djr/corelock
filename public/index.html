@@ -430,6 +430,39 @@ const MAPS = {
     tp: [[900, 120], [900, 1440]],                                      // 순간이동 통로: A 긴 길 ↔ C 긴 길
     doors: [[1470, 360, 20, 120], [1290, 720, 20, 120], [1470, 1080, 20, 120]], // 셔터 문 [x, y, 가로, 세로]: A 짧은 길, B 길목, C 짧은 길 입구. F로 여닫고, 닫히면 사람과 총알을 막는다
     jp: [[1030, 760, -1.05]] },                                         // 점프 패드 [x, y, 날아가는 방향]: 광장에서 컨테이너 더미 위로                                    // 순간이동 통로: A 긴 길 ↔ C 긴 길
+  summit: { name: '설산', W: 2640, H: 1680, atk: [1320, 1420], def: [1320, 100], // 거점마다 내려다보는 높은 난간 자리(헤븐)가 있다. 공격 아래, 수비 위
+    sites: [{ n: 'A', x: 430, y: 640, w: 290, h: 240 }, { n: 'B', x: 1980, y: 720, w: 260, h: 260 }],
+    walls: carve(44, 28, [
+      [17, 23, 10, 4],                                      // 공격 진영 (아래)
+      [17, 1, 10, 4],                                       // 수비 진영 (위)
+      [5, 24, 12, 2], [5, 18, 2, 8], [5, 18, 5, 2], [8, 16, 2, 3], // A 큰길: 서쪽으로 가다 올라가 A 남쪽 입구로
+      [3, 8, 10, 8],                                        // 거점 A (북쪽 벽을 따라 헤븐)
+      [18, 19, 2, 4], [17, 11, 10, 8],                      // 가운데 길과 가운데 광장
+      [13, 14, 4, 2],                                       // A 샛길: 광장에서 A 동쪽 입구로
+      [27, 15, 4, 2],                                       // B 샛길: 광장에서 B 서쪽 입구로
+      [27, 24, 12, 2], [37, 21, 2, 5], [34, 21, 5, 2], [34, 19, 2, 4], // B 큰길: 동쪽으로 가다 꺾여 B 남쪽 입구로
+      [31, 9, 10, 10],                                      // 거점 B (동쪽 벽을 따라 헤븐)
+      [5, 3, 12, 2], [5, 5, 2, 3],                          // 수비 진영에서 A 헤븐으로 오르는 길
+      [14, 5, 2, 8], [13, 11, 1, 2],                        // 수비 진영에서 A 땅으로
+      [27, 2, 14, 2], [39, 4, 2, 5],                        // 수비 진영에서 B 헤븐으로 오르는 길
+      [29, 4, 2, 7],                                        // 수비 진영에서 B 땅으로
+      [24, 5, 2, 6],                                        // 수비 진영에서 광장으로
+    ]).concat([
+      [540, 690, 70, 70], [660, 850, 60, 60],               // A 엄폐물
+      [2050, 780, 70, 70], [2190, 930, 60, 60],             // B 엄폐물
+      [1900, 1070, 70, 70], [1500, 780, 60, 60],            // B 구석, 광장 엄폐물
+      [1180, 1400, 60, 60], [1440, 200, 60, 60],            // 양 진영 엄폐물
+    ]),
+    plats: [[180, 480, 420, 94, 48], [180, 574, 420, 16, 62],            // A 헤븐과 난간(점프로 넘어 뛰어내리고, 총알을 막아 준다)
+      [300, 300, 120, 180, 48, 's'], [600, 480, 120, 94, 48, 'w'],       // A 헤븐 계단: 수비 쪽, 거점 쪽
+      [2356, 540, 104, 420, 48], [2340, 540, 16, 420, 62],               // B 헤븐과 난간
+      [2340, 360, 120, 180, 48, 's'], [2356, 960, 104, 120, 48, 'n'],    // B 헤븐 계단: 수비 쪽, 거점 쪽
+      [1260, 840, 130, 120, 48],                                         // 광장 한가운데 관측 탑 (점프 패드로 오름)
+      [1480, 1040, 80, 80, 22]],                                         // 광장의 낮은 상자
+    hold: [[500, 527], [2408, 780]],                                     // 수비 봇이 올라가 지키는 헤븐 자리 (거점 순서대로). 이것이 있는 맵에서는 봇도 계단을 쓴다
+    tp: [[360, 1260], [2280, 1380]],                                     // 순간이동 통로: A 큰길 ↔ B 큰길
+    doors: [[790, 840, 20, 120], [1830, 900, 20, 120], [1440, 610, 120, 20]], // 셔터 문: A 샛길, B 샛길, 수비 쪽 광장 입구
+    jp: [[1325, 1060, -Math.PI / 2]] },                                  // 점프 패드: 광장에서 관측 탑 위로
 };
 // 들어갈 수 있는 건물: room(맵, x, y, 가로, 세로, 문들, 창문들). 문과 창문은 [면(n/s/w/e), 그 면에서의 시작 위치, 너비].
 // 벽은 두께 16짜리 조각으로 walls에 들어가고(문 자리는 비운다), 창문은 높이 22의 턱으로 plats에 들어간다: 총알과 시야는 지나가고, 점프하면 넘어 들어갈 수 있고, 앉으면 가려진다.
@@ -451,13 +484,15 @@ mkRoom(MAPS.garden, 180, 180, 220, 150, [['e', 40, 70], ['s', 70, 80]], [['s', 1
 mkRoom(MAPS.garden, 2020, 500, 200, 160, [['w', 40, 70], ['n', 60, 70]], [['w', 120, 30]]);                   // 거점 B 구석의 집
 mkRoom(MAPS.harbor, 780, 540, 220, 150, [['s', 70, 80], ['e', 40, 70]], [['s', 170, 40]]);                    // 광장 구석의 경비실
 mkRoom(MAPS.harbor, 1630, 810, 170, 150, [['n', 50, 70], ['w', 40, 70]], [['w', 115, 25]]);                   // 거점 B 구석의 창고 사무실
+mkRoom(MAPS.summit, 1020, 660, 220, 150, [['s', 70, 80], ['e', 40, 70]], [['s', 170, 40]]);                   // 광장 구석의 산장
+mkRoom(MAPS.summit, 180, 790, 200, 170, [['e', 50, 70], ['n', 60, 80]], [['e', 5, 30]]);                      // 거점 A 구석의 산장
 // 맵 크기: 위 좌표는 원래 크기로 적혀 있고, 여기서 전부 1.3배로 키운다 (10명이 뛰기에 넉넉하게). rules.js의 시작 위치도 같은 배율.
 const big = v => Math.round(v * 13 / 10);
 for (const m of Object.values(MAPS)) {
   m.W = big(m.W); m.H = big(m.H); m.atk = m.atk.map(big); m.def = m.def.map(big);
   m.walls = m.walls.map(r => r.map(big)); m.plats = m.plats.map(([x, y, w, h, top, dir]) => [big(x), big(y), big(w), big(h), top, dir]);
   for (const st of m.sites) for (const k of ['x', 'y', 'w', 'h']) st[k] = big(st[k]);
-  m.rooms = (m.rooms || []).map(r => r.map(big)); if (m.tp) m.tp = m.tp.map(p => p.map(big));
+  m.rooms = (m.rooms || []).map(r => r.map(big)); if (m.tp) m.tp = m.tp.map(p => p.map(big)); if (m.hold) m.hold = m.hold.map(p => p.map(big));
   if (m.doors) m.doors = m.doors.map(r => r.map(big)); if (m.jp) m.jp = m.jp.map(([x, y, a]) => [big(x), big(y), a]);
 }
 // 높낮이. plats = [x, y, 가로, 세로, 높이, 방향]: 위에 올라설 수 있는 단. 방향(e/w/s/n)이 있으면 그쪽으로 갈수록 높아지는 계단.
@@ -804,6 +839,7 @@ const THEME = {
   depot: { floor: ['tile', '#8a8f98', 150], wall: ['panel', '#b9bec8'], edge: ['panel', '#77839c'], bldg: '#b0744f', sun: [500, 900, 350], house: ['bldg', ['#9a6a52', '#7d8798', '#a39174'], '#3a4050', false], out: 'box', fog: '#c9d6e6' },
   cross: { floor: ['tile', '#6f7480', 120], wall: ['brick', '#c2a58c'], edge: ['panel', '#6e7890'], bldg: '#a8553f', sun: [-450, 900, 400], house: ['plaster', ['#e3cfae', '#d9b596', '#c9d2d6'], '#9a4a34', true], out: 'tree', fog: '#d6dbe2' },
   harbor: { floor: ['dock', '#9a9890', 180], wall: ['metal', '#5d7f8f'], edge: ['panel', '#6b7684'], bldg: '#8a6a52', sun: [700, 850, -350], house: ['metal', ['#9b4f3a', '#3f6f80', '#8a8f98', '#b08a3e', '#4f7a5a'], '#33404c', false], out: 'water', fog: '#c4d4de' },
+  summit: { floor: ['tile', '#c3cedb', 160], wall: ['panel', '#8b97a6'], edge: ['panel', '#66748a'], bldg: '#6b4f3c', sun: [-520, 800, -380], house: ['plaster', ['#d8dfe8', '#b9a48e', '#a9b6c4'], '#dfe8f2', true], out: 'tree', fog: '#c8d6e6' },
   garden: { floor: ['grass', '#5f9a4c', 160], wall: ['hedge', '#3f8a45'], edge: ['brick', '#b9b2a4'], bldg: '#c9b48a', sun: [300, 900, -500], house: ['plaster', ['#f0e6d0', '#e6d2ac', '#d8c3a0'], '#b05a36', true], out: 'tree', fog: '#cfe0e6' },
 };
 const mat = c => new THREE.MeshLambertMaterial({ color: c });
@@ -1360,6 +1396,16 @@ const FACADE = {
     for (const wx of [31, 113]) { paintWindow(x, wx, 11, 23, 30, { arch: 1, shut: '#5d8f86', bars: 2 }); paintWindow(x, wx, 60, 23, 28, { arch: 1, shut: '#5d8f86', bars: 2, glow: wx > 80 }); }
     x.fillStyle = '#b9ac96'; x.fillRect(0, 93, 164, 7); for (let i = 0; i < 164; i += 13.7) { x.fillStyle = 'rgba(60,50,40,.35)'; x.fillRect(i, 93, .7, 7); }
     for (let i = 0; i < 900; i++) { const a = Math.sin(i * 12.98) * 43758.5, u = a - Math.floor(a), b = Math.sin(i * 78.23) * 12543.1, v = b - Math.floor(b), h = 88 * v * v, px = 72 + (u - .5) * (30 - h * .22) + Math.sin(h * .13) * 5; x.fillStyle = ['#2f6a34', '#4b8f3f', '#7ab552', '#3a7a3a'][i % 4]; x.beginPath(); x.ellipse(px, 99 - h, 1.7, 1.2, i, 0, 7); x.fill(); } },
+  summit(x) { // 설산 관측소: 아래는 돌, 위는 짙은 통나무, 눈 덮인 처마와 불 켜진 창
+    x.fillStyle = '#5d4433'; x.fillRect(0, 0, 164, 58);
+    for (let r = 0; r < 10; r++) { x.fillStyle = grad(x, 0, r * 5.8, 0, r * 5.8 + 5.8, '#9a7454', '#7a5a42', '#3f2d22'); x.fillRect(0, r * 5.8, 164, 5.8); for (let i = 0; i < 7; i++) { x.fillStyle = 'rgba(40,26,18,.35)'; x.fillRect((i * 29 + r * 47) % 164, r * 5.8 + 2 + i % 3, 12, .5); } }
+    x.fillStyle = '#4a525e'; x.fillRect(0, 58, 164, 42);
+    for (let r = 0; r < 6; r++) for (let i = -1; i < 13; i++) { const v = Math.abs(Math.sin(r * 23.7 + i * 51.3)); x.fillStyle = `rgb(${112 + v * 40 | 0},${122 + v * 40 | 0},${136 + v * 40 | 0})`; x.fillRect(i * 13.7 + r % 2 * 6.8, 58.6 + r * 7, 12.8, 6.2); x.fillStyle = 'rgba(255,255,255,.2)'; x.fillRect(i * 13.7 + r % 2 * 6.8, 58.6 + r * 7, 12.8, .8); }
+    for (const px of [0, 82]) { x.fillStyle = '#3f2d22'; x.fillRect(px, 0, 5, 100); x.fillStyle = 'rgba(255,220,180,.18)'; x.fillRect(px, 0, 1.2, 100); }
+    for (const [wx, gl] of [[27, 1], [111, 0]]) { paintWindow(x, wx, 16, 28, 24, { shut: '#a8402f', bars: 2, glow: gl }); x.fillStyle = '#f2f7fc'; x.fillRect(wx - 3, 41, 34, 2.8); }
+    x.fillStyle = '#c8502f'; x.fillRect(0, 56, 164, 2.6);
+    x.fillStyle = '#eef4fa'; x.fillRect(0, 0, 164, 5); for (let i = 0; i < 24; i++) { x.beginPath(); x.ellipse(i * 7, 5, 4.4, 1.5 + (i * 37 % 10) * .3, 0, 0, 7); x.fill(); }
+    x.fillStyle = 'rgba(238,245,252,.9)'; for (let i = 0; i < 20; i++) { x.beginPath(); x.ellipse(i * 8.7, 100, 7, 2.5 + (i * 53 % 7) * .5, 0, 0, 7); x.fill(); } },
   harbor(x) { // 항구: 두 단으로 쌓은 색색의 컨테이너
     [['#a8452f', 'CORE 07'], ['#2f6f86', 'HARBOR'], ['#c08a2e', 'LOCK 21'], ['#4d6b58', 'CORE 32']].forEach(([c, name], i) => { const px = i % 2 * 82, py = (i >> 1) * 50;
       x.fillStyle = c; x.fillRect(px, py, 82, 50);
@@ -1371,11 +1417,13 @@ const FACADE = {
 };
 const facadeTex = id => paintCanvas(1024, 640, 164, 100, x => { FACADE[id](x); x.fillStyle = grad(x, 0, 0, 0, 13, 'rgba(18,16,34,.5)', 'rgba(18,16,34,0)'); x.fillRect(0, 0, 164, 13); x.fillStyle = grad(x, 0, 100, 0, 80, 'rgba(22,18,28,.55)', 'rgba(22,18,28,0)'); x.fillRect(0, 80, 164, 20); });
 // 담, 방 벽, 계단: 가로 80 × 세로 100
-const plainTex = id => paintCanvas(512, 640, 80, 100, x => { stamp(x, id === 'depot' || id === 'harbor' ? 1 : 0, 0, 0, 80, 100, { depot: '#dfe3ec', harbor: '#c9dbe0', cross: '#ead2b0', garden: '#f3e6cc' }[id], .5);
+const plainTex = id => paintCanvas(512, 640, 80, 100, x => { stamp(x, id === 'depot' || id === 'harbor' ? 1 : 0, 0, 0, 80, 100, { depot: '#dfe3ec', harbor: '#c9dbe0', summit: '#c2cede', cross: '#ead2b0', garden: '#f3e6cc' }[id], .5);
   x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(0, 0, 80, 1.2); x.fillRect(0, 0, .8, 100); x.fillStyle = 'rgba(255,255,255,.3)'; x.fillRect(0, 1.2, 80, .8); x.fillStyle = grad(x, 0, 100, 0, 78, 'rgba(22,18,28,.55)', 'rgba(22,18,28,0)'); x.fillRect(0, 78, 80, 22); });
-const crateTex = id => paintCanvas(512, 512, 50, 50, x => { stamp(x, 3, 0, 0, 50, 50, { cross: '#ffd9a8', garden: '#d8f0b8' }[id], .6); x.fillStyle = grad(x, 0, 50, 0, 36, 'rgba(10,12,24,.45)', 'rgba(10,12,24,0)'); x.fillRect(0, 36, 50, 14); });
+const crateTex = id => paintCanvas(512, 512, 50, 50, x => { stamp(x, 3, 0, 0, 50, 50, { cross: '#ffd9a8', garden: '#d8f0b8', summit: '#dbe6f4' }[id], .6); x.fillStyle = grad(x, 0, 50, 0, 36, 'rgba(10,12,24,.45)', 'rgba(10,12,24,0)'); x.fillRect(0, 36, 50, 14); });
 const FLOOR = { depot: ['#c3c8d2', .7], cross: ['#e6cfae', .8], harbor: ['#cfcabc', .8] };
-const floorTex = id => id === 'garden' ? paintCanvas(512, 512, 128, 128, x => { x.fillStyle = '#6fa352'; x.fillRect(0, 0, 128, 128);
+const floorTex = id => id === 'summit' ? paintCanvas(512, 512, 128, 128, x => { x.fillStyle = '#b4c2d2'; x.fillRect(0, 0, 128, 128); // 다져진 눈: 눈부시지 않게 푸른 회색으로
+    for (let i = 0; i < 700; i++) { const r = 2 + Math.random() * 7; x.fillStyle = ['rgba(214,226,238,.16)', 'rgba(134,152,176,.13)', 'rgba(236,243,250,.14)'][i % 3]; x.beginPath(); x.ellipse(r + Math.random() * (128 - 2 * r), r + Math.random() * (128 - 2 * r), r, r * .5, Math.random() * 3, 0, 7); x.fill(); }
+    for (let i = 0; i < 1500; i++) { x.fillStyle = i % 2 ? 'rgba(250,253,255,.55)' : 'rgba(104,122,148,.3)'; x.fillRect(Math.random() * 128, Math.random() * 128, .5, .5); } }) : id === 'garden' ? paintCanvas(512, 512, 128, 128, x => { x.fillStyle = '#6fa352'; x.fillRect(0, 0, 128, 128);
     for (let i = 0; i < 9000; i++) { const gx = Math.random() * 128, gy = Math.random() * 128; x.strokeStyle = ['rgba(38,92,34,.5)', 'rgba(168,214,112,.45)', 'rgba(82,140,58,.5)', 'rgba(222,224,130,.25)'][i % 4]; x.lineWidth = .5; x.beginPath(); x.moveTo(gx, gy); x.lineTo(gx + Math.random() * 2 - 1, gy - 1.2 - Math.random() * 2.4); x.stroke(); }
     for (let i = 0; i < 26; i++) { x.fillStyle = ['#ffffff', '#ffd95a', '#ff9db4'][i % 3]; x.beginPath(); x.arc(Math.random() * 128, Math.random() * 128, .7, 0, 7); x.fill(); } })
   : paintCanvas(512, 512, 128, 128, x => { stamp(x, 2, 0, 0, 128, 128, ...FLOOR[id]); x.save(); x.globalCompositeOperation = 'soft-light'; x.fillStyle = FLOOR[id][0]; x.fillRect(0, 0, 128, 128); x.restore(); });
@@ -1400,6 +1448,9 @@ function buildSkyline(id) {
     if (id === 'depot') { if (i % 5 === 0) { cyl('#c9b6a2', x, z, 17 * s, 330 * s, 0, 11 * s); cyl('#b8402f', x, z, 13.5 * s, 26, 250 * s, 13 * s); } else if (i % 5 < 3) { cyl('#aab4bf', x, z, 52 * s, 170 * s); add(new THREE.SphereGeometry(52 * s, 10, 5, 0, 7, 0, P2), '#c3ccd6', x, 170 * s, z).scale.y = .4; } else { bx(i % 2 ? '#8a6a58' : '#6f7f94', x, z, 190 * s, 150 * s, 130 * s); bx('#48556a', x, z, 200 * s, 10, 140 * s, 150 * s); } }
     if (id === 'cross') { bx(['#e2c79e', '#d9a583', '#c9d2d6'][i % 3], x, z, 120 * s, 170 * s, 110 * s); const r = add(new THREE.ConeGeometry(98 * s, 70 * s, 4, 1).rotateY(Math.PI / 4), '#a5492f', x, 205 * s, z); if (i % 11 === 3) { bx('#d8c6a4', x, z, 62, 370, 62); add(new THREE.ConeGeometry(50, 120, 4, 1).rotateY(Math.PI / 4), '#3f6a6c', x, 430, z); } }
     if (id === 'garden') { if (i % 3) { cyl('#6d4a30', x, z, 8, 90); for (const [a, b, c] of [[0, 130, 0], [34, 108, 16], [-30, 112, -20]]) add(new THREE.IcosahedronGeometry(52 * s, 1), ['#4f8a3f', '#3f7a3c', '#7aa845'][(i + a) % 3 < 0 ? 0 : (i + Math.abs(a)) % 3], x + a, b * s + 20, z + c); } else { cyl('#6d4a30', x, z, 6, 40); add(new THREE.ConeGeometry(30 * s, 270 * s, 7), '#2f6238', x, 165 * s, z); } }
+    if (id === 'summit') { if (i % 4 === 0) { const h = 420 + rnd(i) * 260, r = 260 + rnd(i + 7) * 90, far = side < 2 ? [x, z + (side ? 620 : -620)] : [x + (side === 2 ? -620 : 620), z]; add(new THREE.ConeGeometry(r, h, 6, 1), '#7888a0', far[0], h / 2, far[1]); add(new THREE.ConeGeometry(r * .47, h * .46, 6, 1), '#f1f6fb', far[0], h * .775, far[1]); } // 눈 덮인 봉우리
+      else if (i % 11 === 5) { cyl('#c9d2dc', x, z, 60, 150); add(new THREE.SphereGeometry(64, 12, 6, 0, 7, 0, P2), '#eef3f8', x, 150, z); bx('#2f4358', x, z, 14, 60, 132, 150); } // 천문대
+      else for (let k = 0; k < 3; k++) { add(new THREE.ConeGeometry((46 - k * 11) * s, 78 * s, 7), k === 2 ? '#e6eef6' : '#3c6157', x, (60 + k * 44) * s, z); } } // 전나무
     if (id === 'harbor') { if (i % 6 === 0) { const c = '#d8602e'; for (const a of [-40, 40]) for (const b of [-30, 30]) bx(c, x + a, z + b, 12, 250, 12); bx(c, x, z, 110, 18, 80, 240); bx(c, x, z, side < 2 ? 26 : 380, 20, side < 2 ? 380 : 26, 262); bx('#e9e4da', x, z, 34, 30, 34, 210); } else for (let k = 0; k < 2 + i % 3; k++) bx(['#a8452f', '#2f6f86', '#c08a2e', '#4d6b58', '#77808a'][(i + k) % 5], x + rnd(i + k) * 20, z, 150, 48, 60, k * 48); }
   }
   const m = skyMat(); for (const s of sides) { const part = new THREE.Mesh(bakeParts(s), m); part.renderOrder = 15; out.add(part); s.traverse(o => o.geometry && o.geometry.dispose()); } return out; // 네 변으로 나눠 등 뒤쪽은 그리지 않는다
@@ -1472,7 +1523,7 @@ function buildClassicMap(put) {
     else box(x,z,w,d,WALLH,i<4?th.edge[1]:'#ffffff');
   });
   for (const [x,z,w,d,h,dir] of M.plats) {
-    if (!dir) { box(x,z,w,d,h,'#ffffff',h<40&&Math.min(w,d)>30?crates:walls,0,h<40?'#8c97a6':'#a9b2bd'); continue; }
+    if (!dir) { if (h>48) box(x-1,z-1,w+2,d+2,6,'#d9583a',walls,h-9,'#d9583a'); box(x,z,w,d,h,h>48?'#d9e2ec':'#ffffff',h<40&&Math.min(w,d)>30?crates:walls,0,h<40?'#8c97a6':h>48?'#d9583a':'#a9b2bd'); continue; }
     const alongX = dir==='e'||dir==='w';
     for (let i=0;i<8;i++) {
       const k = dir==='e'||dir==='s'?i:7-i;
@@ -1566,6 +1617,7 @@ function buildMap(id) {
     depot:['#e55929','#204154','#c8d2cc','FREIGHT'],
     harbor:['#feb34b','#15566c','#dde5e3','MARINA'],
     cross:['#d96742','#404259','#ffdbab','PLAZA'],
+    summit:['#d9583a','#2f4358','#e8eef5','SUMMIT'],
     garden:['#bf4940','#22564d','#fbe6c2','GARDEN']
   }[id];
   const [signal,frameC,trimC,district]=palette;
