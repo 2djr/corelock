@@ -1039,6 +1039,27 @@ console.log('규칙 점검 통과');
   if (process.env.TEST_DATABASE_URL) { const pool = new (require('pg').Pool)({ connectionString: process.env.TEST_DATABASE_URL }); await pool.query('DROP TABLE IF EXISTS friends, profiles, clans, wars, clan_week; ' + TABLES); await run(socialStore((q, v) => pool.query(q, v)), 'Postgres'); await pool.end(); }
 })().catch(e => { console.error(e); process.exit(1); });
 
+(async () => { // 오늘의 퀘스트: 무엇을 세는지, 채워야 받는지, 한 번만 받는지, 날이 바뀌면 새로 시작하는지. TEST_DATABASE_URL이 있으면 실제 Postgres로도 본다
+  const { daily, dailyStore, TABLE, questsOf } = require('./daily'), H = 3600000, src = fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8');
+  for (let d = 0; d < 60; d++) for (const g of questsOf(d)) for (const k of g.k) assert(src.includes(`, '${k}'`), 'rules.js가 세지 않는 퀘스트: ' + k);
+  const K = { key: sb.ADMIN_KEY }, s = sb.newRoom(), id = sb.step(s, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }], 1000).id; sb.step(s, '', K, [{ t: 'bot', team: 1 }, { t: 'start', map: 'depot' }], 1000);
+  const p = s.pl[id], count = () => JSON.parse(JSON.stringify(sb.daily(s))); s.sc = [6, 0]; p.sn = 9; sb.finish(s, 0, '', 2000); assert.deepStrictEqual(count(), [], '로그인하지 않은 사람');
+  p.acct = 'kim'; assert.deepStrictEqual(count().map(r => [r.id, r.n.g, r.n.w]), [['kim', 1, 1]], 'AI와 한 경기도 센다'); s.pl.x = { ...p, sn: 7 }; assert.strictEqual(count().length, 1, '한 계정의 창 둘'); delete s.pl.x;
+  p.sn = 5; assert.deepStrictEqual(count(), [], '라운드마다 한 발도 안 쏜 사람'); p.sn = 9; s.cut = 1; assert.deepStrictEqual(count(), [], '한 사람이 양 팀에 들어간 경기'); s.cut = 0; s.gid++; assert.deepStrictEqual(count(), [], '지난 경기의 것');
+  const run = async (store, name) => {
+    let now = Date.UTC(2026, 11, 22, 14, 59); const pokes = [], api = daily(store, async t => t || null, { poke: i => pokes.push(i) }, (code, msg) => Object.assign(new Error(msg), { code, msg }), () => now), no = (q, code = 400) => assert.rejects(q, e => e.code === code && !!e.msg);
+    const fill = (id, share) => { const n = {}; for (const g of questsOf(Math.floor((now + 9 * H) / 864e5))) for (const k of g.k) n[k] = Math.max(n[k] || 0, Math.ceil(g.to * share)); return api.addDaily([{ id, n }]); };
+    await no(api.daily({}), 401); let v = await api.daily({ tok: 'kim' }); assert.deepStrictEqual(v.goals.map(g => [g.at, g.core, g.got]), [[0, 30, false], [0, 50, false], [0, 70, false], [0, 50, false]]); assert.strictEqual(v.left, 60000);
+    await no(api.daily({ tok: 'kim', i: 0 })); await fill('kim', .5); assert.deepStrictEqual(pokes, ['kim']); await no(api.daily({ tok: 'kim', i: 2 })); await fill('kim', .5); await no(api.daily({ tok: 'lee', i: 0 }));
+    for (const i of ['0', '__proto__', -1, 4, 1.5]) await no(api.daily({ tok: 'kim', i }));
+    const all = await Promise.allSettled([0, 1, 2, 3, 0, 1, 2, 3, 0, 3].map(i => api.daily({ tok: 'kim', i }))); assert.strictEqual(all.reduce((c, r) => c + (r.value?.core || 0), 0), 200, '한꺼번에 눌러도 하루 200까지'); assert((await api.daily({ tok: 'kim' })).goals.every(g => g.got));
+    now += 60000; v = await api.daily({ tok: 'kim' }); assert(v.goals.every(g => !g.at && !g.got) && v.left === 24 * H, '한국 시각 0시에 새로 시작한다'); await no(api.daily({ tok: 'kim', i: 3 }));
+    console.log('오늘의 퀘스트 점검 통과 (' + name + ')');
+  };
+  const M = new Map(), at = (id, day) => id + day; await run({ day: async (id, d) => M.get(at(id, d)), addDay: async (id, d, n) => { const o = M.get(at(id, d)) || { a: 0, b: 0, c: 0, got: 0 }; M.set(at(id, d), o); [...'abc'].forEach((k, i) => { o[k] += n[i]; }); }, takeDay: async (id, d, bit) => { const o = M.get(at(id, d)); return !(o.got & bit) && !!(o.got |= bit); } }, '메모리');
+  if (process.env.TEST_DATABASE_URL) { const pool = new (require('pg').Pool)({ connectionString: process.env.TEST_DATABASE_URL }); await pool.query('DROP TABLE IF EXISTS daily; ' + TABLE); await run(dailyStore((q, v) => pool.query(q, v)), 'Postgres'); await pool.end(); }
+})().catch(e => { console.error(e); process.exit(1); });
+
 // 소리: 코드가 트는 이름이 모두 있는지, 캐릭터마다 시전 소리가 넷인지, 설치·해체 소리 신호가 규칙대로 나가는지
 {
   const g = vm.createContext({ Math, Float32Array, OPT: { vol: 1 } }); vm.runInContext(html.slice(html.indexOf('// SND-BEGIN'), html.indexOf('// SND-END')) + ';Object.assign(globalThis, { SND, CASTS, ROOM })', g);

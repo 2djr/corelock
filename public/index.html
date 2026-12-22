@@ -61,7 +61,7 @@
   #bar nav button.active:after{content:"";position:absolute;bottom:-1px;height:4px;background:var(--red);inset-inline:-6px}
   #panel button:hover,#panel a:hover,#bar .gear.active{color:var(--ice)}
   .screen{display:none}
-  [data-view=home] #home,[data-view=draft] #draft,[data-view=play] #play,[data-view=room] #room,[data-view=armory] #armory,[data-view=card] #prof,[data-view=options] #options,[data-view=mine] #mine,[data-view=rank] #rank,[data-view=social] #social,[data-view=guide] #guide{display:flex;flex-direction:column;flex:1;animation:arrive .32s ease-out}
+  [data-view=home] #home,[data-view=draft] #draft,[data-view=play] #play,[data-view=room] #room,[data-view=armory] #armory,[data-view=card] #prof,[data-view=options] #options,[data-view=mine] #mine,[data-view=rank] #rank,[data-view=social] #social,[data-view=quest] #quest,[data-view=guide] #guide{display:flex;flex-direction:column;flex:1;animation:arrive .32s ease-out}
   @keyframes arrive{from{opacity:0;transform:translateY(8px)}}
   #home{justify-content:center;padding:6vh 6.5vw 9vh;position:relative;min-height:470px}
   .campaign{width:min(44vw,760px)}
@@ -190,13 +190,14 @@
   #rankS{display:flex;gap:6px;flex-wrap:wrap}#panel #rankS button{padding:10px 16px;border:1px solid #8ccac544;font-weight:700}#panel #rankS button.on{background:var(--ice);color:#071927}
   .board{overflow-x:auto}.board table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:16px}.board th{font-size:13px;color:#a0beca;font-weight:600}.board th,.board td{padding:9px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid #ffffff1f}.board .l{text-align:left}.board td.s{color:#ffd984;font-weight:900}.board tr.me td{background:#7df4e526}
   #chars .char{position:relative}#chars small{position:absolute;top:4px;right:4px;padding:1px 6px;background:#00121ed9;color:#ffd984;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}#chars small:empty{display:none}#chars .lock i{filter:grayscale(1) brightness(.55)}#chars .lock b{color:#a0beca}#chars .see{border-color:var(--ice)}#panel #skills .cta{gap:14px;margin:0 0 14px;padding:13px 22px}#skills .rec{margin:0 0 10px;color:#ffd984;font-weight:700;font-size:14px}
-  #socialBtn[hidden],#socialBtn i:empty{display:none}#socialBtn i{font-style:normal;font-size:12px;margin-left:5px;padding:1px 6px;background:var(--red);color:#fff;border-radius:9px}
+  #questBtn[hidden],#socialBtn[hidden],nav i:empty{display:none}nav i{font-style:normal;font-size:12px;margin-left:5px;padding:1px 6px;background:var(--red);color:#fff;border-radius:9px}
   #social{padding:2.4vh var(--pad) 3vh;gap:14px}#panel #social h2{margin:4px 0 0}#socP{margin:0;min-height:22px;color:#cbd9df;font-size:15px;word-break:keep-all}.pals{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}.pals>div{min-width:0}
   #social h3{margin:18px 0 6px;font-size:14px;color:var(--ice)}#social .none{margin:0;padding:12px 0;color:#a0beca;font-size:14px;word-break:keep-all}#panel #social .btn{padding:8px 13px;border:1px solid #91cadd55;font-size:13px;font-weight:700;white-space:nowrap}#panel #social .btn.go{background:var(--ice);color:#071927}#panel #social .btn.sure{background:var(--red);color:#fff}#panel #social .btn:disabled{opacity:.5}
   .slab{padding:14px 16px;background:#0b2a38c9;border-left:4px solid var(--ice);display:flex;align-items:center;gap:12px;flex-wrap:wrap}.slab b{font-size:24px;letter-spacing:.04em}.slab small{color:#a0beca;font-size:13px}.slab .btn:last-child{margin-left:auto}#social form{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}#panel #social form input{flex:1;min-width:90px;font:inherit;font-size:15px;padding:9px 12px;border:1px solid #8ccac566;color:#fff}
   .palrow{display:flex;align-items:center;gap:8px;min-height:48px;padding:5px 0 5px 4px;border-bottom:1px solid #ffffff1f}.palrow>span{flex:1;min-width:0}.palrow b,.palrow small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.palrow b{font-size:15px}.palrow small{font-size:12px;color:#a0beca}.palrow small.on{color:#7df4a8}
   .clvl{flex-basis:100%;height:6px;background:#04141f;position:relative}.clvl i{position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--v));background:var(--ice)}.slab small.wide{flex-basis:100%}
   .goal{display:grid;grid-template-columns:1fr auto;gap:5px 12px;align-items:center;padding:9px 0 9px 4px;border-bottom:1px solid #ffffff1f;font-size:14px;font-weight:700}.goal small{color:#a0beca;font-weight:600;margin-left:8px}.goal .clvl{grid-column:1/-1}
+  #quest{width:min(90%,640px)}#quest h2,#quest>p{margin:0 0 8px}#quest .goal{font-size:17px;padding:16px 0;gap:9px 16px}#quest .goal small{font-size:14px}#quest .cta{margin-top:20px}#panel .goal .btn{min-width:128px;padding:10px 14px;background:var(--ice);color:#071927;font-size:14px;font-weight:800;white-space:nowrap}#panel .goal .btn:disabled{background:#ffffff14;color:#c1d4dc;opacity:1}#panel #questHome{margin-top:20px;padding:9px 14px;background:#051a26c9;border-left:3px solid var(--ice);font-size:15px;font-weight:700}#panel #questHome[hidden]{display:none}#panel #questHome.free{border-color:#ffd984;color:#ffd984}
   .slab.war{border-color:var(--red);margin-top:10px}.slab.war b{font-size:17px;letter-spacing:0}.palrow em{font-style:normal;font-weight:900;font-size:15px;color:#ffd984;min-width:30px;text-align:center}.palrow.we{background:#7df4e51f}.win{color:#7df4a8}.lose{color:#ff9a8f}
   #call{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:14px;max-width:92vw;padding:12px 18px;background:#0a1c27f5;border:1px solid #8ccac566;border-left:5px solid var(--ice);font-weight:700;word-break:keep-all}#call[hidden]{display:none}#panel #call button{padding:8px 14px;border:1px solid #91cadd55;white-space:nowrap}#panel #call .go{background:var(--ice);color:#071927}
   #panel .squad .seat .pal{position:absolute;right:6px;bottom:4px;width:24px;height:24px;display:grid;place-items:center;color:var(--ice)}#panel .seat .pal:hover{color:#fff}.pal svg{width:17px;fill:none;stroke:currentColor;stroke-width:2}
@@ -366,7 +367,7 @@
 <div id="lobby"><div id="panel" data-view="home">
 <header id="bar">
 <button class="logo" data-go="home" aria-label="코어록 홈"><svg viewBox="0 0 56 50" width="46" fill="currentColor"><path d="M0 24 14 1h26l-7 12H21l-7 11 6 11-7 12zM56 25 42 49H16l7-12h12l7-12-6-11 7-12z"/><path fill="#ff5445" d="M19 25 24 17H33L37 25 32 33H23Z"/></svg></button>
-<nav><button data-go="home">홈</button><button data-go="room" id="roomBtn" hidden>대기방</button><button data-go="draft">캐릭터</button><button data-go="armory">무기고</button><button data-go="card">프로필</button><button data-go="rank" id="rankBtn" hidden>순위</button><button data-go="social" id="socialBtn" hidden>친구<i></i></button><button data-go="guide">플레이 가이드</button></nav>
+<nav><button data-go="home">홈</button><button data-go="room" id="roomBtn" hidden>대기방</button><button data-go="draft">캐릭터</button><button data-go="armory">무기고</button><button data-go="card">프로필</button><button data-go="quest" id="questBtn" hidden>퀘스트<i></i></button><button data-go="rank" id="rankBtn" hidden>순위</button><button data-go="social" id="socialBtn" hidden>친구<i></i></button><button data-go="guide">플레이 가이드</button></nav>
 <label class="player"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg><input id="name" aria-label="닉네임" maxlength="12"><svg viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></svg></label>
 <button id="acct" hidden></button>
 <button data-go="options" aria-label="설정" class="gear"><svg viewBox="0 0 24 24"><path d="M3 7h8m4 0h6M3 17h4m4 0h10"/><circle cx="13" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg></button>
@@ -378,6 +379,7 @@
 <div class="subhead">코어록 <i></i> 5 대 5 팀 전술 슈팅</div>
 <button class="cta" id="enter"><span>플레이</span><svg viewBox="0 0 40 24"><path d="M1 12h35M25 2l11 10-11 10"/></svg></button>
 <div id="quick"><button data-tut></button><button id="modeBtn"></button><button data-go="armory" id="armBtn">총 스킨 뽑기</button><button data-go="options">설정</button></div>
+<button data-go="quest" id="questHome" hidden></button>
 </div>
 <div class="featured"><span>01　/　20</span><button id="featureBolt">BOLT <small>볼트　·　돌격</small> ↗</button></div>
 </main>
@@ -430,6 +432,8 @@
 <section id="mine" class="screen pane"><div class="eyeline"><em></em> MY PAGE</div><h2 id="mineT"></h2><button id="mineCard" aria-label="프로필 배너 바꾸기"></button><p id="mineP"></p><dl id="mineN"></dl><h3>내 전적</h3><dl id="mineR"></dl><div class="board" id="mineC"></div>
 <h3>끼운 스킨</h3><dl id="mineW"></dl>
 <div class="row"><button class="cta" id="minePlay">플레이　→</button><button class="cta" id="mineGuns">무기고</button><button id="mineOut">로그아웃</button></div></section>
+<section id="quest" class="screen pane"><div class="eyeline"><em></em> DAILY QUEST</div><h2>오늘의 퀘스트</h2><p id="questP" aria-live="polite"></p><div id="questL"></div>
+<p>경기가 끝날 때 한꺼번에 셉니다. 방에서 AI와 한 경기도 세지만, 첫 화면의 AI 연습전과 중간에 나간 경기는 세지 않습니다.</p><button class="cta" id="questGo"></button></section>
 <section id="rank" class="screen pane"><div class="eyeline"><em></em> LEADERBOARD</div><h2>순위</h2>
 <div class="row"><select id="rankC" aria-label="캐릭터"><option value="">모든 캐릭터</option></select><div id="rankS" role="group" aria-label="순위 기준"></div></div>
 <p id="rankP" aria-live="polite"></p><div class="board" id="rankT"></div></section>
@@ -4139,7 +4143,7 @@ function apply(r) {
   if (r.map !== curMap) buildMap(r.map);
   const first = !S;
   if (r.id !== myId && !ADMIN) sendSkins(); // 새로 들어왔거나 서버가 나를 잊었으면 끼운 스킨을 다시 알린다
-  if (r.nw != null && r.nw !== socN) { socN = r.nw; social(); } // 친구 요청, 초대, 클랜 소식이 왔다
+  if (r.nw != null && r.nw !== socN) { socN = r.nw; social(); loadQuest(); } // 친구 요청, 초대, 클랜 소식이 왔다
   S = r; myId = r.id; lastSeq = r.seq; leftAt = performance.now();
   if (curMap + (r.dw || []).join('') !== doorKey) applyDoors();
   const now = performance.now();
@@ -4522,7 +4526,7 @@ async function pushBag() { // 코어나 스킨이 바뀔 때마다 계정에 올
   }
   pushing = false;
 }
-function setBag(b) { peek = null; ctDirty = false; lastSig = ''; Object.assign(bag, { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0 }, b); if (b) store(bagKey(), bag); else loadBag(); rec = null; recUI(); loadRec(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); }
+function setBag(b) { peek = null; ctDirty = false; lastSig = ''; Object.assign(bag, { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0 }, b); if (b) store(bagKey(), bag); else loadBag(); rec = null; recUI(); loadRec(); quest = null; loadQuest(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); }
 // ---- 전적과 순위: 서버가 센 값을 받아 보여 주기만 한다 ----
 let rec = null, recGid = 0, rankBy = 'pt', rankN = 0; // rec: 캐릭터마다 내 전적. 아직 못 받았으면 null
 const NOREC = { pt: 0, g: 0, w: 0, k: 0, d: 0, a: 0, sn: 0, hn: 0 }, recOf = id => rec[id] || NOREC;
@@ -4553,7 +4557,7 @@ async function rankUI() {
 }
 for (const [by, t] of [['pt', '숙련도'], ['w', '승리'], ['kd', '킬뎃'], ['acc', '명중률']]) { const b = document.createElement('button'); b.textContent = t; b.dataset.by = by; b.onclick = () => { rankBy = by; rankUI(); }; $('rankS').append(b); }
 for (const id of rosterIds) $('rankC').add(new Option(CHARS[id].name, id)); $('rankC').onchange = rankUI;
-function acctUI() { $('rankBtn').hidden = $('socialBtn').hidden = false; $('rcall').hidden = !acct || !mineRoom(); socUI(); $('acct').hidden = false; $('acct').textContent = acct ? '내 페이지' : '들어가기'; }
+function acctUI() { $('rankBtn').hidden = $('socialBtn').hidden = $('questBtn').hidden = $('questHome').hidden = false; questUI(); $('rcall').hidden = !acct || !mineRoom(); socUI(); $('acct').hidden = false; $('acct').textContent = acct ? '내 페이지' : '들어가기'; }
 function mineUI() { // 개인 페이지: 내 코어, 등급별로 모은 스킨, 끼운 스킨
   if (!acct) return openView('home');
   const cell = (k, v, c) => { const d = document.createElement('div'), t = document.createElement('dt'), n = document.createElement('dd'); t.textContent = k; n.textContent = v; if (c) d.style.borderColor = c; d.append(t, n); return d; };
@@ -4699,6 +4703,9 @@ const TAGC = ['', '#a9bcc6', '#a9bcc6', '#7df4a8', '#7df4a8', '#6fc3ff', '#6fc3f
 const nameTag = (tag, lv) => { const e = document.createElement('span'); e.style.cssText = 'display:inline;font:inherit;color:' + (TAGC[lv] || TAGC[1]); e.textContent = `[${tag}] `; return e; };
 const nameIn = (el, o) => el.replaceChildren(...o.tg ? [nameTag(o.tg, o.tl), o.n.slice(o.tg.length + 3)] : [o.n]); // 이름을 클랜 표시 색과 함께 적는다
 const clanBar = v => { const e = document.createElement('div'), i = document.createElement('i'); e.className = 'clvl'; i.style.setProperty('--v', Math.max(0, Math.min(1, v))); e.append(i); return e; };
+const goalRow = (g, wait, claim) => { // 과제 한 줄. wait: 다 채웠어도 아직 못 받는 까닭, claim: 서버에 보상을 달라고 하는 일
+  const d = document.createElement('div'), n = document.createElement('span'), s = document.createElement('small'), b = socBtn(g.got ? '받음' : wait || `코어 ${g.core} 받기`, async b => { b.disabled = true; const r = await claim(); b.disabled = false; if (r?.core) { loadBag(); bag.c += r.core; saveBag(); play('coins'); } });
+  d.className = 'goal'; s.textContent = `${g.at} / ${g.to}`; n.append(g.n, s); b.disabled = g.got || g.at < g.to || !!wait; d.append(n, b, clanBar(g.at / g.to)); return d; };
 const headed = (t, rows, none) => { const h = document.createElement('h3'), p = document.createElement('p'); h.textContent = t; p.className = 'none'; p.textContent = none || ''; return rows.length ? [h, ...rows] : none ? [h, p] : []; };
 const ONS = ['접속 안 함', '접속 중', '대기방에 있음', '경기 중'], byOn = (a, b) => !!b.on - !!a.on;
 const inviteBtn = o => mineRoom() && o.on && !o.pid && doBtn('초대', 'invite', { code: o.code }, 'go');
@@ -4731,9 +4738,7 @@ function socUI() {
       ...headed('받은 도전', c.from.map(o => palRow(`[${o.tag}] ${o.nm}`, '클랜전을 하자고 합니다', 1, doBtn('받기', 'fight', { no: o.no }, 'go'), doBtn('거절', 'flee', { no: o.no })))),
       ...headed('보낸 도전', c.to.map(o => palRow(`[${o.tag}] ${o.nm}`, '답을 기다리는 중', 0, doBtn('거두기', 'flee', { no: o.no })))),
       ...headed('가입 신청', c.asks.map(o => palRow(o.nm, '들어오고 싶어 합니다', 0, doBtn('받기', 'take', { code: o.code }, 'go'), doBtn('거절', 'pass', { code: o.code })))),
-      ...headed('이번 주 과제 (월요일마다 새로)', c.goals.map((g, i) => {
-        const d = document.createElement('div'), n = document.createElement('span'), s = document.createElement('small'), b = socBtn(g.got ? '받음' : `코어 ${g.core} 받기`, async b => { b.disabled = true; const r = await social('claim', { i }); b.disabled = false; if (r?.core) { loadBag(); bag.c += r.core; saveBag(); play('coins'); } }, 'go');
-        d.className = 'goal'; s.textContent = `${g.at} / ${g.to}`; n.append(g.n, s); b.disabled = g.got || g.at < g.to || !c.mine; if (g.at >= g.to && !g.got && !c.mine) b.textContent = '이번 주에 한 판 하면 받기'; d.append(n, b, clanBar(g.at / g.to)); return d; })),
+      ...headed('이번 주 과제 (월요일마다 새로)', c.goals.map((g, i) => goalRow(g, g.at >= g.to && !g.got && !c.mine ? '이번 주에 한 판 하면 받기' : '', () => social('claim', { i })))),
       ...headed('최근 클랜전', c.log.map(o => { const d = palRow(o.nm, new Date(o.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' }), 0), e = document.createElement('b'); e.className = o.win ? 'win' : 'lose'; e.textContent = (o.win ? '승리 ' : '패배 ') + (o.pts ? (o.win ? '+' : '-') + o.pts : '점수 없음'); d.append(e); return d; }), '아직 클랜전을 하지 않았습니다.'), tip,
       ...headed('클랜 사람', c.members.sort(byOn).map(o => palRow(o.nm + (o.me ? ' (나)' : ''), (o.lead ? '클랜장 · ' : '') + ONS[o.on], o.on, ...o.me ? [] : [inviteBtn(o), !known.has(o.code) && doBtn('친구 추가', 'ask', { code: o.code }), c.lead && sureBtn('클랜장 넘기기', 'lead', { code: o.code }), c.lead && sureBtn('내보내기', 'kick', { code: o.code })]))));
   } else if (soc.ask) { name.textContent = `[${soc.ask.tag}] ${soc.ask.nm}`; sub.textContent = '가입 신청을 보냈습니다'; slab.append(doBtn('거두기', 'unjoin')); $('clanBox').replaceChildren(slab); }
@@ -4753,6 +4758,21 @@ socForm('nmForm', async () => {
 $('name').onchange = () => { sendName(); social(); };
 $('socIn').onclick = () => openLogin(); $('rcall').onclick = () => openView('social');
 $('socCopy').onclick = () => navigator.clipboard.writeText(soc.code).then(() => socSay('코드를 복사했습니다. 친구에게 보내 주세요.'), () => socSay('복사하지 못했습니다. 코드를 직접 알려 주세요.'));
+// ---- 오늘의 퀘스트: 서버의 daily.js와 짝. 서버가 센 것을 받아 보여 주고, 받기를 누르면 서버가 확인한 만큼 코어를 더한다 ----
+let quest = null, questEnd = 0;
+async function loadQuest(i) { // i: 보상을 받을 퀘스트. 없으면 조용히 새로 받기만 한다
+  const a = acct; if (!a) return questUI();
+  try { const r = await api('daily', { tok: a.tok, i }); if (acct !== a) return null; quest = r.goals; questEnd = Date.now() + r.left; questUI(r.core ? `코어 ${r.core}을 받았습니다.` : ''); return r; }
+  catch (e) { if (acct !== a) return null; if (e.code === 401) signOut(e.message); else if (i != null) questUI(e.code ? e.message : '서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.'); return null; }
+}
+function questUI(msg) {
+  const Q = acct && quest, n = Q ? Q.filter(g => g.at >= g.to && !g.got).length : 0, h = Math.max(0, questEnd - Date.now()) / 36e5, done = Q && Q.every(g => g.got);
+  $('questBtn').lastChild.textContent = n || ''; $('questHome').classList.toggle('free', !!n);
+  $('questHome').textContent = !Q ? '오늘의 퀘스트를 하고 코어 받기' : n ? `퀘스트 보상 ${n}개를 받을 수 있습니다` : done ? '오늘의 퀘스트를 모두 끝냈습니다' : `오늘의 퀘스트 ${Q[3].at} / 3 · 받을 수 있는 코어 ${Q.reduce((c, g) => c + (g.got ? 0 : g.core), 0)}`;
+  $('questP').textContent = msg || (!acct ? '오늘의 퀘스트는 아이디로 들어온 사람만 할 수 있습니다.' : !Q ? '불러오는 중입니다…' : (done ? '모두 끝냈습니다. ' : '') + (h >= 1 ? Math.floor(h) + '시간' : Math.ceil(h * 60) + '분') + ' 뒤에 새 퀘스트가 나옵니다.');
+  $('questL').replaceChildren(...Q ? Q.map((g, i) => goalRow(g, '', () => loadQuest(i))) : []); $('questGo').textContent = acct ? '플레이　→' : '들어가기';
+}
+$('questGo').onclick = () => acct ? $('enter').click() : openLogin();
 setInterval(() => { if (acct && lobbyOpen && socOpen() && !document.hidden) social(); }, 8000); // 누가 접속했는지는 이 화면을 보는 동안에만 새로 받는다
 $('mineCard').onclick = () => openView('card'); $('minePlay').onclick = () => $('enter').click(); $('mineGuns').onclick = () => openView('armory');
 function signIn(r) { acct = { id: r.id, tok: r.tok, up: 0 }; store('acct', acct); setBag(r.bag); $('name').value = r.id; sendName(); acctUI(); $('mineP').textContent = r.fresh ? '처음 쓰는 아이디라 새로 만들었습니다. 원래 쓰던 아이디가 있다면 로그아웃하고 아이디를 다시 확인하세요.' : '다시 오셨네요.'; openView('mine');
@@ -4780,13 +4800,13 @@ $('mineOut').onclick = async () => {
 };
 if (!gs && !new URLSearchParams(location.search).get('admin')) api('me', { tok: acct && acct.tok }).then(r => {
   if (!r.on) return; acctUI(); if (local) social();
-  if (!acct) openLogin(); else if (acct.up) { pushBag(); loadRec(); } else setBag(r.bag);
+  if (!acct) openLogin(); else if (acct.up) { pushBag(); loadRec(); loadQuest(); } else setBag(r.bag);
 }).catch(e => { if (e.code === 401) signOut(e.message); else if (e.code === 503) { acctUI(); if (acct && acct.up) pushBag(); } });
 const selection=document.querySelector('.selection');
 function openView(name){
   lobbyPanel.dataset.view=name;
   if(name==='room'||name==='draft')$(name==='room'?'stage':'draft').prepend(selection);
-  if(name==='armory'){look.k=giftLeft()||look.k;armoryUI();} if(name==='mine')mineUI(); if(name==='card')profUI(true); if(name==='rank')rankUI(); if(name==='social')socShow(); if(name==='home')giftUI();
+  if(name==='armory'){look.k=giftLeft()||look.k;armoryUI();} if(name==='mine')mineUI(); if(name==='card')profUI(true); if(name==='rank')rankUI(); if(name==='social')socShow(); if(name==='quest')loadQuest(); if(name==='home'){giftUI();if(acct&&Date.now()>questEnd)loadQuest();}
   for(const b of $('bar').querySelectorAll('[data-go]')) b.classList.toggle('active',b.dataset.go===name);
   $('lobby').scrollTop=0;
 }
