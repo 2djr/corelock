@@ -136,7 +136,7 @@
   #panel .vault h2{margin:4px 0 0}
   .draw>div{text-align:right}#coreN{display:block;font-size:24px;color:#ffd984;font-variant-numeric:tabular-nums}.draw small{color:#a0beca}
   #panel .draw .cta{gap:14px;padding:13px 20px}#panel .cta:disabled{background:#41525c;opacity:.75}
-  .racks{display:grid;grid-template-columns:minmax(210px,24%) 1fr;gap:26px;min-height:0;height:62vh}
+  .racks{display:grid;grid-template:minmax(0,1fr)/minmax(210px,24%) 1fr;gap:26px;min-height:0;height:62vh}
   #lines{overflow:auto;padding-right:6px}
   #lines h3{margin:12px 0 4px;font-size:13px;color:var(--c)}#lines h3:first-child{margin-top:0}
   #panel #lines button{display:flex;justify-content:space-between;width:100%;padding:8px 12px;font-size:15px;font-weight:700;border-left:3px solid var(--c);background:#88c3df12;margin-bottom:3px}
@@ -155,7 +155,7 @@
   #cards div{border:1px solid var(--c);border-top:4px solid var(--c);background:#0a1c27;padding-bottom:10px;text-align:center;animation:flipin .45s calc(var(--i)*.13s) backwards;font-weight:700;font-size:14px;word-break:keep-all}
   #cards small{display:block;color:var(--c)}#cards .t3,#cards .t4{box-shadow:0 0 26px var(--c)}#cards .t4{animation:flipin .45s calc(var(--i)*.13s) backwards,burn 1.4s 1.6s infinite alternate}
   @keyframes flipin{from{opacity:0;transform:perspective(600px) rotateY(80deg) scale(.8)}}@keyframes burn{to{box-shadow:0 0 54px var(--c)}}
-  @media(max-width:900px){.racks{grid-template-columns:1fr;height:auto}#lines{max-height:24vh}#gunRow{grid-template-columns:repeat(6,1fr)}#cards{grid-template-columns:repeat(min(var(--n),3),1fr)}}
+  @media(max-width:900px){.racks{grid-template:auto/1fr;height:auto}#lines{max-height:24vh}#gunRow{grid-template-columns:repeat(6,1fr)}#cards{grid-template-columns:repeat(min(var(--n),3),1fr)}}
   @media(max-width:900px){
     .selection{grid-template-columns:1fr 1.3fr;gap:20px}
     .roster{grid-column:1/-1}
@@ -977,7 +977,7 @@ function decorate(w, g, k, detail, put) { // 도구를 만들어 DECO를 부른�
       for (let i = 0, id = 0; i <= seg; i++) { const r = r0 + (r1 - r0) * i / seg - 1; for (let j = 0; j <= rad; j++, id++) P.setXYZ(id, P.getX(id) + N.getX(id) * r, P.getY(id) + N.getY(id) * r, P.getZ(id) + N.getZ(id) * r); }
       return add(geo, m, 0, 0, 0, o); },
     orbit: (spd, z, fn) => mover([0, .13, z], (o, t) => { o.rotation.z = t * spd; }, fn),
-    sway: (p, fn) => mover(p, (o, t, kick) => { o.rotation.set(Math.sin(t * 1.7) * .06 - kick * .12, Math.sin(t * 1.1) * .1, Math.sin(t * 1.4) * .09); }, fn),
+    sway: (p, fn) => mover(p, (o, t, kick, ads) => { o.scale.setScalar(1 - ads * .3); o.rotation.set(Math.sin(t * 1.7) * .06 - kick * .12 + ads * .95, Math.sin(t * 1.1) * .1, Math.sin(t * 1.4) * .09); }, fn),
     flap: (s, p, fn) => mover(p, (o, t, kick) => { o.rotation.z = s * (.62 + Math.sin(t * 2.6) * .16 - kick * .4); }, fn) };
   DECO[sk.deco](q);
 }
@@ -1180,7 +1180,8 @@ function bakeGun(w, k, extra) {
   for (const o of movers) { const p = o.position.clone(); o.position.set(0, 0, 0); const m = new THREE.Mesh(bakeParts(painted(o, k)), held.material); m.position.copy(p); m.userData.anim = o.userData.anim; held.add(m); }
   return held;
 }
-function animGun(held, k, t, kickBack = 0) { skinTime.value = t; for (const m of held.children) m.userData.anim(m, t, kickBack); if (k && SKINS[k - 1].flow) held.material.map.offset.x = t * SKINS[k - 1].flow % 1; }
+function animGun(held, k, t, kickBack = 0, ads = 0) { // ads 1이면 조준 중: 꼬리를 내려 화면을 비운다
+  skinTime.value = t; for (const m of held.children) m.userData.anim(m, t, kickBack, ads); if (k && SKINS[k - 1].flow) held.material.map.offset.x = t * SKINS[k - 1].flow % 1; }
 const freeGun = held => held.traverse(m => m.geometry.dispose());
 const roughly = make => { plainBox = true; try { return make(); } finally { plainBox = false; } }; // 멀리서 볼 모형은 모서리를 깎지 않는다  // 남이 든 총과 떨어진 총: 총마다 한 번만 굽는다
 function viewGun(key,team,k=0){
@@ -3760,7 +3761,7 @@ function frame() {
   const zoom = scoped(), ads = alive && aiming(), rush = alive && (me.dashT > 0 || me.launchT > 0) ? 8 : 0, fov = ads ? AIMFOV[me.w] : 75 + rush; // 돌진할 때 시야가 살짝 넓어져 빨라 보인다
   if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
   const gkey = me.knife ? 'knife' : me.w, gsk = my ? (me.knife ? bag.eq.knife : my.sk) || 0 : 0, gk = SKINS[gsk - 1] ? gsk : 0; if (my && gkey + my.t + my.c + gk !== vmKey) viewGun(gkey, my.t, gk);
-  if (gk && vm.visible) animGun(vm.children[0], gk, now / 1000, kick); else skinTime.value = now / 1000;
+  if (gk && vm.visible) animGun(vm.children[0], gk, now / 1000, kick, ads ? 1 : 0); else skinTime.value = now / 1000;
   vm.visible = !!alive && !zoom; kick *= 0.8;
   const bob = me.mov && me.gnd ? Math.sin(now / 110) * 0.08 : 0; // 걸을 때 총이 살짝 흔들리고, 장전 중에는 아래로 내려간다
   vm.position.x += ((ads ? 0 : 1.56) - vm.position.x) * 0.3; if (me.gnd && !wasGnd) landT = now; wasGnd = me.gnd;

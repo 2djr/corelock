@@ -621,3 +621,29 @@ console.log('규칙 점검 통과');
   }
   assert(n > 500); console.log('봇 스킬 벽 점검 통과', n);
 }
+
+{ // 총 스킨: 뽑기 확률과 중복, 규칙(번호 나르기, 주운 총, 처치 효과, 이긴 경기 보상)
+  const g = vm.createContext({ Math }); vm.runInContext(html.slice(html.indexOf('// SKINS-BEGIN'), html.indexOf('// SKINS-END')) + ';Object.assign(globalThis, { TIERS, SKINS, SKIN_GUNS, drawSkin })', g);
+  const { TIERS, SKINS, SKIN_GUNS, drawSkin } = g, total = SKINS.length * SKIN_GUNS.length;
+  assert.strictEqual(TIERS.reduce((a, t) => a + t.p, 0), 100); assert(TIERS.every((_, t) => SKINS.some(s => s.t === t))); assert.strictEqual(new Set(SKINS.map(s => s.n)).size, SKINS.length);
+  for (const s of SKINS) { assert(html.includes(`${s.n}: ()`) || html.includes(`'${s.n}': ()`), s.n + ' 무늬 없음'); assert(!s.deco || html.includes(`\n  ${s.deco}(q)`), s.n + ' 모양 없음'); }
+  let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647, hit = [0, 0, 0, 0, 0], N = 40000;
+  for (let i = 0; i < N; i++) hit[SKINS[drawSkin({}, rnd).k - 1].t]++;
+  TIERS.forEach((t, i) => assert(Math.abs(hit[i] / N * 100 - t.p) < 1, `${t.n} 확률 ${hit[i] / N * 100}`));
+  const own = {}; for (let i = 0; i < total; i++) { const d = drawSkin(own, rnd); assert(d && !own[d.k + d.w], '가진 스킨이 또 나옴'); own[d.k + d.w] = 1; } assert.strictEqual(drawSkin(own, rnd), null);
+
+  const K = { key: sb.ADMIN_KEY };
+  const enter = (s, evs, t = 0) => sb.step(s, '', {}, evs, t).id;
+  const s = sb.newRoom(), a = enter(s, [{ t: 'pick', team: 0, char: 'bolt' }, { t: 'skin', eq: { rifle: 19, knife: 4, sniper: 'x', pistol: 1e9 } }]), b = enter(s, [{ t: 'pick', team: 1, char: 'bolt' }]);
+  assert.strictEqual(s.pl[a].eq.rifle, 19); assert.strictEqual(s.pl[a].eq.sniper, 0); assert.strictEqual(s.pl[a].eq.pistol, 0); // 엉뚱한 값은 기본 모양
+  sb.step(s, '', K, [{ t: 'start', map: 'depot' }], 1000); assert(s.vs, '두 팀 모두 사람인 경기');
+  s.ph = 'live'; s.end = 1e6; s.pl[a].w = 'rifle'; assert.strictEqual(sb.skinOf(s.pl[a]), 19);
+  const row = () => sb.step(s, b, {}, [], 2000).pl.find(r => r[0] === a); assert.strictEqual(row()[20], 19);
+  sb.step(s, a, {}, [{ t: 'drop' }], 2000); assert.strictEqual(s.dr[0].k, 19); assert.strictEqual(sb.skinOf(s.pl[a]), 0);
+  Object.assign(s.pl[b], { x: s.dr[0].x, y: s.dr[0].y, w: 'pistol' }); sb.step(s, b, { sp: sb.tok(s, s.pl[b]), x: s.dr[0].x, y: s.dr[0].y, a: 0 }, [], 2100); assert.strictEqual(s.pl[b].w, 'rifle'); assert.strictEqual(sb.skinOf(s.pl[b]), 19, '주운 총은 원래 주인의 스킨');
+  const ev0 = s.ev.length; sb.hurt(s, s.pl[b], s.pl[a], 500, 'rifle', 0, 2200); assert(s.ev.slice(ev0).some(e => e.t === 'kfx' && e.v[2] === 19), '스킨 처치 효과가 없음'); assert.strictEqual(sb.skinOf(s.pl[b]), 19);
+  sb.finish(s, 1, '', 3000); assert.strictEqual(String(sb.step(s, b, {}, [], 3000).rw), s.gid + ',300'); assert.strictEqual(String(sb.step(s, a, {}, [], 3000).rw), s.gid + ',0');
+  s.ph = 'end'; assert.strictEqual(sb.step(s, b, {}, [], 3000).rw, null, '라운드를 이긴 것으로는 코어를 주지 않는다');
+  const v = sb.newRoom(), me = enter(v, [{ t: 'pick', team: 0, char: 'bolt' }]); sb.step(v, '', K, [{ t: 'bot', team: 1 }, { t: 'start', map: 'depot' }], 1000); sb.finish(v, 0, '', 2000); assert.strictEqual(sb.step(v, me, {}, [], 2000).rw[1], 100, '봇하고만 한 경기');
+  console.log('총 스킨과 뽑기 점검 통과');
+}
