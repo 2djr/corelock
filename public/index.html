@@ -350,6 +350,7 @@
 <footer><button data-go="home">←　홈으로</button><span>CORELOCK　 /　 01</span></footer>
 </div></div>
 <script>if (/[?&]solo=1/.test(location.search)) document.write('<script src="rules.js"><\/script>'); // AI와 연습: 규칙을 브라우저로 받아 서버 없이 혼자 돌린다 (다른 방에 영향 없음)</script>
+<script defer src="relief.js"></script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js';
 const $ = id => document.getElementById(id);
@@ -1203,13 +1204,18 @@ function grainTex() { // 자잘한 결: 얼룩, 긁힌 줄, 머리카락 결(u �
   for (let o = 0; o < N * N; o++) { const e = o * 4; D[e] = a[o] * 130 + b[o] * 85 + c[o] * 40; D[e + 1] = sc[o] * 255; D[e + 2] = 255 * (l1[o] * .6 + l2[o] * .4); D[e + 3] = c[o] * 255; }
   return mipTex(D, N, N);
 }
-let realTex; const realTexs = () => realTex || (realTex = { relief: { value: dragonSkin().relief }, mirror: { value: skyMirror() }, grain: { value: grainTex() } });
+let realTex, mirrorU; const mirrorOf = () => mirrorU || (mirrorU = { value: skyMirror() }), realTexs = () => realTex || (realTex = { relief: { value: dragonSkin().relief }, mirror: mirrorOf(), grain: { value: grainTex() } });
+// 사진 총: 스킨의 deco 이름이 relief.js에 있으면 총은 기준 그림에서 뜬 모델(castGun)과 그림을 쓴다. 그림은 처음 쓸 때 받고, 오기 전에는 쇠 색으로 보인다
+const CAST_ART = { fox: ['art/gun-fox.webp', 'art/gun-fox-n.webp'], orrery: ['art/gun-orrery.webp', 'art/gun-orrery-n.webp'], phoenix: ['art/gun-phoenix.webp', 'art/gun-phoenix-n.webp'], xmas: ['art/gun-xmas.webp', 'art/gun-xmas-n.webp'], dragon: ['art/gun-dragon.webp', 'art/gun-dragon-n.webp'] };
+const castOf = k => k ? CAST_ART[SKINS[k - 1].deco] && RELIEF[SKINS[k - 1].deco] : null, castTexs = {}, castMats = {};
+const castTex = k => { const d = SKINS[k - 1].deco; return castTexs[d] || (castTexs[d] = Object.assign(CAST_ART[d].map(url => new THREE.TextureLoader().load(url, t => { t.anisotropy = 4; castTexs[d].left--; renderer.initTexture(t); })), { left: 2 })); };
+const castMat = (k, held) => castMats[k + held] || (castMats[k + held] = (m => { m.userData.u.relief = { value: castTex(k)[1] }; m.userData.u.mirror = mirrorOf(); return m; })(skinShade(k, castTex(k)[0], 0, 'photo')));
 const skinTime = { value: 0 }, skinMats = {};
 function skinMat(k) { // 스킨 하나에 재질 하나: 그림은 처음 쓸 때 한 번만 그리고 바로 그래픽 카드로 보낸다
   if (skinMats[k]) return skinMats[k];
   const map = patternTex(k); renderer.initTexture(map); return skinMats[k] = skinShade(k, map);
 }
-const skinShade = (k, map, wyrm = 0) => { const sk = SKINS[k - 1], m = shadeMat('#9fc4ff', .25, { map }, false, true, sk.t > 4, wyrm, sk.t === 4); m.userData.u = { swim: { value: 0 }, fat: { value: .1 }, gape: { value: 0 }, wide: { value: 1 }, calm: { value: 0 }, way: { value: new THREE.Vector4() }, glowCol: { value: new THREE.Color(sk.c[3]) }, sheen: { value: [0, 0, .35, .7, 1, 1.2][sk.t] }, surge: { value: 99 }, cut: { value: -99 }, hot: { value: 0 }, gone: { value: -1 } }; if (sk.t > 4) Object.assign(m.userData.u, realTexs()); m.fog = sk.t < 4; return m; }, handMats = {}, handMat = k => handMats[k] || (handMats[k] = skinShade(k, skinMat(k).map)); // 손에 든 총은 빛이 따로 움직이므로 재질도 따로 둔다
+const skinShade = (k, map, wyrm = 0, look = SKINS[k - 1].deco === 'dragon') => { const sk = SKINS[k - 1], m = shadeMat('#9fc4ff', .25, { map }, false, true, look, wyrm, !look && sk.t > 3); m.userData.u = { swim: { value: 0 }, fat: { value: .1 }, gape: { value: 0 }, wide: { value: 1 }, calm: { value: 0 }, way: { value: new THREE.Vector4() }, glowCol: { value: new THREE.Color(sk.c[3]) }, sheen: { value: [0, 0, .35, .7, 1, 1.2][sk.t] }, surge: { value: 99 }, cut: { value: -99 }, hot: { value: 0 }, gone: { value: -1 } }; if (look === true) Object.assign(m.userData.u, realTexs()); m.fog = sk.t < 4; return m; }, handMats = {}, handMat = k => castOf(k) ? castMat(k, 'h') : handMats[k] || (handMats[k] = skinShade(k, skinMat(k).map)); // 손에 든 총은 빛이 따로 움직이므로 재질도 따로 둔다
 const patMats = [.12, .3, .5, .65, .75, .9].map(gloss => { const m = new THREE.MeshLambertMaterial({ color: '#ffffff' }); m.userData = { gloss, pat: 1 }; return m; }); // 무늬가 입혀질 조각 (등급이 높을수록 반짝인다)
 const pulseMats = {}, pulseMat = c => pulseMats[c] || (pulseMats[c] = Object.assign(new THREE.MeshBasicMaterial({ color: c }), { userData: { gloss: -2 } })); // 숨쉬듯 밝아졌다 어두워지는 빛
 // 초월 등급만 쓰는 재질. 색은 셰이더가 정한다: 속에서 오로라가 흐르는 유리, 진주(여의주), 털, 눈알
@@ -1676,7 +1682,7 @@ function kit(w, g, k, detail, put, h) { // 모양을 붙이는 도구 상자. �
       const v = pts.map(V), c = sharp ? new THREE.CurvePath() : new THREE.CatmullRomCurve3(v); if (sharp) for (let i = 1; i < v.length; i++) c.add(new THREE.LineCurve3(v[i - 1], v[i]));
       const fat = typeof r0 === 'function', seg = Math.max(2, Math.round((pts.length - 1) * (fat ? 3.5 : 4) * n)), rad = sharp ? 4 : few(fat ? 9 : 6), geo = new THREE.TubeGeometry(c, seg, 1, rad), P = geo.attributes.position, N = geo.attributes.normal;
       for (let i = 0, id = 0; i <= seg; i++) { const r = (fat ? r0(i / seg) : r0 + (r1 - r0) * i / seg) - 1; for (let j = 0; j <= rad; j++, id++) P.setXYZ(id, P.getX(id) + N.getX(id) * r, P.getY(id) + N.getY(id) * r, P.getZ(id) + N.getZ(id) * r); }
-      if (sk.t > 4) { const U = geo.attributes.uv, l = c.getLength() / 4, e = Math.max(4, Math.round((fat ? r0(.4) : (r0 + r1) / 2) * 19)) / 12; for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * l, U.getY(i) * e); geo.userData.uv = 1; }
+      if (sk.deco === 'dragon') { const U = geo.attributes.uv, l = c.getLength() / 4, e = Math.max(4, Math.round((fat ? r0(.4) : (r0 + r1) / 2) * 19)) / 12; for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * l, U.getY(i) * e); geo.userData.uv = 1; }
       return add(geo, m, 0, 0, 0, o); },
     vein: (m, s, pts, r0, r1, lift = .03, sharp) => { if (long || pts[pts.length - 1][0] > 0) q.horn(m, pts.filter(p => long || p[0] >= 0).map(([f, a]) => q.at(s, f, a, lift)), r0, r1, sharp); }, // 껍데기를 따라 흐르는 줄
     vein2: (hd, m, pts, s, z, a, r0, r1) => q.horn(m, pts.map(([d, g]) => hd.on(z(d), a(s, g), .015)), r0, r1),
@@ -1787,6 +1793,63 @@ const series={
   shotgun:['#952e24','#ffab31',1.12],dmr:['#566553','#ffc749',.94],sniper:['#cad5d6','#56c7fb',1.03],
   lmg:['#b4894f','#ffb234',1.24],knife:['#dae6e8','#ff4e27',1]
 };
+// ---- 사진 총: 기준 그림에서 뜬 입체 조각(relief.js, tools/relief.py가 만든다)을 총마다 길이에 맞춰 늘이고 줄여 붙인다. 좌표는 그림의 픽셀이고 83픽셀이 길이 1 ----
+const unpack = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
+function castGeo(R, name, lo, to, keep, side = 1) { // to(px, py, 두께 쪽) = [x, y, z]. 앞면만 적혀 있으므로 뒷면과, 잘린 자리의 옆면을 여기서 만든다
+  const p = R[lo ? 'lo' : 'hi'].find(p => p.n === name), v = p.V || (p.V = unpack(p.v, Int16Array)), f = p.F || (p.F = unpack(p.f, Uint16Array)), n = v.length / 3, off = p.o || 0, back = off ? .7 : 1, P = new Float32Array(n * 6), U = new Float32Array(n * 4), T = [];
+  for (let i = 0; i < n; i++) { const x = v[i * 3] / 16, y = v[i * 3 + 1] / 16, h = v[i * 3 + 2] / 4096; P.set(to(x, y, side * (off + h)), i * 3); P.set(to(x, y, side * (off - h * back)), (i + n) * 3); U[i * 2] = U[(i + n) * 2] = x / R.w; U[i * 2 + 1] = U[(i + n) * 2 + 1] = 1 - y / R.h; }
+  for (let i = 0; i < f.length; i += 3) if (!keep || keep((v[f[i] * 3] + v[f[i + 1] * 3] + v[f[i + 2] * 3]) / 48, (v[f[i] * 3 + 1] + v[f[i + 1] * 3 + 1] + v[f[i + 2] * 3 + 1]) / 48)) T.push(f[i], f[i + 1], f[i + 2]);
+  let area = 0; const edge = new Set(), I = []; for (let i = 0; i < T.length; i += 3) { const [a, b, c] = [T[i] * 3, T[i + 1] * 3, T[i + 2] * 3]; area += (P[b + 1] - P[a + 1]) * (P[c + 2] - P[a + 2]) - (P[b + 2] - P[a + 2]) * (P[c + 1] - P[a + 1]); }
+  const flip = area * side < 0; for (let i = 0; i < T.length; i += 3) { const [a, b, c] = flip ? [T[i], T[i + 2], T[i + 1]] : [T[i], T[i + 1], T[i + 2]]; I.push(a, b, c, a + n, c + n, b + n); edge.add(a * 65536 + b).add(b * 65536 + c).add(c * 65536 + a); }
+  for (const e of edge) { const a = Math.floor(e / 65536), b = e % 65536; if (!edge.has(b * 65536 + a) && Math.max(v[a * 3 + 2], v[b * 3 + 2]) > 8) I.push(b, a, a + n, b, a + n, b + n); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+  const N = g.attributes.normal; for (let i = 0; i < n; i++) if (v[i * 3 + 2] < 12) { const j = i + n, m = new THREE.Vector3(N.getX(i) + N.getX(j), N.getY(i) + N.getY(j), N.getZ(i) + N.getZ(j)); if (m.lengthSq() > .02) { m.normalize(); N.setXYZ(i, m.x, m.y, m.z); N.setXYZ(j, m.x, m.y, m.z); } } // 앞뒤가 만나는 윤곽은 둥글게 잇는다
+  g.userData.uv = 1; return g;
+}
+const joined = ks => x => { let i = 1; while (i < ks.length - 1 && ks[i][0] < x) i++; const a = ks[i - 1], b = ks[i]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); }; // [[픽셀, z], ...]를 곧게 잇는다
+// 조각 [이름, 붙는 자리(픽셀), 바깥으로 벌어지는 정도, 권총에도 있나]. blade: 칼날로 쓰는 조각 [이름, 뿌리, 크기]
+const CAST = {
+  fox: { parts: [['ear', 350, 80, .35, 1], ['tassel', 470, 146, 0], ...[1, 2, 3, 4, 5, 6].map(i => ['tail' + i, 868, 110, .12])], blade: ['tail3', 948, 125, 1.05] },
+  orrery: { parts: [] }, phoenix: { parts: [['wing', 672, 112, .3, 1], ['plume', 800, 150, .1]], blade: ['wing', 660, 100, .95] },
+  xmas: { parts: [['antler', 285, 56, .55, 1], ['ear', 300, 60, .3, 1], ['bell', 398, 156, 0], ['holly', 420, 100, 0, 1], ['bow', 890, 90, .1]] },
+  dragon: { parts: [['jaw', 150, 135, 0, 1], ['antler', 262, 72, .5, 1], ['mane', 345, 80, .35], ['beard', 195, 140, 0, 1], ['fin', 975, 110, .1], ['fin2', 905, 95, .1]], blade: ['fin', 960, 110, 1.15] },
+};
+function castGun(w, R, k, detail, { g, part, slab, tube, moving, end, grip, len }) {
+  const c = SKINS[k - 1].c, C = CAST[SKINS[k - 1].deco], lo = detail < 2, skin = castSkin(k), gold = pm(c[0], .3, .75), iron = pm('#262b33', .4, .5), lit = pulseMat(c[3]), [m, h0, h1, mag, hold, butt] = R.a, u = 83, mid = R.y, put = (...a) => part(castGeo(R, ...a), skin, 0, 0, 0), has = n => R.hi.some(p => p.n === n);
+  const side = ([n, px, py, splay], z, y, s) => { if (!has(n)) return; for (const e of R.hi.find(p => p.n === n).o ? [1, -1] : [1]) put(n, lo, (x, v, d) => { const up = (py - v) / u * s; return [d * (s < 1 ? .8 : 1) + e * splay * Math.max(0, up), y(py) + up * (1 - splay * .25), z(px) + (x - px) / u * s]; }, null, e); };
+  if (w === 'knife') { // 손잡이는 목, 날밑은 머리, 날은 머리에서 뻗는다
+    const z = joined([[h0, -2.75], [h1, -.95], [mag, 1.15]]), y = v => (mid - v) / u * .56 + .05; put('body', lo, (x, v, d) => [d * .72, y(v), z(x)], (x, v) => x > h0 && x < mag && v < mid + 62);
+    for (const p of C.parts) if (p[4] && p[1] < mag) side(p, z, y, .46);
+    if (C.blade) { const [n, px, py, s] = C.blade; for (const e of [1, -1]) put(n, lo, (x, v, d) => [(d - e * R.hi.find(p => p.n === n).o) * .5 + e * .02, (py - v) / u * s * .8 + .1, -2.35 - (x - px) / u * s], null, e); }
+    else { const s = new THREE.Shape(); s.moveTo(0, -.34); s.quadraticCurveTo(1.6, -.5, 3.5, .1); s.quadraticCurveTo(1.7, .62, 0, .42); s.closePath(); part(new THREE.ExtrudeGeometry(s, { depth: .06, bevelThickness: .06, bevelSize: .1, bevelSegments: 2, curveSegments: 10 }), pm(mixC(c[3], '#eaf4ff', .55), .1, .55), -.03, .06, -1.9).rotation.y = P2; slab(gold, .24, .09, 2.3, 0, .1, -3, .04); for (const v of [-2.6, -3.2, -3.8]) part(octGeo, lit, 0, .1, v).scale.set(.15, .09, .16); }
+    tube(gold, .8, .22, 0, .05, 1.2); part(Sp(.24, 12, 8), gold, 0, .05, 1.42); return;
+  }
+  if (grip) { // 긴 총
+    const D = -2.1 - end, A = (h0 - m) / u, H = (h1 - h0) / u, B = (mag - h1) / u, f = Math.max(.35, Math.min(1.25, (D - H) / (A + B))), hs = Math.min(1, (D - f * (A + B)) / H), z1 = -2.1 - B * f, z0 = z1 - H * hs, stub = z0 - A * f, z = joined([[m, stub], [h0, z0], [h1, z1], [mag, -2.1], [hold, -2.1 + (hold - mag) / u], [butt, Math.min(-2.1 + (butt - mag) / u, 3.75)]]), y = v => (mid - v) / u + .13;
+    put('body', lo, (x, v, d) => [d, y(v), z(x)]); for (const p of C.parts) side(p, z, y, 1);
+    if (stub > end + .15) { tube(iron, .5, stub - end + .6, 0, .13, (stub + end) / 2 + .3); tube(gold, .66, .5, 0, .13, end + .25); tube(gold, .62, .14, 0, .13, end + .8); tube(iron, .4, .06, 0, .13, end); }
+    const box = w === 'lmg' ? [3, .92, 1.25] : w === 'smg' ? [.9, 1, .8] : w === 'dmr' || w === 'sniper' ? [1.15, .62, 1.05] : [1, 1, 1], my = R.hi.find(p => p.n === 'mag') && y(mid + 52);
+    if (w !== 'shotgun') moving('mag', [0, -.5, -2.1], () => put('mag', lo, (x, v, d) => { const q = y(v) - my; return [d * box[0], my + (q < 0 ? q * box[1] : q), -2.1 + (x - mag) / u * box[2]]; }));
+    else moving('pump', [0, 0, grip], () => { const hide = pm(mixC(c[1], '#20242c', .25), .5, .3); tube(hide, 1.2, 1.5, 0, -.1, grip); for (let i = 0; i < 6; i++) tube(gold, 1.27, i % 5 ? .06 : .16, 0, -.1, grip + .75 - .3 * i); });
+    if (!detail) return;
+    const rail = y(R.rail || mid - 34);
+    if (w !== 'shotgun') moving('bolt', [.4, .42, -2.7], () => { slab(gold, .34, .14, .2, .62, .42, -2.7, .05); tube(gold, .22, .2, .84, .42, -2.7).rotation.y = P2; });
+    if (w === 'sniper' || w === 'dmr') { tube(iron, .98, 3.75, 0, 1.52, -1.95); for (const v of [-3.64, -.28]) { tube(iron, 1.3, .6, 0, 1.52, v); for (const e of [-.3, .3]) tube(gold, 1.36, .08, 0, 1.52, v + e); } tube(gold, 1.08, .16, 0, 1.52, -2.6); tube(gold, 1.08, .16, 0, 1.52, -1.3); tube(pm('#187887', .09, .32), 1.08, .08, 0, 1.52, .05); tube(iron, .56, .62, 0, 1.98, -1.9).rotation.x = P2; tube(gold, .62, .08, 0, 2.28, -1.9).rotation.x = P2; for (let i = 0; i < 6; i++) part(octGeo, i % 2 ? lit : gold, Math.cos(i * TAU / 6) * .5, 1.52 + Math.sin(i * TAU / 6) * .5, -.85).scale.set(.06, .06, .2); for (const v of [-2.6, -1.3]) slab(gold, .4, 1.2 - rail, .3, 0, (1.2 + rail) / 2 - .05, v, .06); slab(iron, .36, .1, 2.2, 0, rail, -1.95, .04); }
+    else { // 고리 조준기: 위아래로 뾰족한 장식, 받침, 가늠쇠
+      const torus = (r, t, a, d, q) => { part(new THREE.TorusGeometry(r, t, detail > 1 ? 8 : 4, detail > 1 ? 32 : 12), a, 0, 1.36, d).scale.z = q; }; torus(.44, .05, gold, -1.86, 1.7); torus(.44, .04, gold, -1.62, 1.4); torus(.44, .03, lit, -1.74, 1.2);
+      part(octGeo, gold, 0, 1.93, -1.74).scale.set(.07, .16, .1); for (const e of [-1, 1]) { part(octGeo, gold, .53 * e, 1.36, -1.74).scale.set(.13, .07, .1); part(octGeo, lit, .3 * e, .9, -1.74).scale.set(.05, .05, .05); }
+      const h = .94 - rail; slab(gold, .16, h, .34, 0, rail + h / 2 - .02, -1.74, .04); slab(gold, .5, .1, .7, 0, rail + .03, -1.74, .04); slab(iron, .36, .1, 1.3, 0, rail, -1.74, .04); slab(lit, .2, .05, .03, 0, .8, -1.5); }
+  } else { // 권총: 목을 줄이고 손잡이 뒤를 자른다
+    const front = hold - 40, D = -.72 - end, q = [[m, h0, .25], [h0, h1, .6], [h1, mag, .15], [mag, front, .4]], sum = q.reduce((a, [b, d, e]) => a + (d - b) * e, 0), ks = [[hold + 60, .55], [front, -.72]]; let zz = -.72; for (const [a, b, e] of q.reverse()) { zz -= (b - a) * e / sum * D; ks.push([a, zz]); }
+    const z = joined(ks.reverse()), over = (x, v) => x < hold + 48, v = R.hi[0].V || (R.hi[0].V = unpack(R.hi[0].v, Int16Array)); let top = 1; for (let i = 0; i < v.length; i += 3) if (v[i] / 16 < hold + 48) top = Math.max(top, (mid - v[i + 1] / 16) / u); const ys = Math.min(.8, .5 / top), y = v => v < mid ? (mid - v) / u * ys + .13 : (mid - v) / u * .9 + .13;
+    put('body', lo, (x, v, d) => [d * .94, y(v), z(x)], over); for (const p of C.parts) if (p[4]) side(p, z, y, .5);
+    if (!detail) return;
+    const rail = () => { const t = y(R.rail || mid - 34), L = len - 1.7; slab(gold, .4, .1, L, 0, t, .2 - L / 2, .04); for (let i = 0; i < 6; i++) slab(iron, .46, .13, .07, 0, t, .05 - i * .17, 0); for (const e of [-1, 1]) { slab(gold, .13, .84 - t, .3, .27 * e, (t + .84) / 2 - .02, -.05, .04); slab(lit, .05, .07, .03, .27 * e, .77, .11); } slab(gold, .12, .8 - t, .16, 0, (t + .8) / 2 - .02, .4 - L, .03); part(octGeo, lit, 0, .74, .5 - L).scale.set(.04, .04, .04); };
+    if (w === 'magnum') { rail(); moving('drum', [0, -.05, -1.35], () => { tube(pm(mixC(c[1], '#20242c', .25), .35, .5), 1.16, 1, 0, -.05, -1.35); for (const v of [-.5, .5]) tube(gold, 1.2, .1, 0, -.05, -1.35 + v); for (let i = 0; i < 6; i++) { const a = i * TAU / 6; tube(gold, .24, 1.1, Math.cos(a) * .46, -.05 + Math.sin(a) * .46, -1.35); } }); } else moving('slide', [0, .3, 0], rail);
+    if (w !== 'magnum') moving('mag', [0, -1.7, -.1], () => { slab(iron, .26, .9, .5, 0, -1.3, z(hold) - .02).rotation.x = -.22; slab(gold, .6, .14, .86, 0, y(mid + (R.foot || 180)), z(hold + 18), .06).rotation.x = -.3; });
+  }
+}
+const castSkins = {}, castSkin = k => castSkins[k] || (castSkins[k] = Object.assign(new THREE.MeshLambertMaterial({ color: SKINS[k - 1].c[0] }), { userData: { gloss: .3, pat: 1 } }));
 function gunModel(w,n=99,k=0){ // n: 99 내 손, 50 가까이 있는 남의 총, 4 멀리 있는 총
   const sk=SKINS[k-1],g=new THREE.Group(),[paint,stripe,width]=series[w], [end,grip]=GUNX[w],len=-end, long=!!grip, detail=n>50?2:n>4?1:0, shell=sk&&SHELL[sk.deco], h=shell&&shellOf(w,shell);
   const dark=pm(sk?sk.c[1]:'#16212a',.44,.42),steel=pm(sk&&sk.t>4?'#30363d':sk?sk.c[0]:'#465563',.32,.7),ceramic=sk?patMats[sk.t]:pm(paint,.39,.35),body=sk?ceramic:dark,mark=sk?.t>4?ceramic:pm(sk?sk.c[2]:stripe,.3,.25),rubber=pm(shell?mixC(sk.c[1],'#10131c',.5):'#10131c',.82,0),magM=sk&&sk.t?ceramic:steel,light=sk&&sk.t>2?pulseMat(sk.c[3]):gmat(sk?sk.c[3]:stripe),inlay=sk&&sk.t>4?steel:light,brass=pm(sk&&sk.t<5?sk.c[2]:'#c8954a',.28,.7),frame=w==='smg'||w==='carbine'||w==='dmr';
@@ -1799,8 +1862,8 @@ function gunModel(w,n=99,k=0){ // n: 99 내 손, 50 가까이 있는 남의 총,
     for(const c of o.children)c.position.sub(o.position);
     o.userData.anim=PARTS[name];o.userData.fit=1;g.userData.movers.push(o);
   };
-  g.scale.x=width;
-  g.userData.movers=[];
+  g.scale.x=castOf(k)?1:width;
+  g.userData.movers=[];if(castOf(k)){castGun(w,castOf(k),k,detail,{g,part,slab,tube,moving,end,grip,len});return g;}
   const deck=()=>{if(sk)decorate(w,g,k,detail,part,h);if(shell&&w!=='knife')part(h.all(detail>1?.3:detail?.6:2,shell.seg||(detail>1?24:detail?14:7)),ceramic,0,0,0);};
   if(w==='knife'){
     if(shell){const d=new THREE.Group();d.scale.x=.42;g.add(d);into=d;part(h.all(.3,shell.flat?8:12),ceramic,0,0,0);into=g;}
@@ -1919,6 +1982,24 @@ const STARS_GLSL = `
 // 초월 등급의 겉면은 실사다: 재질마다 금속인지, 얼마나 거친지, 얼마나 되비치는지를 정하고 해와 둘레 풍경을 비춘다. 비늘은 보는 각도마다 공작석처럼 색이 번진다
 const REAL_GLSL = `uniform sampler2D relief, mirror, grain; varying float vDim;
         vec3 around( vec3 d, float r ) { vec3 e = textureLod( mirror, vec2( atan( d.z, d.x ) * 0.159155 + 0.5, acos( clamp( d.y, -1.0, 1.0 ) ) * 0.31831 ), r * 5.8 ).rgb; return e * e * 8.0; }`;
+// 사진 총의 겉면: 기준 그림을 옆에서 비추고, 요철 그림(빨강 초록 법선, 파랑이 .5보다 크면 금속, 작으면 스스로 빛남)으로 빛을 얹는다. 그림에 이미 명암이 있으므로 빛은 살짝만 더한다
+const PHOTO_MAIN = `
+          vec3 n0 = normalize( vN ), v = normalize( - vP ), dx = dFdx( vP ), dy = dFdy( vP ); if ( dot( n0, v ) < 0.0 ) n0 = - n0;
+          vec3 base = vColor.rgb, n = n0; float metal = smoothstep( 0.3, 0.6, vGl ), lamp = vGl < 0.0 ? 1.0 : 0.0, rough = 0.62 - 0.4 * max( vGl, 0.0 );
+          vec2 ux = dFdx( vMapUv ), uy = dFdy( vMapUv ); vec3 nt = texture2D( relief, vMapUv ).rgb;
+          if ( vPat > 0.5 ) {
+            vec3 p1 = cross( dy, n0 ), p2 = cross( n0, dx ), T = p1 * ux.x + p2 * uy.x, B = p1 * ux.y + p2 * uy.y; float im = inversesqrt( max( max( dot( T, T ), dot( B, B ) ), 1e-20 ) ); vec2 b = ( nt.rg * 2.0 - 1.0 ) * paint.a;
+            n = normalize( ( T * b.x + B * b.y ) * im + n0 * sqrt( max( 0.05, 1.0 - dot( b, b ) ) ) ); base = mix( base, pow( paint.rgb, vec3( 2.2 ) ), paint.a ); metal = max( 0.0, nt.b * 2.0 - 1.0 ) * paint.a; lamp = max( 0.0, 1.0 - nt.b * 2.0 ) * paint.a; rough = 0.5 - metal * 0.24; }
+          vec3 nx = dFdx( n ), ny = dFdy( n ), s = normalize( ( viewMatrix * vec4( sunDir, 0.0 ) ).xyz ), up = ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz, h = normalize( s + v ), rf = reflect( - v, n );
+          float a2 = rough * rough; a2 = min( 1.0, a2 * a2 + min( ( dot( nx, nx ) + dot( ny, ny ) ) * 0.35, 0.2 ) ); rough = sqrt( sqrt( a2 ) );
+          float nl = max( dot( n, s ), 0.0 ), nv = max( dot( n, v ), 0.03 ), nh = max( dot( n, h ), 0.0 ), q0 = nh * nh * ( a2 - 1.0 ) + 1.0, fr = pow( 1.0 - max( dot( n0, v ), 0.0 ), 3.0 );
+          vec3 F0 = mix( vec3( 0.04 ), base * 0.9 + 0.06, metal ), light = mix( vec3( 0.56, 0.54, 0.58 ), vec3( 0.86, 0.92, 1.02 ), dot( n, up ) * 0.5 + 0.5 ) + vec3( 0.52, 0.47, 0.38 ) * nl;
+          vec4 rr = rough * vec4( - 1.0, - 0.0275, - 0.572, 0.022 ) + vec4( 1.0, 0.0425, 1.04, - 0.04 ); vec2 ab = vec2( - 1.04, 1.04 ) * ( min( rr.x * rr.x, exp2( - 9.28 * nv ) ) * rr.x + rr.y ) + rr.zw; float ho = clamp( 1.0 + 1.3 * dot( rf, n0 ), 0.0, 1.0 );
+          vec3 col = base * light * ( 1.0 - metal * 0.42 ) + around( ( vec4( rf, 0.0 ) * viewMatrix ).xyz, rough ) * ( F0 * ab.x + ab.y ) * ho * mix( 0.55, 0.85, metal ) + min( F0 * a2 / ( q0 * q0 ) * 0.25 / ( mix( nl, 1.0, 0.1 ) * mix( nv, 1.0, 0.1 ) ) * nl, vec3( 4.0 ) );
+          float wave = pow( 0.5 + 0.5 * sin( vZ * 0.9 - skinTime * 2.2 ), 12.0 ); col = mix( col, base * 1.15, lamp * 0.6 ) + base * lamp * ( 0.3 + 0.25 * sin( skinTime * 2.6 + vZ * 1.4 ) + wave * 0.9 + hot ) + glowCol * fr * ( 0.1 + 0.25 * hot );
+          col = max( col, 0.0 ); col = mix( col, 1.0 - exp( - col * 1.6 ), smoothstep( 0.55, 1.4, max( col.r, max( col.g, col.b ) ) ) ); float w = ( vZ - surge ) * 1.3;
+          col += glowCol * exp( - w * w ) * 1.2 + glowCol * ( 2.0 - smoothstep( 0.0, 0.55, vZ - cut ) - smoothstep( 0.0, 0.1, ash ) ) * 2.0;
+          diffuseColor.rgb = pow( min( col, vec3( 1.0 ) ), vec3( 0.4545 ) );`;
 const REAL_MAIN = `
           vec3 n0 = normalize( vN ), v = normalize( - vP ), dx = dFdx( vP ), dy = dFdy( vP ); if ( dot( n0, v ) < 0.0 ) n0 = - n0;
           vec2 ux = dFdx( vMapUv ), uy = dFdy( vMapUv ); vec3 p1 = cross( dy, n0 ), p2 = cross( n0, dx ), T = p1 * ux.x + p2 * uy.x, B = p1 * ux.y + p2 * uy.y; float im = inversesqrt( max( max( dot( T, T ), dot( B, B ) ), 1e-20 ) ); T *= im; B *= im;
@@ -1980,8 +2061,8 @@ const WYRM_BEND = `vec3 lp = position, ln = normal; bool sunk = false;
         vec3 bentN = sd * ln.x + hi * ln.y - dir * ln.z, transformed = P0 + ( sd * lp.x + hi * lp.y - dir * ( lp.z - back ) ) * fat;`;
 // 햇빛, 하늘빛, 광택, 가장자리 빛을 정점에서만 계산한다: 픽셀마다 드는 비용은 단색 재질과 같다.
 const sunDir = { value: new THREE.Vector3(0.4, 0.8, 0.4) };
-function shadeMat(rim = '#9fc4ff', rimK = 0.25, opt = {}, flat = false, skin = false, cosmos = false, wyrm = 0, myth = false) { // skin: 무늬 그림(map)을 pat = 1인 조각에만 입힌다. cosmos: 초월 등급의 실사 셰이더. wyrm: 길을 따라 휘는 용 (1 총 둘레, 2 솟구침)
-  const m = new THREE.MeshBasicMaterial({ vertexColors: true, ...opt });
+function shadeMat(rim = '#9fc4ff', rimK = 0.25, opt = {}, flat = false, skin = false, cosmos = false, wyrm = 0, myth = false) { // skin: 무늬 그림(map)을 pat = 1인 조각에만 입힌다. cosmos: 용의 실사 셰이더, 'photo'면 사진 총의 셰이더. wyrm: 길을 따라 휘는 용 (1 총 둘레, 2 솟구침)
+  const m = new THREE.MeshBasicMaterial({ vertexColors: true, ...opt }), photo = cosmos === 'photo';
   const rimU = { value: new THREE.Color(rim).multiplyScalar(rimK) };
   m.customProgramCacheKey = () => 'shade' + flat + skin + cosmos + wyrm + myth;
   m.onBeforeCompile = sh => {
@@ -2009,15 +2090,15 @@ function shadeMat(rim = '#9fc4ff', rimK = 0.25, opt = {}, flat = false, skin = f
     sh.fragmentShader = sh.fragmentShader.replace('#include <colorspace_fragment>', '');
     if (skin) { // 스킨은 화면을 조금만 차지하므로 픽셀마다 빛을 계산한다: 햇빛, 하늘과 땅의 비침, 무늬의 요철, 흐르는 빛띠. 그림의 투명도 자리에는 스스로 빛나는 정도(0이면 다 빛남)가 들어 있다
       Object.assign(sh.uniforms, m.userData.u, { skinTime });
-      sh.vertexShader = sh.vertexShader.replace('attribute float gloss;', 'attribute float gloss, pat; varying float vPat, vGl, vZ; varying vec3 vN, vP; ' + (cosmos ? 'attribute float dim; varying float vDim; ' : ''))
-        .replace(/if \( gloss >= 0\.0 \) \{[\s\S]*?rimCol \* edge \* edge \* edge;\s*\}/, 'vN = transformedNormal; vP = mvPosition.xyz; vPat = pat; vGl = gloss; vZ = position.z;' + (cosmos ? ' vDim = dim;' : ''))
+      sh.vertexShader = sh.vertexShader.replace('attribute float gloss;', 'attribute float gloss, pat; varying float vPat, vGl, vZ; varying vec3 vN, vP; ' + (cosmos && !photo ? 'attribute float dim; varying float vDim; ' : ''))
+        .replace(/if \( gloss >= 0\.0 \) \{[\s\S]*?rimCol \* edge \* edge \* edge;\s*\}/, 'vN = transformedNormal; vP = mvPosition.xyz; vPat = pat; vGl = gloss; vZ = position.z;' + (cosmos && !photo ? ' vDim = dim;' : ''))
         .replace('vColor.rgb = pow( min( vColor.rgb, vec3( 1.0 ) ), vec3( 0.4545 ) );', '');
       if (wyrm) sh.vertexShader = sh.vertexShader.replace('attribute float gloss,', WYRM_GLSL[wyrm] + ' attribute float gloss,').replace('#include <begin_vertex>', WYRM_BEND).replace('normalMatrix * normal;', 'normalMatrix * bentN;').replace('vZ = position.z;', 'vZ = sunk ? - 999.0 : position.z;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        varying float vPat, vGl, vZ; varying vec3 vN, vP; uniform vec3 sunDir, glowCol; uniform float skinTime, sheen, surge, cut, hot, gone;${cosmos ? REAL_GLSL : myth ? STARS_GLSL : ''}`).replace('#include <map_fragment>', '')
+        varying float vPat, vGl, vZ; varying vec3 vN, vP; uniform vec3 sunDir, glowCol; uniform float skinTime, sheen, surge, cut, hot, gone;${photo ? REAL_GLSL.replace('varying float vDim;', '') : cosmos ? REAL_GLSL : myth ? STARS_GLSL : ''}`).replace('#include <map_fragment>', '')
         .replace('#include <color_fragment>', `
           float ash = 0.5 + 0.25 * ( sin( vMapUv.x * 9.0 + sin( vMapUv.y * 7.0 ) * 2.0 ) + sin( vMapUv.y * 11.0 + sin( vMapUv.x * 8.0 ) * 2.0 ) ) - gone; if ( vZ < cut || ash < 0.0 ) discard;
-          vec4 paint = texture2D( map, vMapUv );${cosmos ? REAL_MAIN : ` vec3 base = mix( vColor.rgb, pow( paint.rgb, vec3( 2.2 ) ), vPat );
+          vec4 paint = texture2D( map, vMapUv );${photo ? PHOTO_MAIN : cosmos ? REAL_MAIN : ` vec3 base = mix( vColor.rgb, pow( paint.rgb, vec3( 2.2 ) ), vPat );
           float self = vGl < - 1.5 ? 0.78 + 0.22 * sin( skinTime * 3.0 + vZ * 1.6 ) : vGl < 0.0 ? 1.0 : ( 1.0 - paint.a ) * vPat, gl = max( vGl, 0.0 );
           vec3 n = normalize( vN ), v = normalize( - vP ), dx = dFdx( vP ), dy = dFdy( vP ); if ( dot( n, v ) < 0.0 ) n = - n;
           float lum = dot( paint.rgb, vec3( 0.3, 0.6, 0.1 ) ) * vPat; vec3 r1 = cross( dy, n ), r2 = cross( n, dx ); float det = dot( dx, r1 );
@@ -2048,7 +2129,7 @@ function shaded(P, N, I) { // 조각끼리 가까이 붙은 틈일수록 어둡�
 }
 function bakeParts(root, bones, skip, minSize = 0) { // minSize보다 작은 조각은 뺀다
   root.updateMatrixWorld(true);
-  const positions = [], normals = [], colors = [], gloss = [], skin = [], indices = [], uvs = [], pat = [], limb = [], painted = root.userData.painted, real = painted && SKINS[painted - 1].t > 4;
+  const positions = [], normals = [], colors = [], gloss = [], skin = [], indices = [], uvs = [], pat = [], limb = [], painted = root.userData.painted, own2 = painted && root.userData.cast, real = painted && !own2 && SKINS[painted - 1].deco === 'dragon';
   const v = new THREE.Vector3(), normal = new THREE.Matrix3(), m = new THREE.Matrix4();
   (function walk(o, bone) {
     if (o === skip) return;
@@ -2066,7 +2147,7 @@ function bakeParts(root, bones, skip, minSize = 0) { // minSize보다 작은 조
         if (bones) skin.push(bone,0,0,0);
         if (painted) { // 무늬 좌표: 면이 향한 쪽에서 곧게 비춘 자리 (4칸마다 되풀이)
           const e = positions.length - 3, X = positions[e], Y = positions[e+1], Z = positions[e+2], nx = Math.abs(normals[e]), ny = Math.abs(normals[e+1]), nz = Math.abs(normals[e+2]);
-          if (real && o.geometry.userData.uv) uvs.push(a.uv.getX(i), a.uv.getY(i)); else uvs.push((nz > nx && nz > ny ? X : Z)/4, (ny > nx && ny >= nz ? X : -Y)/4); pat.push(o.material.userData.pat || 0); limb.push(o.userData.limb || 0);
+          if ((real || own2) && o.geometry.userData.uv) uvs.push(a.uv.getX(i), a.uv.getY(i)); else uvs.push((nz > nx && nz > ny ? X : Z)/4, (ny > nx && ny >= nz ? X : -Y)/4); pat.push(o.material.userData.pat || 0); limb.push(o.userData.limb || 0);
         }
       }
       const count = index ? index.count : a.position.count, flip = m.determinant() < 0;
@@ -2084,8 +2165,8 @@ function bakeParts(root, bones, skip, minSize = 0) { // minSize보다 작은 조
   if (bones) geo.setAttribute('skinIndex',new THREE.Uint8BufferAttribute(skin,4));
   return geo;
 }
-const gunGeos = {}, gunGeo = (w, far, k = 0) => gunGeos[w + far + k] || (gunGeos[w + far + k] = bakeParts(roughly(() => painted(gunModel(w, far ? 4 : 50, k), k))));
-const painted = (g, k) => { g.userData.painted = k; return g; }, gunMat = k => k ? skinMat(k) : heldMaterial;
+const gunGeos = {}, gunGeo = (w, far, k = 0) => gunGeos[w + far + k] || (gunGeos[w + far + k] = bakeParts(roughly(() => painted(gunModel(w, far ? 4 : 50, k), k, castOf(k)))));
+const painted = (g, k, cast) => { g.userData.painted = k; g.userData.cast = cast; return g; }, gunMat = k => castOf(k) ? castMat(k, '') : k ? skinMat(k) : heldMaterial;
 // 손에 든 총의 부품이 상태(st)를 따라 움직이는 방법. mag [x, y, z, 돌림 셋, 크기], rack 0~1 노리쇠를 당긴 정도
 const PARTS = {
   mag: (o, t, st) => { const m = st.mag; o.position.x += m[0]; o.position.y += m[1]; o.position.z += m[2]; o.rotation.set(m[3], m[4], m[5]); o.scale.multiplyScalar(Math.max(.001, m[6])); },
@@ -2096,17 +2177,17 @@ const PARTS = {
 };
 // 총 하나를 굽는다. 움직이는 조각은 따로 구워 자식으로 붙이고, animGun이 매 장면 움직인다. hands: 함께 들어갈 손 [오른손, 왼손]
 function bakeGun(w, k, hands = []) {
-  const g = gunModel(w, 99, k), root = painted(new THREE.Group(), k), movers = g.userData.movers.map(o => { o.parent.remove(o); return o; }), held = new THREE.Group(), wide = g.scale.x; root.add(g);
+  const g = gunModel(w, 99, k), root = painted(new THREE.Group(), k, castOf(k)), movers = g.userData.movers.map(o => { o.parent.remove(o); return o; }), held = new THREE.Group(), wide = g.scale.x; root.add(g);
   const gun = new THREE.Mesh(bakeParts(root), k ? handMat(k) : heldMaterial); held.add(gun); held.userData.gun = gun;
-  for (const o of movers) { const u = o.userData, p = o.position.clone(); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(u.fit ? wide : 1, 1, 1); if (u.fit) p.x *= wide; const m = new THREE.Mesh(bakeParts(painted(o, k)), gun.material); m.userData = { anim: u.anim, base: p, thin: u.thin || 1 }; gun.add(m); }
-  if (k && SKINS[k - 1].t > 1) gun.add(auraFor(gun, k)); if (k && SKINS[k - 1].t > 4) gun.add(wyrmFor(w, k), wyrmFor(w, k, 1));
+  for (const o of movers) { const u = o.userData, p = o.position.clone(); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(u.fit ? wide : 1, 1, 1); if (u.fit) p.x *= wide; const m = new THREE.Mesh(bakeParts(painted(o, k, castOf(k))), gun.material); m.userData = { anim: u.anim, base: p, thin: u.thin || 1 }; gun.add(m); }
+  if (k && SKINS[k - 1].t > 1) gun.add(auraFor(gun, k));
   held.userData.hands = hands.map(h => { if (!h) return null; const p = h.position.clone(); h.position.set(0, 0, 0); const m = new THREE.Mesh(bakeParts(h), heldMaterial); m.userData.base = p; m.position.copy(p); held.add(m); return m; });
   return held;
 }
 function animGun(held, k, t, st = REST) {
   skinTime.value = t; const open = Math.max(.001, st.open);
   for (const m of held.userData.gun.children) { const u = m.userData; m.position.copy(u.base); m.scale.set(u.thin * open, open, open); if (PARTS.mag === u.anim || PARTS.slide === u.anim || PARTS.bolt === u.anim || PARTS.pump === u.anim || PARTS.drum === u.anim) m.scale.set(1, 1, 1); u.anim(m, t, st); }
-  if (k && SKINS[k - 1].flow) held.userData.gun.material.map.offset.x = t * SKINS[k - 1].flow % 1;
+  if (k && SKINS[k - 1].flow && !castOf(k)) held.userData.gun.material.map.offset.x = t * SKINS[k - 1].flow % 1;
 }
 // ---- 스킨 둘레에 떠다니는 입자(영웅부터): 그리기 한 번, 움직임은 모두 정점 셰이더에서. [모양, 떠오르는 빠르기, 크기] 모양 0 불티 1 별 2 거품 3 도깨비불 4 꽃잎 5 번쩍임 6 눈 7 네모 ----
 const DOT_FRAG = `uniform vec3 c1, c2; varying float vA, vS; varying vec2 vR;
@@ -2425,7 +2506,7 @@ function finModel(k) {
   for (const o of movers) { o.userData.p = o.position.clone(); o.parent.remove(o); } // 묶음을 모두 떼어 따로 굽는다
   movers.reverse(); // 바깥 묶음부터
   for (const o of movers) { const m = new THREE.Group(), geo = (o.position.set(0, 0, 0), o.rotation.set(0, 0, 0), o.scale.set(1, 1, 1), painted(o, k), bakeParts(o)); if (geo.index.count) { const b = new THREE.Mesh(geo, mat); b.frustumCulled = false; m.add(b); } m.userData = { base: o.userData.p, anim: o.userData.anim }; made.set(o, m); made.get(o.userData.up || null).add(m); parts.push(m); }
-  const dust = dustOf(sk, k, [50, 80, 120, 180, 260, 420][sk.t], 3); root.add(dust); let wyrm = null; if (sk.t > 4) { wyrm = wyrmOf(k, 2, 1); wyrm.userData.u.way.value.set(3.1, 22, 5.2, 2.47); wyrm.userData.u.fat.value = .62; root.add(wyrm); }
+  const dust = dustOf(sk, k, [50, 80, 120, 180, 260, 420][sk.t], 3); root.add(dust); let wyrm = null; if (sk.deco === 'dragon') { wyrm = wyrmOf(k, 2, 1); wyrm.userData.u.way.value.set(3.1, 22, 5.2, 2.47); wyrm.userData.u.fat.value = .62; root.add(wyrm); }
   root.scale.setScalar(FIN_S[sk.t]); const f = { root, parts, mat, dust, state, wyrm }; finCache.set(k, f);
   if (finCache.size > 3) { const [old, v] = finCache.entries().next().value; finCache.delete(old); v.root.traverse(m => m.geometry?.dispose()); v.mat.dispose(); v.dust.material.dispose(); v.wyrm?.material.dispose(); }
   return f;
