@@ -945,6 +945,58 @@ console.log('규칙 점검 통과');
   console.log('계정 점검 통과');
 })().catch(e => { console.error(e); process.exit(1); });
 
+(async () => { // 친구와 클랜. 저장소는 메모리로 바꾸고, TEST_DATABASE_URL이 있으면 실제 Postgres로도 똑같이 본다
+  const memory = () => {
+    const P = new Map(), F = [], C = new Map(); let n = 0, at = 0; const link = (a, b) => F.find(f => f.a === a && f.b === b || f.a === b && f.b === a), copy = p => p && { ...p };
+    return {
+      prof: async id => copy(P.get(id)), byCode: async c => copy([...P.values()].find(p => p.code === c)), addProf: async (id, code, nm) => { P.set(id, { id, code, nm, clan: null, ask: null, at: 0 }); },
+      setProf: async (id, k, v) => { P.get(id)[k] = v; if (k === 'clan') P.get(id).at = ++at; },
+      links: async id => F.filter(f => f.a === id || f.b === id).map(f => { const p = P.get(f.a === id ? f.b : f.a); return { id: p.id, code: p.code, nm: p.nm, st: f.st, mine: f.a === id }; }),
+      link: async (a, b) => { if (!link(a, b)) F.push({ a, b, st: 0 }); }, setLink: async (a, b, st) => { const f = F.find(f => f.a === a && f.b === b); if (f) f.st = st; }, unlink: async (a, b) => { const f = link(a, b); if (f) F.splice(F.indexOf(f), 1); },
+      clan: async no => copy(C.get(no)), find: async q => [...C.values()].filter(c => (c.nm + ' ' + c.tag).toLowerCase().includes(q)).map(c => ({ no: c.no, nm: c.nm, tag: c.tag, n: [...P.values()].filter(p => p.clan === c.no).length })),
+      addClan: async (nm, tag, lead) => { if ([...C.values()].some(c => c.tag === tag || c.nm.toLowerCase() === nm.toLowerCase())) return; C.set(++n, { no: n, nm, tag, lead }); return n; },
+      setLead: async (no, id) => { C.get(no).lead = id; }, delClan: async no => { C.delete(no); for (const p of P.values()) if (p.ask === no) p.ask = null; },
+      members: async no => [...P.values()].filter(p => p.clan === no).sort((a, b) => a.at - b.at), asks: async no => [...P.values()].filter(p => p.ask === no),
+    };
+  };
+  const { social, socialStore, TABLES } = require('./social'), refuse = (code, msg) => Object.assign(new Error(msg), { code, msg });
+  const run = async (store, name) => {
+    const at = new Map(), tags = new Map(), pokes = [], ids = ['kim01', 'lee02', 'park3', 'choi4'];
+    const api = social(store, async tok => ids.includes(tok) ? tok : null, { all: () => at, at: (room, pid) => [...at].find(([, w]) => w.room === room && w.pid === pid)?.[0], tag: (id, t) => tags.set(id, t), poke: id => pokes.push(id) }, refuse);
+    const go = (tok, act, d) => api.social({ tok, act, ...d }), no = (p, code = 400) => assert.rejects(p, e => e.code === code && !!e.msg);
+    await no(go('x'), 401); await no(go('kim01', 'constructor'));
+    const K = await api.social({ tok: 'kim01', name: '철수' }), L = await api.social({ tok: 'lee02', name: 'LEE02' }), P = await api.social({ tok: 'park3', name: '영희' }), H = await go('choi4');
+    assert(K.named && K.nm === '철수'); assert(!L.named && /^플레이어\d{4}$/.test(L.nm), '로그인 아이디가 이름으로 나가면 안 됨');
+    await no(go('kim01', 'ask', { code: K.code })); await no(go('kim01', 'ask', { code: 'ZZZ' }));
+    // 요청 → 받기, 거절하면 다시 못 보내고, 거절한 쪽이 보내면 바로 친구
+    await go('kim01', 'ask', { code: L.code.toLowerCase() }); await no(go('kim01', 'ask', { code: L.code })); assert(pokes.includes('lee02'));
+    assert.strictEqual((await go('lee02')).asks[0].nm, '철수'); await no(go('kim01', 'yes', { code: L.code })); await go('lee02', 'no', { code: K.code });
+    assert.strictEqual((await go('kim01')).sent.length, 0); await no(go('kim01', 'ask', { code: L.code })); await go('kim01', 'del', { code: L.code }); await no(go('kim01', 'ask', { code: L.code }));
+    assert.strictEqual((await go('lee02', 'ask', { code: K.code })).friends.length, 1); await no(go('kim01', 'ask', { code: L.code }));
+    // 어디 있는지는 친구만 방까지 본다. 같은 방 사람은 번호로 추가하고, 다른 방 사람은 안 된다
+    at.set('lee02', { on: 2, room: 'p-1234', pid: '1' }); at.set('park3', { on: 2, room: 'p-1234', pid: '2' }); assert.strictEqual((await go('kim01')).friends[0].room, 'p-1234');
+    await go('park3', 'ask', { code: K.code }); assert(!JSON.stringify(await go('kim01')).includes('"nm":"영희","on":2,"room"')); await go('kim01', 'no', { code: P.code });
+    await no(go('kim01', 'ask', { pid: '2' })); await go('lee02', 'ask', { pid: '2' }); assert.strictEqual((await go('lee02')).sent[0].pid, '2');
+    // 초대: 친구에게만, 접속해 있을 때만
+    await no(go('lee02', 'invite', { code: K.code })); at.set('kim01', { on: 1, room: 'main', pid: '1' }); await go('lee02', 'invite', { code: K.code }); assert.strictEqual((await go('kim01')).inv[0].room, 'p-1234');
+    await no(go('lee02', 'invite', { code: P.code })); await no(go('kim01', 'invite', { code: L.code })); assert.strictEqual((await go('kim01', 'seen')).inv.length, 0);
+    // 클랜: 만들기, 신청, 받기, 클랜장만 하는 일, 나가기
+    await no(go('kim01', 'make', { nm: '<b>', tag: 'AB' })); await no(go('kim01', 'make', { nm: '번개단', tag: 'A' })); await go('kim01', 'make', { nm: ' 번개단 ', tag: 'bg' }); assert.strictEqual(tags.get('kim01'), 'BG');
+    await no(go('kim01', 'make', { nm: '둘째', tag: 'SEC' })); await no(go('lee02', 'make', { nm: '번개단', tag: 'ZZ' })); await no(go('lee02', 'make', { nm: '다른단', tag: 'BG' })); assert.strictEqual((await go('lee02')).clan, null);
+    const { clans } = await go('lee02', 'find', { q: '번개' }); assert.deepStrictEqual(clans.map(c => [c.nm, c.tag, c.n]), [['번개단', 'BG', 1]]); assert.strictEqual((await go('lee02', 'find', { q: '%' })).clans.length, 0);
+    for (const t of ['lee02', 'park3', 'choi4']) await go(t, 'join', { no: clans[0].no }); await no(go('lee02', 'take', { code: L.code })); assert.strictEqual((await go('kim01')).clan.asks.length, 3);
+    await go('kim01', 'pass', { code: H.code }); await no(go('kim01', 'take', { code: H.code })); await go('kim01', 'take', { code: L.code }); await go('kim01', 'take', { code: P.code }); assert.strictEqual(tags.get('park3'), 'BG');
+    const seen = await go('lee02'); assert.deepStrictEqual(seen.clan.members.map(o => o.nm), ['철수', seen.nm, '영희']); assert(!seen.clan.asks.length); for (const id of ids) assert(!JSON.stringify([seen, await go('kim01')]).includes(id), '로그인 아이디가 새어 나감');
+    await no(go('lee02', 'kick', { code: P.code })); await no(go('kim01', 'kick', { code: H.code })); await go('kim01', 'kick', { code: P.code }); assert.strictEqual(tags.get('park3'), ''); assert.strictEqual(await api.tag('park3'), ''); assert.strictEqual(await api.tag('lee02'), 'BG');
+    await go('kim01', 'leave'); assert((await go('lee02')).clan.lead, '클랜장이 나가면 다음 사람이 잇는다'); await go('choi4', 'join', { no: clans[0].no }); await go('lee02', 'leave');
+    assert.strictEqual((await go('lee02', 'find', { q: '' })).clans.length, 0); assert.strictEqual((await go('choi4')).ask, null);
+    const fast = await Promise.allSettled(Array.from({ length: 45 }, () => go('choi4', 'unjoin'))); assert(fast.some(r => r.reason?.code === 429));
+    console.log('친구와 클랜 점검 통과 (' + name + ')');
+  };
+  await run(memory(), '메모리');
+  if (process.env.TEST_DATABASE_URL) { const pool = new (require('pg').Pool)({ connectionString: process.env.TEST_DATABASE_URL }); await pool.query('DROP TABLE IF EXISTS friends, profiles, clans; ' + TABLES); await run(socialStore((q, v) => pool.query(q, v)), 'Postgres'); await pool.end(); }
+})().catch(e => { console.error(e); process.exit(1); });
+
 // 소리: 코드가 트는 이름이 모두 있는지, 캐릭터마다 시전 소리가 넷인지, 설치·해체 소리 신호가 규칙대로 나가는지
 {
   const g = vm.createContext({ Math, Float32Array, OPT: { vol: 1 } }); vm.runInContext(html.slice(html.indexOf('// SND-BEGIN'), html.indexOf('// SND-END')) + ';Object.assign(globalThis, { SND, CASTS, ROOM })', g);

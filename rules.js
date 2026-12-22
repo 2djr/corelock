@@ -978,7 +978,7 @@ function step(s, id, me, evs, now) {
   }
 
   var pl = [];
-  for (i in s.pl) { var m = s.pl[i]; pl.push([i, m.n, m.t, m.c, Math.round(m.x), Math.round(m.y), +m.a.toFixed(2), m.hp, m.al, m.k, m.d, m.w, m.cr, m.u || 0, m.ar || 0, m.z || 0, m.pg || 0, m.cz || 0, m.as || 0, flags(m, s.pz || now), skinOf(m), m.bot ? -1 : m.cd || 1, m.tt || 1, m.ok || 0]); }
+  for (i in s.pl) { var m = s.pl[i]; pl.push([i, m.n, m.t, m.c, Math.round(m.x), Math.round(m.y), +m.a.toFixed(2), m.hp, m.al, m.k, m.d, m.w, m.cr, m.u || 0, m.ar || 0, m.z || 0, m.pg || 0, m.cz || 0, m.as || 0, flags(m, s.pz || now), skinOf(m), m.bot ? -1 : m.cd || 1, m.tt || 1, m.ok || 0, m.acct ? m.tg || '' : 0]); }
   if (p && p.ctN) { p.ctN = 0; p.ctT = now; }
   var since = num(me.q) ? me.q : s.seq;
   return {

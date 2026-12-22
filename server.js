@@ -3,7 +3,15 @@
 const fs = require('fs'), vm = require('vm'), http = require('http'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const { accounts, handler, pgStore } = require('./accounts');
-const members = process.env.DATABASE_URL ? accounts(pgStore(process.env.DATABASE_URL)) : null, account = handler(members);
+const news = new Map(); // 아이디 -> 친구·클랜 소식 번호. 바뀌면 그 사람의 화면이 새로 받아 간다
+const live = { // 친구와 클랜(social.js)이 지금 누가 어느 방에 있는지 보는 창구
+  each(f) { const now = Date.now(); for (const [room, r] of rooms) for (const pid in r.s.pl) { const p = r.s.pl[pid]; if (p.acct && now - p.seen < 10000) f(room, r.s, p, pid); } },
+  all() { const m = new Map(); live.each((room, s, p, pid) => { const on = p.t == null && !s.free ? 1 : s.ph === 'lobby' ? 2 : 3; if (!(m.get(p.acct)?.on > on)) m.set(p.acct, { on, room, pid }); }); return m; },
+  at(room, pid) { const r = rooms.get(room), p = r && Object.hasOwn(r.s.pl, pid) && r.s.pl[pid]; return p ? p.acct : null; },
+  tag(id, tag) { live.each((room, s, p) => { if (p.acct === id) p.tg = tag; }); },
+  poke(id) { news.set(id, (news.get(id) || 0) + 1); },
+};
+const members = process.env.DATABASE_URL ? accounts(pgStore(process.env.DATABASE_URL), live) : null, account = handler(members);
 
 const rules = vm.createContext({ Math, JSON, Date, String, isFinite });
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), rules);
@@ -45,9 +53,10 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', ws => {
       delete r.s.log;
       if (members) {
         const who = Array.isArray(evs) && evs.findLast(e => e && e.t === 'acct'), p = r.s.pl[out.id];
-        if (who && p) members.whois(who.tok).then(a => { p.acct = a; }).catch(e => console.error('계정 확인 실패:', e.message)); // 누구의 전적으로 쌓을지
+        if (who && p) members.whois(who.tok).then(async a => { p.acct = a; p.tg = ''; const tg = a && await members.tag(a); if (tg && p.acct === a) p.tg = tg; }).catch(e => console.error('계정 확인 실패:', e.message)); // 누구의 전적으로 쌓을지
         if (was !== 'over' && r.s.ph === 'over') members.record(rules.tally(r.s));
       }
+      const mine = r.s.pl[out.id]; if (mine && mine.acct) out.nw = news.get(mine.acct) || 0;
       ws.send(JSON.stringify(out));
     } catch (e) { ws.close(); } // 잘못된 메시지를 보내는 연결은 끊는다
   });
