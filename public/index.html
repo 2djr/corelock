@@ -87,15 +87,25 @@
   .selection{display:grid;grid-template-columns:39fr 27fr 31fr;gap:3vw;align-items:center}
   #panel h2{font-size:clamp(26px,2.35vw,42px);letter-spacing:-.03em;margin:8px 0 20px}
   #panel h2 small{font-size:14px;font-weight:700;letter-spacing:0;color:var(--ice);margin-left:6px}
-  #chars{max-height:57vh;overflow-y:auto;display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(4px,.5vw,10px)}
+  /* 스크롤바: 가는 레일 위에 빛나는 손잡이. 가리키면 굵고 밝아진다 */
+  ::-webkit-scrollbar{width:12px;height:12px}
+  ::-webkit-scrollbar-track{background:linear-gradient(90deg,transparent 5px,#8ccac52e 5px 7px,transparent 7px)}
+  ::-webkit-scrollbar-track:horizontal{background:linear-gradient(transparent 5px,#8ccac52e 5px 7px,transparent 7px)}
+  ::-webkit-scrollbar-thumb{border:4px solid transparent;border-radius:6px;background:linear-gradient(#b9fff3,#4fb8b0) padding-box;min-height:48px;min-width:48px}
+  ::-webkit-scrollbar-thumb:horizontal{background:linear-gradient(90deg,#b9fff3,#4fb8b0) padding-box}
+  ::-webkit-scrollbar-thumb:hover{border-width:3px;background:#d9fff8 padding-box}
+  ::-webkit-scrollbar-thumb:active{border-width:3px;background:#ff5345 padding-box}
+  ::-webkit-scrollbar-corner{background:none}
+  @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#6fd6c8 transparent}}
+  #chars{max-height:57vh;overflow-y:auto;scrollbar-gutter:stable;padding-right:8px;display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(4px,.5vw,10px)}
   #chars .char{overflow:hidden;position:relative;background:#102f3d;clip-path:polygon(0 0,100% 0,100% 92%,90% 100%,0 100%);border:2px solid transparent}
   #chars i{background-repeat:no-repeat;aspect-ratio:1.21;display:block}
   #chars b{display:block;padding:4px 0;font-size:clamp(11px,.93vw,16px)}
   #chars .char.on{background:var(--red);border-color:var(--red);color:white}
   #chars button:hover:not(:disabled):not(.on){transform:translateY(-3px);border-color:var(--ice)}
   #chars button:disabled{filter:grayscale(1)}
-  .artboard{background:#f9edda;position:relative;justify-self:center;width:min(100%,26vh);clip-path:polygon(12% 0,100% 0,100% 94%,88% 100%,0 100%,0 6%)}
-  #figure{aspect-ratio:.445;background-size:411% auto;background-repeat:no-repeat}
+  .artboard{background:#f9edda;position:relative;justify-self:center;width:min(100%,29vh);clip-path:polygon(12% 0,100% 0,100% 94%,88% 100%,0 100%,0 6%)}
+  #figure{aspect-ratio:.5;background-size:cover}
   .callsign{font-size:clamp(26px,3.3vw,60px);font-weight:1000;letter-spacing:-.04em;color:#f9efdb}
   #bio h2{font-size:24px;margin:0 0 17px}
   #skills article{display:flex;gap:15px;padding:clamp(8px,1.6vh,18px) 0;border-top:1px solid #b3e6ff38}
@@ -4204,23 +4214,13 @@ const portraitFrames={
   gard:[19,200],warden:[389,204],hawk:[786,212],lumi:[1154,201],
   ember:[8,196],fuse:[388,213],howser:[735,186],mirror:[1143,201]
 };
-function artwork(el,id,full) {
-  const n = rosterIds.indexOf(id), col = n % 4;
+function artwork(el,id) { // 얼굴. 각 얼굴과 영문 이름 사이에 여백을 남긴다
+  const [left,width] = portraitFrames[id], W = rosterIds.indexOf(id) < 20 ? 1536 : 1774; // 원본 그림의 너비
   el.style.backgroundImage = 'url('+artSheets[sheetIndex(id)]+')';
-  el.style.backgroundSize = '';
-  if(n >= 20) {
-    const [left,width] = portraitFrames[id];
-    const w = full ? 350 : width, x = full ? (n%5)*355+2 : left;
-    el.style.backgroundSize = 177400/w+'% auto';
-    el.style.backgroundPosition = 100*x/(1774-w)+'% 0%';
-    return;
-  }
-  if(full){el.style.backgroundPosition=(.42+col*33.04)+'% 97%';return;}
-  // 원본 1536×1024 기준. 각 얼굴과 영문 이름 사이에 여백을 남긴다.
-  const [left,width]=portraitFrames[id];
-  el.style.backgroundSize=153600/width+'% auto';
-  el.style.backgroundPosition=100*left/(1536-width)+'% 0%';
+  el.style.backgroundSize = W*100/width+'% auto';
+  el.style.backgroundPosition = 100*left/(W-width)+'% 0%';
 }
+const fullArt = id => 'art/full-'+id+'.webp'; // 전신. tools/figures.py가 한 명씩 떼어 만든다
 let previewing = false;
 for (const role of new Set(['전체', ...rosterIds.map(id => CHARS[id].role)])) {
   const button = document.createElement('button');
@@ -4251,7 +4251,7 @@ for (const id of rosterIds) {
   const b = document.createElement('button'), c = CHARS[id];
   b.className = 'char'; b.dataset.char = id; b.title = c.name+' · '+c.role;
   b.innerHTML = '<i></i><b>'+c.name+'</b><small></small>';
-  artwork(b.firstChild,id,false);
+  artwork(b.firstChild,id);
   b.onclick = () => { if (previewing) return showBio(id); peek = owned(id) ? null : id; if (peek) return markSel(); sel.char = id; pick(); };
   $('chars').append(b);
 }
@@ -4271,7 +4271,7 @@ function showBio(id) {
   if ($('bio').dataset.id === id) return;
   $('bio').dataset.id = id;
   const c = CHARS[id];
-  artwork($('figure'),id,true);
+  $('figure').style.backgroundImage = 'url('+fullArt(id)+')';
   $('skills').innerHTML = '<div class="callsign">'+id.toUpperCase()+'</div><h2>'+c.name+' <small>'+c.role+'</small></h2>'+(acct && rec ? '<p class="rec">숙련도 '+recOf(id).pt+(recOf(id).g ? ' · '+recOf(id).g+'경기 '+recOf(id).w+'승 · 킬뎃 '+kdOf(recOf(id))+' · 명중률 '+accOf(recOf(id)) : '')+'</p>' : '')+Object.entries(c.ab).map(([key,[name,cd,desc]]) =>
     '<article><kbd>'+key+'</kbd><div><b>'+name+'</b><small>'+(key==='X'?'필살기':cd+'초')+'</small><p>'+desc+'</p></div></article>').join('');
   if (owned(id)) return;
