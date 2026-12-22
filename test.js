@@ -712,6 +712,25 @@ console.log('규칙 점검 통과');
   console.log('총 스킨과 뽑기 점검 통과');
 }
 
+{ // 숙련도와 전적: 이긴 사람의 캐릭터만 점수가 오르고, 전적은 두 팀 모두 사람일 때만, 로그인한 사람 것만 센다
+  const K = { key: sb.ADMIN_KEY }, enter = (s, evs) => sb.step(s, '', {}, evs, 0).id;
+  const s = sb.newRoom(), a = enter(s, [{ t: 'pick', team: 0, char: 'bolt' }]), b = enter(s, [{ t: 'pick', team: 1, char: 'lumi' }]), P = s.pl;
+  sb.step(s, '', K, [{ t: 'start', map: 'depot' }], 1000); P[a].acct = 'kim'; s.ph = 'live'; s.end = 1e6;
+  Object.assign(P[a], { x: 700, y: 700, a: 0, w: 'shotgun' }); Object.assign(P[b], { x: 760, y: 700, a: Math.PI }); const fair = sb.fair; sb.fair = () => true;
+  const v = { x1: 700, y1: 700, x2: 760, y2: 700 }, hit = { t: 'hit', target: b, part: 'legs' };
+  sb.step(s, a, {}, [{ t: 'shot', ...v, i: 0 }, hit, { t: 'shot', ...v, i: 1 }, hit, { t: 'shot', ...v, i: 0 }], 2000); sb.fair = fair;
+  assert.strictEqual(P[a].sn, 2, '산탄총도 방아쇠 한 번이 한 발'); assert.strictEqual(P[a].hn, 1);
+  sb.hurt(s, P[a], P[b], 500, 'rifle', 'body', 2000); assert.strictEqual(sb.step(s, a, {}, [], 2000).mp, 0, '경기가 끝나야 오른다');
+  sb.finish(s, 0, '', 3000); assert.strictEqual(sb.step(s, a, {}, [], 3000).mp, 100); assert.strictEqual(sb.step(s, b, {}, [], 3000).mp, 0);
+  const row = o => JSON.parse(JSON.stringify(o)); assert.deepStrictEqual(row(sb.tally(s)), [{ id: 'kim', nm: P[a].n, ch: 'bolt', pt: 100, g: 1, w: 1, k: 1, d: 0, a: 0, sn: 2, hn: 1 }]);
+  assert(!JSON.stringify(sb.step(s, b, {}, [], 3000)).includes('kim'), '아이디는 다른 사람 화면에 보내지 않는다');
+  s.vs = 0; assert.deepStrictEqual(row(sb.tally(s)).map(r => [r.pt, r.g, r.k, r.sn]), [[30, 0, 0, 0]], '봇하고만 한 경기'); s.vs = 1;
+  s.ph = 'live'; P[b].acct = 'lee'; P[b].seen = 0; sb.step(s, a, {}, [], 9000); assert(!P[b]); sb.finish(s, 0, '', 9000);
+  assert.deepStrictEqual(row(sb.tally(s)).filter(r => r.id === 'lee').map(r => [r.pt, r.g, r.d]), [[0, 1, 1]], '지다가 나가도 전적에 남는다');
+  s.gone.push({ ...row(sb.tally(s)).find(r => r.id === 'kim'), pt: 0, w: 0, k: 2 }); assert.deepStrictEqual(row(sb.tally(s)).filter(r => r.id === 'kim').map(r => [r.pt, r.g, r.w, r.k]), [[100, 1, 1, 3]], '나갔다 다시 온 사람은 한 경기로 합친다');
+  console.log('숙련도와 전적 점검 통과');
+}
+
 { // 총 움직임: 꺼내기, 살펴보기, 장전, 발사가 끝나면 어느 총이든 제자리로 돌아온다
   const m = vm.createContext({ Math, TAU: Math.PI * 2, P2: Math.PI / 2 }), cut = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
   vm.runInContext((cut('const GUNX =', '\n') + '\n' + cut('const REST =', '\n') + '\n' + cut('const EQ =', '\nconst tmpV =')).replace(/^const /gm, 'var '), m);
@@ -756,6 +775,7 @@ console.log('규칙 점검 통과');
   const b = await api.enter({ id: 'hong1', pw: 'secret1' }); assert.strictEqual(b.bag.c, 300); assert(!b.fresh);
   await no(api.me({ tok: a.tok }), 401); await no(api.save({ tok: a.tok, bag: {} }), 401); // 다른 기기에서 로그인하면 앞의 열쇠는 못 쓴다
   await api.save({ tok: b.tok, bag: { ...bag, c: 50 } }); assert.strictEqual((await api.me({ tok: b.tok })).bag.c, 50);
+  assert.strictEqual(await api.whois(b.tok), 'hong1'); assert.strictEqual(await api.whois(a.tok), null); assert.strictEqual(await api.whois(null), null); await no(api.rank({}), 401); await no(api.stats({ tok: a.tok }), 401);
   await api.logout({ tok: b.tok }); await no(api.me({ tok: b.tok }), 401); await no(api.save({ bag: {} }), 401);
   const bad = await Promise.allSettled(Array.from({ length: 15 }, () => api.enter({ id: 'hong1', pw: 'wrong-pw' })));
   assert.strictEqual(bad.filter(x => x.reason.code === 429).length, 5); await no(api.enter({ id: 'hong1', pw: 'secret1' }), 429); // 10번 틀리면 맞는 비밀번호도 잠시 막힌다

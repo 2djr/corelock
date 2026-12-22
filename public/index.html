@@ -60,7 +60,7 @@
   #bar nav button.active:after{content:"";position:absolute;bottom:-1px;height:4px;background:var(--red);inset-inline:-6px}
   #panel button:hover,#panel a:hover,#bar .gear.active{color:var(--ice)}
   .screen{display:none}
-  [data-view=home] #home,[data-view=draft] #draft,[data-view=armory] #armory,[data-view=options] #options,[data-view=mine] #mine,[data-view=guide] #guide{display:flex;flex-direction:column;flex:1;animation:arrive .32s ease-out}
+  [data-view=home] #home,[data-view=draft] #draft,[data-view=armory] #armory,[data-view=options] #options,[data-view=mine] #mine,[data-view=rank] #rank,[data-view=guide] #guide{display:flex;flex-direction:column;flex:1;animation:arrive .32s ease-out}
   @keyframes arrive{from{opacity:0;transform:translateY(8px)}}
   #home{justify-content:center;padding:6vh 6.5vw 9vh;position:relative;min-height:470px}
   .campaign{width:min(44vw,760px)}
@@ -156,6 +156,10 @@
   #panel #gunRow button{border:1px solid #91cadd40;background:#0a1c27;font-size:11px;padding-bottom:4px;position:relative;min-width:0;overflow:hidden;white-space:nowrap}
   #gunRow .lock canvas{filter:grayscale(.85) brightness(.45)}#panel #gunRow .on{border-color:#fff}#gunRow .worn:after{content:"장착";position:absolute;top:2px;left:2px;background:var(--ice);color:#071927;font-size:10px;padding:1px 4px}
   #odds{font-size:12px;color:#a0beca}#odds b{color:var(--c);margin-left:12px}
+  #rankBtn[hidden]{display:none}#rank{width:min(94%,980px)}#rank .row{align-items:center}#rank select{font:inherit;padding:10px 14px;background:#00121e;color:#fff;border:1px solid #8ccac566}
+  #rankS{display:flex;gap:6px;flex-wrap:wrap}#panel #rankS button{padding:10px 16px;border:1px solid #8ccac544;font-weight:700}#panel #rankS button.on{background:var(--ice);color:#071927}
+  .board{overflow-x:auto}.board table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:16px}.board th{font-size:13px;color:#a0beca;font-weight:600}.board th,.board td{padding:9px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid #ffffff1f}.board .l{text-align:left}.board td.s{color:#ffd984;font-weight:900}.board tr.me td{background:#7df4e526}
+  #chars .char{position:relative}#chars small{position:absolute;top:4px;right:4px;padding:1px 6px;background:#00121ed9;color:#ffd984;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}#chars small:empty{display:none}#skills .rec{margin:0 0 10px;color:#ffd984;font-weight:700;font-size:14px}
   #acct[hidden]{display:none}#mine dl{display:flex;flex-wrap:wrap;gap:12px;margin:0}#mine dl div{background:#00121ebb;border-left:3px solid var(--ice);padding:14px 18px;min-width:66px}#mine dt{font-size:13px;color:#bdd2dd}#mine dd{margin:4px 0 0;font-size:24px;font-weight:900}#mine .row{gap:14px;align-items:center}#acct{font-size:14px;white-space:nowrap;color:#bdd2dd}
   #login{box-sizing:border-box;width:min(400px,94vw);padding:30px;border:1px solid #8ccac544;border-top:3px solid #ff5345;border-radius:0;background:#061c28;color:#fff9ec}#login::backdrop{background:#020d17d9}
   #login form,#login label{display:flex;flex-direction:column;gap:14px}#login label{gap:6px;font-size:14px;color:#bdd2dd}#login h2{margin:0;font-size:28px}#login p{margin:0;font-size:14px;line-height:1.6;color:#bdd2dd;word-break:keep-all}
@@ -273,7 +277,7 @@
 <div id="lobby"><div id="panel" data-view="home">
 <header id="bar">
 <button class="logo" data-go="home" aria-label="코어록 홈"><svg viewBox="0 0 56 50" width="46" fill="currentColor"><path d="M0 24 14 1h26l-7 12H21l-7 11 6 11-7 12zM56 25 42 49H16l7-12h12l7-12-6-11 7-12z"/><path fill="#ff5445" d="M19 25 24 17H33L37 25 32 33H23Z"/></svg></button>
-<nav><button data-go="home">홈</button><button data-go="draft">캐릭터</button><button data-go="armory">무기고</button><button data-go="guide">플레이 가이드</button></nav>
+<nav><button data-go="home">홈</button><button data-go="draft">캐릭터</button><button data-go="armory">무기고</button><button data-go="rank" id="rankBtn" hidden>순위</button><button data-go="guide">플레이 가이드</button></nav>
 <label class="player"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg><input id="name" aria-label="닉네임" maxlength="12"><svg viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></svg></label>
 <button id="acct" hidden></button>
 <button data-go="options" aria-label="설정" class="gear"><svg viewBox="0 0 24 24"><path d="M3 7h8m4 0h6M3 17h4m4 0h10"/><circle cx="13" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg></button>
@@ -324,8 +328,12 @@
 <div id="odds"></div>
 <div id="reveal" role="dialog" aria-modal="true" aria-label="뽑기 결과"><canvas id="pull"></canvas><div id="pullName"></div><button class="cta" id="pullSkip">건너뛰기</button><div id="cards"></div><div class="actions"><button class="cta" id="again"></button><button class="cta" id="revealOk">확인</button></div></div>
 </section>
-<section id="mine" class="screen pane"><div class="eyeline"><em></em> MY PAGE</div><h2 id="mineT"></h2><p id="mineP"></p><dl id="mineN"></dl><h3>끼운 스킨</h3><dl id="mineW"></dl>
+<section id="mine" class="screen pane"><div class="eyeline"><em></em> MY PAGE</div><h2 id="mineT"></h2><p id="mineP"></p><dl id="mineN"></dl><h3>내 전적</h3><dl id="mineR"></dl><div class="board" id="mineC"></div>
+<h3>끼운 스킨</h3><dl id="mineW"></dl>
 <div class="row"><button class="cta" id="minePlay">플레이　→</button><button class="cta" id="mineGuns">무기고</button><button id="mineOut">로그아웃</button></div></section>
+<section id="rank" class="screen pane"><div class="eyeline"><em></em> LEADERBOARD</div><h2>순위</h2>
+<div class="row"><select id="rankC" aria-label="캐릭터"><option value="">모든 캐릭터</option></select><div id="rankS" role="group" aria-label="순위 기준"></div></div>
+<p id="rankP" aria-live="polite"></p><div class="board" id="rankT"></div></section>
 <section id="options" class="screen pane"><div class="eyeline"><em></em> SETTINGS</div><h2>환경 설정</h2>  <div class="row" style="align-items:center">조작 방식 <button data-ctl="key">키보드 · 마우스</button><button data-ctl="touch">터치</button></div>
   <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap">설정
     <label style="display:flex;align-items:center;gap:6px">마우스 감도 <input id="osens" type="range" min="0.2" max="3" step="0.1"> <b id="osensv" style="min-width:28px;color:#ffd166"></b></label>
@@ -3673,7 +3681,7 @@ function apply(r) {
   if (S.ph === 'planted' && phWas !== 'planted' && S.dev) plantSound(S.dev); // 장치 설치 완료: 모두에게 들림
   if (phWas === 'planted' && S.ph === 'end' && /해체/.test(S.msg || '')) defuseSound(devWas || me); // 장치 해체 완료
   phWas = S.ph; devWas = S.dev || devWas;
-  if (r.rw) earn(...r.rw);
+  if (r.rw) { earn(...r.rw); if (recGid !== r.rw[0]) { recGid = r.rw[0]; setTimeout(loadRec, 2000); } } // 경기가 끝나면 쌓인 전적을 다시 받는다
   shopUI();
   if (S.my && S.my.hp < lastHp) { hurt = 1; tone(0.35, 0.14, 160, 60, 'sawtooth'); noise(0.25, 0.08, 900); if (lastShot && now - lastShot.t < 500) hitDir = { a: Math.atan2(lastShot.y - me.y, lastShot.x - me.x), t: now }; } // 맞으면 둔탁한 소리와 쏜 방향 표시
   if (S.my && S.my.al && lastHp > 0 && S.my.hp >= lastHp + 15 && playing()) healed = 1; // 치유를 받음
@@ -3755,7 +3763,7 @@ $('preview').onclick = () => {
 for (const id of rosterIds) {
   const b = document.createElement('button'), c = CHARS[id];
   b.className = 'char'; b.dataset.char = id; b.title = c.name+' · '+c.role;
-  b.innerHTML = '<i></i><b>'+c.name+'</b>';
+  b.innerHTML = '<i></i><b>'+c.name+'</b><small></small>';
   artwork(b.firstChild,id,false);
   b.onclick = () => { if (previewing) return showBio(id); sel.char = id; pick(); };
   $('chars').append(b);
@@ -3775,7 +3783,7 @@ function showBio(id) {
   $('bio').dataset.id = id;
   const c = CHARS[id];
   artwork($('figure'),id,true);
-  $('skills').innerHTML = '<div class="callsign">'+id.toUpperCase()+'</div><h2>'+c.name+' <small>'+c.role+'</small></h2>'+Object.entries(c.ab).map(([key,[name,cd,desc]]) =>
+  $('skills').innerHTML = '<div class="callsign">'+id.toUpperCase()+'</div><h2>'+c.name+' <small>'+c.role+'</small></h2>'+(acct && rec ? '<p class="rec">숙련도 '+recOf(id).pt+(recOf(id).g ? ' · '+recOf(id).g+'경기 '+recOf(id).w+'승 · 킬뎃 '+kdOf(recOf(id))+' · 명중률 '+accOf(recOf(id)) : '')+'</p>' : '')+Object.entries(c.ab).map(([key,[name,cd,desc]]) =>
     '<article><kbd>'+key+'</kbd><div><b>'+name+'</b><small>'+(key==='X'?'필살기':cd+'초')+'</small><p>'+desc+'</p></div></article>').join('');
 }
 const lobbyPanel=$('panel');
@@ -3786,7 +3794,7 @@ let acct = store('acct'); // 로그인한 계정 { id, tok, up: 아직 서버에
 const bagKey = () => acct ? 'bag:' + acct.id : 'bag';
 const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, eq: b.eq || {}, last: b.last || 0 }); }, saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
 loadBag();
-const sendSkins = () => send({ t: 'skin', eq: bag.eq });
+const sendSkins = () => { send({ t: 'skin', eq: bag.eq }); if (!local && !gs) send({ t: 'acct', tok: acct && acct.tok }); }; // 로그인한 사람은 누구인지도 알려야 전적이 계정에 쌓인다
 let gain = 0;
 function earn(gid, core) { // 이긴 경기마다 한 번만 받는다
   if (bag.last === gid) return; loadBag(); if (bag.last === gid) return;
@@ -3949,14 +3957,46 @@ async function pushBag() { // 코어나 스킨이 바뀔 때마다 계정에 올
   }
   pushing = false;
 }
-function setBag(b) { Object.assign(bag, { c: 0, own: {}, eq: {}, last: 0 }, b); if (b) store(bagKey(), bag); else loadBag(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); }
-function acctUI() { $('acct').hidden = false; $('acct').textContent = acct ? '내 페이지' : '들어가기'; }
+function setBag(b) { Object.assign(bag, { c: 0, own: {}, eq: {}, last: 0 }, b); if (b) store(bagKey(), bag); else loadBag(); rec = null; recUI(); loadRec(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); }
+// ---- 전적과 순위: 서버가 센 값을 받아 보여 주기만 한다 ----
+let rec = null, recGid = 0, rankBy = 'pt', rankN = 0; // rec: 캐릭터마다 내 전적. 아직 못 받았으면 null
+const NOREC = { pt: 0, g: 0, w: 0, k: 0, d: 0, a: 0, sn: 0, hn: 0 }, recOf = id => rec[id] || NOREC;
+const kdOf = o => (o.k / Math.max(1, o.d)).toFixed(2), accOf = o => o.sn ? Math.round(o.hn / o.sn * 100) + '%' : '-';
+function recUI() {
+  for (const b of $('chars').children) b.lastChild.textContent = acct && rec && recOf(b.dataset.char).pt || '';
+  $('bio').dataset.id = ''; markSel(); if (lobbyPanel.dataset.view === 'mine') mineUI();
+}
+async function loadRec() {
+  const a = acct; if (!a) return;
+  try { const r = await api('stats', { tok: a.tok }); if (acct !== a) return; rec = Object.fromEntries(r.rows.map(o => [o.ch, o])); recUI(); } catch {} // 못 받으면 있던 값을 그대로 둔다
+}
+function board(head, rows) { // [이름, 값 만드는 함수, 칸 모양]으로 표 하나를 그린다. 이름은 다른 사람이 적은 글이라 textContent로만 넣는다
+  const t = document.createElement('table'), row = (tag, vals, me) => { const r = t.insertRow(); if (me) r.className = 'me'; vals.forEach((v, i) => { const c = document.createElement(tag); c.textContent = v; c.className = head[i][2] || ''; r.append(c); }); };
+  row('th', head.map(h => h[0])); for (const o of rows) row('td', head.map(h => h[1](o)), o.me); return t;
+}
+const COLS = [['숙련도', o => o.pt, 's'], ['승 / 경기', o => o.w + ' / ' + o.g], ['킬 / 데스 / 도움', o => `${o.k} / ${o.d} / ${o.a}`], ['킬뎃', kdOf], ['명중률', accOf]];
+async function rankUI() {
+  const n = ++rankN; for (const b of $('rankS').children) { b.classList.toggle('on', b.dataset.by === rankBy); b.setAttribute('aria-pressed', String(b.dataset.by === rankBy)); }
+  const say = t => { $('rankT').textContent = ''; $('rankP').textContent = t; }; if (!acct) return say('들어가기를 누르고 아이디로 들어오면 순위를 볼 수 있습니다.');
+  $('rankP').textContent = '불러오는 중…';
+  try {
+    const { rows } = await api('rank', { tok: acct.tok, ch: $('rankC').value, by: rankBy }); if (n !== rankN) return;
+    if (!rows.length) return say(rankBy === 'kd' || rankBy === 'acc' ? '3경기 이상 한 사람이 아직 없습니다.' : '아직 기록이 없습니다. 첫 경기를 이겨 보세요.');
+    const my = rows.find(o => o.me); $('rankP').textContent = (my ? `내 순위 ${my.n}등. ` : '') + '이기면 그 캐릭터의 숙련도가 100 오릅니다(AI 상대는 30). 전적은 두 팀 모두 사람이 있는 경기만 셉니다.' + (rankBy === 'kd' || rankBy === 'acc' ? ' 이 순위는 3경기부터 나옵니다.' : '');
+    $('rankT').replaceChildren(board([['순위', o => o.n], ['이름', o => o.nm + (o.me ? ' (나)' : ''), 'l'], ...COLS], rows));
+  } catch (e) { if (n === rankN) say(e.code ? e.message : '서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.'); }
+}
+for (const [by, t] of [['pt', '숙련도'], ['w', '승리'], ['kd', '킬뎃'], ['acc', '명중률']]) { const b = document.createElement('button'); b.textContent = t; b.dataset.by = by; b.onclick = () => { rankBy = by; rankUI(); }; $('rankS').append(b); }
+for (const id of rosterIds) $('rankC').add(new Option(CHARS[id].name, id)); $('rankC').onchange = rankUI;
+function acctUI() { $('rankBtn').hidden = false; $('acct').hidden = false; $('acct').textContent = acct ? '내 페이지' : '들어가기'; }
 function mineUI() { // 개인 페이지: 내 코어, 등급별로 모은 스킨, 끼운 스킨
   if (!acct) return openView('home');
   const cell = (k, v, c) => { const d = document.createElement('div'), t = document.createElement('dt'), n = document.createElement('dd'); t.textContent = k; n.textContent = v; if (c) d.style.borderColor = c; d.append(t, n); return d; };
   const own = Object.keys(bag.own), worn = Object.entries(bag.eq).filter(([, k]) => SKINS[k - 1]);
   $('mineT').textContent = acct.id;
   $('mineN').replaceChildren(cell('코어', bag.c), cell('모은 스킨', own.length + ' / ' + skinTotal(bag.own)), ...TIERS.map((T, t) => cell(T.n, own.filter(k => SKINS[parseInt(k) - 1] && groupOf(SKINS[parseInt(k) - 1]) === t).length, T.c)).reverse());
+  const all = Object.entries(rec || {}).map(([ch, o]) => ({ ch, ...o })).sort((a, b) => b.pt - a.pt || b.g - a.g), sum = all.reduce((s, o) => { for (const k in NOREC) s[k] += o[k]; return s; }, { ...NOREC });
+  $('mineR').replaceChildren(...COLS.map(([t, f]) => cell(t, f(sum)))); $('mineC').replaceChildren(...all.length ? [board([['캐릭터', o => CHARS[o.ch]?.name || o.ch, 'l'], ...COLS], all)] : []);
   $('mineW').replaceChildren(...worn.map(([w, k]) => cell(wname(w), SKINS[k - 1].n, TIERS[groupOf(SKINS[k - 1])].c))); if (!worn.length) $('mineW').textContent = '아직 없습니다. 무기고에서 뽑아 끼워 보세요.';
 }
 $('minePlay').onclick = () => openView('draft'); $('mineGuns').onclick = () => openView('armory');
@@ -3984,11 +4024,11 @@ $('mineOut').onclick = async () => {
 };
 if (!gs && !new URLSearchParams(location.search).get('admin')) api('me', { tok: acct && acct.tok }).then(r => {
   if (!r.on) return; acctUI();
-  if (!acct) openLogin(); else if (acct.up) pushBag(); else setBag(r.bag);
+  if (!acct) openLogin(); else if (acct.up) { pushBag(); loadRec(); } else setBag(r.bag);
 }).catch(e => { if (e.code === 401) signOut(e.message); else if (e.code === 503) { acctUI(); if (acct && acct.up) pushBag(); } });
 function openView(name){
   lobbyPanel.dataset.view=name;
-  if(name==='armory'){look.k=giftLeft()||look.k;armoryUI();} if(name==='mine')mineUI(); if(name==='home')giftUI();
+  if(name==='armory'){look.k=giftLeft()||look.k;armoryUI();} if(name==='mine')mineUI(); if(name==='rank')rankUI(); if(name==='home')giftUI();
   for(const b of $('bar').querySelectorAll('[data-go]')) b.classList.toggle('active',b.dataset.go===name);
   $('lobby').scrollTop=0;
 }
@@ -4813,7 +4853,7 @@ function shoot() {
     for (const o of S.ob || []) if (o[4] !== S.my.t && (rayCircle(me.x, me.y, dx, dy, o[2], o[3], 10) < t || (o[1] === 'wire' && rayCircle(me.x, me.y, dx, dy, o[5], o[6], 10) < t))) send({ t: 'ohit', id: o[0] }); // 적의 설치물을 맞히면 부서진다
     const v = [Math.round(me.x), Math.round(me.y), Math.round(me.x + dx * t), Math.round(me.y + dy * t)];
     fx.push({ v: ['shot', ...v], t: performance.now(), k: S.my?.sk, own: 1 });
-    send({ t: 'shot', x1: v[0], y1: v[1], x2: v[2], y2: v[3] });
+    send({ t: 'shot', x1: v[0], y1: v[1], x2: v[2], y2: v[3], i });
     if (wallId) send({ t: 'bhit', id: wallId });
     if (hit) { send({ t: 'hit', target: hit, part, mk: me.markT > 0 ? 1 : 0, fb: me.fireT > 0 ? 1 : 0 }); me.markT = 0; hitMark = { part, id: hit, t: performance.now() }; hitSound(part); }
   }
@@ -5333,6 +5373,7 @@ function frame() {
       const oy = S.ph === 'over' ? Math.max(0, CH / 2 - 100) : 0, mvp = S.roster.filter(o => o.t != null).sort((p, q) => q.k - p.k || q.as - p.as || p.d - q.d)[0];
       if (S.ph === 'over' && mvp) text(`최우수 선수 ★ ${mvp.n} (${mvp.k}킬 ${mvp.d}데스 ${mvp.as}도움) · 내 기록 ${my.k}킬 ${my.d}데스 ${my.as}도움`, CW / 2, 70 + oy, 20, '#ffd166');
       if (S.ph === 'over' && gain) text(`경기 승리 보상 코어 +${gain} · 모은 코어 ${bag.c}`, CW / 2, oy - 45, 24, '#8dfff0');
+      if (S.ph === 'over' && S.mp) text(`${CHARS[my.c].name} 숙련도 +${S.mp}`, CW / 2, oy - 78, 24, '#ffd984');
       ctx.fillStyle = 'rgba(0,0,0,.8)'; ctx.fillRect(CW / 2 - 330, 90 + oy, 660, 60 + S.roster.length * 26);
       text('이름 · 캐릭터', CW / 2 - 310, 118 + oy, 15, '#a6b1c4', 'left'); text('킬 / 데스 / 도움', CW / 2 + 60, 118 + oy, 15, '#a6b1c4'); text('크레딧', CW / 2 + 170, 118 + oy, 15, '#a6b1c4'); text('핑', CW / 2 + 280, 118 + oy, 15, '#a6b1c4');
       S.roster.filter(o => o.t != null).sort((p, q) => p.t - q.t || q.k - p.k).forEach((o, i) => {

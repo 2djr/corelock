@@ -45,6 +45,22 @@ function skinOf(p) { return p.wk && p.wk[0] === p.w ? p.wk[1] : (p.eq && p.eq[p.
 var WIN_CORE = 100, WIN_CORE_BOT = 20; // 경기(라운드가 아니라)를 이기면 받는 코어. 봇하고만 한 경기는 적게
 function finish(s, w, why, now) { s.ph = 'over'; s.end = now + 8000; s.win = w; s.msg = TEAM[w] + ' 팀 최종 승리!' + why; s.log = [s.sc[0], s.sc[1], TEAM[w]]; }
 
+// 숙련도와 전적: 경기를 이기면 고른 캐릭터의 점수가 오른다. 전적(킬, 데스, 명중률)은 두 팀 모두 사람이 있던 경기만 센다
+// p.acct(로그인한 아이디)는 server.js가 열쇠를 확인하고 적는다. 화면에는 보내지 않는다
+var WIN_PT = 100, WIN_PT_BOT = 30;
+function winPt(s, p) { return s.ph === 'over' && p.t === s.win ? (s.vs ? WIN_PT : WIN_PT_BOT) : 0; }
+function record(s, p) { return { id: p.acct, nm: p.n, ch: p.c, pt: winPt(s, p), g: 1, w: winPt(s, p) ? 1 : 0, k: p.k, d: p.d, a: p.as || 0, sn: p.sn || 0, hn: p.hn || 0 }; }
+function tally(s) { // 끝난 경기의 기록: 아이디와 캐릭터마다 한 줄. 중간에 나간 사람(s.gone)의 것도 들어가고, 나갔다 다시 온 사람은 합친다
+  var rows = {}, list = (s.gone || []).slice();
+  for (var i in s.pl) if (s.pl[i].acct && s.pl[i].t != null) list.push(record(s, s.pl[i]));
+  list.forEach(function (r) {
+    if (!s.vs) r = { id: r.id, nm: r.nm, ch: r.ch, pt: r.pt, g: 0, w: 0, k: 0, d: 0, a: 0, sn: 0, hn: 0 };
+    var o = rows[r.id + '|' + r.ch]; if (!o) { rows[r.id + '|' + r.ch] = r; return; }
+    ['k', 'd', 'a', 'sn', 'hn'].forEach(function (f) { o[f] += r[f]; }); o.pt = Math.max(o.pt, r.pt); o.w = Math.max(o.w, r.w); o.nm = r.nm;
+  });
+  return Object.keys(rows).map(function (k) { return rows[k]; }).filter(function (r) { return r.g || r.pt; });
+}
+
 function startRound(s, now) {
   if ([0, 1].every(function (t) { return teamOf(s, t).some(function (m) { return !m.bot; }); })) s.vs = 1; // 두 팀 모두 사람이 있었던 경기
   s.ph = 'prep'; s.end = now + PREP; s.msg = ''; s.sp++;
@@ -408,7 +424,7 @@ function step(s, id, me, evs, now) {
       }
     }
   }
-  for (i in s.pl) if (!s.pl[i].bot && now - s.pl[i].seen > 8000) { dropDevice(s, s.pl[i], now); delete s.pl[i]; } // 나간 사람 정리 (들고 있던 장치는 떨어뜨림)
+  for (i in s.pl) if (!s.pl[i].bot && now - s.pl[i].seen > 8000) { if (s.pl[i].acct && s.pl[i].t != null && s.ph !== 'lobby' && s.ph !== 'over') (s.gone = s.gone || []).push(record(s, s.pl[i])); dropDevice(s, s.pl[i], now); delete s.pl[i]; } // 나간 사람 정리 (들고 있던 장치는 떨어뜨림)
   var playing = function () { return s.ph === 'live' || s.ph === 'planted'; };
 
   for (i = 0; i < evs.length && i < 120; i++) {
@@ -418,8 +434,8 @@ function step(s, id, me, evs, now) {
       if (e.t === 'start' && s.ph === 'lobby' && (teamOf(s, 0).length || teamOf(s, 1).length)) {
         var ids = Object.keys(MAPS);
         s.map = MAPS[e.map] ? e.map : ids[Math.floor(Math.random() * ids.length)];
-        s.sc = [0, 0]; s.rd = 0; s.gid = now; s.vs = 0;
-        for (var j in s.pl) { s.pl[j].k = 0; s.pl[j].d = 0; s.pl[j].as = 0; s.pl[j].cr = START_CR; s.pl[j].w = 'pistol'; s.pl[j].wk = null; s.pl[j].u = 0; s.pl[j].ar = 0; s.pl[j].sk = null; }
+        s.sc = [0, 0]; s.rd = 0; s.gid = now; s.vs = 0; s.gone = [];
+        for (var j in s.pl) { s.pl[j].k = 0; s.pl[j].d = 0; s.pl[j].as = 0; s.pl[j].sn = s.pl[j].hn = 0; s.pl[j].hw = 1; s.pl[j].cr = START_CR; s.pl[j].w = 'pistol'; s.pl[j].wk = null; s.pl[j].u = 0; s.pl[j].ar = 0; s.pl[j].sk = null; }
         startRound(s, now); // 캐릭터는 대기실에서 고르고, 시작하면 바로 1라운드 준비 시간
       }
       else if (e.t === 'stop') { s.ph = 'lobby'; s.msg = ''; s.dev = null; s.pz = 0; for (var k in s.pl) s.pl[k].al = false; }
@@ -480,7 +496,7 @@ function step(s, id, me, evs, now) {
     else if (e.t === 'dhalf') { // 해체 절반: 여기까지 한 것은 끊겨도 남는다 (누가 이어서 해도 절반부터)
       if (s.ph === 'planted' && p.t !== atkTeam(s) && near(p, s.dev.x, s.dev.y, 60) && !s.dev.half) { s.dev.half = 1; say(s, '장치 해체 절반 완료', now); }
     }
-    else if (e.t === 'shot') { p.inv = 0; if ([e.x1, e.y1, e.x2, e.y2].every(num)) s.ev.push({ q: ++s.seq, t: 'shot', by: id, v: [e.x1, e.y1, e.x2, e.y2] }); }
+    else if (e.t === 'shot') { p.inv = 0; if (!e.i) { p.sn = (p.sn || 0) + 1; p.hw = 0; } if ([e.x1, e.y1, e.x2, e.y2].every(num)) s.ev.push({ q: ++s.seq, t: 'shot', by: id, v: [e.x1, e.y1, e.x2, e.y2] }); }
     else if (e.t === 'hit') {
       var q = s.pl[e.target];
       if (e.melee) { // 근접 무기(모두 기본 소지): 0.4초에 한 번, 코앞의 바라보는 적에게만 피해 50
@@ -488,6 +504,7 @@ function step(s, id, me, evs, now) {
         if (md <= 80 && now - (p.kt || 0) >= 400 && (md < 30 || Math.abs(Math.atan2(Math.sin(mo), Math.cos(mo))) < 1) && sees(s, p, q)) { p.kt = now; hurt(s, p, q, 50, 'knife', 'body', now); }
       }
       else if (q && q.al && q.t !== p.t && q.t != null && fair(s, p, q, now)) {
+        if (!p.hw) { p.hw = 1; p.hn = (p.hn || 0) + 1; } // 명중률: 방아쇠 한 번에 한 번만 센다 (산탄총은 한 알만 맞아도 명중)
         var part = PARTS[e.part] ? e.part : 'body', so = Math.atan2(p.y - q.y, p.x - q.x) - q.a;
         if (q.shd > now && Math.abs(Math.atan2(Math.sin(so), Math.cos(so))) < 1) s.ev.push({ q: ++s.seq, t: 'block', by: '', v: [Math.round(q.x), Math.round(q.y), 30] }); // 아이언의 방패: 앞에서 온 총알은 막는다
         else {
@@ -720,6 +737,7 @@ function step(s, id, me, evs, now) {
     dr: (s.dr || []).map(function (o) { return [Math.round(o.x), Math.round(o.y), o.w, o.k || 0]; }), sc: s.sc, rd: s.rd + 1, atk: atkTeam(s), msg: s.msg, sp: p ? tok(s, p) : s.sp, dev: s.dev, seq: s.seq,
     feed: s.feed.map(function (f) { return f.s; }), pl: pl,
     rw: s.ph === 'over' && p && p.t != null ? [s.gid, p.t === s.win ? (s.vs ? WIN_CORE : WIN_CORE_BOT) : 0] : null, // 끝난 경기의 번호와 받을 코어
+    mp: p && p.acct ? winPt(s, p) : 0, // 이겨서 오른 숙련도 점수 (로그인한 사람만)
     sm: s.sm.map(function (o) { return [Math.round(o.x), Math.round(o.y), o.r]; }), br: s.br.map(function (o) { return o.r.concat([o.id, o.hp, o.fake || 0]); }),
     ob: (s.ob || []).map(function (o) { return [o.id, o.k, o.x, o.y, o.team, o.x2, o.y2, o.by]; }),
     rv: s.rv.map(function (o) { return [o.x, o.y, o.r, o.team]; }),

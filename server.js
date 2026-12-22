@@ -3,7 +3,7 @@
 const fs = require('fs'), vm = require('vm'), http = require('http'), path = require('path');
 const { WebSocketServer } = require('ws');
 const { accounts, handler, pgStore } = require('./accounts');
-const account = handler(process.env.DATABASE_URL ? accounts(pgStore(process.env.DATABASE_URL)) : null);
+const members = process.env.DATABASE_URL ? accounts(pgStore(process.env.DATABASE_URL)) : null, account = handler(members);
 
 const rules = vm.createContext({ Math, JSON, Date, String, isFinite });
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), rules);
@@ -33,8 +33,13 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', ws => {
       const key = String(room || 'main').slice(0, 20);
       if (!rooms.has(key)) { if (rooms.size >= 200) return ws.close(); rooms.set(key, { s: rules.newRoom() }); rooms.get(key).s.free = key.startsWith('p-'); } // p-로 시작하는 방은 학생끼리 여는 팀 연습방
       const r = rooms.get(key); r.at = Date.now();
-      const out = rules.step(r.s, id, me || {}, Array.isArray(evs) ? evs.slice(0, 50) : [], r.at);
+      const was = r.s.ph, out = rules.step(r.s, id, me || {}, Array.isArray(evs) ? evs.slice(0, 50) : [], r.at);
       delete r.s.log;
+      if (members) {
+        const who = Array.isArray(evs) && evs.findLast(e => e && e.t === 'acct'), p = r.s.pl[out.id];
+        if (who && p) members.whois(who.tok).then(a => { p.acct = a; }).catch(e => console.error('계정 확인 실패:', e.message)); // 누구의 전적으로 쌓을지
+        if (was !== 'over' && r.s.ph === 'over') members.record(rules.tally(r.s));
+      }
       ws.send(JSON.stringify(out));
     } catch (e) { ws.close(); } // 잘못된 메시지를 보내는 연결은 끊는다
   });
