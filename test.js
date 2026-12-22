@@ -562,3 +562,29 @@ console.log('규칙 점검 통과');
   for (const n of ['SCULPT', 'COSTUME']) assert.deepEqual(Object.keys(table(n)).sort(), ids, n);
   console.log('캐릭터 체형·옷 표 점검 통과');
 }
+
+{ // 봇은 캐릭터를 하나씩 맡아 그 캐릭터의 스킬과 필살기를 쓴다
+  const K = { key: sb.ADMIN_KEY }, cast = {}, all = Object.keys(sb.CD_OK); let t = 1000;
+  assert.deepEqual(Object.keys(sb.BOTSK).sort(), all.slice().sort());
+  for (let i = 0; i < 20; i += 5) { // 5명씩 네 조로 나눠 20명이 모두 한 번씩 경기한다
+    const s = sb.newRoom(), bot = team => ({ t: 'bot', team });
+    sb.step(s, '', K, [0, 0, 0, 0, 0, 1, 1, 1, 1, 1].map(bot), t);
+    for (const team of [0, 1]) assert.strictEqual(new Set(Object.values(s.pl).filter(p => p.t === team).map(p => p.c)).size, 5, '팀 안에서 캐릭터가 겹침');
+    Object.values(s.pl).forEach((p, k) => { p.c = all[(i + k) % 20]; });
+    sb.step(s, '', K, [{ t: 'start', map: ['depot', 'cross', 'garden', 'harbor'][i / 5] }], t);
+    for (let n = 0; n < 9000 && s.ph !== 'over'; n++) {
+      const u = Object.values(s.pl).map(p => [p, p.u, String(p.sk)]);
+      sb.step(s, '', K, [], t += 100);
+      for (const [p, u0, sk] of u) if (s.ph === 'live' || s.ph === 'planted') { const c = cast[p.c] = cast[p.c] || [0, 0]; if (String(p.sk) < sk) c[0]++; if (p.u < u0) c[1]++; assert(!p.al || !sb.inWall(s, p.x, p.y, 10), '봇이 벽 속에 있음'); }
+    }
+  }
+  for (const c of all) assert(cast[c] && cast[c][0] + cast[c][1] > 0, c + ' 봇이 스킬을 한 번도 안 씀');
+  if (process.env.V) console.log(cast);
+  const r = sb.newRoom(); sb.step(r, '', K, [0, 0, 0, 0].map(team => ({ t: 'bot', team })), t); // 사람이 고르면 봇이 비켜 준다
+  const want = Object.values(r.pl)[0].c, id = sb.step(r, '', {}, [{ t: 'pick', team: 0, char: want }], t).id;
+  assert.strictEqual(r.pl[id].c, want); assert.strictEqual(new Set(Object.values(r.pl).map(p => p.c)).size, 5);
+  const q = sb.newRoom(); q.map = 'depot'; q.ph = 'live'; const b = { bot: 1, t: 0, x: 300, y: 700, a: 0, al: true, hp: 100, w: 'pistol', g: 0 };
+  q.pl = { b, f: { t: 1, x: 600, y: 700, al: true, hp: 100 } }; q.sm = [{ x: 450, y: 700, r: 90 }];
+  sb.botThink(q, 'b', b, 1, 1000); assert(!b.rt, '봇이 연막 너머를 봄');
+  console.log('봇 캐릭터와 스킬 점검 통과');
+}
