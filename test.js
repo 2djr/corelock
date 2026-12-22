@@ -911,3 +911,14 @@ console.log('규칙 점검 통과');
   for (const q of dolls.slice(0, 3)) sb.hurt(s, p, q, 200, 'pistol', 'head', t); tick(); assert.strictEqual(s.ph, 'live');
   p.dv = 1; tick([{ t: 'plant' }]); assert.strictEqual(s.ph, 'planted'); s.end = 1e9; s.rd = 5; tick([{ t: 'defuse' }]); assert.strictEqual(s.ph, 'end');
 }
+{ // 서버가 화면이 부르는 파일을 모두 내려 주는지: 빠진 파일은 화면(html)이 대신 나가서 실제 게임에서만 깨진다
+  const { spawn } = require('child_process'), port = 20000 + process.pid % 20000, sv = spawn(process.execPath, [path.join(__dirname, 'server.js')], { env: { ...process.env, PORT: port, DATABASE_URL: '' }, stdio: ['ignore', 'pipe', 'inherit'] });
+  sv.stdout.once('data', async () => {
+    try {
+      const js = [...html.matchAll(/<script defer src="([^"]+)"/g)].map(m => m[1]), pics = fs.readdirSync(path.join(__dirname, 'public', 'art')).map(f => 'art/' + f);
+      assert(js.length >= 6);
+      for (const f of [...js, ...pics]) assert(Buffer.from(await (await fetch(`http://localhost:${port}/${f}`)).arrayBuffer()).equals(fs.readFileSync(path.join(__dirname, 'public', f))), '서버가 안 내려 주는 파일: ' + f);
+      console.log('서버 파일 점검 통과');
+    } catch (e) { console.error(e); process.exitCode = 1; } finally { sv.kill(); }
+  });
+}
