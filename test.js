@@ -543,6 +543,27 @@ console.log('규칙 점검 통과');
   console.log('30 FPS 목표 장식 효과 조절 점검 통과');
 }
 
+{ // 던지는 스킬은 벽을 뚫지 않는다: 맵마다 아무 데서나 아무 쪽으로 던져 본다
+  const cut = (a, b) => html.slice(html.indexOf(a), html.indexOf(b));
+  const make = new Function('M', 'WALLS', 'me', 'solids', 'dist', cut('function rayRect(', 'function behindBarrier(') + cut('function land(', 'function toss(') + '; return { land, spread };');
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), inside = (p, r) => p.x > r[0] && p.x < r[0] + r[2] && p.y > r[1] && p.y < r[1] + r[3];
+  let stopped = 0, flew = 0;
+  for (const M of Object.values(MAPS)) {
+    const me = { x: 0, y: 0 }, walls = M.walls.concat(M.doors), { land, spread } = make(M, walls, me, () => walls, dist);
+    for (let n = 0; n < 3000; n++) {
+      me.x = Math.random() * M.W; me.y = Math.random() * M.H;
+      if (walls.some(r => sb.inRect(me.x, me.y, 14, r))) continue;
+      const a = Math.random() * 7, at = d => ({ x: me.x + Math.cos(a) * d, y: me.y + Math.sin(a) * d }), p = land(at(700));
+      assert(!walls.some(r => inside(p, r) || sb.segRect(me.x, me.y, p.x, p.y, [r[0] + 1, r[1] + 1, r[2] - 2, r[3] - 2])), '던진 것이 벽을 지나감');
+      if (dist(me, p) < 650) stopped++; else flew++;
+      const set = spread([200, 400, 600].map(at)); assert(set.length && set.every((q, i) => set.every((o, j) => i === j || dist(q, o) >= 120)), '막힌 폭발이 한자리에 겹침');
+    }
+  }
+  assert(stopped > 1000 && flew > 100, '막힌 것도, 끝까지 날아간 것도 있어야 함');
+  for (const [, body] of html.matchAll(/toss\(p, (.*)/g)) assert(body.startsWith('p =>') || body.startsWith('fn)'), '떨어진 자리(p)를 받아 써야 함: ' + body.slice(0, 60));
+  console.log('던지는 스킬 벽 점검 통과');
+}
+
 { // 멀리 있는 캐릭터는 가벼운 모형, 조준경으로 당겨 보거나 가까우면 자세한 모형을 쓴다
   const ctx = vm.createContext({ slowWindows: 0, camera: { fov: 75, position: null } });
   vm.runInContext(html.match(/const detailFor = .*/)[0].replace('const', 'var'), ctx);
