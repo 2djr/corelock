@@ -34,7 +34,7 @@ var GEO = null, NAV = {};
 
 // ---- 게임 규칙 (test.js로 점검) ----
 function newRoom() {
-  return { map: 'depot', ph: 'lobby', end: 0, sc: [0, 0], rd: 0, sp: 0, dev: null, msg: '', pl: {}, sm: [], br: [], rv: [], zn: [], ev: [], feed: [], seq: 0, nid: 0 };
+  return { map: 'depot', ph: 'lobby', end: 0, sc: [0, 0], rd: 0, sp: 0, dev: null, msg: '', pl: {}, men: [[], []], sm: [], br: [], rv: [], zn: [], ev: [], feed: [], seq: 0, nid: 0 };
 }
 function atkTeam(s) { return s.rd < SWAP ? 0 : s.rd < 2 * SWAP ? 1 : s.rd % 2; } // 연장전(11라운드째부터)은 라운드마다 공수 교대
 function teamOf(s, t) { var a = []; for (var i in s.pl) if (s.pl[i].t === t) a.push(s.pl[i]); return a; }
@@ -49,11 +49,29 @@ function skinOf(p) { return p.wk && p.wk[0] === p.w ? p.wk[1] : (p.eq && p.eq[p.
 var WIN_CORE = 100, WIN_CORE_BOT = 20; // 경기(라운드가 아니라)를 이기면 받는 코어. 봇하고만 한 경기는 적게
 // 도전 과제: 이번 경기에서 한 일을 사람마다 센다(이름의 뜻은 cards.js의 과제 표). 화면이 늘어난 만큼 계정(bag.n)에 더한다
 function ct(s, p, k, n) { if (!p || p.bot) return; if (!p.cnt || p.cnt.id !== s.gid) p.cnt = { id: s.gid }; p.cnt[k] = (p.cnt[k] || 0) + (n || 1); p.ctN = 1; }
+// 한 사람이 창이나 계정 두 개로 양 팀에 들어가 코어를 불리지 못하게: 경기에 있던 사람을 팀마다 적어 두고, 끝날 때 정말 겨룬 경기인지 본다
+// 인터넷 주소는 보지 않는다(학교에서는 여럿이 같은 주소를 쓴다). p.dev는 브라우저마다 하나인 번호
+var PAIR_MAX = 3, PAIRS = { day: 0, n: {} }; // shortcut: 하루 횟수는 메모리에만 둬 서버가 다시 켜지면 0부터 센다. 그 틈을 쓰는 사람이 생기면 DB로 옮긴다
+function sameMan(a, b) { return a.dev === b.dev || !!a.acct && a.acct === b.acct; }
+function seat(s, r) { // r: 새로 시작하는 라운드면 1
+  for (var i in s.pl) { var p = s.pl[i]; if (p.bot || p.t == null) continue;
+    var me = { acct: p.acct, dev: p.dev || '#' + i, r: 0, n: 0 }, m = s.men[p.t].filter(function (o) { return sameMan(o, me); })[0]; if (!m) s.men[p.t].push(m = me);
+    m.acct = p.acct || m.acct; m.r += r; m.n = Math.max(m.n, (p.sn || 0) + p.k); } }
+function fought(m) { return m.n > 0 && m.n >= m.r; } // 라운드마다 한 발은 쐈나 (가만히 서서 져 주는 계정을 거른다)
+function winCore(s, p, i, now) { // [코어, 줄어든 까닭: 1 같은 상대, 2 겨루지 않은 경기]
+  if (!s.vs) return [WIN_CORE_BOT, s.cut ? 2 : 0];
+  var me = { acct: p.acct, dev: p.dev || '#' + i }, foes = s.men[1 - p.t].filter(function (m) { return fought(m) && !sameMan(m, me); });
+  if (!foes.length) return [WIN_CORE_BOT, 2]; if (foes.length > 1) return [WIN_CORE, 0];
+  var day = Math.floor((now + 324e5) / 864e5), k = (me.acct || me.dev) + '>' + (foes[0].acct || ''); // 로그인하지 않은 상대는 모두 한 사람으로 센다
+  if (PAIRS.day !== day) PAIRS = { day: day, n: {} };
+  PAIRS.n[k] = (PAIRS.n[k] || 0) + 1; return PAIRS.n[k] > PAIR_MAX ? [WIN_CORE_BOT, 1] : [WIN_CORE, 0]; }
 function finish(s, w, why, now) {
-  var best = null, i, p;
+  var best = null, i, p; seat(s, 0);
+  s.cut = s.vs && !s.men[0].some(function (a) { return fought(a) && s.men[1].some(function (b) { return fought(b) && !sameMan(a, b); }); }); if (s.cut) s.vs = 0;
   for (i in s.pl) { p = s.pl[i]; if (p.t == null) continue;
     if (!best || p.k > best.k || p.k === best.k && ((p.as || 0) > (best.as || 0) || (p.as || 0) === (best.as || 0) && p.d < best.d)) best = p; // 화면의 bestOf와 같은 차례
     ct(s, p, 'g'); if (p.t !== w) continue;
+    if (!p.bot) p.rc = winCore(s, p, i, now);
     ct(s, p, 'w'); ct(s, p, 'wm_' + s.map); ct(s, p, 'wc_' + p.c); if (!p.d) ct(s, p, 'nd');
     if (s.sc[w] >= WIN && !s.sc[1 - w]) ct(s, p, 'pw'); if (s.gap && s.gap[w] >= 3) ct(s, p, 'cb'); if (s.rd > 2 * SWAP) ct(s, p, 'ot'); }
   ct(s, best, 'mv');
@@ -77,6 +95,7 @@ function tally(s) { // 끝난 경기의 기록: 아이디와 캐릭터마다 한
 
 function startRound(s, now) {
   if ([0, 1].every(function (t) { return teamOf(s, t).some(function (m) { return !m.bot; }); })) s.vs = 1; // 두 팀 모두 사람이 있었던 경기
+  seat(s, 1);
   s.ph = 'prep'; s.end = now + PREP + (s.rd ? 0 : LINE); s.msg = ''; s.sp++;
   s.tools = []; s.sm = []; s.br = []; s.rv = []; s.zn = []; s.dr = []; s.dev = null; s.dd = null; s.ob = []; s.dl = [];
   var gm0 = GEO && GEO[s.map]; s.dw = gm0 && gm0.doors ? gm0.doors.map(function () { return 0; }) : []; s.dwT = [];
@@ -672,8 +691,8 @@ function step(s, id, me, evs, now) {
       if (e.t === 'start' && s.ph === 'lobby' && (admin ? teamOf(s, 0).length || teamOf(s, 1).length : p.t != null && !waiting(s, id).length) && (!s.war || warReady(s))) {
         var want = e.map == null ? s.pick : e.map; // 방장은 대기방에서 고른 맵, 관리자는 자기 화면에서 고른 맵
         s.map = ids.indexOf(want) >= 0 ? want : ids[Math.floor(Math.random() * ids.length)];
-        s.sc = [0, 0]; s.rd = 0; s.gid = now; s.gap = [0, 0]; s.vs = 0; s.gone = [];
-        for (var j in s.pl) { s.pl[j].ok = 0; s.pl[j].k = 0; s.pl[j].d = 0; s.pl[j].as = 0; s.pl[j].sn = s.pl[j].hn = 0; s.pl[j].hw = 1; s.pl[j].cr = START_CR; s.pl[j].w = 'pistol'; s.pl[j].wk = null; s.pl[j].u = 0; s.pl[j].ar = 0; s.pl[j].sk = null; }
+        s.sc = [0, 0]; s.rd = 0; s.gid = now; s.gap = [0, 0]; s.vs = 0; s.gone = []; s.men = [[], []];
+        for (var j in s.pl) { s.pl[j].ok = 0; s.pl[j].rc = null; s.pl[j].k = 0; s.pl[j].d = 0; s.pl[j].as = 0; s.pl[j].sn = s.pl[j].hn = 0; s.pl[j].hw = 1; s.pl[j].cr = START_CR; s.pl[j].w = 'pistol'; s.pl[j].wk = null; s.pl[j].u = 0; s.pl[j].ar = 0; s.pl[j].sk = null; }
         startRound(s, now); // 캐릭터는 대기실에서 고르고, 시작하면 바로 1라운드 준비 시간
       }
       else if (e.t === 'stop') { s.ph = 'lobby'; s.msg = ''; s.dev = null; s.pz = 0; for (var k in s.pl) s.pl[k].al = false; }
@@ -697,6 +716,7 @@ function step(s, id, me, evs, now) {
     if (s.pz) continue; // 일시정지 중에는 아무것도 할 수 없다
     var ez0 = p ? flAt(s, p.x, p.y, p.z) : 0; e.z = evz = num(e.z) ? clamp(e.z, 0, 200) : ez0; // 겨눈 자리의 높이. 말하지 않으면 내가 선 바닥
     if (e.t === 'skin') { p.eq = {}; for (var sw in WEAPONS) p.eq[sw] = skinNo(e.eq, sw); p.eq.knife = skinNo(e.eq, 'knife'); p.cd = cardNo(e.cd); p.tt = cardNo(e.tt); } // 총마다 끼운 스킨 번호
+    else if (e.t === 'acct') p.dev = String(e.dev || '').slice(0, 40); // 로그인 열쇠(tok)는 server.js가 본다
     else if (e.t === 'join') p.n = String(e.name || '').trim().slice(0, 12) || '플레이어';
     else if (e.t === 'ok') { if (s.ph === 'lobby' && p.t != null) p.ok = e.on ? 1 : 0; } // 캐릭터 선택 완료
     else if (e.t === 'pick') {
@@ -999,7 +1019,7 @@ function step(s, id, me, evs, now) {
     kit:p ? {supply:p.supply||0,lift:p.lift||0,jam:p.jammed>now,blind:p.dazzle>now,prism:p.prism>now,tar:p.tar>now,ink:p.stain>now,run:p.freeRun>now,
       buffs:['shell','plate','gear','chorus','hull','paint','echo','reflect','trail'].filter(function(k){return p[k]>now;})}:null,
     feed: s.feed.map(function (f) { return f.s; }), pl: pl,
-    rw: s.ph === 'over' && p && p.t != null ? [s.gid, p.t === s.win ? (s.vs ? WIN_CORE : WIN_CORE_BOT) : 0] : null, // 끝난 경기의 번호와 받을 코어
+    rw: s.ph === 'over' && p && p.t != null ? [s.gid].concat(p.t === s.win && p.rc || [0, 0]) : null, // 끝난 경기의 번호, 받을 코어, 줄어든 까닭
     mp: p && p.acct ? winPt(s, p) : 0, // 이겨서 오른 숙련도 점수 (로그인한 사람만)
     sm: s.sm.map(function (o) { return [Math.round(o.x), Math.round(o.y), o.r, Math.round(o.z || 0)]; }), br: s.br.map(function (o) { return o.r.concat([o.id, o.hp, o.fake || 0, o.fold || 0, Math.round(o.z || 0)]); }),
     ob: (s.ob || []).map(function (o) { return [o.id, o.k, o.x, o.y, o.team, o.x2, o.y2, o.by, Math.round(o.z || 0)]; }),

@@ -4353,12 +4353,13 @@ const bagKey = () => acct ? 'bag:' + acct.id : 'bag';
 let ctDirty = false; // bag.n에 아직 저장하지 않은 것이 있나
 const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, ch: b.ch || {}, eq: b.eq || {}, cs: b.cs || {}, n: ctDirty ? bag.n : b.n || {}, cd: b.cd || 1, tt: b.tt || 1, last: b.last || 0 }); for (const w in bag.eq) if (!skinLive(bag.eq[w])) delete bag.eq[w]; }, ownList = () => Object.keys(bag.own).filter(skinLive), saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
 loadBag();
-const sendSkins = () => { send({ t: 'skin', eq: bag.eq, cd: bag.cd, tt: bag.tt }); if (!local && !gs) send({ t: 'acct', tok: acct && acct.tok }); }; // 로그인한 사람은 누구인지도 알려야 전적이 계정에 쌓인다
-let gain = 0;
-function earn(gid, core) { // 이긴 경기마다 한 번만 받는다
-  if (bag.last === gid) return; loadBag(); if (bag.last === gid) return;
+const dev = store('dev') || Math.random().toString(36).slice(2) + Date.now().toString(36); store('dev', dev); // 이 브라우저의 번호: 창 둘로 양 팀에 들어가면 서버가 한 사람으로 센다
+const sendSkins = () => { send({ t: 'skin', eq: bag.eq, cd: bag.cd, tt: bag.tt }); if (!local && !gs) send({ t: 'acct', tok: acct && acct.tok, dev }); }; // 로그인한 사람은 누구인지도 알려야 전적이 계정에 쌓인다
+let gain = 0, gainWhy = 0; const paid = new Set(); // paid: 창 둘이 다른 방에서 함께 끝나면 bag.last가 번갈아 바뀌어 같은 경기를 또 받는 것을 막는다
+function earn(gid, core, why) { // 이긴 경기마다 한 번만 받는다
+  if (paid.has(gid)) return; paid.add(gid); loadBag(); if (bag.last === gid) return;
   bag.last = gid; bag.c += core; saveBag(); recUI();
-  gain = core; if (core) { play('coins'); }
+  gain = core; gainWhy = why; if (core) { play('coins'); }
 }
 const look = { k: 19, w: 'rifle' }, wname = w => w === 'knife' ? '칼' : WEAPONS[w].name.split(' ').slice(1).join(' '), sname = (k, w) => SKINS[k - 1].n + ' ' + wname(w);
 // 총 사진: 대기실에서는 쉬고 있는 경기 화면 그리기 도구를 빌려 한 장 그리고 2D 캔버스로 옮긴다
@@ -4764,8 +4765,8 @@ $('login').firstChild.onsubmit = async e => {
   e.preventDefault(); if ($('lgo').disabled) return;
   $('lgo').disabled = true; $('lerr').textContent = '';
   try {
-    const r = await api('enter', { id: $('lid').value, pw: $('lpw').value, bag });
-    if (r.fresh) store('bag', null); // 들어오기 전에 모은 것은 새로 만든 계정으로 옮겨 간다 (여러 계정에 복사되지 않게 비운다)
+    loadBag(); const r = await api('enter', { id: $('lid').value, pw: $('lpw').value, bag });
+    if (r.fresh) store('bag', {}); // 들어오기 전에 모은 것은 새로 만든 계정으로 옮겨 간다 (여러 계정에 복사되지 않게 비운다)
     signIn(r); $('login').close(); $('lpw').value = '';
   } catch (e) { $('lerr').textContent = e.code ? e.message : '서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.'; }
   $('lgo').disabled = false;
@@ -6868,7 +6869,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     if (keys.has('Tab') || S.ph === 'over') { // 점수판. 경기가 끝나면 자동으로 뜨고 최우수 선수와 내 기록을 함께 보여 준다
       const oy = S.ph === 'over' ? Math.max(0, CH / 2 - 100) : 0, mvp = bestOf();
       if (S.ph === 'over' && mvp) text(`최우수 선수 ★ ${mvp.n} (${mvp.k}킬 ${mvp.d}데스 ${mvp.as}도움) · 내 기록 ${my.k}킬 ${my.d}데스 ${my.as}도움`, CW / 2, 70 + oy, 20, '#ffd166');
-      if (S.ph === 'over' && gain) text(`경기 승리 보상 코어 +${gain} · 모은 코어 ${bag.c}`, CW / 2, oy - 45, 24, '#8dfff0');
+      if (S.ph === 'over' && gain) text(`경기 승리 보상 코어 +${gain}${['', ' (같은 상대는 하루 3번까지 100)', ' (상대가 거의 싸우지 않은 경기)'][gainWhy] || ''} · 모은 코어 ${bag.c}`, CW / 2, oy - 45, 24, '#8dfff0');
       if (S.ph === 'over' && S.mp) text(`${CHARS[my.c].name} 숙련도 +${S.mp}`, CW / 2, oy - 78, 24, '#ffd984');
       ctx.fillStyle = 'rgba(0,0,0,.8)'; ctx.fillRect(CW / 2 - 330, 90 + oy, 660, 60 + S.roster.length * 26);
       text('이름 · 캐릭터', CW / 2 - 310, 118 + oy, 15, '#a6b1c4', 'left'); text('킬 / 데스 / 도움', CW / 2 + 60, 118 + oy, 15, '#a6b1c4'); text('크레딧', CW / 2 + 170, 118 + oy, 15, '#a6b1c4'); text('핑', CW / 2 + 280, 118 + oy, 15, '#a6b1c4');
