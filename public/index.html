@@ -223,6 +223,12 @@
 @keyframes finPlate{0%{opacity:0}5%{opacity:1}88%{opacity:1}100%{opacity:0}}
 @keyframes finLine{from{transform:scaleX(0)}}
 @keyframes finWord{0%{transform:scale(2.4);opacity:0}60%{transform:scale(.94);opacity:1}100%{transform:none}}
+#tut{position:fixed;left:14px;top:200px;width:min(390px,calc(100vw - 28px));box-sizing:border-box;padding:12px 18px 13px;background:#051720e8;border-top:3px solid #ffd166;color:#e8edf5;z-index:5;user-select:none;-webkit-user-select:none}
+#tut[hidden]{display:none}#tut small{color:#82ebda;font-weight:700}#tut h2{margin:2px 0 4px;font-size:21px;color:#fff}#tut p{margin:0;font-size:16px;line-height:1.5}#tut p b{color:#ffd166}
+#tut .row{display:flex;align-items:center;gap:8px;margin:9px 0 0;flex-wrap:wrap}#tut #tutN{margin-right:auto;font-size:15px;font-weight:700;color:#ffd166}#tut .row button{font-size:13px;padding:5px 10px}
+#tut.end{left:50%;top:calc(50% - 40px);transform:translateX(-50%);width:min(560px,calc(100vw - 28px));padding:24px 28px}#tut.end h2{font-size:28px}#tut.end .row button{font-size:16px;padding:10px 16px}
+@media (max-height:680px){body.touch #tut:not(.end){top:52px}}@media (max-height:480px){#tut:not(.end){top:52px}#tut.end{top:52px}}
+#panel #quick .new{color:#ffd984;font-weight:900}
 @media (prefers-reduced-motion:reduce){#fin b,#fin.t5 b,#fin div::before,#fin div::after{animation:none}}
 </style>
 </head>
@@ -249,6 +255,7 @@
   <button data-k="mark" style="right:154px;top:70px;width:52px;height:52px;font-size:12px">핑</button>
   <button data-k="Tab" style="right:92px;top:70px;width:52px;height:52px;font-size:12px">점수</button>
 </div>
+<section id="tut" aria-live="polite" hidden><small id="tutI"></small><h2 id="tutT"></h2><p id="tutP"></p><div class="row"><span id="tutN"></span><button id="tutSkip"></button><button id="tutQuit"></button></div></section>
 <div id="shop"><div id="credits"></div><div class="row" id="guns"></div></div>
 <div id="admin">
   <h3>관리자</h3>
@@ -290,7 +297,7 @@
 <h1 aria-label="CORELOCK"><svg viewBox="0 0 641 100" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><g transform="translate(17 0) skewX(-10)"><path transform="translate(0 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(78 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(156 0)" d="M0 0H58L72 14V52L58 65L76 100H48L31 65H24V100H0ZM24 21V44H48V21Z"/><path transform="translate(234 0)" d="M0 0H66V21H24V39H60V60H24V79H66V100H0Z"/><path transform="translate(312 0)" d="M0 0H24V78H63V100H0Z"/><path transform="translate(390 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(468 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(546 0)" d="M0 0H24V39L46 0H74L44 48L75 100H46L24 61V100H0Z"/></g></svg></h1>
 <div class="subhead">코어록 <i></i> 5 대 5 팀 전술 슈팅</div>
 <button class="cta" data-go="draft" id="enter"><span>플레이</span><svg viewBox="0 0 40 24"><path d="M1 12h35M25 2l11 10-11 10"/></svg></button>
-<div id="quick"><button id="modeBtn" data-go="guide"></button><button data-go="armory" id="armBtn">총 스킨 뽑기</button><button data-go="options">설정</button></div>
+<div id="quick"><button data-tut></button><button id="modeBtn" data-go="guide"></button><button data-go="armory" id="armBtn">총 스킨 뽑기</button><button data-go="options">설정</button></div>
 </div>
 <div class="featured"><span>01　/　20</span><button id="featureBolt">BOLT <small>볼트　·　돌격</small> ↗</button></div>
 </main>
@@ -348,7 +355,7 @@
 <div><a id="toadmin" href="?admin=1">교사용 관리자 모드 ↗</a></div></section>
 <section id="guide" class="screen pane"><div class="eyeline"><em></em> FIELD MANUAL</div><h2>플레이 가이드</h2>
 <h3>라운드 승리 조건</h3><p>공격팀은 거점에 장치를 설치해 폭파하거나 상대 팀을 전멸시키세요. 수비팀은 설치를 저지하거나 장치를 해체하세요. 5라운드 후 공수를 교대하며, 6승을 먼저 거두면 승리합니다. 5대5 동점부터는 두 라운드 차로 승부가 날 때까지 연장합니다.</p>
-<h3>조작 안내</h3><div class="manual"></div><button class="cta" data-go="draft">캐릭터 선택　→</button></section>
+<h3>조작 안내</h3><div class="manual"></div><button class="cta" data-go="draft">캐릭터 선택　→</button> <button class="cta" data-tut></button></section>
 <footer><button data-go="home">←　홈으로</button><span>CORELOCK　 /　 01</span></footer>
 </div></div>
 <script>if (/[?&]solo=1/.test(location.search)) document.write('<script src="rules.js"><\/script>'); // AI와 연습: 규칙을 브라우저로 받아 서버 없이 혼자 돌린다 (다른 방에 영향 없음)</script>
@@ -4015,6 +4022,7 @@ const send = o => outbox.push(o);
 let fails = 0, ADMIN = false, adminKey = null, follow = null;
 let ping = 0; // 서버에 보내고 답을 받기까지 걸린 시간(ms), 최근 값들의 평균
 function loop() {
+  if (tut) tutTick();
   const evs = outbox.splice(0), t0 = performance.now();
   call(room, myId, ADMIN ? { key: adminKey, q: lastSeq } : { x: Math.round(me.x), y: Math.round(me.y), a: +yaw.toFixed(2), z: Math.round(me.z), sp: me.sp, q: lastSeq, pg: Math.round(ping), c: me.cr ? 1 : 0 }, evs)
     .then(r => { const dt = performance.now() - t0; ping = ping ? ping * 0.8 + dt * 0.2 : dt; fails = 0; apply(r); setTimeout(loop, gs ? 250 : 40); }) // Apps Script는 하루 사용량 제한이 있어 천천히 부른다
@@ -5150,7 +5158,7 @@ cv.addEventListener('mousedown', e => {
 // 마우스 고정: 경기 화면에서 아무 곳이나 클릭하거나 조작 키를 누르면 걸린다 (브라우저 규칙상 클릭이나 키 입력 순간에만 가능).
 // ESC로 풀었거나 다른 창에 다녀온 뒤에도 다음 클릭/키 입력에 다시 걸린다.
 function grab(e) {
-  if (TOUCH || locked || ADMIN || lobbyOpen || !S || e.code === 'Escape' || e.target.closest('button, input, select, a')) return;
+  if (TOUCH || locked || ADMIN || lobbyOpen || tut?.end || !S || e.code === 'Escape' || e.target.closest('button, input, select, a')) return;
   try { Promise.resolve(cv.requestPointerLock()).catch(() => {}); } catch {}
   // 앉기(Ctrl)와 W를 함께 누르면 브라우저가 탭을 닫는다. 전체 화면에서만 그 키를 게임이 받을 수 있다 (안 되는 브라우저는 아래 beforeunload가 막는다)
   if (!document.fullscreenElement) try { document.documentElement.requestFullscreen().then(() => navigator.keyboard?.lock(['ControlLeft', 'KeyW', 'KeyT', 'KeyN'])).catch(() => {}); } catch {}
@@ -5186,6 +5194,7 @@ addEventListener('keydown', e => {
   if (radio && num) { radio = false; if (num <= SAYS.length) say(num - 1); return; }
   if (num && !shopOn()) { if (num < 3) me.knife = false; else if (num === 3) me.knife = true; } // 1 2 총, 3 근접 무기
   if (e.code === 'KeyZ') mark();
+  if (e.code === 'Enter' && tut && !tut.end) tutGo();
   if (e.code === 'KeyM') bigMap = !bigMap;
   if (e.code === 'KeyB' && S) { if (S.ph === 'prep') { shopShut = !shopShut; shopUI(); } else note('무기고는 준비 시간에만 열 수 있습니다'); }
   if (e.code === 'KeyY' && !shopOn()) inspect();
@@ -6539,10 +6548,11 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
         : atk ? '장치가 터질 때까지 지키세요'
         : S.ph === 'planted' ? (atDev() ? '[F] 길게 눌러 장치 해체' : '장치가 설치됐습니다! 미니맵의 깜빡이는 곳으로 가서 해체하세요')
         : '거점 방어　/　장치 설치 저지';
-      const di = nearDoor(), fg = nearGun(), tip2 = tip[0] === '[' ? tip : fg ? `[F] ${WEAPONS[fg[2]].name} ${me.w === 'pistol' ? '줍기' : '바꿔 들기'}` : di >= 0 ? `[F] 셔터 ${S.dw && S.dw[di] ? '열기' : '닫기'}` : me.rope ? (M.ropes[me.rope.i].zip ? '[W] 바라보는 쪽으로 이동　[Space] 놓기' : '[W] 오르기　[S] 내려가기　[Space] 놓기') : nearRope() ? '[F] 로프 타기' : tip;
+      const di = nearDoor(), fg = nearGun(); let tip2 = tip[0] === '[' ? tip : fg ? `[F] ${WEAPONS[fg[2]].name} ${me.w === 'pistol' ? '줍기' : '바꿔 들기'}` : di >= 0 ? `[F] 셔터 ${S.dw && S.dw[di] ? '열기' : '닫기'}` : me.rope ? (M.ropes[me.rope.i].zip ? '[W] 바라보는 쪽으로 이동　[Space] 놓기' : '[W] 오르기　[S] 내려가기　[Space] 놓기') : nearRope() ? '[F] 로프 타기' : tip;
+      if (tut && tip2[0] !== '[') tip2 = ''; // 튜토리얼에서는 할 일을 카드가 알려 준다
       const active=tip2[0]==='[',y=active?CH*.63:locked||TOUCH?80:123;
       const width=Math.min(CW-24,tip2.length*13+25);
-      ctx.fillStyle='#041621c7';ctx.fillRect((CW-width)/2,y-19,width,29);
+      ctx.fillStyle='#041621c7';if(tip2)ctx.fillRect((CW-width)/2,y-19,width,29);
       text(tip2,CW/2,y+1,active?17:14,active?'#ffd166':'#e8edf5','center',width-14);
     }
   }
@@ -6554,8 +6564,87 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   if (my && my.al && finNow && !finNow.apex) for (const t of [FIN_CUT, finLife * 1000]) { const a = 1 - Math.abs(now - finT - t) / 170; if (a > 0) { ctx.fillStyle = `rgba(4,12,20,${a})`; ctx.fillRect(0, 0, CW, CH); } } // 내 눈과 막킬 장면을 오갈 때 잠깐 어두워진다
   if (S.msg !== msgWas) { msgWas = S.msg; msgT = now; }
   if (S.msg) { const CH = finNow ? 392 : hud.height, k = Math.min(1, (now - msgT) / 250), bw2 = CW * (0.3 + 0.7 * k); const g = ctx.createLinearGradient(CW / 2 - bw2 / 2, 0, CW / 2 + bw2 / 2, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(10,14,24,.78)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(CW / 2 - bw2 / 2, CH / 2 - 128, bw2, 76); ctx.fillStyle = 'rgba(255,209,102,.8)'; ctx.fillRect(CW / 2 - bw2 * 0.3, CH / 2 - 128, bw2 * 0.6, 2); ctx.fillRect(CW / 2 - bw2 * 0.3, CH / 2 - 54, bw2 * 0.6, 2); ctx.globalAlpha = k; text(S.msg, CW / 2, CH / 2 - 76, 40 + (1 - k) * 16, '#ffd166', 'center', CW * 0.9); ctx.globalAlpha = 1; } // 라운드 알림: 가운데 띠가 펼쳐지며 글자가 들어온다
+  if (tut) tutMark();
   drawFps(now, Math.round(20 + H * ms));
 }
+
+// ---- 튜토리얼: 서버 없이 혼자(local) 방직소에서 하나씩 해 본다. 봇은 움직이지 않는 훈련 인형이고, 규칙은 진짜 경기와 같은 것을 쓴다 ----
+// 자리는 맵처럼 원래 크기로 적는다 (test.js가 벽 속이 아닌지 확인)
+const TUT_AT = { start: [180, 740], gate: [560, 840], doll: [[860, 800], [900, 845], [870, 885], [2460, 740]], rope: [1200, 638], plant: [1500, 420], site: [1680, 250], defuse: [1700, 430] };
+let tut = null; // { i: 지금 단계(-1은 시작 전), on: 단계를 시작했나, end: 다 끝났나, n: 해낸 것들 }
+const tutMe = () => local.s.pl[myId];
+function tutPut([x, y], a) { const p = tutMe(); Object.assign(p, { x: big(x), y: big(y), a, z: 0, gz: 0, mb: null, rs: (p.rs || 0) + 1 }); } // rs가 바뀌면 내 화면도 그 자리에서 다시 시작한다
+const tutKey = (key, touch) => TOUCH ? touch : key;
+// 단계: 제목, 할 일(HTML), at = 노란 표시 자리, on = 시작할 때, ok = 다 했는가 또는 [한 개수, 할 개수]
+const TUT = [
+  { t: '둘러보기', p: () => tutKey('화면을 한 번 <b>클릭</b>하고 <b>마우스</b>를 움직여 주위를 둘러보세요. 마우스를 다시 꺼낼 때는 <b>Esc</b>를 누릅니다.', '빈 화면을 <b>손가락으로 밀어</b> 주위를 둘러보세요.'),
+    on: () => { tut.yaw = yaw; tut.n = 0; }, ok: () => { tut.n += Math.abs(yaw - tut.yaw); tut.yaw = yaw; return tut.n > 2; } },
+  { t: '이동하기', p: () => tutKey('<b>W A S D</b>로 노란 표시까지 걸어가세요.', '왼쪽 아래 <b>동그라미</b>를 밀어 노란 표시까지 걸어가세요.'),
+    at: TUT_AT.gate, ok: () => dist(me, { x: big(TUT_AT.gate[0]), y: big(TUT_AT.gate[1]) }) < 90 },
+  { t: '점프와 앉기', p: () => tutKey('<b>Space</b>로 뛰고 <b>Ctrl</b>로 앉아 보세요. 앉아서 쏘면 더 정확하고, <b>Shift</b>를 누르고 걸으면 발소리가 나지 않습니다.', '<b>점프</b>와 <b>앉기</b> 버튼을 한 번씩 눌러 보세요. 앉아서 쏘면 더 정확합니다.'),
+    on: () => { tut.n = {}; }, ok: () => { if (me.vz > 60) tut.n.j = 1; if (me.cr) tut.n.c = 1; return [Object.keys(tut.n).length, 2]; } },
+  { t: '사격하기', p: () => tutKey('<b>왼쪽 클릭</b>으로 쏘고, 멀면 <b>오른쪽 클릭</b>으로 조준하세요. 멈춰 서서 <b>머리</b>를 맞히면 훨씬 아픕니다. 총알이 떨어지면 <b>R</b>로 장전합니다.', '<b>사격</b> 버튼으로 쏘고, 멀면 <b>조준</b>을 누르세요. 멈춰 서서 <b>머리</b>를 맞히면 훨씬 아픕니다. 총알이 떨어지면 <b>장전</b>을 누릅니다.'),
+    on: () => {
+      const p = tutMe(), gate = TUT_AT.gate; if (Math.hypot(p.x - big(gate[0]), p.y - big(gate[1])) > 200) tutPut(gate, 0);
+      tut.dolls = Object.values(local.s.pl).filter(q => q.bot); // 마지막 하나는 멀리 숨겨 둔다: 상대가 모두 쓰러지면 라운드가 끝나 버린다
+      tut.dolls.forEach((q, i) => { const [x, y] = TUT_AT.doll[i]; Object.assign(q, { x: big(x), y: big(y), ox: big(x), oy: big(y), a: Math.PI, hp: 100, al: true }); });
+    }, ok: () => [tut.dolls.slice(0, 3).filter(q => !q.al).length, 3] },
+  { t: '스킬 쓰기', p: () => '캐릭터마다 스킬이 다릅니다. 지금은 볼트예요. <b>Q</b> 돌진, <b>E</b> 슬라이딩, <b>C</b> 도약을 한 번씩 써 보세요.',
+    on: () => { tutMe().sk = [3, 3, 3]; me.cds = { Q: 0, E: 0, C: 0 }; tut.n = {}; }, ok: () => { for (const k of 'QEC') if (me.cds[k] > 0) tut.n[k] = 1; return [Object.keys(tut.n).length, 3]; } },
+  { t: '필살기 쓰기', p: () => '필살기는 라운드가 지나거나, 상대를 쓰러뜨리거나, 보라색 구슬을 먹으면 찹니다. 지금 다 채워 드렸으니 <b>X</b>를 눌러 보세요.',
+    on: () => { tutMe().u = ULT; }, ok: () => me.overT > 0 },
+  { t: '로프 타기', p: () => tutKey('노란 표시의 로프 앞에서 <b>F</b>로 잡고 <b>W</b>로 끝까지 올라가세요. 내려올 때는 <b>S</b>입니다.', '노란 표시의 로프 앞에서 <b>설치 해체</b> 버튼으로 잡고, 동그라미를 <b>위로</b> 밀어 끝까지 올라가세요.'),
+    at: TUT_AT.rope, ok: () => me.z > 70 && me.gnd && !me.rope },
+  { t: '장치 설치하기', p: () => tutKey('공격팀은 거점에 장치를 설치하면 유리합니다. 노란 표시로 가서 <b>F</b>를 <b>3초 동안 누르고</b> 계세요.', '공격팀은 거점에 장치를 설치하면 유리합니다. 노란 표시로 가서 <b>설치 해체</b> 버튼을 <b>3초 동안 누르고</b> 계세요.'),
+    at: TUT_AT.site, on: () => { tutPut(TUT_AT.plant, -.7); tutMe().dv = 1; }, ok: () => local.s.ph === 'planted' },
+  { t: '장치 해체하기', p: () => tutKey('이번에는 수비팀입니다. 장치 옆에서 <b>F</b>를 <b>5초 동안 누르고</b> 계세요. 실제 경기에서는 설치된 지 35초가 지나면 터집니다.', '이번에는 수비팀입니다. 장치 옆에서 <b>설치 해체</b> 버튼을 <b>5초 동안 누르고</b> 계세요. 실제 경기에서는 설치된 지 35초가 지나면 터집니다.'),
+    at: TUT_AT.site, on: () => {
+      const s = local.s, [x, y] = TUT_AT.site; tutMe().dv = 0; s.dev = s.dev || { x: big(x), y: big(y), z: 0 }; s.ph = 'planted'; s.rd = 5; // 6라운드부터 공수가 바뀐다
+      tutPut(TUT_AT.defuse, Math.atan2(s.dev.y - big(TUT_AT.defuse[1]), s.dev.x - big(TUT_AT.defuse[0])));
+    }, ok: () => local.s.ph === 'end' },
+];
+function tutStart() {
+  const s = local.s, run = evs => step(s, '', { key: ADMIN_KEY }, evs, Date.now()), p = tutMe();
+  run([{ t: 'stop' }, { t: 'nobot' }]); p.t = 0; p.c = 'bolt';
+  run([...TUT_AT.doll.map(() => ({ t: 'bot', team: 1 })), { t: 'start', map: 'mill' }]);
+  s.ph = 'live'; s.orb = []; p.dv = 0; s.bk = Infinity; // 봇이 생각할 차례가 오지 않는다
+  Object.values(s.pl).filter(q => q.bot).forEach((q, i) => { q.n = '훈련 인형 ' + (i + 1); q.x = big(TUT_AT.doll[3][0]); });
+  tut.i = 0;
+}
+function tutTick() { // 규칙을 돌리기 직전마다
+  if (!S || !tutMe()) return; if (tut.i < 0) return tutStart(); // 새 맵을 받은 다음 번부터 단계를 센다
+  if (curMap !== 'mill' || me.sp !== local.s.sp * 100 + (tutMe().rs || 0)) return;
+  local.s.end = Date.now() + (local.s.ph === 'planted' ? 35000 : local.s.ph === 'end' ? 4000 : 90000); // 시간에 쫓기지 않게 멈춰 둔다
+  if (tut.end) return;
+  const o = TUT[tut.i];
+  if (!tut.on) { tut.on = true; o.on?.(); $('tut').hidden = false; $('tut').className = ''; $('tutI').textContent = `튜토리얼 ${tut.i + 1} / ${TUT.length}`; $('tutT').textContent = o.t; $('tutP').innerHTML = o.p(); $('tutN').textContent = ''; $('tutSkip').textContent = tutKey('건너뛰기 (Enter)', '건너뛰기'); $('tutQuit').textContent = '그만하기'; return; }
+  const r = o.ok(), n = Array.isArray(r) ? `${r[0]} / ${r[1]}` : ''; if ($('tutN').textContent !== n) $('tutN').textContent = n;
+  if (n ? r[0] >= r[1] : r) { play('ready'); tutGo(); }
+}
+function tutGo() { // 다음 단계로
+  if (!tut.on) return;
+  tut.on = false; if (++tut.i < TUT.length) return;
+  tut.end = true; store('tut', 1); tutBtns(); mouse.down = mouse.right = false; keys.clear(); if (document.pointerLockElement) document.exitPointerLock();
+  $('tut').className = 'end'; $('tutI').textContent = '튜토리얼 끝'; $('tutT').textContent = '이제 경기할 준비가 됐습니다'; $('tutN').textContent = '';
+  $('tutP').innerHTML = tutKey('경기는 라운드마다 <b>준비 시간</b>으로 시작합니다. 그때 열리는 무기고에서 <b>숫자 키</b>로 총을 사세요. 조작이 헷갈리면 첫 화면의 플레이 가이드를 보면 됩니다.', '경기는 라운드마다 <b>준비 시간</b>으로 시작합니다. 그때 열리는 무기고에서 총을 눌러 사세요. 조작이 헷갈리면 첫 화면의 플레이 가이드를 보면 됩니다.');
+  $('tutSkip').textContent = 'AI와 연습하기'; $('tutQuit').textContent = '첫 화면으로';
+}
+function tutStop(view) {
+  tut = null; $('tut').hidden = true; local.s.bk = 0; step(local.s, '', { key: ADMIN_KEY }, [{ t: 'stop' }, { t: 'nobot' }], Date.now()); openView(view);
+}
+function tutMark() { // 가야 할 자리: 벽 너머로도 보이는 노란 표시. 화면 밖이면 가장자리에
+  if (tut.i < 3) warmModels(); // 준비 시간이 없으니 인형이 나오기 전에 만들어 둔다
+  const o = !tut.end && tut.on && TUT[tut.i]; if (!o?.at) return;
+  const dev = o.at === TUT_AT.site && S.dev, x = dev ? dev.x : big(o.at[0]), y = dev ? dev.y : big(o.at[1]), v = new THREE.Vector3(x, 30, y).project(camera), CW = hud.width, CH = hud.height;
+  const k = v.z > 1 ? -1 : 1, away = k < 0 || Math.abs(v.x) > .9 || Math.abs(v.y) > .7, m = away ? Math.max(Math.abs(v.x) / .9, Math.abs(v.y) / .7) || 1 : 1, X = CW / 2 * (1 + k * v.x / m), y0 = CH / 2 * (1 - k * v.y / m), c = $('tut').getBoundingClientRect(), Y = X < c.right + 12 && y0 > c.top - 45 && y0 < c.bottom + 16 ? c.bottom + 16 : y0; // 카드에 가려지지 않게
+  ctx.save(); ctx.translate(X, Y); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#ffd166'; ctx.strokeStyle = '#041621'; ctx.lineWidth = 3; ctx.fillRect(-9, -9, 18, 18); ctx.strokeRect(-9, -9, 18, 18); ctx.restore();
+  text(Math.round(dist(me, { x, y }) / 20) + 'm', X, Y + 32, 15, '#ffd166');
+}
+const tutBtns = () => { for (const b of document.querySelectorAll('[data-tut]')) { b.hidden = gs; b.textContent = store('tut') ? '튜토리얼' : '처음이면 튜토리얼'; b.classList.toggle('new', !store('tut')); } };
+tutBtns();
+for (const b of document.querySelectorAll('[data-tut]')) b.onclick = () => { if (local) tut = { i: -1 }; else location.href = (room === 'main' ? '?' : '?room=' + encodeURIComponent(room) + '&') + 'solo=1&tut=1'; };
+$('tutSkip').onclick = () => { $('tutSkip').blur(); tut.end ? tutStop('draft') : tutGo(); };
+$('tutQuit').onclick = () => { if (/[?&]solo=1/.test(location.search)) location.href = room === 'main' ? '?' : '?room=' + encodeURIComponent(room); else tutStop('home'); };
 
 // 방 이름: 웹 앱 주소 뒤에 ?room=이름, 관리자 화면: ?admin=1
 function boot(q) {
@@ -6570,6 +6659,7 @@ if (local) {
   window.GEO = MAPS; // 규칙이 벽 모양을 알아야 봇이 길을 찾는다
   $('toadmin').parentNode.style.display = $('solohint').style.display = $('proom').style.display = 'none'; $('solobox').style.display = '';
   if (/[?&]solo=1/.test(location.search)) { $('tomain').style.display = ''; $('tomain').href = '?room=' + encodeURIComponent(new URLSearchParams(location.search).get('room') || 'main'); }
+  if (/[?&]tut=1/.test(location.search)) { tut = { i: -1 }; history.replaceState(null, '', location.search.replace('&tut=1', '')); } // 새로 고치면 연습 화면
   $('solo').onclick = () => {
     step(local.s, myId, {}, [{ t: 'pick', team: sel.team ?? S.my.t ?? 0, char:sel.char }], Date.now());
     const mine = local.s.pl[myId].t; // 우리 팀 봇 1명, 상대 봇 2명과 연습

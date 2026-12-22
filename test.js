@@ -899,3 +899,14 @@ console.log('규칙 점검 통과');
   for (const [n, s] of Object.entries(g.SND)) assert(s.length === 6 && g.ROOM[s[1]] && s[0] < (n.startsWith('x_') ? 8 : 6), n); // x_: 초월 총의 긴 소리
   console.log('소리 점검 통과');
 }
+{ // 튜토리얼: 인형이 가만히 있고, 셋을 쓰러뜨려도 라운드가 안 끝나고, 설치와 해체가 된다. 자리는 모두 1층 빈 땅이다
+  use(MAPS); const g = MAPS.mill, K = { key: sb.ADMIN_KEY }, AT = new Function('return ' + html.match(/const TUT_AT = (\{.*\});/)[1])(), s = sb.newRoom(); let t = 1000; s.map = 'mill';
+  for (const [x, y] of [AT.start, AT.gate, ...AT.doll, AT.plant, AT.site, AT.defuse].map(p => p.map(v => Math.round(v * 1.3)))) assert(!sb.inWall(s, x, y, 14, 0) && g.floor(x, y, 0) === 0, '튜토리얼 자리가 막힘 ' + [x, y]);
+  assert(g.ropeNear(g, AT.rope[0] * 1.3, AT.rope[1] * 1.3, 0)); { const A = g.sites[0], [x, y] = AT.site.map(v => v * 1.3); assert(x > A.x && x < A.x + A.w && y > A.y && y < A.y + A.h); }
+  const id = sb.step(s, '', {}, [], t).id, p = s.pl[id]; p.t = 0;
+  sb.step(s, '', K, [...AT.doll.map(() => ({ t: 'bot', team: 1 })), { t: 'start', map: 'mill' }], t); s.ph = 'live'; s.end = 1e9; s.bk = Infinity;
+  const dolls = Object.values(s.pl).filter(q => q.bot), was = JSON.stringify(dolls.map(q => [q.x, q.y])), tick = evs => sb.step(s, id, { x: p.x, y: p.y, a: 0, z: 0, sp: s.sp * 100 }, evs || [], t += 100);
+  for (let i = 0; i < 30; i++) tick(); assert.strictEqual(JSON.stringify(dolls.map(q => [q.x, q.y])), was);
+  for (const q of dolls.slice(0, 3)) sb.hurt(s, p, q, 200, 'pistol', 'head', t); tick(); assert.strictEqual(s.ph, 'live');
+  p.dv = 1; tick([{ t: 'plant' }]); assert.strictEqual(s.ph, 'planted'); s.end = 1e9; s.rd = 5; tick([{ t: 'defuse' }]); assert.strictEqual(s.ph, 'end');
+}
