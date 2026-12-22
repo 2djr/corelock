@@ -10,6 +10,40 @@ assert(src.includes('v * 13 / 10')); const MAPS1 = new Function(src.replace('v *
 const real = Object.fromEntries(Object.keys(MAPS).map(id => [id, { atk: sb.MAPS[id].atk.slice(0, 2), def: sb.MAPS[id].def.slice(0, 2) }]));
 const use = geo => { sb.GEO = geo; for (const k in sb.NAV) delete sb.NAV[k]; for (const id in geo) for (const side of ['atk', 'def']) { const v = geo === MAPS ? real[id][side] : geo[id][side]; sb.MAPS[id][side][0] = v[0]; sb.MAPS[id][side][1] = v[1]; } };
 use(MAPS1);
+{
+  const saved = sb.GEO;
+  sb.GEO = { depot: { walls: [] } };
+  const fixture = c => {
+    const room=sb.newRoom();
+    const player=(t,x)=>({x,y:500,t,al:true,hp:100,a:0,c});
+    room.pl={a:player(0,500),b:player(1,650)};
+    return room;
+  };
+  for(const c of sb.NEW_KITS) for(let i=0;i<4;i++){
+    const room=fixture(c);
+    sb.kitCast(room,'a',room.pl.a,i,10000,100);
+    sb.kitTick(room,10500);
+    assert(Number.isFinite(room.pl.a.x) && Number.isFinite(room.pl.b.hp));
+    sb.kitTick(room,20000);
+    assert(!room.tools?.length);
+  }
+  const room=fixture('moth'), enemy=room.pl.b;
+  sb.kitCast(room,'a',room.pl.a,3,10000,100);
+  sb.kitTick(room,10500);
+  assert(enemy.mkT>10500 && !enemy.dazzle);
+  enemy.a=Math.PI;
+  sb.kitTick(room,11500);
+  assert(enemy.dazzle>11500 && enemy.mkT<11500);
+  const bell=fixture('chime');
+  sb.kitCast(bell,'a',bell.pl.a,0,10000,100);
+  sb.kitTick(bell,10500);
+  assert(!bell.pl.b.mkT);
+  bell.pl.b.report=10700;
+  sb.kitTick(bell,11000);
+  assert(bell.pl.b.mkT>11000);
+  sb.GEO=saved;
+  console.log('신규 40개 스킬과 등불·반향 조건 점검 통과');
+}
 
 // 규칙 점검
 const s = sb.newRoom(); let t = 1000, a, b;
@@ -160,7 +194,7 @@ for (const bm of ['cross', 'harbor', 'summit']) for (let tries = 0, ok = false; 
   for (let i = 0; i < 11; i++) ids.push(sb.step(r, '', {}, [{ t: 'pick', team: i % 2, char: 'bolt' }], 1).id);
   for (const tm of [0, 1]) { const cs = ids.map(i => r.pl[i]).filter(p => p.t === tm).map(p => p.c); assert.strictEqual(cs.length, 5); assert.strictEqual(new Set(cs).size, 5); }
   assert.strictEqual(r.pl[ids[10]].t, null, '11번째는 팀이 꽉 차서 못 들어감');
-  assert.strictEqual(Object.keys(sb.CD_OK).length, 20);
+  assert.strictEqual(Object.keys(sb.CD_OK).length, 30);
   sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], 2); assert.strictEqual(r.ph, 'prep');
 }
 use(MAPS1);
@@ -560,7 +594,7 @@ console.log('규칙 점검 통과');
   const pick = (from, to) => html.slice(html.indexOf(from), html.indexOf(to, html.indexOf(from)));
   const shapes = [...pick('const VXK = {', '\n};').matchAll(/^  (\w+): \(/gm)].map(m => m[1]), hue = eval('(' + pick('const HUE = ', ';\n').slice(12) + ')'), zone = eval('(' + pick('const ZONEHUE = ', ';\n').slice(16) + ')'), floor = eval('(' + pick('const FLRK = ', ';\n').slice(13) + ')');
   assert.equal(shapes.length, 16);
-  const chars = [...pick('const CHARS = {', '\n};').matchAll(/^  (\w+): \{ name/gm)].map(m => m[1]); assert.equal(chars.length, 20);
+  const chars = [...pick('const CHARS = {', '\n};').matchAll(/^  (\w+): \{ name/gm)].map(m => m[1]); assert.equal(chars.length, 30);
   for (const c of chars) assert(hue[c] && hue[c].length === 4 && shapes.includes(hue[c][3]), c + ' 빛깔');
   for (const m of html.matchAll(/\bemit\('(\w+)'/g)) assert(shapes.includes(m[1]), '없는 입자 모양 ' + m[1]);
   for (const m of html.matchAll(/\bdisc\('(\w+)'/g)) assert(m[1] in floor, '없는 바닥 무늬 ' + m[1]);
@@ -645,7 +679,7 @@ console.log('규칙 점검 통과');
 { // 캐릭터 20명 모두 체형·옷 표에 있어야 모형이 만들어진다
   const table = n => { const a = html.indexOf(`const ${n} = {`); assert(a >= 0, n); return vm.runInNewContext(`(${html.slice(html.indexOf('{', a), html.indexOf('\n};', a) + 2)})`); };
   const ids = Object.keys(table('SUIT')).sort();
-  assert.equal(ids.length, 20);
+  assert.equal(ids.length, 30);
   for (const n of ['SCULPT', 'COSTUME']) assert.deepEqual(Object.keys(table(n)).sort(), ids, n);
   console.log('캐릭터 체형·옷 표 점검 통과');
 }
@@ -653,12 +687,12 @@ console.log('규칙 점검 통과');
 { // 봇은 캐릭터를 하나씩 맡아 그 캐릭터의 스킬과 필살기를 쓴다
   const K = { key: sb.ADMIN_KEY }, cast = {}, all = Object.keys(sb.CD_OK); let t = 1000;
   assert.deepEqual(Object.keys(sb.BOTSK).sort(), all.slice().sort());
-  for (let i = 0; i < 20; i += 5) { // 5명씩 네 조로 나눠 20명이 모두 한 번씩 경기한다
+  for (let i = 0; i < all.length; i += 5) { // 5명씩 여섯 조로 나눠 30명이 모두 한 번씩 경기한다
     const s = sb.newRoom(), bot = team => ({ t: 'bot', team });
     sb.step(s, '', K, [0, 0, 0, 0, 0, 1, 1, 1, 1, 1].map(bot), t);
     for (const team of [0, 1]) assert.strictEqual(new Set(Object.values(s.pl).filter(p => p.t === team).map(p => p.c)).size, 5, '팀 안에서 캐릭터가 겹침');
-    Object.values(s.pl).forEach((p, k) => { p.c = all[(i + k) % 20]; });
-    sb.step(s, '', K, [{ t: 'start', map: ['depot', 'cross', 'garden', 'harbor'][i / 5] }], t);
+    Object.values(s.pl).forEach((p, k) => { p.c = all[(i + k) % all.length]; });
+    sb.step(s, '', K, [{ t: 'start', map: ['depot', 'cross', 'garden', 'harbor'][i / 5 % 4] }], t);
     for (let n = 0; n < 9000 && s.ph !== 'over'; n++) {
       const u = Object.values(s.pl).map(p => [p, p.u, String(p.sk)]);
       sb.step(s, '', K, [], t += 100);

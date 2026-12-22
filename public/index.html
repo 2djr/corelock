@@ -86,7 +86,7 @@
   .selection{display:grid;grid-template-columns:39fr 27fr 31fr;gap:3vw;align-items:center}
   #panel h2{font-size:clamp(26px,2.35vw,42px);letter-spacing:-.03em;margin:8px 0 20px}
   #panel h2 small{font-size:14px;font-weight:700;letter-spacing:0;color:var(--ice);margin-left:6px}
-  #chars{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(4px,.5vw,10px)}
+  #chars{max-height:57vh;overflow-y:auto;display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(4px,.5vw,10px)}
   #chars .char{overflow:hidden;position:relative;background:#102f3d;clip-path:polygon(0 0,100% 0,100% 92%,90% 100%,0 100%);border:2px solid transparent}
   #chars i{background-repeat:no-repeat;aspect-ratio:1.21;display:block}
   #chars b{display:block;padding:4px 0;font-size:clamp(11px,.93vw,16px)}
@@ -560,6 +560,8 @@ const applyDoors = () => { const dw = (S && S.dw) || []; doorKey = curMap + dw.j
 // 캐릭터: Q, E, C 스킬과 X 필살기. 각 항목은 [이름, 재사용 시간(초), 설명, 실행 함수]. 실행 함수가 false를 돌려주면 쓰지 않은 것으로 친다.
 // 필살기는 점수 ULT점이 차면 쓸 수 있다 (라운드마다 +1, 처치마다 +1, 맵의 보라색 구슬을 먹으면 +1. 값은 rules.js의 ULT와 같아야 한다).
 const ULT = 4;
+function kitAim(){ return true; }
+function kitRange(skill){ return skill[3]===kitAim ? Math.round(dist(me,aimPt(420))) : undefined; }
 const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·기만). 캐릭터마다 혼자만 가진 기술이 있다. 다섯 번째 값은 "다시 누르면 이어지는 스킬"이 지금 이어질 차례인지
   bolt: { name: '볼트', role: '돌격', ab: {
     Q: ['돌진', 8, '바라보는 방향으로 순식간에 돌진', () => { me.dashT = 0.15; }],
@@ -661,6 +663,56 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     E: ['감지 말뚝', 20, '바라보는 곳에 감지 말뚝을 꽂음. 가까이 지나가는 적이 팀에 드러남 (적이 쏴서 부술 수 있음)', () => { const p = aimPt(450); toss(p, p => send({ t: 'put', k: 'sensor', ...p })); }],
     C: ['드론 섬광', 18, '작은 드론이 날아가 바라보는 곳 위에서 1초 뒤 번쩍임 (나와 팀원도 보면 눈이 멂)', () => flash(aimPt(550))],
     X: ['위성 스캔', 0, '맵 전체를 3초 간격으로 세 번 훑어 매번 모든 적의 위치를 2초간 공개', () => { for (const t of [0, 3000, 6000]) setTimeout(() => { if (S.my && S.my.al) { send({ t: 'rv', r: 9999, d: 2 }); ring('scan', me, 600); } }, t); }] } },
+  pleat: { name: '플리트', role: '차단', ab: {
+    Q: ['접이식 발판', 12, '밟으면 튀어 오르는 종이 발판', kitAim],
+    E: ['종이비행기', 16, '전진하며 주변 적을 표시', kitAim],
+    C: ['종이 상자', 18, '정사각형 엄폐물을 펼침', kitAim],
+    X: ['접힌 성채', 0, '사방에 틈이 있는 성채 전개', kitAim] } },
+  tally: { name: '탤리', role: '지원', ab: {
+    Q: ['자력 회수', 12, '가까운 바닥 무기를 발밑으로 당김', kitAim],
+    E: ['자기 장전', 16, '근처 아군의 탄창을 즉시 채움', kitAim],
+    C: ['극성 반전', 18, '주변 적 설치물을 5초간 제거', kitAim],
+    X: ['자기 폭풍', 0, '가까운 적 총기를 2.7초간 잠금', kitAim] } },
+  nacre: { name: '네이커', role: '선도', ab: {
+    Q: ['잠망경', 12, '렌즈를 보지 않는 적만 탐지', kitAim],
+    E: ['반사광', 16, '첫 피격 시 공격자의 눈을 부시게 함', kitAim],
+    C: ['잔광', 18, '렌즈를 보는 적의 주변 시야 왜곡', kitAim],
+    X: ['거울 세계', 0, '가까운 적의 시야에 프리즘 간섭', kitAim] } },
+  spindle: { name: '스핀들', role: '돌격', ab: {
+    Q: ['와이어 견인', 12, '조준 거리만큼 벽 앞까지 끌려감', kitAim],
+    E: ['측면 반동', 16, '조준 거리에 비례해 오른쪽으로 튕김', kitAim],
+    C: ['짚라인', 18, '출발점에 선 아군을 목표까지 견인', kitAim],
+    X: ['프리러닝', 0, '6.5초 동안 가속하고 이동 중 총탄 피해 40% 경감', kitAim] } },
+  kiln: { name: '킬른', role: '수호', ab: {
+    Q: ['파편 지대', 12, '움직이는 적만 피해와 위치 노출', kitAim],
+    E: ['금빛 복원', 16, '주변 방벽을 수리하고 수명 2초 연장', kitAim],
+    C: ['백자 갑옷', 18, '다음 피해를 최대 8로 제한', kitAim],
+    X: ['백자 군단', 0, '모든 아군에게 깨지면 한 번 재생하는 갑옷 부여', kitAim] } },
+  ratchet: { name: '래칫', role: '화력', ab: {
+    Q: ['과열', 12, '6.5초간 세 번째 명중마다 추가 피해 22', kitAim],
+    E: ['급정지', 16, '처음 움직이는 적을 붙드는 톱니 덫', kitAim],
+    C: ['보강판', 18, '다음 총탄의 위력을 방탄복으로 전환', kitAim],
+    X: ['분쇄기', 0, '회전하는 톱날이 닿을 때마다 피해 19', kitAim] } },
+  chime: { name: '차임', role: '지원', ab: {
+    Q: ['반향', 12, '범위 안에서 총을 쏜 적만 탐지', kitAim],
+    E: ['치유종', 16, '사격을 멈춘 아군의 잃은 체력에 비례해 회복', kitAim],
+    C: ['잔향', 18, '다음 명중으로 적 총기를 1.3초간 잠금', kitAim],
+    X: ['합주', 0, '아군이 총탄을 명중시킬 때마다 다른 팀원 체력 4 회복', kitAim] } },
+  ink: { name: '잉크', role: '차단', ab: {
+    Q: ['먹구름', 12, '움직이는 적의 시야에 잉크가 묻음', kitAim],
+    E: ['끈끈이', 16, '빠져나간 뒤에도 잠시 이동 속도 감소', kitAim],
+    C: ['형광표식', 18, '다음에 맞힌 적의 이동 경로를 노출', kitAim],
+    X: ['잉크폭풍', 0, '적의 시야를 가리고 이동 경로에 형광 흔적 생성', kitAim] } },
+  keel: { name: '킬', role: '수호', ab: {
+    Q: ['닻', 12, '구역 가장자리의 적을 중심으로 되감음', kitAim],
+    E: ['방파제', 16, '조준 거리에 길고 얇은 방파제 설치', kitAim],
+    C: ['선체장갑', 18, '등 뒤에서 받는 총탄 피해 75% 경감', kitAim],
+    X: ['해일', 0, '전진하는 파도가 적을 연속으로 밀어냄', kitAim] } },
+  moth: { name: '모스', role: '기만', ab: {
+    Q: ['빛가루', 12, '처음으로 빛을 바라본 적의 눈을 부시게 함', kitAim],
+    E: ['밤안개', 16, '안에서 사격을 멈추면 아군이 은신', kitAim],
+    C: ['날갯짓', 18, '앞으로 뛰며 원래 위치에 섬광 잔상 생성', kitAim],
+    X: ['등불', 0, '빛을 보면 눈부심, 외면하면 위치 노출', kitAim] } }
 };
 const SRC = { burn: '화염', boom: '폭발', knife: '칼' }; // 사망 요약에 나오는 스킬 피해 이름
 
@@ -3023,7 +3075,17 @@ const SUIT = {
   ember: ["#261d2c", "#501e24", "#ff931a"],
   fuse: ["#c7d927", "#442351", "#ffea51"],
   howser: ["#344868", "#252e3c", "#ff7734"],
-  mirror: ["#ccc4d9", "#582454", "#f876ed"]
+  mirror: ["#ccc4d9", "#582454", "#f876ed"],
+  pleat: ['#d63536', '#232231', '#fff1cb'],
+  tally: ['#e8a22a', '#232231', '#f74637'],
+  nacre: ['#e2d7ec', '#232231', '#74ebff'],
+  spindle: ['#208f84', '#232231', '#6effeb'],
+  kiln: ['#333762', '#232231', '#ffcc54'],
+  ratchet: ['#f87320', '#232231', '#ffd54a'],
+  chime: ['#427d6f', '#232231', '#ffc364'],
+  ink: ['#382339', '#232231', '#ff2297'],
+  keel: ['#313961', '#232231', '#ffe6be'],
+  moth: ['#583765', '#232231', '#eaf53b']
 };
 // ---- 캐릭터 조각: 컨셉아트(public/art/1~5.jpg)를 보고 한 명씩 따로 만든다 ----
 // tall 키, skin 피부, hair 머리색. 판정 크기는 모두 같고 보이는 모습만 다르다
@@ -3051,6 +3113,16 @@ const SCULPT = {
   fuse:   { tall: .93,  skin: '#eaae88', hair: '#6b2c84', f: { w: 1, jaw: 1.24, chin: .65, nose: [.5, .8], brow: .02, cheek: .26, lip: [.8, '#c0525a'], eye: [.24, .16, 1.15], eb: [.12, .24], iris: '#7a4a9a', lid: '#c06a7a', liner: 1, grin: 1, blush: .4, tilt: [.05, .12] }, b: { sh: 3.7, ch: 1.9, wa: 2.3, hp: 3.3, bust: .4, arm: .98, leg: 1.04, nk: .88 }, p: { hip: [.2, -.12], kn: [-.24, -.04], lean: .02, sway: .08, twist: -.1, out: .3, wide: 0.18 } },
   howser: { tall: 1.05, skin: '#c98a66', hair: '#c9c5c2', f: { w: 1.12, jaw: 1.9, chin: 1.4, nose: [.86, 1.25], brow: .4, cheek: .26, lip: [.5, '#96594a'], eye: [.17, .02, .92], eb: [.2, .3], iris: '#5d7486', age: 1, tilt: [.05, 0] }, b: { sh: 5.5, ch: 3.2, wa: 3.7, hp: 3.75, belly: .3, arm: 1.82, leg: 1.46, nk: 1.85 }, p: { hip: [.1, -.1], kn: [-.08, 0], lean: .03, sway: 0, twist: .05, out: .3, wide: 0.22 } },
   mirror: { tall: 1.05, skin: '#ecc7ae', hair: '#1a171d', f: { w: .88, jaw: 1.16, chin: .8, nose: [.74, .75], brow: .1, cheek: .24, lip: [.85, '#b4696a'], eye: [.22, .14, 1.02], eb: [.11, .14], iris: '#6c5a80', liner: .7, tilt: [.12, .04] }, b: { sh: 3.95, ch: 1.9, wa: 2.15, hp: 2.75, arm: .9, leg: .9, nk: .9 }, p: { hip: [.26, -.14], kn: [-.12, 0], lean: .05, sway: .06, twist: -.12, out: .18, wide: 0.08 } },
+  pleat: { tall: 1.03, skin: '#cb9374', hair: '#211d26', f: { w: .92, jaw: 1.18, chin: .65, nose: [.66, .85], brow: .06, cheek: .3, lip: [1.25, '#a24e4e'], eye: [.24, .2, 1.12], eb: [.11, .22], iris: '#4a3230', lid: '#7a3550', liner: 1.4, tilt: [.12, -.05] }, b: { sh: 3.6, ch: 1.85, wa: 2.1, hp: 3.25, bust: .5, arm: .88, leg: .94, nk: .88 }, p: { hip: [.26, -.14], kn: [-.12, 0], lean: .05, sway: -.07, twist: .14, out: .2, wide: 0.13 } },
+  tally: { tall: 1.07, skin: '#754638', hair: '#494149', f: { w: 1.08, jaw: 1.6, chin: .9, nose: [.66, 1], brow: .14, cheek: .22, lip: [1, '#9a5146'], eye: [.24, .1, 1], eb: [.15, .16], iris: '#5a3a20', paint: '#33242a', tilt: [.1, 0] }, b: { sh: 5.15, ch: 2.75, wa: 3.15, hp: 4.05, bust: .45, arm: 1.5, leg: 1.36, nk: 1.35 }, p: { hip: [.1, -.12], kn: [-.1, 0], lean: .03, sway: 0, twist: .1, out: .28, wide: 0.20 } },
+  nacre: { tall: 1.02, skin: '#aa6a4d', hair: '#be91dc', f: { w: 1.14, jaw: 1.74, chin: 1, nose: [.78, 1.25], brow: .2, cheek: .32, lip: [.8, '#a85a48'], eye: [.17, -.06, .98], eb: [.24, -.08], iris: '#4a2e1c', stub: .5, smile: .7, blush: .5, tilt: [.08, -.03] }, b: { sh: 5.05, ch: 3.0, wa: 3.75, hp: 3.85, belly: .7, arm: 1.68, leg: 1.4, nk: 1.6 }, p: { hip: [.08, -.08], kn: [-.06, 0], lean: .06, sway: 0, twist: 0, out: .34, wide: 0.22 } },
+  spindle: { tall: 1.0,  skin: '#c98a66', hair: '#b55225', f: { w: .95, jaw: 1.22, chin: .7, nose: [.62, .8], brow: .1, cheek: .2, lip: [1.1, '#9c4540'], eye: [.27, .16, 1.1], eb: [.13, .3], iris: '#4a2c1c', lid: '#8a4a3c', liner: 1, tilt: [.16, 0] }, b: { sh: 3.7, ch: 1.95, wa: 2.25, hp: 3.45, bust: .55, arm: .95, leg: 1, nk: .95 }, p: { hip: [.66, .5], kn: [-1.0, -.95], lean: -.3, sway: .04, twist: .12, out: .15, wide: 0.13 } },
+  kiln: { tall: 1.01, skin: '#b9774f', hair: '#87818a', f: { w: 1.14, jaw: 1.82, chin: 1.2, nose: [.72, 1.35], brow: .32, cheek: .24, lip: [.7, '#8d4a3c'], eye: [.17, .02, .95], eb: [.24, .26], iris: '#20140f', age: .4, scar: 1, tilt: [.06, 0] }, b: { sh: 5.1, ch: 3.0, wa: 3.7, hp: 3.75, belly: .35, arm: 1.6, leg: 1.4, nk: 1.6 }, p: { hip: [.12, -.12], kn: [-.12, 0], lean: .02, sway: 0, twist: .06, out: .34, wide: 0.23 } },
+  ratchet: { tall: 1.03, skin: '#955537', hair: '#382023', f: { w: 1, jaw: 1.42, chin: 1.1, nose: [.8, 1], brow: .2, cheek: .16, lip: [.8, '#7a3f34'], eye: [.25, .06, 1], eb: [.2, .12], iris: '#2a1a12', stub: .7, tilt: [.12, .04] }, b: { sh: 4.25, ch: 2.3, wa: 2.65, hp: 3.2, arm: 1.12, leg: 1.05, nk: 1.12 }, p: { hip: [.12, -.14], kn: [-.12, 0], lean: .05, sway: -.03, twist: -.12, out: .3, wide: 0.14 } },
+  chime: { tall: 1.04, skin: '#c99a78', hair: '#f8eccf', f: { w: .92, jaw: 1.34, chin: 1, nose: [.92, .85], brow: .24, cheek: .26, lip: [.55, '#9a6552'], eye: [.21, 0, .95], eb: [.17, .2], iris: '#5b6670', age: .8, stub: .35, tilt: [-.06, .03] }, b: { sh: 3.95, ch: 2, wa: 2.4, hp: 3.0, arm: .95, leg: .95, nk: .98 }, p: { hip: [.16, -.1], kn: [-.24, 0], lean: .04, sway: .06, twist: -.1, out: .2, wide: 0.07 } },
+  ink: { tall: 1.05, skin: '#703c31', hair: '#ef177d', f: { w: .95, jaw: 1.22, chin: .7, nose: [.6, 1.15], brow: .06, cheek: .28, lip: [1.5, '#6f2c2a'], eye: [.26, .18, 1.12], eb: [.12, .2], iris: '#a3602a', lid: '#8a5a2c', liner: 1.2, tilt: [.12, -.04] }, b: { sh: 3.75, ch: 1.95, wa: 2.15, hp: 3.55, bust: .65, arm: .95, leg: 1.04, nk: .92 }, p: { hip: [.28, -.16], kn: [-.12, 0], lean: .04, sway: -.08, twist: .12, out: .2, wide: 0.12 } },
+  keel: { tall: 1.04, skin: '#d09468', hair: '#ece2ce', f: { w: .98, jaw: 1.36, chin: .85, nose: [.64, .9], brow: .1, cheek: .24, lip: [1.1, '#a0544a'], eye: [.24, .15, 1.05], eb: [.15, .2], iris: '#3a2418', liner: .8, tilt: [.1, -.05] }, b: { sh: 4.35, ch: 2.2, wa: 2.5, hp: 3.5, bust: .5, arm: 1.3, leg: 1.12, nk: 1.1 }, p: { hip: [.16, -.12], kn: [-.12, 0], lean: .03, sway: -.05, twist: .08, out: .26, wide: 0.17 } },
+  moth: { tall: 1.07, skin: '#5b3524', hair: '#211926', f: { w: .93, jaw: 1.3, chin: 1, nose: [.74, 1.25], brow: .14, cheek: .26, lip: [1.2, '#5e2f28'], eye: [.17, .04, 1.02], eb: [.14, .04], iris: '#1c100c', stub: .6, tilt: [.18, 0] }, b: { sh: 4, ch: 1.95, wa: 2.35, hp: 2.9, arm: .95, leg: .95, nk: .95 }, p: { hip: [.06, -.06], kn: [-.05, 0], lean: .06, sway: -.02, twist: -.06, out: .16, wide: 0.05 } }
 };
 // 옷감: top 윗옷, side 옆구리, sl 윗소매, fa 아랫소매, gl 장갑, pa 바지, pp 바지 덧댐, pa2 종아리, boot 신발, bt 신발 덧댐, sole 밑창, knee 무릎 보호대, fit 품(slim 붙음 / cargo 보통 / baggy 풍성), bh 신발 목 높이, col 옷깃, belt 허리띠, strap 끈
 const COSTUME = {
@@ -3074,6 +3146,16 @@ const COSTUME = {
   fuse:  { top:'#bcd020', sl:'#bcd020', fa:'skin', gl:'#2b2833', pa:'#3f2f5e', pp:'#bcd020', pa2:'#bcd020', boot:'#bcd020', bt:'#3f3a48', sole:'#d6cdbd', knee:'#5a545e', fit:'baggy', bh:3, col:'#bcd020', belt:'#4d3a70' },
   howser:{ top:'#2c4474', side:'#26395f', sl:'#2c4474', fa:'skin', gl:'#2e2a2a', pa:'#2b3f69', pa2:'#2b3f69', boot:'#5a4a3c', bt:'#3f342b', sole:'#38302a', knee:'#73706e', fit:'baggy', bh:4.4, col:'#2c4474', belt:'#6a5440' },
   mirror:{ top:'#a5a2b5', sl:'#b4b1c2', fa:'#b4b1c2', gl:'skin', pa:'#9d98a4', pa2:'#aaa6b4', boot:'#b9b6c6', bt:'#8a2f7c', sole:'#8d8896', fit:'slim', bh:3.6, col:'#b4b1c2', belt:'#8a2f7c' },
+  pleat: { top:'#d63536', side:'#202131', sl:'#d63536', fa:'#fff1cb', gl:'#26242b', pa:'#292834', pp:'#fff1cb', pa2:'#292834', boot:'#292630', bt:'#fff1cb', sole:'#19191f', fit:'baggy', bh:0, col:'#fff1cb', belt:'#211e21' },
+  tally: { top:'#e8a22a', side:'#202131', sl:'#e8a22a', fa:'#f74637', gl:'#26242b', pa:'#292834', pp:'#f74637', pa2:'#292834', boot:'#292630', bt:'#f74637', sole:'#19191f', fit:'baggy', bh:0, col:'#f74637', belt:'#211e21' },
+  nacre: { top:'#e2d7ec', side:'#202131', sl:'#e2d7ec', fa:'#74ebff', gl:'#26242b', pa:'#e2d7ec', pp:'#74ebff', pa2:'#e2d7ec', boot:'#292630', bt:'#74ebff', sole:'#19191f', fit:'baggy', bh:0, col:'#74ebff', belt:'#211e21' },
+  spindle: { top:'#208f84', side:'#202131', sl:'#208f84', fa:'#6effeb', gl:'#26242b', pa:'#292834', pp:'#6effeb', pa2:'#292834', boot:'#292630', bt:'#6effeb', sole:'#19191f', fit:'baggy', bh:0, col:'#6effeb', belt:'#211e21' },
+  kiln: { top:'#333762', side:'#202131', sl:'#333762', fa:'#ffcc54', gl:'#26242b', pa:'#292834', pp:'#ffcc54', pa2:'#292834', boot:'#292630', bt:'#ffcc54', sole:'#19191f', fit:'baggy', bh:0, col:'#ffcc54', belt:'#211e21' },
+  ratchet: { top:'#f87320', side:'#202131', sl:'#f87320', fa:'#ffd54a', gl:'#26242b', pa:'#f87320', pp:'#ffd54a', pa2:'#f87320', boot:'#292630', bt:'#ffd54a', sole:'#19191f', fit:'baggy', bh:0, col:'#ffd54a', belt:'#211e21' },
+  chime: { top:'#427d6f', side:'#202131', sl:'#427d6f', fa:'#ffc364', gl:'#26242b', pa:'#292834', pp:'#ffc364', pa2:'#292834', boot:'#292630', bt:'#ffc364', sole:'#19191f', fit:'baggy', bh:0, col:'#ffc364', belt:'#211e21' },
+  ink: { top:'#382339', side:'#202131', sl:'#382339', fa:'#ff2297', gl:'#26242b', pa:'#292834', pp:'#ff2297', pa2:'#292834', boot:'#292630', bt:'#ff2297', sole:'#19191f', fit:'baggy', bh:0, col:'#ff2297', belt:'#211e21' },
+  keel: { top:'#313961', side:'#202131', sl:'#313961', fa:'#ffe6be', gl:'#26242b', pa:'#292834', pp:'#ffe6be', pa2:'#292834', boot:'#292630', bt:'#ffe6be', sole:'#19191f', fit:'baggy', bh:0, col:'#ffe6be', belt:'#211e21' },
+  moth: { top:'#583765', side:'#202131', sl:'#583765', fa:'#eaf53b', gl:'#26242b', pa:'#292834', pp:'#eaf53b', pa2:'#292834', boot:'#292630', bt:'#eaf53b', sole:'#19191f', fit:'baggy', bh:0, col:'#eaf53b', belt:'#211e21' }
 };
 const glowMat = {}, gmat = c => glowMat[c] || (glowMat[c] = new THREE.MeshBasicMaterial({ color: c }));
 const capGeo = {}, cap = (r, l) => capGeo[r + ',' + l] || (capGeo[r + ',' + l] = new THREE.CapsuleGeometry(r, l, 4, 12)); // 팔다리용 둥근 막대 (세로 방향)
@@ -3346,6 +3428,58 @@ function richModel(o, fine = true) {
     fuse: [(a, y) => fr(a) < 1.2 && y < 30 ? '#3f2f5e' : 0, (a, y, s) => Math.sin(a) * s > .5 && y > -5 ? K.pp : 0, (a, y, s) => y > -2.2 + Math.sin(a * 2) * 1.6 || Math.sin(a) * s < -.75 ? '#3f2f5e' : 0],
     howser: [(a, y) => fr(a) > 1.2 && fr(a) < 1.9 ? K.side : 0], ember: [(a, y) => neck(a, y, 29.3) ? skinC : fr(a) < .1 ? '#c08a34' : 0], hawk: [(a, y) => fr(a) < .07 ? '#a58238' : 0], lumi: [(a, y) => fr(a) > 1.2 ? K.side : 0],
   }[id] || [], pnt = (k, s) => PT[k] ? (a, y) => PT[k](a, y, s) : undefined;
+  // 등 장비는 몸통과 함께 구워서 애니메이션 중 추가 호출 없이 움직인다.
+  if (['pleat','tally','nacre','spindle','kiln','ratchet','chime','ink','keel','moth'].includes(id)) {
+    const cloth = dye(K.top), trim = dye(K.bt);
+    if (id === 'pleat') {
+      for (let j=-2;j<=2;j++) box(1,16-Math.abs(j),3, j%2 ? cloth : mixM(K.top),-4.3,24,j*2.2).rotation.x=-j*.16;
+      for (const z of [-1,1]) sph(1,hair,-.4,0,z*2,2,3,.72,he);
+    } else if (id === 'tally') {
+      box(4,10,8,trim,-5,28,0);
+      for (const z of [-2,2]) box(1,5,1.2,steel,-7,28,z);
+      box(1,1,5,ivory,-7,30,0);
+    } else if (id === 'nacre') {
+      for (const z of [-3,3]) put(Cy(1.6,1.6,10),steel,-4,27,z);
+      for(let j=-2;j<=2;j++) sph(1.55,hair,-2,1,j,1,1.4,1,he);
+      box(1,1.3,4,trim,2,.3,0,he);
+    } else if (id === 'spindle' || id === 'ratchet') {
+      put(To(4,1.1),cloth,-5,28,0).rotation.y=Math.PI/2;
+      put(Cy(3,3,2),id==='spindle'?trim:blk,-5,28,0).rotation.z=Math.PI/2;
+      if(id==='ratchet') for(let j=0;j<10;j++){
+        const a=j*Math.PI/5;
+        box(2,2,1.8,cloth,-5,28+5*Math.cos(a),5*Math.sin(a)).rotation.x=a;
+      }
+    } else if (id==='kiln') {
+      sph(1.8,hair,-1.7,2.8,0,1,1,1,he);
+      box(1,10,7,cloth,3.5,19,0);
+      for(const y of [15,16]) box(.5,.4,7,gold,4,y,0);
+    } else if(id==='chime') {
+      for(const z of [-3,3]) {
+        bar([3,32,z],[4,27,z],.24,gold);
+        put(Cy(.55,1.45,2),gold,4,26,z);
+        box(1,14,3,cloth,-3,18,z).rotation.x=-z*.08;
+      }
+    } else if(id==='ink') {
+      for(let j=-2;j<=2;j++){
+        put(Cy(.84,.84,4),trim,-4.5,22,j*1.85);
+        bar([-1,2,0],[-3,-2,j*1.55],.62,hair,he);
+      }
+    } else if(id==='keel') {
+      put(Cy(3,2.4,1.6),ivory,0,2.6,0,he);
+      box(3,.5,4,blk,2,1.9,0,he);
+      sph(1,ivory,1,-2,0,1.6,1.5,2,he);
+      box(4,11,8,cloth,-5,27,0);
+      box(.6,7,1,ivory,-7,27,0);
+      for(const y of [24,29]) box(.6,1,5,ivory,-7,y,0);
+    } else {
+      sph(3,cloth,-1,.4,0,1,1.18,1,he);
+      for(const z of [-1,1]){
+        sph(1,trim,-4,26,z*4,1,8,2.8).rotation.x=z*.48;
+        sph(1,trim,2,1,z,1,1,1,he);
+        bar([0,2,z],[0,5,z*2.4],.15,gold,he);
+      }
+    }
+  }
   const topM = dye(K.top), slM = dye(K.sl), faM = dye(K.fa), glM = dye(K.gl), paM = dye(K.pa), shM = dye(K.pa2), bootM = pm(K.boot, .48, .08), btM = pm(K.bt, .4, .2), soleM = id === 'veil' ? gmat(K.sole) : pm(K.sole, .8, 0), beltM = pm(K.belt, .5, .1), colM = dye(K.col || K.top);
   form([[15.9, .8, .7], [16.8, wx * .8, ht * .62], [18.2, wx * 1.04, ht * .95], [19.6, wx * 1.07, ht * .99], [21.3, wx * 1.02, mixN(w, ht, .42), bl * .4]], paM, { parent: body, n: 16, div: 1 });
   form(top, topM, { n: 20, fold: folds, freq: 1.25, seed: id.length, bump: chest, paint: pnt(0) });
@@ -3677,6 +3811,12 @@ function apply(r) {
   }
   const took = r.gn[0] !== (me.gn ?? 0); me.gn = r.gn[0]; // 바닥에서 주웠으면 그 총에 남아 있던 탄 그대로
   if (S.my && (took || S.my.w !== me.w)) { me.w = S.my.w; me.ammo = Math.min(WEAPONS[me.w].mag, (took ? r.gn[1] : null) ?? 99); me.rl = 0; me.bq = 0; if (took) play('pickup', 0.9); } // 총을 샀거나 잃었거나 주웠을 때
+  if(r.kit && S.my?.al){
+    if(r.kit.lift && r.kit.lift!==me.lift)me.vz=245;
+    if(r.kit.supply && r.kit.supply!==me.supply){me.ammo=WEAPONS[me.w].mag;me.rl=0;}
+    me.supply=r.kit.supply;me.lift=r.kit.lift;
+    if(r.kit.blind)me.blindT=Math.max(.68,me.blindT||0);
+  }
   worldSound(now);
   phWas = S.ph; devWas = S.dev || devWas;
   if (r.rw) { earn(...r.rw); if (recGid !== r.rw[0]) { recGid = r.rw[0]; setTimeout(loadRec, 2000); } } // 경기가 끝나면 쌓인 전적을 다시 받는다
@@ -3713,10 +3853,16 @@ function sensText() { $('osensv').textContent = OPT.sens.toFixed(1); } // 감도
 sensText();
 const sendName = () => { try { localStorage.name = $('name').value; } catch {} send({ t: 'join', name: $('name').value }); };
 $('name').onchange = sendName;
-const artSheets = ['art/1.jpg','art/2.jpg','art/3.jpg','art/4.jpg','art/5.jpg'];
+const artSheets = ['art/1.jpg','art/2.jpg','art/3.jpg','art/4.jpg','art/5.jpg','art/9.jpg','art/10.jpg'];
 const faceSheets=artSheets.map(src=>{const face=new Image();face.src=src;return face});
 const rosterIds = Object.keys(SUIT);
+const sheetIndex = id => {
+  const n = rosterIds.indexOf(id);
+  return n < 20 ? Math.floor(n/4) : 5 + Math.floor((n-20)/5);
+};
 const portraitFrames={
+  pleat:[68,215], tally:[429,210], nacre:[795,210], spindle:[1168,220], kiln:[1450,230],
+  ratchet:[92,210], chime:[445,215], ink:[776,245], keel:[1125,222], moth:[1490,242],
   bolt:[20,210],spark:[387,202],iron:[774,208],blink:[1163,198],
   sona:[19,215],arc:[397,216],veil:[783,202],scout:[1158,207],
   haze:[8,196],mist:[391,209],frost:[777,198],grav:[1164,201],
@@ -3725,7 +3871,15 @@ const portraitFrames={
 };
 function artwork(el,id,full) {
   const n = rosterIds.indexOf(id), col = n % 4;
-  el.style.backgroundImage = 'url('+artSheets[Math.floor(n/4)]+')';
+  el.style.backgroundImage = 'url('+artSheets[sheetIndex(id)]+')';
+  el.style.backgroundSize = '';
+  if(n >= 20) {
+    const [left,width] = portraitFrames[id];
+    const w = full ? 350 : width, x = full ? (n%5)*355+2 : left;
+    el.style.backgroundSize = 177400/w+'% auto';
+    el.style.backgroundPosition = 100*x/(1774-w)+'% 0%';
+    return;
+  }
   if(full){el.style.backgroundPosition=(.42+col*33.04)+'% 97%';return;}
   // 원본 1536×1024 기준. 각 얼굴과 영문 이름 사이에 여백을 남긴다.
   const [left,width]=portraitFrames[id];
@@ -4399,6 +4553,16 @@ const CASTS = {
     k => { k.saw(0, 0.22, 0.4, 100, 240, 600, 2800, 0.02); k.hit(0.16, 0.7, 80, 0.14); k.f(0.17, 0.6, 0.45, 1480, 2.76, 1.4); },
     k => { for (let i = 0; i < 5; i++) { k.f(i * 0.09, 0.8, 0.5, 784 * 2 ** ([0, 3, 7, 10, 12][i] / 12), 2.76, 1.8, i / 2 - 1); k.wh(i * 0.09, 0.4, 0.8, 700, 4600, 1.3, i / 2 - 1, 0); } k.hit(0.45, 1, 60, 0.35); k.crk(0.45, 0.5, 0.5, 26, 2500, 7500); k.pad(0.45, 1.3, 0.4, [196, 294, 466], 0.03, 3000); }],
 };
+CASTS.pleat = CASTS.veil;
+CASTS.tally = CASTS.iron;
+CASTS.nacre = CASTS.lumi;
+CASTS.spindle = CASTS.bolt;
+CASTS.kiln = CASTS.frost;
+CASTS.ratchet = CASTS.spark;
+CASTS.chime = CASTS.blink;
+CASTS.ink = CASTS.ember;
+CASTS.keel = CASTS.gard;
+CASTS.moth = CASTS.mist;
 for (const [c, a] of Object.entries(CASTS)) a.forEach((fn, i) => { SND['c_' + c + 'QECX'[i]] = i < 3 ? [1.3, 'room', 0.18, 1.5, 0.24, fn] : [2.8, 'hall', 0.35, 1.8, 0.31, fn]; }); // 필살기는 길고 크게 울린다
 async function bake(name) { // 한 소리를 굽는다: 재료 → 거칠기 → 울림 → 크기 맞추기
   const [len, room, wet, drive, level, fn] = SND[name], c = new OfflineAudioContext(2, SR * len | 0, SR), sum = c.createGain(), ws = c.createWaveShaper(), hp = c.createBiquadFilter(), eq = c.createBiquadFilter(), cv = c.createConvolver(), w = c.createGain();
@@ -4857,7 +5021,7 @@ const disc = (kind, x, y, r, c1, c2, op, k, h = 1.2) => { const m = fxMesh(flatG
 const vol = (kind, x, y, h, sx, sy, c1, c2, op, k, spd = .5) => { const m = fxMesh(kind === 'dome' ? domeGeo : kind === 'col' ? colGeo : kind === 'fire' ? ballGeo : iceGeo, 'vol', newVol, VOLK[kind], c1, c2, op, k, 4); m.scale.set(sx, sy, sx); m.position.set(x, fl0(x, y) + h, y); m.material.uniforms.sz.value.set(sx, sy, spd); return m; };
 const fxWarm = () => { disc('dark', 0, 0, 1, '#000000', '#000000', 0, 0); vol('fire', 0, 0, 0, 1, 1, '#000000', '#000000', 0, 0); fxMesh(unitBox, 'wal', newWal, 0, '#000000', '#000000', 1); fxMesh(puffGeo, 'smk', newSmk, 0, '#000000', '#000000', 1); VX.mesh.visible = true; }; // 경기 전에 셰이더를 미리 준비해 첫 스킬에서 멈칫하지 않게
 // 캐릭터마다 스킬 빛깔 [기본, 밝은 빛, 어두운 빛]과 시전할 때 튀는 입자 모양
-const HUE = { bolt: ['#ffc21a', '#fff2a8', '#b86a00', 'zap'], spark: ['#4fb8ff', '#d9f3ff', '#1c4bd6', 'zap'], iron: ['#ffa62e', '#ffe9b8', '#9c4a12', 'spark'], blink: ['#35e6ff', '#dffcff', '#1277b8', 'clock'], sona: ['#3f9dff', '#cfe6ff', '#1b3fa8', 'ring'], arc: ['#ff5cb8', '#ffe0f2', '#a81a78', 'star'], veil: ['#a066ff', '#e6d6ff', '#3a1a80', 'wind'], scout: ['#8dff4a', '#e6ffd0', '#2f7a1a', 'pixel'], haze: ['#aebcd0', '#f2f6fb', '#5c6880', 'puff'], mist: ['#5fe0d0', '#e0fffa', '#1f7f86', 'wind'], frost: ['#7fd4ff', '#f0fbff', '#2a78c8', 'shard'], grav: ['#9a5cff', '#e6d2ff', '#35108a', 'ring'], gard: ['#3fe0c0', '#d6fff4', '#0f6f6a', 'hex'], warden: ['#ffd257', '#fff6d2', '#a8741a', 'hex'], hawk: ['#d8b04a', '#fff0c0', '#6f5418', 'petal'], lumi: ['#4fe88a', '#dcffe6', '#168a52', 'plus'], ember: ['#ff6a1a', '#ffe08a', '#b01e08', 'flame'], fuse: ['#ff4a2e', '#ffd08a', '#8f1408', 'spark'], howser: ['#ff8a2e', '#ffe6a0', '#8a3a0c', 'spark'], mirror: ['#e07aff', '#fbe6ff', '#6a3ae0', 'pixel'] };
+const HUE = { moth: ['#eaf53b', '#fff5df', '#583765', 'petal'], keel: ['#ffe6be', '#fff5df', '#313961', 'hex'], ink: ['#ff2297', '#fff5df', '#382339', 'pixel'], chime: ['#ffc364', '#fff5df', '#427d6f', 'ring'], ratchet: ['#ffd54a', '#fff5df', '#f87320', 'spark'], kiln: ['#ffcc54', '#fff5df', '#333762', 'hex'], spindle: ['#6effeb', '#fff5df', '#208f84', 'wind'], nacre: ['#74ebff', '#fff5df', '#e2d7ec', 'star'], tally: ['#f74637', '#fff5df', '#e8a22a', 'spark'], pleat: ['#fff1cb', '#fff5df', '#d63536', 'shard'], bolt: ['#ffc21a', '#fff2a8', '#b86a00', 'zap'], spark: ['#4fb8ff', '#d9f3ff', '#1c4bd6', 'zap'], iron: ['#ffa62e', '#ffe9b8', '#9c4a12', 'spark'], blink: ['#35e6ff', '#dffcff', '#1277b8', 'clock'], sona: ['#3f9dff', '#cfe6ff', '#1b3fa8', 'ring'], arc: ['#ff5cb8', '#ffe0f2', '#a81a78', 'star'], veil: ['#a066ff', '#e6d6ff', '#3a1a80', 'wind'], scout: ['#8dff4a', '#e6ffd0', '#2f7a1a', 'pixel'], haze: ['#aebcd0', '#f2f6fb', '#5c6880', 'puff'], mist: ['#5fe0d0', '#e0fffa', '#1f7f86', 'wind'], frost: ['#7fd4ff', '#f0fbff', '#2a78c8', 'shard'], grav: ['#9a5cff', '#e6d2ff', '#35108a', 'ring'], gard: ['#3fe0c0', '#d6fff4', '#0f6f6a', 'hex'], warden: ['#ffd257', '#fff6d2', '#a8741a', 'hex'], hawk: ['#d8b04a', '#fff0c0', '#6f5418', 'petal'], lumi: ['#4fe88a', '#dcffe6', '#168a52', 'plus'], ember: ['#ff6a1a', '#ffe08a', '#b01e08', 'flame'], fuse: ['#ff4a2e', '#ffd08a', '#8f1408', 'spark'], howser: ['#ff8a2e', '#ffe6a0', '#8a3a0c', 'spark'], mirror: ['#e07aff', '#fbe6ff', '#6a3ae0', 'pixel'] };
 const FXHUE = { heal: ['#4fe88a', '#dcffe6'], ping: ['#3f9dff', '#d6ecff'], boom: ['#ff7a1f', '#ffe08a'], flash: ['#fff2c0', '#ffffff'], slowp: ['#7fd4ff', '#f0fbff'], sil: ['#4fb8ff', '#e6f6ff'], root: ['#7fd4ff', '#f0fbff'], push: ['#3fe0c0', '#e6fff8'], warn: ['#ff3b2e', '#ffd0a0'], block: ['#ffb84a', '#fff4d6'], pull: ['#9a5cff', '#ecdcff'], hvy: ['#8a5cff', '#e0d0ff'], crush: ['#9a3dff', '#f0dcff'], stop: ['#35e6ff', '#e6fdff'], scan: ['#8dff4a', '#f0ffe0'] };
 const ownHue = { heal: 1, ping: 1, flash: 1 }; // 여럿이 쓰는 효과는 쓴 사람의 빛깔로 물든다
 const fxHue = (v, c) => (ownHue[v[0]] && HUE[c]) || FXHUE[v[0]] || ['#ffffff', '#ffffff'];
@@ -4918,7 +5082,17 @@ function fxStart(v, c) { // 효과가 처음 나타날 때 한 번: 입자를 �
 const skillSymbols = {
   bolt:'speed', spark:'arc', iron:'shield', blink:'clock', sona:'sonar', arc:'star', veil:'eclipse', scout:'sight',
   haze:'smoke', mist:'wave', frost:'ice', grav:'orbit', gard:'shield', warden:'halo', hawk:'sight', lumi:'medic',
-  ember:'fire', fuse:'blast', howser:'danger', mirror:'prism'
+  ember:'fire', fuse:'blast', howser:'danger', mirror:'prism',
+  pleat:'prism',
+  tally:'shield',
+  nacre:'star',
+  spindle:'speed',
+  kiln:'halo',
+  ratchet:'blast',
+  chime:'sonar',
+  ink:'smoke',
+  keel:'shield',
+  moth:'eclipse'
 };
 const impactSymbols = {pull:'orbit',crush:'orbit',hvy:'prism',stop:'clock',scan:'sight',heal:'medic',ping:'sonar',boom:'blast',flash:'star',slowp:'ice',sil:'eclipse',root:'ice',push:'speed',warn:'danger',block:'shield'};
 const sigils = new Map();
@@ -5179,12 +5353,12 @@ function cast(k) {
   const a = CHARS[S.my.c].ab[k];
   if (myFl() & FL.sil) { note('방해 전파에 걸려 스킬을 쓸 수 없습니다'); return; }
   const before = { x: me.x, y: me.y };
-  if (k === 'X') { if (S.my.u < ULT || a[3]() === false) return; S.my.u = 0; send({ t: 'ult' }); castFx(k, before); }
+  if (k === 'X') { if (S.my.u < ULT || a[3]() === false) return; S.my.u = 0; send({ t: 'ult', range:kitRange(a) }); castFx(k, before); }
   else { // Q, E, C: 남은 횟수가 있고 재사용 시간이 지났을 때만
     const i = 'QEC'.indexOf(k);
     if (k === 'Q' && me.freeQ > 0 && S.my.c === 'bolt') { me.freeQ--; a[3](); castFx(k, before); return; } // 과부하로 얻은 돌진은 횟수도 재사용 시간도 안 쓴다
     if (a[4] && a[4]()) { if (me.cds[k] <= 0 && a[3]() !== false) { me.cds[k] = a[1]; castFx(k, before); } } // 이어지는 두 번째 누름: 횟수를 또 쓰지 않고, 여기서부터 재사용 시간이 돈다
-    else if (S.sk[i] > 0 && me.cds[k] <= 0 && a[3]() !== false) { me.cds[k] = a[4] ? 0.5 : a[1]; S.sk[i]--; send({ t: 'use', k: i }); castFx(k, before); }
+    else if (S.sk[i] > 0 && me.cds[k] <= 0 && a[3]() !== false) { me.cds[k] = a[4] ? 0.5 : a[1]; S.sk[i]--; send({ t: 'use', k: i, range:kitRange(a) }); castFx(k, before); }
   }
 }
 const RECOIL = [[0, 0], [0, 0.010], [0, 0.018], [0.004, 0.024], [-0.006, 0.024], [-0.014, 0.020], [-0.012, 0.016], [0.008, 0.016], [0.018, 0.014], [0.014, 0.012]]; // 연사 n번째 탄의 [좌우, 위] 반동
@@ -5263,7 +5437,7 @@ function simulate(dt) {
   const slowed = isSlowed();
   me.cr = ((keys.has('ControlLeft') || keys.has('KeyV')) && me.gnd) || me.slideT > 0; // 앉기: 더 느리지만 더 정확하고 몸이 낮아진다
   const walk = keys.has('ShiftLeft') || keys.has('ShiftRight'); // 걷기: 느리지만 발소리가 안 나고 사격이 정확
-  const spd = 130 * (me.speedT > 0 ? 1.5 : 1) * (slowed ? 0.5 : 1) * (me.cr ? 0.4 : walk ? 0.5 : aiming() ? 0.7 : 1) * (me.knife ? 1.25 : wp.heavy || 1) * (me.shieldT > 0 ? 0.8 : 1) * (myFl() & FL.hvy ? 0.5 : 1); // 근접 무기를 들면 더 빨리 뛴다. 방패를 들면 느리다
+  const spd = 130 * (S.kit?.tar ? .45 : 1) * (S.kit?.run ? 1.5 : 1) * (me.speedT > 0 ? 1.5 : 1) * (slowed ? 0.5 : 1) * (me.cr ? 0.4 : walk ? 0.5 : aiming() ? 0.7 : 1) * (me.knife ? 1.25 : wp.heavy || 1) * (me.shieldT > 0 ? 0.8 : 1) * (myFl() & FL.hvy ? 0.5 : 1); // 근접 무기를 들면 더 빨리 뛴다. 방패를 들면 느리다
   let vx = (f * Math.cos(yaw) - r * Math.sin(yaw)) / n * spd, vy = (f * Math.sin(yaw) + r * Math.cos(yaw)) / n * spd;
   if (me.dashT > 0) { me.dashT -= dt; vx = Math.cos(yaw + (me.dashA || 0)) * 1300; vy = Math.sin(yaw + (me.dashA || 0)) * 1300; if (me.dashT <= 0) me.dashA = 0; }
   else if (acting) vx = vy = 0;
@@ -5289,7 +5463,7 @@ function simulate(dt) {
       if (best) { send({ t: 'hit', target: best, melee: 1 }); hitMark = { part: 'body', id: best, t: performance.now() }; play('stab', 0.95); }
     }
   }
-  else if (((wp.auto ? trig : fresh) || me.bq > 0) && !acting && me.fire <= 0 && me.rl <= 0 && me.shieldT <= 0) { // me.bq = 점사에서 아직 안 나간 발수 // 연사가 아닌 총은 누를 때마다 한 발
+  else if (!S.kit?.jam && ((wp.auto ? trig : fresh) || me.bq > 0) && !acting && me.fire <= 0 && me.rl <= 0 && me.shieldT <= 0) { // me.bq = 점사에서 아직 안 나간 발수 // 연사가 아닌 총은 누를 때마다 한 발
     if (me.ammo > 0) { me.ammo--; me.bq = wp.b ? (me.bq > 0 ? me.bq : wp.b) - 1 : 0; me.fire = me.bq > 0 ? 0.07 : wp.gap * (me.rapidT > 0 ? 0.65 : 1) * (me.braced ? 0.7 : 1); shoot(); }
     else { me.rl = wp.rl; me.bq = 0; }
   }
@@ -5414,6 +5588,16 @@ function frame() {
   for (const k in poolN) poolN[k] = 0; // 임시 재질을 처음부터 다시 돌려 쓴다
   dyn.clear(); fxFrame(dt, now, my); energyTex.offset.y = now / 4000;
   for (const [x, y, r] of smokes()) { const m = fxMesh(puffGeo, 'smk', newSmk, 0, '#8d98a8', '#e9eef5', 1, 0, 0); m.scale.setScalar(r); m.position.set(x, 10, y); m.material.uniforms.sz.value.set(r % 7, r % 5, 0); } // 연막: 빈틈없이 가리는 공 겉면에서 구름이 천천히 흐른다
+  for (const [x,y,r,key,team,age,to] of S.tools||[]) {
+    const [a,b]=HUE[key.slice(0,-1)];
+    const time=(age+performance.now()-leftAt)/1000;
+    disc('scan',x,y,r,team===my?.t?a:'#ff4657',b,.82,time%1,1.5);
+    if(key==='ratchet3') for(const side of [-1,1]) {
+      const theta=age*.002;
+      for(let i=1;i<=4;i++)disc('warn',x+Math.cos(theta)*i*32*side,y+Math.sin(theta)*i*32*side,20,a,b,1,0,1);
+    }
+    if(to)disc('scan',to[0],to[1],32,a,b,1,time%1,1);
+  }
   for (const [x, y, r, kind] of S.zn) { const [a, b] = ZONEHUE[kind]; disc(kind, x, y, r, a, b, 1, 0, 1); // 장판: 종류마다 다른 바닥 무늬
     if (kind === 'grav') vol('dome', x, y, 0, r, r * .55, a, b, .6, 0).rotation.y = now / 4000; else if (kind === 'ward') vol('col', x, y, 0, r, 34, a, b, .5, 0, .6); }
   for (const [x, y, w, h, , hp] of sightWalls) { const ice = w === 180 || h === 180, m = fxMesh(unitBox, 'wal', newWal, ice ? 1 : 0, ice ? '#5fb4e6' : '#1fa890', ice ? '#f2fbff' : '#c8fff0', 1, hp < 125 ? 1 - hp / 125 : 0, -10), height = WALLH + M.floor(x+w/2,y+h/2); m.scale.set(w,height,h); m.position.set(x+w/2,height/2,y+h/2); m.material.uniforms.sz.value.set(w, height, h); } // 길이 180은 프로스트의 빙벽, 나머지는 육각 무늬 방벽. 절반 넘게 닳으면 금이 간다
@@ -5556,6 +5740,15 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
     text(me.slowT > 0 ? `빙결! 이동 속도 절반 · ${me.slowT.toFixed(1)}초` : '둔화 지대 안: 이동 속도 절반', CW / 2, CH * 0.3, 24, '#bfe6ff');
   }
+  if(alive && (S.kit?.ink || S.kit?.prism)){
+    ctx.save();
+    ctx.fillStyle=S.kit.ink?'#200923ee':'#8654ccc9';
+    for(let n=0;n<12;n++){
+      const angle=n*Math.PI/6+now*.0004, rad=.43+.07*Math.sin(n*7+now*.003);
+      ctx.beginPath();ctx.arc(CW*(.5+Math.cos(angle)*rad),CH*(.5+Math.sin(angle)*rad),CH*(S.kit.ink ? .24:.16),0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
+  }
   if (me.blindT > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, me.blindT)})`; ctx.fillRect(0, 0, CW, CH); text(`섬광! ${me.blindT.toFixed(1)}초`, CW / 2, CH * 0.36, 24, '#555'); } // 섬광에 맞음: 1초간 완전히 하얗고, 다음 1초 동안 서서히 돌아온다
   if (healed > 0.02) { ctx.fillStyle = `rgba(80,230,120,${healed * 0.3})`; ctx.fillRect(0, 0, CW, CH); healed *= 0.93; }
   if (alive && playing()) { // 내가 걸린 효과를 글자와 화면 가장자리 색으로 알려 준다
@@ -5643,7 +5836,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     const baseline=compact?sy-12:CH-27;
     const height = compact ? 220 : 145;
     const stripKey = [CW,CH,my.c,alive,my.hp,my.ar,my.u,me.w,me.knife,me.ammo,me.rl>0,...S.sk,
-      ...['Q','E','C'].map(k=>Math.ceil(me.cds[k]*10)),faceSheets[Math.floor(rosterIds.indexOf(my.c)/4)]?.naturalWidth].join('|');
+      ...['Q','E','C'].map(k=>Math.ceil(me.cds[k]*10)),faceSheets[sheetIndex(my.c)]?.naturalWidth].join('|');
     if (stripKey !== lastStrip) {
       lastStrip = stripKey;
       if (statusStrip.width !== CW || statusStrip.height !== height) {
@@ -5659,7 +5852,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       ctx.fillStyle=grad;ctx.fillRect(0,CH-(compact?220:145),CW,compact?220:145);
       const hp=my.al?my.hp:0, health=hp<=30?'#ff6256':'#79ffe1', leftX=pad+(compact?0:72);
       if(!compact){
-        const face=faceSheets[Math.floor(rosterIds.indexOf(my.c)/4)], [src,size]=portraitFrames[my.c];
+        const face=faceSheets[sheetIndex(my.c)], [src,size]=portraitFrames[my.c];
         if(face?.naturalWidth){
           ctx.save();ctx.beginPath();ctx.moveTo(pad,baseline-57);ctx.lineTo(pad+62,baseline-57);
           ctx.lineTo(pad+62,baseline-4);ctx.lineTo(pad+52,baseline+6);ctx.lineTo(pad,baseline+6);ctx.closePath();ctx.clip();
@@ -5699,7 +5892,8 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     if (me.invT > performance.now()) { ctx.fillStyle = 'rgba(150,120,255,.16)'; ctx.fillRect(0, 0, CW, CH); text(`투명 ${((me.invT - performance.now()) / 1000).toFixed(1)}초: 적에게 안 보임 (총을 쏘면 풀림, 코앞에서는 보임)`, CW / 2, CH * 0.3, 22, '#d9ccff'); } // 내가 투명한지 내 화면에서 알 수 있게. me.invT = 끝나는 실제 시각(서버의 4초와 맞추려고 화면 프레임 시간을 안 씀)
     if (me.shieldT > 0) { ctx.fillStyle = 'rgba(127,176,255,.28)'; ctx.fillRect(CW * 0.3, CH * 0.45, CW * 0.4, CH * 0.55); text(`방패 ${me.shieldT.toFixed(1)}초: 앞 총알을 막음, 총 못 쏨 (Q로 내리기)`, CW / 2, CH * 0.62, 20, '#dbe8ff'); }
     if (me.senseT > 0) { const aimed = [...others.values()].some(q => { const off = Math.atan2(me.y - q.y, me.x - q.x) - q.a; return q.t !== my.t && dist(me, q) < 1300 && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.15 && !blocked(me, q); }); text(aimed ? '⚠ 누군가 나를 조준하고 있습니다' : '시선 감지 중: 조준하는 적 없음', CW / 2, CH * 0.4, 22, aimed ? '#ff6b6b' : '#9ad0ff'); }
-    const fl = myFl(), fxText = [me.speedT > 0 && '질주', me.rapidT > 0 && '연사 강화', me.aimT > 0 && '정밀 조준', me.armT > 0 && `철갑 ${me.armT.toFixed(1)}초 (받는 피해 절반)`, me.slowT > 0 && '둔화됨',
+    const fl = myFl(), fxText = [S.kit?.jam && '총기 잠김', S.kit?.tar && '끈끈이', S.kit?.run && '프리러닝',
+      ...(S.kit?.buffs||[]).map(k=>({shell:'백자 갑옷',plate:'보강판',gear:'과열',chorus:'합주',hull:'선체장갑',paint:'형광표식',echo:'잔향',reflect:'반사광',trail:'흔적 노출'})[k]),me.speedT > 0 && '질주', me.rapidT > 0 && '연사 강화', me.aimT > 0 && '정밀 조준', me.armT > 0 && `철갑 ${me.armT.toFixed(1)}초 (받는 피해 절반)`, me.slowT > 0 && '둔화됨',
       me.overT > 0 && `과부하${me.freeQ ? ' (돌진 +' + me.freeQ + ')' : ''}`, me.trackT > 0 && '발자국 추적', me.xrayT > 0 && '벽 투시', me.fireT > 0 && '불타는 탄환', me.markT > 0 && '표식 사격 준비', me.braced && '거치 중 (C로 풀기)', me.anchor && '귀환 표식 있음 (E로 귀환)',
       fl & FL.und && '불굴', fl & FL.hsh && '연막 은신', fl & FL.sil && '스킬 봉인됨', fl & FL.tst && '시간 정지됨', fl & FL.root && !(fl & FL.tst) && '얼어붙음', fl & FL.hvy && '무게 추 (느려짐, 점프 불가)', fl & FL.brn && '불붙음', fl & FL.mk && '표식 찍힘 (위치 노출)'].filter(Boolean).join(' · ');
     if (fxText) text(fxText, CW / 2, CH / 2 + 150, 18, '#9ad0ff');
