@@ -5969,7 +5969,9 @@ function shoot() {
     for (const r of WALLS) t = Math.min(t, rayRect(me.x, me.y, dx, dy, r));
     for (const r of barriers()) { const tb = M.boxes ? barCut(me.x, me.y, eye(), dx, dy, slope, r) : rayRect(me.x, me.y, dx, dy, r); if (tb < t) { t = tb; wallId = r[4] || null; } } // 방벽은 맞으면 닳는다
     for (const b of M.boxes || []) { const tb = rayBox(me.x, me.y, eye(), dx, dy, slope, b); if (tb < t) { t = tb; wallId = null; } } // 2층 바닥, 난간, 1층 벽
-    for (let d = 12; d < t; d += 12) if (M.ground(me.x + dx * d, me.y + dy * d) > eye() + slope * d) { t = d; wallId = null; break; } // 바닥, 상자, 건물에 맞음
+    const under = d => M.ground(me.x + dx * d, me.y + dy * d) > eye() + slope * d;
+    let end = 1e9; // 보이는 끝: 바닥이나 상자에 닿은 바로 그 자리 (판정 t는 12칸씩 잰다)
+    for (let d = 12; d < t; d += 12) if (under(d)) { t = end = d; while (end > 1 && under(end - 1)) end--; wallId = null; break; } // 바닥, 상자, 건물에 맞음
     for (const [id, q] of others) {
       if (q.t === S.my.t) continue;
       const te = rayCircle(me.x, me.y, dx, dy, q.x, q.y, R);
@@ -5977,8 +5979,7 @@ function shoot() {
       if (te < t && hgt >= 0 && hgt <= 37) { t = te; hit = id; wallId = null; part = hgt >= 24 ? 'head' : hgt < 9 ? 'legs' : 'body'; }
     }
     for (const o of S.ob || []) if (o[4] !== S.my.t && (rayCircle(me.x, me.y, dx, dy, o[2], o[3], 10) < t || (o[1] === 'wire' && rayCircle(me.x, me.y, dx, dy, o[5], o[6], 10) < t))) send({ t: 'ohit', id: o[0] }); // 적의 설치물을 맞히면 부서진다
-    const v = [Math.round(me.x), Math.round(me.y), Math.round(me.x + dx * t), Math.round(me.y + dy * t)];
-    if (M.boxes) v.push(Math.round(eye() - 6), Math.round(Math.max(1, eye() + slope * t))); // 층이 있는 맵에서는 탄이 지나간 높이도 알린다
+    end = Math.min(t, end); const v = [Math.round(me.x), Math.round(me.y), Math.round(me.x + dx * end), Math.round(me.y + dy * end), Math.round(eye() - 6), +Math.max(1, eye() + slope * end).toFixed(1)]; // 끝 둘은 탄이 지나간 높이: 탄흔이 조준점 자리에 남는다
     fx.push({ v: ['shot', ...v], t: performance.now(), k: S.my?.sk, own: 1 });
     send({ t: 'shot', x1: v[0], y1: v[1], x2: v[2], y2: v[3], z1: v[4], z2: v[5], i });
     if (wallId) send({ t: 'bhit', id: wallId });
@@ -6276,6 +6277,7 @@ function frame() {
         if (T > 1) { const w = new THREE.Mesh(unitBox, gmat('#fffef4')); w.scale.set(sl * .6, 1 + T * .12, 3.2 + T * .3); w.position.copy(m.position); w.rotation.copy(m.rotation); dyn.add(w); } // 흰 심지
         if (T > 4) for (let j = 0; j < 10; j++) { const d = c - (j / 10 - .5) * sl / (len || 1), a = d * len * .09 + (j % 2) * Math.PI, o = new THREE.Mesh(octGeo, gmat(sk.c[j % 2 ? 2 : 3])); o.scale.set(9, .9, .9); o.rotation.copy(m.rotation); o.position.set(v[1] + (v[3] - v[1]) * d - Math.sin(m.rotation.y) * -Math.cos(a) * 5, h1 + (h2 - h1) * d + Math.sin(a) * 5, v[2] + (v[4] - v[2]) * d + Math.cos(m.rotation.y) * Math.cos(a) * 5); dyn.add(o); } // 쌍룡처럼 감아 나가는 두 줄기
       } else { if (T > 2 && !fx[i].own) { const w = addM(unitBox, null, sk.c[3], .5 * (1 - (age - fly) / .25)); w.scale.set(len, 1.1, 1.1); w.rotation.set(0, -Math.atan2(v[4] - v[2], v[3] - v[1]), Math.atan2(h2 - h1, len)); w.position.set((v[1] + v[3]) / 2, (h1 + h2) / 2, (v[2] + v[4]) / 2); dyn.add(w); } // 남이 쏜 길에 남는 빛
+        if (h2 > WALLH) continue; // 담 위 하늘로 나간 탄은 맞은 자리가 없다
         m.scale.setScalar((hot ? 3 + T * .5 : 7) * (1 - (age - fly) / 0.25)); m.position.set(v[3], h2, v[4]); m.rotation.y = now / 50; // 맞은 자리의 불꽃
         if (!fx[i].hole) { fx[i].hole = 1; const wl = WALLS.some(r => circRect(v[3], v[4], 4, r)) || (M.boxes || []).some(b => circRect(v[3], v[4], 4, b) && h2 > b[4] - 3 && h2 < b[5] + 3); { const at = { x: v[3], y: v[4], h: h2 - fl0(v[3], v[4]) }; emit('spark', 5, { ...at, v: 170, up: [20, 180], life: [.12, .3], s: [1.4, .7], c: ['#ffd27a', '#ffffff'], g: 500, st: 1 }); if (wl) emit('puff', 1.5, { ...at, v: 30, up: [5, 25], life: [.4, .8], s: [4, 11], c: ['#a59f94'], a: .5 }); } if (wl) { const h = holes.children.length >= 40 ? holes.children[0] : new THREE.Mesh(unitBox, holeMat); h.scale.setScalar(2.4); h.position.set(v[3], h2, v[4]); holes.add(h); } } } // 벽에 맞았으면 탄흔을 남긴다
       dyn.add(m);

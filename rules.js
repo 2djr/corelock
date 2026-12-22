@@ -541,7 +541,7 @@ function botThink(s, id, p, dt, now) {
       p.report=now; p.nf = now + (p.w === 'pistol' ? 500 : p.w === 'sniper' ? 2000 : 260); p.inv = 0;
       var hit = Math.random() < 0.45 - 0.25 * fd / 900, miss = hit ? 0 : (Math.random() < 0.5 ? 30 : -30);
       var fz = (foe.z || 0) + 30; if (miss && !clear(s, p.x, p.y, foe.x + miss, foe.y + miss, ez, fz)) miss = clear(s, p.x, p.y, foe.x - miss, foe.y - miss, ez, fz) ? -miss : 0; // 빗나간 총알이 벽을 뚫고 그려지지 않게
-      s.ev.push({ q: ++s.seq, t: 'shot', by: id, v: [Math.round(p.x), Math.round(p.y), Math.round(foe.x + miss), Math.round(foe.y + miss)].concat(g.boxes ? [Math.round(ez - 6), Math.round(fz - 8)] : []) });
+      s.ev.push({ q: ++s.seq, t: 'shot', by: id, v: [Math.round(p.x), Math.round(p.y), Math.round(foe.x + miss), Math.round(foe.y + miss)].concat([Math.round(ez - 6), Math.round(fz - 8)]) });
       if (hit) { var roll = Math.random(), part = roll < 0.15 ? 'head' : roll < 0.3 ? 'legs' : 'body'; hurt(s, p, foe, Math.round(wp.dmg * PARTS[part]), p.w, part, now); }
     }
     return;

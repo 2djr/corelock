@@ -598,6 +598,7 @@ console.log('규칙 점검 통과');
         for (const { v } of ctx.fx) {
           assert.equal(v[3], Math.round(wp.range * Math.cos(yaw)));
           assert.equal(v[4], Math.round(wp.range * Math.sin(yaw)));
+          assert.equal(v[6], +(30 + wp.range * Math.tan(pitch)).toFixed(1)); // 탄흔과 궤적의 높이도 조준한 그대로
         }
       }
       if (still) assert.deepEqual([ctx.yaw, ctx.pitch], [0.31, 0.12]);
