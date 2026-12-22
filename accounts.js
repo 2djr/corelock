@@ -5,12 +5,16 @@ const scrypt = promisify(crypto.scrypt), sha = t => crypto.createHash('sha256').
 const refuse = (code, msg) => Object.assign(new Error(msg), { code, msg });
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
+// 전적: 아이디와 캐릭터마다 한 줄. pt 숙련도 점수, g 경기, w 승리, k 킬, d 데스, a 도움, sn 쏜 횟수, hn 맞힌 횟수
+const COLS = ['pt', 'g', 'w', 'k', 'd', 'a', 'sn', 'hn'];
+const SORT = { pt: 'pt', w: 'w', kd: 'k::float / greatest(d, 1)', acc: 'hn::float / greatest(sn, 1)' }, MIN_G = 3; // 킬뎃과 명중률 순위는 3경기부터 (한 판만 잘한 사람이 1등이 되지 않게)
+
 function pgStore(url) {
   const { Pool } = require('pg'), pool = new Pool({ connectionString: url, max: 4, connectionTimeoutMillis: 10000 });
   pool.on('error', e => console.error('계정 저장소 연결 끊김:', e.message)); // 쉬던 연결이 끊겨도 게임 서버는 죽지 않는다
   let ready;
   const q = async (sql, v) => {
-    ready = ready || pool.query("CREATE TABLE IF NOT EXISTS accounts (id text PRIMARY KEY, pw text NOT NULL, tok text UNIQUE, bag jsonb NOT NULL DEFAULT '{}', at timestamptz NOT NULL DEFAULT now())");
+    ready = ready || pool.query("CREATE TABLE IF NOT EXISTS accounts (id text PRIMARY KEY, pw text NOT NULL, tok text UNIQUE, bag jsonb NOT NULL DEFAULT '{}', at timestamptz NOT NULL DEFAULT now()); CREATE TABLE IF NOT EXISTS stats (id text, ch text, nm text NOT NULL, " + COLS.map(c => c + ' integer NOT NULL DEFAULT 0').join(', ') + ", at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, ch))");
     try { await ready; } catch (e) { ready = null; throw e; }
     return pool.query(sql, v);
   };
@@ -20,6 +24,11 @@ function pgStore(url) {
     byTok: async tok => (await q('SELECT id, bag FROM accounts WHERE tok = $1', [tok])).rows[0],
     setTok: (id, tok) => q('UPDATE accounts SET tok = $2 WHERE id = $1', [id, tok]),
     setBag: async (tok, bag) => (await q('UPDATE accounts SET bag = $2 WHERE tok = $1', [tok, bag])).rowCount > 0,
+    addStat: r => q(`INSERT INTO stats (id, ch, nm, ${COLS}) VALUES ($1, $2, $3, ${COLS.map((c, i) => '$' + (i + 4))}) ON CONFLICT (id, ch) DO UPDATE SET nm = excluded.nm, at = now(), ${COLS.map(c => `${c} = stats.${c} + excluded.${c}`)}`, [r.id, r.ch, r.nm, ...COLS.map(c => r[c])]),
+    stats: async id => (await q(`SELECT ch, ${COLS} FROM stats WHERE id = $1`, [id])).rows,
+    rank: async (id, ch, by) => (await q(`WITH t AS (SELECT id, (array_agg(nm ORDER BY at DESC))[1] AS nm, ${COLS.map(c => `sum(${c})::int AS ${c}`)} FROM stats WHERE $2 = '' OR ch = $2 GROUP BY id),
+      o AS (SELECT *, rank() OVER (ORDER BY ${SORT[by]} DESC)::int AS n FROM t WHERE ${by === 'pt' ? 'true' : by === 'w' ? 'g > 0' : 'g >= ' + MIN_G})
+      SELECT n, nm, ${COLS}, id = $1 AS me FROM o WHERE id = $1 OR n <= 50 ORDER BY n, nm LIMIT 100`, [id, ch])).rows,
   };
 }
 
@@ -45,7 +54,19 @@ function accounts(store) {
     if (pw.length < 6 || pw.length > 72) throw refuse(400, '비밀번호는 6자 이상이어야 합니다.');
     return [id, pw];
   };
+  const mine = async tok => { const a = await store.byTok(sha(String(tok || ''))); if (!a) throw refuse(401, '다른 기기에서 로그인했거나 로그인이 끝났습니다.'); return a.id; };
   return {
+    async stats(d) { return { rows: await store.stats(await mine(d.tok)) }; },
+    async rank(d) { // 순위표: 로그인한 사람만 보고, 아이디 대신 게임에서 쓰는 이름을 준다
+      const id = await mine(d.tok); return { rows: await store.rank(id, String(d.ch || ''), Object.hasOwn(SORT, d.by) ? d.by : 'pt') };
+    },
+    async whois(tok) { const a = tok && await store.byTok(sha(String(tok))); return a ? a.id : null; }, // 서버 안에서만 쓴다
+    async record(rows) { // 저장소가 잠깐 안 되면 몇 번 다시 한다. 게임은 기다리지 않는다
+      for (const r of rows) for (let n = 1; ; n++) {
+        try { await store.addStat(r); break; }
+        catch (e) { if (n > 4) { console.error('전적 저장 실패:', e.message); break; } await new Promise(ok => setTimeout(ok, n * 3000)); }
+      }
+    },
     async enter(d) { // 처음 쓰는 아이디면 그 자리에서 만들고, 있는 아이디면 비밀번호를 확인한다
       const [id, pw] = creds(d), now = Date.now();
       for (const [k, f] of fails) if (now - f.at > WAIT) fails.delete(k);
@@ -85,7 +106,7 @@ function handler(api) {
     const name = req.url.split('?')[0].slice(5); let body = '';
     if (req.method !== 'POST') return reply(405, { err: 'POST만 됩니다.' });
     if (!api) return reply(200, { on: false });
-    if (!['enter', 'me', 'save', 'logout'].includes(name)) return reply(404, { err: '없는 주소입니다.' });
+    if (!['enter', 'me', 'save', 'logout', 'stats', 'rank'].includes(name)) return reply(404, { err: '없는 주소입니다.' });
     req.setEncoding('utf8');
     req.on('data', s => { body += s; if (body.length > 65536) req.destroy(); });
     req.on('end', async () => {
