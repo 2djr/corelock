@@ -349,7 +349,7 @@ var BOTSK = {
   iron: [[2, 'hurt', 900, skDo({ t: 'regen' })], [3, 'hurt', 900, skDo()]],
   sona: [[1, 'site', 0, skMe({ t: 'put', k: 'sensor' })], [0, 'site', 0, function (o) { return [skAt({ t: 'rv', r: 300, d: 5 }, o.ahead(400))]; }], [3, 'go', 0, skDo({ t: 'rv', r: 9999, d: 6 })]],
   arc: [[0, 'foe', 600, skOn({ t: 'flash' }, 0)], [1, 'foe', 600, skOn({ t: 'flash' }, 0)], [3, 'foe', 700, function (o) { return o.row([200, 400, 600]).map(function (q) { return skAt({ t: 'flash' }, q, 0); }); }]],
-  veil: [[0, 'site', 0, skDo({ t: 'st', k: 'cloak' })], [1, 'go', 0, function (o) { return [skAt({ t: 'fstep' }, o.ahead(500), 0)]; }], [3, 'foe', 900, skDo()]],
+  veil: [[3, 'site', 0, skDo({ t: 'st', k: 'cloak' })], [1, 'go', 0, function (o) { return [skAt({ t: 'fstep' }, o.ahead(500), 0)]; }], [0, 'foe', 450, skDo()]],
   haze: [[0, 'act', 0, skMe({ t: 'smoke', r: 90, d: 7 })], [0, 'hurt', 500, skOn({ t: 'smoke', r: 90, d: 7 })], [3, 'site', 0, function (o) { return skRow(o, 200, 700, 250, function () { return { t: 'smoke', r: 150, d: 9 }; }); }]],
   mist: [[0, 'hurt', 900, function (o) { return skRow(o, 130, 780, 130, function () { return { t: 'smoke', r: 75, d: 7 }; }); }], [3, 'site', 0, function (o) { return skRow(o, 130, 1430, 130, function () { return { t: 'smoke', r: 75, d: 10 }; }); }]],
   frost: [[2, 'foe', 400, skOn({ t: 'aoe', k: 'root' })], [1, 'foe', 450, skOn({ t: 'zone', kind: 'ice', r: 150, d: 7 })], [0, 'hurt', 900, skWall(180, 5)], [3, 'foe', 500, skOn({ t: 'zone', kind: 'slow', r: 300, d: 8 })]],
@@ -741,6 +741,7 @@ function step(s, id, me, evs, now) {
       }
       kitCast(s,id,p,e.k,now,e.range);
       p.sk[e.k]--; ct(s, p, 'sk');
+      if (p.c === 'veil' && e.k === 0 && p.al && !(p.sil > now)) s.ev.push({ q: ++s.seq, t: 'dark', by: id, v: Object.keys(s.pl).filter(function (k) { var v = s.pl[k]; return v.al && v.t != null && v.t !== p.t && near(v, p.x, p.y, 450); }) }); // 베일의 암전: 주변 적의 화면이 어두워진다
     } } // 스킬 한 번 사용
     else if (e.t === 'work') { // 장치를 설치하거나 해체하기 시작함·멈춤: 가까운 사람에게 소리로 들린다
       var wa = p.t === atkTeam(s), won = e.on && (wa ? s.ph === 'live' && p.dv : s.ph === 'planted' && on(s, p, s.dev, 60)) ? 1 : 0;
@@ -777,7 +778,6 @@ function step(s, id, me, evs, now) {
           p.w = 'sniper';
         }
         if (p.c === 'iron') p.und = now + 5000; // 아이언의 불굴
-        if (p.c === 'veil') s.ev.push({ q: ++s.seq, t: 'dark', by: id, v: [p.t] }); // 베일의 암전: 상대 팀 화면이 어두워진다
       }
     }
     else if (e.t === 'decoy') { // 미러의 분신: 모두의 화면에 가짜 캐릭터가 달려간다 (맞아도 피해 없음). 3초에 6개까지
@@ -822,7 +822,7 @@ function step(s, id, me, evs, now) {
     // ---- 2026-12 스킬 개편으로 생긴 것들 ----
     else if (e.t === 'st') { // 자기에게 거는 상태: 투명(베일), 방패(아이언), 연막 은신(헤이즈), 높이 뛰기(볼트)
       var ST = { cloak: ['veil', 'inv', 4000], shield: ['iron', 'shd', 5000], hush: ['haze', 'hsh', 8000], hop: ['bolt', 'hop', 1500] }[e.k];
-      if (ST && p.c === ST[0]) p[ST[1]] = e.off ? 0 : now + ST[2];
+      if (ST && p.c === ST[0] && (e.k !== 'cloak' || (p.u || 0) >= ULT && !(p.sil > now))) p[ST[1]] = e.off ? 0 : now + ST[2];
     }
     else if (e.t === 'aoe') { // 범위 안의 적에게 상태를 건다
       if (num(e.x) && num(e.y) && near(p, e.x, e.y, 650)) {
