@@ -1,4 +1,4 @@
-// 계정: 아이디와 비밀번호를 넣으면 들어온다(처음이면 저절로 만들어진다). 코어와 스킨(bag)을 계정에 보관해 어느 기기에서나 이어진다.
+// 계정: 아이디와 비밀번호를 넣으면 들어온다(처음이면 저절로 만들어진다). 코어와 스킨, 산 캐릭터(bag)를 계정에 보관해 어느 기기에서나 이어진다.
 // Postgres 주소(DATABASE_URL)가 있어야 켜진다. 없으면 화면은 로그인 없이 예전처럼 돈다.
 const crypto = require('crypto'), { promisify } = require('util');
 const scrypt = promisify(crypto.scrypt), sha = t => crypto.createHash('sha256').update(t).digest('hex');
@@ -35,12 +35,13 @@ function pgStore(url) {
 async function hash(pw, salt = crypto.randomBytes(16).toString('hex')) { return salt + ':' + (await scrypt(pw, salt, 32)).toString('hex'); }
 async function same(pw, saved) { return crypto.timingSafeEqual(Buffer.from(await hash(pw, saved.split(':')[0])), Buffer.from(saved)); }
 
-// shortcut: 코어와 스킨은 화면이 계산한 값을 모양만 확인하고 저장한다(성능에는 영향 없음). 스킨에 값어치가 생기면 뽑기와 보상을 서버로 옮긴다
+// shortcut: 코어, 스킨, 캐릭터는 화면이 계산한 값을 모양만 확인하고 저장한다. 고쳐서 얻는 사람이 생기면 뽑기, 구매, 보상을 서버로 옮긴다
 function cleanBag(b) {
-  b = obj(b); const own = {}, eq = {}, no = k => Number.isInteger(k) && k > 0 && k < 100;
+  b = obj(b); const own = {}, ch = {}, eq = {}, no = k => Number.isInteger(k) && k > 0 && k < 100;
   for (const k of Object.keys(obj(b.own)).slice(0, 2000)) if (/^\d{1,2}[a-z]{1,12}$/.test(k)) own[k] = 1;
+  for (const k of Object.keys(obj(b.ch)).slice(0, 100)) if (/^[a-z]{1,12}$/.test(k)) ch[k] = 1;
   for (const [w, k] of Object.entries(obj(b.eq)).slice(0, 30)) if (/^[a-z]{1,12}$/.test(w) && no(k) && own[k + w]) eq[w] = k;
-  return { c: Math.min(1e7, Math.max(0, Math.floor(+b.c) || 0)), own, eq, last: typeof b.last === 'string' ? b.last.slice(0, 40) : Number.isFinite(b.last) ? b.last : 0 };
+  return { c: Math.min(1e7, Math.max(0, Math.floor(+b.c) || 0)), own, ch, eq, last: typeof b.last === 'string' ? b.last.slice(0, 40) : Number.isFinite(b.last) ? b.last : 0 };
 }
 
 const TRIES = 10, WAIT = 300000, SIGNUPS = 300; // 한 아이디는 10번 틀리면 5분 쉬고, 새 아이디는 1시간에 300개까지

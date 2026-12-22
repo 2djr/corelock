@@ -1,6 +1,6 @@
 // 코어록 서버: 게임 화면을 내려 주고, WebSocket으로 방 상태를 주고받는다.
 // 실행: npm install && npm start  (http://localhost:3000)
-const fs = require('fs'), vm = require('vm'), http = require('http'), path = require('path');
+const fs = require('fs'), vm = require('vm'), http = require('http'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const { accounts, handler, pgStore } = require('./accounts');
 const members = process.env.DATABASE_URL ? accounts(pgStore(process.env.DATABASE_URL)) : null, account = handler(members);
@@ -18,10 +18,18 @@ setInterval(() => { for (const [k, r] of rooms) if (Date.now() - r.at > 600000) 
 
 const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
 const rulesJs = fs.readFileSync(path.join(__dirname, 'rules.js')); // AI와 연습(?solo=1)은 규칙을 브라우저에서 돌린다
+// 총 모양(relief.js, apex.js), 마무리(forms.js, fin3d.js, finacts.js, apexfin.js)와 그림: 한 번 받은 브라우저에는 바뀌지 않았다고만 알려 준다(304)
+const casts = {}, castFile = file => casts[file] || (casts[file] = (b => ({ body: file.endsWith('.js') ? zlib.gzipSync(b) : b, tag: '"' + crypto.createHash('sha1').update(b).digest('hex') + '"' }))(fs.readFileSync(path.join(__dirname, 'public', file))));
+const sendCast = (req, res, file) => {
+  let f; try { f = castFile(file); } catch { res.statusCode = 404; return res.end(); }
+  res.setHeader('ETag', f.tag); res.setHeader('Cache-Control', 'no-cache'); if (req.headers['if-none-match'] === f.tag) { res.statusCode = 304; return res.end(); }
+  res.setHeader('Content-Type', file.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'image/webp'); if (file.endsWith('.js')) res.setHeader('Content-Encoding', 'gzip'); res.end(f.body);
+};
 const server = http.createServer((req, res) => {
   const file = req.url.split("?")[0];
   if (file.startsWith('/api/')) return account(req, res);
   if (/^\/art\/([1-9]|10)\.jpg$/.test(file)) { res.setHeader("Content-Type","image/jpeg"); return fs.createReadStream(path.join(__dirname,"public",file)).on("error",()=>{res.statusCode=404;res.end();}).pipe(res); }
+  if (/^\/((relief|forms|fin3d|finacts|apex|apexfin)\.js|art\/(gun|fin|form)-[a-z]+(-n)?\.webp)$/.test(file)) return sendCast(req, res, file);
   if (req.url.split('?')[0] === '/rules.js') { res.setHeader('Content-Type', 'text/javascript; charset=utf-8'); return res.end(rulesJs); }
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.end(html);
