@@ -118,14 +118,13 @@
   .actions{justify-content:flex-end}
   #status{font-size:13px;color:#bdd2dd;max-width:245px;word-break:keep-all}
   #panel .box{background:none;border:0;padding:0;min-width:110px}
-  #panel .box button,#panel #proom button,#options button{padding:11px 20px;background:#88c3df19!important;border:1px solid #91cadd55;font-size:14px;font-weight:700}
+  #panel .box button,#options button{padding:11px 20px;background:#88c3df19!important;border:1px solid #91cadd55;font-size:14px;font-weight:700}
   #panel .red button{box-shadow:inset 3px 0 #ff625c}
   #panel .blue button{box-shadow:inset 3px 0 #58acff}
-  #panel .box button.on,#options button.on,#panel #proom button:hover{background:#cefff3!important;color:#071927}
+  #panel .box button.on,#options button.on{background:#cefff3!important;color:#071927}
   .box ul{min-height:0;margin:0}
   .box li{font-size:12px;margin-top:6px}
-  #panel #proom{background:none!important;border:none!important;padding:0!important;font-size:14px}
-  #proom b{margin-right:14px}
+  #panel:is([data-view=room],[data-view=play]):before{background:url(art/intro/lobby.webp) center/cover}#panel:is([data-view=room],[data-view=play]):after{backdrop-filter:none;background:#03101b59}
   /* 방 참여와 대기방. 대기방은 캐릭터 화면의 .selection을 가운데로 옮겨 와 함께 쓴다 */
   .ways{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}.way{grid-column:span 3;padding:22px;background:#0b2a38c9;border:1px solid #8ccac544}.way:first-child{grid-column:1/-1;border-left:4px solid var(--red)}
   #panel .way h3{margin:0;font-size:20px}.way p{margin:4px 0 16px}#panel .way .cta{color:#fff}#panel .way .cta:hover{color:#101f2b}.way .row{margin:0;align-items:stretch}#pform{display:flex}#panel #pform button{padding:0 22px;border:1px solid #91cadd55;border-left:0;font-weight:700}
@@ -135,17 +134,17 @@
   #panel #rcopy,#panel #rleave{padding:9px 16px;border:1px solid #91cadd55;font-size:14px;font-weight:700;white-space:nowrap}
   .arena{flex:1;display:grid;grid-template-columns:210px 1fr 210px;gap:22px;min-height:0}
   .squad{display:flex;flex-direction:column;gap:7px;--t:#ff625c}.squad.blue{--t:#58acff}
-  #panel .squad .top{display:flex;justify-content:space-between;align-items:center;height:38px;padding:0 12px;border-top:3px solid var(--t);background:#0b2a38c9;font-weight:800;font-size:15px}#panel .squad button.top:hover{background:var(--t);color:#071927}
+  #panel .squad button{box-shadow:none}#panel .squad .top{display:flex;justify-content:space-between;align-items:center;height:38px;padding:0 12px;border-top:3px solid var(--t);background:#0b2a38c9;font-weight:800;font-size:15px}#panel .squad button.top:hover{background:var(--t);color:#071927}
   .seat{position:relative;display:grid;grid-template-columns:62px 1fr;align-items:center;gap:10px;height:62px;background:#0b2a38c9;border:1px solid #8ccac52e}.seat.me{border-color:var(--ice)}.seat.ok{box-shadow:inset -4px 0 #7df4a8}
   .seat i{height:60px;background-repeat:no-repeat;background-color:#f9edda}.seat b,.seat small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.seat b{font-size:14px}.seat small{font-size:12px;color:#a0beca;margin-top:2px}.seat.ok small{color:#7df4a8}.seat>div{min-width:0;padding-right:26px}
-  #panel .seat .out{position:absolute;right:6px;top:4px;width:24px;height:24px;font-size:17px;line-height:1;color:#a0beca}#panel .seat .out:hover{color:var(--red)}
-  #panel .vacant{height:62px;border:1px dashed #8ccac544;color:#a0beca;font-size:13px;font-weight:700;display:grid;place-items:center}
-  #stage .selection{grid-template-columns:1fr 168px 180px;gap:20px;align-items:start}#stage .roster>.eyeline,#stage .roster>h2,#stage #preview,#stage #chosen,#stage #skills p:not(.rec){display:none}
-  #stage #chars{max-height:max(260px,calc(100dvh - 390px));grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}#stage #filters{margin-bottom:8px;gap:4px 12px}#stage #chars small{padding:0 4px;font-size:11px}#stage .artboard{width:100%}
+  #panel .squad .seat .out{position:absolute;right:6px;top:4px;width:24px;height:24px;font-size:17px;line-height:1;color:#a0beca}#panel .seat .out:hover{color:var(--red)}
+  #panel .vacant{height:62px;background:#04141fb3;border:1px dashed #8ccac544;color:#a0beca;font-size:13px;font-weight:700;display:grid;place-items:center}
+  #stage .selection{grid-template-columns:1fr clamp(168px,14vw,300px) clamp(180px,13vw,260px);gap:20px;align-items:start}#stage .roster>.eyeline,#stage .roster>h2,#stage #preview,#stage #chosen,#stage #skills p:not(.rec){display:none}
+  #stage #chars{max-height:max(260px,calc(100dvh - 340px));grid-template-columns:repeat(auto-fill,minmax(clamp(68px,5vw,120px),1fr))}#stage #filters{margin-bottom:8px;gap:4px 12px}#stage #chars small{padding:0 4px;font-size:11px}#stage .artboard{width:100%}
   #stage .callsign{font-size:26px}#panel #stage #bio h2{font-size:18px;margin:0 0 10px}#stage #skills article{padding:8px 0;gap:10px;align-items:center}#stage #skills kbd{width:26px;height:26px;font-size:14px}#stage #skills b{font-size:14px}#stage #skills small{margin-left:6px}#panel #stage #skills .cta{padding:10px 12px;font-size:13px}
   .deck{display:flex;gap:18px;align-items:stretch;border-top:1px solid #d3f9ff38;padding-top:12px}#rmaps{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;min-width:0}
-  #panel .map{position:relative;height:84px;background:#0b2a38c9;border:2px solid #8ccac52e;overflow:hidden;font-weight:800;font-size:14px}.map canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:4px 4px 24px}.map span{position:absolute;inset:auto 0 0;padding:3px 8px;background:#02121ecc;text-align:left}.map em{position:absolute;inset:0 0 22px;display:grid;place-items:center;font-style:normal;font-size:34px;color:var(--ice)}
-  #panel .map.on{border-color:var(--ice)}.map.on span{background:var(--ice);color:#071927}#panel .map:disabled{opacity:1;cursor:default}#panel .map:disabled:not(.on){opacity:.35}#panel #rgo{width:250px;justify-content:center;font-size:19px;padding:10px 18px;word-break:keep-all}#panel #rgo.wait{background:#24505a}
+  #panel .map{position:relative;height:84px;background:#0b2a38 center/cover;border:2px solid #8ccac52e;overflow:hidden;font-weight:800;font-size:14px}.map span{position:absolute;inset:auto 0 0;padding:3px 8px;background:#02121ecc;text-align:left}
+  #panel .map.on{border-color:var(--ice)}.map.on span{background:var(--ice);color:#071927}#panel .map:disabled{opacity:1;cursor:default}#panel .map:disabled:not(.on){opacity:.35}#panel #rgo{width:250px;justify-content:center;font-size:19px;padding:10px 18px;word-break:keep-all}#panel #rgo.wait,#panel #rgo.wait:hover{background:#24505a;color:#fff}
   #panel input:not(#name),#panel select{border-radius:2px;background:#00121ebb;accent-color:var(--red)}
   .pane{width:min(90%,820px);margin:auto;padding:6vh 0;line-height:1.7}
   #options .row{padding:24px 0;border-top:1px solid #ffffff33;margin-bottom:14px}
@@ -213,7 +212,7 @@
   @media(max-width:900px){.racks{grid-template:auto/1fr;height:auto}#lines{max-height:24vh}#gunRow{grid-template-columns:repeat(6,1fr)}#cards{grid-template-columns:repeat(min(var(--n),3),1fr)}}
   @media(max-width:900px){
     .arena{grid-template-columns:1fr 1fr}#stage{grid-column:1/-1;grid-row:1}.deck,#room .head{flex-wrap:wrap}#rmaps{grid-template-columns:repeat(4,1fr);flex-basis:100%}#panel #rgo{width:100%;height:60px}
-    #stage .selection{grid-template-columns:1fr 1fr}#stage #chars{max-height:300px}.way{grid-column:1/-1}
+    #stage .selection{grid-template-columns:190px 1fr}#stage #chars{max-height:300px}.way{grid-column:1/-1}
     .selection{grid-template-columns:1fr 1.3fr;gap:20px}
     .roster{grid-column:1/-1}
     #chars{grid-template-columns:repeat(10,1fr)}
@@ -235,7 +234,7 @@
     #skills article{gap:6px}#skills kbd{width:20px;height:20px;font-size:13px}
     #skills b{font-size:13px}#skills small{margin-left:4px;font-size:10px}
     #console{align-items:flex-start;flex-direction:column}.actions{justify-content:flex-start}
-    .manual{grid-template-columns:1fr}#proom button{margin:4px 0}
+    .manual{grid-template-columns:1fr}
   }
   @media(prefers-reduced-motion:reduce){#panel .screen,#cards>div,#cards>.t4,#cards>.t5,#cards>.t5 small,#lines h3.t5,#odds .t5,#gunName.t5,#cards>div::after{animation:none!important}}
 /* 프로필 카드: 움직이는 것은 transform과 opacity뿐이라 화면 그리기를 막지 않는다 */
@@ -263,11 +262,11 @@
 #won{position:fixed;top:calc(21vh + 52px);left:14px;z-index:5;min-width:210px;padding:9px 20px 11px 14px;background:#0a1c27ee;border-left:5px solid var(--c);color:#fff;pointer-events:none;visibility:hidden;transform:translateX(-40px);opacity:0;transition:transform .3s,opacity .3s,visibility .3s}#won.on{visibility:visible;transform:none;opacity:1}#won small{display:block;font-size:13px;color:#a0beca;font-weight:700}#won b{display:block;font-size:20px;font-weight:900;color:var(--c)}#panel #cardGrid .worn .word{background:#17474d}
 #panel #mineCard{width:min(100%,420px);margin:6px 0 12px}
 #pcards{position:fixed;inset:0;z-index:4;pointer-events:none;display:none;color:#fff}#pcards.line,#pcards.kill,#pcards.mvp{display:block}#pcards .cap{font-weight:900;text-shadow:0 1px 4px #000}
-#pcards.line{background:radial-gradient(ellipse at 50% 50%,#0b2a3a,#03101b 75%);animation:pcRoom var(--life) both}
+#pcards.line{background:linear-gradient(90deg,#03101bd9,#03101b80 50%,#03101bd9),var(--map) center/cover,#03101b;animation:pcRoom var(--life) both}
 #pcards .side{position:absolute;top:50%;width:min(40vw,calc((100vh - 170px)*.6));display:flex;flex-direction:column;gap:1.2vh;transform:translateY(-50%)}#pcards .side.l{left:max(4vw,calc(50vw - 95vh))}#pcards .side.r{right:max(4vw,calc(50vw - 95vh))}
 #pcards .side .cap{font-size:clamp(15px,3vh,26px);border-bottom:3px solid var(--c);padding-bottom:.6vh;color:var(--c)}#pcards .side.r .cap{text-align:right}
 #pcards .side>div{animation:pcIn .55s calc(.15s + var(--i)*.13s) cubic-bezier(.2,.9,.25,1) both;--x:-60vw}#pcards .side.r>div{--x:60vw}#pcards .me{box-shadow:0 0 0 3px #fff}
-#pcards .vs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-weight:900}#pcards .vs b{display:block;font-size:clamp(34px,9vh,92px);line-height:1;animation:finWord .5s .5s both}#pcards .vs span{font-size:clamp(12px,2.4vh,20px);color:#ffd166;white-space:nowrap}
+#pcards .vs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-weight:900}#pcards .vs b{display:block;font-size:clamp(34px,9vh,92px);line-height:1;animation:finWord .5s .5s both}#pcards .vs span{font-size:clamp(20px,4.4vh,40px);color:#ffd166;white-space:nowrap;text-shadow:0 2px 10px #000}
 #pcards.kill>div{position:absolute;left:50%;bottom:142px;width:min(420px,56vw,64vh);margin-left:max(-210px,-28vw,-32vh);animation:pcUp var(--life) .25s both}#pcards.kill .cap{font-size:15px;color:#ff9a9a;padding-bottom:5px}
 #pcards.mvp>div{position:absolute;left:50%;bottom:calc(50vh + 196px);width:min(520px,60vw,calc((50vh - 280px)*3.2));transform:translateX(-50%);animation:pcMvp .6s both}
 @keyframes pcRoom{0%{opacity:0}5%,91%{opacity:1}100%{opacity:0}}@keyframes pcIn{from{transform:translateX(var(--x));opacity:0}}@keyframes pcUp{0%{transform:translateY(50px);opacity:0}7%,92%{transform:none;opacity:1}100%{opacity:0}}@keyframes pcMvp{from{transform:translateX(-50%) scale(1.5);opacity:0}}
@@ -4608,7 +4607,7 @@ function lineUp(now) {
   const side = (t, cls) => { const d = document.createElement('div'), cap = document.createElement('div'); d.className = 'side ' + cls; d.style.setProperty('--c', COL[t]); cap.className = 'cap'; cap.textContent = TEAMN[t] + ' 팀 · ' + (S.atk === t ? '공격' : '수비'); d.append(cap);
     S.roster.filter(o => o.t === t).slice(0, 5).forEach((o, i) => { const C = CARDS[o.cd], e = cardOf(o, o.id === myId || C?.t > 3, CHARS[o.c].name); e.style.setProperty('--i', i); if (o.id === myId) e.classList.add('me'); d.append(e); }); return d; };
   const vs = document.createElement('div'), b = document.createElement('b'), m = document.createElement('span'); vs.className = 'vs'; b.textContent = 'VS'; m.textContent = MAPS[S.map]?.name || ''; vs.append(b, m);
-  lineEnd = now + LINE_MS; showCards('line', LINE_MS, side(S.my.t, 'l'), side(1 - S.my.t, 'r'), vs);
+  $('pcards').style.setProperty('--map', `url(${mapArt(S.map)})`); lineEnd = now + LINE_MS; showCards('line', LINE_MS, side(S.my.t, 'l'), side(1 - S.my.t, 'r'), vs);
 }
 // 도전 과제: 서버가 이번 경기에서 센 것이 늘어나면 계정의 bag.n에 더하고, 목표를 넘으면 알려 준다. 저장은 싸우지 않는 때에만 한다
 const GOALS = {}; for (const o of Object.values(TITLES)) if (o.key) (GOALS[o.key] ||= []).push(o);
@@ -4783,6 +4782,7 @@ $('bmake').onclick = () => brMake(false); $('bshuf').onclick = () => brMake(true
 $('bclear').onclick = () => { BR = null; store('bracket', null); brDraw(); };
 brDraw();
 // 학생 방: 선생님 없이 학생끼리 여는 정식 경기. 방 이름이 p-로 시작하면 서버가 먼저 들어온 사람을 방장으로 삼아 맵, 봇, 시작을 맡긴다
+const mapThumb = id => 'art/thumb-'+id+'.webp', mapArt = id => 'art/intro/'+id+'.webp'; // 고르는 칸은 작은 그림(tools/mapthumbs.py), 경기 시작 화면은 큰 그림
 const inRoom = () => S.free || S.my?.t != null;
 $('pnew').onclick = () => nav('?room=p-' + (1000 + Math.floor(Math.random() * 9000)));
 $('pform').onsubmit = e => { e.preventDefault(); const c = $('pcode').value.replace(/\D/g, ''); if (c.length === 4) nav('?room=p-' + c); else $('pcode').focus(); };
@@ -4790,10 +4790,9 @@ $('pmain').onclick = () => S && !S.free ? openView('room') : nav('?room=main');
 $('rleave').onclick = () => nav('?');
 $('rcopy').onclick = () => navigator.clipboard.writeText(location.href).then(() => '복사했습니다', () => '코드 ' + room.slice(2)).then(t => { $('rcopy').textContent = t; setTimeout(() => $('rcopy').textContent = '초대 주소 복사', 2000); });
 $('rgo').onclick = () => { if (S.host === myId) send({ t: 'start' }); else send({ t: 'ok', on: S.my.ok ? 0 : 1 }); };
-for (const [id, m] of [['', { name: '랜덤' }], ...Object.entries(MAPS)]) {
-  const b = document.createElement('button'), n = document.createElement('span'), c = document.createElement(id ? 'canvas' : 'em');
-  if (id) { c.width = 300; c.height = Math.round(300 * m.H / m.W); paintMap(c.getContext('2d'), m, m.walls, 300 / m.W); } else c.textContent = '?';
-  b.className = 'map'; b.dataset.map = id; n.textContent = m.name; b.append(c, n); b.onclick = () => send({ t: 'map', map: id }); $('rmaps').append(b);
+for (const [id, name] of [['', '랜덤'], ...Object.entries(MAPS).map(([k, m]) => [k, m.name])]) {
+  const b = document.createElement('button'), n = document.createElement('span');
+  b.className = 'map'; b.dataset.map = id; b.style.backgroundImage = `url(${mapThumb(id || 'random')})`; n.textContent = name; b.append(n); b.onclick = () => send({ t: 'map', map: id }); $('rmaps').append(b);
 }
 function roomUI() { // 대기방: 두 팀의 자리, 맵, 시작
   const host = S.free && S.host === myId, open = S.ph === 'lobby', me = S.my, people = S.roster.filter(o => o.t != null), el = (tag, cls, txt) => { const x = document.createElement(tag); x.className = cls; if (txt) x.textContent = txt; return x; };
@@ -4811,6 +4810,7 @@ function roomUI() { // 대기방: 두 팀의 자리, 맵, 시작
   }
   document.querySelector('.deck').style.display = open ? '' : 'none'; $('rmaps').style.visibility = S.free ? '' : 'hidden';
   for (const b of $('rmaps').children) { const on = b.dataset.map === S.pick; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = !host; }
+  if (open && S.pick) new Image().src = mapArt(S.pick); // 시작할 때 바로 보이게 고른 맵만 미리 받는다
   const wait = !host && me?.ok; $('rgo').disabled = me?.t == null || host && left.length > 0; $('rgo').classList.toggle('wait', !!wait);
   $('rgo').textContent = host ? (left.length ? `${left.length}명이 고르는 중` : '게임 시작') : wait ? '선택 완료 ✓' : '캐릭터 선택 완료';
   $('rstate').textContent = !open ? '경기 진행 중입니다. 캐릭터를 고르고 팀에 들어가면 다음 라운드부터 출전합니다.'
@@ -6351,21 +6351,18 @@ function drawFps(now, y) {
 }
 const mini = document.createElement('canvas');
 let miniWalls, miniScale;
-function paintMap(ctx, M, walls, ms) { // 맵을 위에서 본 그림
-  ctx.scale(ms,ms);
-  ctx.fillStyle = 'rgba(10,14,22,.75)'; ctx.fillRect(0, 0, M.W, M.H);
-  ctx.fillStyle = 'rgba(255,209,102,.3)'; for (const s of M.sites) ctx.fillRect(s.x, s.y, s.w, s.h);
-  ctx.fillStyle = '#476476'; for (const [x, y, w, h] of walls) ctx.fillRect(x, y, w, h);
-  for (const [x, y, w, h, top, dir] of M.plats) { ctx.fillStyle = dir ? '#5f6f8f' : top < 40 ? '#8a6f4d' : '#4f6a9a'; ctx.fillRect(x, y, w, h); } // 계단, 낮은 상자, 2층
-  for (const [x, y, w, h, z0, , kind] of M.boxes || []) if (kind === 'deck' || !z0) { ctx.fillStyle = kind === 'deck' ? 'rgba(214,160,96,.34)' : kind === 'wall' ? '#476476' : '#8a6f4d'; ctx.fillRect(x, y, w, h); } // 2층 바닥은 주황빛, 1층 벽
-  ctx.strokeStyle = '#ffb347'; ctx.fillStyle = '#ffb347'; ctx.lineWidth = 12; for (const r of M.ropes || []) if (!r.drop) { const a = r.p[0], b = r.p[r.p.length - 1]; if (r.zip) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } else { ctx.beginPath(); ctx.arc(a[0], a[1], 24, 0, 7); ctx.fill(); } } // 로프
-}
 function minimapBase(ms) {
   if (miniWalls === WALLS && miniScale === ms) return mini;
   miniWalls = WALLS; miniScale = ms;
   mini.width = Math.ceil(W*ms); mini.height = Math.ceil(H*ms);
   const ctx = mini.getContext('2d');
-  paintMap(ctx, M, WALLS, ms);
+  ctx.scale(ms,ms);
+  ctx.fillStyle = 'rgba(10,14,22,.75)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,209,102,.3)'; for (const s of SITES) ctx.fillRect(s.x, s.y, s.w, s.h);
+  ctx.fillStyle = '#476476'; for (const [x, y, w, h] of WALLS) ctx.fillRect(x, y, w, h);
+  for (const [x, y, w, h, top, dir] of M.plats) { ctx.fillStyle = dir ? '#5f6f8f' : top < 40 ? '#8a6f4d' : '#4f6a9a'; ctx.fillRect(x, y, w, h); } // 계단, 낮은 상자, 2층
+  for (const [x, y, w, h, z0, , kind] of M.boxes || []) if (kind === 'deck' || !z0) { ctx.fillStyle = kind === 'deck' ? 'rgba(214,160,96,.34)' : kind === 'wall' ? '#476476' : '#8a6f4d'; ctx.fillRect(x, y, w, h); } // 2층 바닥은 주황빛, 1층 벽
+  ctx.strokeStyle = '#ffb347'; ctx.fillStyle = '#ffb347'; ctx.lineWidth = 12; for (const r of M.ropes || []) if (!r.drop) { const a = r.p[0], b = r.p[r.p.length - 1]; if (r.zip) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } else { ctx.beginPath(); ctx.arc(a[0], a[1], 24, 0, 7); ctx.fill(); } } // 로프
   return mini;
 }
 function frame() {
