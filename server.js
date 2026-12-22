@@ -8,7 +8,13 @@ const live = { // 친구와 클랜(social.js)이 지금 누가 어느 방에 있
   each(f) { const now = Date.now(); for (const [room, r] of rooms) for (const pid in r.s.pl) { const p = r.s.pl[pid]; if (p.acct && now - p.seen < 10000) f(room, r.s, p, pid); } },
   all() { const m = new Map(); live.each((room, s, p, pid) => { const on = p.t == null && !s.free ? 1 : s.ph === 'lobby' ? 2 : 3; if (!(m.get(p.acct)?.on > on)) m.set(p.acct, { on, room, pid }); }); return m; },
   at(room, pid) { const r = rooms.get(room), p = r && Object.hasOwn(r.s.pl, pid) && r.s.pl[pid]; return p ? p.acct : null; },
-  tag(id, tag) { live.each((room, s, p) => { if (p.acct === id) p.tg = tag; }); },
+  mark(p, c) { p.tg = c ? c.tag : ''; p.cl = c ? c.no : 0; p.tl = c ? c.lv : 0; }, // 이름 앞 표시, 클랜 번호, 표시 색을 정하는 클랜 레벨
+  tag(id, c) { live.each((room, s, p) => { if (p.acct === id) live.mark(p, c); }); },
+  war(no) { const now = Date.now(); for (const [room, r] of rooms) if (r.s.war && r.s.war.no.includes(no) && now - r.at < (r.s.gid ? 15000 : 300000)) return room; return null; }, // 이 클랜의 열려 있는 클랜전 방
+  open(a, b) { // 클랜전 방 열기. 아무도 안 오면 5분 뒤 다시 도전할 수 있다
+    if (rooms.size >= 190) return null; let k; do k = 'p-' + crypto.randomInt(1000, 10000); while (rooms.has(k));
+    const s = rules.newRoom(); s.free = true; s.war = { no: [a.no, b.no], n: [a.nm, b.nm] }; rooms.set(k, { s, at: Date.now() }); return k;
+  },
   poke(id) { news.set(id, (news.get(id) || 0) + 1); },
 };
 const members = process.env.DATABASE_URL ? accounts(pgStore(process.env.DATABASE_URL), live) : null, account = handler(members);
@@ -53,8 +59,8 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', ws => {
       delete r.s.log;
       if (members) {
         const who = Array.isArray(evs) && evs.findLast(e => e && e.t === 'acct'), p = r.s.pl[out.id];
-        if (who && p) members.whois(who.tok).then(async a => { p.acct = a; p.tg = ''; const tg = a && await members.tag(a); if (tg && p.acct === a) p.tg = tg; }).catch(e => console.error('계정 확인 실패:', e.message)); // 누구의 전적으로 쌓을지
-        if (was !== 'over' && r.s.ph === 'over') members.record(rules.tally(r.s));
+        if (who && p) members.whois(who.tok).then(async a => { p.acct = a; live.mark(p, null); const c = a && await members.clanOf(a); if (c && p.acct === a) live.mark(p, c); }).catch(e => console.error('계정 확인 실패:', e.message)); // 누구의 전적으로 쌓을지
+        if (was !== 'over' && r.s.ph === 'over') { const rows = rules.tally(r.s), w = r.s.war; members.record(rows); members.earn(rows, w && { no: w.no, n: w.n, h: w.h, win: r.s.win }); }
       }
       const mine = r.s.pl[out.id]; if (mine && mine.acct) out.nw = news.get(mine.acct) || 0;
       ws.send(JSON.stringify(out));

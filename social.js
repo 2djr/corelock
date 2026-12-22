@@ -4,9 +4,19 @@ const crypto = require('crypto');
 const MAX_FRIENDS = 100, MAX_SENT = 30, MAX_CLAN = 30, INVITE_MS = 180000;
 const ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // 헷갈리는 0 O 1 I는 뺀다
 const newCode = () => Array.from(crypto.randomBytes(6), b => ABC[b % 32]).join('');
+// 클랜 레벨: 경험치 100, 300, 600, 1000 ... 4500에서 오르고 10이 끝. 사람과 겨룬 경기 한 판에 10, 이기면 10 더, 점수가 걸린 클랜전은 참가한 두 클랜에 이기면 100 지면 40
+const MAX_LV = 10, need = lv => 50 * lv * (lv - 1), lvOf = xp => { let l = 1; while (l < MAX_LV && xp >= need(l + 1)) l++; return l; };
+// 주간 과제: 월요일(한국 시각)마다 새로 센다. k: clan_week에서 더하는 칸, war는 점수가 걸린 클랜전의 수. 이번 주에 한 판이라도 한 사람만 받는다
+const GOALS = [{ k: 'w', n: '사람과 겨룬 경기 이기기', to: 10, core: 100 }, { k: 'k', n: '사람과 겨룬 경기에서 킬 하기', to: 100, core: 100 }, { k: 'war', n: '점수가 걸린 클랜전 하기', to: 3, core: 200 }];
+const DAY = 86400000, KST = 9 * 3600000, weekOf = t => Math.floor(((t + KST) / DAY + 3) / 7), weekAt = wk => new Date((wk * 7 - 3) * DAY - KST), dayAt = t => new Date(Math.floor((t + KST) / DAY) * DAY - KST);
+const DUEL_MS = 600000, PAIR_DAY = 2, MIN_WAR = 2; // 도전은 10분 동안, 같은 두 클랜은 하루 2번까지, 양쪽 모두 2명부터 점수가 걸린다 (짜고 이기는 것을 막는다)
+const elo = (a, b, win) => Math.max(1, Math.round(32 * (1 - 1 / (1 + 10 ** ((win ? b - a : a - b) / 400))))); // 이긴 쪽이 얻고 진 쪽이 잃는 점수: 센 클랜을 이기면 많고 약한 클랜을 이기면 적다
 const plain = nm => /^플레이어\s*\d*$/.test(nm); // 저절로 붙은 이름
 
 const TABLES = `CREATE TABLE IF NOT EXISTS clans (no serial PRIMARY KEY, nm text NOT NULL, tag text NOT NULL, lead text NOT NULL, at timestamptz NOT NULL DEFAULT now());
+ALTER TABLE clans ADD COLUMN IF NOT EXISTS rt integer NOT NULL DEFAULT 1000, ADD COLUMN IF NOT EXISTS w integer NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS l integer NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS xp integer NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS wars (id serial PRIMARY KEY, a integer NOT NULL, b integer NOT NULL, an text NOT NULL, bn text NOT NULL, win smallint NOT NULL, pts integer NOT NULL, at timestamptz NOT NULL DEFAULT now()); CREATE INDEX IF NOT EXISTS wars_a ON wars (a, at); CREATE INDEX IF NOT EXISTS wars_b ON wars (b, at);
+CREATE TABLE IF NOT EXISTS clan_week (clan integer NOT NULL, wk integer NOT NULL, id text NOT NULL, g integer NOT NULL DEFAULT 0, w integer NOT NULL DEFAULT 0, k integer NOT NULL DEFAULT 0, got integer NOT NULL DEFAULT 0, PRIMARY KEY (wk, clan, id)); CREATE INDEX IF NOT EXISTS clan_week_id ON clan_week (wk, id);
 CREATE UNIQUE INDEX IF NOT EXISTS clans_nm ON clans (lower(nm)); CREATE UNIQUE INDEX IF NOT EXISTS clans_tag ON clans (tag);
 CREATE TABLE IF NOT EXISTS profiles (id text PRIMARY KEY, code text NOT NULL UNIQUE, nm text NOT NULL, clan integer REFERENCES clans ON DELETE SET NULL, ask integer REFERENCES clans ON DELETE SET NULL, at timestamptz NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS profiles_clan ON profiles (clan); CREATE INDEX IF NOT EXISTS profiles_ask ON profiles (ask);
@@ -23,19 +33,26 @@ const socialStore = q => {
     link: (a, b) => q('INSERT INTO friends (a, b) VALUES ($1, $2) ON CONFLICT DO NOTHING', [a, b]),
     setLink: (a, b, st) => q('UPDATE friends SET st = $3 WHERE a = $1 AND b = $2', [a, b, st]),
     unlink: (a, b) => q('DELETE FROM friends WHERE (a = $1 AND b = $2) OR (a = $2 AND b = $1)', [a, b]),
-    clan: no => one('SELECT no, nm, tag, lead FROM clans WHERE no = $1', [no]),
-    find: s => all('SELECT c.no, c.nm, c.tag, count(p.id)::int AS n FROM clans c LEFT JOIN profiles p ON p.clan = c.no WHERE strpos(lower(c.nm), $1) > 0 OR strpos(lower(c.tag), $1) > 0 GROUP BY c.no ORDER BY n DESC, c.no LIMIT 30', [s]),
+    clan: no => one('SELECT no, nm, tag, lead, rt, w, l, xp, (SELECT count(*)::int + 1 FROM clans o WHERE o.w + o.l > 0 AND o.rt > c.rt) AS rank FROM clans c WHERE no = $1', [no]),
+    find: s => all('SELECT c.no, c.nm, c.tag, c.rt, c.w, c.l, c.xp, (SELECT count(*)::int + 1 FROM clans o WHERE o.w + o.l > 0 AND o.rt > c.rt) AS rank, count(p.id)::int AS n FROM clans c LEFT JOIN profiles p ON p.clan = c.no WHERE strpos(lower(c.nm), $1) > 0 OR strpos(lower(c.tag), $1) > 0 GROUP BY c.no ORDER BY (c.w + c.l > 0) DESC, c.rt DESC, n DESC, c.no LIMIT 30', [s]),
     addClan: async (nm, tag, lead) => (await one('INSERT INTO clans (nm, tag, lead) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING no', [nm, tag, lead]))?.no,
     setLead: (no, id) => q('UPDATE clans SET lead = $2 WHERE no = $1', [no, id]),
+    addClanPts: (no, rt, w, l, xp) => q('UPDATE clans SET rt = greatest(0, rt + $2), w = w + $3, l = l + $4, xp = xp + $5 WHERE no = $1', [no, rt, w, l, xp]),
+    addWeek: (no, wk, id, r) => q('INSERT INTO clan_week (clan, wk, id, g, w, k) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (wk, clan, id) DO UPDATE SET g = clan_week.g + excluded.g, w = clan_week.w + excluded.w, k = clan_week.k + excluded.k', [no, wk, id, r.g, r.w, r.k]),
+    week: (no, wk, id) => one('SELECT coalesce(sum(w), 0)::int AS w, coalesce(sum(k), 0)::int AS k, coalesce(sum(g) FILTER (WHERE id = $3), 0)::int AS mine FROM clan_week WHERE clan = $1 AND wk = $2', [no, wk, id]),
+    got: async (wk, id) => (await one('SELECT coalesce(bit_or(got), 0)::int AS got FROM clan_week WHERE wk = $1 AND id = $2', [wk, id])).got, // 클랜을 옮겨도 같은 과제는 한 번만 받는다
+    take: (no, wk, id, bit) => q('UPDATE clan_week SET got = got | $4 WHERE clan = $1 AND wk = $2 AND id = $3', [no, wk, id, bit]),
+    addWar: (a, b, win, pts) => q('INSERT INTO wars (a, b, an, bn, win, pts) VALUES ($1, $2, $3, $4, $5, $6)', [a.no, b.no, a.nm, b.nm, win, pts]),
+    warsOf: (no, at) => all('SELECT a, b, an, bn, win, pts, at FROM wars WHERE (a = $1 OR b = $1) AND at >= $2 ORDER BY id DESC LIMIT 200', [no, at]),
     delClan: no => q('DELETE FROM clans WHERE no = $1', [no]), // 남은 신청은 표가 알아서 비운다
     members: no => all('SELECT id, code, nm FROM profiles WHERE clan = $1 ORDER BY at, id', [no]),
     asks: no => all('SELECT id, code, nm FROM profiles WHERE ask = $1 ORDER BY nm, id LIMIT 50', [no]),
   };
 };
 
-// live(server.js): all() = 접속한 사람마다 { on 1 접속 2 대기방 3 경기 중, room, pid }, at(room, pid) = 그 사람의 아이디, tag(id, 글) = 이름 앞 표시 바꾸기, poke(id) = 새 소식이 있다고 알리기
+// live(server.js): all() = 접속한 사람마다 { on 1 접속 2 대기방 3 경기 중, room, pid }, at(room, pid) = 그 사람의 아이디, tag(id, 클랜) = 이름 앞 표시 바꾸기, war(클랜 번호) = 열려 있는 클랜전 방, open(클랜, 클랜) = 클랜전 방 열기, poke(id) = 새 소식이 있다고 알리기
 function social(store, whois, live, refuse) {
-  const invites = new Map(), used = new Map(); // 초대는 3분만 살아 있어 메모리에만 둔다
+  const invites = new Map(), duels = new Map(), used = new Map(); // 초대는 3분만 살아 있어 메모리에만 둔다
   const no = msg => { throw refuse(400, msg); };
   // shortcut: 바꾸는 일은 한 번에 하나씩 한다(정원과 "한 사람 한 클랜"이 어긋나지 않게). 서버를 여러 대로 늘리면 DB 잠금으로 바꾼다
   let line = Promise.resolve(); const inTurn = f => { const r = line.then(f); line = r.catch(() => {}); return r; };
@@ -56,17 +73,36 @@ function social(store, whois, live, refuse) {
     const row = (o, room) => { const w = here.get(o.id); return { code: o.code, nm: o.nm, on: w ? w.on : 0, ...(room && w && /^p-\d{4}$/.test(w.room) ? { room: w.room } : {}), ...(w && my && w.on > 1 && my.on > 1 && w.room === my.room ? { pid: w.pid } : {}) }; };
     const out = { code: p.code, nm: p.nm, named: !plain(p.nm), msg, clan: null, ask: null,
       friends: links.filter(o => o.st === 1).map(o => row(o, true)), asks: links.filter(o => !o.st && !o.mine).map(o => row(o)), sent: links.filter(o => !o.st && o.mine).map(o => ({ code: o.code, nm: o.nm, pid: row(o).pid })),
-      inv: fresh(p.id).map(v => ({ nm: v.nm, room: v.room, at: v.at })) };
+      inv: fresh(p.id).map(v => ({ nm: v.nm, war: v.war, room: v.room, at: v.at })) };
     const c = p.clan && await store.clan(p.clan);
-    if (c) out.clan = { nm: c.nm, tag: c.tag, lead: c.lead === p.id, max: MAX_CLAN, members: (await store.members(c.no)).map(o => ({ ...row(o), lead: o.id === c.lead, me: o.id === p.id })), asks: c.lead === p.id ? (await store.asks(c.no)).map(o => ({ code: o.code, nm: o.nm })) : [] };
+    if (c) out.clan = { no: c.no, rt: c.rt, w: c.w, l: c.l, rank: c.w + c.l ? c.rank : 0, xp: c.xp, ...level(c.xp), ...await weekly(c, p.id), room: live.war(c.no), ...await dueling(c, p.id),
+      log: (await store.warsOf(c.no, new Date(Date.now() - 30 * DAY))).slice(0, 5).map(o => { const me = o.a === c.no ? 0 : 1; return { nm: me ? o.an : o.bn, win: o.win === me, pts: o.pts, at: +new Date(o.at) }; }), nm: c.nm, tag: c.tag, lead: c.lead === p.id, max: MAX_CLAN, members: (await store.members(c.no)).map(o => ({ ...row(o), lead: o.id === c.lead, me: o.id === p.id })), asks: c.lead === p.id ? (await store.asks(c.no)).map(o => ({ code: o.code, nm: o.nm })) : [] };
     else if (p.ask) { const a = await store.clan(p.ask); if (a) out.ask = { nm: a.nm, tag: a.tag }; }
     return out;
   }
+  const level = xp => { const lv = lvOf(xp); return { lv, base: need(lv), next: lv < MAX_LV ? need(lv + 1) : 0 }; };
+  async function weekly(c, id) {
+    const wk = weekOf(Date.now()), sum = await store.week(c.no, wk, id), got = await store.got(wk, id); sum.war = (await store.warsOf(c.no, weekAt(wk))).filter(o => o.pts).length;
+    return { mine: sum.mine > 0, goals: GOALS.map((g, i) => ({ n: g.n, to: g.to, core: g.core, at: Math.min(g.to, sum[g.k]), got: !!(got >> i & 1) })) };
+  }
+  // 도전장: "도전한 클랜>받은 클랜" -> 보낸 때. 잠깐이면 되니 메모리에만 둔다
+  const duelAt = (a, b) => Date.now() - (duels.get(a + '>' + b) || 0) < DUEL_MS;
+  async function dueling(c, id) {
+    const from = [], to = []; if (c.lead === id) for (const k of duels.keys()) { const [a, b] = k.split('>').map(Number); if ((a === c.no || b === c.no) && duelAt(a, b)) { const o = await store.clan(a === c.no ? b : a); if (o) (a === c.no ? to : from).push({ no: o.no, nm: o.nm, tag: o.tag }); } }
+    return { from, to };
+  }
+  async function battle(a, b) { // 두 클랜장이 뜻을 모았다: 방을 열고 접속한 두 클랜 사람을 모두 부른다
+    for (const k of [...duels.keys()]) if (k.split('>').some(n => +n === a.no || +n === b.no)) duels.delete(k);
+    const room = live.open(a, b); if (!room) no('지금은 방이 가득 찼습니다. 잠시 뒤 다시 해 주세요.');
+    for (const c of [a, b]) for (const o of await store.members(c.no)) { invites.set(o.id, [...fresh(o.id).filter(v => !v.war), { nm: a.nm + ' 대 ' + b.nm, war: 1, room, at: Date.now() }].slice(-5)); live.poke(o.id); }
+    return '클랜전 방을 열었습니다. 들어가서 준비하세요.';
+  }
+  const rival = async (p, d) => { const c = await lead(p), o = Number.isInteger(d.no) && await store.clan(d.no); if (!o) no('없어진 클랜입니다.'); if (o.no === c.no) no('우리 클랜입니다.'); return [c, o]; };
   const who = async d => await store.byCode(String(d.code || '').trim().toUpperCase()) || no('그 코드를 쓰는 사람이 없습니다. 코드를 다시 확인해 주세요.');
   const lead = async p => { const c = p.clan && await store.clan(p.clan); if (!c || c.lead !== p.id) no('클랜장만 할 수 있습니다.'); return c; };
   const mate = async (p, d) => { const o = await who(d); if (o.clan !== p.clan || o.id === p.id) no('우리 클랜 사람이 아닙니다.'); return o; };
   const pokeClan = async no => { for (const o of await store.members(no)) live.poke(o.id); };
-  const join = async (id, c) => { await store.setProf(id, 'clan', c ? c.no : null); live.tag(id, c ? c.tag : ''); };
+  const join = async (id, c) => { await store.setProf(id, 'clan', c ? c.no : null); live.tag(id, c ? { no: c.no, tag: c.tag, lv: lvOf(c.xp || 0) } : null); };
   const ACTS = {
     async ask(p, d) { // 친구 요청: 코드로, 또는 같은 방에 있는 사람(pid)에게
       let o; if (d.pid != null) { const w = live.all().get(p.id), id = w && w.room && live.at(w.room, String(d.pid)); if (!id) no('지금은 친구로 추가할 수 없는 사람입니다.'); o = await me(id); } else o = await who(d);
@@ -119,6 +155,18 @@ function social(store, whois, live, refuse) {
       if (!last || last.room !== w.room || Date.now() - last.at > 15000) { invites.set(o.id, [...old.filter(v => v.from !== p.id), { from: p.id, nm: p.nm, room: w.room, at: Date.now() }].slice(-5)); live.poke(o.id); }
       return o.nm + ' 님을 초대했습니다.';
     },
+    async duel(p, d) { // 클랜전 도전: 상대 클랜장이 접속해 있어야 보낸다. 서로 도전하면 바로 열린다
+      const [c, o] = await rival(p, d); if (live.war(c.no)) no('이미 열린 클랜전이 있습니다.'); if (live.war(o.no)) no(o.nm + ' 클랜은 지금 다른 클랜전을 하고 있습니다.');
+      if (duelAt(o.no, c.no)) return battle(o, c); if (!live.all().has(o.lead)) no(o.nm + ' 클랜장이 접속해 있지 않습니다.');
+      duels.set(c.no + '>' + o.no, Date.now()); live.poke(o.lead); return o.nm + ' 클랜에 도전했습니다. 클랜장이 받으면 방이 열립니다.';
+    },
+    async fight(p, d) { const [c, o] = await rival(p, d); if (!duelAt(o.no, c.no)) no('도전이 없어졌습니다.'); if (live.war(c.no) || live.war(o.no)) no('이미 다른 클랜전이 열렸습니다.'); return battle(o, c); },
+    async flee(p, d) { const [c, o] = await rival(p, d); duels.delete(o.no + '>' + c.no); duels.delete(c.no + '>' + o.no); live.poke(o.lead); }, // 거절하거나 거두기
+    async claim(p, d) { // 주간 과제 보상. 코어는 화면이 더해서 저장한다(다른 보상과 같다)
+      const c = p.clan && await store.clan(p.clan); if (!c) no('클랜에 들어 있어야 합니다.'); const w = await weekly(c, p.id), g = Number.isInteger(d.i) && w.goals[d.i]; if (!g || g.at < g.to) no('아직 다 채우지 못했습니다.');
+      if (!w.mine) no('이번 주에 사람과 겨룬 경기를 한 판은 해야 받을 수 있습니다.'); if (g.got) no('이미 받았습니다.');
+      await store.take(c.no, weekOf(Date.now()), p.id, 1 << d.i); return { msg: `주간 과제 보상으로 코어 ${g.core}을 받았습니다.`, core: g.core };
+    },
     async seen(p) { invites.delete(p.id); },
   };
   async function accept(p, o) {
@@ -129,13 +177,28 @@ function social(store, whois, live, refuse) {
   return {
     async social(d) {
       const id = await whois(d.tok); if (!id) throw refuse(401, '다른 기기에서 로그인했거나 로그인이 끝났습니다.');
-      const act = d.act || ''; if (act === 'find') { await me(id, d.name); return { clans: await store.find(String(d.q || '').trim().toLowerCase().slice(0, 12)) }; }
+      const act = d.act || ''; if (act === 'find') { await me(id, d.name); return { clans: (await store.find(String(d.q || '').trim().toLowerCase().slice(0, 12))).map(o => ({ no: o.no, nm: o.nm, tag: o.tag, n: o.n, rt: o.rt, w: o.w, l: o.l, rank: o.rank, lv: lvOf(o.xp) })) }; }
       if (act && !Object.hasOwn(ACTS, act)) throw refuse(400, '없는 기능입니다.');
       if (!act) return view(await me(id, d.name));
       limit(id); const msg = await inTurn(async () => ACTS[act](await me(id, d.name), d));
-      return view(await me(id), msg);
+      return msg?.core ? { ...await view(await me(id), msg.msg), core: msg.core } : view(await me(id), msg);
     },
-    async tag(id) { const p = await store.prof(id), c = p && p.clan && await store.clan(p.clan); return c ? c.tag : ''; },
+    async clanOf(id) { const p = await store.prof(id), c = p && p.clan && await store.clan(p.clan); return c ? { no: c.no, tag: c.tag, lv: lvOf(c.xp) } : null; },
+    // 끝난 경기: 클랜 사람이 한 것을 주간 과제와 경험치에 더하고, 클랜전이면 점수를 옮긴다. war: { no, n, h: 시작할 때 양쪽의 사람 수, win } 또는 없음
+    earn: (rows, war) => inTurn(async () => {
+      const mine = new Map(), xp = new Map(), wk = weekOf(Date.now()), up = new Set();
+      for (const r of rows) if (r.g) { const o = mine.get(r.id) || { g: 1, w: 0, k: 0 }; o.w = Math.max(o.w, r.w); o.k += r.k; mine.set(r.id, o); }
+      for (const [id, o] of mine) { const p = await store.prof(id); if (!p || !p.clan) continue; await store.addWeek(p.clan, wk, id, o); xp.set(p.clan, (xp.get(p.clan) || 0) + 10 + 10 * o.w); }
+      const [a, b] = war && war.h && Math.min(...war.h) >= MIN_WAR ? [await store.clan(war.no[0]), await store.clan(war.no[1])] : [];
+      if (a && b) {
+        const today = (await store.warsOf(a.no, dayAt(Date.now()))).filter(o => o.pts && (o.a === b.no || o.b === b.no)).length, pts = today < PAIR_DAY ? elo(a.rt, b.rt, war.win === 0) : 0;
+        await store.addWar(a, b, war.win, pts);
+        if (pts) for (const [c, win] of [[a, war.win === 0], [b, war.win === 1]]) { await store.addClanPts(c.no, win ? pts : -pts, win ? 1 : 0, win ? 0 : 1, 0); xp.set(c.no, (xp.get(c.no) || 0) + (win ? 100 : 40)); }
+        up.add(a.no).add(b.no);
+      }
+      for (const [c, n] of xp) { await store.addClanPts(c, 0, 0, 0, n); up.add(c); }
+      for (const n of up) { const c = await store.clan(n); if (c) for (const o of await store.members(n)) { live.tag(o.id, { no: n, tag: c.tag, lv: lvOf(c.xp) }); live.poke(o.id); } }
+    }).catch(e => console.error('클랜 기록 저장 실패:', e.message)),
   };
 }
 module.exports = { social, socialStore, TABLES };
