@@ -114,7 +114,7 @@ use(MAPS);
 // 맵 점검: 시작 위치가 벽에 안 걸리고, 공격 진영에서 수비 진영과 두 거점까지 걸어갈 수 있어야 함
 const hit = (x, y, [rx, ry, w, h]) => { const px = Math.max(rx, Math.min(x, rx + w)), py = Math.max(ry, Math.min(y, ry + h)); return (x - px) ** 2 + (y - py) ** 2 < 14 * 14; };
 for (const [id, m] of Object.entries(MAPS)) {
-  const free = (x, y) => !m.walls.some(r => hit(x, y, r)) && m.top(x, y) === 0; // 땅으로만 다녀도 다 갈 수 있어야 함
+  const free = (x, y) => !m.walls.concat(m.at(0)).some(r => hit(x, y, r)) && m.top(x, y) === 0; // 땅으로만 다녀도 다 갈 수 있어야 함
   for (const side of ['atk', 'def']) {
     assert.strictEqual(String(sb.MAPS[id][side].slice(0, 2)), String(m[side]), id + ' 시작 위치가 rules.js와 다름');
     for (let i = 0; i < 5; i++) assert(free(m[side][0], m[side][1] + i * 50), `${id} ${side} ${i}번 시작 위치가 벽 안`);
@@ -179,12 +179,12 @@ use(MAPS1);
   assert.strictEqual(String(cr), '1900,2400,2900');
 }
 use(MAPS);
-for (const bm of ['cross', 'harbor', 'summit']) for (let tries = 0, ok = false; !ok; tries++) { // 거점 2개 맵과 3개 맵(항구). 무작위 싸움이라 설치 없이 끝나는 경기가 가끔 있어 세 번까지 다시 해 본다
+for (const bm of ['cross', 'harbor', 'summit', 'mill']) for (let tries = 0, ok = false; !ok; tries++) { // 거점 2개 맵과 3개 맵(항구). 무작위 싸움이라 설치 없이 끝나는 경기가 가끔 있어 세 번까지 다시 해 본다
   // 봇끼리 한 경기: 길을 찾아 움직이고, 싸우거나 장치를 설치해 라운드가 끝나야 한다
   const s = sb.newRoom(), K = { key: sb.ADMIN_KEY }; let t = 1000, planted = 0, n = 0;
   sb.step(s, '', K, [{ t: 'bot', team: 0 }, { t: 'bot', team: 0 }, { t: 'bot', team: 1 }, { t: 'bot', team: 1 }, { t: 'start', map: bm }], t);
   assert.strictEqual(Object.keys(s.pl).length, 4);
-  while (s.ph !== 'over' && n++ < 40000) { sb.step(s, '', K, [], t += 100); if (s.ph === 'planted') planted++; for (const k in s.pl) assert(!s.pl[k].al || !sb.inWall(s, s.pl[k].x, s.pl[k].y, 10), '봇이 벽 속에 있음'); }
+  while (s.ph !== 'over' && n++ < 40000) { sb.step(s, '', K, [], t += 100); if (s.ph === 'planted') planted++; for (const k in s.pl) assert(!s.pl[k].al || s.pl[k].rp || !sb.inWall(s, s.pl[k].x, s.pl[k].y, 10, s.pl[k].z), '봇이 벽 속에 있음'); }
   const kills = Object.values(s.pl).reduce((v, p) => v + p.k, 0);
   console.log('봇 경기(' + bm + '):', s.ph, '점수', String(s.sc), '처치', kills, '설치된 시간(틱)', planted, '경기 시간(분)', Math.round((t - 1000) / 60000));
   assert.strictEqual(s.ph, 'over'); assert(kills > 0); ok = planted > 0; assert(ok || tries < 2, '봇이 장치를 한 번은 설치해야 함');
@@ -317,7 +317,7 @@ console.log('규칙 점검 통과');
   for (const id in MAPS) { rs.map = id; const g = MAPS[id];
     for (const [wx, wy, ww, wh] of g.walls) for (let k = 0; k < 40; k++) { // 벽 모서리와 변 둘레를 따라 돈다
       const ang = k / 40 * Math.PI * 2, cx = wx + (Math.cos(ang) > 0 ? ww : 0), cy = wy + (Math.sin(ang) > 0 ? wh : 0), x = Math.round(cx + Math.cos(ang) * 14.6), y = Math.round(cy + Math.sin(ang) * 14.6);
-      if (g.walls.some(r => Math.hypot(x - Math.max(r[0], Math.min(x, r[0] + r[2])), y - Math.max(r[1], Math.min(y, r[1] + r[3]))) < 13.5) || g.floor(x, y) > 0) continue;
+      if (g.walls.concat(g.at(0)).some(r => Math.hypot(x - Math.max(r[0], Math.min(x, r[0] + r[2])), y - Math.max(r[1], Math.min(y, r[1] + r[3]))) < 13.5) || g.floor(x, y) > 0) continue;
       const q = { x, y, mb: 330, bb: 330, mt: 1 }; assert(sb.moveOk(rs, q, x, y, 2), `서버가 정상 위치를 거부: ${id} ${x},${y}`); n++; } }
   // 걷거나 돌진하다 뒤로 끌려가던 경우들
   rs.map = 'depot'; let q = { x: 2081, y: 234, mt: 1 }; assert(sb.moveOk(rs, q, 2266, 234, 200), '계단을 돌진으로 오르기');
@@ -341,7 +341,7 @@ console.log('규칙 점검 통과');
 
 // 들어갈 수 있는 집: 맵마다 방이 있고, 공격팀 시작 자리에서 걸어서(점프 없이) 방 한가운데까지 갈 수 있어야 한다
 { for (const id in MAPS) { const g = MAPS[id]; assert(g.rooms && g.rooms.length >= 2, id + ' 맵에 방이 없음');
-    const ok = (x, y) => x > 0 && y > 0 && x < g.W && y < g.H && g.top(x, y) <= 0 && !g.walls.some(r => Math.hypot(x - Math.max(r[0], Math.min(x, r[0] + r[2])), y - Math.max(r[1], Math.min(y, r[1] + r[3]))) < 14);
+    const ok = (x, y) => x > 0 && y > 0 && x < g.W && y < g.H && g.top(x, y) <= 0 && !g.walls.concat(g.at(0)).some(r => Math.hypot(x - Math.max(r[0], Math.min(x, r[0] + r[2])), y - Math.max(r[1], Math.min(y, r[1] + r[3]))) < 14);
     const S = 8, seen = new Set(), [sx, sy] = real[id].atk, q = [[Math.round(sx / S), Math.round(sy / S)]]; seen.add(q[0].join());
     while (q.length) { const [a, b] = q.pop(); for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (a + da) + ',' + (b + db); if (!seen.has(k) && ok((a + da) * S, (b + db) * S)) { seen.add(k); q.push([a + da, b + db]); } } }
     for (const [x, y, w, h] of g.rooms) assert(seen.has(Math.round((x + w / 2) / S) + ',' + Math.round((y + h / 2) / S)), `${id} 방 (${x},${y})에 걸어서 못 들어감`); }
@@ -387,7 +387,7 @@ console.log('규칙 점검 통과');
   park(); at('grav', 700, 700); at('bolt', 1150, 700); ev('grav', { t: 'aoe', k: 'crush', x: 1000, y: 700 }); assert.strictEqual(P('bolt').x, 1150, '필살기 점수 없으면 안 됨');
   P('grav').u = sb.ULT; ev('grav', { t: 'aoe', k: 'crush', x: 1000, y: 700 }, { t: 'ult' }); assert(Math.abs(P('bolt').x - 1000) < 50, '끌려옴 ' + P('bolt').x + ' u' + P('grav').u + ' ' + JSON.stringify(r.ev.slice(-3))); assert.strictEqual(P('bolt').hp, 100); tick(1000); tick(1000); assert.strictEqual(P('bolt').hp, 40, '1.5초 뒤 피해 60');
   // 블링크: 되감기는 3초 전 자리로, 순간 도약은 양쪽에 빛, 시간 정지는 2초간 멈춤(16 + 512)
-  park(); at('blink', 1000, 700); P('blink').tr = [[tt - 3600, 600, 650], [tt - 3000, 650, 700], [tt - 200, 980, 700]]; const rw = ev('blink', { t: 'rewind' }); assert.strictEqual(String(rw.fix), '650,700'); assert.strictEqual(P('blink').x, 650);
+  park(); at('blink', 1000, 700); P('blink').tr = [[tt - 3600, 600, 650], [tt - 3000, 650, 700], [tt - 200, 980, 700]]; const rw = ev('blink', { t: 'rewind' }); assert.strictEqual(String(rw.fix), '650,700,0'); assert.strictEqual(P('blink').x, 650);
   ev('bolt', { t: 'rewind' }); assert.notStrictEqual(P('bolt').x, 650, '다른 캐릭터는 못 씀');
   const s0 = r.seq; ev('blink', { t: 'step', x1: 650, y1: 700, x2: 850, y2: 700 }); assert(r.ev.some(e => e.q > s0 && e.t === 'tp'), '도약 빛');
   park(); at('blink', 1000, 700); at('bolt', 1150, 700); at('gard', 1500, 700); P('blink').u = sb.ULT; ev('blink', { t: 'aoe', k: 'stop', x: 1000, y: 700 }, { t: 'ult' });
@@ -475,7 +475,7 @@ console.log('규칙 점검 통과');
   // 낙뢰: 3초 뒤에 떨어진다
   park(); at('spark', 900, 700); at('gard', 1300, 700); P('spark').u = sb.ULT; ev('spark', { t: 'strike', x: 1300, y: 700 }); assert.strictEqual(P('gard').hp, 100); tick(2000); assert.strictEqual(P('gard').hp, 100); tick(1500); assert.strictEqual(P('gard').hp, 20, '3초 뒤 피해 80');
   // 귀환 표식
-  at('spark', 900, 700); ev('spark', { t: 'anchor' }); at('spark', 1300, 700); const rr = ev('spark', { t: 'recall' }); assert.strictEqual(String(rr.fix), '900,700'); assert.strictEqual(P('spark').x, 900);
+  at('spark', 900, 700); ev('spark', { t: 'anchor' }); at('spark', 1300, 700); const rr = ev('spark', { t: 'recall' }); assert.strictEqual(String(rr.fix), '900,700,0'); assert.strictEqual(P('spark').x, 900);
   // 밀쳐내기: 앞의 적이 밀리고, 밀린 사람 화면에 새 자리가 간다
   park(); at('gard', 300, 700, 0); at('spark', 380, 700); ev('gard', { t: 'aoe', k: 'push', x: 300, y: 700 }); assert(P('spark').x > 550, '밀려남'); assert(sb.step(r, ids.spark, { x: 380, y: 700, a: 0, sp: rr.sp }, [], tt).fix, '밀린 자리를 알려 줌');
   // 들이받기
@@ -490,7 +490,7 @@ console.log('규칙 점검 통과');
   ev('mirror', { t: 'wall', r: [1000, 600, 18, 150], d: 8, fake: 1 }); assert.strictEqual(r.br[r.br.length - 1].fake, 1); assert(sb.clear(r, 900, 700, 1100, 700), '가짜 벽은 안 막음');
   ev('gard', { t: 'wall', r: [1200, 600, 18, 150], d: 6, fake: 1 }); assert.strictEqual(r.br[r.br.length - 1].fake, 0);
   // 자리 바꾸기와 걷어내기 권한
-  at('mirror', 900, 700); const sw = ev('mirror', { t: 'swap', x: 1150, y: 700 }); assert.strictEqual(String(sw.fix), '1150,700');
+  at('mirror', 900, 700); const sw = ev('mirror', { t: 'swap', x: 1150, y: 700 }); assert.strictEqual(String(sw.fix), '1150,700,0');
   at('gard', 900, 700); assert(!ev('gard', { t: 'swap', x: 1300, y: 700 }).fix, '미러가 아니면 못 바꿈');
   { // 봇은 투명한 적을 못 본다 (코앞 150 안에서만)
     const q = sb.newRoom(); q.map = 'depot'; q.ev = q.ev || [];
@@ -529,6 +529,23 @@ console.log('규칙 점검 통과');
   console.log('헤븐 점검 통과');
 }
 
+{ // 방직소: 진짜 2층(밑으로 지나다니는 바닥)과 로프
+  use(MAPS); const g = MAPS.mill, K = { key: sb.ADMIN_KEY }, s = sb.newRoom(); let t = 1000; s.map = 'mill';
+  const [dx, dy] = [1100 * 1.3, 385 * 1.3]; // 직조동 한가운데: 1층과 2층이 겹친 자리
+  assert.deepStrictEqual([g.floor(dx, dy, 0), g.floor(dx, dy, 76), g.floor(dx, dy, 90)], [0, 76, 76], '같은 자리에 바닥이 둘');
+  assert(!sb.clear(s, dx, dy, dx + 60, dy, 30, 106) && sb.clear(s, dx, dy, dx + 60, dy, 106, 106) && sb.clear(s, dx, dy, dx + 60, dy, 30, 30), '2층 바닥은 총알과 시야를 막음');
+  assert(!sb.moveOk(s, { x: dx, y: dy, z: 76, gz: 76, gzT: t, mt: t }, dx + 5, dy, t + 100, 40), '2층 바닥을 뚫고 떨어질 수 없음');
+  assert(!sb.moveOk(s, { x: dx, y: dy, z: 0, gz: 0, gzT: t, mt: t }, dx + 5, dy, t + 100, 76) || g.floor(dx + 5, dy, 24) === 0, '1층에서 2층으로 솟을 수 없음');
+  for (const [i, r] of g.ropes.entries()) { if (r.drop) continue;
+    for (let k = 0; k <= r.len; k += 4) { const [x, y, z] = g.ropeAt(r, k); assert(!g.walls.some(w => hit(x, y, w)), `로프 ${i}가 벽을 지나감`); if (r.zip && z > 95) assert(!g.at(z).some(b => hit(x, y, b)), `로프 ${i}가 난간에 걸림`); }
+    for (const dir of [1, -1]) { const [x, y, z] = g.ropeAt(r, dir > 0 ? 0 : r.len), p = { x, y, z, gz: z, gzT: t, mt: t }; for (let k = 0; k <= r.len + 8; k += r.v * .05) { const q = g.ropeAt(r, dir > 0 ? k : r.len - k).map(Math.round); assert(sb.moveOk(s, p, q[0], q[1], t += 50, q[2]), `로프 ${i}를 타다가 되돌려짐 ` + q); [p.x, p.y, p.z] = q; } assert(Math.abs(p.gz - g.ropeAt(r, dir > 0 ? r.len : 0)[2]) < 12, '로프 끝의 높이'); } }
+  const A = { t: 0, x: dx, y: dy, al: true, hp: 100 }; s.pl = { a: { ...A, t: 1 }, b: { ...A, z: 76, hp: 100 }, c: { ...A, z: 0, hp: 100 } }; sb.explode(s, dx, dy, 100, 50, s.pl.a, 1, t, 0); assert.deepStrictEqual([s.pl.b.hp, s.pl.c.hp], [100, 50], '1층의 폭발은 2층에 닿지 않음');
+  const r = sb.newRoom(), up = new Set(); let rode = 0; sb.step(r, '', K, [...Array(5).fill({ t: 'bot', team: 0 }), ...Array(5).fill({ t: 'bot', team: 1 }), { t: 'start', map: 'mill' }], t = 1000);
+  for (let n = 0; n < 9000 && !(up.size === 2 && rode); n++) { sb.step(r, '', K, [], t += 100); if (r.ph === 'live') for (const p of Object.values(r.pl)) if (p.al) { if (p.rp && !g.ropes[p.rp.i].drop) rode++; g.hold.forEach((h, i) => { if (Math.hypot(h[0] - p.x, h[1] - p.y) < 60 && p.z === 76) up.add(i); }); } }
+  assert(up.size === 2 && rode, '봇이 헤븐에 오르고 로프를 타야 함');
+  console.log('2층과 로프 점검 통과');
+}
+
 { // 항구의 셔터 문과 점프 패드
   use(MAPS); const r = sb.newRoom(); let tt = 1000; const g = MAPS.harbor;
   const pk = (team, char) => sb.step(r, '', {}, [{ t: 'pick', team, char }], tt).id, u = pk(0, 'bolt'), v = pk(1, 'lumi');
@@ -559,7 +576,7 @@ console.log('규칙 점검 통과');
   const ctx = vm.createContext({
     performance, gunSound: noop, send: noop, steady: () => false, aiming: () => false,
     inZone: () => false, barriers: () => [], WALLS: [], others: [], S: {}, fx: [], shotN: 0, insT: 0,
-    M: { floor: () => -10000 }, eye: () => 30,
+    M: { floor: () => -10000, ground: () => -10000 }, eye: () => 30,
     me: { x: 0, y: 0, pvx: 0, pvy: 0, gnd: true, heat: 8, burst: 4 },
     yaw: 0.31, pitch: 0.12, Math: Object.assign(Object.create(Math), {
       random: () => 0.9, tan: angle => { shots.push(angle); return Math.tan(angle); }
@@ -644,7 +661,7 @@ console.log('규칙 점검 통과');
 
 // 실제 서버가 보내는 방벽 목록으로 시야가 닫히고 열리는 시점을 검사한다.
 {
-  const view = vm.createContext({});
+  const view = vm.createContext({ M: {} });
   vm.runInContext(html.slice(html.indexOf('function rayRect('),html.indexOf('function rayCircle(')),view);
   const from={x:240,y:600}, to={x:360,y:600};
   const wall=[291,535,18,130];
