@@ -274,7 +274,25 @@ console.log('규칙 점검 통과');
       const ang = k / 40 * Math.PI * 2, cx = wx + (Math.cos(ang) > 0 ? ww : 0), cy = wy + (Math.sin(ang) > 0 ? wh : 0), x = Math.round(cx + Math.cos(ang) * 14.6), y = Math.round(cy + Math.sin(ang) * 14.6);
       if (g.walls.some(r => Math.hypot(x - Math.max(r[0], Math.min(x, r[0] + r[2])), y - Math.max(r[1], Math.min(y, r[1] + r[3]))) < 13.5) || g.floor(x, y) > 0) continue;
       const q = { x, y, mb: 330, bb: 330, mt: 1 }; assert(sb.moveOk(rs, q, x, y, 2), `서버가 정상 위치를 거부: ${id} ${x},${y}`); n++; } }
+  // 걷거나 돌진하다 뒤로 끌려가던 경우들
+  rs.map = 'depot'; let q = { x: 2081, y: 234, mt: 1 }; assert(sb.moveOk(rs, q, 2266, 234, 200), '계단을 돌진으로 오르기');
+  rs.map = 'harbor'; q = { x: 1378, y: 700, mt: 1 }; assert(!sb.moveOk(rs, q, 1400, 760, 200), '계단 없이 2층으로는 못 오름');
+  rs.map = 'cross'; q = { x: 1180, y: 850, gz: 48, gzT: 1000, mt: 1000 }; assert(sb.moveOk(rs, q, 1160, 850, 1300) && (q.x = 1160) && sb.moveOk(rs, q, 1180, 850, 1700), '옥상 끝에서 뛰었다가 돌아오기');
+  q = { x: 1180, y: 850, gz: 48, gzT: 1000, mt: 1000 }; sb.moveOk(rs, q, 1160, 850, 1300); q.x = 1160; sb.moveOk(rs, q, 1160, 850, 2300); assert(!sb.moveOk(rs, q, 1180, 850, 2400), '땅에 내려온 뒤에는 옥상으로 못 오름');
+  for (const id in MAPS) for (const [x, y, w, h, top, dir] of MAPS[id].plats) if (!dir) for (const [ex, ey] of [[x + w, y + h / 2], [x, y + h / 2], [x + w / 2, y], [x + w / 2, y + h]]) { // 단 옆면에 붙어 걸으면 반올림 때문에 좌표가 단의 경계선에 놓인다
+    rs.map = id; const X = Math.round(ex), Y = Math.round(ey); if (MAPS[id].walls.some(r => sb.inRect(X, Y, 15, r)) || Math.min(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => MAPS[id].floor(X + a, Y + b))) > 0) continue;
+    q = { x: X, y: Y, gz: 0, mt: 1 }; assert(sb.moveOk(rs, q, X, Y, 100), `단 옆에 붙어 걷기: ${id} ${X},${Y}`); }
+  rs.map = 'harbor'; q = { x: 300, y: 1014, mt: 1000 }; assert(sb.moveOk(rs, q, 300 + 243 * 4, 1014, 5000), '4초 끊긴 동안 달린 거리'); q.x = 1272; assert(!sb.moveOk(rs, q, 300, 1014, 5050), '끊기지 않았으면 그 거리는 못 감');
   assert(n > 1000); use(MAPS1); console.log('이동 검사 통과 (모서리 ' + n + '곳)'); }
+
+{ // 순간이동 통로: 도착한 자리에 가만히 있으면 되돌아가지 않고, 한 번 내려왔다가 다시 밟으면 탄다
+  use(MAPS); const r = sb.newRoom(); let tt = 1000; const a = sb.step(r, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }], tt).id; sb.step(r, '', {}, [{ t: 'pick', team: 1, char: 'bolt' }], tt);
+  sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], tt); for (const i in r.pl) r.pl[i].seen = 1e9;
+  while (r.ph !== 'live') { tt += 500; sb.step(r, a, {}, [], tt); }
+  const [A, B] = MAPS.depot.tp, P = r.pl[a], at = (x, y, ms) => { tt += ms; return sb.step(r, a, { sp: sb.tok(r, P), x, y, a: 0 }, [], tt).fix; };
+  P.x = A[0] - 40; P.y = A[1]; P.mb = null; assert.deepStrictEqual([...at(A[0], A[1], 50)], B, '통로를 탄다');
+  for (let i = 0; i < 80; i++) assert(!at(B[0], B[1], 100), '도착해서 가만히 있으면 되돌아가지 않는다');
+  assert(!at(B[0] + 40, B[1], 300)); assert.deepStrictEqual([...at(B[0], B[1], 300)], A, '내려왔다가 다시 밟으면 탄다'); use(MAPS1); console.log('순간이동 통로 점검 통과'); }
 
 // 들어갈 수 있는 집: 맵마다 방이 있고, 공격팀 시작 자리에서 걸어서(점프 없이) 방 한가운데까지 갈 수 있어야 한다
 { for (const id in MAPS) { const g = MAPS[id]; assert(g.rooms && g.rooms.length >= 2, id + ' 맵에 방이 없음');
@@ -426,7 +444,7 @@ console.log('규칙 점검 통과');
   const before = U.x; at(u, null, null, []); const o = sb.step(r, u, { x: cx + 40, y: cy, a: 0, sp: sb.tok(r, U), q: 0 }, [], tt += 100); assert(o.fix && U.x === before, '닫힌 문을 못 지나감');
   at(u, cx - 600, cy, [{ t: 'door', i: 1 }]); assert.strictEqual(r.dw[1], 1, '멀리서는 못 엶');
   const B = { x: cx - 40, y: cy, t: 1, al: true }; for (let k = 0; k < 20 && r.dw[1]; k++) sb.botMove(r, B, cx + 200, cy, 20, tt += 1500); assert.strictEqual(r.dw[1], 0, '봇은 닫힌 문을 열고 지나감');
-  const [jx, jy, ja] = g.jp[0]; at(u, jx, jy); assert(U.hop > tt, '점프 패드는 높이 검사를 잠깐 풂');
+  const [jx, jy, ja] = g.jp[0]; at(u, jx, jy); assert(U.hop > tt, '점프 패드는 높이 검사를 잠깐 풂'); U.hop = 0; U.jpT = 0; at(u, jx - 110, jy); assert(U.hop > tt, '두 보고 사이에 패드를 밟아도 풂');
   const lx = jx + Math.cos(ja) * 231, ly = jy + Math.sin(ja) * 231; assert(g.floor(lx, ly) === 48, '패드로 날아간 곳은 컨테이너 더미 위');
   for (const [id, m] of Object.entries(MAPS)) { // 맵마다: 문은 빈 길 위에, 패드는 빈 땅에, 패드로 날아간 곳은 2층 위
     assert(m.doors && m.doors.length >= 2 && m.jp && m.jp.length, id + ' 장치 없음');
