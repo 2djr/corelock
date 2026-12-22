@@ -10,27 +10,41 @@
 import base64, json, os, sys
 import cv2, numpy as np, scipy.sparse as sp, scipy.sparse.linalg as spl, triangle
 
-SRC, ROOT, PX, TW = sys.argv[1], os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 83.0, 2048
+SRC, ROOT, PX = sys.argv[1], os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 83.0
 
 # m: 두께의 절반을 이만큼까지만 (길이 단위). side: 양옆에 한 쌍으로 달리는 조각 (off 가운데에서 떨어진 거리)
 from relief_parts import GUNS
 
+TOP = 0  # 그림 위에 덧댄 줄 수. 자리는 모두 덧대기 전 그림의 픽셀로 적는다
 def poly(shape, pts, k=1.0):
-    m = np.zeros(shape, np.uint8); cv2.fillPoly(m, [np.round(np.array(pts, np.float32) * k * 16).astype(np.int32)], 255, cv2.LINE_AA, 4); return m > 127
+    m = np.zeros(shape, np.uint8); cv2.fillPoly(m, [np.round((np.array(pts, np.float32) + [0, TOP]) * k * 16).astype(np.int32)], 255, cv2.LINE_AA, 4); return m > 127
+
+def prep(big, g):  # 그림 틀에 잘린 총을 잇는다. top: 위로 비춰 덧댈 줄 수, grip: [왼쪽, 오른쪽, 위, 늘이는 배수, 기울기]. 손잡이는 기운 채로 아래로 늘인다
+    global TOP
+    TOP = g.get('top', 0); big = cv2.copyMakeBorder(big, TOP * 4, 0, 0, 0, cv2.BORDER_REFLECT)
+    if not g.get('grip'): return big
+    xl, xr, y0, k, sl = g['grip']; h, w = big.shape[:2]; t = (y0 + TOP) * 4; H2 = int(np.ceil((t + (h - t) * k) / 16) * 16); out = cv2.copyMakeBorder(big, 0, H2 - h, 0, 0, cv2.BORDER_REPLICATE)
+    Y, X = np.mgrid[t:H2, :w].astype(np.float32); ys = t + (Y - t) * (h - 2 - t) / (H2 - 1 - t); xs = X - sl * (Y - ys); st = cv2.remap(big, xs, ys, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    y1 = H2 / 4 - TOP; g['gz'] = [(xl, y0), (xr, y0), (xr + sl * (y1 - y0), y1), (xl + sl * (y1 - y0), y1)]; m = poly(out.shape[:2], g['gz'], 4)[t:]; out[t:][m] = st[m]; return out
 
 def cutout(big, g):  # 배경은 가로로 고르다: 줄마다 양 끝의 색과 얼마나 다른가
     im = cv2.resize(big, (1186 * 2, big.shape[0] // 2), interpolation=cv2.INTER_AREA); lab = cv2.cvtColor(im, cv2.COLOR_BGR2LAB).astype(np.float32)
     bg = np.median(np.concatenate([lab[:, 8:70], lab[:, -70:-8]], 1), 1)[:, None]; bg = cv2.GaussianBlur(np.repeat(bg, 3, 1), (1, 61), 0)[:, :1]
     d = np.sqrt((((lab - bg) * np.array([1, 1.4, 1.4])) ** 2).sum(2)); hv = cv2.cvtColor(im, cv2.COLOR_BGR2HSV); haze = (hv[..., 0] > 96) & (hv[..., 0] < 128) & (hv[..., 1] > 105) & (hv[..., 2] < g.get('haze', 118))  # 빛이 번진 둘레는 총이 아니다
     solid = (d > g.get('th', 26)) & ~haze & (hv[..., 2] > g.get('dark', 74))
+    if g.get('trace'):  # 배경도 총도 어두운 그림: 손으로 딴 윤곽 가까이에서만 배경과 견준다
+        T = np.any([poly(solid.shape, p, 2) for p in g['trace']], 0).astype(np.uint8); solid = (solid & (cv2.dilate(T, np.ones((5, 5), np.uint8)) > 0)) | (cv2.erode(T, np.ones((9, 9), np.uint8)) > 0)
+    if g.get('only'): solid &= np.any([poly(solid.shape, p, 2) for p in g['only']], 0)
+    if g.get('gz'): solid |= poly(solid.shape, g['gz'], 2)
     for p in g.get('drop', []): solid &= ~poly(solid.shape, p, 2)
     for p in g.get('keep', []): solid |= poly(solid.shape, p, 2)
     solid = cv2.morphologyEx(solid.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-    n, lb, st, _ = cv2.connectedComponentsWithStats(solid); solid = np.isin(lb, [i for i in range(1, n) if st[i, 4] > 900])
-    n, lb, st, _ = cv2.connectedComponentsWithStats((~solid).astype(np.uint8), connectivity=4); holes = [i for i in range(1, n) if st[i, 4] < 60000 and not (st[i, 0] == 0 or st[i, 1] == 0)]
+    n, lb, st, _ = cv2.connectedComponentsWithStats(solid); solid = np.isin(lb, [i for i in range(1, n) if st[i, 4] > g.get('blob', 900)])
+    n, lb, st, _ = cv2.connectedComponentsWithStats((~solid).astype(np.uint8), connectivity=4); holes = [i for i in range(1, n) if st[i, 4] < 60000 and not (st[i, 0] == 0 or st[i, 1] == 0 or st[i, 0] + st[i, 2] == lb.shape[1] or st[i, 1] + st[i, 3] == lb.shape[0])]
     fill = np.isin(lb, holes); open_ = np.zeros_like(fill)
     for p in g['holes']: open_ |= poly(solid.shape, p, 2)
     solid = (solid | fill) & ~(open_ & ((d < g.get('th', 26)) | haze))
+    for p in g.get('void', []): solid &= ~poly(solid.shape, p, 2)
     return cv2.GaussianBlur(solid.astype(np.float32), (0, 0), 1.1) > .5
 
 def puff(mask):  # 테두리에서 0이고 안으로 갈수록 둥글게 부푸는 높이. 폭이 w인 띠는 지름 w인 원통이 된다
@@ -81,20 +95,20 @@ def enc(V, F, h, off=0):  # 앞면만 적는다. 뒷면과 옆면은 게임이 �
     v = np.c_[V * 8, h / 2 / PX * 4096].round().astype('<i2'); d = dict(v=base64.b64encode(v.tobytes()).decode(), f=base64.b64encode(F.astype('<u2').tobytes()).decode()); return dict(d, o=off) if off else d
 
 def build(name, g, art):
-    big = cv2.imread(f'{SRC}/{name}4.png'); alpha = cutout(big, g); shape = alpha.shape; cut = np.zeros(shape, bool); parts = []
+    big = prep(cv2.imread(f'{SRC}/{name}4.png'), g); TW = g.get('tw', 2048); alpha = cutout(big, g); shape = alpha.shape; cut = np.zeros(shape, bool); parts = []
     for p in g['parts']:
         m = alpha & poly(shape, p['at'], 2); p['mask'] = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
         if p.get('cut', 1): cut |= poly(shape, p.get('hole', p['at']), 2)
     for c in g.get('cut', []): cut |= poly(shape, c, 2)
     body = alpha & ~cut; band = cv2.dilate(cut.astype(np.uint8), np.ones((19, 19), np.uint8)) > 0; body &= ~(band & (cv2.morphologyEx(body.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)) == 0))  # 잘린 자리에 남은 실오라기
-    n, lb, st, _ = cv2.connectedComponentsWithStats(body.astype(np.uint8)); body = np.isin(lb, [i for i in range(1, n) if st[i, 4] > 600])
+    n, lb, st, _ = cv2.connectedComponentsWithStats(body.astype(np.uint8)); body = np.isin(lb, [i for i in range(1, n) if st[i, 4] > min(600, g.get('blob', 900))])
     half = lambda a: cv2.resize(a.astype(np.uint8), (1186, shape[0] // 2), interpolation=cv2.INTER_AREA) > 0
     def height(m, lim):
         h = cv2.resize(puff(half(m)), (shape[1], shape[0]), interpolation=cv2.INTER_LINEAR) * 2; L = np.full(shape, lim * PX * 2, np.float32); return h, L
     H, L = height(body, .52); edge = np.zeros(shape, np.float32)
     for pts, m in g.get('limit', []): L[poly(shape, pts, 2)] = m * PX * 2
     L = cv2.GaussianBlur(L, (0, 0), 9); H = L * np.tanh(H / L)
-    x0, x1, yc = [int(v * 2) for v in g['lathe']]  # 총열은 돌려 깎은 모양
+    x0, x1, yc = [int(v * 2) for v in g['lathe']]; yc += TOP * 2  # 총열은 돌려 깎은 모양
     for x in range(x0, x1):
         col = body[:, x]
         if not col[yc]: continue
@@ -104,9 +118,9 @@ def build(name, g, art):
         R = int(g.get('lr', 32) * 2); a, b = max(a, yc - R), min(b, yc + R); r = (b - a + 1) / 2; y = np.arange(a, b + 1); H[a:b + 1, x] = np.sqrt(np.maximum(r * r - (y - (a + b) / 2) ** 2, 0))
     zone = np.zeros(shape, bool); zone[:, x0:x1] = 1
     for cx, cy, r, up in g.get('raise', []):
-        Y, X = np.mgrid[:shape[0], :shape[1]]; d = np.hypot(X - cx * 2, Y - cy * 2) / (r * 2); k = np.clip((1.04 - d) * r * .5, 0, 1); H += k * up * PX * 2 * (1 - .35 * np.clip(d, 0, 1) ** 2); zone |= d < 1.1
+        Y, X = np.mgrid[:shape[0], :shape[1]]; d = np.hypot(X - cx * 2, Y - cy * 2 - TOP * 2) / (r * 2); k = np.clip((1.04 - d) * r * .5, 0, 1); H += k * up * PX * 2 * (1 - .35 * np.clip(d, 0, 1) ** 2); zone |= d < 1.1
     for cx, cy, r in g.get('ball', []):
-        Y, X = np.mgrid[:shape[0], :shape[1]]; H = np.maximum(H, np.sqrt(np.maximum((r * 2) ** 2 - (X - cx * 2) ** 2 - (Y - cy * 2) ** 2, 0)))
+        Y, X = np.mgrid[:shape[0], :shape[1]]; H = np.maximum(H, np.sqrt(np.maximum((r * 2) ** 2 - (X - cx * 2) ** 2 - (Y - cy * 2 - TOP * 2) ** 2, 0)))
     H *= body; near = cv2.dilate(H, np.ones((5, 5), np.uint8)); edge[zone] = near[zone]; edge[:, :x0 + 4] = cv2.dilate(H, np.ones((1, 9), np.uint8))[:, :x0 + 4]
     out = []; lo = []
     for bud, eps, dst in ((g.get('budget', 2300), 1.0, out), (420, 3.2, lo)):
@@ -140,7 +154,9 @@ def build(name, g, art):
     cv2.imwrite(f'{art}/gun-{name}-n.webp', np.clip(np.dstack([mk, ny * .5 + .5, nx * .5 + .5]) * 255 + .5, 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88])
     if os.environ.get('SHOW'):
         s = cv2.resize(big, (shape[1], shape[0]), interpolation=cv2.INTER_AREA); s[~alpha] = (90, 0, 90); s[alpha & ~body] = s[alpha & ~body] // 2 + 60; cv2.imwrite(f'{SRC}/{name}_mask.jpg', s); hh = H / H.max() * 255; cv2.imwrite(f'{SRC}/{name}_h.jpg', hh.astype(np.uint8))
-    return dict(w=1186, h=TH * 1186 / TW, a=g['a'], y=g['lathe'][2], hi=out, lo=lo)
+    ex = {k: g[k] for k in ('u', 'rail') if k in g}  # u: 길이 1이 몇 픽셀인지(없으면 83). foot: 손잡이 밑동의 [가운데, 폭]
+    if g.get('foot'): ex['foot'] = [round((g['gz'][2][0] + g['gz'][3][0]) / 2), g['gz'][2][0] - g['gz'][3][0]]
+    return dict(ex, w=1186, h=TH * 1186 / TW, a=g['a'], y=g['lathe'][2] + TOP, hi=out, lo=lo)
 
 if __name__ == '__main__':
     art = f'{ROOT}/public/art'; js = f'{ROOT}/public/relief.js'; db = json.loads(open(js).read().split('=', 1)[1].rstrip(';\n')) if os.path.exists(js) else {}
