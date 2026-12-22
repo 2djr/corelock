@@ -1210,7 +1210,7 @@ let realTex, mirrorU; const mirrorOf = () => mirrorU || (mirrorU = { value: skyM
 // 사진 총: 스킨의 deco 이름이 relief.js에 있으면 총은 기준 그림에서 뜬 모델(castGun)과 그림을 쓴다. 그림은 처음 쓸 때 받고, 오기 전에는 쇠 색으로 보인다
 const CAST_ART = { thunder: ['art/gun-thunder.webp', 'art/gun-thunder-n.webp'], deep: ['art/gun-deep.webp', 'art/gun-deep-n.webp'], galaxy: ['art/gun-galaxy.webp', 'art/gun-galaxy-n.webp'], tiger: ['art/gun-tiger.webp', 'art/gun-tiger-n.webp'], jade: ['art/gun-jade.webp', 'art/gun-jade-n.webp'], frost: ['art/gun-frost.webp', 'art/gun-frost-n.webp'], fox: ['art/gun-fox.webp', 'art/gun-fox-n.webp'], orrery: ['art/gun-orrery.webp', 'art/gun-orrery-n.webp'], phoenix: ['art/gun-phoenix.webp', 'art/gun-phoenix-n.webp'], xmas: ['art/gun-xmas.webp', 'art/gun-xmas-n.webp'], dragon: ['art/gun-dragon.webp', 'art/gun-dragon-n.webp'] };
 const castOf = k => k ? CAST_ART[SKINS[k - 1].deco] && RELIEF[SKINS[k - 1].deco] : null, castTexs = {}, castMats = {};
-const castTex = k => { const d = SKINS[k - 1].deco; return castTexs[d] || (castTexs[d] = Object.assign(CAST_ART[d].map(url => new THREE.TextureLoader().load(url, t => { t.anisotropy = 4; castTexs[d].left--; renderer.initTexture(t); }, undefined, () => castTexs[d].left--)), { left: 2 })); };
+const castTex = k => { const d = SKINS[k - 1].deco; return castTexs[d] || (castTexs[d] = Object.assign(CAST_ART[d].map((url, i) => new THREE.TextureLoader().load(url, t => { t.anisotropy = i ? 1 : 2; castTexs[d].left--; renderer.initTexture(t); }, undefined, () => castTexs[d].left--)), { left: 2 })); };
 const castMat = (k, held) => castMats[k + held] || (castMats[k + held] = (m => { m.userData.u.relief = { value: castTex(k)[1] }; m.userData.u.mirror = mirrorOf(); return m; })(skinShade(k, castTex(k)[0], 0, 'photo')));
 const skinTime = { value: 0 }, skinMats = {};
 function skinMat(k) { // 스킨 하나에 재질 하나: 그림은 처음 쓸 때 한 번만 그리고 바로 그래픽 카드로 보낸다
@@ -2026,18 +2026,18 @@ const PHOTO_MAIN = `
           vec2 ux = dFdx( vMapUv ), uy = dFdy( vMapUv ); vec3 nt = texture2D( relief, vMapUv ).rgb;
           if ( vPat > 0.5 ) {
             vec3 p1 = cross( dy, n0 ), p2 = cross( n0, dx ), T = p1 * ux.x + p2 * uy.x, B = p1 * ux.y + p2 * uy.y; float im = inversesqrt( max( max( dot( T, T ), dot( B, B ) ), 1e-20 ) ); vec2 b = ( nt.rg * 2.0 - 1.0 ) * paint.a;
-            n = normalize( ( T * b.x + B * b.y ) * im + n0 * sqrt( max( 0.05, 1.0 - dot( b, b ) ) ) ); base = mix( base, pow( paint.rgb, vec3( 2.2 ) ), paint.a ); metal = max( 0.0, nt.b * 2.0 - 1.0 ) * paint.a; lamp = max( 0.0, 1.0 - nt.b * 2.0 ) * paint.a; rough = 0.5 - metal * 0.24; }
+            n = normalize( ( T * b.x + B * b.y ) * im + n0 * sqrt( max( 0.05, 1.0 - dot( b, b ) ) ) ); base = mix( base, paint.rgb * paint.rgb, paint.a ); metal = max( 0.0, nt.b * 2.0 - 1.0 ) * paint.a; lamp = max( 0.0, 1.0 - nt.b * 2.0 ) * paint.a; rough = 0.5 - metal * 0.24; }
           float bare = vPat > 0.5 ? 0.0 : metal; vec3 tone = base; base *= 1.0 - 0.52 * bare; rough = mix( rough, 0.3, bare );
           vec3 nx = dFdx( n ), ny = dFdy( n ), s = normalize( ( viewMatrix * vec4( sunDir, 0.0 ) ).xyz ), up = ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz, h = normalize( s + v ), rf = reflect( - v, n );
           float a2 = rough * rough; a2 = min( 1.0, a2 * a2 + min( ( dot( nx, nx ) + dot( ny, ny ) ) * 0.35, 0.2 ) ); rough = sqrt( sqrt( a2 ) );
-          float nl = max( dot( n, s ), 0.0 ), nv = max( dot( n, v ), 0.03 ), nh = max( dot( n, h ), 0.0 ), q0 = nh * nh * ( a2 - 1.0 ) + 1.0, fr = pow( 1.0 - max( dot( n0, v ), 0.0 ), 3.0 );
+          float nl = max( dot( n, s ), 0.0 ), nv = max( dot( n, v ), 0.03 ), nh = max( dot( n, h ), 0.0 ), q0 = nh * nh * ( a2 - 1.0 ) + 1.0, fr = 1.0 - max( dot( n0, v ), 0.0 ); fr *= fr * fr;
           vec3 F0 = mix( vec3( 0.04 ), tone * 0.9 + 0.06, metal ), light = mix( vec3( 0.56, 0.54, 0.58 ), vec3( 0.86, 0.92, 1.02 ), dot( n, up ) * 0.5 + 0.5 ) + vec3( 0.52, 0.47, 0.38 ) * nl;
           vec4 rr = rough * vec4( - 1.0, - 0.0275, - 0.572, 0.022 ) + vec4( 1.0, 0.0425, 1.04, - 0.04 ); vec2 ab = vec2( - 1.04, 1.04 ) * ( min( rr.x * rr.x, exp2( - 9.28 * nv ) ) * rr.x + rr.y ) + rr.zw; float ho = clamp( 1.0 + 1.3 * dot( rf, n0 ), 0.0, 1.0 );
-          vec3 col = base * light * ( 1.0 - metal * 0.42 ) + around( ( vec4( rf, 0.0 ) * viewMatrix ).xyz, rough ) * ( F0 * ab.x + ab.y ) * ho * ( mix( 0.55, 0.85, metal ) + 0.75 * bare ) + min( F0 * a2 / ( q0 * q0 ) * 0.25 / ( mix( nl, 1.0, 0.1 ) * mix( nv, 1.0, 0.1 ) ) * nl, vec3( 4.0 ) );
-          float wave = pow( 0.5 + 0.5 * sin( vZ * 0.9 - skinTime * 2.2 ), 12.0 ); col = mix( col, base * 1.15, lamp * 0.6 ) + base * lamp * ( 0.3 + 0.25 * sin( skinTime * 2.6 + vZ * 1.4 ) + wave * 0.9 + hot ) + glowCol * fr * ( 0.1 + 0.25 * hot );
-          col = max( col, 0.0 ); col = mix( col, 1.0 - exp( - col * 1.6 ), smoothstep( 0.55, 1.4, max( col.r, max( col.g, col.b ) ) ) ); float w = ( vZ - surge ) * 1.3;
-          col += glowCol * exp( - w * w ) * 1.2 + glowCol * ( 2.0 - smoothstep( 0.0, 0.55, vZ - cut ) - smoothstep( 0.0, 0.1, ash ) ) * 2.0;
-          diffuseColor.rgb = pow( min( col, vec3( 1.0 ) ), vec3( 0.4545 ) );`;
+          vec3 env = metal > 0.04 || fr > 0.12 ? around( ( vec4( rf, 0.0 ) * viewMatrix ).xyz, rough ) : vec3( 0.42, 0.45, 0.5 ), col = base * light * ( 1.0 - metal * 0.42 ) + env * ( F0 * ab.x + ab.y ) * ho * ( mix( 0.55, 0.85, metal ) + 0.75 * bare ) + min( F0 * a2 / ( q0 * q0 ) * 0.25 / ( mix( nl, 1.0, 0.1 ) * mix( nv, 1.0, 0.1 ) ) * nl, vec3( 4.0 ) );
+          if ( lamp > 0.01 ) { float wave = 0.5 + 0.5 * sin( vZ * 0.9 - skinTime * 2.2 ); wave *= wave; wave *= wave; wave *= wave * wave; col = mix( col, base * 1.15, lamp * 0.6 ) + base * lamp * ( 0.3 + 0.25 * sin( skinTime * 2.6 + vZ * 1.4 ) + wave * 0.9 + hot ); } col += glowCol * fr * ( 0.1 + 0.25 * hot );
+          col = max( col, 0.0 ); col = mix( col, col * 3.2 / ( 1.0 + col * 3.2 ), smoothstep( 0.55, 1.4, max( col.r, max( col.g, col.b ) ) ) ); float w = ( vZ - surge ) * 0.9; w = max( 0.0, 1.0 - w * w );
+          col += glowCol * w * w * 1.2 + glowCol * ( 2.0 - smoothstep( 0.0, 0.55, vZ - cut ) - smoothstep( 0.0, 0.1, ash ) ) * 2.0;
+          diffuseColor.rgb = sqrt( min( col, vec3( 1.0 ) ) );`;
 const REAL_MAIN = `
           vec3 n0 = normalize( vN ), v = normalize( - vP ), dx = dFdx( vP ), dy = dFdy( vP ); if ( dot( n0, v ) < 0.0 ) n0 = - n0;
           vec2 ux = dFdx( vMapUv ), uy = dFdy( vMapUv ); vec3 p1 = cross( dy, n0 ), p2 = cross( n0, dx ), T = p1 * ux.x + p2 * uy.x, B = p1 * ux.y + p2 * uy.y; float im = inversesqrt( max( max( dot( T, T ), dot( B, B ) ), 1e-20 ) ); T *= im; B *= im;
@@ -2135,7 +2135,7 @@ function shadeMat(rim = '#9fc4ff', rimK = 0.25, opt = {}, flat = false, skin = f
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
         varying float vPat, vGl, vZ; varying vec3 vN, vP; uniform vec3 sunDir, glowCol; uniform float skinTime, sheen, surge, cut, hot, gone;${photo ? REAL_GLSL.replace('varying float vDim;', '') : cosmos ? REAL_GLSL : myth ? STARS_GLSL : ''}`).replace('#include <map_fragment>', '')
         .replace('#include <color_fragment>', `
-          float ash = 0.5 + 0.25 * ( sin( vMapUv.x * 9.0 + sin( vMapUv.y * 7.0 ) * 2.0 ) + sin( vMapUv.y * 11.0 + sin( vMapUv.x * 8.0 ) * 2.0 ) ) - gone; if ( vZ < cut || ash < 0.0 ) discard;
+          float ash = 9.0; if ( gone > - 0.5 ) ash = 0.5 + 0.25 * ( sin( vMapUv.x * 9.0 + sin( vMapUv.y * 7.0 ) * 2.0 ) + sin( vMapUv.y * 11.0 + sin( vMapUv.x * 8.0 ) * 2.0 ) ) - gone; if ( vZ < cut || ash < 0.0 ) discard;
           vec4 paint = texture2D( map, vMapUv );${photo ? PHOTO_MAIN : cosmos ? REAL_MAIN : ` vec3 base = mix( vColor.rgb, pow( paint.rgb, vec3( 2.2 ) ), vPat );
           float self = vGl < - 1.5 ? 0.78 + 0.22 * sin( skinTime * 3.0 + vZ * 1.6 ) : vGl < 0.0 ? 1.0 : ( 1.0 - paint.a ) * vPat, gl = max( vGl, 0.0 );
           vec3 n = normalize( vN ), v = normalize( - vP ), dx = dFdx( vP ), dy = dFdy( vP ); if ( dot( n, v ) < 0.0 ) n = - n;
