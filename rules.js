@@ -40,7 +40,8 @@ function say(s, text, now) { s.feed.push({ s: text, end: now + 5000 }); if (s.fe
 function num(v) { return typeof v === 'number' && isFinite(v); }
 
 // 총 스킨: 번호만 나눠 준다 (모양은 index.html의 SKINS). 주운 총은 원래 주인의 스킨 그대로다
-function skinNo(eq, w) { var k = eq && eq[w]; return num(k) && k > 0 && k < 100 ? Math.floor(k) : 0; }
+var SKIN_GONE = [58, 59, 60]; // 없앤 스킨과 아직 빈 번호. 끼고 있던 사람은 기본 총이 된다
+function skinNo(eq, w) { var k = eq && eq[w]; k = num(k) && k > 0 && k < 100 ? Math.floor(k) : 0; return SKIN_GONE.indexOf(k) < 0 ? k : 0; }
 function skinOf(p) { return p.wk && p.wk[0] === p.w ? p.wk[1] : (p.eq && p.eq[p.w]) || 0; }
 var WIN_CORE = 100, WIN_CORE_BOT = 20; // 경기(라운드가 아니라)를 이기면 받는 코어. 봇하고만 한 경기는 적게
 function finish(s, w, why, now) { s.ph = 'over'; s.end = now + 8000; s.win = w; s.msg = TEAM[w] + ' 팀 최종 승리!' + why; s.log = [s.sc[0], s.sc[1], TEAM[w]]; }
@@ -109,10 +110,9 @@ function giveDevice(s) { // 장치는 공격팀에서 한 명만 든다. 사람�
   if (pool.length) pool[Math.floor(Math.random() * pool.length)].dv = 1;
 }
 function dropDevice(s, q, now) { if (q.dv) { q.dv = 0; s.dd = { x: q.x, y: q.y }; say(s, '장치가 바닥에 떨어졌습니다', now); } }
-var FIN_SKINS = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 33, 34, 35, 36, 37, 58]; // 막킬 연출이 있는 스킨 번호: 영웅부터. index.html의 SKINS와 짝 (test.js가 확인)
-var FIN_MS = 5400; // 막킬 연출 3.9초 + 제자리로 돌아와 숨 돌릴 시간. index.html의 FIN_LIFE와 짝
+var FIN_SEC = { 11: 3.9, 12: 3.9, 13: 3.9, 14: 3.9, 15: 3, 16: 3, 17: 3, 18: 3, 19: 4.5, 20: 4.5, 21: 4.5, 22: 4.5, 33: 3.9, 34: 3.9, 35: 3.9, 36: 3.9, 37: 4.5, 61: 3, 62: 3 }; // 막킬 연출이 있는 스킨 번호(영웅부터)와 길이(초). index.html의 SKINS, FIN_LIFE와 짝 (test.js가 확인)
 function endRound(s, team, why, now) {
-  s.sc[team]++; s.rd++; s.ph = 'end'; s.end = now + (now - (s.fin || 0) < 1000 ? FIN_MS : 4000); // 막킬로 끝났으면 연출을 다 보여 주고 다음 라운드로
+  s.sc[team]++; s.rd++; s.ph = 'end'; s.end = now + (now - (s.fin || 0) < 1000 ? s.fsec * 1000 + 1500 : 4000); // 막킬로 끝났으면 연출을 다 보여 주고 다음 라운드로
   s.msg = TEAM[team] + ' 팀 라운드 승리 (' + why + ')';
   s.ls = s.ls || [0, 0]; s.ls[team] = 0; s.ls[1 - team]++;
   var lose = LOSE_CR + Math.min(2, s.ls[1 - team] - 1) * LOSE_STREAK; // 연패 보너스: 연달아 질수록 더 받는다
@@ -164,8 +164,8 @@ function hurt(s, by, q, dmg, src, part, now, noLink) {
   q.al = false;
   if (by && by.t !== q.t) { // 처치 효과. 이 한 명으로 라운드가 끝나고(공격팀은 장치를 설치하기 전에만) 스킨이 영웅부터면 막킬: [x, y, 스킨 번호, 쏜 사람]
     var gun = WEAPONS[src] || src === 'knife', fk = !gun ? 0 : src === 'knife' ? (by.eq && by.eq.knife) || 0 : skinOf(by);
-    var last = FIN_SKINS.indexOf(fk) >= 0 && !teamOf(s, q.t).some(function (m) { return m.al; }) && (s.ph === 'live' || s.ph === 'planted' && q.t !== atkTeam(s));
-    if (last) s.fin = now;
+    var last = FIN_SEC[fk] && !teamOf(s, q.t).some(function (m) { return m.al; }) && (s.ph === 'live' || s.ph === 'planted' && q.t !== atkTeam(s));
+    if (last) { s.fin = now; s.fsec = FIN_SEC[fk]; }
     if (fk) s.ev.push({ q: ++s.seq, t: last ? 'fin' : 'kfx', by: '', v: [Math.round(q.x), Math.round(q.y), fk].concat(last ? [byId] : []) });
   }
   q.wk = null; q.w = 'pistol'; q.ar = 0; q.d++; q.lk = q.bm = null;

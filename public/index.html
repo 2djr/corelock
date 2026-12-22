@@ -1010,7 +1010,7 @@ const SKINS = [
   { n: '독버섯', t: 2, c: ['#8a6bb0', '#2a1838', '#ff4fa0', '#9dff5c'], d: '밤마다 포자를 뿜는 숲의 버섯', deco: 'shroom' },
   { n: '로켓 발사', t: 2, c: ['#dfe5ea', '#2a3442', '#ff5a36', '#ffb03a'], d: '카운트다운이 끝나면 불을 뿜는다', deco: 'rocket' },
   { n: '해적선', t: 2, c: ['#c79a45', '#2e1c12', '#d63a2f', '#ffd76a'], d: '검은 돛을 올리고 보물을 찾아 떠난 배', deco: 'pirate' },
-  { n: '용오름', t: 5, c: ['#ffc545', '#0b1140', '#8a4dff', '#7df4ff'], d: '은하를 품은 용이 살아서 총을 감고 난다. 처치할 때마다 여의주가 켜지고, 다섯이 켜지면 쌍룡이 깨어난다', deco: 'dragon', snd: [330, 990, 'sine', .26], dots: ['#8ff5ff', '#ffe08a'] },
+  { n: '용오름', t: 4, c: ['#ffc545', '#0b1140', '#8a4dff', '#7df4ff'], d: '남청 비늘의 용이 흰 갈기를 휘날리며 여의주를 품었다', deco: 'dragon', snd: [330, 990, 'sine', .26], dots: ['#8ff5ff', '#ffe08a'] },
   { n: '얼룩말', t: 0, c: ['#8d9196', '#1b1a1d', '#f6f3ec', '#ffffff'], d: '초원을 가로지르는 검고 흰 줄무늬' },
   { n: '젖소', t: 0, c: ['#b9b2ad', '#2a2524', '#f3a7b0', '#ffe0e4'], d: '목장에서 막 나온 얼룩덜룩한 무늬' },
   { n: '떡볶이', t: 0, c: ['#c8b59a', '#5a1410', '#ffd9a8', '#ff9a6b'], d: '매콤달콤한 국물에 빠진 떡과 어묵' },
@@ -1031,7 +1031,9 @@ const SKINS = [
   { n: '조각보', t: 0, c: ['#c9b48a', '#4a3340', '#f5e9cf', '#ffe9c0'], d: '할머니가 자투리 천으로 이어 붙인 보자기' },
   { n: '물감 범벅', t: 0, c: ['#b9bcc2', '#2c2c34', '#ff4f8a', '#ffffff'], d: '미술실에서 넘어진 뒤 생긴 작품' },
   { n: '악보', t: 0, c: ['#a89878', '#2a221a', '#8c2f2f', '#fff0cf'], d: '한 번도 끝까지 못 친 피아노 소곡' },
-  { n: '네온 해태', t: 4, c: ['#e9edf2', '#14121c', '#ff2b4a', '#35f0ff'], d: '간판 불빛 속에서 눈을 뜬 해태가 네온 이빨로 어둠을 문다', deco: 'neon', snd: [180, 1500, 'square', .16], flow: .02, dots: ['#ff3fb4', '#35f0ff'] },
+  ...[58, 59, 60].map(i => ({ n: '빈 번호 ' + i, t: -1, c: ['#888888', '#333333', '#ffffff', '#ffffff'], d: '' })), // 없앤 스킨의 번호는 다시 쓰지 않는다. 59와 60은 새 초월 두 종의 자리
+  { n: '비취궁', t: 3, c: ['#d8b45a', '#123f36', '#efe3bd', '#7dffce'], d: '금빛 봉황이 비취 기와 위에 내려앉은 궁궐', deco: 'jade', snd: [523, 784, 'triangle', .26] },
+  { n: '서리맥', t: 3, c: ['#a9b8dc', '#141a3a', '#cdbcff', '#b9a4ff'], d: '얼어붙은 쇠 속에서 자수정 맥이 심장처럼 뛴다', deco: 'frost', snd: [1800, 900, 'sine', .24] },
 ];
 const DRAW_COST = 100, DRAW10_COST = 900, SKIN_GUNS = ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper', 'knife'];
 // 한 번 뽑기: 등급을 확률대로 정하고 그 등급에서 아직 없는 것을 준다. 다 모은 등급은 빼고 나머지로 확률을 나눈다. own = { '번호+무기': 1 }
@@ -1044,7 +1046,7 @@ function drawSkin(own, rnd = Math.random) {
 // 지금 거저 받을 수 있는 선물 스킨의 번호. 없으면 0
 const giftOf = (now = Date.now()) => SKINS.findIndex(s => s.gift && now < Date.parse(s.gift + 'T00:00:00+09:00') + 864e5) + 1;
 // 모을 수 있는 수: 선물은 받은 것만 센다
-const skinTotal = own => SKINS.reduce((n, s, i) => n + SKIN_GUNS.filter(w => !s.gift || own[i + 1 + w]).length, 0);
+const skinTotal = own => SKINS.reduce((n, s, i) => n + (s.t < 0 ? 0 : SKIN_GUNS.filter(w => !s.gift || own[i + 1 + w]).length), 0), skinLive = k => SKINS[parseInt(k) - 1]?.t >= 0;
 // SKINS-END
 
 // ---- 스킨 무늬: 사방으로 이어지는 512칸 그림 한 장. 두 번째 판(gl)에 흰색으로 칠한 곳은 그늘에서도 스스로 빛난다 ----
@@ -1208,7 +1210,7 @@ let realTex, mirrorU; const mirrorOf = () => mirrorU || (mirrorU = { value: skyM
 // 사진 총: 스킨의 deco 이름이 relief.js에 있으면 총은 기준 그림에서 뜬 모델(castGun)과 그림을 쓴다. 그림은 처음 쓸 때 받고, 오기 전에는 쇠 색으로 보인다
 const CAST_ART = { fox: ['art/gun-fox.webp', 'art/gun-fox-n.webp'], orrery: ['art/gun-orrery.webp', 'art/gun-orrery-n.webp'], phoenix: ['art/gun-phoenix.webp', 'art/gun-phoenix-n.webp'], xmas: ['art/gun-xmas.webp', 'art/gun-xmas-n.webp'], dragon: ['art/gun-dragon.webp', 'art/gun-dragon-n.webp'] };
 const castOf = k => k ? CAST_ART[SKINS[k - 1].deco] && RELIEF[SKINS[k - 1].deco] : null, castTexs = {}, castMats = {};
-const castTex = k => { const d = SKINS[k - 1].deco; return castTexs[d] || (castTexs[d] = Object.assign(CAST_ART[d].map(url => new THREE.TextureLoader().load(url, t => { t.anisotropy = 4; castTexs[d].left--; renderer.initTexture(t); })), { left: 2 })); };
+const castTex = k => { const d = SKINS[k - 1].deco; return castTexs[d] || (castTexs[d] = Object.assign(CAST_ART[d].map(url => new THREE.TextureLoader().load(url, t => { t.anisotropy = 4; castTexs[d].left--; renderer.initTexture(t); }, undefined, () => castTexs[d].left--)), { left: 2 })); };
 const castMat = (k, held) => castMats[k + held] || (castMats[k + held] = (m => { m.userData.u.relief = { value: castTex(k)[1] }; m.userData.u.mirror = mirrorOf(); return m; })(skinShade(k, castTex(k)[0], 0, 'photo')));
 const skinTime = { value: 0 }, skinMats = {};
 function skinMat(k) { // 스킨 하나에 재질 하나: 그림은 처음 쓸 때 한 번만 그리고 바로 그래픽 카드로 보낸다
@@ -1808,33 +1810,45 @@ function castGeo(R, name, lo, to, keep, side = 1) { // to(px, py, 두께 쪽) = 
 }
 const joined = ks => x => { let i = 1; while (i < ks.length - 1 && ks[i][0] < x) i++; const a = ks[i - 1], b = ks[i]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); }; // [[픽셀, z], ...]를 곧게 잇는다
 // 조각 [이름, 붙는 자리(픽셀), 바깥으로 벌어지는 정도, 권총에도 있나]. blade: 칼날로 쓰는 조각 [이름, 뿌리, 크기]
-const CAST = {
-  fox: { parts: [['ear', 350, 80, .35, 1], ['tassel', 470, 146, 0], ...[1, 2, 3, 4, 5, 6].map(i => ['tail' + i, 868, 110, .12])], blade: ['tail3', 948, 125, 1.05] },
-  orrery: { parts: [] }, phoenix: { parts: [['wing', 672, 112, .3, 1], ['plume', 800, 150, .1]], blade: ['wing', 660, 100, .95] },
-  xmas: { parts: [['antler', 285, 56, .55, 1], ['ear', 300, 60, .3, 1], ['bell', 398, 156, 0], ['holly', 420, 100, 0, 1], ['bow', 890, 90, .1]] },
-  dragon: { parts: [['jaw', 150, 135, 0, 1], ['antler', 262, 72, .5, 1], ['mane', 345, 80, .35], ['beard', 195, 140, 0, 1], ['fin', 975, 110, .1], ['fin2', 905, 95, .1]], blade: ['fin', 960, 110, 1.15] },
+const CAST = { // wrap: 칼날, 회전 탄창, 덮개를 감쌀 무늬가 있는 자리 [왼쪽, 위, 오른쪽, 아래]
+  fox: { wrap: [500, 84, 622, 124], parts: [['ear', 350, 80, .35, 1], ['tassel', 470, 146, 0], ...[1, 2, 3, 4, 5, 6].map(i => ['tail' + i, 868, 110, .12])], blade: ['tail3', 948, 125, 1.05] },
+  orrery: { wrap: [242, 72, 462, 124], parts: [] }, phoenix: { wrap: [940, 78, 1090, 112], parts: [['wing', 672, 112, .3, 1], ['plume', 800, 150, .1]], blade: ['wing', 660, 100, .95] },
+  xmas: { wrap: [452, 74, 716, 116], parts: [['antler', 285, 56, .55, 1], ['ear', 300, 60, .3, 1], ['bell', 398, 156, 0], ['holly', 420, 100, 0, 1], ['bow', 890, 90, .1]] },
+  dragon: { wrap: [400, 92, 556, 134], parts: [['jaw', 150, 135, 0, 1], ['antler', 262, 72, .5, 1], ['mane', 345, 80, .35], ['beard', 195, 140, 0, 1], ['fin', 975, 110, .1], ['fin2', 905, 95, .1]], blade: ['fin', 960, 110, 1.15] },
 };
+// 그림의 한 자리를 원통에 감거나(wrapped) 칼날에 편다(bladeGeo). 끝에서 되접어 이음매가 없다
+const onWrap = (R, [x0, y0, x1, y1], g, at) => { const U = g.attributes.uv; for (let i = 0; i < U.count; i++) { const [a, b] = at(U.getX(i), U.getY(i), i); U.setXY(i, (x0 + (x1 - x0) * a) / R.w, 1 - (y0 + (y1 - y0) * b) / R.h); } g.userData.uv = 1; return g; }, fold = v => 1 - Math.abs(((v % 2) + 2) % 2 - 1);
+const wrapped = (R, box, r, l, rep, n = 24) => onWrap(R, box, new THREE.CylinderGeometry(r, r, l, n * 1, 1, true).rotateX(-P2), (u, v) => [v, fold(u * rep * 2)]);
+function bladeGeo(R, box, L, up, lo, thick, inset = 0) { // up(t), lo(t): 뿌리(0)에서 끝(1)까지 등과 날의 높이. inset만큼 안쪽은 도드라진 무늬 판
+  const n = 18, m = 6, P = [], U = [], I = []; for (const s of [1, -1]) for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const t = i / n * (1 - inset * .3), q = j / m, a = lo(t), b = up(t), c = (a + b) / 2, h = (b - a) / 2 * (1 - inset), v = q * 2 - 1; P.push(s * (thick * (1 - Math.abs(v * (1 - inset)) ** 2.4) * (1 - t ** 5) + inset * .04 + .004), c + v * h, -L * t); U.push(i / n, 1 - q); }
+  const N = (n + 1) * (m + 1); for (let s = 0; s < 2; s++) for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = s * N + i * (m + 1) + j, b = a + m + 1; I.push(...(s ? [a, a + 1, b, a + 1, b + 1, b] : [a, b, a + 1, a + 1, b, b + 1])); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return onWrap(R, box, g, (u, v) => [u, v]);
+}
 function castGun(w, R, k, detail, { g, part, slab, tube, moving, end, grip, len }) {
-  const c = SKINS[k - 1].c, C = CAST[SKINS[k - 1].deco], lo = detail < 2, skin = castSkin(k), gold = pm(c[0], .3, .75), iron = pm('#262b33', .4, .5), lit = pulseMat(c[3]), [m, h0, h1, mag, hold, butt] = R.a, u = 83, mid = R.y, put = (...a) => part(castGeo(R, ...a), skin, 0, 0, 0), has = n => R.hi.some(p => p.n === n);
+  const c = SKINS[k - 1].c, C = CAST[SKINS[k - 1].deco], lo = detail < 2, skin = castSkin(k), gold = pm(mixC(c[0], '#8a5f22', .32), .3, .75), iron = pm('#262b33', .4, .5), lit = pulseMat(c[3]), [m, h0, h1, mag, hold, butt] = R.a, u = 83, mid = R.y, put = (...a) => part(castGeo(R, ...a), skin, 0, 0, 0), has = n => R.hi.some(p => p.n === n);
   const side = ([n, px, py, splay], z, y, s) => { if (!has(n)) return; for (const e of R.hi.find(p => p.n === n).o ? [1, -1] : [1]) put(n, lo, (x, v, d) => { const up = (py - v) / u * s; return [d * (s < 1 ? .8 : 1) + e * splay * Math.max(0, up), y(py) + up * (1 - splay * .25), z(px) + (x - px) / u * s]; }, null, e); };
   if (w === 'knife') { // 손잡이는 목, 날밑은 머리, 날은 머리에서 뻗는다
     const z = joined([[h0, -2.75], [h1, -.95], [mag, 1.15]]), y = v => (mid - v) / u * .56 + .05; put('body', lo, (x, v, d) => [d * .72, y(v), z(x)], (x, v) => x > h0 && x < mag && v < mid + 62);
     for (const p of C.parts) if (p[4] && p[1] < mag) side(p, z, y, .46);
     if (C.blade) { const [n, px, py, s] = C.blade; for (const e of [1, -1]) put(n, lo, (x, v, d) => [(d - e * R.hi.find(p => p.n === n).o) * .5 + e * .02, (py - v) / u * s * .8 + .1, -2.35 - (x - px) / u * s], null, e); }
-    else { const s = new THREE.Shape(); s.moveTo(0, -.34); s.quadraticCurveTo(1.6, -.5, 3.5, .1); s.quadraticCurveTo(1.7, .62, 0, .42); s.closePath(); part(new THREE.ExtrudeGeometry(s, { depth: .06, bevelThickness: .06, bevelSize: .1, bevelSegments: 2, curveSegments: 10 }), pm(mixC(c[3], '#eaf4ff', .55), .1, .55), -.03, .06, -1.9).rotation.y = P2; slab(gold, .24, .09, 2.3, 0, .1, -3, .04); for (const v of [-2.6, -3.2, -3.8]) part(octGeo, lit, 0, .1, v).scale.set(.15, .09, .16); }
-    tube(gold, .8, .22, 0, .05, 1.2); part(Sp(.24, 12, 8), gold, 0, .05, 1.42); return;
+    else { // 강철 날에 총의 무늬를 상감하고 금줄을 두른다
+      const up = t => .1 + .46 * (1 - t ** 2.6) * (1 + .16 * Math.sin(t * Math.PI)), lo = t => .1 - .44 * (1 - t ** 1.7) * (1 + .34 * Math.sin(t * Math.PI * .9)) + (t > .06 && t < .16 ? .07 : 0), steel = pm(mixC(c[3], '#f2f7ff', .62), .12, .85), box = C.wrap;
+      const at = (g, m) => part(g, m, 0, .04, -1.75); at(bladeGeo(R, box, 3.75, up, lo, .1), steel); at(bladeGeo(R, box, 3.75, up, lo, .1, .42), gold); at(bladeGeo(R, box, 3.75, up, lo, .1, .5), skin);
+      for (const e of [1, -1]) { part(octGeo, lit, .1 * e, .14, -2.05).scale.set(.05, .11, .11); part(new THREE.TorusGeometry(.13, .025, 5, 16), gold, .1 * e, .14, -2.05).rotation.y = P2; }
+    }
+    for (const [r, q] of [[.3, 1.16], [.23, 1.27]]) part(new THREE.TorusGeometry(r, .07, 6, 20), gold, 0, .05, q); part(Sp(.27, 16, 10), iron, 0, .05, 1.22); part(octGeo, lit, 0, .05, 1.48).scale.set(.09, .09, .13); return;
   }
   if (grip) { // 긴 총
     const D = -2.1 - end, A = (h0 - m) / u, H = (h1 - h0) / u, B = (mag - h1) / u, f = Math.max(.35, Math.min(1.25, (D - H) / (A + B))), hs = Math.min(1, (D - f * (A + B)) / H), z1 = -2.1 - B * f, z0 = z1 - H * hs, stub = z0 - A * f, z = joined([[m, stub], [h0, z0], [h1, z1], [mag, -2.1], [hold, -2.1 + (hold - mag) / u], [butt, Math.min(-2.1 + (butt - mag) / u, 3.75)]]), y = v => (mid - v) / u + .13;
     put('body', lo, (x, v, d) => [d, y(v), z(x)]); for (const p of C.parts) side(p, z, y, 1);
-    if (stub > end + .15) { tube(iron, .5, stub - end + .6, 0, .13, (stub + end) / 2 + .3); tube(gold, .66, .5, 0, .13, end + .25); tube(gold, .62, .14, 0, .13, end + .8); tube(iron, .4, .06, 0, .13, end); }
+    if (stub > end + .15) { tube(iron, .5, stub - end + .6, 0, .13, (stub + end) / 2 + .3); if (stub - end > 1.4) part(wrapped(R, C.wrap, .285, stub - end - .9, 1), skin, 0, .13, (stub + end) / 2 + .45); tube(gold, .66, .5, 0, .13, end + .25); tube(gold, .62, .14, 0, .13, end + .8); tube(iron, .4, .06, 0, .13, end); }
     const box = w === 'lmg' ? [3, .92, 1.25] : w === 'smg' ? [.9, 1, .8] : w === 'dmr' || w === 'sniper' ? [1.15, .62, 1.05] : [1, 1, 1], my = R.hi.find(p => p.n === 'mag') && y(mid + 52);
     if (w !== 'shotgun') moving('mag', [0, -.5, -2.1], () => put('mag', lo, (x, v, d) => { const q = y(v) - my; return [d * box[0], my + (q < 0 ? q * box[1] : q), -2.1 + (x - mag) / u * box[2]]; }));
-    else moving('pump', [0, 0, grip], () => { const hide = pm(mixC(c[1], '#20242c', .25), .5, .3); tube(hide, 1.2, 1.5, 0, -.1, grip); for (let i = 0; i < 6; i++) tube(gold, 1.27, i % 5 ? .06 : .16, 0, -.1, grip + .75 - .3 * i); });
+    else moving('pump', [0, 0, grip], () => { const hide = pm(mixC(c[1], '#20242c', .25), .5, .3); tube(hide, 1.14, 1.72, 0, -.1, grip); part(wrapped(R, C.wrap, .6, 1.4, 2), skin, 0, -.1, grip); for (let i = 0; i < 6; i++) tube(gold, 1.27, i % 5 ? .05 : .16, 0, -.1, grip + .75 - .3 * i); });
     if (!detail) return;
     const rail = y(R.rail || mid - 34);
     if (w !== 'shotgun') moving('bolt', [.4, .42, -2.7], () => { slab(gold, .34, .14, .2, .62, .42, -2.7, .05); tube(gold, .22, .2, .84, .42, -2.7).rotation.y = P2; });
-    if (w === 'sniper' || w === 'dmr') { tube(iron, .98, 3.75, 0, 1.52, -1.95); for (const v of [-3.64, -.28]) { tube(iron, 1.3, .6, 0, 1.52, v); for (const e of [-.3, .3]) tube(gold, 1.36, .08, 0, 1.52, v + e); } tube(gold, 1.08, .16, 0, 1.52, -2.6); tube(gold, 1.08, .16, 0, 1.52, -1.3); tube(pm('#187887', .09, .32), 1.08, .08, 0, 1.52, .05); tube(iron, .56, .62, 0, 1.98, -1.9).rotation.x = P2; tube(gold, .62, .08, 0, 2.28, -1.9).rotation.x = P2; for (let i = 0; i < 6; i++) part(octGeo, i % 2 ? lit : gold, Math.cos(i * TAU / 6) * .5, 1.52 + Math.sin(i * TAU / 6) * .5, -.85).scale.set(.06, .06, .2); for (const v of [-2.6, -1.3]) slab(gold, .4, 1.2 - rail, .3, 0, (1.2 + rail) / 2 - .05, v, .06); slab(iron, .36, .1, 2.2, 0, rail, -1.95, .04); }
+    if (w === 'sniper' || w === 'dmr') { tube(iron, .98, 3.75, 0, 1.52, -1.95); for (const v of [-3.64, -.28]) { tube(iron, 1.3, .6, 0, 1.52, v); for (const e of [-.3, .3]) tube(gold, 1.36, .08, 0, 1.52, v + e); } tube(gold, 1.08, .16, 0, 1.52, -2.6); tube(gold, 1.08, .16, 0, 1.52, -1.3); for (const q of [-3.95, .05]) tube(pm('#187887', .09, .32), 1.08, .08, 0, 1.52, q); for (const [a, b] of [[-3.24, 1.1], [-1.95, 1.1], [-.92, .6]]) part(wrapped(R, C.wrap, .505, b, 2), skin, 0, 1.52, a); tube(iron, .56, .62, 0, 1.98, -1.9).rotation.x = P2; tube(gold, .62, .08, 0, 2.28, -1.9).rotation.x = P2; for (let i = 0; i < 6; i++) part(octGeo, i % 2 ? lit : gold, Math.cos(i * TAU / 6) * .5, 1.52 + Math.sin(i * TAU / 6) * .5, -.85).scale.set(.06, .06, .2); for (const v of [-2.6, -1.3]) slab(gold, .4, 1.2 - rail, .3, 0, (1.2 + rail) / 2 - .05, v, .06); slab(iron, .36, .1, 2.2, 0, rail, -1.95, .04); }
     else { // 고리 조준기: 위아래로 뾰족한 장식, 받침, 가늠쇠
       const torus = (r, t, a, d, q) => { part(new THREE.TorusGeometry(r, t, detail > 1 ? 8 : 4, detail > 1 ? 32 : 12), a, 0, 1.36, d).scale.z = q; }; torus(.44, .05, gold, -1.86, 1.7); torus(.44, .04, gold, -1.62, 1.4); torus(.44, .03, lit, -1.74, 1.2);
       part(octGeo, gold, 0, 1.93, -1.74).scale.set(.07, .16, .1); for (const e of [-1, 1]) { part(octGeo, gold, .53 * e, 1.36, -1.74).scale.set(.13, .07, .1); part(octGeo, lit, .3 * e, .9, -1.74).scale.set(.05, .05, .05); }
@@ -1844,9 +1858,13 @@ function castGun(w, R, k, detail, { g, part, slab, tube, moving, end, grip, len 
     const z = joined(ks.reverse()), over = (x, v) => x < hold + 48, v = R.hi[0].V || (R.hi[0].V = unpack(R.hi[0].v, Int16Array)); let top = 1; for (let i = 0; i < v.length; i += 3) if (v[i] / 16 < hold + 48) top = Math.max(top, (mid - v[i + 1] / 16) / u); const ys = Math.min(.8, .5 / top), y = v => v < mid ? (mid - v) / u * ys + .13 : (mid - v) / u * .9 + .13;
     put('body', lo, (x, v, d) => [d * .94, y(v), z(x)], over); for (const p of C.parts) if (p[4]) side(p, z, y, .5);
     if (!detail) return;
-    const rail = () => { const t = y(R.rail || mid - 34), L = len - 1.7; slab(gold, .4, .1, L, 0, t, .2 - L / 2, .04); for (let i = 0; i < 6; i++) slab(iron, .46, .13, .07, 0, t, .05 - i * .17, 0); for (const e of [-1, 1]) { slab(gold, .13, .84 - t, .3, .27 * e, (t + .84) / 2 - .02, -.05, .04); slab(lit, .05, .07, .03, .27 * e, .77, .11); } slab(gold, .12, .8 - t, .16, 0, (t + .8) / 2 - .02, .4 - L, .03); part(octGeo, lit, 0, .74, .5 - L).scale.set(.04, .04, .04); };
-    if (w === 'magnum') { rail(); moving('drum', [0, -.05, -1.35], () => { tube(pm(mixC(c[1], '#20242c', .25), .35, .5), 1.16, 1, 0, -.05, -1.35); for (const v of [-.5, .5]) tube(gold, 1.2, .1, 0, -.05, -1.35 + v); for (let i = 0; i < 6; i++) { const a = i * TAU / 6; tube(gold, .24, 1.1, Math.cos(a) * .46, -.05 + Math.sin(a) * .46, -1.35); } }); } else moving('slide', [0, .3, 0], rail);
-    if (w !== 'magnum') moving('mag', [0, -1.7, -.1], () => { slab(iron, .26, .9, .5, 0, -1.3, z(hold) - .02).rotation.x = -.22; slab(gold, .6, .14, .86, 0, y(mid + (R.foot || 180)), z(hold + 18), .06).rotation.x = -.3; });
+    const crest = q => { let t = -9; for (let i = 0; i < v.length; i += 3) if (Math.abs(z(v[i] / 16) - q) < .12 && v[i] / 16 < hold + 48) t = Math.max(t, y(v[i + 1] / 16)); return t; }, post = (m, x, a, b, q, r) => { const o = part(new THREE.CylinderGeometry(r * .42, r, b - a, 8), m, x, (a + b) / 2, q); o.scale.z = 1.5; };
+    const rail = () => { const a = Math.min(.74, crest(-.05)), q = .55 - len * .62, b = Math.min(.74, crest(q)); slab(iron, .44, .07, .34, 0, a, -.05, .03); for (const e of [-1, 1]) { post(gold, .17 * e, a - .02, .85, -.05, .075); part(octGeo, lit, .17 * e, .79, .02).scale.set(.028, .028, .05); } slab(iron, .16, .06, .3, 0, b, q, .03); post(gold, 0, b - .02, .82, q, .07); part(octGeo, lit, 0, .78, q + .05).scale.set(.034, .034, .05); };
+    if (w === 'magnum') { rail(); moving('drum', [0, -.05, -1.35], () => { tube(iron, 1.08, 1, 0, -.05, -1.35); part(wrapped(R, C.wrap, .575, .9, 3, 30), skin, 0, -.05, -1.35); for (const v of [-.47, .47]) { tube(gold, 1.2, .07, 0, -.05, -1.35 + v); tube(iron, 1.06, .1, 0, -.05, -1.35 + v * 1.06); } for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .5; tube(iron, .2, 1.08, Math.cos(a) * .36, -.05 + Math.sin(a) * .36, -1.35); part(new THREE.CapsuleGeometry(.055, .5, 3, 8), gold, Math.cos(a) * .59, -.05 + Math.sin(a) * .59, -1.42).rotation.x = P2; } }); } else moving('slide', [0, .3, 0], rail);
+    if (w !== 'magnum') { // 긴 총의 탄창을 줄여 손잡이 속에 넣는다. 밑동만 보인다
+      const foot = (p, ok) => { const v = p.V || (p.V = unpack(p.v, Int16Array)); let low = 0, a = 0, n = 0; for (let i = 0; i < v.length; i += 3) if (ok(v[i] / 16)) low = Math.max(low, v[i + 1] / 16); for (let i = 0; i < v.length; i += 3) if (ok(v[i] / 16) && v[i + 1] / 16 > low - 16) { a += v[i] / 16; n++; } return [a / n, low]; }, [gx, gy] = foot(R.hi[0], x => Math.abs(x - hold) < 75), [mx, my] = foot(R.hi.find(p => p.n === 'mag'), () => true);
+      moving('mag', [0, -1.7, -.1], () => put('mag', lo, (x, v, d) => [d * .62, y(gy + 8 + (v - my) * .56), z(gx - (x - mx) * .56)]));
+    }
   }
 }
 const castSkins = {}, castSkin = k => castSkins[k] || (castSkins[k] = Object.assign(new THREE.MeshLambertMaterial({ color: SKINS[k - 1].c[0] }), { userData: { gloss: .3, pat: 1 } }));
@@ -1990,12 +2008,13 @@ const PHOTO_MAIN = `
           if ( vPat > 0.5 ) {
             vec3 p1 = cross( dy, n0 ), p2 = cross( n0, dx ), T = p1 * ux.x + p2 * uy.x, B = p1 * ux.y + p2 * uy.y; float im = inversesqrt( max( max( dot( T, T ), dot( B, B ) ), 1e-20 ) ); vec2 b = ( nt.rg * 2.0 - 1.0 ) * paint.a;
             n = normalize( ( T * b.x + B * b.y ) * im + n0 * sqrt( max( 0.05, 1.0 - dot( b, b ) ) ) ); base = mix( base, pow( paint.rgb, vec3( 2.2 ) ), paint.a ); metal = max( 0.0, nt.b * 2.0 - 1.0 ) * paint.a; lamp = max( 0.0, 1.0 - nt.b * 2.0 ) * paint.a; rough = 0.5 - metal * 0.24; }
+          float bare = vPat > 0.5 ? 0.0 : metal; vec3 tone = base; base *= 1.0 - 0.52 * bare; rough = mix( rough, 0.3, bare );
           vec3 nx = dFdx( n ), ny = dFdy( n ), s = normalize( ( viewMatrix * vec4( sunDir, 0.0 ) ).xyz ), up = ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz, h = normalize( s + v ), rf = reflect( - v, n );
           float a2 = rough * rough; a2 = min( 1.0, a2 * a2 + min( ( dot( nx, nx ) + dot( ny, ny ) ) * 0.35, 0.2 ) ); rough = sqrt( sqrt( a2 ) );
           float nl = max( dot( n, s ), 0.0 ), nv = max( dot( n, v ), 0.03 ), nh = max( dot( n, h ), 0.0 ), q0 = nh * nh * ( a2 - 1.0 ) + 1.0, fr = pow( 1.0 - max( dot( n0, v ), 0.0 ), 3.0 );
-          vec3 F0 = mix( vec3( 0.04 ), base * 0.9 + 0.06, metal ), light = mix( vec3( 0.56, 0.54, 0.58 ), vec3( 0.86, 0.92, 1.02 ), dot( n, up ) * 0.5 + 0.5 ) + vec3( 0.52, 0.47, 0.38 ) * nl;
+          vec3 F0 = mix( vec3( 0.04 ), tone * 0.9 + 0.06, metal ), light = mix( vec3( 0.56, 0.54, 0.58 ), vec3( 0.86, 0.92, 1.02 ), dot( n, up ) * 0.5 + 0.5 ) + vec3( 0.52, 0.47, 0.38 ) * nl;
           vec4 rr = rough * vec4( - 1.0, - 0.0275, - 0.572, 0.022 ) + vec4( 1.0, 0.0425, 1.04, - 0.04 ); vec2 ab = vec2( - 1.04, 1.04 ) * ( min( rr.x * rr.x, exp2( - 9.28 * nv ) ) * rr.x + rr.y ) + rr.zw; float ho = clamp( 1.0 + 1.3 * dot( rf, n0 ), 0.0, 1.0 );
-          vec3 col = base * light * ( 1.0 - metal * 0.42 ) + around( ( vec4( rf, 0.0 ) * viewMatrix ).xyz, rough ) * ( F0 * ab.x + ab.y ) * ho * mix( 0.55, 0.85, metal ) + min( F0 * a2 / ( q0 * q0 ) * 0.25 / ( mix( nl, 1.0, 0.1 ) * mix( nv, 1.0, 0.1 ) ) * nl, vec3( 4.0 ) );
+          vec3 col = base * light * ( 1.0 - metal * 0.42 ) + around( ( vec4( rf, 0.0 ) * viewMatrix ).xyz, rough ) * ( F0 * ab.x + ab.y ) * ho * ( mix( 0.55, 0.85, metal ) + 0.75 * bare ) + min( F0 * a2 / ( q0 * q0 ) * 0.25 / ( mix( nl, 1.0, 0.1 ) * mix( nv, 1.0, 0.1 ) ) * nl, vec3( 4.0 ) );
           float wave = pow( 0.5 + 0.5 * sin( vZ * 0.9 - skinTime * 2.2 ), 12.0 ); col = mix( col, base * 1.15, lamp * 0.6 ) + base * lamp * ( 0.3 + 0.25 * sin( skinTime * 2.6 + vZ * 1.4 ) + wave * 0.9 + hot ) + glowCol * fr * ( 0.1 + 0.25 * hot );
           col = max( col, 0.0 ); col = mix( col, 1.0 - exp( - col * 1.6 ), smoothstep( 0.55, 1.4, max( col.r, max( col.g, col.b ) ) ) ); float w = ( vZ - surge ) * 1.3;
           col += glowCol * exp( - w * w ) * 1.2 + glowCol * ( 2.0 - smoothstep( 0.0, 0.55, vZ - cut ) - smoothstep( 0.0, 0.1, ash ) ) * 2.0;
@@ -2304,7 +2323,7 @@ const dustMat = (sk, kind, rise) => new THREE.ShaderMaterial({ defines: { KIND: 
   fragmentShader: DOT_FRAG });
 // ---- 막킬 연출: 영웅 등급부터, 상대 팀의 마지막 한 명을 쓰러뜨리면 그 자리에서 총 스킨의 컨셉이 4초 동안 펼쳐진다. 등급이 오를수록 크고 오래 움직인다 ----
 // 1칸은 등급에 따라 11~21. y 위, -z가 쏜 사람 쪽. q.rig(자리, 움직임(o, T 초), 만들기)는 통째로 움직이는 묶음. 조각은 한 번만 구워 두고 움직이기만 한다
-const FIN_S = [11, 13, 15, 18, 21, 24], FIN_LIFE = 3.9, sm = (T, a, b) => { const u = Math.max(0, Math.min(1, (T - a) / (b - a))); return u * u * (3 - 2 * u); }, pop = (T, a, d = .4) => { const u = Math.max(0, Math.min(1, (T - a) / d)) - 1; return u <= -1 ? .001 : 1 + 2.7 * u * u * u + 1.7 * u * u; }, sizeTo = (o, v) => o.scale.setScalar(Math.max(.001, v)), hop = (T, a, d) => T > a && T < a + d ? Math.sin((T - a) / d * Math.PI) : 0;
+const FIN_S = [11, 13, 15, 18, 21, 24], FIN_LIFE = [3.9, 3.9, 3.9, 3, 4.5, 6], sm = (T, a, b) => { const u = Math.max(0, Math.min(1, (T - a) / (b - a))); return u * u * (3 - 2 * u); }, pop = (T, a, d = .4) => { const u = Math.max(0, Math.min(1, (T - a) / d)) - 1; return u <= -1 ? .001 : 1 + 2.7 * u * u * u + 1.7 * u * u; }, sizeTo = (o, v) => o.scale.setScalar(Math.max(.001, v)), hop = (T, a, d) => T > a && T < a + d ? Math.sin((T - a) / d * Math.PI) : 0;
 const ringOf = (n, r, fn, a0 = 0) => { for (let i = 0; i < n; i++) { const a = a0 + i * TAU / n; fn(Math.sin(a) * r, -Math.cos(a) * r, a, i); } }; // 둥글게 늘어놓기. a = 0이 쏜 사람 쪽
 const aroundOf = (g, m, n, r, from, fn) => { for (let i = g; i < n; i += m) { const a = from + (TAU - from * 2) * i / (n - 1); fn(Math.sin(a) * r, -Math.cos(a) * r, a, i); } }; // 얼굴 앞을 비워 두고 둘러세우기
 const crystalAt = (q, m, x, z, tx, tz, r, l, y = -.2) => { const c = q.put(crystalGeo, m, x, y, z); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(tx, 1, tz).normalize()); c.scale.set(r, l, r); return c; };
@@ -4112,7 +4131,7 @@ const lobbyPanel=$('panel');
 const bag = { c: 0, own: {}, eq: {}, last: 0 };
 let acct = store('acct'); // 로그인한 계정 { id, tok, up: 아직 서버에 못 올린 변화가 있음 }
 const bagKey = () => acct ? 'bag:' + acct.id : 'bag';
-const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, eq: b.eq || {}, last: b.last || 0 }); }, saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
+const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, eq: b.eq || {}, last: b.last || 0 }); for (const w in bag.eq) if (!skinLive(bag.eq[w])) delete bag.eq[w]; }, ownList = () => Object.keys(bag.own).filter(skinLive), saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
 loadBag();
 const sendSkins = () => { send({ t: 'skin', eq: bag.eq }); if (!local && !gs) send({ t: 'acct', tok: acct && acct.tok }); }; // 로그인한 사람은 누구인지도 알려야 전적이 계정에 쌓인다
 let gain = 0;
@@ -4146,15 +4165,15 @@ let shown = null, shownKey = '', lookT = 0, lookI = 0;
 function armoryFrame() {
   if (pull) return pullFrame();
   if (lobbyPanel.dataset.view !== 'armory') { if (shown) { freeGun(shown); shown = null; shownKey = ''; } return; }
-  const t = performance.now() / 1000, job = photoJobs.shift();
+  const t = performance.now() / 1000; let job = photoJobs.shift(); if (job && castOf(job.k) && castTex(job.k).left > 0) { photoJobs.push(job); job = null; } // 그림이 아직 오지 않은 총은 뒤로 미룬다
   if (job) { const held = bakeGun(job.w, job.k); moveGun(held, job.k, 4.5, job.w, gunMotion(job.w, SKINS[job.k - 1].t, {})); shootGun(held, job.w, job.k, job.cv, .35); photos[job.k + job.w] = job.cv; freeGun(held); }
   if ($('reveal').classList.contains('open')) return;
   const key = look.k + look.w; if (key !== shownKey) { if (shown) freeGun(shown); shown = bakeGun(look.w, look.k); shownKey = key; lookT = t; lookI = 0; }
   const T = SKINS[look.k - 1].t, mo = gunMotion(look.w, T, { eq: Math.min(1, (t - lookT) / EQ[T]), ins: lookI && t - lookI < INS[T] ? (t - lookI) / INS[T] : 0 }); moveGun(shown, look.k, t, look.w, mo); shootGun(shown, look.w, look.k, $('gunView'), matchMedia('(prefers-reduced-motion:reduce)').matches ? .35 : Math.sin(t * .6) * .75);
 }
 function armoryUI() {
-  const T = SKINS[look.k - 1], has = bag.own[look.k + look.w], worn = bag.eq[look.w] === look.k, all = skinTotal(bag.own), left = all - Object.keys(bag.own).length;
-  $('ownN').textContent = `${Object.keys(bag.own).length} / ${all}`; $('coreN').textContent = `코어 ${bag.c}`;
+  const T = SKINS[look.k - 1], has = bag.own[look.k + look.w], worn = bag.eq[look.w] === look.k, all = skinTotal(bag.own), left = all - ownList().length;
+  $('ownN').textContent = `${ownList().length} / ${all}`; $('coreN').textContent = `코어 ${bag.c}`;
   $('draw1').textContent = `1번 뽑기 · ${DRAW_COST}`; $('draw10').textContent = `10번 뽑기 · ${DRAW10_COST}`; $('draw1').disabled = bag.c < DRAW_COST || left < 1; $('draw10').disabled = bag.c < DRAW10_COST || left < 10;
   const gift = giftUI(); if (!$('gift').hidden) { const c = photo(gift, 'rifle'); c.id = 'giftPic'; $('giftPic').replaceWith(c); } $('lines').textContent = '';
   for (let t = TIERS.length - 1; t >= 0; t--) { // 높은 등급부터
@@ -4312,7 +4331,7 @@ function acctUI() { $('rankBtn').hidden = false; $('acct').hidden = false; $('ac
 function mineUI() { // 개인 페이지: 내 코어, 등급별로 모은 스킨, 끼운 스킨
   if (!acct) return openView('home');
   const cell = (k, v, c) => { const d = document.createElement('div'), t = document.createElement('dt'), n = document.createElement('dd'); t.textContent = k; n.textContent = v; if (c) d.style.borderColor = c; d.append(t, n); return d; };
-  const own = Object.keys(bag.own), worn = Object.entries(bag.eq).filter(([, k]) => SKINS[k - 1]);
+  const own = ownList(), worn = Object.entries(bag.eq);
   $('mineT').textContent = acct.id;
   $('mineN').replaceChildren(cell('코어', bag.c), cell('모은 스킨', own.length + ' / ' + skinTotal(bag.own)), ...TIERS.map((T, t) => cell(T.n, own.filter(k => SKINS[parseInt(k) - 1] && SKINS[parseInt(k) - 1].t === t).length, T.c)).reverse());
   const all = Object.entries(rec || {}).map(([ch, o]) => ({ ch, ...o })).sort((a, b) => b.pt - a.pt || b.g - a.g), sum = all.reduce((s, o) => { for (const k in NOREC) s[k] += o[k]; return s; }, { ...NOREC });

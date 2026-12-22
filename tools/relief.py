@@ -86,7 +86,8 @@ def build(name, g, art):
         m = alpha & poly(shape, p['at'], 2); p['mask'] = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
         if p.get('cut', 1): cut |= poly(shape, p.get('hole', p['at']), 2)
     for c in g.get('cut', []): cut |= poly(shape, c, 2)
-    body = alpha & ~cut; n, lb, st, _ = cv2.connectedComponentsWithStats(body.astype(np.uint8)); body = np.isin(lb, [i for i in range(1, n) if st[i, 4] > 600])
+    body = alpha & ~cut; band = cv2.dilate(cut.astype(np.uint8), np.ones((19, 19), np.uint8)) > 0; body &= ~(band & (cv2.morphologyEx(body.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)) == 0))  # 잘린 자리에 남은 실오라기
+    n, lb, st, _ = cv2.connectedComponentsWithStats(body.astype(np.uint8)); body = np.isin(lb, [i for i in range(1, n) if st[i, 4] > 600])
     half = lambda a: cv2.resize(a.astype(np.uint8), (1186, shape[0] // 2), interpolation=cv2.INTER_AREA) > 0
     def height(m, lim):
         h = cv2.resize(puff(half(m)), (shape[1], shape[0]), interpolation=cv2.INTER_LINEAR) * 2; L = np.full(shape, lim * PX * 2, np.float32); return h, L
