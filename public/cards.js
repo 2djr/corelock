@@ -78,6 +78,10 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
     TITLES[101 + i] = { n: name(id) + ' 장인', t: 3, how: name(id) + ' 숙련도 ' + MASTER_PT, now: st => st.pt(id), goal: MASTER_PT, gr: 'char' };
     steps(701 + i * 5, 'char', 'wc_' + id, name(id) + ' 캐릭터로 #번 이기기', [1, 5, 15, 40, 100], [name(id) + ' 새내기', name(id) + ' 단골', name(id) + ' 에이스', name(id) + ' 영웅', name(id) + '의 전설']);
   });
+  // 클랜 전용: 지금 들어 있는 클랜의 레벨(st.clan)과 클랜전 승리(st.cw)로 열린다. 클랜을 나가면 다시 잠기고, 뽑기나 코어로는 못 얻는다
+  [['새벽의 깃발', 'clan-dawn', 2, 'spark', 2], ['오로라 깃발', 'clan-night', 3, 'star', 5], ['황금 깃발', 'clan-gold', 4, 'spark', 10]].forEach(([n, a, t, p, lv], i) => { CARDS[201 + i] = { n, a, t, p, how: `클랜 레벨 ${lv}`, now: st => st.clan || 0, goal: lv }; });
+  [['클랜 새싹', 2], ['클랜 기둥', 4], ['클랜의 자랑', 6], ['클랜의 별', 8], ['클랜의 전설', 10]].forEach(([n, lv], i) => { TITLES[901 + i] = { n, t: i, how: `클랜 레벨 ${lv}`, now: st => st.clan || 0, goal: lv, gr: 'clan' }; });
+  [['첫 깃발', 1], ['도전장', 5], ['클랜전 강자', 15], ['깃발 정복자', 40], ['클랜전의 제왕', 100]].forEach(([n, w], i) => { TITLES[906 + i] = { n, t: i, how: `우리 클랜이 클랜전 ${w}번 이기기`, now: st => st.cw || 0, goal: w, gr: 'clan' }; });
   // 칭호의 배지: art/card-badges.webp에서 몇 번째 칸인지(docs/game-art의 연결 목록과 같다). 상점 칭호는 도전 과제가 아니라 배지가 없다
   const BADGES = 'a cards cb char cl collection d df dm dr dy far fb fin g gf gh gun hs jp k k_knife ks low m2 m3 m4 m5 map mastery mk mv nd ob ot pf pl pw r rv sk speed sv tk tp ul w ws'.split(' '), KIND = { k: 'gun', wm: 'map', wc: 'char' },
     ONE = { 18: 'mv', 25: 'hs', 26: 'hs', 27: 'sv', 28: 'char', 29: 'char', 30: 'char', 31: 'collection', 32: 'collection', 33: 'collection', 34: 'collection', 35: 'gf', 36: 'cards', 37: 'cards', 38: 'cards', 202: 'speed' };
@@ -87,7 +91,7 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
   // 배너 뽑기: 등급을 확률대로 정하고 그 등급에서 아직 없는 것을 준다. 다 모은 등급은 빼고 나머지로 확률을 나눈다. 없으면 0
   const ODDS = [0, 40, 42, 12, 5, 1];
   const draw = (st, cs, rnd = Math.random) => {
-    const left = ODDS.map((_, t) => Object.keys(CARDS).map(Number).filter(k => CARDS[k].t === t && !has(CARDS[k], 'c' + k, st, cs)));
+    const left = ODDS.map((_, t) => Object.keys(CARDS).map(Number).filter(k => CARDS[k].t === t && CARDS[k].cost && !has(CARDS[k], 'c' + k, st, cs)));
     let x = rnd() * ODDS.reduce((a, p, t) => a + (left[t].length ? p : 0), 0);
     for (let t = 1; t < ODDS.length; t++) if (left[t].length && (x -= ODDS[t]) < 0) return left[t][Math.floor(rnd() * left[t].length)];
     return left.findLast(l => l.length)?.[0] || 0;

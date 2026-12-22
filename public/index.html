@@ -195,6 +195,9 @@
   #social h3{margin:18px 0 6px;font-size:14px;color:var(--ice)}#social .none{margin:0;padding:12px 0;color:#a0beca;font-size:14px;word-break:keep-all}#panel #social .btn{padding:8px 13px;border:1px solid #91cadd55;font-size:13px;font-weight:700;white-space:nowrap}#panel #social .btn.go{background:var(--ice);color:#071927}#panel #social .btn.sure{background:var(--red);color:#fff}#panel #social .btn:disabled{opacity:.5}
   .slab{padding:14px 16px;background:#0b2a38c9;border-left:4px solid var(--ice);display:flex;align-items:center;gap:12px;flex-wrap:wrap}.slab b{font-size:24px;letter-spacing:.04em}.slab small{color:#a0beca;font-size:13px}.slab .btn:last-child{margin-left:auto}#social form{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}#panel #social form input{flex:1;min-width:90px;font:inherit;font-size:15px;padding:9px 12px;border:1px solid #8ccac566;color:#fff}
   .palrow{display:flex;align-items:center;gap:8px;min-height:48px;padding:5px 0 5px 4px;border-bottom:1px solid #ffffff1f}.palrow>span{flex:1;min-width:0}.palrow b,.palrow small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.palrow b{font-size:15px}.palrow small{font-size:12px;color:#a0beca}.palrow small.on{color:#7df4a8}
+  .clvl{flex-basis:100%;height:6px;background:#04141f;position:relative}.clvl i{position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--v));background:var(--ice)}.slab small.wide{flex-basis:100%}
+  .goal{display:grid;grid-template-columns:1fr auto;gap:5px 12px;align-items:center;padding:9px 0 9px 4px;border-bottom:1px solid #ffffff1f;font-size:14px;font-weight:700}.goal small{color:#a0beca;font-weight:600;margin-left:8px}.goal .clvl{grid-column:1/-1}
+  .slab.war{border-color:var(--red);margin-top:10px}.slab.war b{font-size:17px;letter-spacing:0}.palrow em{font-style:normal;font-weight:900;font-size:15px;color:#ffd984;min-width:30px;text-align:center}.palrow.we{background:#7df4e51f}.win{color:#7df4a8}.lose{color:#ff9a8f}
   #call{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:14px;max-width:92vw;padding:12px 18px;background:#0a1c27f5;border:1px solid #8ccac566;border-left:5px solid var(--ice);font-weight:700;word-break:keep-all}#call[hidden]{display:none}#panel #call button{padding:8px 14px;border:1px solid #91cadd55;white-space:nowrap}#panel #call .go{background:var(--ice);color:#071927}
   #panel .squad .seat .pal{position:absolute;right:6px;bottom:4px;width:24px;height:24px;display:grid;place-items:center;color:var(--ice)}#panel .seat .pal:hover{color:#fff}.pal svg{width:17px;fill:none;stroke:currentColor;stroke-width:2}
   #acct[hidden]{display:none}#mine dl{display:flex;flex-wrap:wrap;gap:12px;margin:0}#mine dl div{background:#00121ebb;border-left:3px solid var(--ice);padding:14px 18px;min-width:66px}#mine dt{font-size:13px;color:#bdd2dd}#mine dd{margin:4px 0 0;font-size:24px;font-weight:900}#mine .row{gap:14px;align-items:center}#acct{font-size:14px;white-space:nowrap;color:#bdd2dd}
@@ -439,7 +442,7 @@
 <div id="palList"></div></div>
 <div><div id="clanBox"></div><div id="clanNone">
 <h3>클랜 만들기</h3><form id="mkForm"><input id="mkNm" aria-label="클랜 이름" placeholder="클랜 이름 (2~12자)" maxlength="12" autocomplete="off"><input id="mkTag" aria-label="이름 앞에 붙는 표시" placeholder="이름 앞 표시 (2~4자)" maxlength="4" autocomplete="off"><button class="btn go">만들기</button></form>
-<h3>클랜 찾기</h3><form id="findForm"><input id="findIn" type="search" aria-label="클랜 이름이나 표시" placeholder="클랜 이름이나 표시" maxlength="12" autocomplete="off"><button class="btn">찾기</button></form><div id="findList"></div></div></div></div>
+</div><div><h3>클랜 순위</h3><form id="findForm"><input id="findIn" type="search" aria-label="클랜 이름이나 표시" placeholder="클랜 이름이나 표시" maxlength="12" autocomplete="off"><button class="btn">찾기</button></form><div id="findList"></div></div></div></div>
 </section>
 <div id="call" role="status" hidden></div>
 <section id="options" class="screen pane"><div class="eyeline"><em></em> SETTINGS</div><h2>환경 설정</h2>  <div class="row" style="align-items:center">조작 방식 <button data-ctl="key">키보드 · 마우스</button><button data-ctl="touch">터치</button></div>
@@ -4146,7 +4149,7 @@ function apply(r) {
     if (rect && S.br.some(b => !b[6] && rect.every((n,k)=>b[k]===n))) extra.splice(i,1);
   }
   const seen = new Set();
-  S.roster = r.pl.map(([id, n, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt, ok, tg]) => ({ id, n: tg ? `[${tg}] ${n}` : n, lg: tg !== 0, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt, ok }));
+  S.roster = r.pl.map(([id, n, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt, ok, tg, tl]) => ({ id, n: tg ? `[${tg}] ${n}` : n, tg, tl, lg: tg !== 0, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt, ok }));
   if (r.fix) { me.x = r.fix[0]; me.y = r.fix[1]; me.rope = null; if (M.boxes && r.fix[2] != null) { me.z = r.fix[2]; me.vz = 0; } } // 서버가 이동을 받아들이지 않음: 서버가 아는 자리로 돌아간다
   S.my = S.roster.find(o => o.id === myId);
   if (S.my && S.my.k > (me.lastK ?? S.my.k)) { killT = now; me.ks = (me.ks || 0) + 1; play('kill', 0.9, 0, { rate: 2 ** ([0, 2, 4, 7, 12][Math.min(4, me.ks - 1)] / 12) }); } // 처치 확인
@@ -4566,25 +4569,26 @@ const cardSum = () => { const st = { ...NOREC, n: bag.n }; for (const o of Objec
 const cardStat = () => {
   const own = ownList(), rows = Object.values(rec || {}), st = cardSum();
   Object.assign(st, { pt: id => rec?.[id]?.pt || 0, wins: rows.filter(o => o.w).length, chars: rosterIds.filter(owned).length, skins: own.length, apex: own.filter(k => SKINS[parseInt(k) - 1].t > 4).length, xmas: own.some(k => SKINS[parseInt(k) - 1].deco === 'xmas') ? 1 : 0 });
-  st.cards = Object.keys(CARDS).filter(k => BOOK.has(CARDS[k], 'c' + k, st, bag.cs)).length; return st;
+  st.clan = soc?.clan?.lv || 0; st.cw = soc?.clan?.w || 0; st.cards = Object.keys(CARDS).filter(k => BOOK.has(CARDS[k], 'c' + k, st, bag.cs)).length; return st;
 };
 const badge = T => { if (!(T?.bd >= 0)) return ''; const e = document.createElement('span'); e.className = 'bd'; e.style.backgroundPosition = T.bd % 8 / 7 * 100 + '% ' + Math.floor(T.bd / 8) / 5 * 100 + '%'; return e; }; // 칭호의 배지. 없으면 빈 글
 function cardEl(cd, tt, name, live, tag) { // 이름은 다른 사람이 적은 글이라 textContent로만 넣는다
   const C = CARDS[cd] || CARDS[1], T = TITLES[tt], el = document.createElement('div'), add = (t, cls, src) => { const e = document.createElement(t); if (cls) e.className = cls; if (src) { e.decoding = 'async'; e.alt = ''; e.draggable = false; if (!live) e.loading = 'lazy'; e.src = src; } el.append(e); return e; };
   el.className = 'pc t' + C.t + (live ? ' live' : ''); el.style.setProperty('--c', TIERS[C.t].c); add('img', 'a', BOOK.pic(C.a));
   if (live) { if (C.b) add('img', 'b ' + C.b, BOOK.pic(C.a + '-b')); if (C.p) add('i', C.p === 'spark' || C.p === 'bubble' ? 'up' : C.p).style.setProperty('--p', `url(${BOOK.pic('p-' + C.p)})`); if (C.t) add('u'); }
-  if (name != null) { const p = add('p'), s = document.createElement('span'), b = document.createElement('b'); s.append(badge(T), T ? T.n : 'AI 봇'); b.textContent = name; el.style.setProperty('--tc', T ? TIERS[T.t].c : '#a9bcc6'); p.append(s, b); }
+  if (name != null) { const p = add('p'), s = document.createElement('span'), b = document.createElement('b'); s.append(badge(T), T ? T.n : 'AI 봇'); name.n ? nameIn(b, name) : b.textContent = name; el.style.setProperty('--tc', T ? TIERS[T.t].c : '#a9bcc6'); p.append(s, b); }
   if (tag) add('em').textContent = tag; return el;
 }
-const cardOf = (o, live, tag) => cardEl(o.cd < 0 ? 101 + rosterIds.indexOf(o.c) : o.cd, o.cd < 0 ? 0 : TITLES[o.tt] ? o.tt : 1, o.n, live, tag);
+const cardOf = (o, live, tag) => cardEl(o.cd < 0 ? 101 + rosterIds.indexOf(o.c) : o.cd, o.cd < 0 ? 0 : TITLES[o.tt] ? o.tt : 1, o, live, tag);
+const cardLeft = st => Object.keys(CARDS).filter(k => CARDS[k].cost && !BOOK.has(CARDS[k], 'c' + k, st, bag.cs)).length; // 뽑기에서 아직 나올 배너의 수
 const cardGot = (tab, k, st) => BOOK.has((tab === 'c' ? CARDS : TITLES)[k], tab + k, st, bag.cs), cardWorn = tab => tab === 'c' ? bag.cd : bag.tt;
-const GROUPS = [['near', '곧 달성'], ['got', '받은 칭호'], ['fight', '전투'], ['win', '승리'], ['team', '팀플레이'], ['play', '스킬과 맵'], ['gun', '무기'], ['map', '맵'], ['char', '캐릭터'], ['have', '모으기'], ['shop', '상점']];
+const GROUPS = [['near', '곧 달성'], ['got', '받은 칭호'], ['fight', '전투'], ['win', '승리'], ['team', '팀플레이'], ['play', '스킬과 맵'], ['gun', '무기'], ['map', '맵'], ['char', '캐릭터'], ['have', '모으기'], ['clan', '클랜'], ['shop', '상점']];
 function profUI(open) {
   if (open) { prof.c = CARDS[bag.cd] ? bag.cd : 1; prof.t = TITLES[bag.tt] ? bag.tt : 1; }
   const st = cardStat(), tab = prof.tab, list = tab === 'c' ? CARDS : TITLES, keys = Object.keys(list).map(Number), k = prof[tab], o = list[k], got = cardGot(tab, k, st), worn = cardWorn(tab) === k;
   for (const b of $('prof').querySelectorAll('[data-tab]')) { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-pressed', String(b.dataset.tab === tab)); }
   $('coreC').textContent = '코어 ' + bag.c; $('cardN').textContent = `배너 ${st.cards} / ${Object.keys(CARDS).length} · 칭호 ${Object.keys(TITLES).filter(t => cardGot('t', t, st)).length} / ${Object.keys(TITLES).length}`;
-  const left = Object.keys(CARDS).length - st.cards; $('drawC1').textContent = `배너 1번 뽑기 · ${DRAW_COST}`; $('drawC10').textContent = `10번 뽑기 · ${DRAW10_COST}`; $('drawC1').disabled = bag.c < DRAW_COST || left < 1; $('drawC10').disabled = bag.c < DRAW10_COST || left < 10;
+  const left = cardLeft(st); $('drawC1').textContent = `배너 1번 뽑기 · ${DRAW_COST}`; $('drawC10').textContent = `10번 뽑기 · ${DRAW10_COST}`; $('drawC1').disabled = bag.c < DRAW_COST || left < 1; $('drawC10').disabled = bag.c < DRAW10_COST || left < 10;
   $('bigCard').replaceChildren(cardEl(prof.c, prof.t, $('name').value, true));
   $('pickN').replaceChildren(tab === 't' ? badge(o) : '', o.n); $('pickN').style.color = TIERS[o.t].c;
   const goal = o.goal ? o.how + ` (지금 ${Math.floor(o.now(st) * 10) / 10})` : '';
@@ -4617,7 +4621,7 @@ function drawCards(n) {
   for (let i = 0; i < n; i++) { const cd = BOOK.draw(st, bag.cs); if (!cd) break; bag.cs['c' + cd] = 1; got.push({ cd }); }
   if (!got.length) return;
   bag.c -= cost; saveBag(); // 스킨 뽑기처럼 결과를 먼저 저장하고 보여 준다
-  startPull(got, () => showGot(got, n === 10 ? 4 : 1, `한 번 더 · ${cost}`, bag.c < cost || Object.keys(CARDS).length - cardStat().cards < n, () => drawCards(n)));
+  startPull(got, () => showGot(got, n === 10 ? 4 : 1, `한 번 더 · ${cost}`, bag.c < cost || cardLeft(cardStat()) < n, () => drawCards(n)));
 }
 $('drawC1').onclick = () => drawCards(1); $('drawC10').onclick = () => drawCards(10);
 $('pickB').onclick = () => {
@@ -4630,8 +4634,9 @@ const LINE_MS = 5000, KILL_MS = 5200, picSeen = new Set(); let cardPh = '', line
 const bestOf = () => S.roster.filter(o => o.t != null).sort((p, q) => q.k - p.k || q.as - p.as || p.d - q.d)[0];
 function showCards(mode, life, ...kids) { const el = $('pcards'); el.className = ''; el.replaceChildren(...kids); if (!mode) return; el.style.setProperty('--life', life + 'ms'); void el.offsetWidth; el.className = mode; cardOff = life ? performance.now() + life + 300 : Infinity; }
 const labeled = (label, card) => { const d = document.createElement('div'), c = document.createElement('div'); c.className = 'cap'; c.textContent = label; d.append(c, card); return d; };
+const teamName = t => S.war ? S.war.n[t] : TEAMN[t] + ' 팀';
 function lineUp(now) {
-  const side = (t, cls) => { const d = document.createElement('div'), cap = document.createElement('div'); d.className = 'side ' + cls; d.style.setProperty('--c', COL[t]); cap.className = 'cap'; cap.textContent = TEAMN[t] + ' 팀 · ' + (S.atk === t ? '공격' : '수비'); d.append(cap);
+  const side = (t, cls) => { const d = document.createElement('div'), cap = document.createElement('div'); d.className = 'side ' + cls; d.style.setProperty('--c', COL[t]); cap.className = 'cap'; cap.textContent = teamName(t) + ' · ' + (S.atk === t ? '공격' : '수비'); d.append(cap);
     S.roster.filter(o => o.t === t).slice(0, 5).forEach((o, i) => { const C = CARDS[o.cd], e = cardOf(o, o.id === myId || C?.t > 3, CHARS[o.c].name); e.style.setProperty('--i', i); if (o.id === myId) e.classList.add('me'); d.append(e); }); return d; };
   const vs = document.createElement('div'), b = document.createElement('b'), m = document.createElement('span'); vs.className = 'vs'; b.textContent = 'VS'; m.textContent = MAPS[S.map]?.name || ''; vs.append(b, m);
   $('pcards').style.setProperty('--map', `url(${mapArt(S.map)})`); lineEnd = now + LINE_MS; showCards('line', LINE_MS, side(S.my.t, 'l'), side(1 - S.my.t, 'r'), vs);
@@ -4679,7 +4684,7 @@ async function social(act, d) { // act가 없으면 조용히 새로 받기만 �
   const a = acct; if (!a) return null;
   try {
     const r = await api('social', { tok: a.tok, name: $('name').value, act, ...d }); if (acct !== a) return null;
-    if (act === 'find') return r; soc = r; socUI(); if (r.msg) socSay(r.msg); return r;
+    if (act === 'find') return r; const was = soc?.clan; soc = r; socUI(); if (was && r.clan?.no === was.no && r.clan.rt !== was.rt) call1(`${r.clan.rt > was.rt ? '클랜전 승리!' : '클랜전 패배.'} 클랜 점수 ${was.rt} → ${r.clan.rt}`); if (was && r.clan?.no === was.no && r.clan.lv > was.lv) socSay(`클랜 레벨이 ${r.clan.lv}(으)로 올랐습니다!`); if (r.msg) socSay(r.msg); return r;
   } catch (e) { if (act && acct === a) { if (e.code === 401) signOut(e.message); else socSay(e.code ? e.message : '서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.'); } return null; }
 }
 function socSay(t) { if (socOpen()) $('socP').textContent = t; else call1(t); }
@@ -4689,18 +4694,22 @@ const doBtn = (text, act, d, cls) => socBtn(text, async b => { b.disabled = true
 const sureBtn = (text, act, d) => socBtn(text, b => { // 되돌리기 어려운 일은 두 번 눌러야 한다
   if (b.classList.contains('sure')) return social(act, d); b.classList.add('sure'); b.textContent = '정말요?'; setTimeout(() => { b.classList.remove('sure'); b.textContent = text; }, 3000); });
 const palRow = (name, sub, on, ...btns) => { const d = document.createElement('div'), s = document.createElement('span'), n = document.createElement('b'), m = document.createElement('small'); d.className = 'palrow'; n.textContent = name; m.textContent = sub; if (on) m.className = 'on'; s.append(n, m); d.append(s, ...btns.filter(Boolean)); return d; };
+const TAGC = ['', '#a9bcc6', '#a9bcc6', '#7df4a8', '#7df4a8', '#6fc3ff', '#6fc3ff', '#d49bff', '#d49bff', '#d49bff', '#ffd45e']; // 클랜 레벨 3, 5, 7, 10에서 표시 색이 바뀐다
+const nameTag = (tag, lv) => { const e = document.createElement('span'); e.style.cssText = 'display:inline;font:inherit;color:' + (TAGC[lv] || TAGC[1]); e.textContent = `[${tag}] `; return e; };
+const nameIn = (el, o) => el.replaceChildren(...o.tg ? [nameTag(o.tg, o.tl), o.n.slice(o.tg.length + 3)] : [o.n]); // 이름을 클랜 표시 색과 함께 적는다
+const clanBar = v => { const e = document.createElement('div'), i = document.createElement('i'); e.className = 'clvl'; i.style.setProperty('--v', Math.max(0, Math.min(1, v))); e.append(i); return e; };
 const headed = (t, rows, none) => { const h = document.createElement('h3'), p = document.createElement('p'); h.textContent = t; p.className = 'none'; p.textContent = none || ''; return rows.length ? [h, ...rows] : none ? [h, p] : []; };
 const ONS = ['접속 안 함', '접속 중', '대기방에 있음', '경기 중'], byOn = (a, b) => !!b.on - !!a.on;
 const inviteBtn = o => mineRoom() && o.on && !o.pid && doBtn('초대', 'invite', { code: o.code }, 'go');
 function goRoom(r) { social('seen').then(() => nav('?room=' + r)); }
 function callUI() { // 초대 알림. 싸우는 중에는 대기실이 가려져 있어 보이지 않고, 끝나면 보인다
   if (callEnd && performance.now() < callEnd - 50) return; callEnd = 0;
-  const v = soc?.inv.filter(v => v.room !== room).pop(); if (!v) { $('call').hidden = true; return; }
-  const go = socBtn('들어가기', () => goRoom(v.room), 'go'), no = socBtn('닫기', () => social('seen')); call1(`${v.nm} 님이 대기방 ${v.room.slice(2)}(으)로 불렀습니다.`, go, no);
+  const v = soc?.inv.filter(v => v.room !== room && (!v.war || soc.clan?.room === v.room)).pop(); if (!v) { $('call').hidden = true; return; }
+  const go = socBtn('들어가기', () => goRoom(v.room), 'go'), no = socBtn('닫기', () => social('seen')); call1(v.war ? `클랜전이 열렸습니다: ${v.nm}` : `${v.nm} 님이 대기방 ${v.room.slice(2)}(으)로 불렀습니다.`, go, no);
 }
 function socUI() {
   $('socOut').hidden = !!acct; $('pals').style.display = acct && soc ? '' : 'none';
-  $('socialBtn').lastChild.textContent = soc ? (soc.asks.length + (soc.clan ? soc.clan.asks.length : 0)) || '' : '';
+  $('socialBtn').lastChild.textContent = soc ? (soc.asks.length + (soc.clan ? soc.clan.asks.length + soc.clan.from.length + soc.clan.goals.filter(g => soc.clan.mine && g.at >= g.to && !g.got).length : 0)) || '' : '';
   const key = JSON.stringify([soc, found, room]); if (key === socKey) return; socKey = key; lastSig = ''; callUI(); $('socP').textContent = ''; if (!soc) return;
   const c = soc.clan, known = new Set([...soc.friends, ...soc.sent, ...soc.asks].map(o => o.code));
   $('socCode').textContent = soc.code; $('socNm').textContent = soc.nm; $('nmForm').style.display = soc.named ? 'none' : '';
@@ -4709,18 +4718,30 @@ function socUI() {
     ...headed('친구 ' + soc.friends.length + '명', soc.friends.sort(byOn).map(o => palRow(o.nm, o.pid ? '같은 방에 있음' : ONS[o.on], o.on, o.room && o.room !== room && socBtn('같이 하기', () => goRoom(o.room), 'go'), inviteBtn(o), sureBtn('끊기', 'del', { code: o.code }))), '아직 친구가 없습니다. 내 코드를 알려 주거나 친구의 코드를 넣어 보세요. 대기방에서 이름 옆 단추로도 추가할 수 있습니다.'),
     ...headed('보낸 요청', soc.sent.map(o => palRow(o.nm, '답을 기다리는 중', 0, doBtn('거두기', 'del', { code: o.code })))));
   $('clanNone').style.display = c ? 'none' : '';
+  if (BOOK.CARDS[bag.cd]?.how?.startsWith('클랜') && !cardGot('c', bag.cd, cardStat()) || TITLES[bag.tt]?.gr === 'clan' && !cardGot('t', bag.tt, cardStat())) { if (BOOK.CARDS[bag.cd]?.how?.startsWith('클랜')) bag.cd = 1; if (TITLES[bag.tt]?.gr === 'clan') bag.tt = 1; saveBag(); sendSkins(); } // 클랜을 나가면 클랜 전용 배너와 칭호를 벗는다
   const slab = document.createElement('div'), name = document.createElement('b'), sub = document.createElement('small'); slab.className = 'slab'; slab.append(name, sub);
   if (c) {
-    name.textContent = `[${c.tag}] ${c.nm}`; sub.textContent = `${c.members.length} / ${c.max}명`; slab.append(sureBtn('클랜 나가기', 'leave'));
-    $('clanBox').replaceChildren(slab,
+    name.append(nameTag(c.tag, c.lv), c.nm); sub.textContent = `레벨 ${c.lv} · ${c.members.length} / ${c.max}명`; slab.append(sureBtn('클랜 나가기', 'leave'));
+    const say = (t, cls) => { const e = document.createElement('small'); e.textContent = t; e.className = cls; return e; }, war = document.createElement('div'), wb = document.createElement('b'), tip = document.createElement('p'); war.className = 'slab war'; tip.className = 'none';
+    slab.append(clanBar((c.xp - c.base) / ((c.next || c.xp + 1) - c.base)), say((c.rank ? `클랜 순위 ${c.rank}등 · ` : '') + `${c.rt}점 · 클랜전 ${c.w}승 ${c.l}패 · ` + (c.next ? `다음 레벨까지 ${c.next - c.xp}` : '가장 높은 레벨'), 'wide'));
+    if (c.room) { wb.textContent = '클랜전이 열렸습니다'; war.append(wb, c.room === room ? socBtn('대기방으로', () => openView('room'), 'go') : socBtn('들어가기', () => goRoom(c.room), 'go')); }
+    tip.textContent = '클랜장이 아래 순위에서 도전하고 상대 클랜장이 받으면 방이 열립니다. 인원이 모자란 쪽은 AI가 채우고, 양쪽 모두 2명 이상일 때 점수가 걸립니다. 같은 클랜과는 하루 두 번까지 점수가 오갑니다.';
+    $('clanBox').replaceChildren(slab, ...c.room ? [war] : [],
+      ...headed('받은 도전', c.from.map(o => palRow(`[${o.tag}] ${o.nm}`, '클랜전을 하자고 합니다', 1, doBtn('받기', 'fight', { no: o.no }, 'go'), doBtn('거절', 'flee', { no: o.no })))),
+      ...headed('보낸 도전', c.to.map(o => palRow(`[${o.tag}] ${o.nm}`, '답을 기다리는 중', 0, doBtn('거두기', 'flee', { no: o.no })))),
       ...headed('가입 신청', c.asks.map(o => palRow(o.nm, '들어오고 싶어 합니다', 0, doBtn('받기', 'take', { code: o.code }, 'go'), doBtn('거절', 'pass', { code: o.code })))),
+      ...headed('이번 주 과제 (월요일마다 새로)', c.goals.map((g, i) => {
+        const d = document.createElement('div'), n = document.createElement('span'), s = document.createElement('small'), b = socBtn(g.got ? '받음' : `코어 ${g.core} 받기`, async b => { b.disabled = true; const r = await social('claim', { i }); b.disabled = false; if (r?.core) { loadBag(); bag.c += r.core; saveBag(); play('coins'); } }, 'go');
+        d.className = 'goal'; s.textContent = `${g.at} / ${g.to}`; n.append(g.n, s); b.disabled = g.got || g.at < g.to || !c.mine; if (g.at >= g.to && !g.got && !c.mine) b.textContent = '이번 주에 한 판 하면 받기'; d.append(n, b, clanBar(g.at / g.to)); return d; })),
+      ...headed('최근 클랜전', c.log.map(o => { const d = palRow(o.nm, new Date(o.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' }), 0), e = document.createElement('b'); e.className = o.win ? 'win' : 'lose'; e.textContent = (o.win ? '승리 ' : '패배 ') + (o.pts ? (o.win ? '+' : '-') + o.pts : '점수 없음'); d.append(e); return d; }), '아직 클랜전을 하지 않았습니다.'), tip,
       ...headed('클랜 사람', c.members.sort(byOn).map(o => palRow(o.nm + (o.me ? ' (나)' : ''), (o.lead ? '클랜장 · ' : '') + ONS[o.on], o.on, ...o.me ? [] : [inviteBtn(o), !known.has(o.code) && doBtn('친구 추가', 'ask', { code: o.code }), c.lead && sureBtn('클랜장 넘기기', 'lead', { code: o.code }), c.lead && sureBtn('내보내기', 'kick', { code: o.code })]))));
   } else if (soc.ask) { name.textContent = `[${soc.ask.tag}] ${soc.ask.nm}`; sub.textContent = '가입 신청을 보냈습니다'; slab.append(doBtn('거두기', 'unjoin')); $('clanBox').replaceChildren(slab); }
   else $('clanBox').textContent = '';
-  if (found) $('findList').replaceChildren(...found.length ? found.map(o => palRow(`[${o.tag}] ${o.nm}`, o.n + '명', 0, doBtn('가입 신청', 'join', { no: o.no }))) : headed('', [], '찾는 클랜이 없습니다.').slice(1));
+  if (found) $('findList').replaceChildren(...found.length ? found.map((o, i) => { const own = c?.no === o.no, n = document.createElement('em'), d = palRow('', `레벨 ${o.lv} · ${o.n}명 · ` + (o.w + o.l ? `${o.rt}점 · ${o.w}승 ${o.l}패` : '클랜전 전'), 0, !c ? doBtn('가입 신청', 'join', { no: o.no }) : c.lead && !own && !c.room && ![...c.to, ...c.from].some(x => x.no === o.no) && doBtn('클랜전 도전', 'duel', { no: o.no }, 'go'));
+    d.querySelector('b').append(nameTag(o.tag, o.lv), o.nm); n.textContent = o.w + o.l ? o.rank : '-'; d.prepend(n); if (own) d.classList.add('we'); return d; }) : headed('', [], '찾는 클랜이 없습니다.').slice(1));
 }
 async function findClan() { const r = await social('find', { q: $('findIn').value }); if (r) { found = r.clans; socUI(); } }
-async function socShow() { $('socP').textContent = ''; socUI(); await social(); if (soc && !soc.clan) findClan(); }
+async function socShow() { $('socP').textContent = ''; socUI(); await social(); findClan(); }
 const socForm = (id, f) => { $(id).onsubmit = async e => { e.preventDefault(); const b = $(id).querySelector('button'); if (b.disabled) return; b.disabled = true; await f(); b.disabled = false; }; };
 socForm('palForm', async () => { const code = $('palIn').value.trim(); if (code && await social('ask', { code })) $('palIn').value = ''; });
 socForm('mkForm', async () => { if (await social('make', { nm: $('mkNm').value, tag: $('mkTag').value })) $('mkNm').value = $('mkTag').value = ''; });
@@ -4792,7 +4813,8 @@ function lobbyUI() {
   if (local) $('status').textContent = 'AI 연습전　 /　 2 대 2';
   else {
     if (wasPlay && S.ph === 'lobby' && mine) openView('room'); // 경기가 끝나면 다 같이 대기방으로
-    if (S.free && S.ph === 'lobby' && !mine && seated !== myId) { seated = myId; const n = t => S.roster.filter(o => o.t === t).length; sel.team = n(1) < n(0) ? 1 : 0; pick(); } // 학생 방에 들어오면 사람이 적은 팀에 앉힌다
+    if (S.war) { if (S.ph === 'lobby' && !mine && S.war.me >= 0 && seated !== myId) { seated = myId; sel.team = S.war.me; pick(); } } // 클랜전은 우리 클랜 자리로
+    else if (S.free && S.ph === 'lobby' && !mine && seated !== myId) { seated = myId; const n = t => S.roster.filter(o => o.t === t).length; sel.team = n(1) < n(0) ? 1 : 0; pick(); } // 학생 방에 들어오면 사람이 적은 팀에 앉힌다
   }
   wasPlay = false;
   const sig = JSON.stringify([S.roster.map(o => [o.id, o.n, o.t, o.c, o.ok, o.lg]), S.ph, S.host, S.pick]);
@@ -4884,28 +4906,28 @@ for (const [id, name] of [['', '랜덤'], ...Object.entries(MAPS).map(([k, m]) =
 }
 function roomUI() { // 대기방: 두 팀의 자리, 맵, 시작
   const host = S.free && S.host === myId, open = S.ph === 'lobby', me = S.my, people = S.roster.filter(o => o.t != null), el = (tag, cls, txt) => { const x = document.createElement(tag); x.className = cls; if (txt) x.textContent = txt; return x; };
-  $('roomBtn').hidden = !inRoom(); $('roomT').textContent = S.free ? '대기방 ' + room.slice(2) : '공식 대기방'; $('rcopy').hidden = !S.free;
+  $('roomBtn').hidden = !inRoom(); $('roomT').textContent = S.war ? S.war.n.join(' 대 ') : S.free ? '대기방 ' + room.slice(2) : '공식 대기방'; $('rcopy').hidden = !S.free;
   const here = S.roster.filter(o => o.lg).map(o => o.id).join(); if (here !== hereKey) { hereKey = here; social(); } // 들어온 사람이 이미 친구인지 알아야 친구 추가 단추를 감춘다
   const pals = new Set(soc ? [...soc.friends, ...soc.asks, ...soc.sent].map(o => o.pid) : []);
   const left = people.filter(o => o.cd >= 0 && !o.ok && o.id !== S.host), none = S.free ? S.roster.filter(o => o.t == null) : [];
   for (const t of [0, 1]) {
-    const box = $('r' + t), list = people.filter(o => o.t === t), join = me?.t !== t && list.length < 5, top = el(join ? 'button' : 'div', 'top');
-    top.append(el('span', '', TEAMN[t] + ' 팀'), el('span', '', join ? '들어가기' : list.length + ' / 5')); if (join) top.onclick = () => { sel.team = t; pick(); };
+    const box = $('r' + t), list = people.filter(o => o.t === t), join = me?.t !== t && list.length < 5 && (!S.war || S.war.me === t), top = el(join ? 'button' : 'div', 'top');
+    top.append(el('span', '', teamName(t)), el('span', '', join ? '들어가기' : list.length + ' / 5')); if (join) top.onclick = () => { sel.team = t; pick(); };
     box.replaceChildren(top, ...list.map(o => {
       const bot = o.cd < 0, ok = open && (bot || o.ok), s = el('div', 'seat' + (o.id === myId ? ' me' : '') + (ok ? ' ok' : '')), face = el('i', ''), d = el('div', '');
-      artwork(face, o.c); d.append(el('b', '', bot ? 'AI' : o.n), el('small', '', CHARS[o.c].name + (bot || !open ? '' : o.id === S.host ? ' · 방장' : ok ? ' · 선택 완료' : ' · 고르는 중'))); s.append(face, d);
-      if (host && open && o.id !== myId) { const x = el('button', 'out', '×'); x.setAttribute('aria-label', (bot ? CHARS[o.c].name + ' 봇' : o.n) + ' 빼기'); x.onclick = () => send({ t: 'out', id: o.id }); s.append(x); }
+      artwork(face, o.c); const nb = el('b', '', bot ? 'AI' : ''); if (!bot) nameIn(nb, o); d.append(nb, el('small', '', CHARS[o.c].name + (bot || !open ? '' : o.id === S.host ? ' · 방장' : ok ? ' · 선택 완료' : ' · 고르는 중'))); s.append(face, d);
+      if (host && open && !S.war && o.id !== myId) { const x = el('button', 'out', '×'); x.setAttribute('aria-label', (bot ? CHARS[o.c].name + ' 봇' : o.n) + ' 빼기'); x.onclick = () => send({ t: 'out', id: o.id }); s.append(x); }
       if (soc && o.lg && o.id !== myId && !pals.has(o.id)) { const x = el('button', 'pal'); x.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M19 8v6M16 11h6"/></svg>'; x.title = '친구 추가'; x.setAttribute('aria-label', o.n + ' 님에게 친구 요청 보내기'); x.onclick = () => social('ask', { pid: o.id }); s.append(x); }
       return s;
-    }), ...Array.from({ length: Math.max(0, 5 - list.length) }, (_, i) => { const add = host && open && !i, v = el(add ? 'button' : 'div', 'vacant', add ? '+ AI 넣기' : '빈 자리'); if (add) v.onclick = () => send({ t: 'bot', team: t }); return v; }));
+    }), ...Array.from({ length: Math.max(0, 5 - list.length) }, (_, i) => { const add = host && open && !S.war && !i, v = el(add ? 'button' : 'div', 'vacant', add ? '+ AI 넣기' : '빈 자리'); if (add) v.onclick = () => send({ t: 'bot', team: t }); return v; }));
   }
   document.querySelector('.deck').style.display = open ? '' : 'none'; $('rmaps').style.visibility = S.free ? '' : 'hidden';
   for (const b of $('rmaps').children) { const on = b.dataset.map === S.pick; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = !host; }
   if (open && S.pick) new Image().src = mapArt(S.pick); // 시작할 때 바로 보이게 고른 맵만 미리 받는다
-  const wait = !host && me?.ok; $('rgo').disabled = me?.t == null || host && left.length > 0; $('rgo').classList.toggle('wait', !!wait);
-  $('rgo').textContent = host ? (left.length ? `${left.length}명이 고르는 중` : '게임 시작') : wait ? '선택 완료 ✓' : '캐릭터 선택 완료';
+  const wait = !host && me?.ok; const alone = S.war && [0, 1].some(t => !people.some(o => o.t === t && o.cd >= 0)); $('rgo').disabled = me?.t == null || host && (left.length > 0 || alone); $('rgo').classList.toggle('wait', !!wait);
+  $('rgo').textContent = host ? (left.length ? `${left.length}명이 고르는 중` : alone ? '상대를 기다리는 중' : '게임 시작') : wait ? '선택 완료 ✓' : '캐릭터 선택 완료';
   $('rstate').textContent = !open ? '경기 진행 중입니다. 캐릭터를 고르고 팀에 들어가면 다음 라운드부터 출전합니다.'
-    : (me?.t == null ? '들어갈 팀을 눌러 주세요.' : host ? (left.length ? '모두 캐릭터를 고르면 시작할 수 있습니다.' : '맵을 정하고 게임 시작을 누르세요.') : wait ? (S.free ? '방장이 시작하기를 기다리는 중입니다.' : '선생님이 시작하기를 기다리는 중입니다.') : '캐릭터를 고르고 선택 완료를 눌러 주세요.')
+    : (S.war && S.war.me < 0 ? '두 클랜의 사람만 뛸 수 있습니다.' : me?.t == null ? '들어갈 팀을 눌러 주세요.' : alone ? '상대 클랜이 들어오기를 기다리는 중입니다.' : host ? (left.length ? '모두 캐릭터를 고르면 시작할 수 있습니다.' : '맵을 정하고 게임 시작을 누르세요.') : wait ? (S.free ? '방장이 시작하기를 기다리는 중입니다.' : '선생님이 시작하기를 기다리는 중입니다.') : '캐릭터를 고르고 선택 완료를 눌러 주세요.')
     + (none.length ? ' 팀을 안 고른 사람: ' + none.map(o => o.n).join(', ') : '');
 }
 $('abot0').onclick = () => send({ t: 'bot', team: 0 }); $('abot1').onclick = () => send({ t: 'bot', team: 1 }); $('anobot').onclick = () => send({ t: 'nobot' });

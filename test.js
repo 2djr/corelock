@@ -851,10 +851,11 @@ console.log('규칙 점검 통과');
     for (const k in want) assert.strictEqual(B[TITLES[k].bd], want[k].badge, '배지가 연결 목록과 다름: ' + k); for (const k in TITLES) assert.strictEqual(TITLES[k].bd >= 0, !!TITLES[k].goal, '배지 없는 도전 과제: ' + k); }
   { const T = Object.values(TITLES), names = T.map(o => o.n); assert.strictEqual(new Set(names).size, names.length, '이름이 같은 칭호: ' + names.filter((n, i) => names.indexOf(n) !== i)); assert(T.every(o => o.gr && !/#/.test(o.how || '')));
     const rules = fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'); for (const o of T) if (o.key) assert(/^(k|wm|wc)_/.test(o.key) || rules.includes(`'${o.key}'`) || html.includes(`addCount('${o.key}'`) || /^m[2-5]$/.test(o.key), '아무도 세지 않는 과제: ' + o.key); }
+  assert.strictEqual(got(CARDS, 'c', { clan: 5 }), '1,201,202'); assert.strictEqual(got(TITLES, 't', { clan: 4, cw: 1 }), '1,901,902,906');
   assert.strictEqual(CARDS[23].a + ' ' + CARDS[58].a, 'vista-porcelain vista-portal', '배너 번호가 밀리면 저장된 배너가 바뀐다: 새 것은 맨 뒤에');
   { const { ODDS, draw } = w.cardBook(ids, id => id), hit = [0, 0, 0, 0, 0, 0], N = 40000; let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; assert.strictEqual(ODDS.reduce((a, b) => a + b), 100);
     for (let i = 0; i < N; i++) hit[CARDS[draw(none, {}, rnd)].t]++; ODDS.forEach((p, t) => assert(Math.abs(hit[t] / N * 100 - p) < 1, '배너 뽑기 확률 ' + t));
-    const cs = {}, all = Object.keys(CARDS).length - 1; for (let i = 0; i < all; i++) { const k = draw(none, cs, rnd); assert(k && !cs['c' + k] && CARDS[k].cost, '가진 배너가 또 나옴'); cs['c' + k] = 1; } assert.strictEqual(draw(none, cs, rnd), 0);
+    const cs = {}, all = Object.values(CARDS).filter(c => c.cost).length; for (let i = 0; i < all; i++) { const k = draw(none, cs, rnd); assert(k && !cs['c' + k] && CARDS[k].cost, '가진 배너가 또 나옴'); cs['c' + k] = 1; } assert.strictEqual(draw(none, cs, rnd), 0);
     assert(![...Array(500)].some(() => draw({ ...none, pt: () => 300 }, {}, rnd) > 100), '숙련도로 이미 얻은 캐릭터 배너는 나오지 않는다'); }
   const s = sb.newRoom(), K = { key: sb.ADMIN_KEY }, a = sb.step(s, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }, { t: 'skin', eq: {}, cd: 17, tt: 'x' }], 0).id; sb.LINE = 5000; sb.step(s, '', K, [{ t: 'bot', team: 1 }, { t: 'start', map: 'depot' }], 0);
   assert.strictEqual(s.end, 17000); s.rd = 1; sb.startRound(s, 0); assert.strictEqual(s.end, 12000); sb.LINE = 0;
@@ -947,22 +948,27 @@ console.log('규칙 점검 통과');
 
 (async () => { // 친구와 클랜. 저장소는 메모리로 바꾸고, TEST_DATABASE_URL이 있으면 실제 Postgres로도 똑같이 본다
   const memory = () => {
-    const P = new Map(), F = [], C = new Map(); let n = 0, at = 0; const link = (a, b) => F.find(f => f.a === a && f.b === b || f.a === b && f.b === a), copy = p => p && { ...p };
+    const P = new Map(), F = [], C = new Map(), W = [], K = []; let n = 0, at = 0; const link = (a, b) => F.find(f => f.a === a && f.b === b || f.a === b && f.b === a), copy = p => p && { ...p };
     return {
       prof: async id => copy(P.get(id)), byCode: async c => copy([...P.values()].find(p => p.code === c)), addProf: async (id, code, nm) => { P.set(id, { id, code, nm, clan: null, ask: null, at: 0 }); },
       setProf: async (id, k, v) => { P.get(id)[k] = v; if (k === 'clan') P.get(id).at = ++at; },
       links: async id => F.filter(f => f.a === id || f.b === id).map(f => { const p = P.get(f.a === id ? f.b : f.a); return { id: p.id, code: p.code, nm: p.nm, st: f.st, mine: f.a === id }; }),
       link: async (a, b) => { if (!link(a, b)) F.push({ a, b, st: 0 }); }, setLink: async (a, b, st) => { const f = F.find(f => f.a === a && f.b === b); if (f) f.st = st; }, unlink: async (a, b) => { const f = link(a, b); if (f) F.splice(F.indexOf(f), 1); },
-      clan: async no => copy(C.get(no)), find: async q => [...C.values()].filter(c => (c.nm + ' ' + c.tag).toLowerCase().includes(q)).map(c => ({ no: c.no, nm: c.nm, tag: c.tag, n: [...P.values()].filter(p => p.clan === c.no).length })),
-      addClan: async (nm, tag, lead) => { if ([...C.values()].some(c => c.tag === tag || c.nm.toLowerCase() === nm.toLowerCase())) return; C.set(++n, { no: n, nm, tag, lead }); return n; },
+      clan: async no => C.has(no) ? { ...C.get(no), rank: 1 + [...C.values()].filter(o => o.w + o.l && o.rt > C.get(no).rt).length } : undefined, find: async q => [...C.values()].filter(c => (c.nm + ' ' + c.tag).toLowerCase().includes(q)).sort((a, b) => b.rt - a.rt).map(c => ({ ...c, n: [...P.values()].filter(p => p.clan === c.no).length })),
+      addClan: async (nm, tag, lead) => { if ([...C.values()].some(c => c.tag === tag || c.nm.toLowerCase() === nm.toLowerCase())) return; C.set(++n, { no: n, nm, tag, lead, rt: 1000, w: 0, l: 0, xp: 0 }); return n; },
+      addClanPts: async (no, rt, w, l, xp) => { const c = C.get(no); c.rt += rt; c.w += w; c.l += l; c.xp += xp; },
+      addWeek: async (no, wk, id, r) => { let o = K.find(o => o.no === no && o.wk === wk && o.id === id); if (!o) K.push(o = { no, wk, id, g: 0, w: 0, k: 0, got: 0 }); for (const k of 'gwk') o[k] += r[k]; },
+      week: async (no, wk, id) => { const of = K.filter(o => o.no === no && o.wk === wk), sum = k => of.reduce((a, o) => a + o[k], 0); return { w: sum('w'), k: sum('k'), mine: of.find(o => o.id === id)?.g || 0 }; },
+      got: async (wk, id) => K.filter(o => o.wk === wk && o.id === id).reduce((a, o) => a | o.got, 0), take: async (no, wk, id, bit) => { K.find(o => o.no === no && o.wk === wk && o.id === id).got |= bit; },
+      addWar: async (a, b, win, pts) => { W.unshift({ a: a.no, b: b.no, an: a.nm, bn: b.nm, win, pts, at: new Date() }); }, warsOf: async no => W.filter(o => o.a === no || o.b === no),
       setLead: async (no, id) => { C.get(no).lead = id; }, delClan: async no => { C.delete(no); for (const p of P.values()) if (p.ask === no) p.ask = null; },
       members: async no => [...P.values()].filter(p => p.clan === no).sort((a, b) => a.at - b.at), asks: async no => [...P.values()].filter(p => p.ask === no),
     };
   };
   const { social, socialStore, TABLES } = require('./social'), refuse = (code, msg) => Object.assign(new Error(msg), { code, msg });
   const run = async (store, name) => {
-    const at = new Map(), tags = new Map(), pokes = [], ids = ['kim01', 'lee02', 'park3', 'choi4'];
-    const api = social(store, async tok => ids.includes(tok) ? tok : null, { all: () => at, at: (room, pid) => [...at].find(([, w]) => w.room === room && w.pid === pid)?.[0], tag: (id, t) => tags.set(id, t), poke: id => pokes.push(id) }, refuse);
+    const at = new Map(), tags = new Map(), wars = new Set(), pokes = [], ids = ['kim01', 'lee02', 'park3', 'choi4'];
+    const api = social(store, async tok => ids.includes(tok) ? tok : null, { all: () => at, at: (room, pid) => [...at].find(([, w]) => w.room === room && w.pid === pid)?.[0], tag: (id, c) => tags.set(id, c ? c.tag : ''), war: no => wars.has(no) ? 'p-7777' : null, open: (a, b) => { wars.add(a.no).add(b.no); return 'p-7777'; }, poke: id => pokes.push(id) }, refuse);
     const go = (tok, act, d) => api.social({ tok, act, ...d }), no = (p, code = 400) => assert.rejects(p, e => e.code === code && !!e.msg);
     await no(go('x'), 401); await no(go('kim01', 'constructor'));
     const K = await api.social({ tok: 'kim01', name: '철수' }), L = await api.social({ tok: 'lee02', name: 'LEE02' }), P = await api.social({ tok: 'park3', name: '영희' }), H = await go('choi4');
@@ -987,14 +993,24 @@ console.log('규칙 점검 통과');
     for (const t of ['lee02', 'park3', 'choi4']) await go(t, 'join', { no: clans[0].no }); await no(go('lee02', 'take', { code: L.code })); assert.strictEqual((await go('kim01')).clan.asks.length, 3);
     await go('kim01', 'pass', { code: H.code }); await no(go('kim01', 'take', { code: H.code })); await go('kim01', 'take', { code: L.code }); await go('kim01', 'take', { code: P.code }); assert.strictEqual(tags.get('park3'), 'BG');
     const seen = await go('lee02'); assert.deepStrictEqual(seen.clan.members.map(o => o.nm), ['철수', seen.nm, '영희']); assert(!seen.clan.asks.length); for (const id of ids) assert(!JSON.stringify([seen, await go('kim01')]).includes(id), '로그인 아이디가 새어 나감');
-    await no(go('lee02', 'kick', { code: P.code })); await no(go('kim01', 'kick', { code: H.code })); await go('kim01', 'kick', { code: P.code }); assert.strictEqual(tags.get('park3'), ''); assert.strictEqual(await api.tag('park3'), ''); assert.strictEqual(await api.tag('lee02'), 'BG');
+    await no(go('lee02', 'kick', { code: P.code })); await no(go('kim01', 'kick', { code: H.code })); await go('kim01', 'kick', { code: P.code }); assert.strictEqual(tags.get('park3'), ''); assert.strictEqual(await api.clanOf('park3'), null); assert.strictEqual((await api.clanOf('lee02')).tag, 'BG');
+    // 클랜전: 도전, 거절, 받기, 점수, 하루 두 번까지, 두 명부터. 주간 과제는 그 주에 겨룬 사람만 한 번 받는다
+    const kim = (await go('kim01')).clan.no, row = (id, w, k) => ({ id, w, k, g: 1 }); await go('park3', 'make', { nm: '하늘단', tag: 'SKY' }); const sky = (await go('park3')).clan.no; at.set('park3', { on: 1, room: 'main', pid: '9' });
+    await no(go('lee02', 'duel', { no: sky })); await no(go('kim01', 'duel', { no: kim })); await go('kim01', 'duel', { no: sky }); assert.strictEqual((await go('kim01')).clan.to[0].tag, 'SKY'); { const c = (await go('kim01')).clan; assert(Number.isInteger(c.base) && Array.isArray(c.from)); } assert.strictEqual((await go('park3')).clan.from[0].tag, 'BG'); await no(go('kim01', 'fight', { no: sky }));
+    await go('park3', 'flee', { no: kim }); await no(go('park3', 'fight', { no: kim })); await go('kim01', 'duel', { no: sky }); await go('park3', 'fight', { no: kim }); const called = await go('lee02'); assert.strictEqual(called.clan.room, 'p-7777'); assert(called.inv.some(v => v.war && v.room === 'p-7777')); await no(go('kim01', 'duel', { no: sky }));
+    const fight = (h, win, rows = []) => api.earn(rows, { no: [kim, sky], n: ['번개단', '하늘단'], h, win }); await fight([2, 1], 0); let c = (await go('kim01')).clan; assert.deepStrictEqual([c.rt, c.w, c.rank, c.log.length, c.lv], [1000, 0, 0, 0, 1]);
+    await no(go('kim01', 'claim', { i: 1 })); await fight([2, 2], 0, [row('kim01', 1, 60), row('kim01', 1, 45), row('park3', 0, 20)]); c = (await go('kim01')).clan; assert.deepStrictEqual([c.rt, c.w, c.l, c.rank, c.lv, c.xp], [1016, 1, 0, 1, 2, 120]); assert.deepStrictEqual(c.goals.map(g => g.at), [1, 100, 1]);
+    c = (await go('park3')).clan; assert.deepStrictEqual([c.rt, c.l, c.rank, c.xp, c.log[0].win], [984, 1, 2, 50, false]);
+    assert.strictEqual((await go('kim01', 'claim', { i: 1 })).core, 100); await no(go('kim01', 'claim', { i: 1 })); await no(go('kim01', 'claim', { i: 0 })); await no(go('kim01', 'claim', { i: '__proto__' })); await no(go('lee02', 'claim', { i: 1 }));
+    await fight([2, 2], 1); assert.strictEqual((await go('kim01')).clan.rt, 999); await fight([3, 3], 0); c = (await go('kim01')).clan; assert.deepStrictEqual([c.rt, c.log[0].pts, c.log.length], [999, 0, 3], '같은 상대와는 하루 두 번까지만 점수가 걸린다');
+    await go('park3', 'leave'); wars.clear();
     await go('kim01', 'leave'); assert((await go('lee02')).clan.lead, '클랜장이 나가면 다음 사람이 잇는다'); await go('choi4', 'join', { no: clans[0].no }); await go('lee02', 'leave');
     assert.strictEqual((await go('lee02', 'find', { q: '' })).clans.length, 0); assert.strictEqual((await go('choi4')).ask, null);
     const fast = await Promise.allSettled(Array.from({ length: 45 }, () => go('choi4', 'unjoin'))); assert(fast.some(r => r.reason?.code === 429));
     console.log('친구와 클랜 점검 통과 (' + name + ')');
   };
   await run(memory(), '메모리');
-  if (process.env.TEST_DATABASE_URL) { const pool = new (require('pg').Pool)({ connectionString: process.env.TEST_DATABASE_URL }); await pool.query('DROP TABLE IF EXISTS friends, profiles, clans; ' + TABLES); await run(socialStore((q, v) => pool.query(q, v)), 'Postgres'); await pool.end(); }
+  if (process.env.TEST_DATABASE_URL) { const pool = new (require('pg').Pool)({ connectionString: process.env.TEST_DATABASE_URL }); await pool.query('DROP TABLE IF EXISTS friends, profiles, clans, wars, clan_week; ' + TABLES); await run(socialStore((q, v) => pool.query(q, v)), 'Postgres'); await pool.end(); }
 })().catch(e => { console.error(e); process.exit(1); });
 
 // 소리: 코드가 트는 이름이 모두 있는지, 캐릭터마다 시전 소리가 넷인지, 설치·해체 소리 신호가 규칙대로 나가는지
@@ -1016,6 +1032,13 @@ console.log('규칙 점검 통과');
   for (let i = 0; i < 30; i++) tick(); assert.strictEqual(JSON.stringify(dolls.map(q => [q.x, q.y])), was);
   for (const q of dolls.slice(0, 3)) sb.hurt(s, p, q, 200, 'pistol', 'head', t); tick(); assert.strictEqual(s.ph, 'live');
   p.dv = 1; tick([{ t: 'plant' }]); assert.strictEqual(s.ph, 'planted'); s.end = 1e9; s.rd = 5; tick([{ t: 'defuse' }]); assert.strictEqual(s.ph, 'end');
+}
+{ // 클랜전 방: 자기 클랜 자리에만 앉고, 두 클랜이 다 있어야 시작하고, 모자란 자리는 AI가 채운다. 방장도 남을 빼거나 경기를 멈출 수 없다
+  const s = sb.newRoom(), join = cl => { const id = sb.step(s, '', {}, [], 0).id; s.pl[id].cl = cl; return id; }, ev = (id, ...e) => sb.step(s, id, {}, e, 0), pick = (id, team) => ev(id, { t: 'pick', team, char: 'bolt' });
+  s.free = true; s.war = { no: [3, 7], n: ['가', '나'] }; const x = join(0), a = join(3), a2 = join(3), b = join(7); assert.strictEqual(ev(a).host, a); assert.strictEqual(ev(x).war.me, -1); assert.strictEqual(ev(b).war.me, 1);
+  pick(x, 0); pick(a, 1); pick(a2, 1); assert.deepStrictEqual([s.pl[a].t, s.pl[a2].t], [0, 0]); assert(s.pl[x].t == null); ev(a2, { t: 'ok', on: 1 }); ev(a, { t: 'start' }); assert.strictEqual(s.ph, 'lobby');
+  pick(b, 0); assert.strictEqual(s.pl[b].t, 1); ev(b, { t: 'ok', on: 1 }); ev(a, { t: 'out', id: b }, { t: 'bot', team: 0 }); assert.strictEqual(s.pl[b].t, 1); ev(a, { t: 'start' }); assert.strictEqual(s.ph, 'prep'); assert.deepStrictEqual([...s.war.h], [2, 1]); assert.strictEqual(sb.teamOf(s, 1).filter(m => m.bot).length, 1);
+  ev(a, { t: 'stop' }); assert.strictEqual(s.ph, 'prep'); console.log('클랜전 방 점검 통과');
 }
 { // 서버가 화면이 부르는 파일을 모두 내려 주는지: 빠진 파일은 화면(html)이 대신 나가서 실제 게임에서만 깨진다
   const { spawn } = require('child_process'), port = 20000 + process.pid % 20000, sv = spawn(process.execPath, [path.join(__dirname, 'server.js')], { env: { ...process.env, PORT: port, DATABASE_URL: '' }, stdio: ['ignore', 'pipe', 'inherit'] });
