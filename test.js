@@ -828,10 +828,30 @@ console.log('규칙 점검 통과');
     const len = at => { const q = { ...s, sc: [0, 0], pl: {} }; sb.endRound(q, 1, '', at); return q.end - at; }; assert(len(2300) >= 5500, '막킬 연출이 끝난 뒤에 다음 라운드로 넘어간다'); assert.strictEqual(len(60000), 4000, '막킬 없이 끝나면 그대로');
     s.fin = 0; const wk = P[b].wk; P[b].wk = ['rifle', 6]; assert.strictEqual(kill(b, a2, 'rifle'), 'kfx,6,', '막킬 연출은 영웅부터'); assert(!s.fin, '연출이 없으면 라운드를 더 기다리지 않는다'); P[b].wk = wk; delete P[a2];
   }
-  sb.finish(s, 1, '', 3000); assert.strictEqual(String(sb.step(s, b, {}, [], 3000).rw), s.gid + ',100'); assert.strictEqual(String(sb.step(s, a, {}, [], 3000).rw), s.gid + ',0');
+  s.pl[a].sn = s.pl[b].sn = 9; sb.finish(s, 1, '', 3000); assert.strictEqual(String(sb.step(s, b, {}, [], 3000).rw), s.gid + ',100,0'); assert.strictEqual(String(sb.step(s, a, {}, [], 3000).rw), s.gid + ',0,0');
   s.ph = 'end'; assert.strictEqual(sb.step(s, b, {}, [], 3000).rw, null, '라운드를 이긴 것으로는 코어를 주지 않는다');
   const v = sb.newRoom(), me = enter(v, [{ t: 'pick', team: 0, char: 'bolt' }]); sb.step(v, '', K, [{ t: 'bot', team: 1 }, { t: 'start', map: 'depot' }], 1000); sb.finish(v, 0, '', 2000); assert.strictEqual(sb.step(v, me, {}, [], 2000).rw[1], 20, '봇하고만 한 경기');
   console.log('총 스킨과 뽑기 점검 통과');
+}
+
+{ // 창이나 계정 두 개로 코어 불리기: 같은 브라우저, 같은 계정, 가만히 져 주는 상대, 같은 상대를 되풀이해 이기기
+  const K = { key: sb.ADMIN_KEY }, H = 3600000; let now = 40 * 24 * H;
+  const play = (men, quit) => { // men: [팀, 브라우저, 계정, 쏜 횟수]. 0팀이 6라운드를 이긴다. 0팀 첫 사람이 받는 [코어, 까닭]과 전적을 센 경기인지
+    const s = sb.newRoom(), ids = men.map(([team, dev]) => sb.step(s, '', {}, [{ t: 'pick', team, char: 'bolt' }, { t: 'acct', dev }], now).id); men.forEach((m, i) => { s.pl[ids[i]].acct = m[2]; });
+    sb.step(s, '', K, [{ t: 'start', map: 'depot' }], now += 1000); men.forEach((m, i) => { s.pl[ids[i]].sn = m[3]; });
+    for (let r = 1; r < 6; r++) { sb.startRound(s, now); if (quit && r === 2) delete s.pl[ids[1]]; }
+    sb.finish(s, 0, '', now += 1000); const late = sb.step(s, '', {}, [{ t: 'pick', team: 0, char: 'iron' }], now); assert(!late.rw || !late.rw[1], '끝난 뒤에 들어온 사람은 받지 않는다');
+    return [...sb.step(s, ids[0], {}, [], now).rw].slice(1).concat(s.vs).join();
+  };
+  const A = [0, 'd1', 'kim', 30];
+  assert.strictEqual(play([A, [1, 'd1', 'lee', 30]]), '20,2,0', '같은 브라우저의 두 창'); assert.strictEqual(play([A, [1, 'd2', 'kim', 30]]), '20,2,0', '같은 계정');
+  assert.strictEqual(play([A, [1, 'd2', 'lee', 1]]), '20,2,0', '가만히 서서 져 주는 계정');
+  assert.strictEqual(play([A, [1, 'd1', 'lee', 30], [1, 'd3', 'park', 30]]), '100,0,1', '진짜 상대가 함께 있으면 그대로'); assert.strictEqual(play([A, [1, 'd2', 'quit', 30]], true), '100,0,1', '지다가 나간 상대');
+  for (let i = 0; i < 3; i++) assert.strictEqual(play([A, [1, 'd2', 'lee', 30]]), '100,0,1'); assert.strictEqual(play([A, [1, 'd9', 'lee', 30]]), '20,1,1', '같은 상대는 하루 3번까지, 전적은 그대로');
+  assert.strictEqual(play([A, [1, 'd5', 'choi', 30]]), '100,0,1', '다른 상대는 따로 센다');
+  for (let i = 0; i < 6; i++) assert.strictEqual(play([A, [1, 'd2', 'lee', 30], [1, 'd3', 'park', 30]]), '100,0,1', '여럿이 겨루면 횟수를 세지 않는다');
+  now += 24 * H; assert.strictEqual(play([A, [1, 'd2', 'lee', 30]]), '100,0,1', '다음 날');
+  console.log('계정 두 개로 코어 불리기 점검 통과');
 }
 
 { // 프로필 카드: 번호와 그림이 맞는지, 얻는 조건, 서버가 번호와 쓰러뜨린 사람을 알려 주는지
@@ -885,7 +905,7 @@ console.log('규칙 점검 통과');
   sb.step(s, a, {}, [{ t: 'shot', ...v, i: 0 }, hit, { t: 'shot', ...v, i: 1 }, hit, { t: 'shot', ...v, i: 0 }], 2000); sb.fair = fair;
   assert.strictEqual(P[a].sn, 2, '산탄총도 방아쇠 한 번이 한 발'); assert.strictEqual(P[a].hn, 1);
   sb.hurt(s, P[a], P[b], 500, 'rifle', 'body', 2000); assert.strictEqual(sb.step(s, a, {}, [], 2000).mp, 0, '경기가 끝나야 오른다');
-  sb.finish(s, 0, '', 3000); assert.strictEqual(sb.step(s, a, {}, [], 3000).mp, 100); assert.strictEqual(sb.step(s, b, {}, [], 3000).mp, 0);
+  P[b].sn = 1; sb.finish(s, 0, '', 3000); assert.strictEqual(sb.step(s, a, {}, [], 3000).mp, 100); assert.strictEqual(sb.step(s, b, {}, [], 3000).mp, 0);
   const row = o => JSON.parse(JSON.stringify(o)); assert.deepStrictEqual(row(sb.tally(s)), [{ id: 'kim', nm: P[a].n, ch: 'bolt', pt: 100, g: 1, w: 1, k: 1, d: 0, a: 0, sn: 2, hn: 1 }]);
   assert(!JSON.stringify(sb.step(s, b, {}, [], 3000)).includes('kim'), '아이디는 다른 사람 화면에 보내지 않는다');
   s.vs = 0; assert.deepStrictEqual(row(sb.tally(s)).map(r => [r.pt, r.g, r.k, r.sn]), [[30, 0, 0, 0]], '봇하고만 한 경기'); s.vs = 1;
