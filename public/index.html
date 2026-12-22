@@ -57,11 +57,11 @@
   .player svg:last-child{width:14px;opacity:.7}
   #name{background:none;border:0;padding:4px 0;width:12ch;color:white;text-overflow:ellipsis;text-align:center;font-weight:700;font-size:14px}
   #bar nav{height:100%;gap:3vw}
-  #bar nav button{height:100%;font-size:15px;font-weight:750;position:relative}
+  #bar nav button{height:100%;font-size:15px;white-space:nowrap;font-weight:750;position:relative}
   #bar nav button.active:after{content:"";position:absolute;bottom:-1px;height:4px;background:var(--red);inset-inline:-6px}
   #panel button:hover,#panel a:hover,#bar .gear.active{color:var(--ice)}
   .screen{display:none}
-  [data-view=home] #home,[data-view=draft] #draft,[data-view=play] #play,[data-view=room] #room,[data-view=armory] #armory,[data-view=card] #prof,[data-view=options] #options,[data-view=mine] #mine,[data-view=rank] #rank,[data-view=guide] #guide{display:flex;flex-direction:column;flex:1;animation:arrive .32s ease-out}
+  [data-view=home] #home,[data-view=draft] #draft,[data-view=play] #play,[data-view=room] #room,[data-view=armory] #armory,[data-view=card] #prof,[data-view=options] #options,[data-view=mine] #mine,[data-view=rank] #rank,[data-view=social] #social,[data-view=guide] #guide{display:flex;flex-direction:column;flex:1;animation:arrive .32s ease-out}
   @keyframes arrive{from{opacity:0;transform:translateY(8px)}}
   #home{justify-content:center;padding:6vh 6.5vw 9vh;position:relative;min-height:470px}
   .campaign{width:min(44vw,760px)}
@@ -131,7 +131,7 @@
   [data-view=room] footer{display:none}
   #room{padding:14px var(--pad) 16px;gap:12px}
   #room .head{display:flex;align-items:center;gap:20px}#panel #room h2{margin:2px 0 0;font-size:30px;white-space:nowrap}#rstate{margin:0 0 0 auto;color:#cbd9df;font-size:14px;text-align:right;word-break:keep-all}
-  #panel #rcopy,#panel #rleave{padding:9px 16px;border:1px solid #91cadd55;font-size:14px;font-weight:700;white-space:nowrap}
+  #rcall[hidden]{display:none}#panel #rcall,#panel #rcopy,#panel #rleave{padding:9px 16px;border:1px solid #91cadd55;font-size:14px;font-weight:700;white-space:nowrap}
   .arena{flex:1;display:grid;grid-template-columns:210px 1fr 210px;gap:22px;min-height:0}
   .squad{display:flex;flex-direction:column;gap:7px;--t:#ff625c}.squad.blue{--t:#58acff}
   #panel .squad button{box-shadow:none}#panel .squad .top{display:flex;justify-content:space-between;align-items:center;height:38px;padding:0 12px;border-top:3px solid var(--t);background:#0b2a38c9;font-weight:800;font-size:15px}#panel .squad button.top:hover{background:var(--t);color:#071927}
@@ -190,6 +190,13 @@
   #rankS{display:flex;gap:6px;flex-wrap:wrap}#panel #rankS button{padding:10px 16px;border:1px solid #8ccac544;font-weight:700}#panel #rankS button.on{background:var(--ice);color:#071927}
   .board{overflow-x:auto}.board table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:16px}.board th{font-size:13px;color:#a0beca;font-weight:600}.board th,.board td{padding:9px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid #ffffff1f}.board .l{text-align:left}.board td.s{color:#ffd984;font-weight:900}.board tr.me td{background:#7df4e526}
   #chars .char{position:relative}#chars small{position:absolute;top:4px;right:4px;padding:1px 6px;background:#00121ed9;color:#ffd984;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}#chars small:empty{display:none}#chars .lock i{filter:grayscale(1) brightness(.55)}#chars .lock b{color:#a0beca}#chars .see{border-color:var(--ice)}#panel #skills .cta{gap:14px;margin:0 0 14px;padding:13px 22px}#skills .rec{margin:0 0 10px;color:#ffd984;font-weight:700;font-size:14px}
+  #socialBtn[hidden],#socialBtn i:empty{display:none}#socialBtn i{font-style:normal;font-size:12px;margin-left:5px;padding:1px 6px;background:var(--red);color:#fff;border-radius:9px}
+  #social{padding:2.4vh var(--pad) 3vh;gap:14px}#panel #social h2{margin:4px 0 0}#socP{margin:0;min-height:22px;color:#cbd9df;font-size:15px;word-break:keep-all}.pals{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}.pals>div{min-width:0}
+  #social h3{margin:18px 0 6px;font-size:14px;color:var(--ice)}#social .none{margin:0;padding:12px 0;color:#a0beca;font-size:14px;word-break:keep-all}#panel #social .btn{padding:8px 13px;border:1px solid #91cadd55;font-size:13px;font-weight:700;white-space:nowrap}#panel #social .btn.go{background:var(--ice);color:#071927}#panel #social .btn.sure{background:var(--red);color:#fff}#panel #social .btn:disabled{opacity:.5}
+  .slab{padding:14px 16px;background:#0b2a38c9;border-left:4px solid var(--ice);display:flex;align-items:center;gap:12px;flex-wrap:wrap}.slab b{font-size:24px;letter-spacing:.04em}.slab small{color:#a0beca;font-size:13px}.slab .btn:last-child{margin-left:auto}#social form{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}#panel #social form input{flex:1;min-width:90px;font:inherit;font-size:15px;padding:9px 12px;border:1px solid #8ccac566;color:#fff}
+  .palrow{display:flex;align-items:center;gap:8px;min-height:48px;padding:5px 0 5px 4px;border-bottom:1px solid #ffffff1f}.palrow>span{flex:1;min-width:0}.palrow b,.palrow small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.palrow b{font-size:15px}.palrow small{font-size:12px;color:#a0beca}.palrow small.on{color:#7df4a8}
+  #call{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:14px;max-width:92vw;padding:12px 18px;background:#0a1c27f5;border:1px solid #8ccac566;border-left:5px solid var(--ice);font-weight:700;word-break:keep-all}#call[hidden]{display:none}#panel #call button{padding:8px 14px;border:1px solid #91cadd55;white-space:nowrap}#panel #call .go{background:var(--ice);color:#071927}
+  #panel .squad .seat .pal{position:absolute;right:6px;bottom:4px;width:24px;height:24px;display:grid;place-items:center;color:var(--ice)}#panel .seat .pal:hover{color:#fff}.pal svg{width:17px;fill:none;stroke:currentColor;stroke-width:2}
   #acct[hidden]{display:none}#mine dl{display:flex;flex-wrap:wrap;gap:12px;margin:0}#mine dl div{background:#00121ebb;border-left:3px solid var(--ice);padding:14px 18px;min-width:66px}#mine dt{font-size:13px;color:#bdd2dd}#mine dd{margin:4px 0 0;font-size:24px;font-weight:900}#mine .row{gap:14px;align-items:center}#acct{font-size:14px;white-space:nowrap;color:#bdd2dd}
   #login{box-sizing:border-box;width:min(400px,94vw);padding:30px;border:1px solid #8ccac544;border-top:3px solid #ff5345;border-radius:0;background:#061c28;color:#fff9ec}#login::backdrop{background:#020d17d9}
   #login form,#login label{display:flex;flex-direction:column;gap:14px}#login label{gap:6px;font-size:14px;color:#bdd2dd}#login h2{margin:0;font-size:28px}#login p{margin:0;font-size:14px;line-height:1.6;color:#bdd2dd;word-break:keep-all}
@@ -209,9 +216,9 @@
   #cards>div{position:relative}#cards>:is(.t2,.t3,.t4,.t5)::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 42%,#ffffffa0 50%,transparent 58%) 130% 0/260% 100% no-repeat;animation:shine .8s calc(var(--i)*.13s + .4s) both}#cards>:is(.t4,.t5)::after{animation:shine 2.6s calc(var(--i)*.13s + .4s) infinite both}@keyframes shine{45%,to{background-position:-60% 0}}#pullName small,#pullName b{display:block;color:var(--c)}#pullName small{font-size:22px;font-weight:900;letter-spacing:.5em;margin-right:-.5em;text-shadow:0 0 16px var(--c);animation:finWord .45s both}
   #pullName b{font-size:clamp(28px,4.6vw,64px);font-weight:900;color:#fff;text-shadow:0 0 26px var(--c),0 2px 8px #000a;animation:finWord .55s .12s both}
   #pullName.t5 small,#pullName.t5 b{background:var(--aur) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 14px #5fd8ffb0);animation:finWord .55s both,aur 4s linear infinite}
-  @media(max-width:900px){.racks{grid-template:auto/1fr;height:auto}#lines{max-height:24vh}#gunRow{grid-template-columns:repeat(6,1fr)}#cards{grid-template-columns:repeat(min(var(--n),3),1fr)}}
+  @media(max-width:1200px){#bar{gap:2vw}#bar nav{gap:1.7vw}#bar nav button{font-size:14px}}@media(max-width:900px){#bar nav{gap:12px}#bar nav button{font-size:13px}.racks{grid-template:auto/1fr;height:auto}#lines{max-height:24vh}#gunRow{grid-template-columns:repeat(6,1fr)}#cards{grid-template-columns:repeat(min(var(--n),3),1fr)}}
   @media(max-width:900px){
-    .arena{grid-template-columns:1fr 1fr}#stage{grid-column:1/-1;grid-row:1}.deck,#room .head{flex-wrap:wrap}#rmaps{grid-template-columns:repeat(4,1fr);flex-basis:100%}#panel #rgo{width:100%;height:60px}
+    .pals{grid-template-columns:1fr}.arena{grid-template-columns:1fr 1fr}#stage{grid-column:1/-1;grid-row:1}.deck,#room .head{flex-wrap:wrap}#rmaps{grid-template-columns:repeat(4,1fr);flex-basis:100%}#panel #rgo{width:100%;height:60px}
     #stage .selection{grid-template-columns:190px 1fr}#stage #chars{max-height:300px}.way{grid-column:1/-1}
     .selection{grid-template-columns:1fr 1.3fr;gap:20px}
     .roster{grid-column:1/-1}
@@ -356,7 +363,7 @@
 <div id="lobby"><div id="panel" data-view="home">
 <header id="bar">
 <button class="logo" data-go="home" aria-label="코어록 홈"><svg viewBox="0 0 56 50" width="46" fill="currentColor"><path d="M0 24 14 1h26l-7 12H21l-7 11 6 11-7 12zM56 25 42 49H16l7-12h12l7-12-6-11 7-12z"/><path fill="#ff5445" d="M19 25 24 17H33L37 25 32 33H23Z"/></svg></button>
-<nav><button data-go="home">홈</button><button data-go="room" id="roomBtn" hidden>대기방</button><button data-go="draft">캐릭터</button><button data-go="armory">무기고</button><button data-go="card">프로필</button><button data-go="rank" id="rankBtn" hidden>순위</button><button data-go="guide">플레이 가이드</button></nav>
+<nav><button data-go="home">홈</button><button data-go="room" id="roomBtn" hidden>대기방</button><button data-go="draft">캐릭터</button><button data-go="armory">무기고</button><button data-go="card">프로필</button><button data-go="rank" id="rankBtn" hidden>순위</button><button data-go="social" id="socialBtn" hidden>친구<i></i></button><button data-go="guide">플레이 가이드</button></nav>
 <label class="player"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg><input id="name" aria-label="닉네임" maxlength="12"><svg viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></svg></label>
 <button id="acct" hidden></button>
 <button data-go="options" aria-label="설정" class="gear"><svg viewBox="0 0 24 24"><path d="M3 7h8m4 0h6M3 17h4m4 0h10"/><circle cx="13" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg></button>
@@ -399,7 +406,7 @@
 <div class="way" id="solohint"><h3>AI 연습전</h3><p>혼자서 AI와 2 대 2로 연습합니다.</p><a id="tosolo" class="cta" href="?solo=1">연습하기</a></div>
 </div></section>
 <section id="room" class="screen">
-<div class="head"><div><div class="eyeline"><em></em> WAITING ROOM</div><h2 id="roomT"></h2></div><button id="rcopy">초대 주소 복사</button><p id="rstate" aria-live="polite"></p><button id="rleave">방 나가기</button></div>
+<div class="head"><div><div class="eyeline"><em></em> WAITING ROOM</div><h2 id="roomT"></h2></div><button id="rcall" hidden>친구 초대</button><button id="rcopy">초대 주소 복사</button><p id="rstate" aria-live="polite"></p><button id="rleave">방 나가기</button></div>
 <div class="arena"><div class="squad red" id="r0"></div><div id="stage"></div><div class="squad blue" id="r1"></div></div>
 <div class="deck"><div id="rmaps" role="group" aria-label="맵"></div><button class="cta" id="rgo"></button></div>
 </section>
@@ -423,6 +430,18 @@
 <section id="rank" class="screen pane"><div class="eyeline"><em></em> LEADERBOARD</div><h2>순위</h2>
 <div class="row"><select id="rankC" aria-label="캐릭터"><option value="">모든 캐릭터</option></select><div id="rankS" role="group" aria-label="순위 기준"></div></div>
 <p id="rankP" aria-live="polite"></p><div class="board" id="rankT"></div></section>
+<section id="social" class="screen"><div><div class="eyeline"><em></em> FRIENDS &amp; CLAN</div><h2>친구와 클랜</h2></div><p id="socP" aria-live="polite"></p>
+<div id="socOut"><p class="none">친구와 클랜은 아이디로 들어온 사람만 쓸 수 있습니다.</p><button class="cta" id="socIn">들어가기</button></div>
+<div class="pals" id="pals"><div>
+<div class="slab"><small>내 친구 코드</small><b id="socCode"></b><button class="btn" id="socCopy">복사</button></div>
+<form id="nmForm"><p class="none">친구에게는 로그인 아이디 대신 게임 이름이 보입니다. 지금은 <b id="socNm"></b>(으)로 보이니 이름을 정해 주세요.</p><input id="nmIn" aria-label="게임 이름" placeholder="게임 이름" maxlength="12" autocomplete="off"><button class="btn">이름 정하기</button></form>
+<form id="palForm"><input id="palIn" aria-label="친구 코드" placeholder="친구가 알려 준 코드 6자리" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn go">친구 추가</button></form>
+<div id="palList"></div></div>
+<div><div id="clanBox"></div><div id="clanNone">
+<h3>클랜 만들기</h3><form id="mkForm"><input id="mkNm" aria-label="클랜 이름" placeholder="클랜 이름 (2~12자)" maxlength="12" autocomplete="off"><input id="mkTag" aria-label="이름 앞에 붙는 표시" placeholder="이름 앞 표시 (2~4자)" maxlength="4" autocomplete="off"><button class="btn go">만들기</button></form>
+<h3>클랜 찾기</h3><form id="findForm"><input id="findIn" type="search" aria-label="클랜 이름이나 표시" placeholder="클랜 이름이나 표시" maxlength="12" autocomplete="off"><button class="btn">찾기</button></form><div id="findList"></div></div></div></div>
+</section>
+<div id="call" role="status" hidden></div>
 <section id="options" class="screen pane"><div class="eyeline"><em></em> SETTINGS</div><h2>환경 설정</h2>  <div class="row" style="align-items:center">조작 방식 <button data-ctl="key">키보드 · 마우스</button><button data-ctl="touch">터치</button></div>
   <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap">설정
     <label style="display:flex;align-items:center;gap:6px">마우스 감도 <input id="osens" type="range" min="0.2" max="3" step="0.1"> <b id="osensv" style="min-width:28px;color:#ffd166"></b></label>
@@ -4114,6 +4133,7 @@ function apply(r) {
   if (r.map !== curMap) buildMap(r.map);
   const first = !S;
   if (r.id !== myId && !ADMIN) sendSkins(); // 새로 들어왔거나 서버가 나를 잊었으면 끼운 스킨을 다시 알린다
+  if (r.nw != null && r.nw !== socN) { socN = r.nw; social(); } // 친구 요청, 초대, 클랜 소식이 왔다
   S = r; myId = r.id; lastSeq = r.seq; leftAt = performance.now();
   if (curMap + (r.dw || []).join('') !== doorKey) applyDoors();
   const now = performance.now();
@@ -4123,7 +4143,7 @@ function apply(r) {
     if (rect && S.br.some(b => !b[6] && rect.every((n,k)=>b[k]===n))) extra.splice(i,1);
   }
   const seen = new Set();
-  S.roster = r.pl.map(([id, n, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt, ok]) => ({ id, n, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt, ok }));
+  S.roster = r.pl.map(([id, n, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt, ok, tg]) => ({ id, n: tg ? `[${tg}] ${n}` : n, lg: tg !== 0, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt, ok }));
   if (r.fix) { me.x = r.fix[0]; me.y = r.fix[1]; me.rope = null; if (M.boxes && r.fix[2] != null) { me.z = r.fix[2]; me.vz = 0; } } // 서버가 이동을 받아들이지 않음: 서버가 아는 자리로 돌아간다
   S.my = S.roster.find(o => o.id === myId);
   if (S.my && S.my.k > (me.lastK ?? S.my.k)) { killT = now; me.ks = (me.ks || 0) + 1; play('kill', 0.9, 0, { rate: 2 ** ([0, 2, 4, 7, 12][Math.min(4, me.ks - 1)] / 12) }); } // 처치 확인
@@ -4525,7 +4545,7 @@ async function rankUI() {
 }
 for (const [by, t] of [['pt', '숙련도'], ['w', '승리'], ['kd', '킬뎃'], ['acc', '명중률']]) { const b = document.createElement('button'); b.textContent = t; b.dataset.by = by; b.onclick = () => { rankBy = by; rankUI(); }; $('rankS').append(b); }
 for (const id of rosterIds) $('rankC').add(new Option(CHARS[id].name, id)); $('rankC').onchange = rankUI;
-function acctUI() { $('rankBtn').hidden = false; $('acct').hidden = false; $('acct').textContent = acct ? '내 페이지' : '들어가기'; }
+function acctUI() { $('rankBtn').hidden = $('socialBtn').hidden = false; $('rcall').hidden = !acct || !mineRoom(); socUI(); $('acct').hidden = false; $('acct').textContent = acct ? '내 페이지' : '들어가기'; }
 function mineUI() { // 개인 페이지: 내 코어, 등급별로 모은 스킨, 끼운 스킨
   if (!acct) return openView('home');
   const cell = (k, v, c) => { const d = document.createElement('div'), t = document.createElement('dt'), n = document.createElement('dd'); t.textContent = k; n.textContent = v; if (c) d.style.borderColor = c; d.append(t, n); return d; };
@@ -4648,9 +4668,70 @@ function cardTick(now) { // 서버 답이 올 때마다
   if (finNow && $('pcards').className === 'kill') { showCards(); killBy = null; } // 마무리 장면을 가리지 않고, 끝난 뒤에 다시 보여 준다
   if (now > cardOff) { cardOff = Infinity; showCards(); }
 }
+// ---- 친구와 클랜: 서버의 social.js와 짝. 할 일을 보내면 지금 상태 전체(soc)가 돌아와 다시 그린다. 이름은 다른 사람이 적은 글이라 textContent로만 넣는다 ----
+let soc = null, socN = null, socKey = '', found = null, hereKey = '', callEnd = 0;
+const mineRoom = () => !local && /^p-\d{4}$/.test(room), socOpen = () => lobbyPanel.dataset.view === 'social';
+async function social(act, d) { // act가 없으면 조용히 새로 받기만 한다
+  const a = acct; if (!a) return null;
+  try {
+    const r = await api('social', { tok: a.tok, name: $('name').value, act, ...d }); if (acct !== a) return null;
+    if (act === 'find') return r; soc = r; socUI(); if (r.msg) socSay(r.msg); return r;
+  } catch (e) { if (act && acct === a) { if (e.code === 401) signOut(e.message); else socSay(e.code ? e.message : '서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.'); } return null; }
+}
+function socSay(t) { if (socOpen()) $('socP').textContent = t; else call1(t); }
+function call1(t, ...kids) { $('call').replaceChildren(t, ...kids); $('call').hidden = false; callEnd = kids.length ? 0 : performance.now() + 3500; if (callEnd) setTimeout(() => { if (callEnd && performance.now() >= callEnd - 50) { $('call').hidden = true; callUI(); } }, 3500); }
+const socBtn = (text, f, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = text; b.onclick = () => f(b); return b; };
+const doBtn = (text, act, d, cls) => socBtn(text, async b => { b.disabled = true; await social(act, d); b.disabled = false; }, cls);
+const sureBtn = (text, act, d) => socBtn(text, b => { // 되돌리기 어려운 일은 두 번 눌러야 한다
+  if (b.classList.contains('sure')) return social(act, d); b.classList.add('sure'); b.textContent = '정말요?'; setTimeout(() => { b.classList.remove('sure'); b.textContent = text; }, 3000); });
+const palRow = (name, sub, on, ...btns) => { const d = document.createElement('div'), s = document.createElement('span'), n = document.createElement('b'), m = document.createElement('small'); d.className = 'palrow'; n.textContent = name; m.textContent = sub; if (on) m.className = 'on'; s.append(n, m); d.append(s, ...btns.filter(Boolean)); return d; };
+const headed = (t, rows, none) => { const h = document.createElement('h3'), p = document.createElement('p'); h.textContent = t; p.className = 'none'; p.textContent = none || ''; return rows.length ? [h, ...rows] : none ? [h, p] : []; };
+const ONS = ['접속 안 함', '접속 중', '대기방에 있음', '경기 중'], byOn = (a, b) => !!b.on - !!a.on;
+const inviteBtn = o => mineRoom() && o.on && !o.pid && doBtn('초대', 'invite', { code: o.code }, 'go');
+function goRoom(r) { social('seen').then(() => nav('?room=' + r)); }
+function callUI() { // 초대 알림. 싸우는 중에는 대기실이 가려져 있어 보이지 않고, 끝나면 보인다
+  if (callEnd && performance.now() < callEnd - 50) return; callEnd = 0;
+  const v = soc?.inv.filter(v => v.room !== room).pop(); if (!v) { $('call').hidden = true; return; }
+  const go = socBtn('들어가기', () => goRoom(v.room), 'go'), no = socBtn('닫기', () => social('seen')); call1(`${v.nm} 님이 대기방 ${v.room.slice(2)}(으)로 불렀습니다.`, go, no);
+}
+function socUI() {
+  $('socOut').hidden = !!acct; $('pals').style.display = acct && soc ? '' : 'none';
+  $('socialBtn').lastChild.textContent = soc ? (soc.asks.length + (soc.clan ? soc.clan.asks.length : 0)) || '' : '';
+  const key = JSON.stringify([soc, found, room]); if (key === socKey) return; socKey = key; lastSig = ''; callUI(); $('socP').textContent = ''; if (!soc) return;
+  const c = soc.clan, known = new Set([...soc.friends, ...soc.sent, ...soc.asks].map(o => o.code));
+  $('socCode').textContent = soc.code; $('socNm').textContent = soc.nm; $('nmForm').style.display = soc.named ? 'none' : '';
+  $('palList').replaceChildren(
+    ...headed('받은 친구 요청', soc.asks.map(o => palRow(o.nm, ONS[o.on], o.on, doBtn('받기', 'yes', { code: o.code }, 'go'), doBtn('거절', 'no', { code: o.code })))),
+    ...headed('친구 ' + soc.friends.length + '명', soc.friends.sort(byOn).map(o => palRow(o.nm, o.pid ? '같은 방에 있음' : ONS[o.on], o.on, o.room && o.room !== room && socBtn('같이 하기', () => goRoom(o.room), 'go'), inviteBtn(o), sureBtn('끊기', 'del', { code: o.code }))), '아직 친구가 없습니다. 내 코드를 알려 주거나 친구의 코드를 넣어 보세요. 대기방에서 이름 옆 단추로도 추가할 수 있습니다.'),
+    ...headed('보낸 요청', soc.sent.map(o => palRow(o.nm, '답을 기다리는 중', 0, doBtn('거두기', 'del', { code: o.code })))));
+  $('clanNone').style.display = c ? 'none' : '';
+  const slab = document.createElement('div'), name = document.createElement('b'), sub = document.createElement('small'); slab.className = 'slab'; slab.append(name, sub);
+  if (c) {
+    name.textContent = `[${c.tag}] ${c.nm}`; sub.textContent = `${c.members.length} / ${c.max}명`; slab.append(sureBtn('클랜 나가기', 'leave'));
+    $('clanBox').replaceChildren(slab,
+      ...headed('가입 신청', c.asks.map(o => palRow(o.nm, '들어오고 싶어 합니다', 0, doBtn('받기', 'take', { code: o.code }, 'go'), doBtn('거절', 'pass', { code: o.code })))),
+      ...headed('클랜 사람', c.members.sort(byOn).map(o => palRow(o.nm + (o.me ? ' (나)' : ''), (o.lead ? '클랜장 · ' : '') + ONS[o.on], o.on, ...o.me ? [] : [inviteBtn(o), !known.has(o.code) && doBtn('친구 추가', 'ask', { code: o.code }), c.lead && sureBtn('클랜장 넘기기', 'lead', { code: o.code }), c.lead && sureBtn('내보내기', 'kick', { code: o.code })]))));
+  } else if (soc.ask) { name.textContent = `[${soc.ask.tag}] ${soc.ask.nm}`; sub.textContent = '가입 신청을 보냈습니다'; slab.append(doBtn('거두기', 'unjoin')); $('clanBox').replaceChildren(slab); }
+  else $('clanBox').textContent = '';
+  if (found) $('findList').replaceChildren(...found.length ? found.map(o => palRow(`[${o.tag}] ${o.nm}`, o.n + '명', 0, doBtn('가입 신청', 'join', { no: o.no }))) : headed('', [], '찾는 클랜이 없습니다.').slice(1));
+}
+async function findClan() { const r = await social('find', { q: $('findIn').value }); if (r) { found = r.clans; socUI(); } }
+async function socShow() { $('socP').textContent = ''; socUI(); await social(); if (soc && !soc.clan) findClan(); }
+const socForm = (id, f) => { $(id).onsubmit = async e => { e.preventDefault(); const b = $(id).querySelector('button'); if (b.disabled) return; b.disabled = true; await f(); b.disabled = false; }; };
+socForm('palForm', async () => { const code = $('palIn').value.trim(); if (code && await social('ask', { code })) $('palIn').value = ''; });
+socForm('mkForm', async () => { if (await social('make', { nm: $('mkNm').value, tag: $('mkTag').value })) $('mkNm').value = $('mkTag').value = ''; });
+socForm('findForm', findClan);
+socForm('nmForm', async () => {
+  const v = $('nmIn').value.trim(); if (!v) return; if (v.toLowerCase() === acct.id) return socSay('로그인 아이디와 다른 이름으로 정해 주세요.');
+  $('name').value = v; sendName(); const r = await social(); socSay(r?.named ? '이제 ' + r.nm + '(으)로 보입니다.' : r ? '다른 이름으로 정해 주세요.' : '저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'); });
+$('name').onchange = () => { sendName(); social(); };
+$('socIn').onclick = () => openLogin(); $('rcall').onclick = () => openView('social');
+$('socCopy').onclick = () => navigator.clipboard.writeText(soc.code).then(() => socSay('코드를 복사했습니다. 친구에게 보내 주세요.'), () => socSay('복사하지 못했습니다. 코드를 직접 알려 주세요.'));
+setInterval(() => { if (acct && lobbyOpen && socOpen() && !document.hidden) social(); }, 8000); // 누가 접속했는지는 이 화면을 보는 동안에만 새로 받는다
 $('mineCard').onclick = () => openView('card'); $('minePlay').onclick = () => $('enter').click(); $('mineGuns').onclick = () => openView('armory');
-function signIn(r) { acct = { id: r.id, tok: r.tok, up: 0 }; store('acct', acct); setBag(r.bag); $('name').value = r.id; sendName(); acctUI(); $('mineP').textContent = r.fresh ? '처음 쓰는 아이디라 새로 만들었습니다. 원래 쓰던 아이디가 있다면 로그아웃하고 아이디를 다시 확인하세요.' : '다시 오셨네요.'; openView('mine'); }
-function signOut(msg) { store(bagKey(), null); acct = null; store('acct', null); setBag(); acctUI(); $('lid').value = ''; $('name').value = '플레이어' + Math.floor(Math.random() * 900 + 100); sendName(); // 같이 쓰는 기기에 앞사람 이름을 남기지 않는다
+function signIn(r) { acct = { id: r.id, tok: r.tok, up: 0 }; store('acct', acct); setBag(r.bag); $('name').value = r.id; sendName(); acctUI(); $('mineP').textContent = r.fresh ? '처음 쓰는 아이디라 새로 만들었습니다. 원래 쓰던 아이디가 있다면 로그아웃하고 아이디를 다시 확인하세요.' : '다시 오셨네요.'; openView('mine');
+  social('', { name: '' }).then(r => { if (r && r.named) { $('name').value = r.nm; sendName(); } }); } // 전에 정한 이름을 다시 쓴다
+function signOut(msg) { store(bagKey(), null); acct = soc = socN = found = null; store('acct', null); setBag(); acctUI(); $('lid').value = ''; $('name').value = '플레이어' + Math.floor(Math.random() * 900 + 100); sendName(); // 같이 쓰는 기기에 앞사람 이름을 남기지 않는다
   if (lobbyPanel.dataset.view === 'mine') openView('home'); if (lobbyOpen) openLogin(msg); else note(msg); }
 function openLogin(msg = '') { $('lpw').value = ''; $('lerr').textContent = msg; if (!$('login').open) $('login').showModal(); $('lid').focus(); }
 $('lguest').onclick = () => $('login').close();
@@ -4672,14 +4753,14 @@ $('mineOut').onclick = async () => {
   $('mineOut').disabled = false;
 };
 if (!gs && !new URLSearchParams(location.search).get('admin')) api('me', { tok: acct && acct.tok }).then(r => {
-  if (!r.on) return; acctUI();
+  if (!r.on) return; acctUI(); if (local) social();
   if (!acct) openLogin(); else if (acct.up) { pushBag(); loadRec(); } else setBag(r.bag);
 }).catch(e => { if (e.code === 401) signOut(e.message); else if (e.code === 503) { acctUI(); if (acct && acct.up) pushBag(); } });
 const selection=document.querySelector('.selection');
 function openView(name){
   lobbyPanel.dataset.view=name;
   if(name==='room'||name==='draft')$(name==='room'?'stage':'draft').prepend(selection);
-  if(name==='armory'){look.k=giftLeft()||look.k;armoryUI();} if(name==='mine')mineUI(); if(name==='card')profUI(true); if(name==='rank')rankUI(); if(name==='home')giftUI();
+  if(name==='armory'){look.k=giftLeft()||look.k;armoryUI();} if(name==='mine')mineUI(); if(name==='card')profUI(true); if(name==='rank')rankUI(); if(name==='social')socShow(); if(name==='home')giftUI();
   for(const b of $('bar').querySelectorAll('[data-go]')) b.classList.toggle('active',b.dataset.go===name);
   $('lobby').scrollTop=0;
 }
@@ -4710,7 +4791,7 @@ function lobbyUI() {
     if (S.free && S.ph === 'lobby' && !mine && seated !== myId) { seated = myId; const n = t => S.roster.filter(o => o.t === t).length; sel.team = n(1) < n(0) ? 1 : 0; pick(); } // 학생 방에 들어오면 사람이 적은 팀에 앉힌다
   }
   wasPlay = false;
-  const sig = JSON.stringify([S.roster.map(o => [o.id, o.n, o.t, o.c, o.ok]), S.ph, S.host, S.pick]);
+  const sig = JSON.stringify([S.roster.map(o => [o.id, o.n, o.t, o.c, o.ok, o.lg]), S.ph, S.host, S.pick]);
   if (sig === lastSig) return; lastSig = sig;
   if (!local) roomUI();
   for (const t of [0, 1]) {
@@ -4800,6 +4881,8 @@ for (const [id, name] of [['', '랜덤'], ...Object.entries(MAPS).map(([k, m]) =
 function roomUI() { // 대기방: 두 팀의 자리, 맵, 시작
   const host = S.free && S.host === myId, open = S.ph === 'lobby', me = S.my, people = S.roster.filter(o => o.t != null), el = (tag, cls, txt) => { const x = document.createElement(tag); x.className = cls; if (txt) x.textContent = txt; return x; };
   $('roomBtn').hidden = !inRoom(); $('roomT').textContent = S.free ? '대기방 ' + room.slice(2) : '공식 대기방'; $('rcopy').hidden = !S.free;
+  const here = S.roster.filter(o => o.lg).map(o => o.id).join(); if (here !== hereKey) { hereKey = here; social(); } // 들어온 사람이 이미 친구인지 알아야 친구 추가 단추를 감춘다
+  const pals = new Set(soc ? [...soc.friends, ...soc.asks, ...soc.sent].map(o => o.pid) : []);
   const left = people.filter(o => o.cd >= 0 && !o.ok && o.id !== S.host), none = S.free ? S.roster.filter(o => o.t == null) : [];
   for (const t of [0, 1]) {
     const box = $('r' + t), list = people.filter(o => o.t === t), join = me?.t !== t && list.length < 5, top = el(join ? 'button' : 'div', 'top');
@@ -4808,6 +4891,7 @@ function roomUI() { // 대기방: 두 팀의 자리, 맵, 시작
       const bot = o.cd < 0, ok = open && (bot || o.ok), s = el('div', 'seat' + (o.id === myId ? ' me' : '') + (ok ? ' ok' : '')), face = el('i', ''), d = el('div', '');
       artwork(face, o.c); d.append(el('b', '', bot ? 'AI' : o.n), el('small', '', CHARS[o.c].name + (bot || !open ? '' : o.id === S.host ? ' · 방장' : ok ? ' · 선택 완료' : ' · 고르는 중'))); s.append(face, d);
       if (host && open && o.id !== myId) { const x = el('button', 'out', '×'); x.setAttribute('aria-label', (bot ? CHARS[o.c].name + ' 봇' : o.n) + ' 빼기'); x.onclick = () => send({ t: 'out', id: o.id }); s.append(x); }
+      if (soc && o.lg && o.id !== myId && !pals.has(o.id)) { const x = el('button', 'pal'); x.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M19 8v6M16 11h6"/></svg>'; x.title = '친구 추가'; x.setAttribute('aria-label', o.n + ' 님에게 친구 요청 보내기'); x.onclick = () => social('ask', { pid: o.id }); s.append(x); }
       return s;
     }), ...Array.from({ length: Math.max(0, 5 - list.length) }, (_, i) => { const add = host && open && !i, v = el(add ? 'button' : 'div', 'vacant', add ? '+ AI 넣기' : '빈 자리'); if (add) v.onclick = () => send({ t: 'bot', team: t }); return v; }));
   }
