@@ -10,3 +10,5 @@ services:
     envVars:
       - key: ADMIN_KEY   # 선생님 암호. 만들 때 물어본다
         sync: false
+      - key: DATABASE_URL   # 계정을 보관할 Postgres 주소. 비워 두면 로그인 없이 돈다
+        sync: false

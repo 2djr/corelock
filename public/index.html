@@ -58,7 +58,7 @@
   #bar nav button.active:after{content:"";position:absolute;bottom:-1px;height:4px;background:var(--red);inset-inline:-6px}
   #panel button:hover,#panel a:hover,#bar .gear.active{color:var(--ice)}
   .screen{display:none}
-  [data-view=home] #home,[data-view=draft] #draft,[data-view=armory] #armory,[data-view=options] #options,[data-view=guide] #guide{display:flex;flex-direction:column;flex:1;animation:arrive .32s ease-out}
+  [data-view=home] #home,[data-view=draft] #draft,[data-view=armory] #armory,[data-view=options] #options,[data-view=mine] #mine,[data-view=guide] #guide{display:flex;flex-direction:column;flex:1;animation:arrive .32s ease-out}
   @keyframes arrive{from{opacity:0;transform:translateY(8px)}}
   #home{justify-content:center;padding:6vh 6.5vw 9vh;position:relative;min-height:470px}
   .campaign{width:min(44vw,760px)}
@@ -150,6 +150,11 @@
   #panel #gunRow button{border:1px solid #91cadd40;background:#0a1c27;font-size:11px;padding-bottom:4px;position:relative;min-width:0;overflow:hidden;white-space:nowrap}
   #gunRow .lock canvas{filter:grayscale(.85) brightness(.45)}#panel #gunRow .on{border-color:#fff}#gunRow .worn:after{content:"장착";position:absolute;top:2px;left:2px;background:var(--ice);color:#071927;font-size:10px;padding:1px 4px}
   #odds{font-size:12px;color:#a0beca}#odds b{color:var(--c);margin-left:12px}
+  #acct[hidden]{display:none}#mine dl{display:flex;flex-wrap:wrap;gap:12px;margin:0}#mine dl div{background:#00121ebb;border-left:3px solid var(--ice);padding:14px 18px;min-width:66px}#mine dt{font-size:13px;color:#bdd2dd}#mine dd{margin:4px 0 0;font-size:24px;font-weight:900}#mine .row{gap:14px;align-items:center}#acct{font-size:14px;white-space:nowrap;color:#bdd2dd}
+  #login{box-sizing:border-box;width:min(400px,94vw);padding:30px;border:1px solid #8ccac544;border-top:3px solid #ff5345;border-radius:0;background:#061c28;color:#fff9ec}#login::backdrop{background:#020d17d9}
+  #login form,#login label{display:flex;flex-direction:column;gap:14px}#login label{gap:6px;font-size:14px;color:#bdd2dd}#login h2{margin:0;font-size:28px}#login p{margin:0;font-size:14px;line-height:1.6;color:#bdd2dd;word-break:keep-all}
+  #login input{box-sizing:border-box;width:100%;font:inherit;font-size:17px;padding:12px;border:1px solid #8ccac566;border-radius:0;background:#00121e;color:#fff}#login :focus-visible{outline:2px solid #7df4e5;outline-offset:2px}
+  #login button{font:inherit;font-size:15px;padding:10px;border:0;border-radius:0;background:none;color:#7df4e5;cursor:pointer}#login #lgo{background:#c9291c;color:#fff;font-size:17px;font-weight:900;padding:14px}#login button:disabled{opacity:.6}#lerr{color:#ff9a8f;font-size:14px;word-break:keep-all}#lerr:empty{display:none}
   #reveal{display:none;position:fixed;inset:0;background:#020d17f2;z-index:5;flex-direction:column;align-items:center;justify-content:center;gap:26px;overflow:auto;padding:20px}
   #reveal.open{display:flex}#cards{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:12px;width:min(92vw,calc(var(--n)*230px))}
   #cards div{border:1px solid var(--c);border-top:4px solid var(--c);background:#0a1c27;padding-bottom:10px;text-align:center;animation:flipin .45s calc(var(--i)*.13s) backwards;font-weight:700;font-size:14px;word-break:keep-all}
@@ -223,11 +228,20 @@
     <div id="bview"></div>
   </div>
 </div>
+<dialog id="login" aria-labelledby="loginT"><form method="dialog">
+<h2 id="loginT">들어가기</h2><p>처음이면 쓰고 싶은 아이디와 비밀번호를 그냥 넣으세요. 다음에도 똑같이 넣으면 내 코어와 스킨이 그대로 있습니다.</p>
+<label>아이디<input id="lid" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="2" maxlength="12" pattern="[A-Za-z0-9_가-힣]+" title="한글, 영어, 숫자로 2~12자"></label>
+<label>비밀번호<input id="lpw" type="password" required minlength="6" maxlength="72" autocomplete="current-password"></label>
+<p>아이디는 다른 사람에게 보이니 본명은 쓰지 마세요. 비밀번호는 6자 이상, 잊어버리면 찾을 수 없습니다.</p>
+<div id="lerr" role="alert"></div>
+<button id="lgo">들어가기</button><button type="button" id="lguest">로그인 없이 하기</button>
+</form></dialog>
 <div id="lobby"><div id="panel" data-view="home">
 <header id="bar">
 <button class="logo" data-go="home" aria-label="코어록 홈"><svg viewBox="0 0 56 50" width="46" fill="currentColor"><path d="M0 24 14 1h26l-7 12H21l-7 11 6 11-7 12zM56 25 42 49H16l7-12h12l7-12-6-11 7-12z"/><path fill="#ff5445" d="M19 25 24 17H33L37 25 32 33H23Z"/></svg></button>
 <nav><button data-go="home">홈</button><button data-go="draft">캐릭터</button><button data-go="armory">무기고</button><button data-go="guide">플레이 가이드</button></nav>
 <label class="player"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg><input id="name" aria-label="닉네임" maxlength="12"><svg viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></svg></label>
+<button id="acct" hidden></button>
 <button data-go="options" aria-label="설정" class="gear"><svg viewBox="0 0 24 24"><path d="M3 7h8m4 0h6M3 17h4m4 0h10"/><circle cx="13" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg></button>
 </header>
 <main id="home" class="screen">
@@ -275,6 +289,8 @@
 <div id="odds"></div>
 <div id="reveal" role="dialog" aria-modal="true" aria-label="뽑기 결과"><div id="cards"></div><div class="actions"><button class="cta" id="again"></button><button class="cta" id="revealOk">확인</button></div></div>
 </section>
+<section id="mine" class="screen pane"><div class="eyeline"><em></em> MY PAGE</div><h2 id="mineT"></h2><p id="mineP"></p><dl id="mineN"></dl><h3>끼운 스킨</h3><dl id="mineW"></dl>
+<div class="row"><button class="cta" id="minePlay">플레이　→</button><button class="cta" id="mineGuns">무기고</button><button id="mineOut">로그아웃</button></div></section>
 <section id="options" class="screen pane"><div class="eyeline"><em></em> SETTINGS</div><h2>환경 설정</h2>  <div class="row" style="align-items:center">조작 방식 <button data-ctl="key">키보드 · 마우스</button><button data-ctl="touch">터치</button></div>
   <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap">설정
     <label style="display:flex;align-items:center;gap:6px">마우스 감도 <input id="osens" type="range" min="0.2" max="3" step="0.1"> <b id="osensv" style="min-width:28px;color:#ffd166"></b></label>
@@ -2652,10 +2668,12 @@ function showBio(id) {
     '<article><kbd>'+key+'</kbd><div><b>'+name+'</b><small>'+(key==='X'?'필살기':cd+'초')+'</small><p>'+desc+'</p></div></article>').join('');
 }
 const lobbyPanel=$('panel');
-// ---- 무기고: 코어, 뽑기, 스킨 장착. 이 브라우저(localStorage 'bag')에 저장한다 ----
-// shortcut: 가진 스킨을 서버가 확인하지 않는다(모양만 바뀌고 성능은 같다). 계정과 저장소가 생기면 서버로 옮긴다
+// ---- 무기고: 코어, 뽑기, 스킨 장착. 이 브라우저(localStorage)에 두고, 로그인했으면 계정에도 저장한다 ----
+// shortcut: 가진 스킨을 서버가 확인하지 않는다(모양만 바뀌고 성능은 같다). 계정에도 화면이 계산한 값이 저장된다
 const bag = { c: 0, own: {}, eq: {}, last: 0 };
-const loadBag = () => { const b = store('bag'); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, eq: b.eq || {}, last: b.last || 0 }); }, saveBag = () => store('bag', bag); // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
+let acct = store('acct'); // 로그인한 계정 { id, tok, up: 아직 서버에 못 올린 변화가 있음 }
+const bagKey = () => acct ? 'bag:' + acct.id : 'bag';
+const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, eq: b.eq || {}, last: b.last || 0 }); }, saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
 loadBag();
 const sendSkins = () => send({ t: 'skin', eq: bag.eq });
 let gain = 0;
@@ -2723,9 +2741,61 @@ function draw(n) {
 }
 $('draw1').onclick = () => draw(1); $('draw10').onclick = () => draw(10);
 $('revealOk').onclick = () => { $('reveal').classList.remove('open'); };
+// ---- 계정: 서버의 accounts.js와 짝. 서버에 저장소가 없거나 서버 없는 연습판이면 아무것도 보이지 않는다 ----
+async function api(name, body) {
+  const r = await fetch('/api/' + name, { method: 'POST', body: JSON.stringify(body) }), o = await r.json();
+  if (!r.ok) throw Object.assign(new Error(o.err), { code: r.status }); return o;
+}
+let pushing = false;
+async function pushBag() { // 코어나 스킨이 바뀔 때마다 계정에 올린다. 연결이 끊겼으면 될 때까지 다시 한다
+  if (!acct) return; acct.up = 1; store('acct', acct); if (pushing) return; pushing = true;
+  for (let a; (a = acct) && a.up;) {
+    a.up = 0;
+    try { await api('save', { tok: a.tok, bag }); if (acct === a) store('acct', a); }
+    catch (e) { a.up = 1; if (e.code === 401) { if (acct === a) signOut(e.message); } else await new Promise(ok => setTimeout(ok, 5000)); }
+  }
+  pushing = false;
+}
+function setBag(b) { Object.assign(bag, { c: 0, own: {}, eq: {}, last: 0 }, b); if (b) store(bagKey(), bag); else loadBag(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); }
+function acctUI() { $('acct').hidden = false; $('acct').textContent = acct ? '내 페이지' : '들어가기'; }
+function mineUI() { // 개인 페이지: 내 코어, 등급별로 모은 스킨, 끼운 스킨
+  if (!acct) return openView('home');
+  const cell = (k, v, c) => { const d = document.createElement('div'), t = document.createElement('dt'), n = document.createElement('dd'); t.textContent = k; n.textContent = v; if (c) d.style.borderColor = c; d.append(t, n); return d; };
+  const own = Object.keys(bag.own), worn = Object.entries(bag.eq).filter(([, k]) => SKINS[k - 1]);
+  $('mineT').textContent = acct.id;
+  $('mineN').replaceChildren(cell('코어', bag.c), cell('모은 스킨', own.length + ' / ' + SKINS.length * SKIN_GUNS.length), ...TIERS.map((T, t) => cell(T.n, own.filter(k => SKINS[parseInt(k) - 1]?.t === t).length, T.c)).reverse());
+  $('mineW').replaceChildren(...worn.map(([w, k]) => cell(wname(w), SKINS[k - 1].n, TIERS[SKINS[k - 1].t].c))); if (!worn.length) $('mineW').textContent = '아직 없습니다. 무기고에서 뽑아 끼워 보세요.';
+}
+$('minePlay').onclick = () => openView('draft'); $('mineGuns').onclick = () => openView('armory');
+function signIn(r) { acct = { id: r.id, tok: r.tok, up: 0 }; store('acct', acct); setBag(r.bag); $('name').value = r.id; sendName(); acctUI(); $('mineP').textContent = r.fresh ? '처음 쓰는 아이디라 새로 만들었습니다. 원래 쓰던 아이디가 있다면 로그아웃하고 아이디를 다시 확인하세요.' : '다시 오셨네요.'; openView('mine'); }
+function signOut(msg) { store(bagKey(), null); acct = null; store('acct', null); setBag(); acctUI(); $('lid').value = ''; $('name').value = '플레이어' + Math.floor(Math.random() * 900 + 100); sendName(); // 같이 쓰는 기기에 앞사람 이름을 남기지 않는다
+  if (lobbyPanel.dataset.view === 'mine') openView('home'); if (lobbyOpen) openLogin(msg); else note(msg); }
+function openLogin(msg = '') { $('lpw').value = ''; $('lerr').textContent = msg; if (!$('login').open) $('login').showModal(); $('lid').focus(); }
+$('lguest').onclick = () => $('login').close();
+$('login').firstChild.onsubmit = async e => {
+  e.preventDefault(); if ($('lgo').disabled) return;
+  $('lgo').disabled = true; $('lerr').textContent = '';
+  try {
+    const r = await api('enter', { id: $('lid').value, pw: $('lpw').value, bag });
+    if (r.fresh) store('bag', null); // 들어오기 전에 모은 것은 새로 만든 계정으로 옮겨 간다 (여러 계정에 복사되지 않게 비운다)
+    signIn(r); $('login').close(); $('lpw').value = '';
+  } catch (e) { $('lerr').textContent = e.code ? e.message : '서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.'; }
+  $('lgo').disabled = false;
+};
+$('acct').onclick = () => acct ? openView('mine') : openLogin();
+$('mineOut').onclick = async () => {
+  $('mineOut').disabled = true;
+  try { await api('save', { tok: acct.tok, bag }); await api('logout', { tok: acct.tok }); signOut('로그아웃했습니다.'); }
+  catch (e) { if (e.code === 401) signOut(e.message); else $('mineP').textContent = '저장하지 못해 로그아웃하지 않았습니다. 잠시 뒤 다시 눌러 주세요.'; } // 저장 못 한 채로 지우지 않는다
+  $('mineOut').disabled = false;
+};
+if (!gs && !new URLSearchParams(location.search).get('admin')) api('me', { tok: acct && acct.tok }).then(r => {
+  if (!r.on) return; acctUI();
+  if (!acct) openLogin(); else if (acct.up) pushBag(); else setBag(r.bag);
+}).catch(e => { if (e.code === 401) signOut(e.message); else if (e.code === 503) { acctUI(); if (acct && acct.up) pushBag(); } });
 function openView(name){
   lobbyPanel.dataset.view=name;
-  if(name==='armory')armoryUI();
+  if(name==='armory')armoryUI(); if(name==='mine')mineUI();
   for(const b of $('bar').querySelectorAll('[data-go]')) b.classList.toggle('active',b.dataset.go===name);
   $('lobby').scrollTop=0;
 }
@@ -2745,7 +2815,7 @@ function lobbyUI() {
   if (ADMIN) { lobbyOpen = false; $('lobby').style.display = 'none'; return adminUI(); }
   lobbyOpen = S.ph === 'lobby' || !S.my || S.my.t == null;
   $('lobby').style.display = lobbyOpen ? 'flex' : 'none';
-  if (!lobbyOpen) return;
+  if (!lobbyOpen) { if ($('login').open) $('login').close(); return; }
   if (document.pointerLockElement) document.exitPointerLock();
   const mine = S.my && S.my.t != null;
   $('pmake').style.display = S.free ? 'none' : ''; $('pctl').style.display = S.free && S.ph === 'lobby' ? '' : 'none';
