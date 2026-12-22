@@ -554,6 +554,18 @@ console.log('규칙 점검 통과');
   assert(!/material\.dispose\(\)|Mat\.clone\(\)\)[^)]|new THREE\.Mesh\w*Material/.test(fr.replace(/pooled\([^;]*?\)\)/g, "")), 'frame()가 매 장면 재질을 만들거나 버림');
   console.log('효과 재질 돌려 쓰기 점검 통과');
 }
+{ // 스킬 효과 표: 캐릭터마다 빛깔과 입자 모양이 있고, 코드가 부르는 모양과 바닥 무늬가 모두 있어야 한다
+  const pick = (from, to) => html.slice(html.indexOf(from), html.indexOf(to, html.indexOf(from)));
+  const shapes = [...pick('const VXK = {', '\n};').matchAll(/^  (\w+): \(/gm)].map(m => m[1]), hue = eval('(' + pick('const HUE = ', ';\n').slice(12) + ')'), zone = eval('(' + pick('const ZONEHUE = ', ';\n').slice(16) + ')'), floor = eval('(' + pick('const FLRK = ', ';\n').slice(13) + ')');
+  assert.equal(shapes.length, 16);
+  const chars = [...pick('const CHARS = {', '\n};').matchAll(/^  (\w+): \{ name/gm)].map(m => m[1]); assert.equal(chars.length, 20);
+  for (const c of chars) assert(hue[c] && hue[c].length === 4 && shapes.includes(hue[c][3]), c + ' 빛깔');
+  for (const m of html.matchAll(/\bemit\('(\w+)'/g)) assert(shapes.includes(m[1]), '없는 입자 모양 ' + m[1]);
+  for (const m of html.matchAll(/\bdisc\('(\w+)'/g)) assert(m[1] in floor, '없는 바닥 무늬 ' + m[1]);
+  for (const k of ['burn', 'heal', 'slow', 'ice', 'ward', 'grav']) assert(k in zone && k in floor, '장판 ' + k);
+  assert(!/classic\(\)/.test(pick('function emit(', '\n}')), '입자는 어떤 그래픽 설정에서도 나와야 한다');
+  console.log('스킬 효과 표 점검 통과');
+}
 
 // 실제 서버가 보내는 방벽 목록으로 시야가 닫히고 열리는 시점을 검사한다.
 {
