@@ -471,21 +471,29 @@ console.log('규칙 점검 통과');
   for (const [key, wp] of Object.entries(weapons)) {
     ctx.me.w = key;
     shots.length = ctx.fx.length = 0;
-    for (let i = 0; i < 12; i++) ctx.shoot();
-    assert.equal(shots.length, 12 * wp.n);
-    assert(shots.every(angle => angle === 0.12));
-    for (const { v } of ctx.fx) {
-      assert.equal(v[3], Math.round(wp.range * Math.cos(0.31)));
-      assert.equal(v[4], Math.round(wp.range * Math.sin(0.31)));
+    for (const still of [true, false]) { // still: 거치처럼 반동이 없는 스킬을 쓰는 중
+      ctx.steady = () => still;
+      Object.assign(ctx, { yaw: 0.31, pitch: 0.12 }); ctx.me.burst = 0;
+      for (let i = 0; i < 12; i++) {
+        const { yaw, pitch } = ctx;
+        shots.length = ctx.fx.length = 0; ctx.shoot();
+        assert.equal(shots.length, wp.n);
+        assert(shots.every(angle => angle === pitch)); // 탄은 지금 조준점으로 정확히 간다
+        for (const { v } of ctx.fx) {
+          assert.equal(v[3], Math.round(wp.range * Math.cos(yaw)));
+          assert.equal(v[4], Math.round(wp.range * Math.sin(yaw)));
+        }
+      }
+      if (still) assert.deepEqual([ctx.yaw, ctx.pitch], [0.31, 0.12]);
+      else assert(ctx.pitch > 0.2, key + ' 반동'); // 모든 총이 쏠수록 위로 튄다
     }
-    assert.equal(ctx.yaw, 0.31);
-    assert.equal(ctx.pitch, 0.12);
   }
-  ctx.me.w = 'pistol';
+  ctx.me.w = 'pistol'; ctx.pitch = 0.12;
   for (const [gnd, pvx] of [[true, 80], [false, 0]]) {
     Object.assign(ctx.me, { gnd, pvx, mov: !!pvx });
+    const { pitch } = ctx;
     ctx.shoot();
-    assert.notEqual(shots.at(-1), 0.12);
+    assert.notEqual(shots.at(-1), pitch);
   }
   console.log('정지 사격 및 이동·공중 탄 퍼짐 점검 통과');
 }

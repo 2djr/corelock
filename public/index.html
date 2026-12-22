@@ -590,16 +590,16 @@ const SRC = { burn: '화염', boom: '폭발', knife: '칼' }; // 사망 요약�
 // gap: 발사 간격(초), auto: 누르고 있으면 연사, n: 한 번에 나가는 탄알 수, len: 화면 속 총 길이
 const WEAPONS = { // 상점에 값이 싼 순서로 나온다 (숫자 키 1~9, 0)
   // 총마다 다른 특징: b = 한 번 당기면 나가는 발수(점사), kick = 한 발마다 총구가 튀는 정도, mv = 움직일 때 퍼짐 배수, heavy = 들었을 때 이동 속도 배수, settle = 쏠수록 탄이 모임. 거리별 피해(fo)와 방벽 피해(wall)는 rules.js
-  pistol:  { name: '스팅 권총',   price: 0,    dmg: 26,  gap: 0.35, auto: false, mag: 12, rl: 1.4, spread: 0.02,  range: 1000, n: 1, len: 0.6, desc: '기본 총. 한 발씩 끊어 쏜다' },
-  burst:   { name: '스피터 점사 권총', price: 500, dmg: 16, gap: 0.45, auto: false, mag: 18, rl: 1.6, spread: 0.035, range: 800, n: 1, len: 0.7, b: 3, desc: '한 번 당기면 3발이 연달아 나간다. 싸고 빠르지만 한 발은 약하고 멀면 더 약해진다' },
-  magnum:  { name: '불독 대구경 권총', price: 900, dmg: 55, gap: 0.6, auto: false, mag: 6, rl: 2.2, spread: 0.012, range: 1200, n: 1, len: 0.8, kick: 0.05, desc: '6발뿐이지만 한 발이 세다. 머리에 맞히면 한 방. 이동 사격 시 총구가 크게 튄다' },
+  pistol:  { name: '스팅 권총',   price: 0,    dmg: 26,  gap: 0.35, auto: false, mag: 12, rl: 1.4, spread: 0.02,  range: 1000, n: 1, len: 0.6, kick: 0.018, desc: '기본 총. 한 발씩 끊어 쏜다' },
+  burst:   { name: '스피터 점사 권총', price: 500, dmg: 16, gap: 0.45, auto: false, mag: 18, rl: 1.6, spread: 0.035, range: 800, n: 1, len: 0.7, b: 3, kick: 0.012, desc: '한 번 당기면 3발이 연달아 나간다. 싸고 빠르지만 한 발은 약하고 멀면 더 약해진다' },
+  magnum:  { name: '불독 대구경 권총', price: 900, dmg: 55, gap: 0.6, auto: false, mag: 6, rl: 2.2, spread: 0.012, range: 1200, n: 1, len: 0.8, kick: 0.09, desc: '6발뿐이지만 한 발이 세다. 머리에 맞히면 한 방. 쏠 때마다 총구가 크게 튄다' },
   smg:     { name: '버즈 기관단총', price: 1100, dmg: 17,  gap: 0.08, auto: true,  mag: 30, rl: 1.8, spread: 0.09,  range: 800,  n: 1, len: 0.8, desc: '빠른 연사, 가까운 거리용' },
-  shotgun: { name: '해머 산탄총',  price: 1400, dmg: 14,  gap: 0.9,  auto: false, mag: 5,  rl: 2.2, spread: 0.18,  range: 450,  n: 8, len: 1.0, desc: '정지하면 탄알 8개가 한 점에 모인다' },
+  shotgun: { name: '해머 산탄총',  price: 1400, dmg: 14,  gap: 0.9,  auto: false, mag: 5,  rl: 2.2, spread: 0.18,  range: 450,  n: 8, len: 1.0, kick: 0.06, desc: '정지하면 탄알 8개가 한 점에 모인다' },
   carbine: { name: '스카우트 경소총', price: 1900, dmg: 27, gap: 0.11, auto: true, mag: 25, rl: 1.7, spread: 0.04, range: 1000, n: 1, len: 1.0, mv: 0.45, desc: '가볍다. 움직이면서 쏴도 덜 퍼지고 장전이 빠르다. 대신 멀리서는 피해가 줄어든다' },
   rifle:   { name: '랜서 소총',   price: 2700, dmg: 34,  gap: 0.13, auto: true,  mag: 25, rl: 2.0, spread: 0.03,  range: 1200, n: 1, len: 1.1, desc: '정확한 연사. 세 발이면 처치' },
-  dmr:     { name: '마크스맨 반자동 저격총', price: 3200, dmg: 60, gap: 0.4, auto: false, mag: 10, rl: 2.2, spread: 0.05, range: 1600, n: 1, len: 1.3, kick: 0.018, desc: '조준경이 달렸고 빠르게 이어 쏜다. 몸 두 발, 머리 한 발. 정지하면 조준경 없이도 정확' },
+  dmr:     { name: '마크스맨 반자동 저격총', price: 3200, dmg: 60, gap: 0.4, auto: false, mag: 10, rl: 2.2, spread: 0.05, range: 1600, n: 1, len: 1.3, kick: 0.036, desc: '조준경이 달렸고 빠르게 이어 쏜다. 몸 두 발, 머리 한 발. 정지하면 조준경 없이도 정확' },
   lmg:     { name: '불워크 기관총',  price: 3600, dmg: 30, gap: 0.1, auto: true, mag: 60, rl: 3.6, spread: 0.1, range: 1200, n: 1, len: 1.4, heavy: 0.85, settle: 1, desc: '60발을 오래 퍼붓는다. 이동 사격 시 처음엔 퍼지지만 쏠수록 탄이 모이고 방벽을 두 배로 빨리 부순다. 무거워서 느리고 장전이 길다' },
-  sniper:  { name: '롱샷 저격총',  price: 5000, dmg: 120, gap: 2.0,  auto: false, mag: 5,  rl: 2.6, spread: 0.07,  range: 1800, n: 1, len: 1.5, desc: '한 발에 처치. 오른쪽 클릭으로 조준경 (정지하면 조준경 없이도 정확)' },
+  sniper:  { name: '롱샷 저격총',  price: 5000, dmg: 120, gap: 2.0,  auto: false, mag: 5,  rl: 2.6, spread: 0.07,  range: 1800, n: 1, len: 1.5, kick: 0.07, desc: '한 발에 처치. 오른쪽 클릭으로 조준경 (정지하면 조준경 없이도 정확)' },
 };
 
 // 방탄복: 수치만큼 피해를 체력 대신 받는다. 가격과 수치는 rules.js의 ARMOR와 같아야 한다.
@@ -3522,12 +3522,12 @@ function cast(k) {
     else if (S.sk[i] > 0 && me.cds[k] <= 0 && a[3]() !== false) { me.cds[k] = a[4] ? 0.5 : a[1]; S.sk[i]--; send({ t: 'use', k: i }); castFx(k, before); }
   }
 }
-const RECOIL = [[0, 0], [0, 0.005], [0, 0.009], [0.002, 0.012], [-0.003, 0.012], [-0.007, 0.010], [-0.006, 0.008], [0.004, 0.008], [0.009, 0.007], [0.007, 0.006]]; // 연사 n번째 탄의 [좌우, 위] 반동
+const RECOIL = [[0, 0], [0, 0.010], [0, 0.018], [0.004, 0.024], [-0.006, 0.024], [-0.014, 0.020], [-0.012, 0.016], [0.008, 0.016], [0.018, 0.014], [0.014, 0.012]]; // 연사 n번째 탄의 [좌우, 위] 반동
 const stationary = () => me.gnd && Math.hypot(me.pvx, me.pvy) < 0.01;
 function shoot() {
   const wp = WEAPONS[me.w];
   me.invT = 0; // 쏘면 투명이 풀린다 (서버도 같다)
-  // 정지 상태에서는 연사와 산탄도 모두 화면 중앙으로 발사한다.
+  // 정지 상태에서는 연사와 산탄도 모두 화면 중앙으로 발사한다. 반동은 정지해도 있다 (steady()만 없음).
   const exact = stationary() || steady();
   const sp = exact ? 0 : Math.max(0.2, (me.mov && wp.mv ? wp.mv : 1) * (wp.settle ? 1 - me.heat * 0.1 : 1)) * ((wp.spread * (1 + (me.run ? 2 : me.mov ? 0.5 : 0) + (me.gnd ? 0 : 3)) + (me.run ? 0.1 : me.mov ? 0.03 : 0) + (me.gnd ? 0 : inZone('grav') ? 0.45 : 0.2)) * (me.cr ? 0.7 : 1) * (aiming() ? 0.5 : 1) + me.heat * 0.003);
   for (let i = 0; i < wp.n; i++) {
@@ -3550,9 +3550,9 @@ function shoot() {
     if (wallId) send({ t: 'bhit', id: wallId });
     if (hit) { send({ t: 'hit', target: hit, part, mk: me.markT > 0 ? 1 : 0, fb: me.fireT > 0 ? 1 : 0 }); me.markT = 0; hitMark = { part, id: hit, t: performance.now() }; hitSound(part); }
   }
-  kick = 1; gunSound(0, me.w, 0, S.my?.sk); if (wp.kick && !exact) pitch = Math.min(1.3, pitch + wp.kick); // 대구경 권총처럼 한 발마다 총구가 튀는 총
-  if (wp.auto && !exact) { // 연사 반동: 늘 같은 모양으로 튄다 (위로 솟은 뒤 왼쪽, 오른쪽으로 흔들림). 마우스를 반대로 당기면 잡을 수 있다
-    const n = me.burst++, r = RECOIL[n] || [(Math.floor((n - RECOIL.length) / 4) % 2 ? -0.006 : 0.006), 0.003];
+  kick = 1; gunSound(0, me.w, 0, S.my?.sk); if (wp.kick && !steady()) pitch = Math.min(1.3, pitch + wp.kick); // 대구경 권총처럼 한 발마다 총구가 튀는 총
+  if (wp.auto && !steady()) { // 연사 반동: 늘 같은 모양으로 튄다 (위로 솟은 뒤 왼쪽, 오른쪽으로 흔들림). 마우스를 반대로 당기면 잡을 수 있다
+    const n = me.burst++, r = RECOIL[n] || [(Math.floor((n - RECOIL.length) / 4) % 2 ? -0.012 : 0.012), 0.006];
     yaw += r[0]; pitch = Math.min(1.3, pitch + r[1]); me.heat = Math.min(8, me.heat + 1);
   }
 }
