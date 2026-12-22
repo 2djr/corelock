@@ -90,8 +90,9 @@ function giveDevice(s) { // 장치는 공격팀에서 한 명만 든다. 사람�
   if (pool.length) pool[Math.floor(Math.random() * pool.length)].dv = 1;
 }
 function dropDevice(s, q, now) { if (q.dv) { q.dv = 0; s.dd = { x: q.x, y: q.y }; say(s, '장치가 바닥에 떨어졌습니다', now); } }
+var FIN_MS = 5400; // 막킬 연출 3.9초 + 제자리로 돌아와 숨 돌릴 시간. index.html의 FIN_LIFE와 짝
 function endRound(s, team, why, now) {
-  s.sc[team]++; s.rd++; s.ph = 'end'; s.end = now + 4000;
+  s.sc[team]++; s.rd++; s.ph = 'end'; s.end = now + (now - (s.fin || 0) < 1000 ? FIN_MS : 4000); // 막킬로 끝났으면 연출을 다 보여 주고 다음 라운드로
   s.msg = TEAM[team] + ' 팀 라운드 승리 (' + why + ')';
   s.ls = s.ls || [0, 0]; s.ls[team] = 0; s.ls[1 - team]++;
   var lose = LOSE_CR + Math.min(2, s.ls[1 - team] - 1) * LOSE_STREAK; // 연패 보너스: 연달아 질수록 더 받는다
@@ -130,6 +131,7 @@ function hurt(s, by, q, dmg, src, part, now, noLink) {
   if (by && by.t !== q.t) { // 처치 효과. 이 한 명으로 라운드가 끝나면(공격팀은 장치를 설치하기 전에만) 막킬: [x, y, 스킨 번호, 쏜 사람]
     var gun = WEAPONS[src] || src === 'knife', fk = !gun ? 0 : src === 'knife' ? (by.eq && by.eq.knife) || 0 : skinOf(by);
     var last = !teamOf(s, q.t).some(function (m) { return m.al; }) && (s.ph === 'live' || s.ph === 'planted' && q.t !== atkTeam(s));
+    if (last) s.fin = now;
     if (last || fk) s.ev.push({ q: ++s.seq, t: last ? 'fin' : 'kfx', by: '', v: [Math.round(q.x), Math.round(q.y), fk].concat(last ? [byId] : []) });
   }
   q.wk = null; q.w = 'pistol'; q.ar = 0; q.d++; q.lk = q.bm = null;

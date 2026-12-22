@@ -3573,7 +3573,7 @@ let lastHitSnd = 0, dmgNum = null, killT = 0, lastShot = null, hitDir = null, rl
 const hitSound = part => { const t = performance.now(); if (t - lastHitSnd < 40) return; lastHitSnd = t; if (part === 'head') { tone(0.3, 0.1, 2400, 2000); tone(0.2, 0.18, 3200, 3000); } else tone(0.22, 0.05, 1500, 1100, 'triangle'); };
 let lastGun = 0, myStep = 0;
 // 막킬 연출 한 번: 자리를 벽에서 조금 떼고, 쏜 사람 쪽을 보게 세운다. 죽은 사람은 그 둘레를 도는 화면으로 본다
-let finNow = null; const finGroup = new THREE.Group(); scene.add(finGroup);
+const FIN_CUT = 850; let finNow = null, finT = -1e9; const finGroup = new THREE.Group(); scene.add(finGroup);
 const openWay = (x, y, a, far) => { for (let d = 14; d < far; d += 14) if (WALLS.some(r => circRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 3, r))) return d - 14; return far; }; // 그쪽으로 벽까지의 거리
 function startFin([x, y, k, by]) {
   const now = performance.now(), sk = SKINS[k - 1], T = sk ? sk.t : 0, who = by === myId ? me : others.get(by), far = FIN_S[T] * 5; let ox = 0, oy = 0; const spot = { x, y };
@@ -3582,12 +3582,13 @@ function startFin([x, y, k, by]) {
   let view = 0, best = -1; for (let i = 0; i < 12; i++) { const a = i * TAU / 12, d = Math.min(...[-.34, 0, .34].map(e => openWay(x, y, a + e, FIN_S[T] * 17))) * (1 + .15 * Math.cos(a - Math.atan2((who?.y ?? y) - y, (who?.x ?? x + 1) - x))); if (d > best) { best = d; view = a; } }
   let room = 1; for (let i = 0; i < 6; i++) { const a = i * TAU / 12; room = Math.min(room, (openWay(x, y, a, far) + openWay(x, y, a + Math.PI, far)) / (FIN_S[T] * 8)); } const size = FIN_S[T] * Math.max(.55, room); // 좁은 골목에서는 작게
   finGroup.clear(); const f = finModel(k); { f.root.scale.setScalar(size); finGroup.add(f.root); f.root.position.set(x, M.floor(x, y), y); f.root.rotation.y = who ? Math.atan2(x - who.x, y - who.y) : 0; }
-  finNow = { t: now, x, y, k, T, f, view, s: size, s0: size, dist: Math.min(best / 1.15, size * 14), calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
+  finT = now; finNow = { t: now, x, y, k, T, f, view, s: size, s0: size, dist: Math.min(best / 1.15, size * 14), calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
   const name = S.roster.find(o => o.id === by)?.n || '', el = $('fin'); $('finName').textContent = name; $('finSkin').textContent = sk ? sk.n : ''; el.style.setProperty('--c', sk ? sk.c[3] : '#ffd166'); el.style.setProperty('--t', sk ? TIERS[T].c : '#ffd166'); el.className = ''; void el.offsetWidth; el.className = 'on t' + T; finSound(k, spot);
 }
 function finFrame(now, alive) { // 고리와 빛기둥은 매 장면, 조각들은 finPose가 움직인다
   const n = finNow; if (!n) return; const T = (now - n.t) / 1000; if (T > FIN_LIFE || S.ph === 'prep') { finNow = null; finGroup.clear(); $('fin').className = ''; return; }
-  if (alive) { n.s = Math.max(n.s0 * .25, Math.min(n.s, Math.hypot(camera.position.x - n.x, camera.position.z - n.y) / 11)); n.f.root.scale.setScalar(n.s); } // 코앞에서 잡으면 눈앞을 덮지 않게 작게
+  if (alive) { n.s = Math.max(n.s0 * .25, Math.min(n.s, Math.hypot(camera.position.x - n.x, camera.position.z - n.y) / 11)); } else n.s = n.s0; // 코앞에서 잡으면 눈앞을 덮지 않게 작게
+  n.f.root.scale.setScalar(n.s);
   const sk = SKINS[n.k - 1], c = (sk || BASIC).c, s = n.s, f = M.floor(n.x, n.y), put = (geo, tex, col, op, x, y, z, h, r) => { if (op <= .01) return; const m = addM(geo, tex, col, op); m.scale.set(x, y, z); m.position.set(n.x, f + h, n.y); if (r) m.rotation.y = r; dyn.add(m); }, gone = 1 - sm(T, 3, 3.8);
   finPose(n.f, T);
   for (let i = 0; i <= 1 + n.T; i++) { const u = (T - i * .13) / .8; if (u > 0 && u < 1) put(flatGeo, ringTex, c[i % 2 ? 2 : 3], (1 - u) * .9, s * (1 + u * (5 + n.T)), 1, s * (1 + u * (5 + n.T)), 1.4 + i * .2); }
@@ -4325,7 +4326,7 @@ function frame() {
   if (S.ph !== 'live' && S.ph !== 'planted') me.done = false;
   for (let rem = dt; rem > 1e-4; rem -= 0.05) simulate(Math.min(0.05, rem)); // 느린 기기에서도 실제 시간만큼 움직인다 (한 번에 0.05초씩 나눠 계산)
   if (me.rl > 0 !== rlOn) { rlOn = me.rl > 0; noise(0.22, 0.04, 7000); if (!rlOn) tone(0.15, 0.05, 900, 500, 'square'); } // 장전 시작과 끝의 찰칵
-  const my = S.my, alive = my && my.al && my.t != null;
+  const my = S.my; let alive = my && my.al && my.t != null;
   // 카메라: 살아 있으면 1인칭, 죽으면 위에서 내려다보기
   let watch = ADMIN ? follow : null; // 누구 눈으로 보는가: 관리자가 고른 학생, 또는 죽은 뒤 살아 있는 팀원
   if (!ADMIN && !alive && my && my.t != null && playing()) {
@@ -4481,6 +4482,7 @@ function frame() {
     const q = others.get(watch), qe = EYE - (q.cz ? 10 : 0) + q.z;
     camera.position.set(q.x, qe, q.y); camera.lookAt(q.x + Math.cos(q.a), qe, q.y + Math.sin(q.a));
   } else { camera.position.set(W / 2, Math.max(H, W / camera.aspect) / 1.45, H / 2 + 1); camera.lookAt(W / 2, 0, H / 2); }
+  if (finNow && now - finNow.t > FIN_CUT) alive = false; // 막킬 연출은 어디에 있든 모두 같은 장면으로 본다
   finFrame(now, alive); const fp = alive || others.has(watch) || !!finNow;
   scene.fog.far = fp ? 3200 : 1e6; scene.fog.near = fp ? 900 : 1e6 - 1;
   if (mapGroup.userData.roofs) mapGroup.userData.roofs.visible = fp; // 위에서 내려다볼 때는 집 지붕을 걷어 안이 보이게 한다
@@ -4614,7 +4616,7 @@ function frame() {
       const grad=ctx.createLinearGradient(0,CH-(compact?220:145),0,CH);
       grad.addColorStop(0,'rgba(3,13,21,0)');grad.addColorStop(1,'rgba(3,13,21,.89)');
       ctx.fillStyle=grad;ctx.fillRect(0,CH-(compact?220:145),CW,compact?220:145);
-      const hp=alive?my.hp:0, health=hp<=30?'#ff6256':'#79ffe1', leftX=pad+(compact?0:72);
+      const hp=my.al?my.hp:0, health=hp<=30?'#ff6256':'#79ffe1', leftX=pad+(compact?0:72);
       if(!compact){
         const face=faceSheets[Math.floor(rosterIds.indexOf(my.c)/4)], [src,size]=portraitFrames[my.c];
         if(face?.naturalWidth){
@@ -4716,6 +4718,7 @@ function frame() {
   if (!ADMIN && !lobbyOpen && !locked && alive && !TOUCH) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(CW/2-149,70,298,30);text('클릭하여 조준　 /　 ESC 마우스 해제',CW/2,90,13,'#d5f6f0'); }
   if (S.pz) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, CH / 2 - 60, CW, 90); text('일시정지', CW / 2, CH / 2, 44, '#ffd166'); }
   if (S.ph === 'prep') text(`${role} 준비! ${tm}`, CW / 2, CH / 2 - 80, 44, '#ffd166');
+  if (my && my.al) for (const t of [FIN_CUT, FIN_LIFE * 1000]) { const a = 1 - Math.abs(now - finT - t) / 170; if (a > 0) { ctx.fillStyle = `rgba(4,12,20,${a})`; ctx.fillRect(0, 0, CW, CH); } } // 내 눈과 막킬 장면을 오갈 때 잠깐 어두워진다
   if (S.msg !== msgWas) { msgWas = S.msg; msgT = now; }
   if (S.msg) { const CH = finNow ? 392 : hud.height, k = Math.min(1, (now - msgT) / 250), bw2 = CW * (0.3 + 0.7 * k); const g = ctx.createLinearGradient(CW / 2 - bw2 / 2, 0, CW / 2 + bw2 / 2, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(10,14,24,.78)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(CW / 2 - bw2 / 2, CH / 2 - 128, bw2, 76); ctx.fillStyle = 'rgba(255,209,102,.8)'; ctx.fillRect(CW / 2 - bw2 * 0.3, CH / 2 - 128, bw2 * 0.6, 2); ctx.fillRect(CW / 2 - bw2 * 0.3, CH / 2 - 54, bw2 * 0.6, 2); ctx.globalAlpha = k; text(S.msg, CW / 2, CH / 2 - 76, 40 + (1 - k) * 16, '#ffd166', 'center', CW * 0.9); ctx.globalAlpha = 1; } // 라운드 알림: 가운데 띠가 펼쳐지며 글자가 들어온다
   drawFps(now, Math.round(20 + H * ms));

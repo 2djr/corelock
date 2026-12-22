@@ -43,7 +43,7 @@ assert.strictEqual(s.pl[b].hp, 98);
 put(a, 2080, 540); let r = sb.step(s, a, { sp: sp(a), x: 2080, y: 540, a: 0 }, [1, 2, 3, 4].map(() => ({ t: 'hit', target: b })), t);
 assert.strictEqual(r.ph, 'end'); assert.strictEqual(sb.step(s, b, {}, [], t).log.length, 6, '죽은 사람은 피해 기록을 받음'); assert.strictEqual(String(s.sc), '1,0'); assert.strictEqual(s.pl[a].k, 1);
 assert.strictEqual(s.pl[a].cr, 800 + 200 + 3000); assert.strictEqual(s.pl[b].cr, 800 + 1900);
-wait(4500); assert.strictEqual(s.ph, 'prep');
+wait(4500); assert.strictEqual(s.ph, 'end', '막킬 연출이 끝날 때까지 기다린다'); wait(1000); assert.strictEqual(s.ph, 'prep');
 sb.step(s, a, {}, [{ t: 'buy', w: 'rifle' }], t); sb.step(s, b, {}, [{ t: 'buy', w: 'sniper' }, { t: 'buy', w: 'vest1' }], t);
 assert.strictEqual(s.pl[a].w, 'rifle'); assert.strictEqual(s.pl[a].cr, 1300); assert.strictEqual(s.pl[b].ar, 25); assert.strictEqual(s.pl[b].w, 'pistol');
 wait(12500); assert.strictEqual(s.ph, 'live');
@@ -668,6 +668,7 @@ console.log('규칙 점검 통과');
     P[a].al = P[a2].al = true; P[a2].hp = 100; assert.strictEqual(kill(b, a, 'rifle'), 'kfx,19,', '한 명 남았으면 보통 처치 효과'); assert.strictEqual(sb.skinOf(P[b]), 19);
     assert.strictEqual(kill(b, a2, 'rifle'), 'fin,19,' + b, '마지막 한 명은 막킬'); assert.strictEqual(kill(b, a2, 'boom'), 'fin,0,' + b, '스킬 막킬은 기본 연출'); assert.strictEqual(kill(a, a2, 'rifle'), '', '같은 팀은 아님');
     s.ph = 'planted'; const rd = s.rd; s.rd = 0; assert.strictEqual(kill(b, a2, 'rifle'), 'kfx,19,'); s.rd = 99; assert.strictEqual(kill(b, a2, 'rifle'), 'fin,19,' + b); s.rd = rd; s.ph = 'live'; delete P[a2];
+    const len = at => { const q = { ...s, sc: [0, 0], pl: {} }; sb.endRound(q, 1, '', at); return q.end - at; }; assert(len(2300) >= +/FIN_LIFE = ([\d.]+)/.exec(html)[1] * 1000 + 1000, '막킬 연출이 끝난 뒤에 다음 라운드로 넘어간다'); assert.strictEqual(len(60000), 4000, '막킬 없이 끝나면 그대로');
   }
   sb.finish(s, 1, '', 3000); assert.strictEqual(String(sb.step(s, b, {}, [], 3000).rw), s.gid + ',300'); assert.strictEqual(String(sb.step(s, a, {}, [], 3000).rw), s.gid + ',0');
   s.ph = 'end'; assert.strictEqual(sb.step(s, b, {}, [], 3000).rw, null, '라운드를 이긴 것으로는 코어를 주지 않는다');
