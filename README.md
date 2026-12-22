@@ -91,7 +91,9 @@ npm start    # http://localhost:3000
 - `rules.js`: 게임 규칙 (팀, 체력, 라운드, 상점, 스킬 효과)
 - `public/index.html`: 게임 화면 전부 (three.js는 CDN에서 불러옴)
 - `public/apexfin.js`: 초월 두 종의 마무리 장면. 총 모양은 `public/apex.js`(`tools/apex.py`가 `docs/skins/`의 그림에서 만듦), 그림은 `public/art/`(`tools/apex_fin.py`)
-- `public/relief.js`: 전설과 신화의 총 모양, 마무리와 둘러보기의 조각 자료. `docs/skins/`의 그림에서 `tools/relief.py`(총)와 `tools/fin.py`(조각)가 만듦
+- `public/relief.js`: 전설과 신화의 총 모양. `docs/skins/`의 그림에서 `tools/relief.py`가 만듦
+- `public/finacts.js`: 전설과 신화의 마무리와 총 둘러보기 장면. 입체를 빚고 뼈로 움직이는 틀은 `public/fin3d.js`
+- `public/forms.js`, `public/art/form-*.webp`: 여우, 불새, 순록, 용, 문어, 호랑이의 모양과 무늬. `tools/sculpt.py`와 `tools/sculpt_이름.py`가 만들고, 비취궁 봉황의 무늬는 `tools/gild.py`가 불새 무늬를 다시 칠해 만듦
 - `test.js`: 규칙 점검
 - `render.yaml`: Render 배포 설정
 - `build-artifact.js`: 서버 없이 봇과 연습하는 한 파일짜리 페이지 만들기
