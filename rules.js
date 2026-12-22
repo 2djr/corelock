@@ -215,7 +215,7 @@ function field(s, gx, gy) { // 목표 칸에서 각 칸까지의 걸음 수 (맵
 // 봇이 쓰는 스킬: [칸(0 Q, 1 E, 2 C, 3 필살기), 때, 거리, 실행]. 실행은 사람의 브라우저가 보내는 것과 같은 신호를 돌려주고, 판정도 같은 곳에서 한다.
 // 때: foe 적이 보임, hurt 적이 보이고 체력 60 이하, mate 다친 팀원이 보임, go 이동 중, site 목적지 근처, act 설치/해체 중. 없는 스킬은 봇이 쓰지 않는다.
 function skAt(e, q, ms) { e.x = Math.round(q.x); e.y = Math.round(q.y); e.in = ms == null ? 300 : ms; return e; } // 던지는 스킬은 0.3초 날아간다
-function skRow(o, from, to, gap, make) { var a = []; for (var d = from; d <= to; d += gap) { var q = o.ahead(d); if (d > from && !clear(o.s, o.p.x, o.p.y, q.x, q.y)) break; a.push(skAt(make(), q)); } return a; }
+function skRow(o, from, to, gap, make) { var a = []; for (var d = from; d <= to; d += gap) { var q = o.ahead(d); if (d > from && Math.hypot(q.x - o.p.x, q.y - o.p.y) < d - 1) break; a.push(skAt(make(), q)); } return a; }
 function skRun(ms, k) { return function (o) { o.p.fs = o.now + ms; o.p.fm = k; return []; }; }
 function skWall(len, d) { return function (o) {
   var c = Math.cos(o.p.a), n = Math.sin(o.p.a), hz = Math.abs(n) > Math.abs(c), w = hz ? len : 18, h = hz ? 18 : len, r = [Math.round(o.p.x + c * 70 - w / 2), Math.round(o.p.y + n * 70 - h / 2), w, h];
@@ -231,7 +231,7 @@ var BOTSK = {
   spark: [[0, 'foe', 450, skOn({ t: 'chain' })], [2, 'foe', 450, skOn({ t: 'aoe', k: 'sil' })], [3, 'foe', 600, skOn({ t: 'strike' }, 0)]],
   iron: [[2, 'hurt', 900, skDo({ t: 'regen' })], [3, 'hurt', 900, skDo()]],
   sona: [[1, 'site', 0, skMe({ t: 'put', k: 'sensor' })], [0, 'site', 0, function (o) { return [skAt({ t: 'rv', r: 300, d: 5 }, o.ahead(400))]; }], [3, 'go', 0, skDo({ t: 'rv', r: 9999, d: 6 })]],
-  arc: [[0, 'foe', 600, skOn({ t: 'flash' }, 0)], [1, 'foe', 600, skOn({ t: 'flash' }, 0)], [3, 'foe', 700, function (o) { return [200, 400, 600].map(function (d) { return skAt({ t: 'flash' }, o.ahead(d), 0); }); }]],
+  arc: [[0, 'foe', 600, skOn({ t: 'flash' }, 0)], [1, 'foe', 600, skOn({ t: 'flash' }, 0)], [3, 'foe', 700, function (o) { return o.row([200, 400, 600]).map(function (q) { return skAt({ t: 'flash' }, q, 0); }); }]],
   veil: [[0, 'site', 0, skDo({ t: 'st', k: 'cloak' })], [1, 'go', 0, function (o) { return [skAt({ t: 'fstep' }, o.ahead(500), 0)]; }], [3, 'foe', 900, skDo()]],
   haze: [[0, 'act', 0, skMe({ t: 'smoke', r: 90, d: 7 })], [0, 'hurt', 500, skOn({ t: 'smoke', r: 90, d: 7 })], [3, 'site', 0, function (o) { return skRow(o, 200, 700, 250, function () { return { t: 'smoke', r: 150, d: 9 }; }); }]],
   mist: [[0, 'hurt', 900, function (o) { return skRow(o, 130, 780, 130, function () { return { t: 'smoke', r: 75, d: 7 }; }); }], [3, 'site', 0, function (o) { return skRow(o, 130, 1430, 130, function () { return { t: 'smoke', r: 75, d: 10 }; }); }]],
@@ -242,8 +242,8 @@ var BOTSK = {
     return [skAt({ t: 'put', k: 'wire', x2: b.x, y2: b.y }, end(1), 0)]; }], [3, 'foe', 900, skMe({ t: 'zone', kind: 'ward', r: 150, d: 8 })]],
   hawk: [[0, 'site', 0, function (o) { return [skAt({ t: 'zone', kind: 'slow', r: 90, d: 8 }, o.p, 0), skAt({ t: 'rv', r: 90, d: 8 }, o.p, 0)]; }], [3, 'go', 0, function (o) { return o.p.w === 'sniper' ? null : []; }]],
   ember: [[0, 'foe', 450, skOn({ t: 'zone', kind: 'burn', r: 100, d: 5 })], [1, 'foe', 560, function (o) { return skRow(o, 90, 540, 90, function () { return { t: 'zone', kind: 'burn', r: 48, d: 5 }; }); }], [3, 'foe', 500, skOn({ t: 'zone', kind: 'burn', r: 220, d: 7 })]],
-  fuse: [[0, 'foe', 350, function (o) { return [skAt({ t: 'put', k: 'bomb' }, o.foe), { t: 'det', in: 1500 }]; }], [1, 'site', 0, skMe({ t: 'put', k: 'mine' })], [3, 'foe', 650, function (o) { return [200, 400, 600].map(function (d, i) { return skAt({ t: 'boom' }, o.ahead(d), 300 + i * 100); }); }]],
-  howser: [[0, 'foe', 700, skOn({ t: 'boom', c: 1 }, 500)], [1, 'site', 0, function (o) { return [skAt({ t: 'rv', r: 450, d: 3 }, o.ahead(500))]; }], [3, 'foe', 700, function (o) { return [[0, 0], [200, 0], [-200, 0], [0, 200], [0, -200]].map(function (q, i) { return skAt({ t: 'boom', c: 1 }, { x: o.foe.x + q[0], y: o.foe.y + q[1] }, 500 + i * 500); }); }]],
+  fuse: [[0, 'foe', 350, function (o) { return [skAt({ t: 'put', k: 'bomb' }, o.foe), { t: 'det', in: 1500 }]; }], [1, 'site', 0, skMe({ t: 'put', k: 'mine' })], [3, 'foe', 650, function (o) { return o.row([200, 400, 600]).map(function (q, i) { return skAt({ t: 'boom' }, q, 300 + i * 100); }); }]],
+  howser: [[0, 'foe', 700, skOn({ t: 'boom', c: 1 }, 500)], [1, 'site', 0, function (o) { return [skAt({ t: 'rv', r: 450, d: 3 }, o.ahead(500))]; }], [3, 'foe', 700, function (o) { return [[0, 0], [200, 0], [-200, 0], [0, 200], [0, -200]].map(function (q) { return { x: o.foe.x + q[0], y: o.foe.y + q[1] }; }).filter(function (q) { return clear(o.s, o.p.x, o.p.y, q.x, q.y); }).map(function (q, i) { return skAt({ t: 'boom', c: 1 }, q, 500 + i * 500); }); }]],
   lumi: [[3, 'dead', 0, skDo({ t: 'revive' })], [0, 'mate', 450, skMate('beam')], [1, 'mate', 450, function (o) { return o.p.hp > 60 ? [{ t: 'give', id: o.mate }] : null; }], [2, 'foe', 900, skDo({ t: 'heal', amt: 20, over: true })]],
   mirror: [[0, 'go', 0, function (o) { return [skAt({ t: 'decoy', a: o.p.a }, o.p, 0)]; }], [3, 'foe', 900, function (o) { return [-0.5, -0.25, 0, 0.25, 0.5].map(function (d) { return skAt({ t: 'decoy', a: o.p.a + d }, o.p, 0); }); }]],
   grav: [[0, 'foe', 450, skOn({ t: 'aoe', k: 'pull' })], [2, 'foe', 450, skOn({ t: 'aoe', k: 'hvy' })], [1, 'foe', 400, skOn({ t: 'zone', kind: 'grav', r: 160, d: 7 })], [3, 'foe', 600, skOn({ t: 'aoe', k: 'crush' }, 0)]],
@@ -252,7 +252,13 @@ var BOTSK = {
 };
 function botCast(s, id, p, foe, fd, when, now) { // 쓸 수 있는 스킬 하나를 골라 예약한다. 연달아 쏟아붓지 않게 4~8초 쉰다
   if (now < (p.cd || 0) || p.sil > now || !p.sk) return false;
-  var o = { s: s, p: p, now: now, foe: foe, mate: null, ahead: function (d) { return { x: p.x + Math.cos(p.a) * d, y: p.y + Math.sin(p.a) * d }; } }, on = {}, list = BOTSK[p.c];
+  var o = { s: s, p: p, now: now, foe: foe, mate: null, ahead: function (d) { // 바라보는 쪽 d만큼 앞. 벽이 있으면 그 앞까지
+    var at = function (k) { return { x: p.x + Math.cos(p.a) * k, y: p.y + Math.sin(p.a) * k }; };
+    while (d > 0 && !clear(s, p.x, p.y, Math.round(at(d).x), Math.round(at(d).y))) d -= 20;
+    return at(Math.max(0, d));
+  }, row: function (ds) { // 여러 개를 던질 때 벽에 막혀 겹치는 것은 뺀다
+    var out = []; ds.map(o.ahead).forEach(function (q) { if (out.every(function (r) { return Math.hypot(r.x - q.x, r.y - q.y) >= 120; })) out.push(q); }); return out;
+  } }, on = {}, list = BOTSK[p.c];
   on[when] = 1; if (foe && p.hp <= 60) on.hurt = 1;
   for (var k in s.pl) { var m = s.pl[k]; if (m === p || m.t !== p.t) continue; if (!m.al) on.dead = 1; else if (m.hp < 70 && near(m, p.x, p.y, 450) && clear(s, p.x, p.y, m.x, m.y)) { on.mate = 1; o.mate = k; } }
   for (var i = 0; i < list.length; i++) {

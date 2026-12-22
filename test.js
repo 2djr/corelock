@@ -588,3 +588,15 @@ console.log('규칙 점검 통과');
   sb.botThink(q, 'b', b, 1, 1000); assert(!b.rt, '봇이 연막 너머를 봄');
   console.log('봇 캐릭터와 스킬 점검 통과');
 }
+
+{ // 봇이 던지는 스킬도 벽을 뚫지 않는다
+  const s = sb.newRoom(); s.ph = 'live'; let n = 0;
+  for (const map of Object.keys(MAPS)) for (const c of Object.keys(sb.CD_OK)) for (let i = 0; i < 40; i++) {
+    s.map = map; const M = MAPS[map], p = { bot: 1, t: 0, c, x: Math.round(Math.random() * M.W), y: Math.round(Math.random() * M.H), a: Math.random() * 6.3, al: true, hp: 50, w: 'pistol', cq: [] };
+    if (sb.inWall(s, p.x, p.y, 14) || M.floor(p.x, p.y) > 0) continue;
+    const foe = { t: 1, x: Math.round(p.x + Math.cos(p.a) * 200), y: Math.round(p.y + Math.sin(p.a) * 200), al: true, hp: 100 }, see = sb.clear(s, p.x, p.y, foe.x, foe.y); s.pl = { b: p };
+    for (const when of see ? ['foe', 'site'] : ['go', 'site']) for (let k = 0; k < 4; k++) { p.cd = 0; p.sk = [k === 0 ? 9 : 0, k === 1 ? 9 : 0, k === 2 ? 9 : 0]; p.u = k === 3 ? 9 : 0; sb.botCast(s, 'b', p, see ? foe : null, 200, when, 1000); }
+    for (const { e } of p.cq) if (e.x != null && !['strike', 'put', 'decoy'].includes(e.t)) { n++; assert(sb.clear(s, p.x, p.y, e.x, e.y), c + ' 봇의 ' + e.t + ' 스킬이 벽을 지나감'); }
+  }
+  assert(n > 500); console.log('봇 스킬 벽 점검 통과', n);
+}
