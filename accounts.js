@@ -1,0 +1,98 @@
+// 계정: 아이디와 비밀번호를 넣으면 들어온다(처음이면 저절로 만들어진다). 코어와 스킨(bag)을 계정에 보관해 어느 기기에서나 이어진다.
+// Postgres 주소(DATABASE_URL)가 있어야 켜진다. 없으면 화면은 로그인 없이 예전처럼 돈다.
+const crypto = require('crypto'), { promisify } = require('util');
+const scrypt = promisify(crypto.scrypt), sha = t => crypto.createHash('sha256').update(t).digest('hex');
+const refuse = (code, msg) => Object.assign(new Error(msg), { code, msg });
+const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+
+function pgStore(url) {
+  const { Pool } = require('pg'), pool = new Pool({ connectionString: url, max: 4, connectionTimeoutMillis: 10000 });
+  pool.on('error', e => console.error('계정 저장소 연결 끊김:', e.message)); // 쉬던 연결이 끊겨도 게임 서버는 죽지 않는다
+  let ready;
+  const q = async (sql, v) => {
+    ready = ready || pool.query("CREATE TABLE IF NOT EXISTS accounts (id text PRIMARY KEY, pw text NOT NULL, tok text UNIQUE, bag jsonb NOT NULL DEFAULT '{}', at timestamptz NOT NULL DEFAULT now())");
+    try { await ready; } catch (e) { ready = null; throw e; }
+    return pool.query(sql, v);
+  };
+  return {
+    add: async (id, pw, tok, bag) => (await q('INSERT INTO accounts (id, pw, tok, bag) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING', [id, pw, tok, bag])).rowCount > 0,
+    byId: async id => (await q('SELECT id, pw, bag FROM accounts WHERE id = $1', [id])).rows[0],
+    byTok: async tok => (await q('SELECT id, bag FROM accounts WHERE tok = $1', [tok])).rows[0],
+    setTok: (id, tok) => q('UPDATE accounts SET tok = $2 WHERE id = $1', [id, tok]),
+    setBag: async (tok, bag) => (await q('UPDATE accounts SET bag = $2 WHERE tok = $1', [tok, bag])).rowCount > 0,
+  };
+}
+
+async function hash(pw, salt = crypto.randomBytes(16).toString('hex')) { return salt + ':' + (await scrypt(pw, salt, 32)).toString('hex'); }
+async function same(pw, saved) { return crypto.timingSafeEqual(Buffer.from(await hash(pw, saved.split(':')[0])), Buffer.from(saved)); }
+
+// shortcut: 코어와 스킨은 화면이 계산한 값을 모양만 확인하고 저장한다(성능에는 영향 없음). 스킨에 값어치가 생기면 뽑기와 보상을 서버로 옮긴다
+function cleanBag(b) {
+  b = obj(b); const own = {}, eq = {}, no = k => Number.isInteger(k) && k > 0 && k < 100;
+  for (const k of Object.keys(obj(b.own)).slice(0, 2000)) if (/^\d{1,2}[a-z]{1,12}$/.test(k)) own[k] = 1;
+  for (const [w, k] of Object.entries(obj(b.eq)).slice(0, 30)) if (/^[a-z]{1,12}$/.test(w) && no(k) && own[k + w]) eq[w] = k;
+  return { c: Math.min(1e7, Math.max(0, Math.floor(+b.c) || 0)), own, eq, last: typeof b.last === 'string' ? b.last.slice(0, 40) : Number.isFinite(b.last) ? b.last : 0 };
+}
+
+const TRIES = 10, WAIT = 300000, SIGNUPS = 300; // 한 아이디는 10번 틀리면 5분 쉬고, 새 아이디는 1시간에 300개까지
+function accounts(store) {
+  const fails = new Map(); let made = 0, hour = 0;
+  // 계정마다 열쇠는 하나: 다른 기기에서 로그인하면 먼저 쓰던 기기는 로그아웃되어, 두 기기가 서로의 코어를 덮어쓰지 않는다
+  const key = () => crypto.randomBytes(32).toString('hex');
+  const creds = d => {
+    const id = String(d.id || '').normalize('NFC').trim().toLowerCase(), pw = String(d.pw || '');
+    if (!/^[a-z0-9_가-힣]{2,12}$/.test(id)) throw refuse(400, '아이디는 한글, 영어, 숫자로 2~12자입니다.');
+    if (pw.length < 6 || pw.length > 72) throw refuse(400, '비밀번호는 6자 이상이어야 합니다.');
+    return [id, pw];
+  };
+  return {
+    async enter(d) { // 처음 쓰는 아이디면 그 자리에서 만들고, 있는 아이디면 비밀번호를 확인한다
+      const [id, pw] = creds(d), now = Date.now();
+      for (const [k, f] of fails) if (now - f.at > WAIT) fails.delete(k);
+      const f = fails.get(id) || { n: 0, at: now };
+      if (f.n >= TRIES) throw refuse(429, '비밀번호를 여러 번 틀렸습니다. 5분 뒤 다시 해 주세요.');
+      f.n++; f.at = now; fails.set(id, f); // 확인하기 전에 세어 한꺼번에 많이 보내도 막힌다
+      const tok = key(); let a = await store.byId(id);
+      if (!a) {
+        if (now - hour > 3600000) { hour = now; made = 0; }
+        if (++made > SIGNUPS) throw refuse(429, '지금은 새로 들어오는 사람이 너무 많습니다. 잠시 뒤 다시 해 주세요.');
+        const bag = cleanBag(d.bag);
+        if (await store.add(id, await hash(pw), sha(tok), bag)) { fails.delete(id); return { id, tok, bag, fresh: true }; }
+        a = await store.byId(id); // 같은 순간에 다른 사람이 먼저 만들었다
+      }
+      if (!await same(pw, a.pw)) throw refuse(401, '이미 있는 아이디인데 비밀번호가 다릅니다. 내 아이디가 아니면 다른 아이디를 쓰세요.');
+      fails.delete(id); await store.setTok(id, sha(tok));
+      return { id, tok, bag: cleanBag(a.bag) };
+    },
+    async me(d) {
+      if (!d.tok) return { on: true };
+      const a = await store.byTok(sha(String(d.tok)));
+      if (!a) throw refuse(401, '다른 기기에서 로그인했거나 로그인이 끝났습니다.');
+      return { on: true, id: a.id, bag: cleanBag(a.bag) };
+    },
+    async save(d) {
+      if (!await store.setBag(sha(String(d.tok || '')), cleanBag(d.bag))) throw refuse(401, '다른 기기에서 로그인했거나 로그인이 끝났습니다.');
+      return {};
+    },
+    async logout(d) { const a = await store.byTok(sha(String(d.tok || ''))); if (a) await store.setTok(a.id, null); return {}; },
+  };
+}
+
+// POST /api/<이름> 을 받아 JSON으로 답한다
+function handler(api) {
+  return (req, res) => {
+    const reply = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
+    const name = req.url.split('?')[0].slice(5); let body = '';
+    if (req.method !== 'POST') return reply(405, { err: 'POST만 됩니다.' });
+    if (!api) return reply(200, { on: false });
+    if (!['enter', 'me', 'save', 'logout'].includes(name)) return reply(404, { err: '없는 주소입니다.' });
+    req.setEncoding('utf8');
+    req.on('data', s => { body += s; if (body.length > 65536) req.destroy(); });
+    req.on('end', async () => {
+      let d; try { d = obj(JSON.parse(body)); } catch { return reply(400, { err: '잘못된 요청입니다.' }); }
+      try { reply(200, await api[name](d)); }
+      catch (e) { if (!e.msg) console.error('계정 오류:', e.message); reply(e.msg ? e.code : 503, { err: e.msg || '계정 저장소에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.' }); }
+    });
+  };
+}
+module.exports = { accounts, handler, pgStore };
