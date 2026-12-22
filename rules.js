@@ -306,7 +306,7 @@ function botThink(s, id, p, dt, now) {
     if (!p.rt) p.rt = now + 450;
     if (now >= p.rt && now >= (p.nf || 0)) {
       if (botCast(s, id, p, foe, fd, 'foe', now)) { p.nf = now + 500; return; } // 스킬을 쓰는 동안은 못 쏜다
-      p.nf = now + (p.w === 'pistol' ? 500 : p.w === 'sniper' ? 1500 : 260); p.inv = 0;
+      p.nf = now + (p.w === 'pistol' ? 500 : p.w === 'sniper' ? 2000 : 260); p.inv = 0;
       var hit = Math.random() < 0.45 - 0.25 * fd / 900, miss = hit ? 0 : (Math.random() < 0.5 ? 30 : -30);
       if (miss && !clear(s, p.x, p.y, foe.x + miss, foe.y + miss)) miss = clear(s, p.x, p.y, foe.x - miss, foe.y - miss) ? -miss : 0; // 빗나간 총알이 벽을 뚫고 그려지지 않게
       s.ev.push({ q: ++s.seq, t: 'shot', by: id, v: [Math.round(p.x), Math.round(p.y), Math.round(foe.x + miss), Math.round(foe.y + miss)] });

@@ -647,3 +647,20 @@ console.log('규칙 점검 통과');
   const v = sb.newRoom(), me = enter(v, [{ t: 'pick', team: 0, char: 'bolt' }]); sb.step(v, '', K, [{ t: 'bot', team: 1 }, { t: 'start', map: 'depot' }], 1000); sb.finish(v, 0, '', 2000); assert.strictEqual(sb.step(v, me, {}, [], 2000).rw[1], 100, '봇하고만 한 경기');
   console.log('총 스킨과 뽑기 점검 통과');
 }
+
+{ // 걸음: 디딘 발은 땅에서 미끄러지거나 파고들지 않고, 몸은 크게 출렁이지 않는다
+  const ctx = vm.createContext({ Math }), a = html.indexOf('const LEG1 =');
+  vm.runInContext(html.slice(a, html.indexOf('function animModel(', a)).replace(/^const /gm, 'var '), ctx);
+  for (const run of [0, 0.5, 1]) {
+    let prev = null, planted = 0, lo = 1e9, hi = 0; const n = 200;
+    for (let k = 0; k <= n; k++) {
+      const p = k / n % 1, G = ctx.gait(p, run), h = G.hip[0], q = h + G.knee[0]; assert(Number.isFinite(h + q));
+      const x = ctx.LEG1 * Math.sin(h) + ctx.LEG2 * Math.sin(q), y = ctx.LEG1 + ctx.LEG2 - G.down - ctx.LEG1 * Math.cos(h) - ctx.LEG2 * Math.cos(q);
+      assert(y > -0.05, '발이 땅을 파고듦'); lo = Math.min(lo, G.down); hi = Math.max(hi, G.down);
+      if (y < 0.02 && prev != null) { planted++; assert(Math.abs(prev - x - ctx.STRIDE(run) / n) < 0.1, '디딘 발이 미끄러짐'); }
+      prev = y < 0.02 ? x : null;
+    }
+    assert(planted > n * 0.2 && hi - lo < 1);
+  }
+  console.log('걸음 점검 통과');
+}
