@@ -397,6 +397,43 @@ console.log('규칙 점검 통과');
   const s1 = r.seq; ev('scout', { t: 'rv', x: 1200, y: 700, r: 200, d: 1.5, dr: 1 }); const pe = r.ev.find(e => e.q > s1 && e.t === 'ping'); assert(pe && pe.v[3] === 1, '드론 표시'); assert(r.rv.some(v => v.team === 0 && v.x === 1200));
   console.log('새 캐릭터 셋(그래비, 블링크, 스카우트) 점검 통과');
 }
+// 2026-12-22 신규 요원 10명: 스킬을 쓴 순간과 걸린 상태가 상대 화면에도 가는지
+{ use(MAPS1); const client = eval(html.match(/const KIT_ST = (\[[^\]]+\])/)[1]); assert.deepStrictEqual([...sb.KIT_ST], client, '상태 순서가 화면과 서버에서 같아야 함');
+  const r = sb.newRoom(); let tt = 1000; const join = (team, char) => sb.step(r, '', {}, [{ t: 'pick', team, char }], tt).id, me = join(0, 'pleat'), mate = join(0, 'lumi'), foe = join(1, 'bolt'), all = [me, mate, foe], K = { key: sb.ADMIN_KEY };
+  sb.step(r, '', K, [{ t: 'start', map: 'depot' }], tt);
+  const tick = ms => { for (const end = tt + ms; tt < end;) { tt += 100; for (const i of all) sb.step(r, i, {}, [], tt); } }, look = id => sb.step(r, id, {}, [], tt);
+  while (r.ph !== 'live') tick(500);
+  const P = r.pl[me], E = r.pl[foe], put = (q, x, y, a = 0) => { q.x = q.ox = x; q.y = q.oy = y; q.a = a; q.mb = null; q.hp = 100; }, seen = new Set(), used = [];
+  for (const c of sb.NEW_KITS) for (let k = 0; k < 4; k++) {
+    r.tools = []; r.br = r.br.filter(w => !w.fold); for (const i of all) for (const v of client) r.pl[i][v] = 0; P.c = c; P.kc = {}; put(P, 900, 700); put(E, 1030, 700, 3.14); put(r.pl[mate], 900, 760); r.dr = c === 'tally' ? [{ x: 1000, y: 700, w: 'rifle', m: 5, end: tt + 9e4 }] : []; const q0 = r.seq;
+    sb.kitCast(r, me, P, k, tt, 60);
+    const o = sb.step(r, foe, { q: q0 }, [], tt), e = o.ev.filter(v => v.t === 'kit'); assert.strictEqual(e.length, 1, c + k + ': 상대가 시전을 한 번 들어야 함'); assert.strictEqual(e[0].v[0], me); assert.strictEqual(e[0].v[1], k); assert(e[0].v.slice(2, 6).every(Number.isFinite), c + k);
+    for (const z of o.tools) seen.add(z[3]); for (const w of o.br) if (w[7]) seen.add(w[7]); for (const i of all) client.forEach((v, n) => { if (o.pl.find(q => q[0] === i)[19] & 1024 << n) used.push(v); });
+    if (o.tools.length + o.br.filter(w => w[7]).length === 0 && !['tally0', 'tally1', 'spindle0', 'spindle1', 'kiln1'].includes(c + k)) assert(r.tools.length || all.some(i => client.some(v => r.pl[i][v] > tt)), c + k + ': 남는 것이 없음');
+  }
+  const src = n => html.slice(html.indexOf(`const ${n} = `), html.indexOf('\n}', html.indexOf(`const ${n} = `))), draw = src('KITDRAW'), walls = html.match(/const WALK = .*/)[0];
+  for (const k of seen) assert(new RegExp(`\\b${k}[(:]`).test(draw + walls), k + ': 화면에 그리는 그림이 없음');
+  assert(used.includes('reflect') && used.includes('hull') && used.includes('jammed') && used.includes('chorus'), '상태가 상대에게 보여야 함 ' + used);
+  // 톱니 덫: 적에게는 가까이 가야 보인다
+  r.tools = []; P.c = 'ratchet'; put(P, 900, 700); sb.kitCast(r, me, P, 1, tt, 110); const trap = r.tools[0], has = id => look(id).tools.some(z => z[3] === 'ratchet1');
+  put(E, trap.x + trap.r + 200, trap.y); assert(!has(foe), '멀면 안 보임'); assert(has(mate), '같은 팀은 보임'); put(E, trap.x + trap.r + 40, trap.y); assert(has(foe), '가까우면 보임');
+  // 일시정지: 장판과 상태의 남은 시간이 그대로
+  r.tools = []; put(E, 1600, 1300); P.c = 'keel'; sb.kitCast(r, me, P, 0, tt, 110); sb.kitCast(r, me, P, 2, tt, 110); const left = r.tools[0].end - tt, hull = P.hull - tt; assert(hull > 0);
+  sb.step(r, '', K, [{ t: 'pause' }], tt); tt += 20000; look(me); sb.step(r, '', K, [{ t: 'pause' }], tt); assert.strictEqual(r.tools[0].end - tt, left, '장판'); assert.strictEqual(P.hull - tt, hull, '상태');
+  console.log('신규 요원 스킬이 상대에게 보이는지 점검 통과', seen.size + '가지');
+}
+// 2026-12-22 기존 요원 20명: 스킬을 쓰면 남에게 한 번 알리고(쓴 사람에게는 아님), 화면의 표가 실제 스킬과 맞는지
+{ use(MAPS1); const r = sb.newRoom(); let tt = 1000; const join = (team, char) => sb.step(r, '', {}, [{ t: 'pick', team, char }], tt).id, me = join(0, 'bolt'), foe = join(1, 'bolt');
+  sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], tt); while (r.ph !== 'live') { tt += 500; for (const i of [me, foe]) sb.step(r, i, {}, [], tt); }
+  const P = r.pl[me], old = Object.keys(sb.CD_OK).filter(c => !sb.NEW_KITS.includes(c)); assert.strictEqual(old.length, 20);
+  for (const c of old) for (let k = 0; k < 4; k++) { P.c = c; P.sk = [2, 2, 2]; P.u = 99; const q0 = r.seq, heard = i => sb.step(r, i, { q: q0 }, [], tt).ev.filter(v => v.t === 'kit');
+    sb.step(r, me, {}, [k < 3 ? { t: 'use', k } : { t: 'ult' }], tt); const h = heard(foe); assert.strictEqual(h.length, 1, c + k); assert.deepStrictEqual([h[0].v[0], h[0].v[1]], [me, k]); assert(h[0].v.every(v => v != null)); assert.strictEqual(heard(me).length, 0, c + k + ': 내게 되돌아오지 않음'); }
+  P.sk = [0, 0, 0]; P.u = 0; const q0 = r.seq; sb.step(r, me, {}, [{ t: 'use', k: 0 }, { t: 'ult' }], tt); assert(!sb.step(r, foe, { q: q0 }, [], tt).ev.some(v => v.t === 'kit'), '못 쓰면 알리지 않음');
+  const cut = n => { const i = html.indexOf(`const ${n} = `); return html.slice(i, html.indexOf('\n', i)); }, keys = [...cut('SNEAK').matchAll(/'(\w+)'/g)].map(m => m[1]).concat([...html.slice(html.indexOf('const BUFFX = {'), html.indexOf('function kitSeen')).matchAll(/^  (\w+): \[/gm)].map(m => m[1])); assert(keys.length > 20);
+  for (const k of keys) assert(old.includes(k.slice(0, -1)) && '0123'.includes(k.at(-1)), k);
+  const models = html.slice(html.indexOf('const KITMODEL'), html.indexOf('const kitGeos')); for (const m of cut('KITUSE').matchAll(/'(\w+)'/g)) assert(new RegExp(`\\b${m[1]}: a =>`).test(models), m[1] + ': 모형이 없음');
+  console.log('기존 요원 스킬이 상대에게 들리는지 점검 통과');
+}
 
 // 2026-12 스킬 개편: 서버가 계산하는 새 스킬들
 { use(MAPS1); const r = sb.newRoom(); let tt = 1000; const ids = {};
@@ -586,7 +623,7 @@ console.log('규칙 점검 통과');
   const a = vm2.runInContext('[addM(1, null, "#fff", .5), addM(1, null, "#f00", .2)]', ctx); vm2.runInContext('for (const k in poolN) poolN[k] = 0', ctx);
   const b = vm2.runInContext('addM(1, null, "#0f0", .3)', ctx);
   assert(b.material === a[0].material && a[0].material !== a[1].material && b.material.opacity === 0.3);
-  const at = html.indexOf('function frame()'), fr = html.slice(at, html.indexOf('renderer.render(scene, camera)', at));
+  const f0 = html.indexOf('function frame()'), fr = html.slice(f0, html.indexOf('renderer.render(scene, camera)', f0));
   assert(!/material\.dispose\(\)|Mat\.clone\(\)\)[^)]|new THREE\.Mesh\w*Material/.test(fr.replace(/pooled\([^;]*?\)\)/g, "")), 'frame()가 매 장면 재질을 만들거나 버림');
   console.log('효과 재질 돌려 쓰기 점검 통과');
 }
@@ -600,6 +637,8 @@ console.log('규칙 점검 통과');
   for (const m of html.matchAll(/\bdisc\('(\w+)'/g)) assert(m[1] in floor, '없는 바닥 무늬 ' + m[1]);
   for (const k of ['burn', 'heal', 'slow', 'ice', 'ward', 'grav']) assert(k in zone && k in floor, '장판 ' + k);
   assert(!/classic\(\)/.test(pick('function emit(', '\n}')), '입자는 어떤 그래픽 설정에서도 나와야 한다');
+  const free = JSON.parse(pick('const FREE_CHARS = ', ', CHAR_COST').slice(19).replace(/'/g, '"')); assert.equal(free.length, 6);
+  assert.deepEqual(free, Object.keys(sb.CD_OK).slice(0, 6), '겹칠 때 서버가 주는 캐릭터는 모두 기본 캐릭터여야 한다(한 팀 5명)');
   console.log('스킬 효과 표 점검 통과');
 }
 
@@ -671,7 +710,7 @@ console.log('규칙 점검 통과');
   assert.equal(seen(100), 100);
   ctx.camera.fov = 15; assert.equal(seen(500), 100);
   ctx.camera.fov = 75; ctx.slowWindows = 2; assert.equal(seen(100), 200);
-  const at = html.indexOf('function frame()'), fr = html.slice(at, html.indexOf('renderer.render(scene, camera)', at));
+  const f0 = html.indexOf('function frame()'), fr = html.slice(f0, html.indexOf('renderer.render(scene, camera)', f0));
   assert(!/bakeParts|bakedModel\(|gunModel\((?!GUNX)/.test(fr) && /if \(!playing\(\)\) warmModels\(\)/.test(fr), '교전 중에는 모형을 새로 굽지 않는다');
   console.log('캐릭터 모형 거리 조절 점검 통과');
 }
@@ -818,9 +857,9 @@ console.log('규칙 점검 통과');
     setBag: async (tok, bag) => { const r = find(tok); if (r) r.bag = bag; return !!r; },
   });
   const no = (p, code) => assert.rejects(p, e => e.code === code && !!e.msg);
-  const bag = { c: 300, own: { '19rifle': 1, '<b>': 1 }, eq: { rifle: 19, knife: 4 }, last: 'g1' };
+  const bag = { c: 300, own: { '19rifle': 1, '<b>': 1 }, ch: { iron: 1, '<b>': 1 }, eq: { rifle: 19, knife: 4 }, last: 'g1' };
   const a = await api.enter({ id: ' Hong1 ', pw: 'secret1', bag });
-  assert.strictEqual(a.id, 'hong1'); assert.deepStrictEqual(a.bag, { c: 300, own: { '19rifle': 1 }, eq: { rifle: 19 }, last: 'g1' });
+  assert.strictEqual(a.id, 'hong1'); assert.deepStrictEqual(a.bag, { c: 300, own: { '19rifle': 1 }, ch: { iron: 1 }, eq: { rifle: 19 }, last: 'g1' });
   assert(!JSON.stringify([...rows]).includes('secret1') && !JSON.stringify([...rows]).includes(a.tok), '비밀번호와 열쇠를 그대로 저장하면 안 됨');
   assert(a.fresh); await no(api.enter({ id: '<b>', pw: 'secret1' }), 400); await no(api.enter({ id: 'kim', pw: '123' }), 400);
   await no(api.enter({ id: 'hong1', pw: 'wrong-pw' }), 401);
