@@ -446,6 +446,7 @@
 <script defer src="finacts.js"></script>
 <script defer src="apex.js"></script>
 <script defer src="apexfin.js"></script>
+<script defer src="apexshow.js"></script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js';
 const $ = id => document.getElementById(id);
@@ -2239,10 +2240,12 @@ const coronaFor = (deco, [at, size, wide]) => { const [, , key, R, a, b, o1] = C
       float ray = .5 + .5 * sin( t * 5. + sin( t * 3. + skinTime * .5 ) * 1.6 ) ; ray = mix( ray, .5 + .5 * sin( t * 13. - skinTime * .7 + sin( t * 7. ) * 2. ), .45 ); float fine = .5 + .5 * sin( t * 61. + sin( t * 23. ) * 3. + skinTime );
       float g = exp( - d * 26. ) * 1.3 + exp( - d * ( 11. - 7.5 * ray ) ) * ( .34 + .3 * ray + .12 * fine ) + .1 * exp( - d * 3. ); g *= smoothstep( R - .03, R + .006, r ) * smoothstep( 1., .55, r ) * p; gl_FragColor = vec4( mix( b, a, clamp( g * 1.2, 0., 1. ) ) * g, 1. ); }` }));
   const m = new THREE.Mesh(geo, mat); m.renderOrder = 2; m.userData = { base: new THREE.Vector3(...at), thin: 1, anim: (o, t, st) => { o.visible = st[key] > .01; o.scale.setScalar(.55 + .45 * st[key]); mat.uniforms.p.value = st[key]; } }; return m; };
+// 화소가 무거운 초월 총은 늘 화면에 보이는 왼쪽 겉면의 삼각형부터 그려, 가려질 안쪽을 칠하지 않는다
+const nearFirst = g => { const I = g.index.array, p = g.attributes.position, x = i => p.getX(I[i]) + p.getX(I[i + 1]) + p.getX(I[i + 2]); g.setIndex(Array.from({ length: I.length / 3 }, (_, i) => [x(i * 3), i * 3]).sort((a, b) => a[0] - b[0]).flatMap(([, i]) => [I[i], I[i + 1], I[i + 2]])); return g; };
 function bakeGun(w, k, hands = []) {
-  const g = gunModel(w, 99, k), root = painted(new THREE.Group(), k, castOf(k)), movers = g.userData.movers.map(o => { o.parent.remove(o); return o; }), held = new THREE.Group(), wide = g.scale.x; root.add(g);
-  const gun = new THREE.Mesh(bakeParts(root), k ? handMat(k) : heldMaterial); held.add(gun); held.userData.gun = gun;
-  for (const o of movers) { const u = o.userData, p = o.position.clone(); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(u.fit ? wide : 1, 1, 1); if (u.fit) p.x *= wide; const m = new THREE.Mesh(bakeParts(painted(o, k, castOf(k))), gun.material); m.userData = { anim: u.anim, base: p, thin: u.thin || 1 }; gun.add(m); }
+  const g = gunModel(w, 99, k), root = painted(new THREE.Group(), k, castOf(k)), movers = g.userData.movers.map(o => { o.parent.remove(o); return o; }), held = new THREE.Group(), wide = g.scale.x, bake = castOf(k)?.apex ? o => nearFirst(bakeParts(o)) : bakeParts; root.add(g);
+  const gun = new THREE.Mesh(bake(root), k ? handMat(k) : heldMaterial); held.add(gun); held.userData.gun = gun;
+  for (const o of movers) { const u = o.userData, p = o.position.clone(); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(u.fit ? wide : 1, 1, 1); if (u.fit) p.x *= wide; const m = new THREE.Mesh(bake(painted(o, k, castOf(k))), gun.material); m.userData = { anim: u.anim, base: p, thin: u.thin || 1 }; gun.add(m); }
   if (k && SKINS[k - 1].t > 1) gun.add(auraFor(gun, k)); if (g.userData.eye) gun.add(coronaFor(SKINS[k - 1].deco, g.userData.eye));
   held.userData.hands = hands.map(h => { if (!h) return null; const p = h.position.clone(); h.position.set(0, 0, 0); const m = new THREE.Mesh(bakeParts(h), heldMaterial); m.userData.base = p; m.position.copy(p); held.add(m); return m; });
   return held;
@@ -2371,18 +2374,18 @@ const lookOf = (k, T) => { const n = k && SKINS[k - 1].n; return LOOKS[n] || LOO
 // w 무기, T 등급, eq 꺼낸 정도(1이면 끝), ins 살펴보기(0이면 안 함), rl 장전(0이면 안 함), since 마지막으로 쏜 뒤 초, shots 쏜 수
 // 초월 총의 살펴보기. 문폴 "기우는 달": 손을 떠난 총이 금줄을 따라 조각조각 벌어져 달처럼 돌고, 개기일식에서 모든 것이 멈췄다가 한 번에 이어 붙는다.
 // 태양 불사조 "정오의 날갯짓": 날개를 펴고 스스로 날아올라 해시계를 정오로 돌리고, 태양이 타오른 뒤 날개를 접으며 손으로 돌아온다
-const APEX_SHOW = {
-  moon: ({ ins, st, pose, body, right, light, add, sweep }) => {
-    add(pose, keyAt(ins, [[0, 0, 0, 0, 0, 0, 0], [.1, -.9, .55, -.7, .14, .3, -.35], [.22, -2, .5, -2.4, .06, .1, 0], [.3, -2, .5, -2.6, .04, .06, 0], [.45, .35, .55, -2.2, .02, .04, 0], [.62, .4, .55, -2.1, .02, .04, 0], [.75, -.5, .5, -1.8, .08, .2, 0], [.84, -.9, .5, -1, .12, .3, -.1], [1, 0, 0, 0, 0, 0, 0]]));
-    add(body, keyAt(ins, [[0, 0, 0, 0, 0, 0, 0], [.1, 0, 0, 0, 0, 0, 0], [.22, .1, -1.35, .06, 0, .8, 0], [.3, -.04, -1.7, -.06, 0, .9, 0], [.45, -.03, -4.6, .05, 0, .95, 0], [.62, .02, -4.8, .02, 0, .95, 0], [.76, 0, -TAU, 0, 0, .8, 0], [.86, 0, -TAU, 0, 0, 0, 0], [.89, .05, -TAU, 0, 0, -.12, 0], [1, 0, -TAU, 0, 0, 0, 0]])); add(right, keyAt(ins, [[0, 0, 0, 0], [.1, 0, 0, 0], [.2, 1, -2.4, .8], [.78, 1, -2.4, .8], [.86, 0, 0, 0], [1, 0, 0, 0]]));
-    st.part = keyAt(ins, [[0, 0], [.14, 0], [.4, 1], [.6, 1.08], [.655, -.12], [.7, 0], [1, 0]])[0]; st.turn = keyAt(ins, [[.12, 0], [.47, TAU * .8], [.6, TAU * .84], [.68, TAU], [1, TAU]])[0]; st.ecl = sm(ins, .4, .5) * (1 - sm(ins, .6, .66)); st.mag = [0, -.75 * st.part, .1 * st.part, -.12 * st.part, 0, 0, 1];
-    st.burst = bump(ins, .2, .7) * 1.6; st.rack = bump(ins, .86, .96); light.surge = ins > .62 ? sweep((ins - .62) * 5) : ins > .12 ? sweep((ins - .12) * 3) : 99;
+const APEX_SHOW = { // 총은 전설과 같은 크기로 화면 가득 옆면을 보이고, 둘레의 장면(apexshow.js)과 같은 때에 움직인다. 진행 = 초 / 7.4
+  moon: ({ ins, st, pose, body, right, light, add, sweep }) => { const s = ins * 7.4, hit = thud(ins, [.646], .03);
+    add(pose, glide(ins, [K(0, 'O'), K(.08, 'S'), K(.17, 'F', 0, -.05), K(.4, 'F', 0, -.05), K(.62, 'F', 0, -.05), K(.84, 'F', 0, -.05), K(.92, 'S'), K(1, 'O')])); add(pose, [.6 * bump(ins, .05, .95) ** .5, -.1, -.75 * bump(ins, .05, .95) ** .5 + .5 * hit, 0, .05 * hit, .04 * Math.sin(s * 40) * hit]);
+    add(body, glide(ins, [[0, 0, 0, 0, 0, 0, 0], [.1, 0, 0, 0, 0, 0, 0], [.2, .05, .18, .1, 0, .6, 0], [.33, -.07, -.2, -.35, 0, .72, 0], [.45, .03, 0, 0, 0, .75, 0], [.6, .03, .02, .04, 0, .75, 0], [.646, 0, 0, 0, 0, .7, 0], [.76, 0, 0, TAU, 0, .72, 0], [.84, .04, 0, TAU, 0, .5, 0], [.9, 0, 0, TAU, 0, 0, 0], [1, 0, 0, TAU, 0, 0, 0]])); add(right, keyAt(ins, [[0, 0, 0, 0], [.1, 0, 0, 0], [.18, .55, -2.6, .6], [.84, .55, -2.6, .6], [.9, 0, 0, 0], [1, 0, 0, 0]]));
+    st.part = keyAt(ins, [[0, 0], [.16, 0], [.36, 1], [.6, 1.06], [.646, -.12], [.69, 0], [1, 0]])[0]; st.turn = keyAt(ins, [[.14, 0], [.44, TAU * .8], [.6, TAU * .84], [.67, TAU], [1, TAU]])[0]; st.ecl = sm(ins, .43, .47) * (1 - sm(ins, .62, .65)); st.mag = [0, -.75 * st.part, .1 * st.part, -.12 * st.part, 0, 0, 1];
+    st.burst = bump(ins, .18, .7) * .7 + 1.4 * hit; st.rack = bump(ins, .9, .98); light.surge = ins > .83 ? sweep((ins - .83) * 8) : ins > .64 ? sweep((ins - .64) * 6) : ins > .12 ? sweep((ins - .12) * 3) : 99;
   },
-  sun: ({ ins, st, pose, body, right, light, add, sweep }) => {
-    add(pose, keyAt(ins, [[0, 0, 0, 0, 0, 0, 0], [.1, -.85, .6, -.9, .12, .3, -.3], [.2, -1.2, .55, -2.2, .08, .2, -.1], [.27, -2, .5, -2.6, .04, .06, 0], [.34, -1.8, .5, -2.8, .04, .06, 0], [.46, .4, .5, -2.3, .02, .04, 0], [.62, .45, .5, -2.2, .02, .04, 0], [.74, -.5, .5, -1.8, .06, .2, 0], [.84, -.9, .5, -1, .1, .3, -.1], [1, 0, 0, 0, 0, 0, 0]]));
-    add(body, keyAt(ins, [[0, 0, 0, 0, 0, 0, 0], [.13, .1, 0, 0, 0, -.1, 0], [.2, -.12, -.35, .1, 0, .65, 0], [.27, .06, -1.4, .08, 0, .55, 0], [.34, -.08, -1.85, -.1, 0, 1.05, 0], [.46, .03, -4.6, .06, 0, .75, 0], [.6, -.02, -4.78, .02, 0, .8, 0], [.68, -.12, -5.2, .12, 0, 1.15, 0], [.78, 0, -TAU, 0, 0, .7, 0], [.87, 0, -TAU, 0, 0, 0, 0], [.9, .06, -TAU, 0, 0, -.12, 0], [1, 0, -TAU, 0, 0, 0, 0]])); add(right, keyAt(ins, [[0, 0, 0, 0], [.12, 0, 0, 0], [.2, 1, -2.4, .8], [.8, 1, -2.4, .8], [.87, 0, 0, 0], [1, 0, 0, 0]]));
-    st.wing = keyAt(ins, [[0, 0], [.13, 1.5], [.2, -.45], [.27, 1.35], [.34, -.35], [.44, 1.5], [.6, 1.6], [.68, -.4], [.76, .9], [.88, .1], [1, 0]])[0]; st.dial = keyAt(ins, [[.2, 0], [.5, TAU], [1, TAU]])[0]; st.hand = keyAt(ins, [[.2, 0], [.46, -TAU * 2.1], [.52, -TAU * 1.98], [.56, -TAU * 2], [1, -TAU * 2]])[0];
-    st.flare = sm(ins, .46, .54) * (1 - sm(ins, .62, .72)); st.open = 1 + bump(ins, .12, .85) * .16 + st.flare * .1; st.burst = bump(ins, .1, .85) * 2; st.rack = bump(ins, .87, .97); light.surge = ins > .6 ? sweep((ins - .6) * 4.5) : ins > .13 ? sweep(((ins - .13) * 5) % 1.2) : 99;
+  sun: ({ ins, st, pose, body, right, light, add, sweep }) => { const s = ins * 7.4, boom = thud(ins, [.237], .02), hit = thud(ins, [.703], .03);
+    add(pose, glide(ins, [K(0, 'O'), K(.08, 'S'), K(.17, 'F', 0, -.05), K(.4, 'F', 0, -.05), K(.62, 'F', 0, -.05), K(.84, 'F', 0, -.05), K(.92, 'S'), K(1, 'O')])); add(pose, [.6 * bump(ins, .05, .95) ** .5, -.1, -.75 * bump(ins, .05, .95) ** .5 + .3 * boom + .5 * hit, 0, .04 * boom + .05 * hit, .04 * Math.sin(s * 40) * (boom + hit)]);
+    add(body, glide(ins, [[0, 0, 0, 0, 0, 0, 0], [.1, 0, 0, 0, 0, 0, 0], [.2, .05, .16, .08, 0, .6, 0], [.237, 0, .05, 0, 0, .7, 0], [.38, -.05, -.16, -.3, 0, .72, 0], [.48, .06, .12, .22, 0, .72, 0], [.58, 0, 0, 0, 0, .7, 0], [.69, 0, 0, 0, 0, .62, 0], [.79, 0, 0, TAU, 0, .72, 0], [.85, .04, 0, TAU, 0, .45, 0], [.9, 0, 0, TAU, 0, 0, 0], [1, 0, 0, TAU, 0, 0, 0]])); add(right, keyAt(ins, [[0, 0, 0, 0], [.1, 0, 0, 0], [.18, .55, -2.6, .6], [.84, .55, -2.6, .6], [.9, 0, 0, 0], [1, 0, 0, 0]]));
+    st.wing = keyAt(ins, [[0, 0], [.13, 1.2], [.2, -.3], [.237, 1.3], [.36, .3], [.46, 1.1], [.56, 1.5], [.66, 1.4], [.7, -.4], [.77, 1.3], [.88, .1], [1, 0]])[0]; st.dial = keyAt(ins, [[.2, 0], [.55, TAU], [1, TAU]])[0]; st.hand = keyAt(ins, [[.2, 0], [.53, -TAU * 2.1], [.57, -TAU * 1.98], [.6, -TAU * 2], [1, -TAU * 2]])[0];
+    st.flare = Math.max(sm(ins, .52, .56) * (1 - sm(ins, .6, .66)), sm(ins, .69, .71) * (1 - sm(ins, .78, .86))); st.open = 1 + bump(ins, .12, .85) * .12 + st.flare * .1; st.burst = bump(ins, .1, .85) + 1.6 * hit; st.rack = bump(ins, .9, .98); light.surge = ins > .7 ? sweep(((ins - .7) * 6) % 1.2) : ins > .13 ? sweep(((ins - .13) * 5) % 1.2) : 99;
   },
 };
 function gunMotion(w, T, { k = 0, eq = 1, ins = 0, rl = 0, since = 9, shots = 0, kick = 0, ads = 0, pow = 5, sk = '' }) {
@@ -4347,7 +4350,8 @@ let apexRT; const apexLive = (d, t, W, H) => { const k = Math.min(1, 1280 / W), 
 function shootGun(held, w, k, cv, turn, show = 0) { // show: 둘러보기를 시작한 뒤 초
   const W = cv.width, H = cv.height, [spin, len] = onStand(held, turn);
   booth.clear(); booth.add(spin); const sk = SKINS[k - 1]; booth.backgroundIntensity = sk.t > 4 ? .7 : 1; booth.background = sk.t > 4 && apexBack(sk.deco) || (sk.t === 4 ? skyReady(sk.deco) : boothBg.set(TIERS[sk.t].c).multiplyScalar(.13).lerp(new THREE.Color('#0a1c27'), .6));
-  boothCam.aspect = W / H; boothCam.position.set(-Math.max(len / 2 / (Math.tan(.209) * W / H), 3.1 / Math.tan(.209) / 2 * 1.25) * (sk.t > 4 ? 1.12 : 1), 1.2, 0); boothCam.lookAt(0, -.2, 0); boothCam.updateProjectionMatrix(); if (show || onShow?.root.parent === held) showFrame(held, k, w, show, boothCam);
+  const wide = sk.t > 4 ? sm(show, .1, .9) * (1 - sm(show, 6.2, 7.2)) : 0; // 초월은 둘러보는 동안 물러나 문과 불사조를 다 담는다
+  boothCam.aspect = W / H; boothCam.position.set(-Math.max(len / 2 / (Math.tan(.209) * W / H), 3.1 / Math.tan(.209) / 2 * 1.25) * (sk.t > 4 ? 1.12 + .56 * wide : 1), 1.2, 0); boothCam.lookAt(0, -.2 + 1.2 * wide, 0); boothCam.updateProjectionMatrix(); if (show || onShow?.root.parent === held) showFrame(held, k, w, show, boothCam);
   const el = renderer.domElement, f = Math.min(1, el.width / W, el.height / H), w1 = Math.floor(W * f), h1 = Math.floor(H * f); // 창이 그림보다 작으면 줄여서 그린다
   renderer.setViewport(0, 0, w1, h1); renderer.setScissor(0, 0, w1, h1); renderer.setScissorTest(true); renderer.render(booth, boothCam);
   cv.getContext('2d').drawImage(el, 0, el.height - h1, w1, h1, 0, 0, W, H);
@@ -5258,7 +5262,7 @@ const finEye = () => S.my?.al ? { x: me.x, y: me.y, a: yaw } : others.get(follow
 const FIN_CUT = 850; let finNow = null, finT = -1e9, finLife = 4; const finGroup = new THREE.Group(); scene.add(finGroup);
 const openWay = (x, y, a, far, walls = hard()) => { for (let d = 14; d < far; d += 14) if (walls.some(r => circRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 3, r))) return d - 14; return far; }; // 그쪽으로 벽까지의 거리
 // 초월의 마무리는 맵 대신 새 세계를 그린다(apexfin.js). 걸린 초를 돌려주고, 아니면 0. 닫히는 원(5.6초부터) 너머로는 다시 내 눈이 보인다
-const APEX = window.apexFin(THREE, renderer), apexT = now => finNow?.apex ? Math.max(.001, (now - finNow.t) / 1000) : 0;
+const APEX = window.apexFin(THREE, renderer); Object.assign(SHOWS, window.apexShow(THREE, F3, APEX.bits)); const apexT = now => finNow?.apex ? Math.max(.001, (now - finNow.t) / 1000) : 0;
 // 그림에서 뜬 마무리의 자리: 앞(카메라)과 양옆이 가장 트인 곳을 처치 지점 가까이에서 고른다. 좁으면 장면 전체가 그대로 작아진다
 function finStage(x, y, who, F, wide, arc = [-1, 1]) { // arc: 카메라가 도는 범위(15도 칸)
   let best = null; const N = 24, reach = Math.max(F * .75, wide) + 14, near = hard().filter(r => circRect(x, y, reach + 110, r)), home = Math.atan2((who?.y ?? y) - y, (who?.x ?? x + 1) - x);
