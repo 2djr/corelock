@@ -260,6 +260,8 @@ for (const map of Object.keys(MAPS)) { // 필살기 구슬: 맵마다 빈 땅에
   U.dv = 1; V.dv = 0; for (const i in r.pl) r.pl[i].dv = +(i === u);
   const site = MAPS.depot.sites[0]; at(u, site.x + 60, site.y + 60, [{ t: 'plant' }]); assert.strictEqual(r.ph, 'planted');
   at(v, r.dev.x + 500, r.dev.y, [{ t: 'dhalf' }]); assert(!r.dev.half, '멀리서는 안 됨');
+  const works = () => at(u).ev.filter(e => e.t === 'work' && e.by === v).map(e => e.v[2] + ',' + e.v[3]).join(' '); // 해체를 시작하고 멈춘 것이 상대에게 들린다
+  at(v, r.dev.x + 500, r.dev.y, [{ t: 'work', on: 1 }]); assert.strictEqual(works(), '', '멀리서는 소리 없음'); at(v, r.dev.x + 10, r.dev.y, [{ t: 'work', on: 1 }, { t: 'work', on: 1 }]); assert.strictEqual(works(), '1,1'); at(v, null, null, [{ t: 'work', on: 0 }]); assert.strictEqual(works(), '1,1 1,0');
   at(v, r.dev.x + 10, r.dev.y, [{ t: 'dhalf' }]); assert.strictEqual(at(v).dev.half, 1);
   // 항복: 4라운드부터, 지고 있는 팀의 사람 모두가 찬성해야
   at(u, null, null, [{ t: 'ff' }]); assert(!U.ff, '초반에는 안 됨');
@@ -793,3 +795,13 @@ console.log('규칙 점검 통과');
   assert.strictEqual(bad.filter(x => x.reason.code === 429).length, 5); await no(api.enter({ id: 'hong1', pw: 'secret1' }), 429); // 10번 틀리면 맞는 비밀번호도 잠시 막힌다
   console.log('계정 점검 통과');
 })().catch(e => { console.error(e); process.exit(1); });
+
+// 소리: 코드가 트는 이름이 모두 있는지, 캐릭터마다 시전 소리가 넷인지, 설치·해체 소리 신호가 규칙대로 나가는지
+{
+  const g = vm.createContext({ Math, Float32Array, OPT: { vol: 1 } }); vm.runInContext(html.slice(html.indexOf('// SND-BEGIN'), html.indexOf('// SND-END')) + ';Object.assign(globalThis, { SND, CASTS, ROOM })', g);
+  for (const m of html.matchAll(/\b(?:play|at)\('([a-z0-9]+)'/g)) assert(g.SND[m[1]], '없는 소리: ' + m[1]);
+  for (const [c, a] of Object.entries(g.CASTS)) { assert.equal(a.length, 4, c); assert(html.includes(`\n  ${c}: { name:`), '없는 캐릭터: ' + c); }
+  assert.equal(Object.keys(g.CASTS).length, [...html.matchAll(/^  \w+: \{ name: '[^']+', role: /gm)].length, '캐릭터마다 시전 소리');
+  for (const [n, s] of Object.entries(g.SND)) assert(s.length === 6 && g.ROOM[s[1]] && s[0] < 6, n);
+  console.log('소리 점검 통과');
+}
