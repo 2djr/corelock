@@ -857,7 +857,9 @@ console.log('규칙 점검 통과');
     assert.strictEqual(kill(b, a2, 'rifle'), 'fin,19,' + b, '마지막 한 명은 막킬'); assert.strictEqual(kill(b, a2, 'boom'), '', '스킬 막킬은 연출이 없다'); assert.strictEqual(kill(a, a2, 'rifle'), '', '같은 팀은 아님');
     s.ph = 'planted'; const rd = s.rd; s.rd = 0; assert.strictEqual(kill(b, a2, 'rifle'), 'kfx,19,'); s.rd = 99; assert.strictEqual(kill(b, a2, 'rifle'), 'fin,19,' + b); s.rd = rd; s.ph = 'live';
     const len = at => { const q = { ...s, sc: [0, 0], pl: {} }; sb.endRound(q, 1, '', at); return q.end - at; }; assert(len(2300) >= 5500, '막킬 연출이 끝난 뒤에 다음 라운드로 넘어간다'); assert.strictEqual(len(60000), 4000, '막킬 없이 끝나면 그대로');
-    s.fin = 0; const wk = P[b].wk; P[b].wk = ['rifle', 6]; assert.strictEqual(kill(b, a2, 'rifle'), 'kfx,6,', '막킬 연출은 영웅부터'); assert(!s.fin, '연출이 없으면 라운드를 더 기다리지 않는다'); P[b].wk = wk; delete P[a2];
+    s.fin = 0; const wk = P[b].wk; P[b].wk = ['rifle', 6]; assert.strictEqual(kill(b, a2, 'rifle'), 'kfx,6,', '막킬 연출은 영웅부터'); assert(!s.fin, '연출이 없으면 라운드를 더 기다리지 않는다'); 
+    { const n = P[b].rq || 0; P[b].wk = ['rifle', 63]; s.fin = 0; kill(b, a2, 'rifle'); assert.strictEqual(P[b].rq, n + 1, '레퀴엠으로 마지막 한 명을 쓰러뜨려도 한 번만 센다'); assert.strictEqual(sb.step(s, a, {}, [], 2200).pl.find(r => r[0] === b)[26], n + 1, '남도 누적 킬수를 본다'); kill(b, a2, 'boom'); kill(a, a2, 'rifle'); P[b].wk = ['rifle', 19]; kill(b, a2, 'rifle'); assert.strictEqual(P[b].rq, n + 1, '스킬, 같은 팀, 다른 스킨으로 쓰러뜨린 것은 세지 않는다'); }
+    P[b].wk = wk; delete P[a2];
   }
   s.pl[a].sn = s.pl[b].sn = 9; sb.finish(s, 1, '', 3000); assert.strictEqual(String(sb.step(s, b, {}, [], 3000).rw), s.gid + ',100,0'); assert.strictEqual(String(sb.step(s, a, {}, [], 3000).rw), s.gid + ',0,0');
   s.ph = 'end'; assert.strictEqual(sb.step(s, b, {}, [], 3000).rw, null, '라운드를 이긴 것으로는 코어를 주지 않는다');
@@ -1162,8 +1164,10 @@ console.log('규칙 점검 통과');
       const js = [...html.matchAll(/<script defer src="([^"]+)"/g)].map(m => m[1]), ls = d => fs.readdirSync(path.join(__dirname, 'public', d), { withFileTypes: true }).filter(f => f.isFile()).map(f => d + '/' + f.name), pics = [...ls('art'), ...ls('art/intro')];
       assert(js.length >= 6);
       for (const f of [...js, ...pics]) assert(Buffer.from(await (await fetch(`http://localhost:${port}/${f}`)).arrayBuffer()).equals(fs.readFileSync(path.join(__dirname, 'public', f))), '서버가 안 내려 주는 파일: ' + f);
-      const { WebSocket } = require('ws'), say = msg => new Promise((ok, no) => { const w = new WebSocket('ws://localhost:' + port); w.on('open', () => w.send(JSON.stringify(msg))); w.on('message', d => { ok(JSON.parse(d)); w.close(); }); w.on('error', no); });
-      assert((await say(['p-602', '', { key: '1234', boss: 1, tok: 'x' }, []])).shut, '관리자 계정이 아니면 대회 방을 열 수 없음'); assert.strictEqual((await say(['main', '', { key: '1234' }, []])).host, '', '암호로는 관리자가 될 수 없음'); assert((await say(['main', '', { key: '1234' }, []])).id);
+      const { WebSocket } = require('ws'), ask = msg => new Promise((ok, no) => { const w = new WebSocket('ws://localhost:' + port); w.on('open', () => w.send(JSON.stringify(msg))); w.on('message', d => { ok(JSON.parse(d)); w.close(); }); w.on('error', no); });
+      assert((await ask(['p-602', '', { key: '1234', boss: 1, tok: 'x' }, []])).shut, '관리자 계정이 아니면 대회 방을 열 수 없음'); assert.strictEqual((await ask(['main', '', { key: '1234' }, []])).host, '', '암호로는 관리자가 될 수 없음'); assert((await ask(['main', '', { key: '1234' }, []])).id);
+      const get = async f => (await fetch(`http://localhost:${port}${f}`)).text(), ver = await get('/ver'), ws = new (require('ws'))(`ws://localhost:${port}`), say = () => new Promise(ok => { ws.once('message', d => ok(JSON.parse(d))); ws.send('["main","",{},[]]'); });
+      assert(/^[0-9a-f]{8}$/.test(ver) && (await get('/')).includes(`const VER = '${ver}'`)); await new Promise(ok => ws.once('open', ok)); assert.strictEqual((await say()).v, ver); assert.strictEqual((await say()).v, undefined); ws.close(); // 화면, 주소, 연결이 같은 버전을 말해야 새로고침이 되풀이되지 않는다
       console.log('서버 파일 점검 통과');
     } catch (e) { console.error(e); process.exitCode = 1; } finally { sv.kill(); }
   });
