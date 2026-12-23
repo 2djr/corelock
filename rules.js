@@ -48,7 +48,8 @@ function skinNo(eq, w) { var k = eq && eq[w]; k = num(k) && k > 0 && k < 100 ? M
 function cardNo(n) { return num(n) && n > 0 && n < 1000 ? Math.floor(n) : 1; } // 프로필 카드와 칭호의 번호
 function skinOf(p) { return p.wk && p.wk[0] === p.w ? p.wk[1] : wears(p, p.w); }
 var PRIZES = [65, 66], LOCK_PRIZE = 0; // 대회 상품(챔피언 권총, 싱크 검). 진짜 서버는 LOCK_PRIZE를 켜고, 받은 계정(p.won)만 끼울 수 있다
-function wears(p, w) { var k = (p.eq && p.eq[w]) || 0; return LOCK_PRIZE && PRIZES.indexOf(k) >= 0 && (p.won || []).indexOf(k + w) < 0 ? 0 : k; }
+function wears(p, w) { var k = (p.eq && p.eq[w]) || 0; return LOCK_PRIZE && PRIZES.indexOf(k) >= 0 && (p.won || []).indexOf(k + w) < 0 || p.own && PRIZES.indexOf(k) < 0 && !p.own[k + w] ? 0 : k; } // p.own: 로그인한 사람이 가진 스킨(server.js가 적는다). 화면이 끼웠다고 해도 없으면 기본 총이다
+function paper(p, f, key) { var n = p[f] || 1; return p.no && p.no[key + n] ? 1 : n; } // 끼운 배너와 칭호. p.no: 코어로 사는 것 가운데 아직 안 산 것
 var REQUIEM = 63; // 옆면에 누적 킬수가 뜨는 총. 이 총으로 쓰러뜨린 수만 센다
 var WIN_CORE = 100, WIN_CORE_BOT = 20; // 경기(라운드가 아니라)를 이기면 받는 코어. 봇하고만 한 경기는 적게
 // 도전 과제: 이번 경기에서 한 일을 사람마다 센다(이름의 뜻은 cards.js의 과제 표). 화면이 늘어난 만큼 계정(bag.n)에 더한다
@@ -97,6 +98,9 @@ function tally(s) { // 끝난 경기의 기록: 아이디와 캐릭터마다 한
   });
   return Object.keys(rows).map(function (k) { return rows[k]; }).filter(function (r) { return r.g || r.pt; });
 }
+
+// 이긴 사람에게 줄 코어: 로그인한 계정마다 한 번(창 둘로 들어왔어도). 로그인하지 않은 사람 것은 화면이 rw를 보고 더한다
+function payout(s) { var by = {}; for (var i in s.pl) { var p = s.pl[i]; if (p.acct && p.t === s.win && p.rc) by[p.acct] = Math.max(by[p.acct] || 0, p.rc[0]); } return by; }
 
 // 오늘의 퀘스트(daily.js)에 셀 것: 끝까지 있던 로그인한 사람이 이번 경기에서 한 일(ct). AI와 한 경기도 세지만, 한 사람이 양 팀에 들어간 경기(s.cut)와 라운드마다 한 발도 안 쏜 사람은 뺀다
 function daily(s) {
@@ -1290,7 +1294,7 @@ function step(s, id, me, evs, now) {
   if (s.cup && now - s.cup.at >= 400) { cupSync(s, now); camSync(s, now); }
   if (s.cup && admin && me.tv) s.cup.tv = now; // 중계 창이 이어져 있다
   var pl = [];
-  for (i in s.pl) { var m = s.pl[i]; pl.push([i, m.n, m.t, m.c, Math.round(m.x), Math.round(m.y), +m.a.toFixed(2), m.hp, m.al, m.k, m.d, m.w, m.cr, m.u || 0, m.ar || 0, m.z || 0, m.pg || 0, m.cz || 0, m.as || 0, flags(m, s.pz || now), skinOf(m), m.bot ? -1 : m.cd || 1, m.tt || 1, m.ok || 0, m.acct ? m.tg || '' : 0, m.tl || 0, skinOf(m) === REQUIEM ? m.rq || 0 : 0]); }
+  for (i in s.pl) { var m = s.pl[i]; pl.push([i, m.n, m.t, m.c, Math.round(m.x), Math.round(m.y), +m.a.toFixed(2), m.hp, m.al, m.k, m.d, m.w, m.cr, m.u || 0, m.ar || 0, m.z || 0, m.pg || 0, m.cz || 0, m.as || 0, flags(m, s.pz || now), skinOf(m), m.bot ? -1 : paper(m, 'cd', 'c'), paper(m, 'tt', 't'), m.ok || 0, m.acct ? m.tg || '' : 0, m.tl || 0, skinOf(m) === REQUIEM ? m.rq || 0 : 0]); }
   if (p && p.ctN) { p.ctN = 0; p.ctT = now; }
   var since = num(me.q) ? me.q : s.seq;
   return {

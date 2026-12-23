@@ -1,7 +1,7 @@
 // 계정: 아이디와 비밀번호를 넣으면 들어온다(처음이면 저절로 만들어진다). 코어와 스킨, 산 캐릭터(bag)를 계정에 보관해 어느 기기에서나 이어진다.
 // Postgres 주소(DATABASE_URL)가 있어야 켜진다. 없으면 화면은 로그인 없이 예전처럼 돈다.
 const crypto = require('crypto'), { promisify } = require('util');
-const { social, socialStore, TABLES } = require('./social'), D = require('./daily'), P = require('./prize'), M = require('./match');
+const { social, socialStore, TABLES } = require('./social'), D = require('./daily'), P = require('./prize'), M = require('./match'), S = require('./shop');
 const scrypt = promisify(crypto.scrypt), sha = t => crypto.createHash('sha256').update(t).digest('hex');
 const refuse = (code, msg) => Object.assign(new Error(msg), { code, msg });
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -25,7 +25,7 @@ function pgStore(url) {
     byId: async id => (await q('SELECT id, pw, bag FROM accounts WHERE id = $1', [id])).rows[0],
     byTok: async tok => (await q('SELECT id, bag FROM accounts WHERE tok = $1', [tok])).rows[0],
     setTok: (id, tok) => q('UPDATE accounts SET tok = $2 WHERE id = $1', [id, tok]),
-    setBag: async (tok, bag) => (await q('UPDATE accounts SET bag = $2 WHERE tok = $1', [tok, bag])).rowCount > 0,
+    swapBag: async (id, was, bag) => (await q('UPDATE accounts SET bag = $3 WHERE id = $1 AND bag = $2::jsonb', [id, JSON.stringify(was), bag])).rowCount > 0, // 읽은 뒤에 다른 일이 바꿨으면 바꾸지 않는다
     addStat: r => q(`INSERT INTO stats (id, ch, nm, ${COLS}) VALUES ($1, $2, $3, ${COLS.map((c, i) => '$' + (i + 4))}) ON CONFLICT (id, ch) DO UPDATE SET nm = excluded.nm, at = now(), ${COLS.map(c => `${c} = stats.${c} + excluded.${c}`)}`, [r.id, r.ch, r.nm, ...COLS.map(c => r[c])]),
     stats: async id => (await q(`SELECT ch, ${COLS} FROM stats WHERE id = $1`, [id])).rows,
     rank: async (id, ch, by) => (await q(`WITH t AS (SELECT id, (array_agg(nm ORDER BY at DESC))[1] AS nm, ${COLS.map(c => `sum(${c})::int AS ${c}`)} FROM stats WHERE $2 = '' OR ch = $2 GROUP BY id),
@@ -37,7 +37,8 @@ function pgStore(url) {
 async function hash(pw, salt = crypto.randomBytes(16).toString('hex')) { return salt + ':' + (await scrypt(pw, salt, 32)).toString('hex'); }
 async function same(pw, saved) { return crypto.timingSafeEqual(Buffer.from(await hash(pw, saved.split(':')[0])), Buffer.from(saved)); }
 
-// shortcut: 코어, 스킨, 캐릭터는 화면이 계산한 값을 모양만 확인하고 저장한다. 고쳐서 얻는 사람이 생기면 뽑기, 구매, 보상을 서버로 옮긴다
+// 모양만 다듬는다. 코어와 가진 것(c, own, ch, cs)은 서버가 정하고(accounts의 change), 화면에서는 끼운 것(eq, cd, tt)과 도전 과제에서 센 것(n)만 받는다
+// v: 1이면 서버가 코어를 맡은 계정, so: 연습전 보상 [날, 횟수, 마지막 때]
 function cleanBag(b) {
   b = obj(b); const own = {}, ch = {}, eq = {}, no = k => Number.isInteger(k) && k > 0 && k < 100;
   for (const k of Object.keys(obj(b.own)).slice(0, 2000)) if (/^\d{1,2}[a-z]{1,12}$/.test(k) && !P.KEYS.includes(k)) own[k] = 1; // 대회 상품은 prize.js의 표에만 있다
@@ -45,7 +46,14 @@ function cleanBag(b) {
   for (const [w, k] of Object.entries(obj(b.eq)).slice(0, 30)) if (/^[a-z]{1,12}$/.test(w) && no(k) && (own[k + w] || P.KEYS.includes(k + w))) eq[w] = k;
   const cs = {}, card = k => Number.isInteger(k) && k > 0 && k < 1000 ? k : 1; for (const k of Object.keys(obj(b.cs)).slice(0, 500)) if (/^[ct]\d{1,3}$/.test(k)) cs[k] = 1; // 카드와 칭호
   const n = {}; for (const [k, v] of Object.entries(obj(b.n)).slice(0, 300)) if (/^[a-z][a-z0-9]{0,2}(_[a-z]{1,12})?$/.test(k) && v > 0) n[k] = Math.min(1e9, Math.floor(v)); // 도전 과제에서 센 것
-  return { c: Math.min(1e7, Math.max(0, Math.floor(+b.c) || 0)), own, ch, eq, cs, n, cd: card(b.cd), tt: card(b.tt), last: typeof b.last === 'string' ? b.last.slice(0, 40) : Number.isFinite(b.last) ? b.last : 0 };
+  return { c: Math.min(1e7, Math.max(0, Math.floor(+b.c) || 0)), own, ch, eq, cs, n, cd: card(b.cd), tt: card(b.tt), last: typeof b.last === 'string' ? b.last.slice(0, 40) : Number.isFinite(b.last) ? b.last : 0, v: b.v === 1 ? 1 : 0, so: Array.isArray(b.so) ? b.so : [0, 0, 0] };
+}
+// 화면이 들고 온 것을 받는 때는 두 번뿐이다: 새 아이디에 로그인 전에 모은 것을 옮길 때, 이 업데이트 전에 못 올린 것을 계정에 한 번 올릴 때. 잃는 것이 없고 값어치가 BRING 안에서 늘 때만 받는다
+// shortcut: BRING까지는 고친 것인지 알 수 없다. 새 아이디를 만들어 그만큼 얻는 사람이 생기면 로그인 전에 모으는 것도 서버가 센다
+const BRING = 3000, SOLO = 20, SOLO_GAP = 120000, SOLO_DAY = 30; // 연습전(?solo=1)은 서버가 볼 수 없어 2분에 한 번, 하루 30번까지만 준다
+function bring(b, d) {
+  d = cleanBag(d); const kept = ['own', 'ch', 'cs'].every(f => Object.keys(b[f]).every(k => d[f][k])); if (!kept || S.worth(d) - S.worth(b) > BRING || !S.fair(d)) return false;
+  for (const f of ['c', 'own', 'ch', 'cs']) b[f] = d[f]; return true;
 }
 
 const TRIES = 10, WAIT = 300000, SIGNUPS = 300; // 한 아이디는 10번 틀리면 5분 쉬고, 새 아이디는 1시간에 300개까지
@@ -64,14 +72,39 @@ function accounts(store, live) {
   };
   const mine = async tok => { const a = await store.byTok(sha(String(tok || ''))); if (!a) throw refuse(401, '다른 기기에서 로그인했거나 로그인이 끝났습니다.'); return a.id; };
   const whois = async tok => { const a = tok && await store.byTok(sha(String(tok))); return a ? a.id : null; }; // 서버 안에서만 쓴다
+  async function gear(id, b) { const st = S.stat(await store.stats(id)); return { own: b.own, no: S.lack(b, st), co: b.c }; }
+  async function change(id, f) { // 계정의 bag을 바꾸는 단 하나의 길: 읽고, f가 고치고, 그사이 아무도 안 바꿨을 때만 적는다. f가 false를 주면 그대로 둔다
+    for (let n = 0; n < 20; n++) {
+      const was = (await store.byId(id)).bag, b = cleanBag(was); if (f(b) === false) return b;
+      if (await store.swapBag(id, was, b)) { if (live) try { live.gear(id, await gear(id, b)); } catch (e) { console.error('가진 것 알리기 실패:', e.message); } return b; }
+    }
+    throw refuse(503, '지금은 처리하지 못했습니다. 잠시 뒤 다시 해 주세요.');
+  }
+  const take = (id, d) => change(id, b => { if (b.v) return false; if (d) bring(b, d); b.v = 1; }); // 업데이트 뒤 처음 온 계정
+  const pay = (id, core) => again(() => change(id, b => { b.c = Math.min(1e7, b.c + core); }), '코어');
+  const paid = f => async d => { const r = await f(d); if (r.core) r.c = (await pay(await whois(d.tok), r.core))?.c; return r; }; // 퀘스트와 클랜 과제의 보상
+  const apis = live ? { ...social(store, whois, live, refuse), ...D.daily(store, whois, live, refuse), ...P.prizes(store, whois, live, refuse) } : {}; // 친구와 클랜, 오늘의 퀘스트, 대회 상품
+  if (live) { apis.social = paid(apis.social); apis.daily = paid(apis.daily); }
   return {
-    ...(live && social(store, whois, live, refuse)), ...(live && D.daily(store, whois, live, refuse)), ...(live && P.prizes(store, whois, live, refuse)), // 친구와 클랜, 오늘의 퀘스트, 대회 상품
+    ...apis,
     async stats(d) { const id = await mine(d.tok); return { rows: await store.stats(id), rk: await store.rankOf(id) }; },
     async rank(d) { // 순위표: 로그인한 사람만 보고, 아이디 대신 게임에서 쓰는 이름을 준다
       const id = await mine(d.tok); if (d.by === 'rr') return { rows: await store.ranks(id) };
       return { rows: await store.rank(id, String(d.ch || ''), Object.hasOwn(SORT, d.by) ? d.by : 'pt') };
     },
     whois,
+    async gearOf(id) { return gear(id, cleanBag((await store.byId(id)).bag)); },
+    async payWins(by) { for (const id in by) await pay(id, by[id]); }, // by: rules.js payout()
+    async shop(d) { // 뽑기, 사기, 선물, 연습전 보상. d: index.html trade()
+      const id = await mine(d.tok), st = S.stat(await store.stats(id)); let got = null;
+      const b = await change(id, b => {
+        if (d.op !== 'solo') return !!(got = S.trade(b, d, st));
+        const now = Date.now(), day = D.dayOf(now), [on, n, at] = b.so, k = on === day ? n : 0; if (k >= SOLO_DAY || now - at < SOLO_GAP) return false;
+        b.so = [day, k + 1, now]; b.c = Math.min(1e7, b.c + SOLO); got = [];
+      });
+      if (!got) throw refuse(400, '코어가 모자라거나 이미 받은 것입니다.');
+      const { c, own, ch, cs } = P.withPrizes(b, await store.prizesOf(id)); return { got, bag: { c, own, ch, cs } };
+    },
     async rateOf(id) { return (await store.rankOf(id))?.rt ?? M.START; },
     async record(rows) { for (const r of rows) await again(() => store.addStat(r), '전적'); },
     async addRanked(rows, done) { for (const r of rows) { const rt = await again(() => store.addRank(r.id, r.nm, r.d, r.win), '랭크'); if (rt != null) done(r, rt); } }, // rows: rules.js ranked()
@@ -85,23 +118,23 @@ function accounts(store, live) {
       if (!a) {
         if (now - hour > 3600000) { hour = now; made = 0; }
         if (++made > SIGNUPS) throw refuse(429, '지금은 새로 들어오는 사람이 너무 많습니다. 잠시 뒤 다시 해 주세요.');
-        const bag = cleanBag(d.bag);
-        if (await store.add(id, await hash(pw), sha(tok), bag)) { fails.delete(id); return { id, tok, bag: P.withPrizes(bag, []), fresh: true }; }
+        const bag = cleanBag({}), mov = cleanBag(d.bag), kept = !bring(bag, mov); bag.v = 1; if (!kept) for (const f of ['eq', 'n', 'cd', 'tt']) bag[f] = mov[f];
+        if (await store.add(id, await hash(pw), sha(tok), bag)) { fails.delete(id); return { id, tok, bag: P.withPrizes(bag, []), fresh: true, kept }; }
         a = await store.byId(id); // 같은 순간에 다른 사람이 먼저 만들었다
       }
       if (!await same(pw, a.pw)) throw refuse(401, '이미 있는 아이디인데 비밀번호가 다릅니다. 내 아이디가 아니면 다른 아이디를 쓰세요.');
       fails.delete(id); await store.setTok(id, sha(tok));
-      return { id, tok, bag: P.withPrizes(cleanBag(a.bag), await store.prizesOf(id)) };
+      return { id, tok, bag: P.withPrizes(await take(id), await store.prizesOf(id)) };
     },
     async me(d) {
       if (!d.tok) return { on: true };
       const a = await store.byTok(sha(String(d.tok)));
       if (!a) throw refuse(401, '다른 기기에서 로그인했거나 로그인이 끝났습니다.');
-      return { on: true, id: a.id, bag: P.withPrizes(cleanBag(a.bag), await store.prizesOf(a.id)) };
+      return { on: true, id: a.id, bag: P.withPrizes(await take(a.id, d.bag), await store.prizesOf(a.id)) };
     },
     async save(d) {
-      if (!await store.setBag(sha(String(d.tok || '')), cleanBag(d.bag))) throw refuse(401, '다른 기기에서 로그인했거나 로그인이 끝났습니다.');
-      return {};
+      const id = await mine(d.tok), { eq, n, cd, tt } = obj(d.bag); await take(id, d.bag);
+      await change(id, b => { Object.assign(b, cleanBag({ ...b, eq, n, cd, tt })); }); return {};
     },
     async logout(d) { const a = await store.byTok(sha(String(d.tok || ''))); if (a) await store.setTok(a.id, null); return {}; },
   };
@@ -114,7 +147,7 @@ function handler(api) {
     const name = req.url.split('?')[0].slice(5); let body = '';
     if (req.method !== 'POST') return reply(405, { err: 'POST만 됩니다.' });
     if (!api) return reply(200, { on: false });
-    if (!['enter', 'me', 'save', 'logout', 'stats', 'rank', 'social', 'daily', 'prize'].includes(name)) return reply(404, { err: '없는 주소입니다.' });
+    if (!['enter', 'me', 'save', 'logout', 'stats', 'rank', 'social', 'daily', 'prize', 'shop'].includes(name)) return reply(404, { err: '없는 주소입니다.' });
     req.setEncoding('utf8');
     req.on('data', s => { body += s; if (body.length > 65536) req.destroy(); });
     req.on('end', async () => {
