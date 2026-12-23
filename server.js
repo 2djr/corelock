@@ -13,7 +13,7 @@ const live = { // 친구와 클랜(social.js)이 지금 누가 어느 방에 있
   war(no) { const now = Date.now(); for (const [room, r] of rooms) if (r.s.war && r.s.war.no.includes(no) && now - r.at < (r.s.gid ? 15000 : 300000)) return room; return null; }, // 이 클랜의 열려 있는 클랜전 방
   open(a, b) { // 클랜전 방 열기. 아무도 안 오면 5분 뒤 다시 도전할 수 있다
     if (rooms.size >= 190) return null; let k; do k = 'p-' + crypto.randomInt(1000, 10000); while (rooms.has(k));
-    const s = rules.newRoom(); s.free = true; s.war = { no: [a.no, b.no], n: [a.nm, b.nm] }; rooms.set(k, { s, at: Date.now() }); return k;
+    const s = newRoom(); s.free = true; s.war = { no: [a.no, b.no], n: [a.nm, b.nm] }; rooms.set(k, { s, at: Date.now() }); return k;
   },
   poke(id) { news.set(id, (news.get(id) || 0) + 1); },
 };
@@ -27,11 +27,14 @@ if (process.env.ADMIN_KEY) rules.ADMIN_KEY = process.env.ADMIN_KEY;
 const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
 rules.GEO = new Function(page.slice(page.indexOf('// MAPS-BEGIN'), page.indexOf('// MAPS-END')) + '; return MAPS;')();
 
+const newRoom = () => { const s = rules.newRoom(); s.nid = crypto.randomInt(4000000) * 1000; return s; }; // 번호를 아무 데서나 시작한다: 1부터면 서버가 다시 켜진 뒤 옛 번호를 대는 사람이 남의 자리에 앉는다
 const rooms = new Map(); // 방 이름 -> { s: 방 상태, at: 마지막으로 쓴 시각 }
 setInterval(() => { for (const [k, r] of rooms) if (Date.now() - r.at > 600000) rooms.delete(k); }, 60000); // 10분간 빈 방은 지움
 
-const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
 const rulesJs = fs.readFileSync(path.join(__dirname, 'rules.js')); // AI와 연습(?solo=1)은 규칙을 브라우저에서 돌린다
+// 화면 버전: 화면이 받는 파일이 하나라도 바뀌면 달라진다. 켜 둔 화면은 자기 버전과 다르면 새로고침한다
+const VER = (h => { const pub = path.join(__dirname, 'public'); for (const f of fs.readdirSync(pub, { recursive: true }).sort()) if (fs.statSync(path.join(pub, f)).isFile()) h.update(f).update(fs.readFileSync(path.join(pub, f))); return h.digest('hex').slice(0, 8); })(crypto.createHash('sha1').update(rulesJs));
+const html = page.replace('__VER__', VER);
 // 총 모양(relief.js, apex.js), 마무리(forms.js, fin3d.js, finacts.js, apexfin.js), 초월 둘러보기(apexshow.js)와 그림: 한 번 받은 브라우저에는 바뀌지 않았다고만 알려 준다(304)
 const casts = {}, castFile = file => casts[file] || (casts[file] = (b => ({ body: file.endsWith('.js') ? zlib.gzipSync(b) : b, tag: '"' + crypto.createHash('sha1').update(b).digest('hex') + '"' }))(fs.readFileSync(path.join(__dirname, 'public', file))));
 const sendCast = (req, res, file) => {
@@ -41,11 +44,12 @@ const sendCast = (req, res, file) => {
 };
 const server = http.createServer((req, res) => {
   const file = req.url.split("?")[0];
+  if (file === '/ver') { res.setHeader('Cache-Control', 'no-store'); return res.end(VER); }
   if (file.startsWith('/api/')) return account(req, res);
   if (/^\/art\/([1-9]|10)\.jpg$/.test(file)) { res.setHeader("Content-Type","image/jpeg"); return fs.createReadStream(path.join(__dirname,"public",file)).on("error",()=>{res.statusCode=404;res.end();}).pipe(res); }
-  if (/^\/((cards|relief|forms|fin3d|finacts|apex|apexfin|apexshow|requiem)\.js|art\/(gun|fin|form|card|full|thumb)-[a-z]+(-[a-z]+){0,2}\.webp|art\/intro\/[a-z]+\.webp)$/.test(file)) return sendCast(req, res, file);
+  if (/^\/((cards|relief|forms|fin3d|finacts|apex|apexfin|apexshow|hands|requiem)\.js|art\/(gun|fin|form|card|full|thumb)-[a-z]+(-[a-z]+){0,2}\.webp|art\/intro\/[a-z]+\.webp)$/.test(file)) return sendCast(req, res, file);
   if (req.url.split('?')[0] === '/rules.js') { res.setHeader('Content-Type', 'text/javascript; charset=utf-8'); return res.end(rulesJs); }
-  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'no-cache');
   res.end(html);
 });
 new WebSocketServer({ server, maxPayload: 16384 }).on('connection', ws => {
@@ -53,7 +57,7 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', ws => {
     try {
       const [room, id, me, evs] = JSON.parse(data);
       const key = String(room || 'main').slice(0, 20);
-      if (!rooms.has(key)) { if (rooms.size >= 200) return ws.close(); rooms.set(key, { s: rules.newRoom() }); rooms.get(key).s.free = key.startsWith('p-'); } // p-로 시작하는 방은 학생끼리 여는 팀 연습방
+      if (!rooms.has(key)) { if (rooms.size >= 200) return ws.close(); rooms.set(key, { s: newRoom() }); rooms.get(key).s.free = key.startsWith('p-'); } // p-로 시작하는 방은 학생끼리 여는 팀 연습방
       const r = rooms.get(key); r.at = Date.now();
       const was = r.s.ph, out = rules.step(r.s, id, me || {}, Array.isArray(evs) ? evs.slice(0, 50) : [], r.at);
       delete r.s.log;
@@ -63,6 +67,7 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', ws => {
         if (was !== 'over' && r.s.ph === 'over') { const rows = rules.tally(r.s), w = r.s.war; members.record(rows); members.earn(rows, w && { no: w.no, n: w.n, h: w.h, win: r.s.win }); members.addDaily(rules.daily(r.s)); }
       }
       const mine = r.s.pl[out.id]; if (mine && mine.acct) out.nw = news.get(mine.acct) || 0;
+      if (!ws.told) ws.told = out.v = VER; // 연결마다 한 번. 업데이트되면 서버가 새로 켜져 모두 다시 연결한다
       ws.send(JSON.stringify(out));
     } catch (e) { ws.close(); } // 잘못된 메시지를 보내는 연결은 끊는다
   });
