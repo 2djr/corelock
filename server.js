@@ -35,7 +35,7 @@ const rulesJs = fs.readFileSync(path.join(__dirname, 'rules.js')); // AI와 연�
 // 화면 버전: 화면이 받는 파일이 하나라도 바뀌면 달라진다. 켜 둔 화면은 자기 버전과 다르면 새로고침한다
 const VER = (h => { const pub = path.join(__dirname, 'public'); for (const f of fs.readdirSync(pub, { recursive: true }).sort()) if (fs.statSync(path.join(pub, f)).isFile()) h.update(f).update(fs.readFileSync(path.join(pub, f))); return h.digest('hex').slice(0, 8); })(crypto.createHash('sha1').update(rulesJs));
 const html = page.replace('__VER__', VER);
-// 화면(html), 규칙, 총 모양(relief.js, apex.js), 마무리(forms.js, fin3d.js, finacts.js, apexfin.js), 초월 둘러보기(apexshow.js)와 그림: 한 번 받은 브라우저에는 바뀌지 않았다고만 알려 준다(304)
+// 화면(html), 규칙, 총 모양(relief.js, apex.js), 마무리(forms.js, fin3d.js, finacts.js, apexfin.js), 에이스와 클러치(feat.js), 초월 둘러보기(apexshow.js)와 그림: 한 번 받은 브라우저에는 바뀌지 않았다고만 알려 준다(304)
 const pack = (file, b) => ({ body: /\.(js|html)$/.test(file) ? zlib.gzipSync(b) : b, tag: '"' + crypto.createHash('sha1').update(b).digest('hex') + '"' });
 const casts = { '/index.html': pack('/index.html', html), '/rules.js': pack('/rules.js', rulesJs) }, castFile = file => casts[file] || (casts[file] = pack(file, fs.readFileSync(path.join(__dirname, 'public', file))));
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
@@ -48,7 +48,7 @@ const server = http.createServer((req, res) => {
   const file = req.url.split("?")[0];
   if (file === '/ver') { res.setHeader('Cache-Control', 'no-store'); return res.end(VER); }
   if (file.startsWith('/api/')) return account(req, res);
-  if (/^\/((cards|relief|forms|fin3d|finacts|apex|apexfin|apexkit|apexland|apexshow|hands|moonfall|moonfin|reaper|requiem|solar|solarfin)\.js|art\/(gun|fin|form|card|full|thumb)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|10)\.jpg|art\/intro\/[a-z]+\.webp|rules\.js)$/.test(file)) return sendCast(req, res, file);
+  if (/^\/((cards|feat|relief|forms|fin3d|finacts|apex|apexfin|apexkit|apexland|apexshow|hands|moonfall|moonfin|reaper|requiem|solar|solarfin)\.js|art\/(gun|fin|form|card|full|thumb)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|10)\.jpg|art\/intro\/[a-z]+\.webp|rules\.js)$/.test(file)) return sendCast(req, res, file);
   sendCast(req, res, '/index.html');
 });
 // 압축: 26명이 1시간이면 1GB를 넘는데, Render가 한 달에 보내 주는 양이 5GB라서. WebSocket에 원래 있는 압축은 Render 앞단이 꺼 버려서 직접 한다

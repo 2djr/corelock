@@ -108,7 +108,7 @@ function startRound(s, now) {
   if ([0, 1].every(function (t) { return teamOf(s, t).some(function (m) { return !m.bot; }); })) s.vs = 1; // 두 팀 모두 사람이 있었던 경기
   seat(s, 1);
   s.ph = 'prep'; s.end = now + PREP + (s.rd ? 0 : LINE); s.msg = ''; s.sp++;
-  s.tools = []; s.sm = []; s.br = []; s.rv = []; s.zn = []; s.dr = []; s.dev = null; s.dd = null; s.ob = []; s.dl = [];
+  s.tools = []; s.sm = []; s.br = []; s.rv = []; s.zn = []; s.dr = []; s.dev = null; s.dd = null; s.ob = []; s.dl = []; s.solo = [null, null];
   var gm0 = GEO && GEO[s.map]; s.dw = gm0 && gm0.doors ? gm0.doors.map(function () { return 0; }) : []; s.dwT = [];
   var atk = atkTeam(s), idx = [0, 0];
   for (var i in s.pl) {
@@ -154,11 +154,22 @@ function giveDevice(s) { // 장치는 공격팀에서 한 명만 든다. 사람�
 }
 function dropDevice(s, q, now) { if (q.dv) { q.dv = 0; s.dd = { x: q.x, y: q.y, z: flAt(s, q.x, q.y, q.z) }; say(s, '장치가 바닥에 떨어졌습니다', now); } }
 var FIN_SEC = { 11: 3.9, 12: 3.9, 13: 3.9, 14: 3.9, 15: 4, 16: 4, 17: 4, 18: 4, 19: 4.5, 20: 4.5, 21: 4.5, 22: 4.5, 33: 3.9, 34: 3.9, 35: 3.9, 36: 3.9, 37: 4.5, 59: 6, 60: 6, 61: 4, 62: 4, 63: 6, 64: 4.5 }; // 막킬 연출이 있는 스킨 번호(영웅부터)와 길이(초). index.html의 SKINS, FIN_LIFE와 짝 (test.js가 확인)
+// 에이스: 상대 팀(2명부터)의 마지막 쓰러짐이 모두 한 사람 손에 났다. 라운드를 져도 친다. 클러치: 혼자 남았을 때 상대가 살아 있었는데 팀이 이겼다(s.solo는 step이 적는다)
+// [누구, 1 에이스 / 2 클러치 / 3 둘 다, 상대 팀 수(클러치만이면 혼자 남았을 때의 상대 수), 1대 몇]
+function feat(s, team) {
+  var ace = null, n = 0, cl = s.solo && s.solo[team]; if (cl && !(cl.n && s.pl[cl.id])) cl = null;
+  [team, 1 - team].forEach(function (t) {
+    var foes = teamOf(s, 1 - t).filter(function (m) { return m.kb !== undefined; }), k = foes.length > 1 && foes[0].kb; // kb가 아예 없으면 라운드 도중에 들어온 사람
+    if (ace == null && k && s.pl[k] && s.pl[k].t === t && foes.every(function (m) { return !m.al && m.kb === k; })) { ace = k; n = foes.length; }
+  });
+  return ace != null ? [ace, cl && cl.id === ace ? 3 : 1, n, cl && cl.id === ace ? cl.n : 0] : cl ? [cl.id, 2, cl.n, cl.n] : null;
+}
 function endRound(s, team, why, now) {
   var win = teamOf(s, team), up = win.filter(function (m) { return m.al; });
   win.forEach(function (m) { ct(s, m, 'r'); if (!m.al) return; ct(s, m, 'sv'); if (win.length > 1 && up.length === win.length) ct(s, m, 'pf'); if (win.length > 1 && up.length === 1) ct(s, m, 'cl'); });
   s.sc[team]++; s.gap = s.gap || [0, 0]; s.gap[1 - team] = Math.max(s.gap[1 - team], s.sc[team] - s.sc[1 - team]); // 가장 크게 뒤졌던 차이
-  s.rd++; s.ph = 'end'; s.end = now + (now - (s.fin || 0) < 1000 ? s.fsec * 1000 + 1500 : 4000); // 막킬로 끝났으면 연출을 다 보여 주고 다음 라운드로
+  var ft = feat(s, team), fin = now - (s.fin || 0) < 1000; if (ft) s.ev.push({ q: ++s.seq, t: 'feat', by: '', v: ft });
+  s.rd++; s.ph = 'end'; s.end = now + (fin ? s.fsec * 1000 : 0) + (ft ? 4700 : fin ? 1500 : 4000); // 막킬로 끝났으면 연출을 다 보여 주고, 에이스나 클러치면 그것까지 이어서 보여 준 뒤 다음 라운드로
   s.msg = TEAM[team] + ' 팀 라운드 승리 (' + why + ')';
   s.ls = s.ls || [0, 0]; s.ls[team] = 0; s.ls[1 - team]++;
   var lose = LOSE_CR + Math.min(2, s.ls[1 - team] - 1) * LOSE_STREAK; // 연패 보너스: 연달아 질수록 더 받는다
@@ -1069,6 +1080,11 @@ function step(s, id, me, evs, now) {
     else if (playing()) {
       var atk = atkTeam(s), def = 1 - atk, A = teamOf(s, atk), D = teamOf(s, def);
       var aAlive = A.some(function (m) { return m.al; }), dAlive = D.some(function (m) { return m.al; });
+      s.solo = s.solo || [null, null];
+      [0, 1].forEach(function (t) { // 팀에 혼자 남은 순간의 상대 수를 적어 둔다. 되살아난 팀원이 있으면 지운다
+        var team = teamOf(s, t), up = team.filter(function (m) { return m.al; }); if (up.length > 1) s.solo[t] = null;
+        else if (up.length && team.length > 1 && !s.solo[t]) for (var k in s.pl) if (s.pl[k] === up[0]) s.solo[t] = { id: k, n: teamOf(s, 1 - t).filter(function (m) { return m.al; }).length };
+      });
       if (!A.length && !D.length) s.ph = 'lobby';
       else if (s.ph === 'live') {
         if (A.length && !aAlive) endRound(s, def, '공격팀 전멸', now);

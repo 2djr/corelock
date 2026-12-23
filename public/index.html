@@ -341,6 +341,14 @@
 #tut.end{left:50%;top:calc(50% - 40px);transform:translateX(-50%);width:min(560px,calc(100vw - 28px));padding:24px 28px}#tut.end h2{font-size:28px}#tut.end .row button{font-size:16px;padding:10px 16px}
 @media (max-height:680px){body.touch #tut:not(.end){top:52px}}@media (max-height:480px){#tut:not(.end){top:52px}#tut.end{top:52px}}
 #panel #quick .new{color:#ffd984;font-weight:900}
+/* 에이스와 클러치: 문장(feat.js)은 화면 위쪽 32% 자리에, 글자와 그 사람의 카드는 그 아래에 */
+#feat{position:fixed;inset:0;pointer-events:none;display:none;z-index:4;color:#fff;text-align:center;--c:#ffd166;--g:linear-gradient(180deg,#fffbe6 18%,#ffd977 46%,#c9780f 54%,#ffe9a6 86%)}#feat.on{display:block;animation:ftOut .35s calc(var(--life) - .35s) both}
+#feat.k2{--c:#74f0ff;--g:linear-gradient(180deg,#fff 18%,#b6f8ff 46%,#2399b4 54%,#dcfdff 86%)}
+#feat h2{position:absolute;left:0;right:0;top:55.5vh;margin:0;font-size:clamp(40px,10.4vh,104px);line-height:1;font-weight:900;letter-spacing:.14em;text-indent:.14em;white-space:nowrap;background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #2a1204) drop-shadow(0 5px 10px #000c);animation:ftWord .42s var(--b) cubic-bezier(.2,.9,.25,1) both}#feat.k2 h2{filter:drop-shadow(0 2px 0 #04202c) drop-shadow(0 5px 10px #000c)}
+#feat>p{position:absolute;left:0;right:0;top:67.5vh;margin:0;font-size:clamp(16px,3vh,28px);font-weight:800;text-shadow:0 2px 6px #000;animation:ftUp .35s calc(var(--b) + .16s) both}#feat>p em{font-style:normal;color:var(--c)}
+#feat .pc{position:absolute;left:50%;top:73vh;width:min(340px,50vw,42vh);margin-left:calc(min(340px,50vw,42vh)/-2);animation:ftUp .4s calc(var(--b) + .26s) both}
+@keyframes ftWord{0%{transform:scale(2.6);opacity:0}55%{transform:scale(.95);opacity:1}100%{transform:none}}@keyframes ftUp{from{transform:translateY(26px);opacity:0}}@keyframes ftOut{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){#feat h2,#feat>p,#feat .pc{animation-name:ftFade}}@media(max-height:560px){#feat .pc{display:none}}@keyframes ftFade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){#fin b,#fin.t5 b,#fin div::before,#fin div::after{animation:none}}
 </style>
 </head>
@@ -348,6 +356,7 @@
 <canvas id="c"></canvas><canvas id="h"></canvas>
 <div id="pcards" aria-hidden="true"></div><div id="won" role="status"><small></small><b></b></div>
 <div id="fin"><i></i><div><b>마무리</b><p><span id="finName"></span><em id="finSkin"></em></p></div></div>
+<div id="feat" role="status"></div>
 <div id="touch">
   <div id="stick"><i></i></div>
   <button class="big" data-k="fire" style="right:30px;bottom:150px">사격</button>
@@ -505,6 +514,7 @@
 </div></div>
 <script>if (/[?&]solo=1/.test(location.search)) document.write('<script src="rules.js"><\/script>'); // AI와 연습: 규칙을 브라우저로 받아 서버 없이 혼자 돌린다 (다른 방에 영향 없음)</script>
 <script defer src="cards.js"></script>
+<script defer src="feat.js"></script>
 <script defer src="relief.js"></script>
 <script defer src="forms.js"></script>
 <script defer src="fin3d.js"></script>
@@ -3511,7 +3521,7 @@ function drawPrimes() { // 그래픽 카드는 처음 그릴 때 한 번 더 준
   const g = new THREE.Group(); camera.getWorldDirection(g.position).multiplyScalar(150).add(camera.position); g.add(...primes.shift().filter(o => !o.parent)); scene.add(g);
   renderer.setScissor(0, 0, 2, 2); renderer.setScissorTest(true); renderer.render(scene, camera); renderer.setScissorTest(false); scene.remove(g); g.clear();
 }
-function warmModels() { warmKit(); if (primes.length && performance.now() > primeAt) return drawPrimes(); const fks = [...others.values(), S.my || {}].map(q => q.sk).filter(k => SKINS[k - 1]?.t > 1), ap = fks.find(k => SKINS[k - 1].t > 4 && !APEX.warm(SKINS[k - 1].deco, scene, camera)), low = fks.filter(k => SKINS[k - 1].t < 5), fk = low.find(k => !finCache.has(k)); for (const k of low) { const p = PUPS[SKINS[k - 1].n]; if (p?.form && S.ph !== 'lobby') formTex(p.form); const x = 'x_' + SKINS[k - 1].deco; if (SND[x] && !(x in SB)) bakeApex(SKINS[k - 1].deco); } if (S.ph !== 'lobby' && ap) { bakeApex(SKINS[ap - 1].deco); return; } if (S.ph !== 'lobby' && fk && low.filter(k => finCache.has(k)).length < 3) { flareGeo(fk); return prime(finModel(fk).root, ...finModel(fk).q?.warm || [], killDust(fk, 0), ...SKINS[fk - 1].t === 4 ? [spiritOf(fk)] : []); } const sk = [bag.eq.knife, S.my?.sk].find(k => SHOWS[SKINS[k - 1]?.n] && !shows.has(k)); if (S.ph !== 'lobby' && sk) return prime(showOf(sk).root, ...showOf(sk).q.warm || []); const o = S.roster && S.roster.find(o => o.t != null && SUIT[o.c] && !bakedModels[o.c + o.t]); if (o) bakedModel(o.c, o.t); else if (!compiled && models.size) { compiled = true; fxWarm(); renderer.render(scene, camera); } } // 셰이더도 미리 준비한다
+function warmModels() { warmKit(); if (S.ph === 'prep') FEAT.warm(renderer.domElement.width, renderer.domElement.height); if (primes.length && performance.now() > primeAt) return drawPrimes(); const fks = [...others.values(), S.my || {}].map(q => q.sk).filter(k => SKINS[k - 1]?.t > 1), ap = fks.find(k => SKINS[k - 1].t > 4 && !APEX.warm(SKINS[k - 1].deco, scene, camera)), low = fks.filter(k => SKINS[k - 1].t < 5), fk = low.find(k => !finCache.has(k)); for (const k of low) { const p = PUPS[SKINS[k - 1].n]; if (p?.form && S.ph !== 'lobby') formTex(p.form); const x = 'x_' + SKINS[k - 1].deco; if (SND[x] && !(x in SB)) bakeApex(SKINS[k - 1].deco); } if (S.ph !== 'lobby' && ap) { bakeApex(SKINS[ap - 1].deco); return; } if (S.ph !== 'lobby' && fk && low.filter(k => finCache.has(k)).length < 3) { flareGeo(fk); return prime(finModel(fk).root, ...finModel(fk).q?.warm || [], killDust(fk, 0), ...SKINS[fk - 1].t === 4 ? [spiritOf(fk)] : []); } const sk = [bag.eq.knife, S.my?.sk].find(k => SHOWS[SKINS[k - 1]?.n] && !shows.has(k)); if (S.ph !== 'lobby' && sk) return prime(showOf(sk).root, ...showOf(sk).q.warm || []); const o = S.roster && S.roster.find(o => o.t != null && SUIT[o.c] && !bakedModels[o.c + o.t]); if (o) bakedModel(o.c, o.t); else if (!compiled && models.size) { compiled = true; fxWarm(); renderer.render(scene, camera); } } // 셰이더도 미리 준비한다
 const G = (d, s) => Math.exp(-(d * d) / (s * s)), mixN = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const lin3s = {}, lin3 = c => lin3s[c] || (lin3s[c] = new THREE.Color(c)); // 정점 색은 선형 값으로 섞는다
 const curve = pts => new THREE.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : new THREE.Vector3(...p)));
@@ -4202,6 +4212,7 @@ function apply(r) {
     if (e.t === 'kfx') { const s = SKINS[e.v[2] - 1]; if (s?.t) { // 일반 등급은 무늬뿐
       fx.push({ v: ['kfx', ...e.v], t: now }); const n0 = s.snd || [520 + e.v[2] * 30, 780 + e.v[2] * 30, 'triangle'], p = { x: e.v[0], y: e.v[1] }, v = Math.max(0, 1 - dist(me, p) / 900); if (s.t > 4) cry(e.v[2], .35 * v, panOf(p)); for (let i = 0; i < 1 + Math.min(3, s.t); i++) chime(n0[0] * (1 + i * .3), (.35 + s.t * .08) * v, panOf(p), i * .07); } continue; } // 스킨 처치 효과
     if (e.t === 'fin') { startFin(e.v); continue; } // 막킬
+    if (e.t === 'feat') { if (!tut) featQ = { v: e.v, t: now }; continue; } // 에이스, 클러치
     if (e.t === 'work') { workSound(e.by, e.v); continue; }
     if (e.t === 'mark') { showMark(e.v[0], e.v[1]); continue; }
     if (e.t === 'decoy') { decoys.push({ x: e.v[0], y: e.v[1], a: e.v[2], team: e.v[3], c: e.v[4], t: now, id: 'd' + e.v[5] }); continue; }
@@ -4741,7 +4752,7 @@ function countTick(r, now) {
     loadBag(); ctDirty = false; store('ct', seenCt);
     if (S.ph === 'over' || S.ph === 'lobby') saveBag(); else { store(bagKey(), bag); if (acct) { acct.up = 1; store('acct', acct); } } // 계정에는 경기가 끝날 때 올린다. 그 전에 나가면 다음에 들어올 때 올라간다
   }
-  if (now > wonOff && !finNow && (wonQ.length || wonOff)) { const o = wonQ.shift(), el = $('won'); wonOff = o ? now + 3400 : 0; el.className = o ? 'on' : ''; if (!o) return;
+  if (now > wonOff && !finNow && !featQ && !featNow && (wonQ.length || wonOff)) { const o = wonQ.shift(), el = $('won'); wonOff = o ? now + 3400 : 0; el.className = o ? 'on' : ''; if (!o) return;
     el.style.setProperty('--c', TIERS[o.t].c); el.querySelector('small').textContent = '도전 과제 달성' + (wonQ.length ? ' · ' + wonQ.length + '개 더' : ''); el.lastChild.textContent = '칭호 “' + o.n + '”'; if (el.children.length > 2) el.firstChild.remove(); el.prepend(badge(o)); play('coins'); }
 }
 function cardTick(now) { // 서버 답이 올 때마다
@@ -4754,7 +4765,7 @@ function cardTick(now) { // 서버 답이 올 때마다
     if (on && S.ph === 'over') { const o = bestOf(); showCards('mvp', 0, cardOf(o, true, '최우수 선수')); }
   }
   const by = on && !S.my.al && S.ph !== 'over' && S.ph !== 'prep' && S.kb || null;
-  if (by !== killBy && !finNow) { killBy = by; const o = S.roster.find(o => o.id === by); if (o) showCards('kill', KILL_MS, labeled('나를 쓰러뜨린 상대', cardOf(o, true, CHARS[o.c].name))); else if ($('pcards').className === 'kill') showCards(); }
+  if (by !== killBy && !finNow && !featQ && !featNow) { killBy = by; const o = S.roster.find(o => o.id === by); if (o) showCards('kill', KILL_MS, labeled('나를 쓰러뜨린 상대', cardOf(o, true, CHARS[o.c].name))); else if ($('pcards').className === 'kill') showCards(); }
   if (finNow && $('pcards').className === 'kill') { showCards(); killBy = null; } // 마무리 장면을 가리지 않고, 끝난 뒤에 다시 보여 준다
   if (now > cardOff) { cardOff = Infinity; showCards(); }
 }
@@ -5194,6 +5205,9 @@ const SND = {
   door: [1.1, 'room', 0.3, 1.8, 0.25, k => { k.clk(0, 0.6, 900); k.saw(0.03, 0.6, 0.3, 82, 96, 600, 900, 0.05); for (let i = 0; i < 14; i++) k.clk(0.05 + i * 0.043, 0.24, k.rr(900, 1500)); k.hit(0.68, 1, 70, 0.22); k.clk(0.68, 0.8, 700); }],
   pad: [0.9, 'room', 0.2, 1.4, 0.26, k => { k.hit(0, 0.9, 80, 0.15); k.saw(0, 0.5, 0.5, 130, 620, 700, 4500, 0.01); k.wh(0.02, 0.6, 0.9, 500, 3200, 0.9); }],
   // 라운드와 장치
+  shard: [1, 'hall', 0.2, 1.4, 0.24, k => { k.f(0, 0.5, 0.7, 988, 2.76, 2.2); k.o(0, 0.4, 0.3, 2960); k.n(0, 0.02, 0.6, 'highpass', 3200); k.hit(0, 0.7, 95, 0.14); k.spk(0.02, 0.35, 0.16, 7, 3000, 8000); }], // 에이스와 클러치: 조각 하나가 부딪는 소리. 갈수록 높게 튼다
+  ace: [3, 'hall', 0.36, 1.5, 0.3, k => { k.wh(0, 0.2, 0.6, 500, 6000, 1); k.boom(0.16, 0.6, 0.8); for (const s of [3, 7, 10, 15]) k.saw(0.16, 1.5, 0.34, NT(s - 12), NT(s - 12), 5200, 700, 0.008); k.bell(0.18, 0.5, [NT(3), NT(10), NT(15), NT(19), NT(22)], 1.2, 0.09); k.ah(0.2, 2, 0.5, [NT(-9), NT(-2), NT(3)], 0.15, 1.1); k.spk(0.3, 1.5, 0.12, 26); }],
+  clutch: [2.8, 'hall', 0.34, 1.5, 0.3, k => { k.wh(0, 0.18, 0.6, 5000, 500, 1); k.clk(0.12, 1.2, 1500); k.clk(0.17, 1, 1100); k.hit(0.16, 1.1, 58, 0.5); for (const s of [0, 7, 12]) k.saw(0.16, 1.4, 0.34, NT(s - 14), NT(s - 14), 3600, 420, 0.008); k.bell(0.24, 0.5, [NT(10), NT(17), NT(22)], 1.3, 0.16); k.pad(0.2, 1.9, 0.4, [NT(-14), NT(-7), NT(-2), NT(2)], 0.08, 2600); }],
   round: [1.8, 'hall', 0.3, 1.5, 0.27, k => { k.hit(0, 1, 60, 0.4); k.saw(0, 0.9, 0.5, NT(-12), NT(-12), 3000, 300, 0.005); k.saw(0.18, 1, 0.5, NT(-5), NT(-5), 3400, 300, 0.005); k.bell(0.18, 0.3, [NT(7), NT(12)], 0.8, 0.02); }],
   win: [3, 'hall', 0.35, 1.3, 0.28, k => { for (const [t, s] of [[0, 0], [0.16, 4], [0.32, 7], [0.5, 12]]) { k.saw(t, t > 0.4 ? 1.5 : 0.35, 0.4, NT(s - 9), NT(s - 9), 4200, 600, 0.006); k.bell(t, 0.3, [NT(s + 3)], 0.9); } k.hit(0.5, 1, 65, 0.4); k.pad(0.5, 1.8, 0.5, [NT(-9), NT(-5), NT(-2), NT(3)], 0.03, 3000); k.spk(0.55, 1.2, 0.1, 18); }],
   lose: [2.8, 'deep', 0.35, 1.3, 0.26, k => { for (const [t, s] of [[0, 0], [0.24, -2], [0.5, -5]]) k.saw(t, t > 0.4 ? 1.7 : 0.45, 0.5, NT(s - 9), NT(s - 9), 1900, 250, 0.01); k.hit(0.5, 0.9, 50, 0.5); k.pad(0.5, 1.8, 0.4, [NT(-26), NT(-14), NT(-11)], 0.05, 900); }],
@@ -5524,7 +5538,7 @@ function worldSound(now) { // 서버에서 새 상태가 올 때마다: 새로 �
     const won = !my || my.t == null ? null : (S.msg || '').startsWith(TEAMN[my.t]), boom = /폭발/.test(S.msg || '');
     if (S.ph === 'live' && phWas === 'prep') play('round', 0.8);
     if (S.ph === 'planted' && S.dev) play('planted', devVol(S.dev), panOf(S.dev));
-    if (S.ph === 'end') { const d = devWas || me; if (phWas === 'planted' && /해체/.test(S.msg || '')) play('defused', devVol(d), panOf(d)); if (boom) play('blast', Math.max(0.35, devVol(d)), panOf(d)); if (won != null) play(won ? 'win' : 'lose', 0.6, 0, { at: phWas === 'planted' ? 2 : 0.6, rate: 1.12 }); }
+    if (S.ph === 'end') { const d = devWas || me; if (phWas === 'planted' && /해체/.test(S.msg || '')) play('defused', devVol(d), panOf(d)); if (boom) play('blast', Math.max(0.35, devVol(d)), panOf(d)); if (won != null && !(featQ && !finNow)) play(won ? 'win' : 'lose', 0.6, 0, { at: phWas === 'planted' ? 2 : 0.6, rate: 1.12 }); }
     if (S.ph === 'over' && won != null) play(won ? 'win' : 'lose', 1, 0, { rate: 0.94 });
   }
   for (const [id, w] of works) { const q = others.get(id); if (!q || S.ph !== w.ph || Math.hypot(q.tx - w.x, q.ty - w.y) > 25) { w.s?.stop(); works.delete(id); } } // 하다가 죽거나 자리를 뜨면 끊긴다
@@ -5624,6 +5638,18 @@ function finDraw(n, T, own) {
   { const w = n.f.state(T).beam || 0, a = Math.atan2(camera.position.x - n.x, camera.position.z - n.y); put(beamGeo, beamTex, c[3], w, s * (.5 + w * 1.6), s * 17, 1, 0, a); put(beamGeo, beamTex, '#fffdf4', w, s * w * .7, s * 16, 1, 0, a); }
   put(flatGeo, runeTex, c[3], .75 * gone * sm(T, 0, .4), s * 4.4, 1, s * 4.4, 1, T * .5); put(flatGeo, glowTex, c[3], .5 * gone * sm(T, 0, .3), s * 7, 1, s * 7, .8);
   if (!own) { const a = n.view + (n.calm ? 0 : (T - 1.9) * .16), d = Math.max(s * 5, n.dist) * (1.05 - T * .03), h = f + s * 3.6 + d * .12; camera.position.set(n.x + Math.cos(a) * d, h, n.y + Math.sin(a) * d); camera.lookAt(n.x, f + s * (2.6 + n.T * .3), n.y); }
+}
+// 에이스와 클러치: 라운드가 끝날 때 서버가 알린다(feat). 스킨 마무리가 돌고 있으면 featQ에서 기다렸다가 바로 이어서 나온다
+const FEAT = window.featKit(THREE, renderer); let featQ = null, featNow = null;
+function featShow(now) {
+  if (S.ph !== 'end') { featQ = null; if (featNow) { featNow = null; $('feat').className = ''; $('feat').replaceChildren(); } return; }
+  if (featNow && (now - featNow.t) / 1000 > FEAT.len(featNow.n)) { featNow = null; $('feat').className = ''; $('feat').replaceChildren(); }
+  if (!featQ || finNow || now - featQ.t < 350) return;
+  const [id, kind, n, vs] = featQ.v, o = S.roster.find(o => o.id === id), el = $('feat'), add = (t, s) => { const e = document.createElement(t); e.textContent = s; el.append(e); return e; }; featQ = null; if (!o) return;
+  featNow = { t: now, kind, n: Math.min(5, n) }; if ($('pcards').className === 'kill') showCards(); const b = FEAT.burst(featNow.n);
+  el.className = ''; el.replaceChildren(); add('h2', ['', '에이스', '클러치', '에이스 클러치'][kind]); const p = add('p', ''); nameIn(p, o); const em = document.createElement('em'); em.textContent = [kind & 1 && ` 혼자서 ${n}명 모두 처치`, kind > 1 && ` 1 대 ${vs} 승리`].filter(Boolean).join(' ·'); p.append(em); el.append(cardOf(o, true, CHARS[o.c].name));
+  el.style.setProperty('--b', b + 's'); el.style.setProperty('--life', FEAT.len(featNow.n) + 's'); void el.offsetWidth; el.className = 'on k' + kind;
+  for (let i = 0; i < featNow.n; i++) play('shard', .75, 0, { at: FEAT.hitAt(i), rate: 2 ** ([0, 2, 4, 7, 9][i + 5 - featNow.n] / 12) }); play(kind & 1 ? 'ace' : 'clutch', .98, 0, { at: b - .16 }); if (kind === 3) play('clutch', .45, 0, { at: b - .16 });
 }
 // 신화의 무기고와 뽑기 뒤에 펼치는 하늘: [위에서 아래로 네 색, 안개, 구름빛]
 const SKY = {
@@ -6898,6 +6924,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   camera.userData.sky.position.copy(camera.position);
   mapGroup.userData.sortWalls?.(camera.position); VX.flush();
   if (apexT(now)) APEX.lean = leanEffects, APEX.draw(finNow, apexT(now), scene, camera); else renderer.render(scene, camera);
+  featShow(now); if (featNow) FEAT.draw(featNow.kind, featNow.n, (now - featNow.t) / 1000, renderer.domElement.width, renderer.domElement.height);
 
   // ---- HUD (2D 캔버스를 위에 겹침) ----
   const CW = hud.width, CH = hud.height;
@@ -6940,7 +6967,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     ctx.fillStyle = '#05070c'; ctx.beginPath(); ctx.rect(0, 0, CW, CH); ctx.arc(CW / 2, CH / 2, rad, 0, Math.PI * 2, true); ctx.fill();
     ctx.strokeStyle = '#05070c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(CW / 2 - rad, CH / 2); ctx.lineTo(CW / 2 + rad, CH / 2); ctx.moveTo(CW / 2, CH / 2 - rad); ctx.lineTo(CW / 2, CH / 2 + rad); ctx.stroke();
   } else if (alive) { // 조준점: 설정에서 고른 그림
-    ctx.globalAlpha = OPT.alpha; ctx.drawImage(xhair, (CW >> 1) - 40, (CH >> 1) - 40); ctx.globalAlpha = 1;
+    ctx.globalAlpha = featNow ? 0 : OPT.alpha; ctx.drawImage(xhair, (CW >> 1) - 40, (CH >> 1) - 40); ctx.globalAlpha = 1;
   }
 
   // 미니맵
@@ -7069,7 +7096,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       ctx.fillStyle = '#ffd166'; ctx.fillRect(CW / 2 - 150, CH / 2 + 60, 300 * Math.min(1, me.prog), 16);
       text(my.t === S.atk ? '장치 설치 중' : '장치 해체 중', CW / 2, CH / 2 + 50);
     }
-    if (!my.al && !finNow && S.ph !== 'prep' && S.ph !== 'lobby') { // 사망 요약: 누구에게, 무슨 총으로, 어디를, 얼마나
+    if (!my.al && !finNow && !featNow && S.ph !== 'prep' && S.ph !== 'lobby') { // 사망 요약: 누구에게, 무슨 총으로, 어디를, 얼마나
       text('사망. 다음 라운드를 기다리는 중', CW / 2, CH - 100, 22, '#ff8a8a');
       const rows = new Map(); let total = 0;
       for (const [by, w, part, dmg] of S.log) {
@@ -7097,7 +7124,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     if (hitMark && now - hitMark.t < 250) { const k = 1 - (now - hitMark.t) / 250, g = 7 + 6 * k; ctx.strokeStyle = hitMark.part === 'head' ? '#ffd166' : '#ffffff'; ctx.lineWidth = 3; ctx.globalAlpha = k; ctx.beginPath(); // 명중 표시: 조준선 둘레의 X
       for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { ctx.moveTo(CW / 2 + sx * g, CH / 2 + sy * g); ctx.lineTo(CW / 2 + sx * (g + 10), CH / 2 + sy * (g + 10)); } ctx.stroke(); ctx.globalAlpha = 1; }
     if (dmgNum && now - dmgNum.t < 700) text(dmgNum.v + (dmgNum.head ? ' 머리' : ''), CW / 2 + 50, CH / 2 - 22 - (now - dmgNum.t) * 0.03, 20, dmgNum.head ? '#ffd166' : '#ffffff');
-    if (killT && now - killT < 1200) text('처치', CW / 2, CH / 2 + 74, 26, '#ff6b6b');
+    if (killT && now - killT < 1200 && !featNow) text('처치', CW / 2, CH / 2 + 74, 26, '#ff6b6b');
     if (hitDir && now - hitDir.t < 1000 && alive) { const a = hitDir.a - yaw - Math.PI / 2; ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 12; ctx.globalAlpha = 1 - (now - hitDir.t) / 1000; ctx.beginPath(); ctx.arc(CW / 2, CH / 2, CH * 0.22, a - 0.3, a + 0.3); ctx.stroke(); ctx.globalAlpha = 1; } // 맞은 방향: 화면 위쪽이 앞
     // 장치 설치 / 해체 안내
     if (alive && playing() && me.prog === 0) {
@@ -7124,7 +7151,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   if (S.ph === 'prep') text(`${role} 준비! ${tm}`, CW / 2, CH / 2 - 80, 44, '#ffd166');
   if (S.msg !== msgWas) { msgWas = S.msg; msgT = now; }
   if (!finNow?.apex && (my?.al || others.has(watch))) for (const t of [FIN_CUT, finLife * 1000]) { const a = 1 - Math.abs(now - finT - t) / 170; if (a > 0) { ctx.fillStyle = `rgba(4,12,20,${a})`; ctx.fillRect(0, 0, CW, CH); } } // 보던 눈과 마무리 장면을 오갈 때 잠깐 어두워진다
-  const stay = finNow && !finNow.apex ? Math.max(0, Math.min(1, (1500 - now + msgT) / 300)) : 1; // 마무리가 피어나면 알림 띠가 비켜 준다
+  const stay = finNow && !finNow.apex ? Math.max(0, Math.min(1, (1500 - now + msgT) / 300)) : featNow ? Math.max(0, 1 - (now - featNow.t) / 200) : 1; // 마무리나 에이스가 피어나면 알림 띠가 비켜 준다
   if (S.msg && stay) { ctx.globalAlpha = stay; const CH = finNow ? 392 : hud.height, k = Math.min(1, (now - msgT) / 250), bw2 = CW * (0.3 + 0.7 * k); const g = ctx.createLinearGradient(CW / 2 - bw2 / 2, 0, CW / 2 + bw2 / 2, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(10,14,24,.78)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(CW / 2 - bw2 / 2, CH / 2 - 128, bw2, 76); ctx.fillStyle = 'rgba(255,209,102,.8)'; ctx.fillRect(CW / 2 - bw2 * 0.3, CH / 2 - 128, bw2 * 0.6, 2); ctx.fillRect(CW / 2 - bw2 * 0.3, CH / 2 - 54, bw2 * 0.6, 2); ctx.globalAlpha = k * stay; text(S.msg, CW / 2, CH / 2 - 76, 40 + (1 - k) * 16, '#ffd166', 'center', CW * 0.9); ctx.globalAlpha = 1; } // 라운드 알림: 가운데 띠가 펼쳐지며 글자가 들어온다
   if (tut) tutMark();
   drawFps(now, Math.round(20 + H * ms));
