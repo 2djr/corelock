@@ -1583,6 +1583,25 @@ function drawSkin(own, rnd = Math.random) {
 const giftSoon = (s, now = Date.now()) => now < Date.parse(s.from + 'T00:00:00+09:00'), giftOf = (now = Date.now()) => SKINS.findIndex(s => s.gift && !giftSoon(s, now) && now < Date.parse(s.gift + 'T00:00:00+09:00') + 864e5) + 1;
 // 모을 수 있는 수: 선물은 받은 것만 센다
 const skinTotal = own => SKINS.reduce((n, s, i) => n + (s.t < 0 ? 0 : SKIN_GUNS.filter(w => !s.gift && !s.cup || own[i + 1 + w]).length), 0), skinLive = k => SKINS[parseInt(k) - 1]?.t >= 0;
+// 처음부터 쓰는 캐릭터: 직업마다 하나. rules.js CD_OK의 앞 여섯 명과 같아야 한다(같은 팀에서 겹치면 서버가 앞에서부터 빈 캐릭터를 준다)
+const FREE_CHARS = ['bolt', 'haze', 'lumi', 'sona', 'gard', 'ember'], CHAR_COST = 500;
+// 코어로 하는 일은 모두 여기서 한다. 로그인한 사람 것은 서버(shop.js)가, 로그인하지 않은 사람 것은 화면이 부른다. 되면 bag을 바꾸고 얻은 것을, 안 되면 그대로 두고 null을 준다
+// d: { op: 'draw' 스킨 뽑기 n | 'cards' 배너 뽑기 n | 'char' 캐릭터 id | 'card' 배너·칭호 tab, k | 'gift' 선물 w }, st: cards.js의 기록, ids: 모든 캐릭터
+function trade(bag, d, BOOK, st, ids, rnd = Math.random, now = Date.now()) {
+  const n = d.n === 10 ? 10 : 1, spend = c => bag.c >= c && (bag.c -= c, true), got = [];
+  if (d.op === 'draw' || d.op === 'cards') {
+    const key = d.op === 'draw' ? 'own' : 'cs', has = { ...bag[key] };
+    while (got.length < n) { const g = key === 'own' ? drawSkin(has, rnd) : { cd: BOOK.draw(st, has, rnd) }; if (!g || g.cd === 0) return null; has[g.cd ? 'c' + g.cd : g.k + g.w] = 1; got.push(g); }
+    if (!spend(n === 10 ? DRAW10_COST : DRAW_COST)) return null; bag[key] = has; return got;
+  }
+  if (d.op === 'char') return ids.includes(d.id) && !FREE_CHARS.includes(d.id) && !bag.ch[d.id] && spend(CHAR_COST) ? (bag.ch[d.id] = 1, got) : null;
+  if (d.op === 'card') { const L = d.tab === 'c' ? BOOK.CARDS : d.tab === 't' ? BOOK.TITLES : {}, o = Number.isInteger(d.k) && L[d.k]; return o && o.cost && !BOOK.has(o, d.tab + d.k, st, bag.cs) && spend(o.cost) ? (bag.cs[d.tab + d.k] = 1, got) : null; }
+  if (d.op === 'gift') {
+    const k = giftOf(now), pick = k && SKINS[k - 1].pick, has = w => bag.own[k + w]; if (!k || (pick ? !SKIN_GUNS.includes(d.w) || SKIN_GUNS.some(has) : SKIN_GUNS.every(has))) return null;
+    for (const w of pick ? [d.w] : SKIN_GUNS) { bag.own[k + w] = 1; got.push({ k, w }); } return got;
+  }
+  return null;
+}
 // SKINS-END
 
 // ---- 스킨 무늬: 사방으로 이어지는 512칸 그림 한 장. 두 번째 판(gl)에 흰색으로 칠한 곳은 그늘에서도 스스로 빛난다 ----
@@ -4488,6 +4507,7 @@ function apply(r) {
   if ((!S || r.id !== myId) && !ADMIN) { sendSkins(); sendName(); } // 새로 들어왔거나 서버가 나를 잊었으면 이름과 끼운 스킨을 다시 알린다
   if (r.nw != null && r.nw !== socN) { socN = r.nw; social(); loadQuest(); } // 친구 요청, 초대, 클랜 소식이 왔다
   if (r.won) setWon(r.won);
+  if (r.co != null && acct) gotBag({ c: r.co });
   S = r; myId = r.id; lastSeq = r.seq; leftAt = performance.now();
   if (wallKey() !== doorKey) applyDoors(); lvSee();
   const now = performance.now();
@@ -4733,15 +4753,22 @@ function showBio(id) {
   $('skills').children[2].after(b);
 }
 const lobbyPanel=$('panel');
-// ---- 무기고: 코어, 뽑기, 스킨 장착, 산 캐릭터. 이 브라우저(localStorage)에 두고, 로그인했으면 계정에도 저장한다 ----
-// shortcut: 가진 스킨과 캐릭터, 코어를 서버가 확인하지 않는다(브라우저 개발자 도구로 고칠 수 있다). 그러는 사람이 생기면 보상과 구매를 서버로 옮긴다
+// ---- 무기고: 코어, 뽑기, 스킨 장착, 산 캐릭터. 로그인했으면 코어와 가진 것은 서버가 정하고 여기에는 보여 줄 사본만 둔다. 아니면 이 브라우저(localStorage)에 둔다 ----
 const bag = { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0 }; // cs: 산 카드와 칭호('c2', 't5'), cd와 tt: 끼운 카드와 칭호, n: 도전 과제에서 센 것
-// 처음부터 쓰는 캐릭터: 직업마다 하나. rules.js CD_OK의 앞 여섯 명과 같아야 한다(같은 팀에서 겹치면 서버가 앞에서부터 빈 캐릭터를 준다)
-const FREE_CHARS = ['bolt', 'haze', 'lumi', 'sona', 'gard', 'ember'], CHAR_COST = 500, owned = id => FREE_CHARS.includes(id) || !!bag.ch[id];
+const owned = id => FREE_CHARS.includes(id) || !!bag.ch[id];
 const taken = id => S?.my?.t != null && S.roster.some(o => o.t === S.my.t && o.id !== myId && o.c === id); // 같은 팀이 이미 고른 캐릭터
 const banning = () => S?.ph === 'lobby' && S.mm?.at === 1 && !S.mm.st && S.my?.t != null, banned = id => !!S?.mm?.ban?.includes(id); // 빠른 매칭의 밴 차례, 막힌 캐릭터
-function buyChar(id) {
-  loadBag(); if (!owned(id) && bag.c >= CHAR_COST) { bag.c -= CHAR_COST; bag.ch[id] = 1; saveBag(); play('coins'); }
+const gotBag = b => { loadBag(); Object.assign(bag, b); store(bagKey(), bag); recUI(); if (lobbyPanel.dataset.view === 'armory' && !pull && !$('reveal').classList.contains('open')) armoryUI(); }; // 서버가 알려 준 코어와 가진 것
+let buying = false;
+async function buy(d) { // 얻은 것의 목록, 못 샀으면 null
+  if (buying) return null; const a = acct; if (!a) { loadBag(); const got = trade(bag, d, BOOK, cardStat(), rosterIds); if (got) saveBag(); return got; }
+  buying = true;
+  try { const r = await api('shop', { tok: a.tok, ...d }); if (acct !== a) return null; gotBag(r.bag); return r.got; }
+  catch (e) { if (e.code === 401 && acct === a) signOut(e.message); else if (d.op !== 'solo') call1(e.code ? e.message : '서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.'); return null; }
+  finally { buying = false; }
+}
+async function buyChar(id) {
+  if (!owned(id) && await buy({ op: 'char', id })) play('coins');
   if (owned(id)) { peek = null; if (taken(id)) lastSig = ''; else { sel.char = id; pick(); } }
   recUI();
 }
@@ -4753,9 +4780,10 @@ loadBag();
 const dev = store('dev') || Math.random().toString(36).slice(2) + Date.now().toString(36); store('dev', dev); // 이 브라우저의 번호: 창 둘로 양 팀에 들어가면 서버가 한 사람으로 센다
 const sendSkins = () => { send({ t: 'skin', eq: bag.eq, cd: bag.cd, tt: bag.tt, rq: bag.n.rq }); if (!local && !gs) send({ t: 'acct', tok: acct && acct.tok, dev }); }; // 로그인한 사람은 누구인지도 알려야 전적이 계정에 쌓인다
 let gain = 0, gainWhy = 0; const paid = new Set(); // paid: 창 둘이 다른 방에서 함께 끝나면 bag.last가 번갈아 바뀌어 같은 경기를 또 받는 것을 막는다
-function earn(gid, core, why) { // 이긴 경기마다 한 번만 받는다
-  if (paid.has(gid)) return; paid.add(gid); loadBag(); if (bag.last === gid) return;
-  bag.last = gid; bag.c += core; saveBag(); recUI();
+async function earn(gid, core, why) { // 이긴 경기마다 한 번만 받는다. 로그인했으면 코어는 서버가 더해서 알려 주고(r.co), 서버 없이 도는 연습전만 달라고 한다
+  if (paid.has(gid)) return; paid.add(gid); loadBag();
+  if (acct) { if (local && core && !await buy({ op: 'solo' })) return; }
+  else { if (bag.last === gid) return; bag.last = gid; bag.c += core; saveBag(); recUI(); }
   gain = core; gainWhy = why; if (core) { play('coins'); }
 }
 const look = { k: 19, w: 'rifle' }, wname = w => w === 'knife' ? '칼' : WEAPONS[w].name.split(' ').slice(1).join(' '), sname = (k, w) => SKINS[k - 1].n + ' ' + wname(w);
@@ -4825,7 +4853,7 @@ function giftUI() { // 기간 안에 아직 받지 않은 선물이 있으면 �
   return giftOf();
 }
 $('claim').onclick = () => {
-  const k = giftLeft(); if (!k) return armoryUI(); if (SKINS[k - 1].pick) return pickGift(k); takeGift(k, SKIN_GUNS);
+  const k = giftLeft(); if (!k) return armoryUI(); if (SKINS[k - 1].pick) return pickGift(k); takeGift(k);
 };
 // 대회 상품: 누가 받았는지는 서버만 안다. 접속할 때와 바뀔 때 알려 주면(r.won) 그대로 맞추고, 처음 보는 상품은 대기실에 있을 때 보여 준다
 let wonNew = false;
@@ -4842,22 +4870,19 @@ function showWon() {
 function pickGift(k) { // 11종 가운데 하나를 고르고, 한 번 더 확인한 뒤에 받는다
   let sel = ''; const box = $('pickGuns'), say = () => { $('pickSay').textContent = sel ? `선택: ${sname(k, sel)}. 한 번 받으면 다른 무기로 바꿀 수 없습니다.` : '11종 가운데 하나만 받을 수 있습니다. 받을 무기를 고르세요.'; $('pickOk').disabled = !sel; $('pickOk').textContent = sel ? wname(sel) + ' 받기' : '무기를 고르세요'; };
   $('pickT').textContent = SKINS[k - 1].n + ' 고르기'; box.textContent = ''; for (const w of SKIN_GUNS) { const b = document.createElement('button'); b.type = 'button'; b.append(photo(k, w), wname(w)); b.setAttribute('aria-pressed', 'false'); b.onclick = () => { sel = w; for (const o of box.children) o.setAttribute('aria-pressed', String(o === b)); say(); }; box.append(b); }
-  $('pickOk').onclick = () => { $('pick').close(); loadBag(); if (sel && giftLeft() === k) takeGift(k, [sel]); else armoryUI(); }; say(); $('pick').showModal();
+  $('pickOk').onclick = () => { $('pick').close(); loadBag(); if (sel && giftLeft() === k) takeGift(k, sel); else armoryUI(); }; say(); $('pick').showModal();
 }
 $('pickNo').onclick = () => $('pick').close();
-function takeGift(k, guns) {
-  loadBag(); const got = guns.map(w => ({ k, w })), one = guns.length < 2; for (const w of guns) bag.own[k + w] = 1; saveBag();
+async function takeGift(k, w) {
+  const got = await buy({ op: 'gift', w }), one = !!w; if (!got) return armoryUI();
   startPull(one ? got : got.filter(g => g.w === 'rifle'), () => { showGot(got, one ? 1 : 6, one ? '장착' : '모두 장착', false, () => { loadBag(); for (const w of SKIN_GUNS) if (bag.own[k + w]) bag.eq[w] = k; saveBag(); sendSkins(); $('reveal').classList.remove('open'); photoJobs.length = 0; armoryUI(); }); if (!one) look.w = 'rifle'; });
 }
 $('odds').textContent = '한 번 뽑을 때 확률'; for (const T of TIERS) { const b = document.createElement('b'); b.textContent = `${T.n} ${T.p}%`; b.className = 't' + TIERS.indexOf(T); b.style.setProperty('--c', T.c); $('odds').append(b); }
 $('odds').append('　이미 가진 스킨과 기간 한정 스킨은 나오지 않습니다. 성능은 모두 같습니다.');
 $('gunView').onclick = () => { lookI = performance.now() / 1000; };
 $('wear').onclick = () => { loadBag(); if (!bag.own[look.k + look.w]) return; if (bag.eq[look.w] === look.k) delete bag.eq[look.w]; else bag.eq[look.w] = look.k; saveBag(); sendSkins(); photoJobs.length = 0; armoryUI(); };
-function draw(n) {
-  loadBag(); const cost = n === 10 ? DRAW10_COST : DRAW_COST; if (bag.c < cost) return;
-  const got = []; for (let i = 0; i < n; i++) { const g = drawSkin(bag.own); if (!g) break; bag.own[g.k + g.w] = 1; got.push(g); }
-  if (!got.length) return;
-  bag.c -= cost; saveBag(); // 결과를 먼저 저장하고 보여 준다: 창을 닫아도 사라지지 않는다
+async function draw(n) {
+  const cost = n === 10 ? DRAW10_COST : DRAW_COST, got = await buy({ op: 'draw', n }); if (!got) return; // 결과를 먼저 저장하고 보여 준다: 창을 닫아도 사라지지 않는다
   startPull(got, () => showGot(got, n === 10 ? 5 : 1, `한 번 더 · ${cost}`, bag.c < cost, () => draw(n)));
 }
 const pullTier = g => g.cd ? CARDS[g.cd].t : SKINS[g.k - 1].t; // 뽑기에서 나온 것은 스킨 { k, w } 아니면 배너 { cd }
@@ -4942,7 +4967,7 @@ async function api(name, body) {
   if (!r.ok) throw Object.assign(new Error(o.err), { code: r.status }); return o;
 }
 let pushing = false;
-async function pushBag() { // 코어나 스킨이 바뀔 때마다 계정에 올린다. 연결이 끊겼으면 될 때까지 다시 한다
+async function pushBag() { // 끼운 것과 도전 과제가 바뀔 때마다 계정에 올린다(코어와 가진 것은 서버가 받지 않는다). 연결이 끊겼으면 될 때까지 다시 한다
   if (!acct) return; acct.up = 1; store('acct', acct); if (pushing) return; pushing = true;
   for (let a; (a = acct) && a.up;) {
     a.up = 0;
@@ -5057,18 +5082,15 @@ function profUI(open) {
 }
 for (const b of $('prof').querySelectorAll('[data-tab]')) b.onclick = () => { prof.tab = b.dataset.tab; $('cardGrid').scrollTop = 0; profUI(); };
 $('oddsC').textContent = '배너 뽑기 확률: ' + BOOK.ODDS.map((p, t) => p && `${TIERS[t].n} ${p}%`).filter(Boolean).join(', ') + '. 이미 가진 배너는 나오지 않고, 마음에 드는 것은 바로 살 수도 있습니다.';
-function drawCards(n) {
-  loadBag(); const cost = n === 10 ? DRAW10_COST : DRAW_COST, st = cardStat(), got = []; if (bag.c < cost) return;
-  for (let i = 0; i < n; i++) { const cd = BOOK.draw(st, bag.cs); if (!cd) break; bag.cs['c' + cd] = 1; got.push({ cd }); }
-  if (!got.length) return;
-  bag.c -= cost; saveBag(); // 스킨 뽑기처럼 결과를 먼저 저장하고 보여 준다
+async function drawCards(n) {
+  const cost = n === 10 ? DRAW10_COST : DRAW_COST, got = await buy({ op: 'cards', n }); if (!got) return;
   startPull(got, () => showGot(got, n === 10 ? 4 : 1, `한 번 더 · ${cost}`, bag.c < cost || cardLeft(cardStat()) < n, () => drawCards(n)));
 }
 $('drawC1').onclick = () => drawCards(1); $('drawC10').onclick = () => drawCards(10);
-$('pickB').onclick = () => {
-  loadBag(); const tab = prof.tab, k = prof[tab], o = (tab === 'c' ? CARDS : TITLES)[k];
-  if (!cardGot(tab, k, cardStat())) { if (!(o.cost <= bag.c)) return profUI(); bag.c -= o.cost; bag.cs[tab + k] = 1; play('coins'); }
-  bag[tab === 'c' ? 'cd' : 'tt'] = k; saveBag(); sendSkins(); recUI();
+$('pickB').onclick = async () => {
+  loadBag(); const tab = prof.tab, k = prof[tab];
+  if (!cardGot(tab, k, cardStat())) { if (!await buy({ op: 'card', tab, k })) return profUI(); play('coins'); }
+  loadBag(); bag[tab === 'c' ? 'cd' : 'tt'] = k; saveBag(); sendSkins(); recUI();
 };
 // 경기 중의 카드: 1라운드 시작에 두 팀, 쓰러지면 나를 잡은 상대, 경기가 끝나면 최우수 선수
 const LINE_MS = 5000, KILL_MS = 5200, picSeen = new Set(); let cardPh = '', lineEnd = 0, killBy = null, cardOff = 0;
@@ -5140,7 +5162,7 @@ const nameTag = (tag, lv) => { const e = document.createElement('span'); e.style
 const nameIn = (el, o) => el.replaceChildren(...o.tg ? [nameTag(o.tg, o.tl), o.n.slice(o.tg.length + 3)] : [o.n]); // 이름을 클랜 표시 색과 함께 적는다
 const clanBar = v => { const e = document.createElement('div'), i = document.createElement('i'); e.className = 'clvl'; i.style.setProperty('--v', Math.max(0, Math.min(1, v))); e.append(i); return e; };
 const goalRow = (g, wait, claim) => { // 과제 한 줄. wait: 다 채웠어도 아직 못 받는 까닭, claim: 서버에 보상을 달라고 하는 일
-  const d = document.createElement('div'), n = document.createElement('span'), s = document.createElement('small'), b = socBtn(g.got ? '받음' : wait || `코어 ${g.core} 받기`, async b => { b.disabled = true; const r = await claim(); b.disabled = false; if (r?.core) { loadBag(); bag.c += r.core; saveBag(); play('coins'); } });
+  const d = document.createElement('div'), n = document.createElement('span'), s = document.createElement('small'), b = socBtn(g.got ? '받음' : wait || `코어 ${g.core} 받기`, async b => { b.disabled = true; const r = await claim(); b.disabled = false; if (r?.core) { gotBag({ c: r.c }); play('coins'); } });
   d.className = 'goal'; s.textContent = `${g.at} / ${g.to}`; n.append(g.n, s); b.disabled = g.got || g.at < g.to || !!wait; d.append(n, b, clanBar(g.at / g.to)); return d; };
 const headed = (t, rows, none) => { const h = document.createElement('h3'), p = document.createElement('p'); h.textContent = t; p.className = 'none'; p.textContent = none || ''; return rows.length ? [h, ...rows] : none ? [h, p] : []; };
 const ONS = ['접속 안 함', '접속 중', '대기방에 있음', '경기 중'], byOn = (a, b) => !!b.on - !!a.on;
@@ -5211,7 +5233,7 @@ function questUI(msg) {
 $('questGo').onclick = () => acct ? $('enter').click() : openLogin();
 setInterval(() => { if (acct && lobbyOpen && socOpen() && !document.hidden) social(); }, 8000); // 누가 접속했는지는 이 화면을 보는 동안에만 새로 받는다
 $('mineCard').onclick = () => openView('card'); $('minePlay').onclick = () => $('enter').click(); $('mineGuns').onclick = () => openView('armory');
-function signIn(r) { acct = { id: r.id, tok: r.tok, up: 0 }; store('acct', acct); setBag(r.bag); $('name').value = r.id; sendName(); acctUI(); $('mineP').textContent = r.fresh ? '처음 쓰는 아이디라 새로 만들었습니다. 원래 쓰던 아이디가 있다면 로그아웃하고 아이디를 다시 확인하세요.' : '다시 오셨네요.'; openView('mine');
+function signIn(r) { acct = { id: r.id, tok: r.tok, up: 0 }; store('acct', acct); setBag(r.bag); $('name').value = r.id; sendName(); acctUI(); $('mineP').textContent = r.kept ? '새 아이디를 만들었습니다. 로그인 없이 모은 코어와 스킨은 너무 많아 옮기지 못했고, 이 브라우저에 그대로 있습니다. 선생님이나 관리자에게 알려 주세요.' : r.fresh ? '처음 쓰는 아이디라 새로 만들었습니다. 원래 쓰던 아이디가 있다면 로그아웃하고 아이디를 다시 확인하세요.' : '다시 오셨네요.'; openView('mine');
   social('', { name: '' }).then(r => { if (r && r.named) { $('name').value = r.nm; sendName(); } }); } // 전에 정한 이름을 다시 쓴다
 function signOut(msg) { store(bagKey(), null); acct = soc = socN = found = null; store('acct', null); setBag(); acctUI(); $('lid').value = ''; $('name').value = '플레이어' + Math.floor(Math.random() * 900 + 100); sendName(); // 같이 쓰는 기기에 앞사람 이름을 남기지 않는다
   if (lobbyPanel.dataset.view === 'mine') openView('home'); if (lobbyOpen) openLogin(msg); else note(msg); }
@@ -5222,7 +5244,7 @@ $('login').firstChild.onsubmit = async e => {
   $('lgo').disabled = true; $('lerr').textContent = '';
   try {
     loadBag(); const r = await api('enter', { id: $('lid').value, pw: $('lpw').value, bag });
-    if (r.fresh) store('bag', {}); // 들어오기 전에 모은 것은 새로 만든 계정으로 옮겨 간다 (여러 계정에 복사되지 않게 비운다)
+    if (r.fresh && !r.kept) store('bag', {}); // 들어오기 전에 모은 것은 새로 만든 계정으로 옮겨 간다 (여러 계정에 복사되지 않게 비운다)
     signIn(r); $('login').close(); $('lpw').value = '';
   } catch (e) { $('lerr').textContent = e.code ? e.message : '서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.'; }
   $('lgo').disabled = false;
@@ -5234,9 +5256,9 @@ $('mineOut').onclick = async () => {
   catch (e) { if (e.code === 401) signOut(e.message); else $('mineP').textContent = '저장하지 못해 로그아웃하지 않았습니다. 잠시 뒤 다시 눌러 주세요.'; } // 저장 못 한 채로 지우지 않는다
   $('mineOut').disabled = false;
 };
-if (!gs && !new URLSearchParams(location.search).get('admin')) api('me', { tok: acct && acct.tok }).then(r => {
+if (!gs && !new URLSearchParams(location.search).get('admin')) api('me', { tok: acct && acct.tok, bag: acct?.up ? bag : undefined }).then(r => {
   if (!r.on) return; acctUI(); if (local) social();
-  if (!acct) { if (!seeking && !room.startsWith('p-m')) openLogin(); } else if (acct.up) { pushBag(); loadRec(); loadQuest(); } else setBag(r.bag);
+  if (!acct) { if (!seeking && !room.startsWith('p-m')) openLogin(); } else if (acct.up) { const { c, own, ch, cs } = r.bag; gotBag({ c, own, ch, cs }); pushBag(); loadRec(); loadQuest(); } else setBag(r.bag);
 }).catch(e => { if (e.code === 401) signOut(e.message); else if (e.code === 503) { acctUI(); if (acct && acct.up) pushBag(); } });
 const selection=document.querySelector('.selection');
 function openView(name){

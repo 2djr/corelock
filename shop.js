@@ -1,0 +1,15 @@
+// 상점: 값, 확률, 살 수 있는지는 화면 파일의 SKINS 구간(trade)과 cards.js에 한 번만 적혀 있다. 그것을 읽어 서버에서 똑같이 돌린다(accounts.js가 부른다)
+const fs = require('fs'), path = require('path'), read = f => fs.readFileSync(path.join(__dirname, 'public', f), 'utf8');
+const page = read('index.html'), w = {};
+const { trade, SKINS, SKIN_GUNS, CHAR_COST } = new Function(page.slice(page.indexOf('// SKINS-BEGIN'), page.indexOf('// SKINS-END')) + '; return { trade, SKINS, SKIN_GUNS, CHAR_COST };')();
+const ids = [...page.match(/const SUIT = \{([\s\S]*?)\n\};/)[1].matchAll(/^  (\w+):/gm)].map(m => m[1]); // 캐릭터 차례 = 배너 번호
+new Function('window', read('cards.js'))(w); const BOOK = w.cardBook(ids, id => id);
+const stat = rows => { const pt = Object.fromEntries(rows.map(r => [r.ch, r.pt])); return { pt: id => pt[id] || 0 }; }; // 코어로 사는 배너 가운데 기록으로도 얻는 것은 캐릭터 숙련도뿐이다
+const forSale = ['c', 't'].flatMap(tab => Object.entries(tab === 'c' ? BOOK.CARDS : BOOK.TITLES).filter(([, o]) => o.cost).map(([k, o]) => [tab + k, o]));
+module.exports = {
+  trade: (bag, d, st) => trade(bag, d, BOOK, st, ids),
+  stat, lack: (bag, st) => Object.fromEntries(forSale.filter(([key, o]) => !BOOK.has(o, key, st, bag.cs)).map(([key]) => [key, 1])), // 아직 안 산 배너와 칭호
+  // 모으는 데 적어도 든 코어. 거저 받는 선물은 빼고, 스킨과 배너는 10번 뽑기 값으로 친다
+  worth: b => b.c + 90 * (Object.keys(b.own).filter(k => !SKINS[parseInt(k) - 1]?.gift).length + Object.keys(b.cs).length) + CHAR_COST * Object.keys(b.ch).length,
+  fair: b => SKINS.every((s, i) => !s.pick || SKIN_GUNS.filter(g => b.own[i + 1 + g]).length < 2), // 하나만 고르는 선물을 여럿 가질 수는 없다
+};

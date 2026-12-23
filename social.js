@@ -162,7 +162,7 @@ function social(store, whois, live, refuse) {
     },
     async fight(p, d) { const [c, o] = await rival(p, d); if (!duelAt(o.no, c.no)) no('도전이 없어졌습니다.'); if (live.war(c.no) || live.war(o.no)) no('이미 다른 클랜전이 열렸습니다.'); return battle(o, c); },
     async flee(p, d) { const [c, o] = await rival(p, d); duels.delete(o.no + '>' + c.no); duels.delete(c.no + '>' + o.no); live.poke(o.lead); }, // 거절하거나 거두기
-    async claim(p, d) { // 주간 과제 보상. 코어는 화면이 더해서 저장한다(다른 보상과 같다)
+    async claim(p, d) { // 주간 과제 보상. 코어는 accounts.js의 paid가 더한다
       const c = p.clan && await store.clan(p.clan); if (!c) no('클랜에 들어 있어야 합니다.'); const w = await weekly(c, p.id), g = Number.isInteger(d.i) && w.goals[d.i]; if (!g || g.at < g.to) no('아직 다 채우지 못했습니다.');
       if (!w.mine) no('이번 주에 사람과 겨룬 경기를 한 판은 해야 받을 수 있습니다.'); if (g.got) no('이미 받았습니다.');
       await store.take(c.no, weekOf(Date.now()), p.id, 1 << d.i); return { msg: `주간 과제 보상으로 코어 ${g.core}을 받았습니다.`, core: g.core };
