@@ -1188,6 +1188,19 @@ console.log('규칙 점검 통과');
   const score = new Function('WEAPONS', 'return ' + html.match(/const LAB_SCORE = (.*);\n/)[1])({ rifle: { auto: true } }), up = [0, 1, 2, 3, 4].map(v => [0, v]); assert.deepStrictEqual([score({ w: 'rifle', at: up, up }), score({ w: 'rifle', at: up.map(() => [0, 0]), up }), score({ w: 'rifle', at: [[0, 0]], up: [[0, 0]] })], [0, 100, null]);
   use(MAPS);
 }
+{ // 스킬 맞아 보기: 모든 캐릭터의 네 칸이 있고, 그 신호를 규칙에 넣으면 나에게 정말로 걸린다
+  const HITS = new Function('return ' + html.match(/const LAB_HITS = (\(\(\) => \{[\s\S]*?\n\}\)\(\));/)[1])(), abs = [...html.slice(html.indexOf('const CHARS = {'), html.indexOf('\n};', html.indexOf('const CHARS = {'))).matchAll(/^  (\w+): \{ name:/gm)].map(m => m[1]);
+  assert.strictEqual(Object.keys(HITS).sort().join(), abs.sort().join()); for (const c of abs) assert.strictEqual(HITS[c].length, 4, c); use(MAPS);
+  const run = (c, k) => { const s = sb.newRoom(), ids = [0, 1].map(() => sb.step(s, '', {}, [], 0).id), [p, q] = ids.map(i => s.pl[i]), h = HITS[c][k], D = h.d || 220; s.ph = 'live'; s.end = 1e9; s.bk = Infinity; s.map = 'depot'; s.sm = []; s.br = []; s.rv = []; s.ob = []; s.dl = [];
+    const [X, Y] = MAPS.depot.atk; sb.GEO = { depot: { ...MAPS.depot, walls: [] } }; Object.assign(p, { t: 0, al: true, hp: 100, x: X, y: Y }); Object.assign(q, { t: 1, al: true, hp: 100, c, x: X + D, y: Y, a: Math.PI, u: 4, sk: [3, 3, 3] });
+    const o = { s, p, q, d: D, me: ids[0], at: (e, n = 0, ms = 0, w = 0) => ({ ...e, x: p.x + n, y: p.y + w, z: 0, in: ms }), shoot: ms => ({ t: 'pew', in: ms }) }, use = { t: k === 3 ? 'ult' : 'use', k, range: h.r === 'p' ? D - (h.off || 0) : h.r || 0 }, evs = [...h.ev ? h.ev(o) : [], use].filter(e => e.t !== 'pew'), got = {};
+    if (h.go) q.x -= h.go[0] ? 0 : h.go[1];
+    for (let t = 1000; t < 9000; t += 100) { sb.step(s, ids[1], {}, evs.filter(e => Math.floor((e.in || 0) / 100) * 100 === t - 1000), t); p.seen = t; for (const f of ['sil', 'root', 'hvy', 'jammed', 'prism', 'stain', 'dazzle', 'tar', 'fx', 'mkT']) if (f === 'fx' ? p.fx : p[f] > t) got[f] = 1; if (s.rv.some(r => r.team === 1 && sb.near(p, r.x, r.y, r.r))) got.rv = 1; }
+    got.dmg = 100 - p.hp; return got; };
+  for (const [key, dmg] of Object.entries({ spark0: 40, spark3: 80, iron1: 20, ember0: 80, fuse0: 50, fuse1: 60, fuse3: 50, howser0: 70, grav3: 60, frost0: 0 })) assert.strictEqual(run(key.slice(0, -1), +key.slice(-1)).dmg, dmg, key);
+  for (const [key, f] of Object.entries({ spark2: 'sil', frost2: 'root', grav0: 'fx', grav2: 'hvy', gard1: 'fx', blink3: 'root', sona0: 'rv', sona1: 'rv', hawk0: 'rv', warden1: 'rv', tally3: 'jammed', nacre2: 'prism', nacre3: 'prism', ink1: 'tar', ink3: 'stain', keel0: 'fx', keel3: 'fx', moth0: 'dazzle', moth3: 'dazzle', pleat1: 'mkT' })) assert(run(key.slice(0, -1), +key.slice(-1))[f], key + ' ' + f);
+  use(MAPS); console.log('스킬 맞아 보기 점검 통과');
+}
 { // 클랜전 방: 자기 클랜 자리에만 앉고, 두 클랜이 다 있어야 시작하고, 모자란 자리는 AI가 채운다. 방장도 남을 빼거나 경기를 멈출 수 없다
   const s = sb.newRoom(), join = cl => { const id = sb.step(s, '', {}, [], 0).id; s.pl[id].cl = cl; return id; }, ev = (id, ...e) => sb.step(s, id, {}, e, 0), pick = (id, team) => ev(id, { t: 'pick', team, char: 'bolt' });
   s.free = true; s.war = { no: [3, 7], n: ['가', '나'] }; const x = join(0), a = join(3), a2 = join(3), b = join(7); assert.strictEqual(ev(a).host, a); assert.strictEqual(ev(x).war.me, -1); assert.strictEqual(ev(b).war.me, 1);
