@@ -925,6 +925,8 @@ console.log('규칙 점검 통과');
   s.ph = 'live'; P[b].acct = 'lee'; P[b].seen = 0; sb.step(s, a, {}, [], 9000); assert(!P[b]); sb.finish(s, 0, '', 9000);
   assert.deepStrictEqual(row(sb.tally(s)).filter(r => r.id === 'lee').map(r => [r.pt, r.g, r.d]), [[0, 1, 1]], '지다가 나가도 전적에 남는다');
   s.gone.push({ ...row(sb.tally(s)).find(r => r.id === 'kim'), pt: 0, w: 0, k: 2 }); assert.deepStrictEqual(row(sb.tally(s)).filter(r => r.id === 'kim').map(r => [r.pt, r.g, r.w, r.k]), [[100, 1, 1, 3]], '나갔다 다시 온 사람은 한 경기로 합친다');
+  s.ph = 'live'; s.pz = 1; const c = sb.step(s, '', {}, [], 9000).id; P[c].t = 1; P[c].acct = 'park'; P[c].dv = 1; sb.step(s, c, {}, [{ t: 'bye' }], 9000); s.pz = 0; sb.step(s, a, {}, [], 9040);
+  assert(!P[c] && s.dd && s.gone.some(r => r.id === 'park'), '나가기를 누르면 8초를 기다리지 않고 바로 빠지고, 장치는 떨어지고, 전적에 남는다');
   console.log('숙련도와 전적 점검 통과');
 }
 

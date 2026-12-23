@@ -206,6 +206,8 @@
   #login form,#login label{display:flex;flex-direction:column;gap:14px}#login label{gap:6px;font-size:14px;color:#bdd2dd}#login h2{margin:0;font-size:28px}#login p{margin:0;font-size:14px;line-height:1.6;color:#bdd2dd;word-break:keep-all}
   #login input{box-sizing:border-box;width:100%;font:inherit;font-size:17px;padding:12px;border:1px solid #8ccac566;border-radius:0;background:#00121e;color:#fff}#login :focus-visible{outline:2px solid #7df4e5;outline-offset:2px}
   #login button{font:inherit;font-size:15px;padding:10px;border:0;border-radius:0;background:none;color:#7df4e5;cursor:pointer}#login #lgo{background:#c9291c;color:#fff;font-size:17px;font-weight:900;padding:14px}#login button:disabled{opacity:.6}#lerr{color:#ff9a8f;font-size:14px;word-break:keep-all}#lerr:empty{display:none}
+  #menu{box-sizing:border-box;width:min(400px,94vw);padding:28px 30px 30px;border:1px solid #8ccac544;border-top:3px solid #ff5345;border-radius:0;background:#061c28;color:#fff9ec;user-select:none;-webkit-user-select:none}#menu::backdrop{background:#020d17b3}
+  #menu h2{margin:0 0 6px;font-size:28px}#menu p{margin:0 0 20px;font-size:14px;line-height:1.6;color:#bdd2dd;word-break:keep-all}#menu button{display:block;box-sizing:border-box;width:100%;margin-top:10px;padding:14px;border:1px solid #8ccac566;border-radius:0;background:none;color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer}#menu #mquit{border-color:#c9291c;background:#c9291c}#menu button:disabled{opacity:.6}#menu :focus-visible{outline:2px solid #7df4e5;outline-offset:2px}
   #reveal{display:none;position:fixed;inset:0;background:#020d17f2;z-index:5;flex-direction:column;align-items:center;justify-content:center;gap:26px;overflow:auto;padding:20px}
   #reveal.open{display:flex}#cards{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:12px;width:min(92vw,calc(var(--n)*230px))}#cards.wide{width:min(94vw,max(480px,calc(var(--n)*290px)))}#cards.wide small{padding-top:8px}
   #pullName.wide{bottom:auto;top:50%;transform:translateY(-50%)}#pullName .pc{width:min(76vw,150vh);margin:0 auto 3vh;box-shadow:0 0 60px var(--c);animation:finWord .5s both}
@@ -335,6 +337,7 @@
   <button data-k="help" style="right:278px;top:70px;width:52px;height:52px;font-size:12px">도와줘</button>
   <button data-k="mark" style="right:154px;top:70px;width:52px;height:52px;font-size:12px">핑</button>
   <button data-k="Tab" style="right:92px;top:70px;width:52px;height:52px;font-size:12px">점수</button>
+  <button data-k="menu" style="right:402px;top:70px;width:52px;height:52px;font-size:12px">메뉴</button>
 </div>
 <section id="tut" aria-live="polite" hidden><small id="tutI"></small><h2 id="tutT"></h2><p id="tutP"></p><div class="row"><span id="tutN"></span><button id="tutSkip"></button><button id="tutQuit"></button></div></section>
 <div id="shop"><div id="credits"></div><div class="row" id="guns"></div></div>
@@ -356,6 +359,7 @@
     <div id="bview"></div>
   </div>
 </div>
+<dialog id="menu" aria-labelledby="menuT" aria-describedby="menuP"><h2 id="menuT">메뉴</h2><p id="menuP"></p><button id="mback">계속하기</button><button id="mquit">경기 나가기</button></dialog>
 <dialog id="login" aria-labelledby="loginT"><form method="dialog">
 <h2 id="loginT">들어가기</h2><p>처음이면 쓰고 싶은 아이디와 비밀번호를 그냥 넣으세요. 다음에도 똑같이 넣으면 내 코어, 캐릭터, 스킨이 그대로 있습니다.</p>
 <label>아이디<input id="lid" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="2" maxlength="12" pattern="[A-Za-z0-9_가-힣]+" title="한글, 영어, 숫자로 2~12자"></label>
@@ -4135,7 +4139,7 @@ function loop() {
   if (tut) tutTick();
   const evs = outbox.splice(0), t0 = performance.now();
   call(room, myId, ADMIN ? { key: adminKey, q: lastSeq } : { x: Math.round(me.x), y: Math.round(me.y), a: +yaw.toFixed(2), z: Math.round(me.z), sp: me.sp, q: lastSeq, pg: Math.round(ping), c: me.cr ? 1 : 0 }, evs)
-    .then(r => { const dt = performance.now() - t0; ping = ping ? ping * 0.8 + dt * 0.2 : dt; fails = 0; apply(r); setTimeout(loop, gs ? 250 : 40); }) // Apps Script는 하루 사용량 제한이 있어 천천히 부른다
+    .then(r => { const dt = performance.now() - t0; ping = ping ? ping * 0.8 + dt * 0.2 : dt; fails = 0; if (evs.some(e => e.t === 'bye')) return goOut(); apply(r); setTimeout(loop, gs ? 250 : 40); }) // Apps Script는 하루 사용량 제한이 있어 천천히 부른다
     .catch(() => { if (ADMIN && !adminKey) return; if (++fails > 3) $('status').textContent = '서버 응답이 없습니다. 잠시 뒤 다시 시도합니다…'; outbox.unshift(...evs.filter(e => e.t !== 'shot' && e.t !== 'hit')); setTimeout(loop, 1000); });
 }
 function apply(r) {
@@ -4817,7 +4821,7 @@ $('modeBtn').textContent=local||gs?'조작 안내':'AI 연습전';
 $('modeBtn').onclick=()=>{if(local||gs)openView('guide');else $('tosolo').click();};
 if(!local)$('console').style.display='none';
 if(local)$('enter').firstChild.textContent='연습 플레이';
-for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift · Ctrl','사격 · 조준|좌클릭 · 우클릭','재장전 · 총 버리기|R · G','총 살펴보기|Y','떨어진 총 바꿔 들기|총 앞에서 F','총 · 근접 무기|1 2 · 3 (휠로도 전환)','위치 핑|Z · 휠 클릭','무기고 여닫기 · 큰 지도|B · M','스킬 · 필살기|Q E C · X','장치 설치 · 해체|4 또는 F 길게 · F 길게','점수판 · 마우스 해제|Tab · Esc','팀 신호 · 항복 투표|. 누르고 1~4 · P','감도 조절 · 시점 회전|[ ] · ← →']){
+for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift · Ctrl','사격 · 조준|좌클릭 · 우클릭','재장전 · 총 버리기|R · G','총 살펴보기|Y','떨어진 총 바꿔 들기|총 앞에서 F','총 · 근접 무기|1 2 · 3 (휠로도 전환)','위치 핑|Z · 휠 클릭','무기고 여닫기 · 큰 지도|B · M','스킬 · 필살기|Q E C · X','장치 설치 · 해체|4 또는 F 길게 · F 길게','점수판|Tab','메뉴 · 경기 나가기|Esc','팀 신호 · 항복 투표|. 누르고 1~4 · P','감도 조절 · 시점 회전|[ ] · ← →']){
   const [label,key]=pair.split('|');const row=document.createElement('div');row.innerHTML=label+'<b>'+key+'</b>';document.querySelector('.manual').append(row);
 }
 openView(!new URLSearchParams(location.search).has('room')?'home':local?'draft':'room');
@@ -4826,7 +4830,7 @@ for (const b of document.querySelectorAll('[data-team]')) b.onclick = () => { se
 let lastSig = '', lobbyOpen = true, wasPlay = false, seated = null; // seated: 자동으로 팀에 앉힌 적이 있는 내 번호. 방장이 뺀 사람을 다시 앉히지 않는다
 function lobbyUI() {
   if (ADMIN) { lobbyOpen = false; $('lobby').style.display = 'none'; return adminUI(); }
-  lobbyOpen = S.ph === 'lobby' || !S.my || S.my.t == null;
+  lobbyOpen = S.ph === 'lobby' || !S.my || S.my.t == null; if (lobbyOpen && $('menu').open) $('menu').close();
   $('lobby').style.display = lobbyOpen ? 'flex' : 'none';
   if (!lobbyOpen) { wasPlay = true; if ($('login').open) $('login').close(); return; }
   if (document.pointerLockElement) document.exitPointerLock();
@@ -4988,7 +4992,7 @@ function shopUI() {
   shopState = state;
   $('shop').style.display = open ? 'block' : 'none';
   if (!open) return;
-  $('credits').textContent = '무기고　 /　 '+S.my.cr+' CR　　　 1–0 무기　 Y U 방탄복　 J K L 스킬　 Shift + 숫자 선물　 B 닫기　 Esc 마우스 해제';
+  $('credits').textContent = '무기고　 /　 '+S.my.cr+' CR　　　 1–0 무기　 Y U 방탄복　 J K L 스킬　 Shift + 숫자 선물　 B 닫기　 Esc 메뉴';
   for (const b of document.querySelectorAll('[data-w]')) {
     const id = b.dataset.w, own = id === S.my.w || (ARMOR[id] && S.my.ar === ARMOR[id].ar);
     b.classList.toggle('on', !!own);
@@ -5494,8 +5498,21 @@ const cv = $('c');
 // 고정이 안 되는 환경에서는 커서가 화면 좌우 끝에 닿거나 밖으로 나가면 그 방향으로 계속 돈다.
 let locked = false;
 let lockAt = 0;
-document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; lockAt = performance.now(); if (locked) mouse.nx = 0; });
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; lockAt = performance.now(); if (locked) mouse.nx = 0; else if (!tut && document.hasFocus()) openMenu(); }); // 고정된 동안의 Esc는 브라우저가 가져가서, 고정이 풀린 것으로 안다. 튜토리얼은 카드에 그만하기가 있다
+// ---- 경기 중 메뉴: 계속하기와 나가기. 온라인 경기는 멈추지 않는다 ----
+function openMenu() {
+  if (ADMIN || lobbyOpen || $('menu').open) return;
+  keys.clear(); mouse.down = mouse.right = false; mouse.nx = 0;
+  $('menuP').textContent = tut ? '튜토리얼을 그만하고 나갈 수 있습니다.' : (local ? '' : '메뉴를 열어도 경기는 계속됩니다. ') + '지금 나가면 이번 경기의 승리 보상을 받지 못합니다.';
+  $('menu').showModal();
+}
+function goOut() { // 경기 밖으로: 온라인은 첫 화면, AI 연습전과 튜토리얼은 들어오기 전 화면
+  if (!local) nav('?'); else if (/[?&]solo=1/.test(location.search)) location.href = room === 'main' ? '?' : '?room=' + encodeURIComponent(room); else tutStop('home');
+}
+$('mback').onclick = () => { $('menu').close(); grab({ target: cv }); };
+$('mquit').onclick = () => { if (local) { $('menu').close(); return goOut(); } $('mquit').disabled = true; send({ t: 'bye' }); setTimeout(goOut, 1500); }; // 서버에 알리고 나간다. 답이 없어도 1.5초 뒤에는 나간다
 document.addEventListener('mousemove', e => {
+  if ($('menu').open) return;
   if (!locked) mouse.nx = e.clientX / innerWidth * 2 - 1;
   if (performance.now() - lockAt < 120) return; // 고정이 걸리거나 풀리는 순간 브라우저가 보내는 튀는 값은 버린다
   const lim = v => Math.max(-250, Math.min(250, v)) * (aiming() ? AIMFOV[me.w] / 75 : 1); // 조준 중에는 확대한 만큼 천천히 돈다
@@ -5515,14 +5532,14 @@ cv.addEventListener('mousedown', e => {
 // 마우스 고정: 경기 화면에서 아무 곳이나 클릭하거나 조작 키를 누르면 걸린다 (브라우저 규칙상 클릭이나 키 입력 순간에만 가능).
 // ESC로 풀었거나 다른 창에 다녀온 뒤에도 다음 클릭/키 입력에 다시 걸린다.
 function grab(e) {
-  if (TOUCH || locked || ADMIN || lobbyOpen || tut?.end || !S || e.code === 'Escape' || e.target.closest('button, input, select, a')) return;
+  if (TOUCH || locked || ADMIN || lobbyOpen || $('menu').open || tut?.end || !S || e.code === 'Escape' || e.target.closest('button, input, select, a')) return;
   try { Promise.resolve(cv.requestPointerLock()).catch(() => {}); } catch {}
   // 앉기(Ctrl)와 W를 함께 누르면 브라우저가 탭을 닫는다. 전체 화면에서만 그 키를 게임이 받을 수 있다 (안 되는 브라우저는 아래 beforeunload가 막는다)
   if (!document.fullscreenElement) try { document.documentElement.requestFullscreen().then(() => navigator.keyboard?.lock(['ControlLeft', 'KeyW', 'KeyT', 'KeyN'])).catch(() => {}); } catch {}
 }
 addEventListener('beforeunload', e => { if (keys.has('ControlLeft')) e.preventDefault(); }); // 앉은 채 탭이 닫히려 하면 한 번 물어본다
 document.addEventListener('mousedown', grab); document.addEventListener('keydown', grab);
-document.addEventListener('mouseleave', e => { if (e.clientX <= 0) mouse.nx = -1; else if (e.clientX >= innerWidth - 1) mouse.nx = 1; }); // 밖으로 나간 쪽으로 계속 회전
+document.addEventListener('mouseleave', e => { if ($('menu').open) return; if (e.clientX <= 0) mouse.nx = -1; else if (e.clientX >= innerWidth - 1) mouse.nx = 1; }); // 밖으로 나간 쪽으로 계속 회전
 addEventListener('mouseup', e => { if (e.button === 2) mouse.right = false; else mouse.down = false; });
 // 조준(오른쪽 버튼, 터치는 줌 버튼): 모든 총에서 된다. 화면이 확대되고 탄이 덜 퍼지는 대신 느리게 걷는다. 저격총만 조준경이 뜬다.
 const AIMFOV = { pistol: 62, burst: 62, magnum: 56, smg: 58, shotgun: 64, carbine: 50, rifle: 46, dmr: 32, lmg: 54, sniper: 22 }; // 총마다 다른 확대 (기본 시야각 75)
@@ -5537,7 +5554,8 @@ const TURN = { ArrowLeft: -1, ArrowRight: 1 }; // 트랙패드로 돌리기 불�
 function inspect() { insT = me.rl > 0 ? 0 : performance.now(); const n = SKINS[((me.knife ? bag.eq.knife : S?.my?.sk) || 0) - 1]; if (n?.snd) setTimeout(() => insT && tone(.14, .5, n.snd[0], n.snd[1], n.snd[2]), 900); if (n && insT && SB['x_' + n.deco + 'show']) { showing?.stop(); showing = play('x_' + n.deco + 'show', 1.1); } else if (n?.deco === 'dragon') setTimeout(() => insT && play('roar', 1.1), 3300); } // 총 살펴보기 (Y)
 addEventListener('keydown', e => {
   if(lobbyOpen && !ADMIN){ if(e.code==='Escape'){if(pull)pullNext(true);else openView('home');}return; }
-  if (e.target.tagName === 'INPUT') return;
+  if ($('menu').open || e.target.tagName === 'INPUT') return;
+  if (e.code === 'Escape') { e.preventDefault(); return openMenu(); } // 막지 않으면 같은 Esc가 방금 연 메뉴를 닫는다
   audio();
   if (e.ctrlKey && !ADMIN) e.preventDefault(); // 앉은 채 누른 키가 새로 고침, 저장, 찾기가 되지 않게
   if (MOVE[e.code] || TURN[e.code] || e.code === 'Space' || e.code === 'KeyF' || e.code === 'Tab' || e.code === 'KeyV' || e.code === 'ControlLeft' || e.code === 'Digit4' || e.code.startsWith('Shift')) { keys.add(e.code); e.preventDefault(); }
@@ -5584,6 +5602,7 @@ const press = (k, down) => {
   else if (k === 'knife') { if (down) me.knife = !me.knife; }
   else if (k === 'help') { if (down) say(1); }
   else if (k === 'inspect') { if (down) inspect(); }
+  else if (k === 'menu') { if (down) openMenu(); }
   else dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code: k, key: '' }));
 };
 for (const b of document.querySelectorAll('#touch button')) {
@@ -6918,7 +6937,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   }
   if (!alive && !cine && others.has(watch)) text('관전 중: ' + others.get(watch).n + (ADMIN ? '' : ' (클릭하면 다음 팀원)'), CW / 2, 84, 20, '#ffd166');
   document.body.classList.toggle('play', !ADMIN && !lobbyOpen);
-  if (!ADMIN && !lobbyOpen && !locked && alive && !TOUCH) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(CW/2-149,70,298,30);text('클릭하여 조준　 /　 ESC 마우스 해제',CW/2,90,13,'#d5f6f0'); }
+  if (!ADMIN && !lobbyOpen && !locked && alive && !TOUCH) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(CW/2-149,70,298,30);text('클릭하여 조준　 /　 ESC 메뉴 · 나가기',CW/2,90,13,'#d5f6f0'); }
   if (S.pz) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, CH / 2 - 60, CW, 90); text('일시정지', CW / 2, CH / 2, 44, '#ffd166'); }
   if (S.ph === 'prep') text(`${role} 준비! ${tm}`, CW / 2, CH / 2 - 80, 44, '#ffd166');
   if (S.msg !== msgWas) { msgWas = S.msg; msgT = now; }
@@ -7005,7 +7024,7 @@ const tutBtns = () => { for (const b of document.querySelectorAll('[data-tut]'))
 tutBtns();
 for (const b of document.querySelectorAll('[data-tut]')) b.onclick = () => { if (local) tut = { i: -1 }; else location.href = (room === 'main' ? '?' : '?room=' + encodeURIComponent(room) + '&') + 'solo=1&tut=1'; };
 $('tutSkip').onclick = () => { $('tutSkip').blur(); tut.end ? tutStop('draft') : tutGo(); };
-$('tutQuit').onclick = () => { if (/[?&]solo=1/.test(location.search)) location.href = room === 'main' ? '?' : '?room=' + encodeURIComponent(room); else tutStop('home'); };
+$('tutQuit').onclick = goOut;
 
 // 방 이름: 웹 앱 주소 뒤에 ?room=이름, 관리자 화면: ?admin=1
 function boot(q) {
