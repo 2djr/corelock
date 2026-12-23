@@ -811,6 +811,13 @@ console.log('규칙 점검 통과');
   const FIN_LIFE = JSON.parse(/FIN_LIFE = (\[[^\]]+\])/.exec(html)[1]); const names = (from, re) => { const i = html.indexOf(from); assert(i > 0, from); return [...html.slice(i, html.indexOf('\n};', i)).matchAll(re)].map(m => m[1]); }, scenes = [...names('const FINS = {', /^  '?([^'(\n]+?)'?\(q\) \{/gm), ...[...acts.matchAll(/^ {2}(?: {2}|PUPS\.|PUPS\[')([가-힣][가-힣 ]*)(?:'\] =|'?:| =) \{ (?:form: '[a-z]+', )?(?:pull: \d+, )?F: /gm)].map(m => m[1])], dust = Object.keys(vm.runInContext('(' + html.match(/const FIN_DUST = (\{.*?\});/)[1] + ')', g));
   for (const s of SKINS) { assert.strictEqual(scenes.includes(s.n), s.t > 1 && s.t < 5, s.n + ' 막킬 연출은 영웅부터'); assert(s.t < 5 || new RegExp(`make = \\{[^}]*\\b${s.deco}\\b`).test(worlds), s.n + ' 마무리의 새 세계 없음'); assert(s.t < 1 || dust.includes(s.n), s.n + ' 입자 없음'); }
   assert.strictEqual(JSON.stringify(sb.FIN_SEC), JSON.stringify(Object.fromEntries(SKINS.flatMap((s, i) => s.t > 1 ? [[i + 1, FIN_LIFE[s.t]]] : []))), 'rules.js의 FIN_SEC이 SKINS, FIN_LIFE와 다름');
+  { // 마무리: 전설의 느린 구간은 끝까지 앞으로만 흐르고 처음과 끝이 맞는다. 카메라와 장면 사이에 상자가 끼지 않는 자리를 고른다
+    const cut = (from, to) => html.slice(html.indexOf(from), html.indexOf(to, html.indexOf(from))), c = vm.createContext({ Math, TAU: Math.PI * 2, M: { floor: () => 0 }, walls: [] });
+    vm.runInContext(cut('const FIN_S = ', ', pop = ') + ';' + cut('function circRect(', '\n}') + '\n}' + '; const hard = () => walls;' + cut('const openWay = ', '\n') + '\n' + cut('function finStage(', '\nconst lowRoof') + '\n' + cut('const pupTime = ', '\nfunction pupFrame') + '; Object.assign(globalThis, { pupTime, finStage, openWay })', c);
+    const slow = [...acts.matchAll(/slow: \[([^\]]+)\]/g)].map(m => m[1].split(',').map(Number)); assert.strictEqual(slow.length, SKINS.filter(s => s.t === 3).length);
+    for (const w of slow) { let was = 0; for (let T = .05; T < 4; T += .05) { const t = c.pupTime({ slow: w }, T, 4); assert(t > was, '장면이 멈춤'); was = t; } assert(Math.abs(c.pupTime({ slow: w }, .5, 4) - .5) < .01 && Math.abs(c.pupTime({ slow: w }, 4, 4) - 3) < .01, '처음과 끝이 어긋남'); }
+    c.walls.push([110, 60, 60, 60]); const g = c.finStage(0, 0, { x: 300, y: 0 }, 330, 235, [-2, 2]), X = g.x + Math.cos(g.view) * 215 * g.u, Y = g.y + Math.sin(g.view) * 215 * g.u;
+    for (let k = -4; k <= 4; k++) { const x = g.x - Math.sin(g.view) * k * 40 * g.u, y = g.y + Math.cos(g.view) * k * 40 * g.u, d = Math.hypot(x - X, y - Y); assert(c.openWay(X, Y, Math.atan2(y - Y, x - X), d) >= d - 14, '상자가 마무리를 가림'); } }
   { const gone = SKINS.flatMap((s, i) => s.t < 0 ? i + 1 : []); assert.strictEqual(String(sb.SKIN_GONE), String(gone)); for (const k of gone) assert.strictEqual(sb.skinNo({ rifle: k }, 'rifle'), 0, '없앤 스킨은 기본 총'); assert(!gone.some(k => g.skinLive(k)) && g.skinLive('19rifle')); }
   let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647, hit = TIERS.map(() => 0), N = 40000;
   for (let i = 0; i < N; i++) hit[SKINS[drawSkin({}, rnd).k - 1].t]++;
@@ -1089,6 +1096,7 @@ console.log('규칙 점검 통과');
 }
 { // 서버가 화면이 부르는 파일을 모두 내려 주는지: 빠진 파일은 화면(html)이 대신 나가서 실제 게임에서만 깨진다
   const { spawn } = require('child_process'), port = 20000 + process.pid % 20000, sv = spawn(process.execPath, [path.join(__dirname, 'server.js')], { env: { ...process.env, PORT: port, DATABASE_URL: '' }, stdio: ['ignore', 'pipe', 'inherit'] });
+  sv.on('exit', c => { assert(!c, '서버가 켜지지 않아 파일 점검을 못 함 (npm ci를 먼저)'); });
   sv.stdout.once('data', async () => {
     try {
       const js = [...html.matchAll(/<script defer src="([^"]+)"/g)].map(m => m[1]), ls = d => fs.readdirSync(path.join(__dirname, 'public', d), { withFileTypes: true }).filter(f => f.isFile()).map(f => d + '/' + f.name), pics = [...ls('art'), ...ls('art/intro')];
