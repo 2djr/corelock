@@ -4,7 +4,7 @@ from side import K, spline, ss, spread
 from scipy.spatial import cKDTree
 
 def parts(k):
-    M = dict(k.masks); fg, gold = M.pop('fg'), M.pop('gold'); u, v = k.uu, k.vv; ppu = 124.; bl = k.blur
+    M = dict(k.masks); fg, gold = M.pop('fg'), M.pop('gold'); fg = fg | k.poly([(1290, 156), (1290, 166), (1330, 166), (1352, 167.4), (1370, 169.6), (1388, 171.3), (1388, 156)]); u, v = k.uu, k.vv; ppu = 124.; bl = k.blur
     # 몸통: 밖으로 뻗은 깃털 끝을 뺀 나머지
     out = k.poly([(955, 0), (957, 92), (1010, 104), (1062, 120), (1090, 126), (1140, 131), (1232, 130.8), (1300, 100), (1300, 0)]) | k.poly([(803, 316), (830, 297), (880, 300), (925, 298), (985, 306), (1040, 312), (1095, 314), (1140, 316), (1200, 318.5), (1242, 319), (1242, 350), (803, 350)])
     one = lambda m: (lambda n, l, st, _: l == 1 + np.argmax(st[1:, 4]))(*cv2.connectedComponentsWithStats(m.astype(np.uint8)))
@@ -28,7 +28,7 @@ def parts(k):
     def tex(k, p, col, get):
         r, g, b = col[..., 2], col[..., 1], col[..., 0]; lum = .3 * r + .59 * g + .11 * b; hot = ss(175, 250, np.minimum(np.minimum(r, g), b * 1.25))
         if p.get('fan'):  # 유리: 흰 반사는 붉은 유리색으로 눌러 두고(진짜 반사를 얹는다) 빛나는 정도는 그림 그대로
-            tint = col * np.array([.42, .66, 1.]); c = col * (1 - .62 * hot[..., None]) + tint * .62 * hot[..., None]; ln = lum - cv2.GaussianBlur(lum, (0, 0), 7); return c, np.full_like(r, .02), .0004 * np.clip(ln, -25, 25)
+            tint = col * np.array([.42, .66, 1.]); c = col * (1 - .62 * hot[..., None]) + tint * .62 * hot[..., None]; ln = lum - cv2.GaussianBlur(lum, (0, 0), 7); return c, np.full_like(r, .02), .0002 * np.clip(ln, -25, 25)
         a = get(under)[..., None]; L = np.dstack([get(lava[..., i]) for i in range(3)]); m = get(au); e = get(eye)
         # 금: 색은 고르게, 그림의 밝고 어두운 자리는 조금만
         s = cv2.GaussianBlur(lum, (0, 0), 1.2); wide = cv2.GaussianBlur(s, (0, 0), 14); rel = np.clip((s - wide) / 90, -1, 1); G = np.array([66, 142, 226.]) * (.92 + .30 * rel - .10 * ss(130, 60, s))[..., None]; c = (col * (1 - hot[..., None]) + col * np.array([.42, .66, 1.]) * hot[..., None]) * (1 - a) + L * a; c = c * (1 - m[..., None]) + G * m[..., None]; c = c * (1 - e[..., None]) + np.array([120, 225, 255.]) * e[..., None]

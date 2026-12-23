@@ -52,7 +52,7 @@ def rim(mask, eps, step):  # 윤곽: 각진 곳은 살리고 곧은 곳은 성�
 
 def mesh(mask, H, eps, step, rings, gap, whole=None, keep_h=False):  # 윤곽에서 같은 거리마다 고리로 점을 놓는다: 가장자리의 둥근 비탈이 매끈하게 이어진다. H는 화소 단위(두 배 격자), rings [(거리, 점 사이)]
     P, S, holes = rim(mask, eps, step); m8 = mask.astype(np.uint8); deep = cv2.distanceTransform(m8, cv2.DIST_L2, cv2.DIST_MASK_PRECISE); full = m8 if whole is None else whole.astype(np.uint8); far = cv2.GaussianBlur(cv2.distanceTransform(full, cv2.DIST_L2, cv2.DIST_MASK_PRECISE), (0, 0), 1.5); cand = []
-    thin = cv2.GaussianBlur(deep, (0, 0), 1.6); ys, xs = np.nonzero((cv2.Laplacian(thin, cv2.CV_32F, ksize=3) < -.55) & (deep > 3) & (deep < 17)); o = np.argsort(xs + ys * 1e-3) if len(xs) and np.ptp(xs) > np.ptp(ys) else np.argsort(ys + xs * 1e-3); spine = [(xs[i], ys[i], max(rings[0][1] * .8, min(rings[1][1], deep[ys[i], xs[i]] * 1.3))) for i in o]  # 가느다란 곳은 가운데 줄에 고르게 점을 놓아 등이 울퉁불퉁하지 않게
+    thin = cv2.GaussianBlur(deep, (0, 0), 1.6); ys, xs = np.nonzero((cv2.Laplacian(thin, cv2.CV_32F, ksize=3) < -.55) & (deep > 3) & (deep < 36)); o = np.argsort(xs + ys * 1e-3) if len(xs) and np.ptp(xs) > np.ptp(ys) else np.argsort(ys + xs * 1e-3); spine = [(xs[i], ys[i], max(rings[0][1] * .8, min(rings[1][1], deep[ys[i], xs[i]] * 1.3))) for i in o]  # 가느다란 곳은 가운데 줄에 고르게 점을 놓아 등이 울퉁불퉁하지 않게
     for a, sp in rings:
         for c in cv2.findContours(((far > a) & (deep > 0)).astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)[0]:
             c = c[:, 0]; k = (np.abs(far[c[:, 1], c[:, 0]] - a) < 2.5) & (deep[c[:, 1], c[:, 0]] > min(a * .7, sp * .4)); cand += [(x, y, sp) for x, y in c[k][::max(1, int(sp // 3))]]
