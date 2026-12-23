@@ -616,7 +616,7 @@ console.log('규칙 점검 통과');
     inZone: () => false, barriers: () => [], WALLS: [], others: [], S: {}, fx: [], shotN: 0, insT: 0,
     M: { floor: () => -10000, ground: () => -10000 }, eye: () => 30,
     me: { x: 0, y: 0, pvx: 0, pvy: 0, gnd: true, heat: 8, burst: 4 },
-    yaw: 0.31, pitch: 0.12, Math: Object.assign(Object.create(Math), {
+    LAB: false, yaw: 0.31, pitch: 0.12, Math: Object.assign(Object.create(Math), {
       random: () => 0.9, tan: angle => { shots.push(angle); return Math.tan(angle); }
     })
   });
@@ -1181,9 +1181,12 @@ console.log('규칙 점검 통과');
   for (const q of dolls.slice(0, 3)) sb.hurt(s, p, q, 200, 'pistol', 'head', t); tick(); assert.strictEqual(s.ph, 'live');
   p.dv = 1; tick([{ t: 'plant' }]); assert.strictEqual(s.ph, 'planted'); s.end = 1e9; s.rd = 5; tick([{ t: 'defuse' }]); assert.strictEqual(s.ph, 'end');
 }
-{ // 캐릭터 연습장: 서는 자리와 걸어가는 길이 모두 창고 맵의 빈 땅이다
-  use(MAPS); const g = MAPS.depot, AT = new Function('return ' + html.match(/const LAB_AT = (\{.*\});/)[1])(), s = sb.newRoom(); s.map = 'depot';
-  for (const [a, b = a] of [[AT.start], ...[...AT.pals, ...AT.foes].map(o => o.slice(1))]) for (let i = 0; i <= 10; i++) { const [x, y] = [0, 1].map(k => (a[k] + (b[k] - a[k]) * i / 10) * 1.3); assert(!sb.inWall(s, x, y, 14, 0) && g.floor(x, y, 0) === 0, '연습장 자리가 막힘 ' + [x, y]); }
+{ // 캐릭터 연습장: 전용 맵은 경기 맵에 섞이지 않고, 서는 자리와 걸어가는 길은 모두 빈 땅이며, 과녁은 사격 자리에서 적힌 거리에 있고 가리지 않는다
+  const g = new Function(src + '; return RANGE;')(), AT = new Function('return ' + html.match(/const LAB_AT = (\{.*\});/)[1])(), s = sb.newRoom(); s.map = 'range'; assert(!MAPS.range && !sb.MAPS.range); sb.GEO = { ...MAPS, range: g };
+  for (const [a, b = a] of [...AT.starts.map(p => [p]), ...[...AT.pals, ...AT.foes].map(o => o.slice(1))]) for (let i = 0; i <= 10; i++) { const [x, y] = [0, 1].map(k => (a[k] + (b[k] - a[k]) * i / 10) * 1.3); assert(!sb.inWall(s, x, y, 14, 0) && g.floor(x, y, 0) === 0, '연습장 자리가 막힘 ' + [x, y]); }
+  const [mx, my] = AT.starts[0].map(v => v * 1.3); for (const [x, y, m] of g.boards) { assert(Math.abs(x - mx - m * 20) < 12, '과녁 거리가 다름 ' + m); assert(!g.walls.some(w => g.rayBox(mx, my, 30, x - 2 - mx, y - my, 0, [...w, 0, 100]) < 1), '과녁이 가려짐 ' + m); }
+  const score = new Function('WEAPONS', 'return ' + html.match(/const LAB_SCORE = (.*);\n/)[1])({ rifle: { auto: true } }), up = [0, 1, 2, 3, 4].map(v => [0, v]); assert.deepStrictEqual([score({ w: 'rifle', at: up, up }), score({ w: 'rifle', at: up.map(() => [0, 0]), up }), score({ w: 'rifle', at: [[0, 0]], up: [[0, 0]] })], [0, 100, null]);
+  use(MAPS);
 }
 { // 클랜전 방: 자기 클랜 자리에만 앉고, 두 클랜이 다 있어야 시작하고, 모자란 자리는 AI가 채운다. 방장도 남을 빼거나 경기를 멈출 수 없다
   const s = sb.newRoom(), join = cl => { const id = sb.step(s, '', {}, [], 0).id; s.pl[id].cl = cl; return id; }, ev = (id, ...e) => sb.step(s, id, {}, e, 0), pick = (id, team) => ev(id, { t: 'pick', team, char: 'bolt' });
