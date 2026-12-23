@@ -1,8 +1,8 @@
 // 화면에 보이는 두 손과 팔. 손가락 마디가 따로 굽고, 손 하나를 뼈대 하나로 한 번에 그린다
 // 손의 좌표: 손목이 원점, 손가락은 -z, 손등은 +y, 엄지는 +x 쪽(왼손). 오른손은 왼손을 거울에 비춘 것이라 root.scale.x = -1이고 자세의 x도 뒤집어 넘긴다
-// pose({ p 손목, q 손의 방향(쿼터니언), elbow 팔꿈치의 자리, up 팔의 위쪽, curl })  curl은 [엄지, 검지, 나머지] 0 폄 ~ 1 쥠, 또는 마디 각도 17개(full)
+// pose({ p 손목, q 손의 방향(쿼터니언), elbow 팔꿈치의 자리, curl })  curl은 [엄지, 검지, 나머지] 0 폄 ~ 1 쥠, 또는 마디 각도 17개(full)
 window.hands = (THREE, { pm, rbox, bake, mat }) => {
-  const V = (...a) => new THREE.Vector3(...a), Y = V(0, 1, 0), x = V(), y = V(), z = V(), M = new THREE.Matrix4(), E = new THREE.Euler(), suits = new Map(), still = new THREE.Matrix4();
+  const V = (...a) => new THREE.Vector3(...a), N = new THREE.Quaternion(), soft = (a, m) => m * Math.tanh(a / m), x = V(), y = V(), z = V(), M = new THREE.Matrix4(), E = new THREE.Euler(), suits = new Map(), still = new THREE.Matrix4();
   const FX = [.36, .12, -.125, -.355], FZ = [-1.03, -1.07, -1.04, -.96], LEN = [[.5, .36, .29], [.55, .4, .3], [.51, .37, .29], [.4, .28, .25]], RAD = [.135, .14, .135, .12], TH = [.56, .5], TX = [.42, -.1, -.3]; // 검지, 중지, 약지, 새끼
   const LIMIT = [1.55, 1.8, 1.35], REST = 12; // 마디가 굽는 한계, 엄지 다섯 값이 시작하는 자리
   const full = c => { if (c.length > 3) return c; const [t, i, r] = c, o = []; for (const k of [i, r, r, r]) o.push(1.35 * k - .06, .1 + 1.5 * k, .08 + 1.1 * k); o.push(-.15 - .55 * t, -.75 + .95 * t, 0, -.1 - .5 * t, .15 + .5 * t); return o; };
@@ -22,8 +22,10 @@ window.hands = (THREE, { pm, rbox, bake, mat }) => {
   const make = (colors, size = 1) => { const root = new THREE.Group(), bones = Array.from({ length: 16 }, () => new THREE.Group()), at = (up, i, ...p) => { bones[i].position.set(...p); up.add(bones[i]); }; at(root, 0, 0, 0, 0); at(root, 1, 0, 0, 0); bones[1].scale.setScalar(size); bones[0].scale.set(1, 1, 1);
     for (let f = 0; f < 4; f++) { const b = 2 + f * 3; at(bones[1], b, FX[f], .03, FZ[f]); at(bones[b], b + 1, 0, 0, -LEN[f][0]); at(bones[b + 1], b + 2, 0, 0, -LEN[f][1]); } at(bones[1], 14, ...TX); at(bones[14], 15, 0, 0, -TH[0]);
     const m = new THREE.SkinnedMesh(suit(colors).geo, mat); m.bind(new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())), still); m.boundingSphere = new THREE.Sphere(V(), 1e4); m.frustumCulled = false; m.renderOrder = -3; root.add(m);
-    return { root, bones, size, reach: V(.36, .02, -2.2).multiplyScalar(size), pose({ p, q, elbow, up = Y, curl }) { const c = full(curl); bones[1].position.copy(p); bones[1].quaternion.copy(q);
-      y.copy(elbow).sub(p).normalize(); x.crossVectors(y, up).normalize(); z.crossVectors(x, y); bones[0].quaternion.setFromRotationMatrix(M.makeBasis(x, y, z)); bones[0].position.copy(p);
+    return { root, bones, size, reach: V(.36, .02, -2.2).multiplyScalar(size), pose({ p, q, elbow, curl }) { const c = full(curl); bones[1].position.copy(p); bones[1].quaternion.copy(q);
+      // 손목: 팔이 손에서 본 방향을 굽힘과 옆꺾임으로 나눠, 사람이 꺾을 수 있는 만큼만 남긴다. 넘치면 화면 밖의 팔꿈치가 따라 움직인다. 팔뚝은 손등을 따라 함께 돌아간다
+      y.copy(p).sub(elbow).normalize().applyQuaternion(N.copy(q).invert()); const side = soft(Math.asin(Math.max(-1, Math.min(1, y.x))), .45), bend = soft(Math.atan2(y.y, -y.z), .75); y.set(-Math.sin(side), -Math.cos(side) * Math.sin(bend), Math.cos(side) * Math.cos(bend)).applyQuaternion(q);
+      x.crossVectors(y, z.set(0, 1, 0).applyQuaternion(q)).normalize(); z.crossVectors(x, y); bones[0].quaternion.setFromRotationMatrix(M.makeBasis(x, y, z)); bones[0].position.copy(p);
       for (let i = 0; i < 12; i++) bones[2 + i].rotation.x = -c[i]; bones[14].rotation.set(c[REST], c[REST + 1], c[REST + 2], 'YXZ'); bones[15].rotation.set(c[REST + 3], c[REST + 4], 0, 'YXZ'); } };
   };
   // ---- 총에 맞춰 쥐기 ---- 손바닥을 총의 겉면에 붙이고, 손가락을 한 마디씩 닿을 때까지 굽힌다. 총마다, 스킨마다 저절로 맞는다. 총을 꺼낼 때 한 번만 센다

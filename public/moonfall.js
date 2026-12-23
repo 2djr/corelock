@@ -132,5 +132,5 @@ window.moonfall = (THREE, H) => {
           diffuseColor.rgb = pow( min( col, vec3( 1.0 ) ), vec3( 0.4545 ) );`;
   const uniforms = () => ({ vein: { value: new THREE.Vector2(0, 99) }, torch: H.lamp }), fragment = s => s.replace('uniform vec3 sunDir, glowCol;', 'uniform vec3 sunDir, glowCol; uniform vec2 vein; uniform vec4 torch;'), vertex = s => s.replace('attribute float gloss,', 'attribute float bz; attribute float gloss,').replace('vZ = position.z;', 'vZ = position.z + bz;'); // bz: 조각마다 제 앞뒤 자리. 빛이 조각을 넘어 총을 따라 흐른다
   const tune = (u, st, t) => { last = { st, t }; u.vein.value.set(st.vein || 0, st.run ?? 99); u.sheen.value = 1 - .45 * (st.ecl || 0); };
-  return { gun, extra, stage, main, vertex, fragment, uniforms, tune, hold: [[.7, .1, -.7, .03, .28, 0], [.4, .2, -.3, .03, .36, 0]], aim: .28 };
+  return { gun, extra, stage, main, vertex, fragment, uniforms, tune, hold: [[.7, .1, -.7, 0, 0, 0], [.4, .2, -.3, 0, 0, 0]], aim: .28 };
 };

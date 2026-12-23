@@ -1519,7 +1519,7 @@ function skyMirror() { // 쇠와 비늘에 비치는 둘레 풍경: 해, 구름,
   return mipTex(mips[0].data, W, Hh, mips);
 }
 const torch = { value: new THREE.Vector4() }, torchCol = { value: new THREE.Color(1, .58, .22) }; // 둘러볼 때 손에 뜬 태양이나 달빛 [카메라 앞의 자리, 세기]. 손과 총이 함께 받는다
-const KITH = { glide: (...a) => glide(...a), fistTurn: (...a) => fistTurn(...a), fx: window.apexKit(THREE), type: window.syncType(THREE), lamp: torch, lampCol: torchCol, arm: (c, size = HAND) => HANDS(c, size), grip: w => GUNX[w][1] || -1, apexGeo: (...a) => apexGeo(...a), apexMat: (...a) => apexMat(...a), bladeGeo: (...a) => bladeGeo(...a), wrapped: (...a) => wrapped(...a), turned: (...a) => turnedGeo(...a), refit: (...a) => refit(...a), joined: k => joined(k), unpack: (...a) => unpack(...a), pm: (...a) => pm(...a), pulseMat: c => pulseMat(c), get APEX_FIT() { return APEX_FIT; }, get PARTS() { return PARTS; }, get octGeo() { return octGeo; }, get skinTime() { return skinTime; }, tex: k => castTex(k) }, RQ = window.requiem(THREE, KITH), MF = window.moonfall(THREE, KITH), SOL = window.solar(THREE, KITH), CHAMP = window.champion(THREE, KITH), KIT = { requiem: RQ, moon: MF, sun: SOL, champion: CHAMP, sync: window.sync(THREE, KITH) }, kitOf = k => k ? KIT[SKINS[k - 1].deco] : null; // 초월마다 제 파일에 총과 겉면이 있다
+const KITH = { glide: (...a) => glide(...a), fistTurn: (...a) => fistTurn(...a), knifeSwing: (...a) => knifeSwing(...a), fx: window.apexKit(THREE), type: window.syncType(THREE), lamp: torch, lampCol: torchCol, arm: (c, size = HAND) => HANDS(c, size), grip: w => GUNX[w][1] || -1, apexGeo: (...a) => apexGeo(...a), apexMat: (...a) => apexMat(...a), bladeGeo: (...a) => bladeGeo(...a), wrapped: (...a) => wrapped(...a), turned: (...a) => turnedGeo(...a), refit: (...a) => refit(...a), joined: k => joined(k), unpack: (...a) => unpack(...a), pm: (...a) => pm(...a), pulseMat: c => pulseMat(c), get APEX_FIT() { return APEX_FIT; }, get PARTS() { return PARTS; }, get octGeo() { return octGeo; }, get skinTime() { return skinTime; }, tex: k => castTex(k) }, RQ = window.requiem(THREE, KITH), MF = window.moonfall(THREE, KITH), SOL = window.solar(THREE, KITH), CHAMP = window.champion(THREE, KITH), KIT = { requiem: RQ, moon: MF, sun: SOL, champion: CHAMP, sync: window.sync(THREE, KITH) }, kitOf = k => k ? KIT[SKINS[k - 1].deco] : null; // 초월마다 제 파일에 총과 겉면이 있다
 let mirrorU; const mirrorOf = () => mirrorU || (mirrorU = { value: skyMirror() });
 // 사진 총: 스킨의 deco 이름이 relief.js에 있으면 총은 기준 그림에서 뜬 모델(castGun)과 그림을 쓴다. 그림은 처음 쓸 때 받고, 오기 전에는 쇠 색으로 보인다
 const CAST_ART = { thunder: ['art/gun-thunder.webp', 'art/gun-thunder-n.webp'], deep: ['art/gun-deep.webp', 'art/gun-deep-n.webp'], galaxy: ['art/gun-galaxy.webp', 'art/gun-galaxy-n.webp'], tiger: ['art/gun-tiger.webp', 'art/gun-tiger-n.webp'], jade: ['art/gun-jade.webp', 'art/gun-jade-n.webp'], frost: ['art/gun-frost.webp', 'art/gun-frost-n.webp'], fox: ['art/gun-fox.webp', 'art/gun-fox-n.webp'], orrery: ['art/gun-orrery.webp', 'art/gun-orrery-n.webp'], phoenix: ['art/gun-phoenix.webp', 'art/gun-phoenix-n.webp'], xmas: ['art/gun-xmas.webp', 'art/gun-xmas-n.webp'], dragon: ['art/gun-dragon.webp', 'art/gun-dragon-n.webp'], ram: ['art/gun-ram.webp', 'art/gun-ram-n.webp'], moon: ['art/gun-moon.webp', 'art/gun-moon-n.webp'], sun: ['art/gun-sun.webp', 'art/gun-sun-n.webp'], requiem: ['art/gun-requiem.webp', 'art/gun-requiem-n.webp'], champion: ['art/gun-champion.webp', 'art/gun-champion-n.webp'] };
@@ -2123,7 +2123,8 @@ function gunModel(w,n=99,k=0){ // n: 99 내 손, 50 가까이 있는 남의 총,
   return g;
 }
 const vm = new THREE.Group(), flashM = new THREE.Mesh(smokeGeo, tracerMat); camera.add(vm); vm.scale.setScalar(.64);
-let insT=0,slashAt=-1e9,slashHit=0,slashN=0,shotAt=-1e9,shotN=0,gunPose=[0,0,0,0,0,0],held1P; // 살펴보기를 시작한 때, 마지막으로 쏜 때와 쏜 수, 지금 총 자세
+let insT=0,slashAt=-1e9,slashHit=0,slashN=0,shotAt=-1e9,shotN=0,gunPose=[0,0,0,0,0,0],held1P; const HIP = .03; // 총을 들었을 때의 돌림: 총구가 멀리 조준점에서 만난다
+// 살펴보기를 시작한 때, 마지막으로 쏜 때와 쏜 수, 지금 총 자세
 let vmKey='',holdK=0,drawT=0,landT=0,wasGnd=true,vmYaw=0,sway=0;
 const STARS_GLSL = `
         vec3 rnd3( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * vec3( 0.1031, 0.1030, 0.0973 ) ); q += dot( q, q.yxz + 33.33 ); return fract( ( q.xxy + q.yzz ) * q.zyx ); }
@@ -2669,8 +2670,8 @@ const G_THUMB = [0, 0, 0, 0, 0], TRIGGER = [.62, .8, .5], fingers = (idx, thumb)
 const RIGHT = { p: [.02, -1.1, .95], f: [.5, -.2, -.86], n: [.86, 0, .5], e: [2, -2.7, 3.4], c: fingers(TRIGGER, G_THUMB), keep: 1, wrap: 1, press: .2 };
 const under = (f, n, z, thumb, e = [-2.1, -2.9, 4.2]) => ({ p: [-.05 - f[0] * .77, -1, z - f[2] * .77], f, n, e, c: fingers([0, 0, 0], thumb), wrap: 1, lift: [-1.6, .9] });
 const GRASP = {
-  pistol: [RIGHT, { p: [-.85, -1.1, .2], f: [.34, -.5, -.8], n: [-.94, -.25, -.24], e: [-2.5, -2.6, 3.4], c: fingers([0, 0, 0], [-.35, -.1, 0, .1, .1]) }],
-  knife: [{ p: [.42, .6, .5], f: [0, -.88, -.42], n: [1, 0, 0], e: [2.2, -3.4, 2.6], c: fingers([0, 0, 0], G_THUMB), wrap: 1 }],
+  pistol: [RIGHT, { p: [-.85, -1.1, .2], f: [.45, -.05, -.89], n: [-.87, -.25, -.43], e: [-2, -3, 3.2], c: fingers([0, 0, 0], [-.35, -.1, 0, .1, .1]) }],
+  knife: [{ p: [.42, .6, .5], f: [0, -.77, -.64], n: [1, 0, 0], e: [1.5, -3.8, 2.4], c: fingers([0, 0, 0], G_THUMB), wrap: 1 }],
   smg: [RIGHT, under([.62, .16, -.77], [-.42, -.9, 0], 0, [-.5, -.3, 0, -.2, .2])],
   carbine: [RIGHT, under([.6, .16, -.78], [-.45, -.89, 0], 0, [-.5, -.3, 0, -.2, .2])],
   rifle: [RIGHT, under([.66, .12, -.74], [-.36, -.93, 0], 0, [-.5, -.3, 0, -.2, .2])],
@@ -2693,10 +2694,19 @@ function makeHeldModel(key, colors, k) {
   const held = bakeGun(key, k), sides = held.userData.grips = gripGun(held, key, colors); held.userData.hands = sides.map(h => h.root); held.add(...held.userData.hands); held.traverse(m => { m.renderOrder = -3; }); return held; // 가까운 것부터 그려 가려질 곳을 두 번 칠하지 않는다: 손 → 사람 → 건물 → 담 → 먼 풍경 → 바닥 → 하늘
 }
 // 칼은 날을 세워 든다: [자리 셋, 돌림 셋]
-const KNIFE_UP = [.35, .1, .1, .95, .5, -.1];
-// 칼로 베기: 오른쪽 위에서 왼쪽 아래로, 다음은 왼쪽에서 오른쪽으로. 공격 간격(0.5초) 안에 끝난다
-const CUTS = [[[.07, .85, .4, .45, 1.15, -.2, -.45], [.13, .25, .2, -1, .4, .45, -.7], [.19, -1.7, -.3, -.6, .1, 1.35, -.95], [.26, -1.5, -.55, -.25, .2, 1.2, -.7]], [[.075, -1.5, -.3, -.1, .35, 1.3, .75], [.135, -.1, .15, -1, .3, .45, .6], [.2, 1.05, .2, -.35, .45, -.65, .45], [.27, 1, .1, 0, .6, -.45, .3]]], SLASH = .42;
-function knifeSwing(held, s, n, home) { if (!(s < SLASH)) return; const v = glide(s, [[0, ...home], ...CUTS[n % 2], [SLASH, ...home]]); held.position.set(v[0], v[1], v[2]); held.rotation.set(v[3], v[4], v[5]); }
+const KNIFE_UP = [.35, -.1, .1, 1.15, .55, 0];
+// 칼로 베기: [때, 손의 자리 셋, 날이 향하는 쪽 셋]. 팔 전체로 화면을 가로지르고, 날은 손보다 조금 늦게 따라온다. 오른쪽 위에서 왼쪽 아래로, 이어 베면 왼쪽에서 되받아 오른쪽 위로
+const CUTS = [[[.05, 1.5, 1.1, .5, .35, .9, .25], [.1, -.4, .9, -1.6, .1, .85, -.5], [.15, -3.2, -.2, -1.7, -.5, .5, -.7], [.2, -4.5, -1, -.7, -.85, .1, -.5], [.29, -4.6, -1.7, .1, -.9, .1, -.2], [.42, -2.2, -1.7, .4, -.75, .6, -.1]],
+  [[.06, -4.2, -.9, -.2, -.95, .2, .1], [.11, -2.4, -.2, -1.6, -.7, .5, -.5], [.16, .1, .6, -1.7, -.1, .75, -.65], [.21, 1.9, 1.1, -.9, .45, .85, -.3], [.3, 2.2, .8, -.1, .45, .9, 0], [.42, 1.2, .2, .1, 0, .95, 0]]], SLASH = .58, KD = new THREE.Vector3(), KE = new THREE.Vector3(), KQ = new THREE.Quaternion(), KZ = new THREE.Vector3(0, 0, 1);
+// 자리 p에서 날이 d를 향할 때 칼의 돌림: 주먹과 칼이 처음 쥔 각도(grip) 그대로라 손 안에서 칼이 미끄러지지 않는다
+const fistAt = (h, p, q) => { KE.copy(h.elbow); KE.x *= -1; KE.sub(p).applyQuaternion(KQ.copy(q).invert()); KE.x *= -1; const t = fistTurn(h, KE); return 2 * Math.atan2(t.z, t.w); };
+const bladeAt = (h, grip, v) => { const p = new THREE.Vector3(v[0], v[1], v[2]), q = new THREE.Quaternion().setFromUnitVectors(KE.set(0, 0, -1), KD.set(v[3], v[4], v[5]).normalize()); for (let i = 0; i < 3; i++) q.multiply(KQ.setFromAxisAngle(KZ, grip - fistAt(h, p, q))); return { p, q }; };
+// 벤 뒤 s초. 다시 베면 지금 자리에서 이어서 움직인다. 돌려주는 at(때)는 그 순간의 { p, q }
+function knifeSwing(held, s, n, home, cuts = CUTS) {
+  const u = held.userData; if (!(s < SLASH)) { u.cut = null; return; } const h = u.hold(0, 1), H0 = HQ1.setFromEuler(new THREE.Euler(home[3], home[4], home[5])).clone(), base = [home[0], home[1], home[2], ...KD.set(0, 0, -1).applyQuaternion(H0).toArray()];
+  if (u.cut?.n !== n) u.cut = { n, i: u.cut ? 1 - u.cut.i : 0, from: u.cut?.last || base, grip: fistAt(h, new THREE.Vector3(...home), H0) };
+  const c = u.cut, keys = [[0, ...c.from], ...cuts[c.i], [SLASH, ...base]], at = t => bladeAt(h, c.grip, glide(t, keys)); c.last = glide(s, keys); const o = at(s); held.position.copy(o.p); held.quaternion.copy(o.q); return at;
+}
 // 손이 총을 떠나는 동안의 자세. 탄창을 쥐는 손, 산탄을 밀어 넣는 손, 총 옆면을 만지는 손
 const HQ1 = new THREE.Quaternion(), HQ2 = new THREE.Quaternion(), HV1 = new THREE.Vector3(), HV2 = new THREE.Vector3(), HV3 = new THREE.Vector3(), HV4 = new THREE.Vector3(), HM1 = new THREE.Matrix4(), handTo = (f, n) => KITH.fx.face(new THREE.Vector3(...f), new THREE.Vector3(...n)), AWAY = { 1: [handTo([.3, .25, -.9], [-.95, .1, -.3]), [.55, .5, .62]], 2: [handTo([.5, .4, -.8], [-.35, -.9, -.2]), [.4, .4, .5]], 0: [handTo([.35, .35, -.87], [-.9, .35, -.2]), [.15, .16, .34]], free: [handTo([.1, .1, -1], [1, .3, 0]), [.2, .3, .45]] };
 const fistTurn = (h, elbow) => { HV4.copy(PALM).applyQuaternion(h.q).add(h.p).sub(elbow); return HQ2.setFromAxisAngle(HV2.set(0, 0, 1), Math.atan2(HV4.y, HV4.x) - Math.atan2(h.f.y, h.f.x)); };
@@ -7068,9 +7078,9 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     held1P = mo; gunPose = gunPose.map((v, i) => v + (mo.pose[i] - v) * .45); moveGun(vm.children[0], gk, now / 1000, gkey, mo);
   } else skinTime.value = now / 1000;
   const gp = gunPose, kit = kitOf(gk), tilt = kit?.hold?.[me.knife ? 2 : +!GUNX[gkey][1]] || me.knife && KNIFE_UP; holdK += ((ads || !tilt || insT && !kit?.own ? 0 : 1) - holdK) * .3; vm.children[0]?.position.set(gp[0], gp[1], gp[2]);
-  vm.position.z = -4.3 + kick * 0.4; vm.rotation.set(kick * 0.05 + gp[3], (ads ? 0 : .138 + sway) + gp[4], (me.knife ? -kick * 0.3 : 0) + gp[5]);
+  vm.position.z = -4.3 + kick * 0.4; vm.rotation.set(kick * 0.05 + gp[3], (ads ? 0 : HIP + sway) + gp[4], (me.knife ? -kick * 0.3 : 0) + gp[5]);
   if (tilt) { const h = tilt.map(v => v * holdK), o = vm.children[0]; if (o) { o.position.x += h[0]; o.position.y += h[1]; o.position.z += h[2]; o.rotation.set(h[3], h[4], h[5]); } } // 초월은 옆모습이 보이게 조금 비껴 든다. 조준하면 제자리
-  if (vm.children[0] && me.knife) { const s = (now - slashAt) / 1000; if (s < .5) { vm.position.z = -4.3; vm.rotation.x -= kick * .05; vm.rotation.z += kick * .3; } vm.updateMatrix(); if (!insT) kit?.swing ? kit.swing(vm.children[0], s, slashN, slashAt === slashHit, vm.matrix) : knifeSwing(vm.children[0], s, slashN, tilt); } // 싱크 검은 제 동작으로 벤다. 간격과 판정은 다른 칼과 같다
+  if (vm.children[0] && me.knife) { const s = (now - slashAt) / 1000; if (s < SLASH) { vm.position.z = -4.3; vm.rotation.x -= kick * .05; vm.rotation.z += kick * .3; } vm.updateMatrix(); if (!insT) kit?.swing ? kit.swing(vm.children[0], s, slashN, slashAt === slashHit, vm.matrix, tilt) : knifeSwing(vm.children[0], s, slashN, tilt); } // 싱크 검은 제 동작으로 벤다. 간격과 판정은 다른 칼과 같다
   if (vm.visible && vm.children[0]) poseHands(vm.children[0], gkey, held1P);
   if (vm.children[0]) showFrame(vm.children[0], gk, gkey, insT && vm.visible ? (now - insT) / 1000 : 0, camera);
   flashM.visible = kick > 0.55 && !me.knife; if (gk) { flashM.scale.setScalar(kick * (.3 + tier * .05)); flashM.rotation.z = shotN * 2.4; } else flashM.scale.setScalar(classic() ? .14 + kick*.12 : .4 + kick*.5); // 쏘는 순간의 총구 불꽃
