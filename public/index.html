@@ -6982,13 +6982,13 @@ function cast(k) {
     else if (S.sk[i] > 0 && me.cds[k] <= 0 && a[3]() !== false) { me.cds[k] = a[4] ? 0.5 : a[1]; S.sk[i]--; send({ t: 'use', k: i, range:kitRange(a) }); castFx(k, before); }
   }
 }
+Object.assign(me, { wvx: 0, wvy: 0, still: 0 }); // 걷고 뛰는 속도(walkVel), 정확해지는 속도
 const RECOIL = [[0, 0], [0, 0.010], [0, 0.018], [0.004, 0.024], [-0.006, 0.024], [-0.014, 0.020], [-0.012, 0.016], [0.008, 0.016], [0.018, 0.014], [0.014, 0.012]]; // 연사 n번째 탄의 [좌우, 위] 반동
 // 머리 판정: 화면에 보이는 머리를 감싸는 공. 크기는 모든 캐릭터가 같고, 자리는 모형의 상체 뼈를 따라가서 앉거나 뛰어도 보이는 머리와 맞는다. 안 보이는 적은 어림한 자리
 const HEADR = 3.6, HEADUP = 16.9, BODYR = 8; // BODYR: 몸통과 다리의 반지름
 const headOf = (id, q) => { const g = models.get(id), e = g?.visible && g.userData.ub.matrixWorld.elements; return e ? [e[4] * HEADUP + e[12], e[6] * HEADUP + e[14], e[5] * HEADUP + e[13]] : [q.x, q.y, q.z + (q.cz ? 32 : 36)]; };
 // 걷고 뛰는 속도 [vx, vy]를 원하는 속도 [tx, ty]로 옮긴다. 키를 놓으면 0.2초쯤 밀리다 서고(뛰던 속도 130 기준), 반대 키로 브레이크를 걸면 두 배 빨리 선다
 const walkVel = (vx, vy, tx, ty, dt) => { const dx = tx - vx, dy = ty - vy, d = Math.hypot(dx, dy), t2 = tx * tx + ty * ty, k = (t2 && vx * tx + vy * ty <= t2 ? 1300 : 650) * dt; return d <= k ? [tx, ty] : [vx + dx / d * k, vy + dy / d * k]; };
-Object.assign(me, { wvx: 0, wvy: 0, still: 0 });
 const stationary = () => me.gnd && Math.hypot(me.pvx, me.pvy) < me.still; // 거의 멈춘 속도(최대 35, 느리게 걸을 때는 그 속도의 1/4)부터 정확하다
 function shoot() {
   const wp = WEAPONS[me.w], y0 = yaw, p0 = pitch;
