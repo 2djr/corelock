@@ -14,8 +14,8 @@ window.hands = (THREE, { pm, rbox, bake, mat }) => {
     const chain = (xs, k, at, w) => { const a = bone(xs, .46 * k, w, 1, palm, at), b = bone(xs, .35 * k, w * .94, 1, a, [0, 0, -.46 * k]), c = bone(xs, .27 * k, w * .86, 0, b, [0, 0, -.35 * k]); return [a, b, c]; };
     const index = chain([0], 1.04, [.36, .04, -1.02], .245), rest = chain([-.24, 0, .24], 1, [-.13, .04, -1.04], .235), thumb = [bone([0], .5, .29, 1, palm, [.44, -.1, -.3]), null]; thumb[1] = bone([0], .4, .26, 0, thumb[0], [0, 0, -.5]);
     const reach = V(.36, .02, -2.2); // 편 검지의 끝
-    return { root, reach, pose({ p, q, elbow, up = Y, curl }) { const [t, i, r] = curl; root.position.set(0, 0, 0); palm.position.copy(p); palm.quaternion.copy(q);
+    return { root, reach, pose({ p, q, elbow, up = Y, curl, thumb: th }) { const [t, i, r] = curl; root.position.set(0, 0, 0); palm.position.copy(p); palm.quaternion.copy(q);
       y.copy(elbow).sub(p).normalize(); x.crossVectors(y, up).normalize(); z.crossVectors(x, y); arm.quaternion.setFromRotationMatrix(M.makeBasis(x, y, z)); arm.position.copy(p);
-      for (const [f, c] of [[index, i], [rest, r]]) { f[0].rotation.x = .06 - 1.35 * c; f[1].rotation.x = -.1 - 1.5 * c; f[2].rotation.x = -.08 - 1.1 * c; } thumb[0].rotation.set(-.15 - .55 * t, -.75 + .95 * t, 0, 'YXZ'); thumb[1].rotation.set(-.1 - .5 * t, .15 + .5 * t, 0, 'YXZ'); } };
+      for (const [f, c] of [[index, i], [rest, r]]) { f[0].rotation.x = .06 - 1.35 * c; f[1].rotation.x = -.1 - 1.5 * c; f[2].rotation.x = -.08 - 1.1 * c; } thumb[0].rotation.set(-.15 - .55 * t, -.75 + .95 * t, 0, 'YXZ'); thumb[1].rotation.set(-.1 - .5 * t, .15 + .5 * t, 0, 'YXZ'); if (th) { thumb[0].rotation.set(th[0], th[1], 0, 'YXZ'); thumb[1].rotation.set(th[2], th[3], 0, 'YXZ'); } } };
   };
 };

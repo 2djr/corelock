@@ -2281,7 +2281,7 @@ const coronaFor = (deco, [at, size, wide]) => { const [, , key, R, a, b, o1] = C
 const nearFirst = g => { const I = g.index.array, p = g.attributes.position, x = i => p.getX(I[i]) + p.getX(I[i + 1]) + p.getX(I[i + 2]); g.setIndex(Array.from({ length: I.length / 3 }, (_, i) => [x(i * 3), i * 3]).sort((a, b) => a[0] - b[0]).flatMap(([, i]) => [I[i], I[i + 1], I[i + 2]])); return g; };
 function bakeGun(w, k, hands = []) {
   const g = gunModel(w, 99, k), root = painted(new THREE.Group(), k, castOf(k)), movers = g.userData.movers.map(o => { o.parent.remove(o); return o; }), held = new THREE.Group(), wide = g.scale.x, bake = castOf(k)?.apex ? o => nearFirst(bakeParts(o)) : bakeParts; root.add(g);
-  const gun = new THREE.Mesh(bake(root), k ? handMat(k) : heldMaterial); held.add(gun); held.userData.gun = gun;
+  const gun = new THREE.Mesh(bake(root), k ? handMat(k) : heldMaterial); held.add(gun); held.userData.gun = gun; gun.scale.setScalar(kitOf(k)?.size || 1);
   for (const o of movers) { const u = o.userData, p = o.position.clone(); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(u.fit ? wide : 1, 1, 1); if (u.fit) p.x *= wide; const m = new THREE.Mesh(bake(painted(o, k, castOf(k))), gun.material); m.userData = { anim: u.anim, base: p, thin: u.thin || 1, pearl: u.pearl }; if (castOf(k)?.moon) m.geometry.setAttribute('bz', new THREE.Float32BufferAttribute(new Float32Array(m.geometry.attributes.position.count).fill(p.z), 1)); gun.add(m); }
   if (k && SKINS[k - 1].t > 1) gun.add(auraFor(gun, k)); for (const m of kitOf(k)?.extra?.(w) || []) gun.add(m); if (g.userData.eye) gun.add(coronaFor(SKINS[k - 1].deco, g.userData.eye));
   held.userData.eye = g.userData.eye?.[0]; if (castOf(k)?.requiem) gun.add(RQ.panel(w), RQ.vial(w));
