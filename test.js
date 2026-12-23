@@ -1097,6 +1097,16 @@ console.log('규칙 점검 통과');
   assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'beep beep2 blast buy coins defused defusing door lose mark pad planted planting radio ready round ui win');
   console.log('소리 점검 통과');
 }
+{ // 조준점: 어떤 값이든 80칸 그림 안에 들어가고, 십자의 틈이 가운데를 사이에 두고 똑같다. T자는 위 줄이 없다
+  let rects; const x = { arc() {}, beginPath() {}, stroke() {}, fill() {} }, g = vm.createContext({ Math, document: { createElement: () => ({ getContext: () => x }) }, Path2D: class { rect(...a) { rects.push(a); } arc() {} moveTo() {} } });
+  vm.runInContext(html.slice(html.indexOf('// XH-BEGIN'), html.indexOf('// XH-END')) + ';Object.assign(globalThis, { crossPic, XH0, XBARS })', g);
+  const top = k => g.XBARS.find(b => b[0] === k)[3];
+  for (let thick = 1; thick <= top('thick'); thick++) for (const gap of [0, 1, top('gap')]) {
+    rects = []; g.crossPic({ ...g.XH0, thick, gap, size: top('size') }); const [L, R, D, U] = rects, mid = 40 + thick % 2 / 2; assert.strictEqual(rects.length, 4);
+    assert(U[1] - top('line') >= 0 && D[1] + D[3] + top('line') <= 80); if (gap) assert(mid - L[0] - L[2] === R[0] - mid && mid - U[1] - U[3] === D[1] - mid);
+  }
+  rects = []; g.crossPic({ ...g.XH0, shape: 'tee' }); assert.strictEqual(rects.length, 3); console.log('조준점 점검 통과');
+}
 { // 튜토리얼: 인형이 가만히 있고, 셋을 쓰러뜨려도 라운드가 안 끝나고, 설치와 해체가 된다. 자리는 모두 1층 빈 땅이다
   use(MAPS); const g = MAPS.mill, K = { key: sb.ADMIN_KEY }, AT = new Function('return ' + html.match(/const TUT_AT = (\{.*\});/)[1])(), s = sb.newRoom(); let t = 1000; s.map = 'mill';
   for (const [x, y] of [AT.start, AT.gate, ...AT.doll, AT.plant, AT.site, AT.defuse].map(p => p.map(v => Math.round(v * 1.3)))) assert(!sb.inWall(s, x, y, 14, 0) && g.floor(x, y, 0) === 0, '튜토리얼 자리가 막힘 ' + [x, y]);
