@@ -141,20 +141,17 @@ window.champion = (THREE, H) => {
     return [idle(new THREE.Mesh(show.trophy, show.mT), 'trophy', 1), idle(new THREE.Mesh(show.word, show.mW), 'word', 4), idle(new THREE.Mesh(show.g, show.holo), 'podium', 3), idle(d.mesh, 'dots', 5)];
   }
   const RND = (() => { let r = 71; const R = () => (r = r * 16807 % 2147483647) / 2147483647; return Array.from({ length: 190 }, () => [R(), R(), R(), R()]); })();
-  const HAND = { p: [.66, -1.17, .36], f: [-.4, .06, -.91], b: [.91, 0, -.4], c: [.8, .52, .84] }, THUMB = [-1.5, 0, 1.3, 0];
   function stage(held, w, T, cam, booth, colors) {
     const own = held.userData, gun = own.gun, grip = own.hands?.[0]; if (!(T > 0)) { if (own.arm) { for (const a of own.arm) a.root.removeFromParent(); own.arm = null; if (grip) grip.visible = true; } return; } if (!last?.st.show) return;
     if (!own.arm) { own.arm = H.fx.arms(H.arm, colors); held.add(own.arm[0].root, own.arm[1].root); }
     const eyes = view(held, cam, booth), { at, to } = eyes, R1 = to(1, 0, 0), UP = to(0, 1, 0), BK = to(0, 0, 1), faceQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(R1, UP, BK)), back = new THREE.Matrix4(), bq = new THREE.Quaternion(), bp = V3(), bs = V3(); gun.updateMatrix(); back.copy(gun.matrix).invert(); back.decompose(bp, bq, bs); faceQ.premultiply(bq); const inGun = v => v.applyMatrix4(back), unit = at(0, 1, 0).distanceTo(at(0, 0, 0));
     const kid = Object.fromEntries(gun.children.filter(m => m.userData.role).map(m => [m.userData.role, m])), gem = V3(...CORE).applyMatrix4(gun.matrix), t = last.t, breath = .03 * Math.sin(T * 1.7);
-    // 오른손: 손바닥이 손잡이 오른쪽 뒤를 감싸고, 세 손가락은 앞을 돌아 왼쪽까지, 엄지는 등을 넘어 왼쪽에 놓인다. 총에 붙어 함께 움직인다
-    const elbow = at(3.3, -3.9, -1.9), Rh = V3(...HAND.p).applyQuaternion(gun.quaternion).add(gun.position); elbow.x *= -1; Rh.x *= -1;
-    const flip = v => { v.applyQuaternion(gun.quaternion); v.x *= -1; return v; }, grab = { p: Rh, q: H.fx.face(flip(V3(...HAND.f)), flip(V3(...HAND.b))), e: elbow, c: HAND.c };
+    const elbow = at(3.3, -3.9, -1.9); elbow.x *= -1; const grab = H.fx.holdOn(own, gun, elbow); // 오른손은 경기 화면에서 쥔 그대로 총에 붙어 함께 움직인다
     // 왼손: 검지로 결정을 톡 두드리고 → 물러났다가 → 손바닥을 펴 트로피를 받고 → 살짝 들어 올린다
     const L = (x, y, z, f, b, c) => hand(eyes, -1, x, y + breath, z, f, b, c), reach = own.arm[0].reach, touch = (k, dx = 0) => { const h = L(1.2, -.6, -2.4, [.62, .42, -.66], [-.35, .85, .3], [.75, .02 + dx, .95]); h.p = gem.clone().addScaledVector(R1, -GR * .72 - k).addScaledVector(BK, GR * .55 + k * .5).addScaledVector(UP, .06 - k * .35).sub(reach.clone().applyQuaternion(h.q)); return h; };
     const PALM = [[.28, .12, -.95], [.05, -.97, -.2]], low = L(1.7, -3.7, -2.4, [.3, .5, -.8], [-.3, .8, .4], [.5, .3, .6]), open = [.05, .1 + .04 * Math.sin(T * 2.1), .16 - .04 * Math.sin(T * 2.1)], palm = (y, c = open) => L(1.12, y, -2.5, ...PALM, c);
     const lh = blend(T, [[.75, low], [1.2, touch(.55)], [1.36, touch(-.01)], [1.46, touch(.2)], [1.58, touch(-.01)], [1.75, touch(.35, .15)], [2.35, L(1.6, -1.9, -2.3, [.3, .4, -.85], [-.3, .85, .3], [.35, .3, .4])], [3.05, palm(-1.4, [.3, .35, .4])], [3.7, palm(-1.05)], [5.42, palm(-1.05)], [5.85, palm(-.72, [-.05, -.02, .02])], [6.1, palm(-.76, [-.05, .02, .06])], [6.75, low]]), on = T > .78 && T < 6.72, on2 = T > .3 && T < 7.3;
-    own.arm[0].root.visible = on; own.arm[1].root.visible = on2; if (grip) grip.visible = !on2; if (on) own.arm[0].pose({ ...lh, up: UP }); if (on2) own.arm[1].pose({ ...blend(T, [[.3, holdR(eyes, 0)], [.8, grab], [6.6, grab], [7.3, holdR(eyes, 0)]]), up: V3(-UP.x, UP.y, UP.z), thumb: THUMB });
+    own.arm[0].root.visible = on; own.arm[1].root.visible = on2; if (grip) grip.visible = !on2; if (on) own.arm[0].pose({ ...lh, up: UP }); if (on2) own.arm[1].pose({ ...blend(T, [[.3, holdR(eyes, 0)], [.8, grab], [6.6, grab], [7.3, holdR(eyes, 0)]]), up: V3(-UP.x, UP.y, UP.z) });
     // 트로피: 결정 위 시상대에서 생겨나 → 왼손바닥 위로 → 황금 입자로 풀려 손잡이의 트로피 장식으로
     const TS = .62, seat = V3(0, -.38, -.62).applyQuaternion(lh.q).add(lh.p).addScaledVector(UP, .24 + .04 * Math.sin(T * 2.2)), born = gem.clone().addScaledVector(UP, GR * .5 + .3), go = sm(T, 3.4, 4.02), spot = born.clone().lerp(seat, go).addScaledVector(UP, .5 * Math.sin(go * Math.PI)), size = TS * mix(.55, 1, go), spin = T * .9 + 2.2 * sm(T, 3, 4), melt = sm(T, 5.5, 6.05), put3 = (m, p, q, k) => { m.position.copy(inGun(p.clone())); m.quaternion.copy(q); m.scale.setScalar(k); };
     const yaw = a => faceQ.clone().multiply(qa.setFromAxisAngle(YY, a)); show.mT.uniforms.cut.value = T < 3.6 ? mix(-.1, 2.6, sm(T, 2.95, 3.5)) : 99; show.mT.uniforms.leaf.value.set(1, 0, .2 + .45 * hump(T, 4.55, 4.62, 4.7, 5.2) + melt, 1 - melt); show.mT.uniforms.holo.value = mix(1, .55, go); put3(kid.trophy, spot, yaw(spin), size); ready(kid.trophy, T > 2.95 && melt < .99);
@@ -183,5 +180,5 @@ window.champion = (THREE, H) => {
           else col = gild( n, v, vec3( 1.0, 0.84, 0.52 ), 0.2 ) + vec3( 1.0, 0.78, 0.36 ) * ( 0.12 + run * 1.5 + 0.5 * vein.x );
           col += glowCol * exp( - w * w ) * 0.9 + glowCol * ( 2.0 - smoothstep( 0.0, 0.55, vZ - cut ) - smoothstep( 0.0, 0.1, ash ) ) * 2.0; diffuseColor.rgb = film( col );`;
   const uniforms = () => ({ vein: { value: new THREE.Vector2(0, 99) }, lamp0: { value: 0 } }), fragment = s => s.replace('uniform vec3 sunDir, glowCol;', `uniform vec3 sunDir, glowCol; uniform vec2 vein; uniform float lamp0; ${LIT}`);
-  return window.champion.kit = { gun, extra, main, uniforms, fragment, tune, stage, shape, LIT, goldMat, gemMat, whiteMat, win: () => { winAt = performance.now(); }, size: .78, hold: [[0, 0, 0, 0, 0, 0], [.1, .1, -.3, .05, .5, 0]], aim: 0 };
+  return window.champion.kit = { gun, extra, main, uniforms, fragment, tune, stage, shape, LIT, goldMat, gemMat, whiteMat, win: () => { winAt = performance.now(); }, hold: [[0, 0, 0, 0, 0, 0], [.1, .1, -.3, .05, .5, 0]], aim: 0 };
 };

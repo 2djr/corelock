@@ -150,11 +150,11 @@ window.requiem = (THREE, H) => {
     const air = hump(T, 2.1, 2.3, 2.95, 3.15) + hump(T, 5.6, 5.75, 6.5, 6.7); st.crow = c; st.span = span; const w0 = Math.sin(T * 21), w1 = Math.sin(T * 21 - .9); st.flap = .12 + air * (.1 + .62 * w0); st.flap2 = -.1 + air * .5 * w1; st.tame = 1; if (T > 3.05 && T < 5.7) { st.look = -.5 * (1 - near) * hump(T, 3.3, 3.6, 4, 4.3); st.nod = -.3 * peck(T) + .34 * hop(T, 5.02, .5); st.tilt = .2 * hump(T, 3.4, 3.7, 4, 4.2); }
     for (const m of gun.children) if (m.userData.anim && m.userData.anim.crow) { const u = m.userData; m.position.copy(u.base); m.scale.set(1, 1, 1); u.anim(m, last.t, st); }
     // 왼손: 총을 받치던 손 → 검지로 쓰다듬기 → 손목에 까마귀 → 다시 총
-    const gz = H.grip(w), hold = long ? (() => { const b = V3(-.38 - .55, -.73, gz); return { p: b, q: face(V3(1, 0, 0), V3(0, -1, 0)), e: b.clone().add(V3(-1.85, -1.52, 4.6)), c: [.5, .8, .8] }; })() : (() => { const p = at(-3.4, -4.6, -3.4); return { p, q: face(to(.6, .5, -.6), up), e: at(-4.4, -7, -1.6), c: [.4, .4, .5] }; })();
+    const gz = H.grip(w), hold = long ? held.userData.hold(1) : (() => { const p = at(-3.4, -4.6, -3.4); return { p, q: face(to(.6, .5, -.6), up), e: at(-4.4, -7, -1.6), c: [.4, .4, .5] }; })();
     const touch = (tip, k) => { const q = face(V3(.5, .5, .5), V3(-.8, .5, .1)); return { p: tip.clone().sub(arm.reach.clone().multiplyScalar(k).applyQuaternion(q)), q, e: at(-2.2, -4.8, -2.4), c: [.55, .1, .92] }; }, tap = .03 * Math.sin(T * 7);
     const poses = [[.5, hold], [1.12, touch(body(-.6, 1.2, -.7), 1)], [1.42, touch(body(-.27, 1.42, -.32), 1)], [1.86, touch(body(-.3, 1.36, .14), 1)], [2.16, touch(body(-.95, 1.1, .1), 1)], [2.72, { p: wrist, q: face(dir.clone().negate().add(up.clone().multiplyScalar(-.1)), up), e: elbow2, c: [.6, .62 + tap, .7 + tap] }], [5.86, 0], [6.72, hold]]; poses[6][1] = poses[5][1];
     let i = 1; while (i < 7 && poses[i][0] < T) i++; const [ta, A] = poses[i - 1], [tb, B] = poses[i], u = sm(T, ta, tb), on1 = !long || T > .5 && T < 6.72; arm.root.visible = on1 && !(T < .5 || T > 6.8);
-    if (arm.root.visible) arm.pose({ p: A.p.clone().lerp(B.p, u), q: A.q.clone().slerp(B.q, u), elbow: A.e.clone().lerp(B.e, u), up, curl: A.c.map((v, j) => mix(v, B.c[j], u)) });
+    if (arm.root.visible) arm.pose({ p: A.p.clone().lerp(B.p, u), q: A.q.clone().slerp(B.q, u), elbow: A.e.clone().lerp(B.e, u), up, curl: window.handMix(A.c, B.c, u) });
   }
   const hop = (T, a, d) => T > a && T < a + d ? Math.sin((T - a) / d * Math.PI) : 0, hump = (T, a, b, c, d) => sm(T, a, b) * (1 - sm(T, c, d)), peck = T => sm(T, 4.55, 4.72) * (1 - sm(T, 4.76, 5));
 
