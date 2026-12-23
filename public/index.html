@@ -7277,7 +7277,6 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     }
     ctx.restore();
   }
-  if (me.blindT > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, me.blindT)})`; ctx.fillRect(0, 0, CW, CH); text(`섬광! ${me.blindT.toFixed(1)}초`, CW / 2, CH * 0.36, 24, '#555'); } // 섬광에 맞음: 1초간 완전히 하얗고, 다음 1초 동안 서서히 돌아온다
   if (healed > 0.02) { ctx.fillStyle = `rgba(80,230,120,${healed * 0.3})`; ctx.fillRect(0, 0, CW, CH); healed *= 0.93; }
   if (alive && playing()) { // 내가 걸린 효과를 글자와 화면 가장자리 색으로 알려 준다
     const edge = (rgb, msg, row) => { const g = ctx.createRadialGradient(CW / 2, CH / 2, CH * 0.3, CW / 2, CH / 2, CW * 0.6); g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(1, `rgba(${rgb},.45)`); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); text(msg, CW / 2, CH * (0.3 + row * 0.05), 24, `rgb(${rgb})`); };
@@ -7306,6 +7305,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   ctx.save(); if (big) ctx.translate((CW - W * ms) / 2, (CH - H * ms) / 2); else ctx.translate(14, 14); ctx.scale(ms, ms);
   if (ms) miniMap(ctx, ms, now, alive, seeing() ? watch : null);
   ctx.restore();
+  if (me.blindT > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, me.blindT / .4)})`; ctx.fillRect(0, 0, CW, CH); text(`섬광! ${me.blindT.toFixed(1)}초`, CW / 2, CH * 0.36, 24, '#555'); } // 섬광과 눈부심: 조준점과 미니맵까지 완전히 하얗고, 끝나기 0.4초 전부터 돌아온다
 
   const role = my && my.t != null ? (my.t === S.atk ? '공격' : '수비') : '';
   const tm = Math.max(0, Math.ceil((S.left - (now - leftAt)) / 1000));
