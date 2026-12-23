@@ -106,10 +106,10 @@ function daily(s) {
   for (var k in by) out.push({ id: k, n: by[k].cnt }); return out;
 }
 
-// 빠른 매칭 방: s.mm = { men: [{ acct, dev, n 이름, t 팀, rate 랭크 점수, in 뛰었음 }], end 캐릭터 고르기가 끝나는 때, off: 팀마다 사람이 모두 나간 때, st: 0 고르는 중, 1 시작했음, 2 상대가 안 와서 취소 }
-// 누구와 한 팀인지는 match.js가 정해 두고, 방장은 없다. 모두 고르거나 시간이 다 되면 저절로 시작한다
-var MM_PICK = 60000, MM_LEFT = 30000, RATE0 = 1000;
-function mmRoom(s, teams, now) { s.free = true; s.mm = { men: [], end: now + MM_PICK, off: [0, 0], st: 0 }; teams.forEach(function (list, t) { list.forEach(function (o) { s.mm.men.push({ acct: o.acct, dev: o.dev, n: o.n, t: t, rate: o.rate, in: 0 }); }); }); return s; }
+// 빠른 매칭 방: s.mm = { men: [{ acct, dev, n 이름, t 팀, rate 랭크 점수, in 뛰었음 }], at 차례(0 들어오기, 1 밴, 2 픽), end 이번 차례가 끝나는 때, ban: 팀마다 막은 캐릭터(없으면 ''), off: 팀마다 사람이 모두 나간 때, st: 0 고르는 중, 1 시작했음, 2 상대가 안 와서 취소 }
+// 누구와 한 팀인지는 match.js가 정해 두고, 방장은 없다. 모두 들어오면 밴 10초(팀마다 투표로 한 명), 픽 15초를 거쳐 저절로 시작한다. 막힌 캐릭터는 두 팀 모두 못 쓴다
+var MM_IN = 30000, MM_BAN = 10000, MM_PICK = 15000, MM_LEFT = 30000, RATE0 = 1000;
+function mmRoom(s, teams, now) { s.free = true; s.mm = { men: [], at: 0, end: now + MM_IN, ban: ['', ''], off: [0, 0], st: 0 }; teams.forEach(function (list, t) { list.forEach(function (o) { s.mm.men.push({ acct: o.acct, dev: o.dev, n: o.n, t: t, rate: o.rate, in: 0 }); }); }); return s; }
 function mmMan(s, p) { return s.mm.men.filter(function (m) { return sameMan(m, p); })[0]; }
 function mmPid(s, m) { for (var i in s.pl) if (!s.pl[i].bot && s.pl[i].t === m.t && sameMan(m, s.pl[i])) return i; return ''; }
 function mmSit(s, id, p, now) { // 정해진 팀에 앉힌다. 새로 고쳐 다시 온 사람은 앞의 자리를 물려받는다
@@ -120,14 +120,24 @@ function mmSit(s, id, p, now) { // 정해진 팀에 앉힌다. 새로 고쳐 다
 function mmTick(s, now) {
   var n = cupHumans(s);
   if (s.ph === 'lobby') {
-    if (s.mm.st || now < s.mm.end && !s.mm.men.every(function (m) { var i = mmPid(s, m); return i && s.pl[i].ok; })) return;
+    var at = s.mm.at; if (s.mm.st || now < s.mm.end && (at === 1 || !s.mm.men.every(function (m) { var i = mmPid(s, m); return i && (!at || s.pl[i].ok); }))) return;
     if (!n[0] || !n[1]) { s.mm.st = 2; return; }
+    if (at < 2) { s.mm.at++; s.mm.end = now + (at ? MM_PICK : MM_BAN); if (at) mmBan(s); return; }
     s.mm.st = 1; begin(s, '', now); return;
   }
   for (var t = 0; t < 2; t++) { if (n[t]) s.mm.off[t] = 0; else if (!s.mm.off[t]) s.mm.off[t] = now; else if (s.ph !== 'over' && now - s.mm.off[t] >= MM_LEFT) finish(s, 1 - t, ' (상대가 모두 나갔습니다)', now); }
 }
-function mmView(s, p, now) { // me: 내 팀(-1은 이 경기의 사람이 아님), n: 두 팀의 사람 수, rt: 아이디로 들어온 사람의 랭크 점수
+function mmBan(s) { // 팀마다 표가 가장 많은 한 명을 막는다. 같으면 그중에서 무작위, 표가 없으면 막지 않는다
+  s.mm.ban = [0, 1].map(function (t) {
+    var v = {}, top = 0; teamOf(s, t).forEach(function (m) { if (m.bn) top = Math.max(top, v[m.bn] = (v[m.bn] || 0) + 1); });
+    var c = Object.keys(v).filter(function (k) { return v[k] === top; }); return c.length ? c[Math.floor(Math.random() * c.length)] : '';
+  });
+  for (var i in s.pl) if (s.pl[i].t != null) s.pl[i].c = freeChar(s, s.pl[i].t, s.pl[i].c, s.pl[i]); // 막힌 캐릭터를 골라 둔 사람은 다른 캐릭터로
+}
+function banned(s) { var o = {}; if (s.mm) s.mm.ban.forEach(function (c) { if (c) o[c] = 1; }); return o; }
+function mmView(s, p, now) { // me: 내 팀(-1은 이 경기의 사람이 아님), n: 두 팀의 사람 수, rt: 아이디로 들어온 사람의 랭크 점수, v: 우리 팀이 던진 밴 표
   var m = p && mmMan(s, p), o = { me: m ? m.t : -1, st: s.mm.st, n: [0, 1].map(function (t) { return s.mm.men.filter(function (m) { return m.t === t; }).length; }) }; if (s.ph !== 'lobby') return o;
+  o.at = s.mm.at; o.ban = s.mm.ban; if (m && o.at === 1) { o.v = {}; for (var k in s.pl) if (s.pl[k].t === m.t && s.pl[k].bn) o.v[k] = s.pl[k].bn; }
   o.left = Math.max(0, Math.ceil((s.mm.end - now) / 1000)); o.rt = {}; s.mm.men.forEach(function (m) { var i = mmPid(s, m); if (i && m.acct) o.rt[i] = m.rate; }); return o;
 }
 function rankPt(me, foe, win) { var e = 1 / (1 + Math.pow(10, (foe - me) / 400)); return win ? Math.max(5, Math.round(50 * (1 - e))) : -Math.max(4, Math.round(40 * e)); } // 비슷하면 이겨서 +25, 져서 -20
@@ -320,14 +330,14 @@ function begin(s, want, now) { // 경기 시작. 없는 맵이나 빈 값이면 
 function quit(s, p, now) { if (p.t != null && s.ph !== 'lobby' && s.ph !== 'over') { seat(s, 0); if (p.acct) (s.gone = s.gone || []).push(record(s, p)); } dropDevice(s, p, now); } // 경기 중에 나간 사람: 쏜 횟수와 기록을 남기고 들고 있던 장치를 떨어뜨린다
 function waiting(s, id) { return Object.keys(s.pl).filter(function (k) { var m = s.pl[k]; return k !== id && !m.bot && m.t != null && !m.ok; }); } // 방장 말고 아직 캐릭터를 고르는 사람
 function freeChar(s, team, want, self) { // 같은 팀에서 캐릭터는 한 명씩만
-  var used = {}; teamOf(s, team).forEach(function (m) { if (m !== self) used[m.c] = 1; });
+  var used = banned(s); teamOf(s, team).forEach(function (m) { if (m !== self) used[m.c] = 1; });
   if (!used[want]) return want;
   for (var c in CD_OK) if (!used[c]) return c;
   return want;
 }
 
 function botChar(s, b) { // 봇은 팀에 아직 없는 캐릭터 중 하나를 무작위로 맡는다
-  var used = {}; teamOf(s, b.t).forEach(function (m) { if (m !== b) used[m.c] = 1; });
+  var used = banned(s); teamOf(s, b.t).forEach(function (m) { if (m !== b) used[m.c] = 1; });
   var left = Object.keys(CD_OK).filter(function (c) { return !used[c]; });
   b.c = left[Math.floor(Math.random() * left.length)]; b.n = CD_OK[b.c] + ' 봇';
 }
@@ -873,7 +883,8 @@ function step(s, id, me, evs, now) {
     else if (e.t === 'acct') p.dev = String(e.dev || '').slice(0, 40); // 로그인 열쇠(tok)는 server.js가 본다
     else if (e.t === 'join') p.n = String(e.name || '').trim().slice(0, 12) || '플레이어';
     else if (e.t === 'team') { var cm = s.cup && !cupLock(s.cup) && s.cup.men.filter(function (o) { return o.pid === id; })[0]; if (cm) { cupTeam(s.cup, cm, e.tm); s.cup.at = 0; } } // 대회: 첫 경기 전에는 학생이 팀을 고른다
-    else if (e.t === 'ok') { if (s.ph === 'lobby' && p.t != null) p.ok = e.on ? 1 : 0; } // 캐릭터 선택 완료
+    else if (e.t === 'ok') { if (s.ph === 'lobby' && p.t != null && (!s.mm || s.mm.at === 2)) p.ok = e.on ? 1 : 0; } // 캐릭터 선택 완료
+    else if (e.t === 'ban') { if (s.mm && s.mm.at === 1 && !s.mm.st && p.t != null && Object.prototype.hasOwnProperty.call(CD_OK, e.char)) p.bn = e.char; } // 밴 투표. 시간 안에는 바꿀 수 있다
     else if (e.t === 'pick') {
       var free = s.ph === 'lobby' || p.t == null; // 경기 중 합류하면 다음 라운드부터 출전
       if (s.cup) e.team = null; // 대회: 자리는 대진표가 정한다
