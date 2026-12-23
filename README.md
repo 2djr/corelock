@@ -111,7 +111,8 @@ npm start    # http://localhost:3000
 ## 파일
 
 - `server.js`: 화면을 내려 주고 WebSocket으로 방 상태를 주고받는 서버
-- `accounts.js`: 아이디와 비밀번호로 들어가기, 계정에 코어와 스킨 저장, 전적과 순위
+- `accounts.js`: 아이디와 비밀번호로 들어가기, 계정에 코어와 스킨 저장, 전적과 순위. 로그인한 사람의 코어와 가진 것은 서버만 바꿉니다(`change`)
+- `shop.js`: 뽑기, 사기, 선물을 서버에서 처리. 값과 확률은 `public/index.html`의 SKINS 구간(`trade`)과 `public/cards.js`를 그대로 읽습니다. 연습전(?solo=1) 보상은 로그인한 사람에게 2분에 한 번, 하루 30번까지
 - `social.js`: 친구와 클랜 (실제 Postgres로 시험하려면 빈 저장소를 만들어 `TEST_DATABASE_URL=주소 node test.js`. 친구와 클랜 표를 지우고 시작하니 실제 게임 저장소는 넣지 않습니다)
 - `rules.js`: 게임 규칙 (팀, 체력, 라운드, 상점, 스킬 효과)
 - `public/index.html`: 게임 화면 전부 (three.js는 CDN에서 불러옴)

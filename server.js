@@ -18,6 +18,7 @@ const live = { // 친구와 클랜(social.js)이 지금 누가 어느 방에 있
   },
   boss: BOSS, cup() { const c = rooms.get(CUP)?.s.cup; return c ? { c, champ: rules.cupChamp(c) } : null; },
   won(id, ks) { for (const r of rooms.values()) for (const pid in r.s.pl) if (r.s.pl[pid].acct === id) r.s.pl[pid].won = ks; }, // 받은 대회 상품이 바뀌었다
+  gear(id, g) { for (const r of rooms.values()) for (const pid in r.s.pl) if (r.s.pl[pid].acct === id) Object.assign(r.s.pl[pid], g); }, // 가진 것이나 코어가 바뀌었다: { own, no, co }
   poke(id) { news.set(id, (news.get(id) || 0) + 1); },
 };
 const members = process.env.DATABASE_URL ? accounts(pgStore(process.env.DATABASE_URL), live) : null, account = handler(members);
@@ -84,14 +85,23 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', (ws, req) =>
       delete r.s.log;
       if (members) {
         const who = Array.isArray(evs) && evs.findLast(e => e && e.t === 'acct'), p = r.s.pl[out.id];
-        if (who && p) members.whois(who.tok).then(async a => { if (key === 'main') p.rate = a ? await members.rateOf(a) : START; if (p.acct !== a) { p.won = null; ws.won = null; } p.acct = a; if (a) p.won = await members.wonOf(a); live.mark(p, null); const c = a && await members.clanOf(a); if (c && p.acct === a) live.mark(p, c); }).catch(e => console.error('계정 확인 실패:', e.message)); // 누구의 전적으로 쌓을지
-        if (was !== 'over' && r.s.ph === 'over') { const rows = rules.tally(r.s), w = r.s.war; members.record(rows); members.earn(rows, w && { no: w.no, n: w.n, h: w.h, win: r.s.win }); members.addDaily(rules.daily(r.s));
+        const know = async n => { // 누구의 전적과 코어로 쌓을지
+          try {
+            const a = await members.whois(who.tok); if (p.tok !== who.tok) return; if (key === 'main') p.rate = a ? await members.rateOf(a) : START;
+            if (p.acct !== a) { p.won = null; ws.won = ws.co = null; p.own = a ? {} : null; p.no = p.co = null; } p.acct = a;
+            if (a) { p.won = await members.wonOf(a); Object.assign(p, await members.gearOf(a)); }
+            live.mark(p, null); const c = a && await members.clanOf(a); if (c && p.acct === a) live.mark(p, c);
+          } catch (e) { console.error('계정 확인 실패:', e.message); if (n < 5) setTimeout(know, n * 2000, n + 1); } // 저장소가 잠깐 안 되면 이긴 코어를 못 받으니 다시 한다
+        };
+        if (who && p) { p.tok = who.tok; know(1); }
+        if (was !== 'over' && r.s.ph === 'over') { const rows = rules.tally(r.s), w = r.s.war; members.record(rows); members.earn(rows, w && { no: w.no, n: w.n, h: w.h, win: r.s.win }); members.addDaily(rules.daily(r.s)); members.payWins(rules.payout(r.s));
           members.addRanked(rules.ranked(r.s), (o, rt) => { const p = r.s.pl[o.pid]; if (p && p.acct === o.id) p.rr = [o.d, rt]; }); }
       }
       const mine = r.s.pl[out.id];
       if (key === 'main' && mine) { const e = Array.isArray(evs) && evs.findLast(e => e && e.t === 'seek'); if (e) { mine.mq = e.on ? mine.mq || r.at : 0; mine.go = null; } out.mq = [seekers().length, mine.mq ? Math.floor((r.at - mine.mq) / 1000) : -1]; if (mine.go) out.go = mine.go; } // [찾는 사람 수, 내가 기다린 초]
       if (mine && mine.acct) out.nw = news.get(mine.acct) || 0;
       if (mine && mine.won && ws.won !== String(mine.won)) { out.won = mine.won; ws.won = String(mine.won); } // 연결마다, 받은 상품이 바뀔 때만
+      if (mine && mine.co != null && ws.co !== mine.co) out.co = ws.co = mine.co; // 코어도 바뀔 때만
       if (key === CUP && ws.boss) out.boss = 1;
       if (!ws.told) ws.told = out.v = VER; // 연결마다 한 번. 업데이트되면 서버가 새로 켜져 모두 다시 연결한다
       reply(JSON.stringify(out));
