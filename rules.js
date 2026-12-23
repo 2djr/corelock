@@ -154,7 +154,7 @@ function startRound(s, now) {
     p.x = at[0]; p.y = at[1] + n * 50; p.a = at[2]; p.hp = 100; p.al = true; p.log = []; p.dm = p.kb = null; p.rk = 0; p.arm = 0; p.u = Math.min(ULT, (p.u || 0) + 1); p.mb = null; p.cz = p.z = p.gz = 0; p.ff = 0; p.tpT = 0;
     p.jammed=p.reflect=p.prism=p.shell=p.glaze=p.gear=p.plate=p.echo=p.chorus=p.paint=p.hull=p.stain=p.trail=p.tar=p.dazzle=p.warp=p.freeRun=p.ride=p.lift=p.report=p.moving=p.reshell=0;
     p.kitCD=[];
-    p.inv = p.shd = p.und = p.sil = p.root = p.brn = p.hsh = p.mkT = p.hop = p.rg = p.hvy = p.tst = 0; p.lk = p.bm = p.anc = p.fx = p.tr = null; // 스킬로 걸린 상태는 라운드마다 지운다
+    p.inv = p.shd = p.und = p.sil = p.root = p.brn = p.hsh = p.mkT = p.hop = p.rg = p.hvy = p.tst = p.flp = 0; p.lk = p.bm = p.anc = p.fx = p.tr = null; // 스킬로 걸린 상태는 라운드마다 지운다
     p.sk = (p.sk || [0, 0, 0]).map(function (n) { return Math.max(1, n); }); // 스킬(Q, E, C)은 라운드마다 한 번씩은 무료, 더 쓰려면 상점에서 산다 (안 쓴 것은 남는다)
     p.dv = 0; p.bl = []; p.ask = null;
     if (p.bot) { p.cq = []; p.cd = 0; p.fs = 0; p.g = (n + s.rd) % (GEO && GEO[s.map] ? GEO[s.map].sites.length : 2); p.rp = null; p.via = !def && gm0 && gm0.via && n % 2 ? gm0.via[p.g % gm0.via.length] : null; p.hold = def && gm0 && gm0.hold && n < gm0.sites.length ? 1 : 0; p.pt = 0; p.dh = 0; p.rt = 0; if (p.w === 'pistol') { var buy = p.cr >= WEAPONS.rifle.price ? 'rifle' : p.cr >= WEAPONS.smg.price ? 'smg' : null; if (buy) { p.cr -= WEAPONS[buy].price; p.w = buy; } } }
@@ -523,7 +523,7 @@ var BOTSK = {
   iron: [[2, 'hurt', 900, skDo({ t: 'regen' })], [3, 'hurt', 900, skDo()]],
   sona: [[1, 'site', 0, skMe({ t: 'put', k: 'sensor' })], [0, 'site', 0, function (o) { return [skAt({ t: 'rv', r: 450, d: 6 }, o.ahead(600))]; }], [3, 'go', 0, skDo({ t: 'rv', r: 9999, d: 8 })]],
   arc: [[0, 'foe', 600, skOn({ t: 'flash' }, 0)], [1, 'foe', 600, skOn({ t: 'flash' }, 0)], [3, 'foe', 700, function (o) { return o.row([200, 400, 600]).map(function (q) { return skAt({ t: 'flash' }, q, 0); }); }]],
-  veil: [[3, 'site', 0, skDo({ t: 'st', k: 'cloak' })], [1, 'go', 0, function (o) { return [skAt({ t: 'fstep' }, o.ahead(500), 0)]; }], [0, 'foe', 450, skDo()]],
+  veil: [[3, 'site', 0, skDo({ t: 'st', k: 'cloak' })], [1, 'go', 0, function (o) { return [skAt({ t: 'fstep' }, o.ahead(500), 0)]; }], [0, 'foe', 450, skDo()], [2, 'foe', 700, skDo()]],
   haze: [[0, 'act', 0, skMe({ t: 'smoke', r: 90, d: 7 })], [0, 'hurt', 500, skOn({ t: 'smoke', r: 90, d: 7 })], [3, 'site', 0, function (o) { return skRow(o, 200, 700, 250, function () { return { t: 'smoke', r: 150, d: 9 }; }); }]],
   mist: [[0, 'hurt', 900, function (o) { return skRow(o, 130, 780, 130, function () { return { t: 'smoke', r: 75, d: 7 }; }); }], [3, 'site', 0, function (o) { return skRow(o, 130, 1430, 130, function () { return { t: 'smoke', r: 75, d: 10 }; }); }]],
   frost: [[2, 'foe', 400, skOn({ t: 'aoe', k: 'root' })], [1, 'foe', 450, skOn({ t: 'zone', kind: 'ice', r: 150, d: 7 })], [0, 'hurt', 900, skWall(180, 5)], [3, 'foe', 500, skOn({ t: 'zone', kind: 'slow', r: 300, d: 8 })]],
@@ -718,10 +718,10 @@ function botMove(s, p, tx, ty, dist, now, tz) {
   }
   var gx = best ? best[0] * CELL + CELL / 2 : tx, gy = best ? best[1] * CELL + CELL / 2 : ty, d = Math.sqrt((gx - p.x) * (gx - p.x) + (gy - p.y) * (gy - p.y));
   if (d < 1) return;
-  var m = Math.min(dist, d), nx = p.x + (gx - p.x) / d * m, ny = p.y + (gy - p.y) / d * m;
+  var m = Math.min(dist, d) * (p.flp > now ? -1 : 1), nx = p.x + (gx - p.x) / d * m, ny = p.y + (gy - p.y) / d * m;
   for (var i = 0; i < s.br.length; i++) if (inRect(nx, ny, 14, s.br[i].r) && (!g.same || g.same(p.z || 0, s.br[i].z))) return; // 방벽에 막힘
   var di = doorAt(s, nx, ny); if (di >= 0) { doorUse(s, p, di, now || 0); return; } // 닫힌 셔터는 열고 지나간다
-  if (inWall(s, nx, ny, 10, p.z)) { if (!inWall(s, nx, p.y, 10, p.z)) ny = p.y; else if (!inWall(s, p.x, ny, 10, p.z)) nx = p.x; } // 스킬로 밀려난 자리에서는 모서리를 파고들지 않고 벽을 타고 돈다
+  if (inWall(s, nx, ny, 10, p.z)) { if (!inWall(s, nx, p.y, 10, p.z)) ny = p.y; else if (!inWall(s, p.x, ny, 10, p.z)) nx = p.x; else if (m < 0) return; } // 스킬로 밀려난 자리에서는 모서리를 파고들지 않고 벽을 타고 돈다
   p.moving=now+550; p.x = nx; p.y = ny; p.a = Math.atan2(gy - p.y + (gy - ny), gx - p.x + (gx - nx)) || p.a;
 }
 function botThink(s, id, p, dt, now) {
@@ -746,7 +746,7 @@ function botThink(s, id, p, dt, now) {
     if (now >= p.rt && now >= (p.nf || 0) && !(p.jammed>now || p.dazzle>now)) {
       if (botCast(s, id, p, foe, fd, 'foe', now)) { p.nf = now + 500; return; } // 스킬을 쓰는 동안은 못 쏜다
       p.report=now; p.nf = now + (p.w === 'pistol' ? 500 : p.w === 'sniper' ? 2000 : 260); p.inv = 0;
-      var hit = Math.random() < (0.45 - 0.25 * fd / 900) * (p.warp > now ? 0.4 : 1), miss = hit ? 0 : (Math.random() < 0.5 ? 30 : -30);
+      var hit = Math.random() < (0.45 - 0.25 * fd / 900) * (p.warp > now || p.flp > now ? 0.4 : 1), miss = hit ? 0 : (Math.random() < 0.5 ? 30 : -30);
       var fz = (foe.z || 0) + 30; if (miss && !clear(s, p.x, p.y, foe.x + miss, foe.y + miss, ez, fz)) miss = clear(s, p.x, p.y, foe.x - miss, foe.y - miss, ez, fz) ? -miss : 0; // 빗나간 총알이 벽을 뚫고 그려지지 않게
       s.ev.push({ q: ++s.seq, t: 'shot', by: id, v: [Math.round(p.x), Math.round(p.y), Math.round(foe.x + miss), Math.round(foe.y + miss)].concat([Math.round(ez - 6), Math.round(fz - 8)]) });
       if (hit) { var roll = Math.random(), part = roll < 0.15 ? 'head' : roll < 0.3 ? 'legs' : 'body'; hurt(s, p, foe, Math.round(wp.dmg * PARTS[part]), p.w, part, now); }
@@ -933,6 +933,11 @@ function step(s, id, me, evs, now) {
       kitCast(s,id,p,e.k,now,e.range);
       p.sk[e.k]--; ct(s, p, 'sk');
       if (p.c === 'veil' && e.k === 0 && p.al && !(p.sil > now)) s.ev.push({ q: ++s.seq, t: 'dark', by: id, v: Object.keys(s.pl).filter(function (k) { var v = s.pl[k]; return v.al && v.t != null && v.t !== p.t && near(v, p.x, p.y, 450); }) }); // 베일의 암전: 주변 적의 화면이 어두워진다
+      if (p.c === 'veil' && e.k === 2 && !(p.sil > now)) { // 베일의 꼭두각시: 앞으로 뻗은 그림자(벽도 지나간다)에 스친 적은 3초간 걸음이 거꾸로
+        var fx2 = p.x + Math.cos(p.a) * 800, fy2 = p.y + Math.sin(p.a) * 800, fv = foes(s, p.t).filter(function (v) { return on(s, v, { x: p.x, y: p.y, z: e.z }, 900) && segDist(v.x, v.y, p.x, p.y, fx2, fy2) < 70; });
+        fv.forEach(function (v) { v.flp = now + 3000; });
+        s.ev.push({ q: ++s.seq, t: 'flip', by: '', v: [Math.round(p.x), Math.round(p.y), +p.a.toFixed(3), id].concat(Object.keys(s.pl).filter(function (k) { return fv.indexOf(s.pl[k]) >= 0; })) });
+      }
     } } // 스킬 한 번 사용
     else if (e.t === 'work') { // 장치를 설치하거나 해체하기 시작함·멈춤: 가까운 사람에게 소리로 들린다
       var wa = p.t === atkTeam(s), won = e.on && (wa ? s.ph === 'live' && p.dv : s.ph === 'planted' && on(s, p, s.dev, 60)) ? 1 : 0;
