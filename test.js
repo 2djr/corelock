@@ -825,7 +825,7 @@ console.log('규칙 점검 통과');
 { // 총 스킨: 뽑기 확률과 중복, 규칙(번호 나르기, 주운 총, 처치 효과, 이긴 경기 보상)
   const g = vm.createContext({ Math }); vm.runInContext(html.slice(html.indexOf('// SKINS-BEGIN'), html.indexOf('// SKINS-END')) + ';Object.assign(globalThis, { TIERS, SKINS, SKIN_GUNS, drawSkin, giftOf, skinTotal, skinLive })', g);
   const { TIERS, SKINS, SKIN_GUNS, drawSkin, giftOf, skinTotal } = g, total = skinTotal({}), xm = SKINS.findIndex(s => s.gift) + 1;
-  assert.strictEqual(total, SKINS.filter(s => !s.gift && s.t >= 0).length * SKIN_GUNS.length); assert.strictEqual(skinTotal({ [xm + 'rifle']: 1 }), total + 1);
+  assert.strictEqual(total, SKINS.filter(s => !s.gift && !s.cup && s.t >= 0).length * SKIN_GUNS.length); assert.strictEqual(skinTotal({ [xm + 'rifle']: 1 }), total + 1);
   { const end = Date.parse(SKINS[xm - 1].gift + 'T23:59:59+09:00'); assert.strictEqual(giftOf(end), xm, '마지막 날 밤까지 받을 수 있다'); assert.notStrictEqual(giftOf(end + 1000), xm, '기간이 지나면 받을 수 없다'); }
   { const k = SKINS.findIndex(s => s.pick) + 1, at = d => Date.parse(d + '+09:00'); assert.strictEqual(giftOf(at('2026-12-26T00:00:00')), k, '붉은 양은 26일 0시부터'); assert.strictEqual(giftOf(at('2027-01-01T23:59:59')), k); assert.strictEqual(giftOf(at('2027-01-02T00:00:00')), 0);
     const left = vm.runInContext('((bag, giftOf) => { ' + html.match(/^const giftDone = .*?\};/m)[0] + ' return giftLeft(); })', g); assert.strictEqual(left({ own: {} }, () => k), k); assert.strictEqual(left({ own: { [k + 'knife']: 1 } }, () => k), 0, '하나를 받으면 더 받을 수 없다'); assert.strictEqual(left({ own: { [xm + 'knife']: 1 } }, () => xm), xm, '크리스마스는 11종을 다 받을 때까지'); }
@@ -848,7 +848,7 @@ console.log('규칙 점검 통과');
   let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647, hit = TIERS.map(() => 0), N = 40000;
   for (let i = 0; i < N; i++) hit[SKINS[drawSkin({}, rnd).k - 1].t]++;
   TIERS.forEach((t, i) => assert(Math.abs(hit[i] / N * 100 - t.p) < 1, `${t.n} 확률 ${hit[i] / N * 100}`));
-  const own = {}; for (let i = 0; i < total; i++) { const d = drawSkin(own, rnd); assert(d && !own[d.k + d.w], '가진 스킨이 또 나옴'); assert(!SKINS[d.k - 1].gift, '선물 스킨은 뽑기에서 나오지 않는다'); own[d.k + d.w] = 1; } assert.strictEqual(drawSkin(own, rnd), null);
+  const own = {}; for (let i = 0; i < total; i++) { const d = drawSkin(own, rnd); assert(d && !own[d.k + d.w], '가진 스킨이 또 나옴'); assert(!SKINS[d.k - 1].gift && !SKINS[d.k - 1].cup, '선물과 대회 스킨은 뽑기에서 나오지 않는다'); own[d.k + d.w] = 1; } assert.strictEqual(drawSkin(own, rnd), null);
 
   const K = { key: sb.ADMIN_KEY };
   const enter = (s, evs, t = 0) => sb.step(s, '', {}, evs, t).id;
@@ -984,13 +984,27 @@ console.log('규칙 점검 통과');
   console.log('걸음 점검 통과');
 }
 
+(async () => { // 대회 상품: 관리자가 눌러야 나가고, 우승팀은 둘, 참가자는 검, 나중에 로그인한 사람도 받고, 되돌릴 수 있다
+  const P = require('./prize'), db = [], ids = ['w1', 'w2', 'l1', 'x'], pl = {}, c = { id: 7, paid: null, men: [{ acct: 'w1', tm: 0 }, { acct: '', tm: 0 }, { acct: 'l1', tm: 1 }, { acct: 'x', tm: -1 }] }, q = { c, champ: null };
+  const store = { prizesOf: async id => db.filter(r => r.id === id).map(r => r.k).sort(), prizes: async () => db.map(r => ({ ...r })), addPrize: async (id, k, cup) => { if (!db.some(r => r.id === id && r.k === k)) db.push({ id, k, cup }); }, dropPrize: async (id, k) => { const i = db.findIndex(r => r.id === id && r.k === k); if (i >= 0) db.splice(i, 1); }, byId: async id => ids.includes(id) && { id } };
+  const api = P.prizes(store, async t => t, { boss: 'boss', cup: () => q, won: (id, ks) => pl[id] = ks }, (code, msg) => Object.assign(new Error(msg), { code, msg })), no = (d, code) => assert.rejects(api.prize(d), e => e.code === code), B = { tok: 'boss' };
+  await no({ tok: 'w1', op: 'give', id: 'w1', k: P.KEYS[0] }, 403); await no({ op: 'list' }, 403); await no({ ...B, op: 'pay' }, 400); q.champ = 0; await api.settle(); assert.strictEqual(db.length, 0, '누르기 전에는 나가지 않는다');
+  await api.prize({ ...B, op: 'pay' }); assert.deepStrictEqual(pl, { w1: ['65pistol', '66knife'], l1: ['66knife'] }); c.men[1].acct = 'w2'; await api.settle(); assert.strictEqual(pl.w2.length, 2, '뒤늦게 로그인한 우승자');
+  q.champ = 1; await api.settle(); assert.strictEqual(pl.l1.length, 1); await api.prize({ ...B, op: 'pay' }); assert.deepStrictEqual([pl.w1.length, pl.w2.length, pl.l1.length], [1, 1, 2], '결과를 고쳐 다시 주면 앞의 우승팀 권총은 거둔다');
+  await no({ ...B, op: 'give', id: 'nobody', k: P.KEYS[0] }, 400); await no({ ...B, op: 'give', id: 'x', k: '63rifle' }, 400); await api.prize({ ...B, op: 'give', id: ' X ', k: P.KEYS[0] }); assert.deepStrictEqual(pl.x, ['65pistol']);
+  await api.prize({ ...B, op: 'undo', cup: 7 }); await api.settle(); assert.strictEqual(db.length, 1, '되돌려도 직접 준 것은 남는다'); await api.prize({ ...B, op: 'take', id: 'x', k: P.KEYS[0] }); assert.strictEqual(db.length, 0);
+  const bag = P.withPrizes({ own: {}, eq: { pistol: 65, knife: 66 } }, ['66knife']); assert.deepStrictEqual(bag, { own: { '66knife': 1 }, eq: { knife: 66 } }, '안 받은 상품은 못 끼운다');
+  sb.LOCK_PRIZE = 1; const me = { w: 'pistol', eq: { pistol: 65, knife: 66 } }; assert.strictEqual(sb.skinOf(me), 0, '서버도 안 받은 사람의 상품은 보여 주지 않는다'); me.won = ['65pistol']; assert.strictEqual(sb.skinOf(me), 65); assert.strictEqual(sb.wears(me, 'knife'), 0); sb.LOCK_PRIZE = 0; assert.strictEqual(sb.skinOf({ ...me, won: null }), 65, '혼자 하는 연습');
+  console.log('대회 상품 점검 통과');
+})().catch(e => { console.error(e); process.exit(1); });
+
 (async () => { // 계정: 저장소를 메모리로 바꿔 들어가기, 저장, 막는 것들을 본다
   const rows = new Map(), find = tok => [...rows.values()].find(r => tok && r.tok === tok);
   const api = require('./accounts').accounts({
     add: async (id, pw, tok, bag) => !rows.has(id) && !!rows.set(id, { id, pw, tok, bag }),
     byId: async id => rows.get(id), byTok: async tok => find(tok),
     setTok: async (id, tok) => { rows.get(id).tok = tok; },
-    setBag: async (tok, bag) => { const r = find(tok); if (r) r.bag = bag; return !!r; },
+    setBag: async (tok, bag) => { const r = find(tok); if (r) r.bag = bag; return !!r; }, prizesOf: async () => ['65pistol'],
   });
   const no = (p, code) => assert.rejects(p, e => e.code === code && !!e.msg);
   const bag = { c: 300, own: { '19rifle': 1, '<b>': 1 }, ch: { iron: 1, '<b>': 1 }, eq: { rifle: 19, knife: 4 }, cs: { c2: 1, '<b>': 1 }, n: { k: 7.5, k_rifle: 3, sw: 0, k_x9: 1, w: '<b>', '<b>': 1 }, cd: 2, tt: 1e9, last: 'g1' };
@@ -999,7 +1013,7 @@ console.log('규칙 점검 통과');
   assert(!JSON.stringify([...rows]).includes('secret1') && !JSON.stringify([...rows]).includes(a.tok), '비밀번호와 열쇠를 그대로 저장하면 안 됨');
   assert(a.fresh); await no(api.enter({ id: '<b>', pw: 'secret1' }), 400); await no(api.enter({ id: 'kim', pw: '123' }), 400);
   await no(api.enter({ id: 'hong1', pw: 'wrong-pw' }), 401);
-  const b = await api.enter({ id: 'hong1', pw: 'secret1' }); assert.strictEqual(b.bag.c, 300); assert(!b.fresh);
+  const b = await api.enter({ id: 'hong1', pw: 'secret1' }); assert.strictEqual(b.bag.c, 300); assert(!b.fresh); assert(b.bag.own['65pistol'], '받은 대회 상품은 어디서 들어와도 있다');
   await no(api.me({ tok: a.tok }), 401); await no(api.save({ tok: a.tok, bag: {} }), 401); // 다른 기기에서 로그인하면 앞의 열쇠는 못 쓴다
   await api.save({ tok: b.tok, bag: { ...bag, c: 50 } }); assert.strictEqual((await api.me({ tok: b.tok })).bag.c, 50);
   assert.strictEqual(await api.whois(b.tok), 'hong1'); assert.strictEqual(await api.whois(a.tok), null); assert.strictEqual(await api.whois(null), null); await no(api.rank({}), 401); await no(api.stats({ tok: a.tok }), 401);
@@ -1157,11 +1171,11 @@ console.log('규칙 점검 통과');
   sb.startRound(s, t); assert.strictEqual(sb.teamOf(s, 1).length, 2, '돌아오면 AI가 빠짐'); assert.strictEqual(sb.teamOf(s, 1).filter(m => m.bot).length, 1);
   s.sc = [2, 6]; sb.finish(s, 1, '', t); assert(s.msg.startsWith('다 최종 승리')); assert.strictEqual(C().win['0-0'], 1); assert.strictEqual(C().sc['0-0'].join(), '2,6'); assert.strictEqual(JSON.stringify(C().rounds[1]), '[2,1]');
   for (let i = 0; i < 20; i++) { adm(); all(); } adm(); assert(s.ph === 'lobby' && C().now === null && !sb.teamOf(s, 0).length && !sb.teamOf(s, 1).length);
-  cup('win', { m: '1-0', k: 0 }); assert.strictEqual(C().rounds[2][0], 2, '우승');
+  cup('win', { m: '1-0', k: 0 }); assert.strictEqual(C().rounds[2][0], 2, '우승'); assert.strictEqual(sb.cupChamp(s.cup), 2); s.cup.paid = 2; s.cup.men[0].got = 1;
   const keep = C(), s2 = sb.newRoom(); s2.free = true; s2.cup = sb.newCup(0); sb.step(s2, '', K, [{ t: 'cup', op: 'load', n: '반 대회', teams: keep.teams, seed: keep.rounds[0], win: keep.win, sc: keep.sc, fill: 1, men: [['a', 0]] }], 1);
   assert.strictEqual(JSON.stringify(sb.cupView(s2.cup).rounds), JSON.stringify(keep.rounds), '서버가 다시 켜져도 되살림'); sb.step(s2, '', {}, [{ t: 'join', name: 'a' }, { t: 'acct', dev: 'z' }], 900); sb.step(s2, '', K, [], 1800); assert.strictEqual(sb.cupView(s2.cup).men[0][3], 0);
   sb.step(s2, '', K, [{ t: 'cup', op: 'load', teams: ['x', 'y'], seed: [0, 0] }, { t: 'cup', op: 'win', m: '9-99', k: 0 }, { t: 'cup', op: 'put', no: 'x' }, { t: 'cup' }], 2400);
-  cup('win', { m: '0-0', k: 0 }); assert.strictEqual(C().rounds[2][0], null, '앞 경기 결과를 바꾸면 뒤 경기는 다시'); cup('new'); assert(!C().teams.length && C().men.every(m => m[3] === -1));
+  cup('win', { m: '0-0', k: 0 }); assert.strictEqual(C().rounds[2][0], null, '앞 경기 결과를 바꾸면 뒤 경기는 다시'); cup('new'); assert(!C().teams.length && C().men.every(m => m[3] === -1 && !m[5]) && C().paid === null);
   console.log('대회 방 점검 통과');
 }
 { // 서버가 화면이 부르는 파일을 모두 내려 주는지: 빠진 파일은 화면(html)이 대신 나가서 실제 게임에서만 깨진다

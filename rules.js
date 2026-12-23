@@ -45,7 +45,9 @@ function num(v) { return typeof v === 'number' && isFinite(v); }
 var SKIN_GONE = [58]; // 없앤 스킨. 끼고 있던 사람은 기본 총이 된다
 function skinNo(eq, w) { var k = eq && eq[w]; k = num(k) && k > 0 && k < 100 ? Math.floor(k) : 0; return SKIN_GONE.indexOf(k) < 0 ? k : 0; }
 function cardNo(n) { return num(n) && n > 0 && n < 1000 ? Math.floor(n) : 1; } // 프로필 카드와 칭호의 번호
-function skinOf(p) { return p.wk && p.wk[0] === p.w ? p.wk[1] : (p.eq && p.eq[p.w]) || 0; }
+function skinOf(p) { return p.wk && p.wk[0] === p.w ? p.wk[1] : wears(p, p.w); }
+var PRIZES = [65, 66], LOCK_PRIZE = 0; // 대회 상품(챔피언 권총, 싱크 검). 진짜 서버는 LOCK_PRIZE를 켜고, 받은 계정(p.won)만 끼울 수 있다
+function wears(p, w) { var k = (p.eq && p.eq[w]) || 0; return LOCK_PRIZE && PRIZES.indexOf(k) >= 0 && (p.won || []).indexOf(k + w) < 0 ? 0 : k; }
 var REQUIEM = 63; // 옆면에 누적 킬수가 뜨는 총. 이 총으로 쓰러뜨린 수만 센다
 var WIN_CORE = 100, WIN_CORE_BOT = 20; // 경기(라운드가 아니라)를 이기면 받는 코어. 봇하고만 한 경기는 적게
 // 도전 과제: 이번 경기에서 한 일을 사람마다 센다(이름의 뜻은 cards.js의 과제 표). 화면이 늘어난 만큼 계정(bag.n)에 더한다
@@ -153,7 +155,7 @@ function giveDevice(s) { // 장치는 공격팀에서 한 명만 든다. 사람�
   if (pool.length) pool[Math.floor(Math.random() * pool.length)].dv = 1;
 }
 function dropDevice(s, q, now) { if (q.dv) { q.dv = 0; s.dd = { x: q.x, y: q.y, z: flAt(s, q.x, q.y, q.z) }; say(s, '장치가 바닥에 떨어졌습니다', now); } }
-var FIN_SEC = { 11: 3.9, 12: 3.9, 13: 3.9, 14: 3.9, 15: 4, 16: 4, 17: 4, 18: 4, 19: 4.5, 20: 4.5, 21: 4.5, 22: 4.5, 33: 3.9, 34: 3.9, 35: 3.9, 36: 3.9, 37: 4.5, 59: 6, 60: 6, 61: 4, 62: 4, 63: 6, 64: 4.5 }; // 막킬 연출이 있는 스킨 번호(영웅부터)와 길이(초). index.html의 SKINS, FIN_LIFE와 짝 (test.js가 확인)
+var FIN_SEC = { 11: 3.9, 12: 3.9, 13: 3.9, 14: 3.9, 15: 4, 16: 4, 17: 4, 18: 4, 19: 4.5, 20: 4.5, 21: 4.5, 22: 4.5, 33: 3.9, 34: 3.9, 35: 3.9, 36: 3.9, 37: 4.5, 59: 6, 60: 6, 61: 4, 62: 4, 63: 6, 64: 4.5, 65: 6 }; // 막킬 연출이 있는 스킨 번호(영웅부터)와 길이(초). index.html의 SKINS, FIN_LIFE와 짝 (test.js가 확인)
 function endRound(s, team, why, now) {
   var win = teamOf(s, team), up = win.filter(function (m) { return m.al; });
   win.forEach(function (m) { ct(s, m, 'r'); if (!m.al) return; ct(s, m, 'sv'); if (win.length > 1 && up.length === win.length) ct(s, m, 'pf'); if (win.length > 1 && up.length === 1) ct(s, m, 'cl'); });
@@ -176,12 +178,12 @@ function warReady(s) { // 두 클랜 사람이 모두 있어야 시작한다. �
   s.war.h = n; [0, 1].forEach(function (t) { while (teamOf(s, t).length < Math.max(n[0], n[1])) addBot(s, t); }); return true;
 }
 // ---- 대회 방(코드 602): 관리자가 팀을 나누고 대진표를 만들어 한 경기씩 부른다. 누가 관리자인지는 server.js가 로그인 열쇠로 확인한다 ----
-// s.cup = { v 바뀔 때마다 커지는 번호, n 대회 이름, teams [이름], seed 대진표 첫 줄(팀 번호, -1은 부전승), win { '라운드-경기': 0 또는 1 }, sc { 같은 키: [점수, 점수] }, now 부른 경기, fill 모자란 자리를 AI로, men [{ no, pid, acct, dev, n, tm }] }
-function newCup(now) { return { v: now, n: '', teams: [], seed: [], win: {}, sc: {}, now: null, fill: 1, men: [], nid: 0, at: 0, sig: '', old: {} }; }
+// s.cup = { v 바뀔 때마다 커지는 번호, n 대회 이름, teams [이름], seed 대진표 첫 줄(팀 번호, -1은 부전승), win { '라운드-경기': 0 또는 1 }, sc { 같은 키: [점수, 점수] }, now 부른 경기, fill 모자란 자리를 AI로, men [{ no, pid, acct, dev, n, tm, got 받은 상품(1 검, 2 검과 권총) }], id 상품을 적을 때 쓰는 대회 번호, paid 상품을 준 우승팀 }
+function newCup(now) { return { v: now, id: now, paid: null, n: '', teams: [], seed: [], win: {}, sc: {}, now: null, fill: 1, men: [], nid: 0, at: 0, sig: '', old: {} }; }
 function mix(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
 function cupSeed(c, shuffle) { // 팀 순서를 정하고 결과를 비운다. 2, 4, 8...에 모자란 자리는 부전승
   var o = c.teams.map(function (n, i) { return i; }), n = 2; if (shuffle) mix(o); while (n < o.length) n *= 2;
-  c.seed = []; c.win = {}; c.sc = {}; c.now = null; if (o.length > 1) for (var i = 0; i < n / 2; i++) c.seed.push(o[i], n / 2 + i < o.length ? o[n / 2 + i] : -1);
+  c.paid = null; c.men.forEach(function (m) { m.got = 0; }); c.seed = []; c.win = {}; c.sc = {}; c.now = null; if (o.length > 1) for (var i = 0; i < n / 2; i++) c.seed.push(o[i], n / 2 + i < o.length ? o[n / 2 + i] : -1);
 }
 function cupRounds(c) { // 라운드마다 자리에 올라온 팀 번호 (null 아직 모름, -1 부전승)
   var all = [c.seed]; if (!c.seed.length) return [];
@@ -190,6 +192,7 @@ function cupRounds(c) { // 라운드마다 자리에 올라온 팀 번호 (null 
     all.push(next); }
   return all;
 }
+function cupChamp(c) { var r = cupRounds(c), t = r.length ? r[r.length - 1][0] : null; return t == null ? null : t; } // 우승팀. 아직이면 null
 function cupPair(c, k) { var m = /^(\d)-(\d{1,2})$/.exec(k || ''), row = m && cupRounds(c)[m[1]], a = row && row[m[2] * 2], b = row && row[m[2] * 2 + 1]; return a >= 0 && b >= 0 && a != null && b != null ? [a, b] : null; } // 그 경기의 두 팀. 아직 안 정해졌으면 null
 function cupWin(c, k, w, sc) { // 결과를 적거나(w 0, 1) 지운다(null). 결과가 바뀌면 그 뒤 라운드는 다시 해야 한다
   if (c.win[k] !== w) for (var o in c.win) if (+o.split('-')[0] > +k.split('-')[0]) { delete c.win[o]; delete c.sc[o]; }
@@ -213,7 +216,7 @@ function cupSync(s, now) { // 들어온 사람을 명단과 맞추고, 부른 �
   var g = JSON.stringify(cupView(c)); if (g !== c.sig) { c.sig = g; c.v++; }
 }
 function cupLock(c) { return c.now || Object.keys(c.win).length ? 1 : 0; } // 첫 경기를 부른 뒤로는 관리자만 팀을 바꾼다
-function cupView(c) { return { n: c.n, teams: c.teams, rounds: cupRounds(c), win: c.win, sc: c.sc, now: c.now, fill: c.fill, lock: cupLock(c), men: c.men.map(function (m) { return [m.no, m.pid, m.n, m.tm]; }) }; }
+function cupView(c) { return { n: c.n, teams: c.teams, rounds: cupRounds(c), win: c.win, sc: c.sc, now: c.now, fill: c.fill, lock: cupLock(c), id: c.id, paid: c.paid, men: c.men.map(function (m) { return [m.no, m.pid, m.n, m.tm, m.acct ? 1 : 0, m.got || 0]; }) }; }
 function cupHumans(s) { return [0, 1].map(function (t) { return teamOf(s, t).filter(function (m) { return !m.bot; }).length; }); }
 function cupFill(s) { // 라운드마다 두 팀의 수를 맞춘다: 사람이 나가면 AI가 들어오고 돌아오면 빠진다
   var n = cupHumans(s), k = Math.max(n[0], n[1]);
@@ -235,11 +238,11 @@ function cupDo(s, e, now) { // 관리자가 하는 일
   else if (op === 'draw') cupSeed(c, true);
   else if (op === 'call') c.now = cupPair(c, e.m) && c.win[e.m] == null ? e.m : null;
   else if (op === 'win' && cupPair(c, e.m)) cupWin(c, e.m, e.k === 0 || e.k === 1 ? e.k : null);
-  else if (op === 'new') { s.cup = newCup(Math.max(now, c.v + 1)); s.cup.men = c.men; s.cup.nid = c.nid; c.men.forEach(function (o) { o.tm = -1; }); }
+  else if (op === 'new') { s.cup = newCup(Math.max(now, c.v + 1)); s.cup.men = c.men; s.cup.nid = c.nid; c.men.forEach(function (o) { o.tm = -1; o.got = 0; }); }
   else if (op === 'load' && !c.teams.length) { // 서버가 다시 켜졌을 때 관리자 화면이 갖고 있던 대진표를 되살린다
     var t = names(e.teams), seed = Array.isArray(e.seed) ? e.seed : [], n = seed.length; if (t.length < 2 || n < 2 || n > 32 || n & (n - 1)) return;
     if (seed.filter(function (v) { return v !== -1; }).slice().sort(function (a, b) { return a - b; }).join() !== t.map(function (x, i) { return i; }).join()) return;
-    c.teams = t; c.seed = seed; c.n = txt(e.n, 24); c.fill = e.fill ? 1 : 0;
+    c.teams = t; c.seed = seed; c.n = txt(e.n, 24); c.fill = e.fill ? 1 : 0; if (num(e.id) && e.id > 0) c.id = Math.floor(e.id);
     for (var r = 0; r < 5; r++) for (i = 0; i < 16; i++) { var key = r + '-' + i, w = e.win && e.win[key], z = e.sc && e.sc[key]; if ((w === 0 || w === 1) && cupPair(c, key)) cupWin(c, key, w, Array.isArray(z) && num(z[0]) && num(z[1]) ? [z[0], z[1]] : null); }
     (Array.isArray(e.men) ? e.men.slice(0, 200) : []).forEach(function (q) { if (Array.isArray(q) && t[q[1]] != null) c.old[txt(q[0], 12)] = q[1]; });
     c.men.forEach(function (o) { if (c.old[o.n] != null) { cupTeam(c, o, c.old[o.n]); delete c.old[o.n]; } });
@@ -291,7 +294,7 @@ function hurt(s, by, q, dmg, src, part, now, noLink) {
   if (q.w !== 'pistol') (s.dr = s.dr || []).push({ x: q.x, y: q.y, z: flAt(s, q.x, q.y, q.z), w: q.w, k: skinOf(q), t: now }); // 죽으면 들고 있던 총을 떨어뜨린다
   q.al = false;
   if (by && by.t !== q.t) { // 처치 효과. 이 한 명으로 라운드가 끝나고(공격팀은 장치를 설치하기 전에만) 스킨이 영웅부터면 막킬: [x, y, 스킨 번호, 쏜 사람]
-    var gun = WEAPONS[src] || src === 'knife', fk = !gun ? 0 : src === 'knife' ? (by.eq && by.eq.knife) || 0 : skinOf(by);
+    var gun = WEAPONS[src] || src === 'knife', fk = !gun ? 0 : src === 'knife' ? wears(by, 'knife') : skinOf(by);
     var last = FIN_SEC[fk] && !teamOf(s, q.t).some(function (m) { return m.al; }) && (s.ph === 'live' || s.ph === 'planted' && q.t !== atkTeam(s));
     if (last) { s.fin = now; s.fsec = FIN_SEC[fk]; }
     if (fk) s.ev.push({ q: ++s.seq, t: last ? 'fin' : 'kfx', by: '', z: flAt(s, q.x, q.y, q.z), v: [Math.round(q.x), Math.round(q.y), fk].concat(last ? [byId] : []) });

@@ -49,6 +49,7 @@
   .champ { margin: 0 0 14px; padding: 12px 20px; background: linear-gradient(90deg, #ffd166, #ffd16600); color: #071927; font-size: 24px; font-weight: 900; } .champ small { display: block; font-size: 13px; }
   .vs { display: grid; gap: 6px; } .vs > div { padding: 9px 12px; background: #0b2a38e6; border-left: 4px solid #ff625c; } .vs > div + div { border-color: #58acff; } .vs b { font-size: 18px; display: flex; justify-content: space-between; } .vs p { margin: 3px 0 0; font-size: 13px; color: #a0beca; } .vs .ok { color: #7df4a8; } .vs .no { color: #ff8f86; } #admin .hint { font-size: 13px; color: #a0beca; margin: 8px 0; } #admin label { font-size: 14px; display: flex; align-items: center; gap: 8px; margin-top: 10px; } #admin #amap { flex: 1; min-width: 0; } #admin [type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: #ff5345; } #admin #astart { width: 100%; padding: 15px; font-size: 18px; margin-top: 12px; }
   #cup { display: none; } #room.wait .arena, #room.wait .deck { display: none; } #room.wait #cup { flex: 1; display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 26px; align-content: start; } #cup .say { grid-column: 1 / -1; margin: 12vh auto; text-align: center; font-size: 17px; color: #c1d4dc; } #cup .say b { display: block; font-size: 30px; color: #fff; margin-bottom: 8px; }
+  #prize { margin-top: 18px; border-top: 1px solid #8ccac544; padding-top: 14px; } #prize .no { color: #ffb3ad; font-size: 14px; margin: 6px 0; } #pzPay { padding: 13px 20px; font-size: 16px; } #admin #pzId { flex: 1; min-width: 0; } #prize .cteam button { padding: 2px 8px; font-size: 12px; } #cup .my.warn { margin-top: 10px; border-color: #ffd166; font-size: 15px; } #cup .warn button { display: block; margin-top: 10px; }
   #cup .my { padding: 14px 16px; background: #0b2a38e6; border-left: 4px solid #7df4e5; } #cup .my small { color: #a0beca; font-size: 13px; } #cup .my b { display: block; font-size: 26px; } #cup .my p { margin: 6px 0 0; font-size: 15px; } #cup h3 { margin: 16px 0 8px; font-size: 14px; color: #7df4e5; } #panel #cup .tpick { display: grid; gap: 6px; } #panel #cup .tpick button { display: flex; justify-content: space-between; padding: 10px 14px; background: #88c3df19; border: 1px solid #91cadd55; } #panel #cup .tpick .on { background: #cefff3; color: #071927; } #panel #cup .see { width: 100%; padding: 14px; margin-top: 12px; background: #ff5345; color: #fff; font-size: 16px; font-weight: 900; }
   @media (max-width: 1000px) { .cgrid, #room.wait #cup { grid-template-columns: 1fr; } }
   #astart { background: #1f6f4a; border-color: #2f9a69; } #aerr { color: #ff8a8a; font-size: 13px; margin-top: 6px; }
@@ -381,7 +382,9 @@
         <div class="row"><button id="csplit" class="go">무작위로 팀 나누기</button></div>
         <details><summary>팀 이름을 직접 정하기</summary><textarea id="bnames" rows="4" placeholder="팀 이름을 한 줄에 하나씩" aria-label="팀 이름"></textarea><div class="row"><button id="bmake">이 이름으로 만들기</button></div><p class="hint">만든 뒤 학생이 자기 화면에서 팀을 고르거나, 아래에서 정해 줍니다.</p></details>
         <div id="cmen"></div></div>
-      <div class="prep"><h3>대진표</h3><div id="bview"></div><div class="row" id="bdraw"><button id="bshuf" style="flex:none">대진 다시 뽑기</button></div></div>
+      <div class="prep"><h3>대진표</h3><div id="bview"></div><div class="row" id="bdraw"><button id="bshuf" style="flex:none">대진 다시 뽑기</button></div>
+        <div id="prize"><h3>대회 상품</h3><p class="hint" id="pzSay"></p><p class="no" id="pzNo"></p><button id="pzPay" class="go"></button>
+          <details id="pzMore"><summary>받은 사람 보기, 아이디로 직접 주기</summary><div class="row"><input id="pzId" maxlength="12" placeholder="아이디" aria-label="상품을 줄 아이디" autocapitalize="none" spellcheck="false"><button data-pz="65pistol">권총 주기</button><button data-pz="66knife">검 주기</button></div><p class="hint" id="pzErr" role="status"></p><div id="pzList"></div></details></div></div>
       <div><h3 id="cwhat">이번 경기</h3><div id="cvs"></div>
         <label class="prep">맵 <select id="amap"><option value="">무작위</option></select></label>
         <label class="prep"><input type="checkbox" id="cfill"> 모자란 자리는 AI로 채우기</label>
@@ -1288,7 +1291,7 @@ const glossy = (c, rough, metal) => { const k = c + rough + metal; if (!matCache
 const pmCache = {}, pm = (c, rough = 0.6, metal = 0.15) => GFX !== 'high' ? glossy(c, rough, metal) : pmCache[c + rough + metal] || (pmCache[c + rough + metal] = new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal }));
 // SKINS-BEGIN (test.js도 이 구간을 읽는다)
 // 총 스킨: 컨셉 하나가 무기 11종 전부에 있다. 번호 = 배열 순서 + 1이고 저장되므로 새 컨셉은 맨 뒤에만 붙인다.
-// gift가 있으면 뽑기에서 빠지는 선물 스킨, t 등급, c [쇠, 어두운 부분, 장식, 빛(예광탄, 총구 불꽃)], pat 무늬(PATTERN), deco 덧붙이는 모양(DECO), snd 총소리에 얹는 음 [처음, 끝, 종류, 길이], flow 무늬가 흐르는 빠르기
+// gift가 있으면 뽑기에서 빠지는 선물 스킨, cup이면 대회 상품(뽑기에서 빠지고 서버의 prize.js가 준다), guns 있는 무기가 정해진 스킨, t 등급, c [쇠, 어두운 부분, 장식, 빛(예광탄, 총구 불꽃)], pat 무늬(PATTERN), deco 덧붙이는 모양(DECO), snd 총소리에 얹는 음 [처음, 끝, 종류, 길이], flow 무늬가 흐르는 빠르기
 const TIERS = [{ n: '일반', c: '#9db2c0', p: 47.5 }, { n: '희귀', c: '#45a6ff', p: 30 }, { n: '영웅', c: '#b16cff', p: 15 }, { n: '전설', c: '#ffb52e', p: 5.5 }, { n: '신화', c: '#ff4a70', p: 1.5 }, { n: '초월', c: '#7df4ff', p: .5 }];
 const SKINS = [
   { n: '모래바람', t: 0, c: ['#8d7b5e', '#4b4032', '#e2c98f', '#ffe2a0'], d: '바짝 마른 사막의 얼룩무늬' },
@@ -1356,11 +1359,12 @@ const SKINS = [
   { n: '서리맥', t: 3, c: ['#a9b8dc', '#141a3a', '#cdbcff', '#b9a4ff'], d: '얼어붙은 쇠 속에서 자수정 맥이 심장처럼 뛴다', deco: 'frost', snd: [1800, 900, 'sine', .24] },
   { n: '레퀴엠', t: 5, c: ['#a9a4b4', '#15121f', '#7a3cff', '#b684ff'], d: '쓰러뜨린 수를 모래시계에 새기는 흑요석 까마귀. 옆면에 누적 킬수가 뜬다', deco: 'requiem', snd: [147, 1175, 'sine', .32], dots: ['#8a5cff', '#4a3488'] },
   { n: '붉은 양', t: 4, gift: '2027-01-01', from: '2026-12-26', pick: 1, c: ['#efe8df', '#23252b', '#d3142c', '#ff2f45'], d: '상아빛 장갑을 두른 붉은 기계 양이 2027년의 출발선에 섰다', deco: 'ram', snd: [220, 880, 'sawtooth', .2], dots: ['#ff5a66', '#fff1ea'] },
+  { n: '챔피언', t: 5, cup: 1, guns: ['pistol'], how: '신재혁배 e스포츠 대회에서 우승한 팀이 모두 받습니다', c: ['#e2ad45', '#0b1a52', '#f6d27a', '#4f8dff'], d: '6-2 사파이어 위에 왕관이 떠 있는 우승자의 권총', deco: 'champion', snd: [392, 1568, 'triangle', .3], dots: ['#ffd36a', '#5a9bff'] },
 ];
-const DRAW_COST = 100, DRAW10_COST = 900, SKIN_GUNS = ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper', 'knife'];
+const gunsOf = s => s.guns || SKIN_GUNS, DRAW_COST = 100, DRAW10_COST = 900, SKIN_GUNS = ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper', 'knife'];
 // 한 번 뽑기: 등급을 확률대로 정하고 그 등급에서 아직 없는 것을 준다. 다 모은 등급은 빼고 나머지로 확률을 나눈다. own = { '번호+무기': 1 }
 function drawSkin(own, rnd = Math.random) {
-  const left = TIERS.map((_, t) => SKINS.flatMap((s, i) => s.t === t && !s.gift ? SKIN_GUNS.filter(w => !own[i + 1 + w]).map(w => ({ k: i + 1, w })) : []));
+  const left = TIERS.map((_, t) => SKINS.flatMap((s, i) => s.t === t && !s.gift && !s.cup ? SKIN_GUNS.filter(w => !own[i + 1 + w]).map(w => ({ k: i + 1, w })) : []));
   let x = rnd() * TIERS.reduce((a, T, t) => a + (left[t].length ? T.p : 0), 0);
   for (let t = 0; t < TIERS.length; t++) if (left[t].length && (x -= TIERS[t].p) < 0) return left[t][Math.floor(rnd() * left[t].length)];
   return left.findLast(l => l.length)?.[0] || null; // 전부 모았으면 null
@@ -1368,7 +1372,7 @@ function drawSkin(own, rnd = Math.random) {
 // 지금 거저 받을 수 있는 선물 스킨의 번호. 없으면 0
 const giftOf = (now = Date.now()) => SKINS.findIndex(s => s.gift && !(now < Date.parse(s.from + 'T00:00:00+09:00')) && now < Date.parse(s.gift + 'T00:00:00+09:00') + 864e5) + 1;
 // 모을 수 있는 수: 선물은 받은 것만 센다
-const skinTotal = own => SKINS.reduce((n, s, i) => n + (s.t < 0 ? 0 : SKIN_GUNS.filter(w => !s.gift || own[i + 1 + w]).length), 0), skinLive = k => SKINS[parseInt(k) - 1]?.t >= 0;
+const skinTotal = own => SKINS.reduce((n, s, i) => n + (s.t < 0 ? 0 : SKIN_GUNS.filter(w => !s.gift && !s.cup || own[i + 1 + w]).length), 0), skinLive = k => SKINS[parseInt(k) - 1]?.t >= 0;
 // SKINS-END
 
 // ---- 스킨 무늬: 사방으로 이어지는 512칸 그림 한 장. 두 번째 판(gl)에 흰색으로 칠한 곳은 그늘에서도 스스로 빛난다 ----
@@ -4161,6 +4165,7 @@ function apply(r) {
   if (r.map !== curMap) buildMap(r.map);
   if ((!S || r.id !== myId) && !ADMIN) { sendSkins(); sendName(); } // 새로 들어왔거나 서버가 나를 잊었으면 이름과 끼운 스킨을 다시 알린다
   if (r.nw != null && r.nw !== socN) { socN = r.nw; social(); loadQuest(); } // 친구 요청, 초대, 클랜 소식이 왔다
+  if (r.won) setWon(r.won);
   S = r; myId = r.id; lastSeq = r.seq; leftAt = performance.now();
   if (curMap + (r.dw || []).join('') !== doorKey) applyDoors();
   const now = performance.now();
@@ -4172,7 +4177,7 @@ function apply(r) {
   const seen = new Set();
   S.roster = r.pl.map(([id, n, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt, ok, tg, tl, rq]) => ({ id, n: tg ? `[${tg}] ${n}` : n, tg, tl, lg: tg !== 0, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt, ok, rq }));
   if (r.fix) { me.x = r.fix[0]; me.y = r.fix[1]; me.rope = null; if (M.boxes && r.fix[2] != null) { me.z = r.fix[2]; me.vz = 0; } } // 서버가 이동을 받아들이지 않음: 서버가 아는 자리로 돌아간다
-  S.my = S.roster.find(o => o.id === myId);
+  S.my = S.roster.find(o => o.id === myId); if (wonNew) showWon();
   if (S.my && S.my.k > (me.lastK ?? S.my.k)) { killT = now; me.ks = (me.ks || 0) + 1; play('kill', 0.9, 0, { rate: 2 ** ([0, 2, 4, 7, 12][Math.min(4, me.ks - 1)] / 12) }); } // 처치 확인
   if (S.my && S.my.k > (me.lastK ?? S.my.k) && me.overT > 0) me.freeQ++; me.lastK = S.my ? S.my.k : 0; // 볼트의 과부하: 처치하면 돌진을 얻는다
   if (S.my && !S.my.al) Object.assign(me, NEWROUND);
@@ -4474,12 +4479,12 @@ function armoryUI() {
   const gift = giftUI(); if (!$('gift').hidden) { const c = photo(gift, 'rifle'); c.id = 'giftPic'; $('giftPic').replaceWith(c); } $('lines').textContent = '';
   for (let t = TIERS.length - 1; t >= 0; t--) { // 높은 등급부터
     const h = document.createElement('h3'); h.textContent = TIERS[t].n; h.className = 't' + t; h.style.setProperty('--c', TIERS[t].c); $('lines').append(h);
-    SKINS.forEach((s, i) => { if (s.t !== t || s.gift && gift !== i + 1 && !SKIN_GUNS.some(w => bag.own[i + 1 + w])) return; const b = document.createElement('button'), n = document.createElement('small'); n.textContent = `${SKIN_GUNS.filter(w => bag.own[i + 1 + w]).length}/${s.pick ? 1 : 11}`; const nm = document.createElement('span'); nm.textContent = s.n; if (s.gift) { const g = document.createElement('i'); g.textContent = '한정'; nm.append(g); } b.append(nm, n); b.style.setProperty('--c', TIERS[t].c); b.classList.toggle('on', look.k === i + 1); b.onclick = () => { look.k = i + 1; photoJobs.length = 0; const y = $('lines').scrollTop; armoryUI(); $('lines').scrollTop = y; }; $('lines').append(b); });
+    SKINS.forEach((s, i) => { if (s.t !== t || s.gift && gift !== i + 1 && !SKIN_GUNS.some(w => bag.own[i + 1 + w])) return; const b = document.createElement('button'), n = document.createElement('small'); n.textContent = `${SKIN_GUNS.filter(w => bag.own[i + 1 + w]).length}/${s.pick ? 1 : gunsOf(s).length}`; const nm = document.createElement('span'); nm.textContent = s.n; if (s.gift || s.cup) { const g = document.createElement('i'); g.textContent = s.cup ? '대회' : '한정'; nm.append(g); } b.append(nm, n); b.style.setProperty('--c', TIERS[t].c); b.classList.toggle('on', look.k === i + 1); b.onclick = () => { look.k = i + 1; if (!gunsOf(s).includes(look.w)) look.w = gunsOf(s)[0]; photoJobs.length = 0; const y = $('lines').scrollTop; armoryUI(); $('lines').scrollTop = y; }; $('lines').append(b); });
   }
-  const G = TIERS[T.t]; $('gunView').style.setProperty('--c', G.c); $('gunName').textContent = sname(look.k, look.w); $('gunName').className = $('gunView').className = 't' + T.t; $('gunDesc').textContent = `${G.n} · ${T.d}`;
-  $('wear').textContent = !has ? '아직 없음' : worn ? '장착 해제' : '장착'; $('wear').disabled = !has; $('wear').classList.toggle('on', !!worn);
+  const G = TIERS[T.t]; $('gunView').style.setProperty('--c', G.c); $('gunName').textContent = sname(look.k, look.w); $('gunName').className = $('gunView').className = 't' + T.t; $('gunDesc').textContent = `${G.n} · ${T.d}` + (T.cup ? `. 받는 방법: ${T.how}. 뽑기에서는 나오지 않습니다.` : '');
+  $('wear').textContent = !has ? T.cup ? '대회 상품' : '아직 없음' : worn ? '장착 해제' : '장착'; $('wear').disabled = !has; $('wear').classList.toggle('on', !!worn);
   $('gunRow').textContent = '';
-  for (const w of SKIN_GUNS) { const b = document.createElement('button'); b.append(photo(look.k, w, true), wname(w)); b.title = sname(look.k, w); b.className = (bag.own[look.k + w] ? '' : 'lock ') + (w === look.w ? 'on ' : '') + (bag.eq[w] === look.k ? 'worn' : ''); b.onclick = () => { look.w = w; photoJobs.length = 0; armoryUI(); }; $('gunRow').append(b); }
+  for (const w of gunsOf(T)) { const b = document.createElement('button'); b.append(photo(look.k, w, true), wname(w)); b.title = sname(look.k, w); b.className = (bag.own[look.k + w] ? '' : 'lock ') + (w === look.w ? 'on ' : '') + (bag.eq[w] === look.k ? 'worn' : ''); b.onclick = () => { look.w = w; photoJobs.length = 0; armoryUI(); }; $('gunRow').append(b); }
 }
 const giftDone = k => SKIN_GUNS[SKINS[k - 1].pick ? 'some' : 'every'](w => bag.own[k + w]), giftLeft = () => { const k = giftOf(); return k && !giftDone(k) ? k : 0; }; // pick: 11종 가운데 하나만 받는 선물이라 하나라도 있으면 끝
 function giftUI() { // 기간 안에 아직 받지 않은 선물이 있으면 무기고 위와 첫 화면에 알린다
@@ -4490,6 +4495,18 @@ function giftUI() { // 기간 안에 아직 받지 않은 선물이 있으면 �
 $('claim').onclick = () => {
   const k = giftLeft(); if (!k) return armoryUI(); if (SKINS[k - 1].pick) return pickGift(k); takeGift(k, SKIN_GUNS);
 };
+// 대회 상품: 누가 받았는지는 서버만 안다. 접속할 때와 바뀔 때 알려 주면(r.won) 그대로 맞추고, 처음 보는 상품은 대기실에 있을 때 보여 준다
+let wonNew = false;
+function setWon(ks) {
+  if (!acct) return; loadBag(); SKINS.forEach((s, i) => { if (s.cup) for (const w of gunsOf(s)) { const k = i + 1 + w; if (ks.includes(k)) bag.own[k] = 1; else { delete bag.own[k]; if (bag.eq[w] === i + 1) delete bag.eq[w]; } } });
+  store(bagKey(), bag); wonNew = true; if (lobbyPanel.dataset.view === 'armory') armoryUI();
+}
+const wonList = () => Object.keys(bag.own).filter(k => SKINS[parseInt(k) - 1]?.cup);
+function showWon() {
+  if (ADMIN || pull || spec || S.my?.t != null && S.ph !== 'lobby' || document.querySelector('dialog[open]') || $('reveal').classList.contains('open')) return; wonNew = false; if (!acct) return;
+  const key = 'won:' + acct.id, seen = store(key) || [], got = wonList().filter(k => !seen.includes(k)).map(k => ({ k: parseInt(k), w: k.replace(/^\d+/, '') })); store(key, wonList()); if (!got.length) return;
+  startPull(got, () => showGot(got, got.length, got.length > 1 ? '모두 장착' : '장착', false, () => { loadBag(); for (const g of got) if (bag.own[g.k + g.w]) bag.eq[g.w] = g.k; saveBag(); sendSkins(); $('reveal').classList.remove('open'); photoJobs.length = 0; armoryUI(); }));
+}
 function pickGift(k) { // 11종 가운데 하나를 고르고, 한 번 더 확인한 뒤에 받는다
   let sel = ''; const box = $('pickGuns'), say = () => { $('pickSay').textContent = sel ? `선택: ${sname(k, sel)}. 한 번 받으면 다른 무기로 바꿀 수 없습니다.` : '11종 가운데 하나만 받을 수 있습니다. 받을 무기를 고르세요.'; $('pickOk').disabled = !sel; $('pickOk').textContent = sel ? wname(sel) + ' 받기' : '무기를 고르세요'; };
   $('pickT').textContent = SKINS[k - 1].n + ' 고르기'; box.textContent = ''; for (const w of SKIN_GUNS) { const b = document.createElement('button'); b.type = 'button'; b.append(photo(k, w), wname(w)); b.setAttribute('aria-pressed', 'false'); b.onclick = () => { sel = w; for (const o of box.children) o.setAttribute('aria-pressed', String(o === b)); say(); }; box.append(b); }
@@ -4967,7 +4984,7 @@ function cupRoom() { // 학생: 내 팀, 팀 고르기, 대진표
   const C = S.cup, my = C.men.find(m => m[1] === myId), mine = my ? my[3] : -1, left = tag('div'), card = tag('div', 'my'), two = C.now ? cupAt(C, C.now) : [], run = S.ph !== 'lobby', out = mine >= 0 && cupKeys(C).some(k => { const j = cupAt(C, k).indexOf(mine); return j >= 0 && C.win[k] === 1 - j; });
   card.append(tag('small', '', '내 팀'), tag('b', '', mine < 0 ? '아직 없음' : C.teams[mine]), tag('p', '', mine < 0 ? (C.teams.length && !C.lock ? '아래에서 팀을 고르세요.' : '관리자가 팀을 정해 줍니다.') : C.men.filter(m => m[3] === mine).map(m => m[2]).join(', ')));
   if (mine >= 0) card.append(tag('p', '', C.rounds.at(-1)?.[0] === mine ? '우승을 축하합니다!' : out ? '이번 대회 경기를 마쳤습니다.' : two.includes(mine) ? '우리 팀 경기입니다.' : '우리 팀 차례가 되면 캐릭터 고르는 화면이 나옵니다.'));
-  left.append(card);
+  left.append(card); if (!acct) { const w = tag('div', 'my warn', '들어가기를 누르고 아이디로 들어와야 대회 상품을 받을 수 있습니다.'); w.append(tag('button', 'go', '들어가기', () => openLogin())); left.append(w); }
   if (run && S.ph !== 'over') left.append(tag('button', 'see', `${two.map(t => C.teams[t]).join(' 대 ')} 관전하기`, () => { spec = true; follow = null; lobbyUI(); }));
   if (C.teams.length && !C.lock) { const list = tag('div', 'tpick'); C.teams.forEach((n, i) => { const c = C.men.filter(m => m[3] === i).length, b = tag('button', i === mine ? 'on' : '', n, () => send({ t: 'team', tm: i === mine ? -1 : i })); b.append(tag('span', '', c + ' / 5')); b.disabled = c > 4 && i !== mine; list.append(b); }); left.append(tag('h3', '', '팀 고르기'), list); }
   const right = tag('div'); right.append(C.rounds.length ? cupTree(C, mine) : tag('p', '', '팀이 정해지면 여기에 대진표가 나옵니다.')); $('cup').replaceChildren(left, right);
@@ -4975,7 +4992,7 @@ function cupRoom() { // 학생: 내 팀, 팀 고르기, 대진표
 function cupAdmin() { // 관리자: 참가자, 대진표, 이번 경기
   const C = S.cup, open = S.ph === 'lobby', champ = C.rounds.at(-1)?.[0] != null;
   if (!C.teams.length) { const old = store('cup'); if (cupWipe) store('cup', null); else if (old?.teams?.length) cupDo('load', old); cupWipe = false; } // 서버가 다시 켜져 잊었으면 이 브라우저가 갖고 있던 것으로 되살린다
-  else if (!cupWipe) { store('cup', { n: C.n, teams: C.teams, seed: C.rounds[0], win: C.win, sc: C.sc, fill: C.fill, men: C.men.filter(m => m[3] >= 0).map(m => [m[2], m[3]]) }); }
+  else if (!cupWipe) { store('cup', { n: C.n, teams: C.teams, seed: C.rounds[0], win: C.win, sc: C.sc, fill: C.fill, id: C.id, men: C.men.filter(m => m[3] >= 0).map(m => [m[2], m[3]]) }); }
   if (document.activeElement !== $('cname')) $('cname').value = C.n;
   $('cfill').checked = !!C.fill; $('csplit').disabled = C.men.filter(m => m[1]).length < 2;
   if (document.activeElement?.parentNode?.parentNode?.parentNode !== $('cmen')) { // 고르는 중인 칸을 다시 그려 닫아 버리지 않는다
@@ -4996,12 +5013,34 @@ function cupAdmin() { // 관리자: 참가자, 대진표, 이번 경기
   $('cskip').hidden = !k || done; if (k) $('cskip').lastChild.replaceChildren(...two.map((t, j) => tag('button', '', C.teams[t] + ' 승', () => { cupDo('win', { m: k, k: j }); cupSel = null; lastSig = ''; })));
   if (cupSel && cupNext(C) && cupSel !== cupNext(C)) act.push(tag('button', '', '다음 경기 보기', () => { cupSel = null; lastSig = ''; }));
   $('ccall').replaceChildren(...act);
+  prizeAdmin(C);
   $('astart').hidden = !called; $('astart').disabled = !ready; $('astart').textContent = !ready ? '팀원을 기다리는 중' : '경기 시작';
 }
+// 대회 상품: 우승팀은 권총과 검, 나머지 팀은 검. 단추를 눌러야 나간다(연습 대회에서 저절로 나가지 않게)
+const PZ = { '65pistol': '권총', '66knife': '검' }; let pzRows = null, pzBusy = false;
+async function pz(op, o) {
+  if (pzBusy) return; pzBusy = true; $('pzErr').textContent = '';
+  try { pzRows = (await api('prize', { tok: acct?.tok, op, ...o })).rows; } catch (e) { $('pzErr').textContent = e.code ? e.message : '서버에 연결하지 못했습니다. 다시 눌러 주세요.'; $('pzMore').open = true; }
+  pzBusy = false; lastSig = ''; pzList();
+}
+function pzList() {
+  const cups = [...new Set((pzRows || []).map(r => r.cup))]; $('pzList').replaceChildren(...cups.map(c => { const d = tag('div', 'cteam'), h = tag('h4', '', c ? new Date(c).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' 대회' : '직접 준 상품'); d.append(h);
+    if (c) { const b = tag('button', '', '모두 거두기'); b.onclick = () => sure(b, () => pz('undo', { cup: c }), true, '정말 거둘까요? 한 번 더'); h.append(b); }
+    for (const r of pzRows.filter(r => r.cup === c)) { const p = tag('p'), b = tag('button', '', '거두기'); b.onclick = () => sure(b, () => pz('take', { id: r.id, k: r.k }), true, '한 번 더'); p.append(tag('span', '', `${r.id} · ${PZ[r.k] || r.k}`), b); d.append(p); } return d; }));
+  if (pzRows && !cups.length) $('pzList').append(tag('p', 'hint', '아직 받은 사람이 없습니다.'));
+}
+function prizeAdmin(C) {
+  const men = C.men.filter(m => m[3] >= 0), champ = C.rounds.at(-1)?.[0], win = men.filter(m => m[3] === champ), out = men.filter(m => !m[4]), paid = champ != null && C.paid === champ;
+  $('pzSay').textContent = paid ? `상품을 주었습니다. 권총 ${win.filter(m => m[5] > 1).length} / ${win.length}명, 검 ${men.filter(m => m[5]).length} / ${men.length}명` : champ != null ? `우승팀 ${C.teams[champ]}에게 권총, 참가자 모두에게 검을 줍니다. 연습 대회라면 누르지 마세요.` : '우승팀은 권총과 검, 나머지 참가자는 검을 받습니다. 우승팀이 정해지면 여기에 단추가 나옵니다.';
+  $('pzNo').textContent = out.length ? `아이디로 들어오지 않은 사람 ${out.length}명: ${out.map(m => m[2]).join(', ')}. 이 방에서 로그인하면 ${paid ? '저절로 받습니다' : '받을 수 있습니다'}.` : '';
+  $('pzPay').hidden = champ == null || paid; if (!$('pzPay').dataset.t) $('pzPay').textContent = `상품 주기 (권총 ${win.length}명, 검 ${men.length}명)`;
+}
+$('pzPay').onclick = () => sure($('pzPay'), () => pz('pay'), true, '진짜 대회가 맞나요? 한 번 더'); $('pzMore').ontoggle = () => { if ($('pzMore').open && !pzRows) pz('list'); };
+for (const b of document.querySelectorAll('[data-pz]')) b.onclick = () => { if ($('pzId').value.trim()) pz('give', { id: $('pzId').value, k: b.dataset.pz }); else $('pzId').focus(); };
 $('csplit').onclick = () => sure($('csplit'), () => cupDo('split', { size: +$('csize').value }), S.cup.lock);
 $('bmake').onclick = () => { const list = $('bnames').value.split('\n').map(v => v.trim()).filter(Boolean); if (list.length > 1) sure($('bmake'), () => cupDo('teams', { list }), S.cup.lock); else $('bnames').focus(); };
 $('bshuf').onclick = () => sure($('bshuf'), () => cupDo('draw'), S.cup.lock); $('cnew').onclick = () => sure($('cnew'), () => { cupWipe = true; cupDo('new'); }, S.cup.teams.length);
-function sure(b, go, ask) { if (!ask || b.dataset.t) { b.textContent = b.dataset.t || b.textContent; delete b.dataset.t; return go(); } b.dataset.t = b.textContent; b.textContent = '결과가 지워집니다. 한 번 더'; setTimeout(() => { if (b.dataset.t) { b.textContent = b.dataset.t; delete b.dataset.t; } }, 4000); } // 결과가 지워지는 일은 두 번 눌러야 한다
+function sure(b, go, ask, why = '결과가 지워집니다. 한 번 더') { if (!ask || b.dataset.t) { b.textContent = b.dataset.t || b.textContent; delete b.dataset.t; return go(); } b.dataset.t = b.textContent; b.textContent = why; setTimeout(() => { if (b.dataset.t) { b.textContent = b.dataset.t; delete b.dataset.t; } }, 4000); } // 결과가 지워지는 일은 두 번 눌러야 한다
 $('cname').onchange = () => cupDo('name', { n: $('cname').value }); $('cfill').onchange = () => cupDo('fill', { on: $('cfill').checked }); $('cleave').onclick = () => nav('?');
 $('ccopy').onclick = () => navigator.clipboard.writeText(location.origin + '/?room=' + CUP).then(() => '복사했습니다', () => '코드 602').then(t => { $('ccopy').textContent = t; setTimeout(() => $('ccopy').textContent = '초대 주소 복사', 2000); });
 // 학생 방: 선생님 없이 학생끼리 여는 정식 경기. 방 이름이 p-로 시작하면 서버가 먼저 들어온 사람을 방장으로 삼아 맵, 봇, 시작을 맡긴다
