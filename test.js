@@ -1075,11 +1075,14 @@ console.log('규칙 점검 통과');
 
 // 소리: 코드가 트는 이름이 모두 있는지, 캐릭터마다 시전 소리가 넷인지, 설치·해체 소리 신호가 규칙대로 나가는지
 {
-  const g = vm.createContext({ Math, Float32Array, OPT: { vol: 1 } }); vm.runInContext(html.slice(html.indexOf('// SND-BEGIN'), html.indexOf('// SND-END')) + ';Object.assign(globalThis, { SND, CASTS, ROOM })', g);
+  const g = vm.createContext({ Math, Float32Array, OPT: { vol: 1 } }); vm.runInContext(html.slice(html.indexOf('// SND-BEGIN'), html.indexOf('// SND-END')) + ';Object.assign(globalThis, { SND, CASTS, ROOM, sndKind })', g);
   for (const m of html.matchAll(/\b(?:play|at)\('([a-z0-9]+)'/g)) assert(g.SND[m[1]], '없는 소리: ' + m[1]);
   for (const [c, a] of Object.entries(g.CASTS)) { assert.equal(a.length, 4, c); assert(html.includes(`\n  ${c}: { name:`), '없는 캐릭터: ' + c); }
   assert.equal(Object.keys(g.CASTS).length, [...html.matchAll(/^  \w+: \{ name: '[^']+', role: /gm)].length, '캐릭터마다 시전 소리');
   for (const [n, s] of Object.entries(g.SND)) assert(s.length === 6 && g.ROOM[s[1]] && s[0] < (n.startsWith('x_') ? 8 : 6), n); // x_: 초월 총의 긴 소리
+  // 소리 설정: 갈래마다 맞게 나뉘고, '장치·알림'에는 아래 것만 남는다(새 소리를 넣고 갈래를 빠뜨리면 여기서 걸린다)
+  for (const [n, k] of [['g_rifle', 'gun'], ['bolt', 'gun'], ['step1', 'step'], ['c_boltX', 'skill'], ['boom', 'skill'], ['x_moonfin', 'skin']]) assert(g.SND[n] && g.sndKind(n) === k, n);
+  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'beep beep2 blast buy coins defused defusing door lose mark pad planted planting radio ready round ui win');
   console.log('소리 점검 통과');
 }
 { // 튜토리얼: 인형이 가만히 있고, 셋을 쓰러뜨려도 라운드가 안 끝나고, 설치와 해체가 된다. 자리는 모두 1층 빈 땅이다
