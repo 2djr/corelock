@@ -21,7 +21,7 @@ function daily(store, whois, live, refuse, clock = Date.now) {
     goals.forEach((g, i) => { g.got = !!(r.got >> i & 1); }); return { goals, left: (day + 1) * DAY - KST - clock() };
   }
   return {
-    async daily(d) { // i가 있으면 그 퀘스트의 보상 받기. 코어는 화면이 더해서 저장한다(다른 보상과 같다)
+    async daily(d) { // i가 있으면 그 퀘스트의 보상 받기. 코어는 accounts.js의 paid가 더한다
       const id = await whois(d.tok), day = dayOf(clock()); if (!id) throw refuse(401, '다른 기기에서 로그인했거나 로그인이 끝났습니다.');
       const v = await view(id, day); if (d.i == null) return v;
       const g = Number.isInteger(d.i) && v.goals[d.i]; if (!g || g.at < g.to) throw refuse(400, '아직 다 채우지 못했습니다.');
@@ -34,4 +34,4 @@ function daily(store, whois, live, refuse, clock = Date.now) {
     },
   };
 }
-module.exports = { daily, dailyStore, TABLE, questsOf };
+module.exports = { daily, dailyStore, TABLE, questsOf, dayOf };
