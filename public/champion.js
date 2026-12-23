@@ -180,5 +180,5 @@ window.champion = (THREE, H) => {
           else col = gild( n, v, vec3( 1.0, 0.84, 0.52 ), 0.2 ) + vec3( 1.0, 0.78, 0.36 ) * ( 0.12 + run * 1.5 + 0.5 * vein.x );
           col += glowCol * exp( - w * w ) * 0.9 + glowCol * ( 2.0 - smoothstep( 0.0, 0.55, vZ - cut ) - smoothstep( 0.0, 0.1, ash ) ) * 2.0; diffuseColor.rgb = film( col );`;
   const uniforms = () => ({ vein: { value: new THREE.Vector2(0, 99) }, lamp0: { value: 0 } }), fragment = s => s.replace('uniform vec3 sunDir, glowCol;', `uniform vec3 sunDir, glowCol; uniform vec2 vein; uniform float lamp0; ${LIT}`);
-  return window.champion.kit = { gun, extra, main, uniforms, fragment, tune, stage, shape, LIT, goldMat, gemMat, whiteMat, win: () => { winAt = performance.now(); }, hold: [[0, 0, 0, 0, 0, 0], [.1, .1, -.3, .05, .5, 0]], aim: 0 };
+  return window.champion.kit = { gun, extra, main, uniforms, fragment, tune, stage, shape, LIT, goldMat, gemMat, whiteMat, win: () => { winAt = performance.now(); }, hold: [[0, 0, 0, 0, 0, 0], [.1, .1, -.3, 0, 0, 0]], aim: 0 };
 };

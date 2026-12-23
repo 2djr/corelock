@@ -146,5 +146,5 @@ window.solar = (THREE, H) => {
   }
   const uniforms = () => ({ fan: { value: new THREE.Vector4() }, heat: { value: new THREE.Vector4(0, 99, 0, 0) }, torch: H.lamp }), fragment = s => s.replace('uniform vec3 sunDir, glowCol;', 'uniform vec3 sunDir, glowCol; uniform vec4 heat, torch; varying vec4 vQ;');
   const tune = (u, st, t) => { last = { st, t }; u.fan.value.set(st.fan || 0, Math.max(st.ruffle || 0, (st.kick || 0) * .6), 0, 0); u.heat.value.set(st.cool || 0, st.fire ?? -99, st.blaze || 0, st.heart || 0); u.sheen.value = 1 - .3 * (st.dark || 0); FU.fan.value.copy(u.fan.value); };
-  return { gun, extra, stage, main, vertex, fragment, uniforms, tune, hold: [[.65, .14, -.4, .02, .24, 0], [.35, .16, -.3, .02, .3, 0]], aim: .36 };
+  return { gun, extra, stage, main, vertex, fragment, uniforms, tune, hold: [[.65, .14, -.4, 0, 0, 0], [.35, .16, -.3, 0, 0, 0]], aim: .36 };
 };

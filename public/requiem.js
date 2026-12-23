@@ -170,5 +170,5 @@ window.requiem = (THREE, H) => {
 
 
   const marks = w => { const F = FIT[w]; return { face: [-.3 * (F ? F[0] : 1), .145 * (F ? F[1] : 1), F ? H.joined(F[2])(1.413) : 1.413], big: F ? F[1] : 1, lift: last?.st.lift?.[1] || 0 }; };
-  return { stage, marks, hold: [[.95, .16, -.5, .02, .3, 0], [.45, .2, -.4, .03, .42, 0]], gun, panel, vial, nest, solo, badge, tune, tally, vertex, fragment, uniforms: () => ({ quill: { value: new THREE.Vector2() }, soul: { value: 0 } }), corona: [M, 1.7, 'flare', .03, '#e9d8ff', '#7a3cff', .42], get count() { return count; } };
+  return { stage, marks, hold: [[.95, .16, -.5, 0, 0, 0], [.45, .2, -.4, 0, 0, 0]], gun, panel, vial, nest, solo, badge, tune, tally, vertex, fragment, uniforms: () => ({ quill: { value: new THREE.Vector2() }, soul: { value: 0 } }), corona: [M, 1.7, 'flare', .03, '#e9d8ff', '#7a3cff', .42], get count() { return count; } };
 };
