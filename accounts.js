@@ -1,7 +1,7 @@
 // 계정: 아이디와 비밀번호를 넣으면 들어온다(처음이면 저절로 만들어진다). 코어와 스킨, 산 캐릭터(bag)를 계정에 보관해 어느 기기에서나 이어진다.
 // Postgres 주소(DATABASE_URL)가 있어야 켜진다. 없으면 화면은 로그인 없이 예전처럼 돈다.
 const crypto = require('crypto'), { promisify } = require('util');
-const { social, socialStore, TABLES } = require('./social'), D = require('./daily'), P = require('./prize');
+const { social, socialStore, TABLES } = require('./social'), D = require('./daily'), P = require('./prize'), M = require('./match');
 const scrypt = promisify(crypto.scrypt), sha = t => crypto.createHash('sha256').update(t).digest('hex');
 const refuse = (code, msg) => Object.assign(new Error(msg), { code, msg });
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -15,12 +15,12 @@ function pgStore(url) {
   pool.on('error', e => console.error('계정 저장소 연결 끊김:', e.message)); // 쉬던 연결이 끊겨도 게임 서버는 죽지 않는다
   let ready;
   const q = async (sql, v) => {
-    ready = ready || pool.query("CREATE TABLE IF NOT EXISTS accounts (id text PRIMARY KEY, pw text NOT NULL, tok text UNIQUE, bag jsonb NOT NULL DEFAULT '{}', at timestamptz NOT NULL DEFAULT now()); CREATE TABLE IF NOT EXISTS stats (id text, ch text, nm text NOT NULL, " + COLS.map(c => c + ' integer NOT NULL DEFAULT 0').join(', ') + ", at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, ch)); " + D.TABLE + "; " + P.TABLE + "; " + TABLES);
+    ready = ready || pool.query("CREATE TABLE IF NOT EXISTS accounts (id text PRIMARY KEY, pw text NOT NULL, tok text UNIQUE, bag jsonb NOT NULL DEFAULT '{}', at timestamptz NOT NULL DEFAULT now()); CREATE TABLE IF NOT EXISTS stats (id text, ch text, nm text NOT NULL, " + COLS.map(c => c + ' integer NOT NULL DEFAULT 0').join(', ') + ", at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, ch)); " + D.TABLE + "; " + P.TABLE + "; " + M.TABLE + "; " + TABLES);
     try { await ready; } catch (e) { ready = null; throw e; }
     return pool.query(sql, v);
   };
   return {
-    ...socialStore(q), ...D.dailyStore(q), ...P.prizeStore(q),
+    ...socialStore(q), ...D.dailyStore(q), ...P.prizeStore(q), ...M.rankStore(q),
     add: async (id, pw, tok, bag) => (await q('INSERT INTO accounts (id, pw, tok, bag) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING', [id, pw, tok, bag])).rowCount > 0,
     byId: async id => (await q('SELECT id, pw, bag FROM accounts WHERE id = $1', [id])).rows[0],
     byTok: async tok => (await q('SELECT id, bag FROM accounts WHERE tok = $1', [tok])).rows[0],
@@ -49,6 +49,9 @@ function cleanBag(b) {
 }
 
 const TRIES = 10, WAIT = 300000, SIGNUPS = 300; // 한 아이디는 10번 틀리면 5분 쉬고, 새 아이디는 1시간에 300개까지
+async function again(f, what) { // 저장소가 잠깐 안 되면 몇 번 다시 한다. 게임은 기다리지 않는다
+  for (let n = 1; ; n++) try { return await f(); } catch (e) { if (n > 4) { console.error(what + ' 저장 실패:', e.message); return; } await new Promise(ok => setTimeout(ok, n * 3000)); }
+}
 function accounts(store, live) {
   const fails = new Map(); let made = 0, hour = 0;
   // 계정마다 열쇠는 하나: 다른 기기에서 로그인하면 먼저 쓰던 기기는 로그아웃되어, 두 기기가 서로의 코어를 덮어쓰지 않는다
@@ -63,17 +66,15 @@ function accounts(store, live) {
   const whois = async tok => { const a = tok && await store.byTok(sha(String(tok))); return a ? a.id : null; }; // 서버 안에서만 쓴다
   return {
     ...(live && social(store, whois, live, refuse)), ...(live && D.daily(store, whois, live, refuse)), ...(live && P.prizes(store, whois, live, refuse)), // 친구와 클랜, 오늘의 퀘스트, 대회 상품
-    async stats(d) { return { rows: await store.stats(await mine(d.tok)) }; },
+    async stats(d) { const id = await mine(d.tok); return { rows: await store.stats(id), rk: await store.rankOf(id) }; },
     async rank(d) { // 순위표: 로그인한 사람만 보고, 아이디 대신 게임에서 쓰는 이름을 준다
-      const id = await mine(d.tok); return { rows: await store.rank(id, String(d.ch || ''), Object.hasOwn(SORT, d.by) ? d.by : 'pt') };
+      const id = await mine(d.tok); if (d.by === 'rr') return { rows: await store.ranks(id) };
+      return { rows: await store.rank(id, String(d.ch || ''), Object.hasOwn(SORT, d.by) ? d.by : 'pt') };
     },
     whois,
-    async record(rows) { // 저장소가 잠깐 안 되면 몇 번 다시 한다. 게임은 기다리지 않는다
-      for (const r of rows) for (let n = 1; ; n++) {
-        try { await store.addStat(r); break; }
-        catch (e) { if (n > 4) { console.error('전적 저장 실패:', e.message); break; } await new Promise(ok => setTimeout(ok, n * 3000)); }
-      }
-    },
+    async rateOf(id) { return (await store.rankOf(id))?.rt ?? M.START; },
+    async record(rows) { for (const r of rows) await again(() => store.addStat(r), '전적'); },
+    async addRanked(rows, done) { for (const r of rows) { const rt = await again(() => store.addRank(r.id, r.nm, r.d, r.win), '랭크'); if (rt != null) done(r, rt); } }, // rows: rules.js ranked()
     async enter(d) { // 처음 쓰는 아이디면 그 자리에서 만들고, 있는 아이디면 비밀번호를 확인한다
       const [id, pw] = creds(d), now = Date.now();
       for (const [k, f] of fails) if (now - f.at > WAIT) fails.delete(k);
