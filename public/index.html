@@ -152,6 +152,11 @@
   #options .row{padding:24px 0;border-top:1px solid #ffffff33;margin-bottom:14px}
   #options label{padding:8px}
   .snd{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:4px 28px;font-size:14px}.snd h3{grid-column:1/-1;margin:0;font-size:16px}#panel .snd label,.snd label{display:grid;grid-template-columns:92px 1fr 44px;align-items:center;gap:10px;padding:5px 0;white-space:nowrap}.snd input{box-sizing:border-box;width:100%;min-width:0;margin:0;accent-color:#ff5345}.snd b{text-align:right;color:#ffd166}#menu .snd{margin-bottom:10px}
+  .xh{font-size:14px}.xh h3{margin:0 0 10px;font-size:16px}#options .xh{display:block}.xh canvas{position:static;width:80px;height:80px}.xh .xhv{width:420px;max-width:100%;height:auto}.xhs,.xhc{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  #options .xh button,#menu .xh button{display:block;width:auto;margin:0;padding:2px 2px 6px;font-size:13px;font-weight:600;background:#00121e!important;color:#fff;border:2px solid #8ccac544}#options .xhs button,#menu .xhs button{flex:1 0 74px;max-width:110px}.xh .xhs canvas{height:46px;object-fit:cover;margin:auto}
+  #options .xh button[aria-pressed=true],#menu .xh button[aria-pressed=true]{border-color:#ffd166;color:#ffd166}#options .xhc button,#menu .xhc button{width:36px;height:36px;padding:0;background:var(--c)!important}#options .xhc button[aria-pressed=true],#menu .xhc button[aria-pressed=true]{box-shadow:0 0 0 2px #061c28,0 0 0 4px #ffd166}#panel .xhc input,.xhc input{box-sizing:border-box;width:52px;height:36px;padding:2px;margin:0;background:none;border:1px solid #8ccac566}
+  .xhr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:4px 28px}#panel .xhr label,.xhr label{display:grid;grid-template-columns:92px 1fr 44px;align-items:center;gap:10px;padding:5px 0;white-space:nowrap}.xhr label:has(:disabled){opacity:.4}.xhr input{box-sizing:border-box;width:100%;min-width:0;margin:0;accent-color:#ff5345}.xhr b{text-align:right;color:#ffd166}#options .xh .xh0,#menu .xh .xh0{margin-top:10px;padding:9px 16px}
+  #menu details{margin:0 0 10px}#menu summary{padding:10px 0;font-weight:700;cursor:pointer}#menu .xh h3{display:none}
   #panel .pane a{color:var(--ice)}
   .pane p{color:#c1d4dc;word-break:keep-all}
   .pane h3{margin-bottom:0}
@@ -366,7 +371,7 @@
     <div id="bview"></div>
   </div>
 </div>
-<dialog id="menu" aria-labelledby="menuT" aria-describedby="menuP"><h2 id="menuT">메뉴</h2><p id="menuP"></p><div class="snd" role="group" aria-label="소리 크기"></div><button id="mback">계속하기</button><button id="mquit">경기 나가기</button></dialog>
+<dialog id="menu" aria-labelledby="menuT" aria-describedby="menuP"><h2 id="menuT">메뉴</h2><p id="menuP"></p><div class="snd" role="group" aria-label="소리 크기"></div><details><summary>조준점 바꾸기</summary><div class="xh" role="group" aria-label="조준점"></div></details><button id="mback">계속하기</button><button id="mquit">경기 나가기</button></dialog>
 <dialog id="login" aria-labelledby="loginT"><form method="dialog">
 <h2 id="loginT">들어가기</h2><p>처음이면 쓰고 싶은 아이디와 비밀번호를 그냥 넣으세요. 다음에도 똑같이 넣으면 내 코어, 캐릭터, 스킨이 그대로 있습니다.</p>
 <label>아이디<input id="lid" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="2" maxlength="12" pattern="[A-Za-z0-9_가-힣]+" title="한글, 영어, 숫자로 2~12자"></label>
@@ -464,10 +469,8 @@
 <section id="options" class="screen pane"><div class="eyeline"><em></em> SETTINGS</div><h2>환경 설정</h2>  <div class="row" style="align-items:center">조작 방식 <button data-ctl="key">키보드 · 마우스</button><button data-ctl="touch">터치</button></div>
   <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap">설정
     <label style="display:flex;align-items:center;gap:6px">마우스 감도 <input id="osens" type="range" min="0.2" max="3" step="0.1"> <b id="osensv" style="min-width:28px;color:#ffd166"></b></label>
-    <label style="display:flex;align-items:center;gap:6px">조준선 <select id="oshape"><option value="cross">십자</option><option value="dot">점</option><option value="both">십자와 점</option></select></label>
-    <label style="display:flex;align-items:center;gap:6px">색 <input id="ocol" type="color" style="width:44px;height:30px;padding:2px"></label>
-    <label style="display:flex;align-items:center;gap:6px">크기 <input id="osize" type="range" min="4" max="20" step="1"></label>
   </div>
+  <div class="row xh" role="group" aria-label="조준점"></div>
   <div class="row snd" role="group" aria-label="소리 크기"></div>
 
 <div><a id="toadmin" href="?admin=1">교사용 관리자 모드 ↗</a></div></section>
@@ -1104,7 +1107,8 @@ function blocked(a, b) {
 
 // ---- 3D 기본 (크롬북용: 해상도 1배, 그림자는 맵을 만들 때 한 번만 계산해 두고 계속 쓴다) ----
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch {} return null; };
-const OPT = Object.assign({ sens: 1, vol: 1, gun: 1, step: 1, skill: 1, info: 1, skin: 1, shape: 'cross', col: '#ffffff', size: 9 }, store('opt'));
+const OPT = Object.assign({ sens: 1, vol: 1, gun: 1, step: 1, skill: 1, info: 1, skin: 1, shape: 'cross', col: '#ffffff', size: 9, thick: 2, gap: 0, line: 1, alpha: 1 }, store('opt'));
+OPT.dot ??= Math.max(2, Math.round(OPT.size / 3)); // 점 크기를 따로 두기 전에는 크기의 1/3이었다
 delete OPT.gfx; // 이전 브라우저 설정이 현재 렌더링에 영향을 주지 않도록 한다.
 const GFX = 'sharp';
 const classic = () => GFX === 'sharp';
@@ -4281,11 +4285,9 @@ function visible(q) {
 // ---- 로비 ----
 let saved = ''; try { saved = localStorage.name; } catch {}
 $('name').value = saved || '플레이어' + Math.floor(Math.random() * 900 + 100);
-// 설정: 마우스 감도, 조준선 모양/색/크기. 이 브라우저에 저장된다. 경기 중에는 [ ] 키로 감도를 바꾼다
-for (const [id, k] of [['osens', 'sens'], ['oshape', 'shape'], ['ocol', 'col'], ['osize', 'size']]) {
-  $(id).value = OPT[k];
-  $(id).oninput = () => { OPT[k] = $(id).type === 'range' ? +$(id).value : $(id).value; store('opt', OPT); sensText(); };
-}
+// 설정: 마우스 감도. 이 브라우저에 저장된다. 경기 중에는 [ ] 키로 바꾼다
+$('osens').value = OPT.sens;
+$('osens').oninput = () => { OPT.sens = +$('osens').value; store('opt', OPT); sensText(); };
 function sensText() { $('osensv').textContent = OPT.sens.toFixed(1); } // 감도 숫자 표시
 sensText();
 // 소리 크기: 환경 설정과 경기 중 메뉴(Esc)에 같은 막대를 둔다. 손을 떼면 그 크기로 한 번 들려준다
@@ -4298,6 +4300,38 @@ for (const box of document.querySelectorAll('.snd')) {
 let trying = null;
 function volText() { for (const i of document.querySelectorAll('[data-vol]')) { i.value = Math.round(OPT[i.dataset.vol] * 100); i.nextSibling.textContent = i.value + '%'; } }
 volText();
+// XH-BEGIN 조준점: 바뀔 때만 작은 그림으로 만들어 두고, 경기 화면과 미리보기가 같은 그림을 쓴다. 모양만 바뀌고 탄이 가는 곳은 그대로다
+const XSHAPES = [['cross', '십자'], ['both', '십자+점'], ['tee', 'T자'], ['ring', '원'], ['ringdot', '원+점'], ['dot', '점']], XCOLS = [['#ffffff', '흰색'], ['#35ff5a', '초록'], ['#2ee6ff', '하늘색'], ['#ffe83d', '노랑'], ['#ff5ad9', '분홍'], ['#ff4545', '빨강']];
+const XBARS = [['size', '크기', 2, 20, 1, 'cross both tee ring ringdot'], ['thick', '두께', 1, 6, 1, 'cross both tee ring ringdot'], ['gap', '가운데 틈', 0, 12, 1, 'cross both tee'], ['dot', '점 크기', 1, 8, 1, 'both ringdot dot'], ['line', '검은 테두리', 0, 3, 1, ''], ['alpha', '진하기', 0.2, 1, 0.05, '']]; // 끝은 이 막대가 듣는 모양(비면 모두)
+const XH0 = { shape: 'cross', col: '#ffffff', size: 9, thick: 2, gap: 0, dot: 3, line: 1, alpha: 1 };
+function crossPic(o) { // 80x80, 한가운데가 조준점
+  const c = document.createElement('canvas'), p = new Path2D(), t = o.thick, h = t >> 1, a = o.gap, b = a && a + t % 2, z = o.size, arms = /cross|both|tee/.test(o.shape), e = arms ? t % 2 / 2 : 0; c.width = c.height = 80; // 두께가 홀수면 가운데 줄이 반 칸 옆이라 점도 맞춘다
+  const x = c.getContext('2d'), disc = r => { p.moveTo(40 + e + r, 40 + e); p.arc(40 + e, 40 + e, r, 0, Math.PI * 2); };
+  if (arms) { p.rect(40 - a - z, 40 - h, z, t); p.rect(40 + b, 40 - h, z, t); p.rect(40 - h, 40 + b, t, z); if (o.shape !== 'tee') p.rect(40 - h, 40 - a - z, t, z); }
+  if (/both|dot/.test(o.shape)) disc(o.dot);
+  x.strokeStyle = '#000'; x.fillStyle = o.col;
+  if (/ring/.test(o.shape)) { const ring = (w, col) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.arc(40, 40, z + t / 2, 0, Math.PI * 2); x.stroke(); }; if (o.line) ring(t + o.line * 2, '#000'); ring(t, o.col); x.strokeStyle = '#000'; }
+  if (o.line) { x.lineWidth = o.line * 2; x.stroke(p); }
+  x.fill(p); return c;
+}
+// XH-END
+let xhair;
+for (const box of document.querySelectorAll('.xh')) { // 환경 설정과 경기 중 메뉴에 같은 것을 둔다
+  box.innerHTML = '<h3>조준점</h3><canvas class="xhv" width="420" height="88" role="img" aria-label="미리보기"></canvas><div class="xhs"></div><div class="xhc">' + XCOLS.map(([c, n]) => `<button type="button" data-c="${c}" style="--c:${c}" aria-label="${n}" title="${n}"></button>`).join('') + '<input type="color" aria-label="다른 색 고르기" title="다른 색 고르기"></div><div class="xhr">'
+    + XBARS.map(([k, n, lo, hi, st]) => `<label>${n}<input type="range" min="${lo}" max="${hi}" step="${st}" data-x="${k}"><b></b></label>`).join('') + '</div><button type="button" class="xh0">처음 모양으로</button>';
+  for (const [k, n] of XSHAPES) { const b = document.createElement('button'); b.type = 'button'; b.dataset.s = k; b.append(crossPic({ ...XH0, shape: k, gap: k === 'both' ? 6 : 3, dot: 2 }), n); box.querySelector('.xhs').append(b); }
+  box.oninput = e => { const k = e.target.dataset.x; if (k) OPT[k] = +e.target.value; else OPT.col = e.target.value; xhSet(); };
+  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.s) OPT.shape = b.dataset.s; else if (b.dataset.c) OPT.col = b.dataset.c; else Object.assign(OPT, XH0); xhSet(); };
+}
+function xhShow() {
+  xhair = crossPic(OPT);
+  for (const b of document.querySelectorAll('.xh button:not(.xh0)')) b.setAttribute('aria-pressed', b.dataset.s ? b.dataset.s === OPT.shape : b.dataset.c === OPT.col);
+  for (const i of document.querySelectorAll('.xhc input')) i.value = OPT.col;
+  for (const i of document.querySelectorAll('[data-x]')) { const [k, , , , , on] = XBARS.find(b => b[0] === i.dataset.x); i.value = OPT[k]; i.nextSibling.textContent = k === 'alpha' ? Math.round(OPT[k] * 100) + '%' : OPT[k]; i.disabled = !!on && !on.split(' ').includes(OPT.shape); }
+  for (const c of document.querySelectorAll('.xhv')) { const x = c.getContext('2d'); ['#e9f1f6', '#a98a63', '#26323b'].forEach((col, i) => { x.globalAlpha = 1; x.fillStyle = col; x.fillRect(i * 140, 0, 140, 88); x.globalAlpha = OPT.alpha; x.drawImage(xhair, i * 140 + 30, 4); }); } // 밝은 벽, 흙빛 벽, 어두운 곳에서 어떻게 보이는지
+}
+const xhSet = () => { store('opt', OPT); xhShow(); };
+xhShow();
 const sendName = () => { try { localStorage.name = $('name').value; } catch {} send({ t: 'join', name: $('name').value }); };
 $('name').onchange = sendName;
 const artSheets = ['art/1.jpg','art/2.jpg','art/3.jpg','art/4.jpg','art/5.jpg','art/9.jpg','art/10.jpg'];
@@ -6834,11 +6868,8 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     const rad = Math.min(CW, CH) * 0.42;
     ctx.fillStyle = '#05070c'; ctx.beginPath(); ctx.rect(0, 0, CW, CH); ctx.arc(CW / 2, CH / 2, rad, 0, Math.PI * 2, true); ctx.fill();
     ctx.strokeStyle = '#05070c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(CW / 2 - rad, CH / 2); ctx.lineTo(CW / 2 + rad, CH / 2); ctx.moveTo(CW / 2, CH / 2 - rad); ctx.lineTo(CW / 2, CH / 2 + rad); ctx.stroke();
-  } else if (alive) { // 조준선: 설정에서 고른 모양, 색, 크기
-    const z = OPT.size; ctx.save();ctx.shadowColor='#071626';ctx.shadowBlur=3;ctx.fillStyle = OPT.col;
-    if (OPT.shape !== 'dot') { ctx.fillRect(CW / 2 - z, CH / 2 - 1, z * 2, 2); ctx.fillRect(CW / 2 - 1, CH / 2 - z, 2, z * 2); }
-    if (OPT.shape !== 'cross') { ctx.beginPath(); ctx.arc(CW / 2, CH / 2, Math.max(2, z / 3), 0, 7); ctx.fill(); }
-    ctx.restore();
+  } else if (alive) { // 조준점: 설정에서 고른 그림
+    ctx.globalAlpha = OPT.alpha; ctx.drawImage(xhair, (CW >> 1) - 40, (CH >> 1) - 40); ctx.globalAlpha = 1;
   }
 
   // 미니맵
