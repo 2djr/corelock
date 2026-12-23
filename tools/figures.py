@@ -18,7 +18,7 @@ FACE_END = 197  # 얼굴 그림과 이름은 이 높이 위에서 끝난다
 
 
 def load(n):
-    return np.asarray(Image.open(f'{ART}/{n}.jpg').convert('RGB')).astype(np.float32)
+    return np.asarray(Image.open(f'{ART}/{n}.webp').convert('RGB')).astype(np.float32)
 
 
 def save(name, a):

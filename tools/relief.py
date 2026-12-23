@@ -4,7 +4,7 @@
     python3 tools/relief.py <그림 폴더> [fox orrery ...]
 
 그림 폴더: 이름.png (기준 사진에서 한 자루씩 잘라 낸 1186폭 그림), 이름4.png (그것을 네 배로 키운 것)
-결과: public/art/gun-이름.webp (색), public/art/gun-이름-n.webp (요철과 금속), public/relief.js (모양)
+결과: public/art/gun-이름.webp (색), public/art/gun-이름-n.webp (요철과 금속), public/relief.js, relief16.js (모양)
 좌표는 모두 1186폭 그림의 픽셀. 83픽셀이 게임 총의 길이 1이다.
 """
 import base64, json, os, sys
@@ -205,6 +205,8 @@ def build(name, g, art):
     return dict(ex, w=1186, h=TH * 1186 / TW, a=g['a'], y=g['lathe'][2] + TOP, hi=out, lo=lo)
 
 if __name__ == '__main__':
-    art = f'{ROOT}/public/art'; js = f'{ROOT}/public/relief.js'; db = json.loads(open(js).read().split('=', 1)[1].rstrip(';\n')) if os.path.exists(js) else {}
-    for n in sys.argv[2:] or GUNS: db[n] = build(n, GUNS[n], art)
-    open(js, 'w').write('var RELIEF=' + json.dumps(db, separators=(',', ':')) + ';\n'); print({k: len(json.dumps(v)) for k, v in db.items()})
+    art = f'{ROOT}/public/art'; read = lambda js, a, b: json.loads(open(js).read().split(a, 1)[1].rsplit(b, 1)[0])
+    FILES = [(f'{ROOT}/public/relief.js', 'var RELIEF=', ';'), (f'{ROOT}/public/relief16.js', 'Object.assign(RELIEF, ', ');')]; dbs = [read(*f) for f in FILES]
+    for n in sys.argv[2:] or GUNS: dbs[n not in dbs[0]][n] = build(n, GUNS[n], art)  # 컨셉아트 16장과 그 뒤의 총은 relief16.js
+    for (js, a, b), db in zip(FILES, dbs): open(js, 'w').write(a + json.dumps(db, separators=(',', ':')) + b + '\n')
+    print({k: len(json.dumps(v)) for db in dbs for k, v in db.items()})

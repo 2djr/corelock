@@ -24,7 +24,7 @@ const live = { // 친구와 클랜(social.js)이 지금 누가 어느 방에 있
 const members = process.env.DATABASE_URL ? accounts(pgStore(process.env.DATABASE_URL), live) : null, account = handler(members);
 
 const rules = vm.createContext({ Math, JSON, Date, String, isFinite });
-vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), rules); rules.LOCK_PRIZE = 1;
+vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), rules); rules.LOCK_PRIZE = rules.STRICT = 1;
 
 // 벽 모양은 화면 파일에 한 번만 적혀 있다. 그 구간을 읽어 규칙에 넘겨 주면 서버가 이동과 사격을 검사하고 봇이 길을 찾는다.
 const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
@@ -49,7 +49,7 @@ const html = page.replace('__VER__', VER);
 // 화면(html), 규칙, 총 모양(relief.js, apex.js), 마무리(forms.js, fin3d.js, finacts.js, apexfin.js), 에이스와 클러치(feat.js), 초월 둘러보기(apexshow.js)와 그림: 한 번 받은 브라우저에는 바뀌지 않았다고만 알려 준다(304)
 const pack = (file, b) => ({ body: /\.(js|html)$/.test(file) ? zlib.gzipSync(b) : b, tag: '"' + crypto.createHash('sha1').update(b).digest('hex') + '"' });
 const casts = { '/index.html': pack('/index.html', html), '/rules.js': pack('/rules.js', rulesJs) }, castFile = file => casts[file] || (casts[file] = pack(file, fs.readFileSync(path.join(__dirname, 'public', file))));
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webp': 'image/webp' };
 const sendCast = (req, res, file) => {
   let f; try { f = castFile(file); } catch { res.statusCode = 404; return res.end(); }
   res.setHeader('ETag', f.tag); res.setHeader('Cache-Control', 'no-cache'); if ((req.headers['if-none-match'] || '').includes(f.tag)) { res.statusCode = 304; return res.end(); }
@@ -59,7 +59,7 @@ const server = http.createServer((req, res) => {
   const file = req.url.split("?")[0];
   if (file === '/ver') { res.setHeader('Cache-Control', 'no-store'); return res.end(VER); }
   if (file.startsWith('/api/')) return account(req, res);
-  if (/^\/((cards|feat|season|bios|champfin|champion|relief|relief16|skins16|acts16|snd16|forms|fin3d|finacts|apex|apexfin|apexkit|apexland|apexshow|hands|moonfall|moonfin|paradox|paradoxfin|reaper|requiem|solar|solarfin|sync|syncfin)\.js|art\/(gun|fin|form|card|full|thumb|season)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|10)\.jpg|art\/intro\/[a-z]+\.webp|rules\.js)$/.test(file)) return sendCast(req, res, file);
+  if (/^\/((cards|feat|season|bios|champfin|champion|relief|relief16|skins16|acts16|snd16|forms|fin3d|finacts|apex|apexfin|apexkit|apexland|apexshow|hands|moonfall|moonfin|paradox|paradoxfin|reaper|requiem|solar|solarfin|sync|syncfin)\.js|art\/(gun|fin|form|card|full|thumb|season)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|10)\.webp|art\/intro\/[a-z]+\.webp|rules\.js)$/.test(file)) return sendCast(req, res, file);
   sendCast(req, res, '/index.html');
 });
 // 압축: 26명이 1시간이면 1GB를 넘는데, Render가 한 달에 보내 주는 양이 5GB라서. WebSocket에 원래 있는 압축은 Render 앞단이 꺼 버려서 직접 한다

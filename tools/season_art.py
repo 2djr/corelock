@@ -1,7 +1,7 @@
 """시즌 1 그림을 만든다: public/art/season-*.webp
 - season-<캐릭터>: art/full-*.webp에서 종이를 지운 전신(투명 배경)
 - season-<맵>, season-core: art/intro 그림을 예고 영상과 이야기에 쓸 크기로 줄인 것
-- season-key: 첫 화면(art/6.jpg를 정전된 밤과 코어의 빛기둥으로 다시 칠한 것), season-cliff와 season-beam: 볼트가 없는 왼쪽 풍경(빛기둥이 솟기 전과 뒤)
+- season-key: 첫 화면(art/6.webp를 정전된 밤과 코어의 빛기둥으로 다시 칠한 것), season-cliff와 season-beam: 볼트가 없는 왼쪽 풍경(빛기둥이 솟기 전과 뒤)
 필요한 것: numpy pillow scipy onnxruntime, 그리고 배경 지우는 모델 둘(github.com/danielgatis/rembg 릴리스의 isnet-anime.onnx, isnet-general-use.onnx)
 python3 tools/season_art.py <모델이 있는 폴더>"""
 import os, sys
@@ -36,7 +36,7 @@ def figure(name):
 
 
 def key():
-    im = Image.open(f'{ART}/6.jpg').convert('RGB'); a = arr(im); H, W = a.shape[:2]; y, x = np.mgrid[:H, :W].astype(np.float32); rng = np.random.default_rng(1)
+    im = Image.open(f'{ART}/6.webp').convert('RGB'); a = arr(im); H, W = a.shape[:2]; y, x = np.mgrid[:H, :W].astype(np.float32); rng = np.random.default_rng(1)
     m = np.clip((mask(im, 'anime') - .1) / .8, 0, 1); al = m[..., None]
     lum = a @ np.array([.3, .59, .11], np.float32); warm = np.clip(a[..., 0] - a[..., 2] - .12, 0, 1)[..., None]
     night = (lum[..., None] ** 1.35) * np.array([.2, .4, .6], np.float32) * .95 + np.array([.008, .02, .04], np.float32)  # 불 꺼진 밤
