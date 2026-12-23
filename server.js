@@ -35,22 +35,21 @@ const rulesJs = fs.readFileSync(path.join(__dirname, 'rules.js')); // AI와 연�
 // 화면 버전: 화면이 받는 파일이 하나라도 바뀌면 달라진다. 켜 둔 화면은 자기 버전과 다르면 새로고침한다
 const VER = (h => { const pub = path.join(__dirname, 'public'); for (const f of fs.readdirSync(pub, { recursive: true }).sort()) if (fs.statSync(path.join(pub, f)).isFile()) h.update(f).update(fs.readFileSync(path.join(pub, f))); return h.digest('hex').slice(0, 8); })(crypto.createHash('sha1').update(rulesJs));
 const html = page.replace('__VER__', VER);
-// 총 모양(relief.js, apex.js), 마무리(forms.js, fin3d.js, finacts.js, apexfin.js), 초월 둘러보기(apexshow.js)와 그림: 한 번 받은 브라우저에는 바뀌지 않았다고만 알려 준다(304)
-const casts = {}, castFile = file => casts[file] || (casts[file] = (b => ({ body: file.endsWith('.js') ? zlib.gzipSync(b) : b, tag: '"' + crypto.createHash('sha1').update(b).digest('hex') + '"' }))(fs.readFileSync(path.join(__dirname, 'public', file))));
+// 화면(html), 규칙, 총 모양(relief.js, apex.js), 마무리(forms.js, fin3d.js, finacts.js, apexfin.js), 초월 둘러보기(apexshow.js)와 그림: 한 번 받은 브라우저에는 바뀌지 않았다고만 알려 준다(304)
+const pack = (file, b) => ({ body: /\.(js|html)$/.test(file) ? zlib.gzipSync(b) : b, tag: '"' + crypto.createHash('sha1').update(b).digest('hex') + '"' });
+const casts = { '/index.html': pack('/index.html', html), '/rules.js': pack('/rules.js', rulesJs) }, castFile = file => casts[file] || (casts[file] = pack(file, fs.readFileSync(path.join(__dirname, 'public', file))));
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 const sendCast = (req, res, file) => {
   let f; try { f = castFile(file); } catch { res.statusCode = 404; return res.end(); }
-  res.setHeader('ETag', f.tag); res.setHeader('Cache-Control', 'no-cache'); if (req.headers['if-none-match'] === f.tag) { res.statusCode = 304; return res.end(); }
-  res.setHeader('Content-Type', file.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'image/webp'); if (file.endsWith('.js')) res.setHeader('Content-Encoding', 'gzip'); res.end(f.body);
+  res.setHeader('ETag', f.tag); res.setHeader('Cache-Control', 'no-cache'); if ((req.headers['if-none-match'] || '').includes(f.tag)) { res.statusCode = 304; return res.end(); }
+  res.setHeader('Content-Type', MIME[path.extname(file)]); if (/\.(js|html)$/.test(file)) res.setHeader('Content-Encoding', 'gzip'); res.end(f.body);
 };
 const server = http.createServer((req, res) => {
   const file = req.url.split("?")[0];
   if (file === '/ver') { res.setHeader('Cache-Control', 'no-store'); return res.end(VER); }
   if (file.startsWith('/api/')) return account(req, res);
-  if (/^\/art\/([1-9]|10)\.jpg$/.test(file)) { res.setHeader("Content-Type","image/jpeg"); return fs.createReadStream(path.join(__dirname,"public",file)).on("error",()=>{res.statusCode=404;res.end();}).pipe(res); }
-  if (/^\/((cards|relief|forms|fin3d|finacts|apex|apexfin|apexshow|requiem)\.js|art\/(gun|fin|form|card|full|thumb)-[a-z]+(-[a-z]+){0,2}\.webp|art\/intro\/[a-z]+\.webp)$/.test(file)) return sendCast(req, res, file);
-  if (req.url.split('?')[0] === '/rules.js') { res.setHeader('Content-Type', 'text/javascript; charset=utf-8'); return res.end(rulesJs); }
-  res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'no-cache');
-  res.end(html);
+  if (/^\/((cards|relief|forms|fin3d|finacts|apex|apexfin|apexshow|requiem)\.js|art\/(gun|fin|form|card|full|thumb)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|10)\.jpg|art\/intro\/[a-z]+\.webp|rules\.js)$/.test(file)) return sendCast(req, res, file);
+  sendCast(req, res, '/index.html');
 });
 // 압축: 26명이 1시간이면 1GB를 넘는데, Render가 한 달에 보내 주는 양이 5GB라서. WebSocket에 원래 있는 압축은 Render 앞단이 꺼 버려서 직접 한다
 // 연결마다 하나의 압축 흐름(답마다 줄바꿈으로 끝남)이라 앞의 답과 같은 부분은 거의 안 보낸다. 화면이 주소에 ?z를 붙여야 켜진다
