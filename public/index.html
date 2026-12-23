@@ -980,10 +980,10 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     C: ['연막 은신', 20, '8초간 연막 안에 있으면 발소리가 안 나고 탐지에 안 걸림', () => { send({ t: 'st', k: 'hush' }); }],
     X: ['대연막', 0, '앞쪽으로 큰 연막 3개를 한 줄로 펼침', () => { for (const p of spread([200, 450, 700].map(ahead))) smokeAt(p, 150, 9); }] } },
   mist: { name: '미스트', role: '차단', ab: {
-    Q: ['장막', 20, '앞으로 길게 뻗는 연막 벽을 7초간 세워 시야를 가름', () => curtain(800, 7)],
-    E: ['고리 장막', 20, '바라보는 곳에 속이 빈 둥근 연막 벽을 7초간 세움', () => { const p = land(aimPt(400)); for (let k = 0; k < 10; k++) smokeAt({ x: Math.round(p.x + Math.cos(k * 0.628) * 170), y: Math.round(p.y + Math.sin(k * 0.628) * 170), z: p.z }, 55, 7); }],
-    C: ['걷어내기', 16, '바라보는 곳의 연막을 지움 (적의 연막도)', () => { const p = aimPt(500); toss(p, p => { send({ t: 'clear', ...p }); ring('ping', p, 220); }); }],
-    X: ['대장막', 0, '맵을 가로지르는 아주 긴 연막 벽을 10초간 세움', () => curtain(1500, 10)] } },
+    Q: ['물의 장막', 12, '겨눈 자리에 가로로 물의 장막을 6초간 세움. 앞이 비쳐 보이고, 이 너머로 적이 쏜 총알은 우리 팀에게 피해가 40% 줄어듦', kitAim],
+    E: ['물길', 16, '겨눈 자리까지 6초간 물길을 깖. 그 위의 아군은 1.35배 빠르게 달림', kitAim],
+    C: ['씻어내기', 18, '겨눈 자리에 물을 터뜨려 주변의 연막(누구 것이든)과 적이 지른 불을 지움', kitAim],
+    X: ['폭우', 0, '8초간 맵 전체에 큰비. 25m보다 멀리서 적이 쏜 총알은 우리 팀에게 피해가 절반', kitAim] } },
   frost: { name: '프로스트', role: '차단', ab: {
     Q: ['빙벽', 18, '넓은 얼음 벽을 5초간 세움', () => wallAhead(180, 5)],
     E: ['빙판', 18, '7초간 미끄러운 얼음 바닥. 그 위에서는 누구나 멈추거나 방향을 바꾸기 어려움', () => zone(aimPt(450), 'ice', 150, 7)],
@@ -1178,7 +1178,7 @@ let yaw = 0, pitch = 0, lastT = 0, kick = 0, hurt = 0, healed = 0, lastHp = 100,
 const me = { x: 0, y: 0, sp: -1, w: 'pistol', held: false, ammo: 12, rl: 0, fire: 0, cds: { Q: 0, E: 0, C: 0 }, dashT: 0, speedT: 0, rapidT: 0, aimT: 0, slowT: 0, blindT: 0, armT: 0, z: 0, vz: 0, gnd: true, prog: 0, done: false, heat: 0, burst: 0, run: false, slideT: 0, overT: 0, shieldT: 0, trackT: 0, xrayT: 0, senseT: 0, darkT: 0, fireT: 0, markT: 0, launchT: 0, ramT: 0, freeQ: 0, braced: false, anchor: null, pvx: 0, pvy: 0, drone: null, blinkN: 0, blinkUntil: 0, hist: [], histT: 0 };
 const NEWROUND = { invT: 0, slideT: 0, overT: 0, shieldT: 0, trackT: 0, xrayT: 0, senseT: 0, darkT: 0, fireT: 0, markT: 0, launchT: 0, ramT: 0, freeQ: 0, braced: false, anchor: null, drone: null, blinkN: 0, hist: null, histT: 0, rope: null }; // 라운드가 바뀌면 지우는 스킬 상태
 const FL = { inv: 1, shd: 2, und: 4, sil: 8, root: 16, brn: 32, hsh: 64, mk: 128, hvy: 256, tst: 512 }, myFl = () => S && S.my ? S.my.fl || 0 : 0; // 서버가 알려 주는 상태(rules.js의 flags)
-const KIT_ST = ['reflect', 'shell', 'gear', 'plate', 'echo', 'chorus', 'paint', 'hull', 'freeRun', 'jammed', 'prism', 'stain', 'dazzle', 'tar', 'warp']; KIT_ST.forEach((k, i) => FL[k] = 1024 << i); // 신규 요원의 상태. 순서는 rules.js의 KIT_ST와 같아야 한다
+const KIT_ST = ['reflect', 'shell', 'gear', 'plate', 'echo', 'chorus', 'paint', 'hull', 'freeRun', 'jammed', 'prism', 'stain', 'dazzle', 'tar', 'warp', 'flow', 'rain']; KIT_ST.forEach((k, i) => FL[k] = 1024 << i); // 신규 요원의 상태. 순서는 rules.js의 KIT_ST와 같아야 한다
 const links = []; // 두 사람을 잇는 줄: 수호 고리, 치유 광선
 const others = new Map(), models = new Map(), fx = [], keys = new Set(), mouse = { down: false, nx: 0 }, outbox = [], extra = [];
 const leveled = a => { a.push = (...o) => { for (const e of o) e.z ??= M ? M.ref : 0; return Array.prototype.push.apply(a, o); }; return a; }; // 넣는 순간의 높이를 기억해 그 층에 그린다
@@ -5575,10 +5575,10 @@ const CASTS = {
     k => { for (let i = 0; i < 7; i++) k.hit(i * 0.09, 0.5 - i * 0.05, 95, 0.07); k.n(0, 0.9, 0.5, 'bandpass', 700, 1500, 0.7, 0.15); },
     k => { k.n(0, 1, 0.6, 'bandpass', 3800, 700, 0.8, 0.25, -0.4); k.n(0, 1, 0.6, 'bandpass', 3000, 600, 0.8, 0.3, 0.4); k.o(0, 0.8, 0.3, 294, 220, 'sine', 0.2); },
     k => { for (let i = 0; i < 3; i++) { k.hit(i * 0.17, 1, 60, 0.25); k.wh(i * 0.17, 0.9, 1, 400, 1900, 0.7, i - 1, i - 1); } k.rum(0, 1.8, 0.8, 200, 0.2); }],
-  mist: [k => { k.wh(0, 0.8, 1, 320, 2100, 0.8, -0.8, 0.8); k.n(0.05, 0.9, 0.4, 'highpass', 3000, 1800, 0.7, 0.2); k.o(0, 0.7, 0.3, 196, 294, 'sine', 0.15); },
-    k => { k.wh(0, 0.45, 0.9, 500, 2200, 1, -0.9, 0.9); k.wh(0.35, 0.5, 0.9, 2200, 600, 1, 0.9, -0.9); k.o(0, 0.8, 0.3, 294, 294, 'sine', 0.2); },
-    k => { k.wh(0, 0.5, 1.2, 900, 6500, 0.7); k.bell(0.2, 0.25, [1175, 1568], 0.5, 0.08); },
-    k => { k.wh(0, 1.6, 1.2, 150, 2400, 0.6, -1, 1); k.rum(0, 1.7, 0.9, 190, 0.4); k.pad(0.1, 1.6, 0.6, [147, 220, 294], 0.4, 1600); k.hit(0, 0.8, 50, 0.4); }],
+  mist: [k => { k.n(0, 0.95, 0.8, 'bandpass', 900, 3200, 0.6, 0.12); k.n(0.1, 0.9, 0.35, 'highpass', 4200, 2600, 0.7, 0.2); for (let i = 0; i < 5; i++) { const f = k.rr(500, 1100); k.o(0.1 + i * 0.13, 0.07, 0.25, f, f * 1.8, 'sine', 0.004); } },
+    k => { k.wh(0, 0.7, 1, 400, 2600, 0.8, -0.6, 0.6); k.n(0, 0.8, 0.5, 'bandpass', 700, 1900, 0.8, 0.08); for (let i = 0; i < 7; i++) { const f = k.rr(420, 900); k.o(0.05 + i * 0.08, 0.06, 0.28, f, f * 1.7, 'sine', 0.004); } },
+    k => { k.hit(0, 0.7, 90, 0.18); k.n(0, 0.6, 1, 'bandpass', 2600, 500, 0.6, 0.01); k.n(0.1, 0.8, 0.4, 'highpass', 5200, 2400, 0.7, 0.05); },
+    k => { k.rum(0, 2, 1, 150, 0.2); k.n(0.15, 2.4, 0.8, 'highpass', 2600, 3400, 0.6, 0.5, -0.4); k.n(0.15, 2.4, 0.8, 'bandpass', 1500, 2200, 0.6, 0.6, 0.4); k.pad(0.1, 1.6, 0.4, [147, 220, 294], 0.4, 1600); }],
   frost: [k => { k.crk(0, 0.4, 0.8, 36, 2000, 8000); k.saw(0, 0.35, 0.3, 90, 260, 500, 2600, 0.05); k.f(0.18, 0.5, 0.4, 1760, 2.76, 2); },
     k => { k.wh(0, 0.45, 0.8, 1500, 6500, 1.6); k.spk(0.05, 0.4, 0.25, 14, 3000, 8000); k.o(0, 0.35, 0.3, 880, 1760); },
     k => { k.wh(0, 0.3, 0.9, 2500, 7000, 1.4); k.f(0.05, 0.4, 0.5, 2349, 2.76, 2); k.crk(0.1, 0.25, 0.6, 18, 3000, 8000); },
@@ -6329,7 +6329,7 @@ const waveGeo = new THREE.RingGeometry(.62, 1, 48).rotateX(-Math.PI / 2), puffGe
 function fxMesh(geo, key, make, kind, c1, c2, op, k = 0, order = 1) { const m = new THREE.Mesh(geo, pooled(key, make)), u = m.material.uniforms; u.kind.value = kind; u.op.value = op; u.k.value = k; u.c1.value.fromArray(rgb(c1)); u.c2.value.fromArray(rgb(c2)); m.renderOrder = order; dyn.add(m); return m; }
 const disc = (kind, x, y, r, c1, c2, op, k, h = 1.2) => { const m = fxMesh(flatGeo, 'flr', newFlr, FLRK[kind], c1, c2, op, k); m.scale.setScalar(r); m.position.set(x, fl0(x, y) + h, y); m.material.uniforms.sz.value.set(r, (x * 7 + y) % 13, 0); return m; };
 const vol = (kind, x, y, h, sx, sy, c1, c2, op, k, spd = .5) => { const m = fxMesh(kind === 'dome' ? domeGeo : kind === 'col' ? colGeo : kind === 'fire' ? ballGeo : iceGeo, 'vol', newVol, VOLK[kind], c1, c2, op, k, 4); m.scale.set(sx, sy, sx); m.position.set(x, fl0(x, y) + h, y); m.material.uniforms.sz.value.set(sx, sy, spd); return m; };
-const fxWarm = () => { disc('dark', 0, 0, 1, '#000000', '#000000', 0, 0); vol('fire', 0, 0, 0, 1, 1, '#000000', '#000000', 0, 0); fxMesh(unitBox, 'wal', newWal, 0, '#000000', '#000000', 1); fxMesh(puffGeo, 'smk', newSmk, 0, '#000000', '#000000', 1); dyn.add(addM(flatGeo, runeTex, '#000000', 0)); prop('wave', 0, 0, 0, 0, 1e-3, seaMat); dyn.add(new THREE.Mesh(unitBox, shieldMaterial)); VX.mesh.visible = true; for (const m of dyn.children) m.frustumCulled = false; }; // 경기 전에 셰이더를 미리 준비해 첫 스킬에서 멈칫하지 않게
+const fxWarm = () => { disc('dark', 0, 0, 1, '#000000', '#000000', 0, 0); vol('fire', 0, 0, 0, 1, 1, '#000000', '#000000', 0, 0); fxMesh(unitBox, 'wal', newWal, 0, '#000000', '#000000', 1); fxMesh(puffGeo, 'smk', newSmk, 0, '#000000', '#000000', 1); dyn.add(addM(flatGeo, runeTex, '#000000', 0)); prop('wave', 0, 0, 0, 0, 1e-3, seaMat); prop('sheet', 0, 0, 0, 0, 1e-3, veilMat); dyn.add(new THREE.Mesh(unitBox, shieldMaterial)); VX.mesh.visible = true; for (const m of dyn.children) m.frustumCulled = false; }; // 경기 전에 셰이더를 미리 준비해 첫 스킬에서 멈칫하지 않게
 // ---- 신규 요원 10명의 스킬 그림: 스킬마다 바닥 그림 한 장과 모형 하나. 처음 쓸 때(준비 시간에는 미리) 한 번만 만들고, 장판 하나에 그리기 서너 번이면 된다 ----
 const kitRnd = seed => { let s = seed; return (a = 1, b = 0) => b + (a - b) * ((s = s * 16807 % 2147483647) / 2147483647); };
 const KITART = (() => { // c = 캔버스(가운데가 0, 0), R = 바깥 반지름
@@ -6342,6 +6342,8 @@ const KITART = (() => { // c = 캔버스(가운데가 0, 0), R = 바깥 반지�
   const wing = (c, s, A, B, D) => { for (const m of [-1, 1]) { c.save(); c.scale(s, s * m); c.fillStyle = D; c.beginPath(); c.moveTo(0, 4); c.bezierCurveTo(60, 20, 120, 130, 60, 190); c.bezierCurveTo(10, 215, -50, 150, -8, 90); c.bezierCurveTo(-60, 130, -120, 90, -90, 50); c.bezierCurveTo(-60, 15, -20, 20, 0, 4); c.fill(); c.lineWidth = 7; c.strokeStyle = A; c.stroke();
     c.strokeStyle = A + '88'; c.lineWidth = 3; for (const [x, y] of [[70, 110], [50, 160], [10, 165], [-60, 80]]) { c.beginPath(); c.moveTo(0, 8); c.quadraticCurveTo(x * .4, y * .7, x, y); c.stroke(); } dot(c, 42, 128, 26, A); dot(c, 42, 128, 17, D); dot(c, 46, 124, 9, B); dot(c, -52, 66, 13, A); dot(c, -52, 66, 7, B); c.restore(); } };
   return {
+    mist1: (c, R) => { const q = kitRnd(61), B = R + 2, g = c.createLinearGradient(0, -B, 0, B); [[0, '#e0fffa00'], [.1, '#e0fffacc'], [.18, '#2f9fb0cc'], [.5, '#1f7f86dd'], [.82, '#2f9fb0cc'], [.9, '#e0fffacc'], [1, '#e0fffa00']].forEach(v => g.addColorStop(...v)); c.fillStyle = g; c.fillRect(-B, -B, B * 2, B * 2); c.lineCap = 'round'; for (let i = 0; i < 26; i++) { const y = q(.7, -.7) * R, x = q(.7, -1) * R, w = q(.5, .15) * R; c.strokeStyle = i % 3 ? '#9ff3e8aa' : '#ffffffcc'; c.lineWidth = q(7, 2); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + w / 2, y + q(9, -9), x + w, y); c.stroke(); } }, // 네모 칸을 이어 붙여 물길이 된다
+    mist2: (c, R) => { wash(c, R, [[0, '#e0fffa99'], [.5, '#5fe0d055'], [.9, '#1f7f8699'], [1, '#e0fffa00']]); for (const [r, w] of [[.94, 12], [.72, 6], [.5, 4]]) ring(c, R * r, w, '#e0fffacc'); spin(c, 30, i => { c.fillStyle = i % 2 ? '#ffffffcc' : '#8ef0e4aa'; c.beginPath(); c.ellipse(R * (i % 3 ? .82 : .62), 0, R * .07, R * .016, 0, 0, TAU); c.fill(); }); },
     pleat0: (c, R) => { spin(c, 8, i => { const red = i % 2; shape(c, [[0, 0], [R * .97, 0], [R * .62, R * .36]], red ? '#e0504c' : '#fff6df', '#b9a071'); shape(c, [[0, 0], [R * .62, R * .36], [R * .68, R * .68]], red ? '#a92a2b' : '#d8c59b', '#b9a071'); }); spin(c, 8, () => shape(c, [[0, 0], [R * .34, R * .05], [R * .27, R * .2]], '#fffdf4', '#c8b283', 1.5)); dot(c, 0, 0, R * .12, '#d63536'); },
     pleat1: (c, R) => { wash(c, R, [[0, '#fff6df77'], [.7, '#fff1cb2e'], [1, '#fff1cb66']]); for (let i = 0; i < 6; i++) { const x = -R * .72 + i * R * .27, w = R * (.62 - Math.abs(i - 2.6) * .1); shape(c, [[x, -w], [x + R * .3, 0], [x, w], [x + R * .1, w], [x + R * .42, 0], [x + R * .1, -w]], i % 2 ? '#fffaf0d0' : '#e5605ad0'); } ring(c, R * .95, 3, '#fff6dfaa'); },
     tally2: (c, R) => { wash(c, R, [[0, '#2b1210dd'], [.6, '#3a151266'], [1, '#3a151222']]); for (const s of [-1, 1]) for (let k = 1; k < 8; k++) { c.strokeStyle = s < 0 ? '#ff6a55e0' : '#d9e6f0e0'; c.lineWidth = 5 - k * .4; c.setLineDash(k % 2 ? [] : [18, 9]); c.beginPath(); for (let t = .16; t < 3; t += .05) { const r = Math.min(R * .95, k * R * .2 * Math.sin(t) ** 2); c.lineTo(Math.cos(t) * r, s * Math.sin(t) * r); } c.stroke(); } c.setLineDash([]); shape(c, [[-R * .2, -R * .07], [0, -R * .07], [0, R * .07], [-R * .2, R * .07]], '#f0402f'); shape(c, [[0, -R * .07], [R * .2, -R * .07], [R * .2, R * .07], [0, R * .07]], '#e6edf2'); },
@@ -6379,6 +6381,7 @@ const KITMODEL = (() => { // 모형: 한 덩어리로 구워 그리기 한 번. 
   const bell = (a, x, y, z, s = 1, n = 26) => { a(new THREE.LatheGeometry(bellPts, n), gold(), x, y, z, 0, 0, 0, s, s, s); a(tor(8.6, .9, TAU, n), teal(), x, y + 6.4 * s, z, P2, 0, 0, s, s, s); a(tor(12.1, .8, TAU, n), pm('#fff0c0', .2, .8), x, y + .6 * s, z, P2, 0, 0, s, s, s); a(ball(12), dark(), x, y + 1 * s, z, 0, 0, 0, 3 * s, 3 * s, 3 * s); a(tor(2.4, .8, TAU, 12), gold(), x, y + 23 * s, z, 0, 0, 0, s, s, s); };
   const flap = (a, s, D, A) => { for (const m of [-1, 1]) for (const [x0, y0, x1, y1, c] of [[16, 15, 5, 17, A], [17, 3, 16, 15, D], [9, -9, 17, 3, A]]) a(tri(0, 0, 0, x0 * m * s, y0 * s, -2 * s, x1 * m * s, y1 * s, -2 * s), pm(c, .6, 0), 0, 0, 0); };
   return {
+    sheet: a => { for (let i = 0; i < 20; i++) { const z = i * 5 - 47.5, k = i % 2 ? 1 : -1; a(box(.5, 62, 5.3), pm(i % 3 ? '#7fe6da' : '#d8fffa', .1, .1), 0, 31, z, 0, k * .42); } for (const y of [1.2, 62]) a(box(3.4, 1.8, 100), pm('#f2fffd', .3, 0), 0, y, 0); }, // 물의 장막: 너비 100
     pad: a => { for (let i = 0; i < 6; i++) a(box(50 - i * 1.5, 1, 50 - i * 1.5), i % 2 ? pm('#e3cf9f', .8, 0) : cream(), 0, 1.8 + i * 2, 0, 0, 0, i % 2 ? .075 : -.075); a(cyl(25, 27, 1.6, 8), cream(), 0, 14, 0, 0, Math.PI / 8); a(cyl(16, 16, .7, 28), red(), 0, 15, 0); a(cyl(6.5, 6.5, .9, 20), cream(), 0, 15.2, 0); for (let i = 0; i < 4; i++) { const t = i * P2 + P2 / 2, c = Math.cos(t), s = Math.sin(t); a(tri(c * 22 - s * 13, 14.8, s * 22 + c * 13, c * 22 + s * 13, 14.8, s * 22 - c * 13, c * 38, 21, s * 38), i % 2 ? red() : cream(), 0, 0, 0); } },
     plane: a => { const T = (m, ...p) => a(tri(...p), m, 0, 0, 0); for (const s of [-1, 1]) { T(cream(), 40, 0, 0, -30, 9, 4 * s, -30, 7, 32 * s); T(pm('#dcc692', .8, 0), 40, 0, 0, -30, 9, 4 * s, -30, -9, 0); T(red(), 14, 3.2, 10 * s, -30, 7.4, 32 * s, -30, 7.8, 22 * s); T(pm('#f4e4b8', .8, 0), 40, .3, 0, -24, 9.2, 3 * s, -24, 9, 13 * s); } },
     magnet: a => horseshoe(a),
@@ -6420,9 +6423,16 @@ const kitGeos = {}, kitGeo = name => kitGeos[name] || (kitGeos[name] = (() => { 
 const guardGeo = new THREE.CylinderGeometry(15.5, 15.5, 1, 8).rotateY(Math.PI / 8).rotateZ(P2).scale(1, 1.08, .86); // 아이언의 방패 막
 const seaMat = shadeMat('#dff6ff', .5, { transparent: true, opacity: .84, side: THREE.DoubleSide }); // 해일: 너머가 비친다
 function prop(name, x, h, y, rot = 0, s = 1, mat = heldMaterial) { const m = new THREE.Mesh(kitGeo(name), mat); m.position.set(x, h, y); m.rotation.y = -rot; m.scale.setScalar(s); dyn.add(m); return m; }
+const veilMat = shadeMat('#dff6ff', .5, { transparent: true, opacity: .36, depthWrite: false, side: THREE.DoubleSide }); // 물의 장막: 해일보다 훨씬 맑아 너머의 적이 보인다
 const sawSpots = [46, 88, 130, -46, -88, -130];
 // 장판 하나를 그린다. o: { x, y, r, t 지난 시간(초), a 나아가는 쪽, f 바닥 높이, g 0~1 펼쳐진 정도, to, team 테두리 색, P 입자 }
 const KITDRAW = {
+  mist0(o) { const c = Math.cos(o.a), s = Math.sin(o.a), m = prop('sheet', o.x, o.f, o.y, o.a, 1, veilMat); m.scale.set(1, o.g * (1 + .02 * Math.sin(o.t * 7)), o.r / 50); m.renderOrder = 3;
+    for (const [k, n, v] of [['spark', 60, { h: 60, up: [-150, -90], life: [.35, .5], s: [2, 1.2], c: ['#ffffff', '#8ef0e4'], st: 2 }], ['puff', 12, { h: 2, up: [6, 24], life: [.4, .7], s: [5, 12], c: ['#ffffff', '#cffff8'], a: .5 }]]) for (let i = o.n(n); i > 0; i--) { const u = (Math.random() * 2 - 1) * o.r; emit(k, 1, { x: o.x - s * u, y: o.y + c * u, r: 3, ...v }); } },
+  mist1(o) { const dx = o.to[0] - o.x, dy = o.to[1] - o.y, L = Math.hypot(dx, dy) * o.g || 1, c = Math.cos(o.a), s = Math.sin(o.a), n = Math.ceil(L / (o.r * 2)), w = L / n; // 칸마다 그 자리 바닥 높이에 깐다 (계단에서도 이어지게)
+    for (let i = 0; i < n; i++) { const d = (i + .5) * w; decal('mist1', o.x + c * d, o.y + s * d, o.r, o.a, .9).scale.x = w / 2; }
+    for (let i = o.n(34); i > 0; i--) { const d = Math.random() * L * .8, u = (Math.random() * 2 - 1) * o.r * .8; emit('spark', 1, { x: o.x + c * d - s * u, y: o.y + s * d + c * u, h: 4, vx: c * 230, vy: s * 230, up: [4, 30], life: [.25, .45], s: [2.2, 1], c: ['#ffffff', '#8ef0e4'], st: 2.2, g: 60 }); } },
+  mist2(o) { const k = Math.min(1, o.t / .45); decal('mist2', o.x, o.y, o.r * k, o.t, 1 - o.t / .95 > 0 ? 1 - o.t / .95 : 0); if (o.t < .35) { o.P('spark', 260, { h: 6, v: o.r * 2.2, up: [60, 260], life: [.4, .7], s: [2.8, 1.2], c: ['#ffffff', '#8ef0e4', '#5fe0d0'], g: 520, st: 1.4 }); o.P('puff', 40, { h: 6, v: o.r * 1.6, up: [10, 50], life: [.4, .7], s: [14, 34], c: ['#ffffff', '#cffff8'], a: .5, dr: 2 }); } },
   pleat0(o) { decal('pleat0', o.x, o.y, o.r * o.g, .2, .95); const m = prop('pad', o.x, o.f, o.y, .2); m.scale.y = o.g * (1 + .28 * Math.sin(o.t * 6) * Math.exp(-(o.t % 1.05) * 3)); o.P('shard', 4, { r: 34, up: [70, 130], life: [.5, .8], s: [2.6, 2], c: ['#fff3d6', '#d63536'], g: 160, spin: 7 }); },
   pleat1(o) { decal('pleat1', o.x, o.y, o.r * o.g, o.a, .7); const m = prop('plane', o.x, o.f + 44 + Math.sin(o.t * 5) * 3, o.y, o.a, 1.25); m.rotation.x = Math.sin(o.t * 4) * .16; const c = Math.cos(o.a), s = Math.sin(o.a); for (const k of [-1, 1]) emit('spark', o.n(34), { x: o.x - c * 34 - s * 36 * k, y: o.y - s * 34 + c * 36 * k, h: 50, vx: -c * 60, vy: -s * 60, life: [.4, .7], s: [2, .6], c: ['#ffffff', '#fff1cb'], st: 2.4 }); o.P('shard', 7, { h: 40, r: 16, up: [-30, 10], life: [.6, 1], s: [2.4, 1.6], c: ['#fff3d6', '#d63536'], g: 40, spin: 6 }); },
   tally2(o) { decal('tally2', o.x, o.y, o.r * o.g, o.t * .8, .95); const flip = sstep(.35, .65, o.t % 1.4) * Math.PI, h = o.f + 14 + 5 * Math.sin(o.t * 4), m = prop('magnet', o.x, h, o.y, o.t * 1.6, 1.15 * o.g); m.rotation.z = flip; m.position.y += 80 * Math.sin(flip / 2) ** 2 * 1.02; if (Math.random() < o.n(14)) { const t = Math.random() * TAU; zigzag([o.x, h + 30, o.y], [o.x + Math.cos(t) * o.r * .7, o.f + 3, o.y + Math.sin(t) * o.r * .7], 1.5, '#ff6a55', .12, { n: 5 }); } o.P('spark', 26, { h: 6, hr: 20, r: o.r * .9, edge: 1, v: -o.r, life: [.45, .6], s: [2.4, 1], c: ['#ff8a70', '#e6edf2'], st: 1.6 }); },
@@ -6452,6 +6462,7 @@ function kitFields(dt, my) { // 신규 요원의 장판
     const wait = performance.now() - leftAt, t = (age + (S.pz ? 0 : wait)) / 1000, go = step < 0 ? 0 : Math.min(85, (step + wait) * .17), x = x0 + Math.cos(a) * go, y = y0 + Math.sin(a) * go, g = 1 - (1 - Math.min(1, t / .3)) ** 3; // 나아가는 장판은 서버가 0.5초에 85씩 옮기므로 그 사이를 이어 그린다
     if (!KITDRAW[key]) continue; const far = Math.hypot(x - me.x, y - me.y) > 1800, n = k => far ? 0 : rate(k, dt);
     KITDRAW[key]({ x, y, r, a, t, g, to, f: fl0(x, y), n, P: (k, q, o) => { const m = far ? 0 : rate(q, dt); if (m) emit(k, m, { x, y, out: false, ...o }); } });
+    if (key === 'mist0' || key === 'mist1') continue; // 둥글지 않은 것에는 둥근 테두리를 안 그린다
     const m = new THREE.Mesh(rimGeo, rimMat[!my || my.t == null || team === my.t ? 0 : 1]); m.scale.setScalar(r * g); m.position.set(x, fl0(x, y) + 2.2, y); m.renderOrder = 2; dyn.add(m);
   }
   M.ref = me.z;
@@ -6469,6 +6480,7 @@ function kitStates(now, dt) { // 다른 사람에게 걸린 신규 요원의 상
     if (fl & FL.chorus) { prop('halo', x, z + 42 + low + Math.sin(t * 2.5) * 1.2, y, t * 1.6); P('ring', 1.5, { h: 40, up: [10, 20], life: [.6, .9], s: [3, 10], c: ['#8fe0cb', '#ffc364'], a: .7 }); }
     if (fl & FL.paint) { prop('drip', x + c * 19, z + 24 + low, y + s * 19, a, .6); P('spark', 9, { h: 20, r: 3, up: [-10, 10], life: [.3, .5], s: [2.4, 1.4], c: ['#ff2297', '#ff9cd2'], g: 240, w: .6 }); }
     if (fl & FL.freeRun) { decal('spindle2', x, y, 17, -t * 9, .8, f + 1.4); P('wind', 9, { h: 4, hr: 30, r: 8, vx: -c * 60, vy: -s * 60, life: [.25, .45], s: [7, 15], c: ['#6effeb', '#dcfffa'], spin: 5 }); P('spark', 26, { h: 4, hr: 32, r: 11, vx: -c * 130, vy: -s * 130, life: [.2, .35], s: [2, .8], c: ['#6effeb', '#ffffff'], st: 2.6 }); }
+    if (fl & FL.flow) P('spark', 20, { h: 3, r: 10, vx: -c * 90, vy: -s * 90, up: [20, 70], life: [.25, .4], s: [2.2, 1], c: ['#ffffff', '#8ef0e4'], g: 260, st: 1.4 });
     if (fl & FL.jammed) { prop('magnet', x, z + 37 + low + Math.sin(t * 5) * 1.5, y, t * 2.4, .27); P('zap', 14, { h: 22, hr: 10, r: 14, life: [.08, .18], s: [8, 6], c: ['#ff6a55', '#ffd0c0'], w: .1 }); }
     if (fl & FL.prism) prop('pearls', x, z + 25 + low, y, t * 2.6, .3), P('star', 14, { h: 32 + low, hr: 8, r: 9, life: [.15, .3], s: [9, 2], c: ['#8feaff', '#f3b8ff', '#fff3c4'], spin: 3 });
     if (fl & FL.warp) prop('lens', x, z + 56 + low, y, 0, .32).rotation.y = Math.atan2(camera.position.x - x, camera.position.z - y), P('ring', 5, { h: 36 + low, life: [.4, .6], s: [5, 20], c: ['#c9a6ff', '#74ebff'], a: .8 });
@@ -6476,6 +6488,11 @@ function kitStates(now, dt) { // 다른 사람에게 걸린 신규 요원의 상
     if (fl & FL.stain) P('puff', 22, { h: 32 + low, hr: 7, r: 5, up: [-14, -4], life: [.35, .6], s: [6, 9], c: ['#1b0d22', '#4a1d55'], a: .85 });
     if (fl & FL.tar) { decal('ink1', x, y, 19, a, .95, f + 1.4); P('spark', 6, { h: 5, r: 9, up: [-12, 0], life: [.3, .5], s: [2.4, 1.6], c: ['#3a1a48', '#ff2297'], g: 120, w: .8 }); }
   }
+}
+const rainOn = team => myFl() & FL.rain && S.my.t === team || [...others.values()].some(q => q.t === team && q.fl & FL.rain); // 미스트의 폭우가 그 팀을 지키는 중인가
+function rainFall(dt) { // 폭우: 내 둘레에만 내린다. 지붕 밑에는 안 내린다
+  if (!rainOn(0) && !rainOn(1)) return;
+  for (let i = rate(leanEffects ? 260 : 460, dt); i > 0; i--) { const a = Math.random() * TAU, d = 30 + 420 * Math.sqrt(Math.random()), x = me.x + Math.cos(a) * d, y = me.y + Math.sin(a) * d; if (M.ceil(x, y, me.z) < 1e8) continue; emit('spark', 1, { x, y, h: 150, up: [-520, -460], life: [.26, .32], s: [1.7, 1.7], c: ['#d8f4ff', '#9fd8e8'], st: 5, w: 0, a: .7 }); }
 }
 const kitWave = (x, y, r, c, t) => fx.push({ v: ['kit', x, y, r], t, c });
 // 몰래 쓰는 스킬(투명화, 덫, 감지기, 정찰): 적에게는 가까이에서만 들린다. 우리 팀에는 그대로
@@ -6505,7 +6522,7 @@ function kitSeen([id, k, x0, y0, x, y, ...ids], now) { // 요원이 스킬을 �
   else if (key === 'tally1') { kitWave(x0, y0, 300, who.c, now); for (const p of got) { if (p.x !== x0 || p.y !== y0) beam(F(from), F(p), 3, '#ffd08a', .3, { w1: 1 }); emit('shard', 10, { x: p.x, y: p.y, h: 20, r: 16, edge: 1, v: -40, up: [-10, 40], life: [.35, .6], s: [2.6, 1.6], c: ['#e8b13c', '#fff0c0'], spin: 8 }); } }
   else if (key === 'tally3' || key === 'nacre3') { const m = key === 'tally3'; kitWave(x0, y0, 300, who.c, now); for (const p of got) { if (m) zigzag(F(from), F(p), 3, '#ff6a55', .35, { fork: 1 }); else for (const [i, col] of ['#8feaff', '#f3b8ff', '#fff3c4'].entries()) { const e = F(p); beam(F(from), [e[0], e[1] + i * 5 - 5, e[2]], 4, col, .45, { dl: i * .06 }); } emit('star', 6, { x: p.x, y: p.y, h: 26, r: 8, life: [.2, .4], s: [22, 4], c: m ? ['#ffb0a0'] : ['#c9f6ff', '#f3c9ff'] }); } }
   else if (key === 'kiln1') { kitWave(x0, y0, 250, who.c, now); for (const [bx, by, w, h, , , fake] of S.br) if (!fake && Math.hypot(bx + w / 2 - x0, by + h / 2 - y0) < 250) for (let i = 0; i < 16; i++) emit('spark', 1, { x: bx + Math.random() * w, y: by + Math.random() * h, h: 4, hr: 80, up: [20, 80], life: [.5, 1], s: [3, 1], c: ['#ffcc54', '#fff0b8'], st: .8, dlr: .3 }); }
-  else if (key === 'kiln3' || key === 'chime3') { for (const p of got) { if (p.x !== x0 || p.y !== y0) beam(F(from), F(p), 4, A, .5, { w1: 1 }); emit(shape, 12, { x: p.x, y: p.y, h: 6, r: 16, edge: 1, up: [40, 90], life: [.5, .8], s: [5, 2], c: [A, B], w: .3, er: 0, spin: 3 }); } }
+  else if (key === 'kiln3' || key === 'chime3' || key === 'mist3') { for (const p of got) { if (p.x !== x0 || p.y !== y0) beam(F(from), F(p), 4, A, .5, { w1: 1 }); emit(shape, 12, { x: p.x, y: p.y, h: 6, r: 16, edge: 1, up: [40, 90], life: [.5, .8], s: [5, 2], c: [A, B], w: .3, er: 0, spin: 3 }); } }
   else if (key === 'spindle0' || key === 'spindle1' || key === 'moth2') { const e = [x, fl0(x, y) + 22, y]; beam(F(from), e, key === 'moth2' ? 9 : 2.4, A, .45, { w1: .6 }); for (let i = 0; i < 12; i++) { const u = i / 12; emit(shape, 1, { x: x0 + (x - x0) * u, y: y0 + (y - y0) * u, h: 10, hr: 26, life: [.35, .7], s: [6, 12], c: [A, B], w: .3, er: 0, a: .7, dl: u * .15, spin: 4 }); } }
 }
 const KITCRACK = { shell: ['#ffffff', '#ffcc54'], reflect: ['#c9f6ff', '#f3c9ff'], plate: ['#c9d3dc', '#ffd54a'] };
@@ -6513,7 +6530,7 @@ function kitBreak(q, fl) { // 갑옷, 거울, 보강판이 사라진 순간: 조
   for (const k in KITCRACK) if (q.fl & FL[k] && !(fl & FL[k]) && q.vis && !q.covered) { const p = { x: q.x, y: q.y, h: q.z - fl0(q.x, q.y) + 20 }; emit('shard', 14, { ...p, hr: 10, r: 13, edge: 1, v: 110, up: [20, 130], life: [.4, .8], s: [4, 2.6], c: KITCRACK[k], g: 380, spin: 9 }); at('block', q, 800, .7, { rate: 1.35 }); }
 }
 const kitJobs = c => Object.keys(KITART).filter(k => k.startsWith(c)).map(k => () => renderer.initTexture(kitTex(k))).concat((KITUSE[c] || []).map(k => () => kitGeo(k)));
-const KITUSE = { iron: ['guard'], sona: ['sensor'], scout: ['stake'], fuse: ['bomb', 'mine'], warden: ['spool'], pleat: ['pad', 'plane'], tally: ['magnet'], nacre: ['scope', 'lens', 'pearls', 'mirror'], spindle: ['mast'], kiln: ['shards', 'shell'], ratchet: ['trap', 'arm', 'saw', 'cog', 'slab'], chime: ['fork', 'bell', 'ding', 'halo'], ink: ['cloud', 'goo', 'drip'], keel: ['anchor', 'wave', 'keelback'], moth: ['lure', 'lamp'] };
+const KITUSE = { iron: ['guard'], sona: ['sensor'], scout: ['stake'], fuse: ['bomb', 'mine'], warden: ['spool'], mist: ['sheet'], pleat: ['pad', 'plane'], tally: ['magnet'], nacre: ['scope', 'lens', 'pearls', 'mirror'], spindle: ['mast'], kiln: ['shards', 'shell'], ratchet: ['trap', 'arm', 'saw', 'cog', 'slab'], chime: ['fork', 'bell', 'ding', 'halo'], ink: ['cloud', 'goo', 'drip'], keel: ['anchor', 'wave', 'keelback'], moth: ['lure', 'lamp'] };
 let kitTodo = [], kitDone = new Set();
 function warmKit() { // 준비 시간에 이번 경기에 나온 요원의 그림과 모형을 장면마다 하나씩 미리 만든다
   if (kitTodo.length) return void kitTodo.shift()(); const o = S.roster && S.roster.find(o => o.t != null && KITUSE[o.c] && !kitDone.has(o.c)); if (o) { kitDone.add(o.c); kitTodo = kitJobs(o.c); }
@@ -6553,7 +6570,6 @@ function fxStart(v, c) { // 효과가 처음 나타날 때 한 번: 입자를 �
       emit(HUE[c]?.[3] || 'ring', 16, { x, y, h: 6, hr: 34, r: 14, v: 60, up: [10, 90], life: [.35, .75], s: [6, 2], c: [A, B, '#ffffff'], w: .3, er: 0, spin: 4 });
       emit('spark', 26, { x, y, h: 2, r: 18, edge: 1, up: [160, 420], life: [.2, .5], s: [2, 1], c: [B, A], st: 1.6 }); emit('star', 1, { x, y, h: 24, life: [.18, .22], s: [46, 14], c: [B] }); return; }
     emit(c === 'scout' ? 'pixel' : 'spark', Math.min(44, 14 + r / 12), { x, y, h: 3, r: r * .9, edge: 1, up: [20, 90], life: [.5, 1], s: [3, 1], c: [A, B], st: c === 'scout' ? 0 : 1, dlr: .3 });
-    if (c === 'mist') emit('wind', 18, { x, y, h: 10, hr: 40, r: r * .6, v: r * 1.4, life: [.4, .7], s: [16, 34], c: [B, A], spin: 9, dr: 2, a: .7 }); // 걷어내기: 회오리바람
   } else if (type === 'flash') {
     emit('star', 1, { x, y, h: 22, life: [.26, .3], s: [230, 60], c: [B] }); emit('star', 1, { x, y, h: 22, life: [.4, .45], s: [120, 170], c: [A], rot: .78 }); emit('glow', 1, { x, y, h: 22, life: [.4, .5], s: [170, 120], c: [A], a: .9 });
     emit('spark', 40, { x, y, h: 22, v: 760, up: [-160, 420], life: [.25, .55], s: [2.8, 1], c: [B, A, '#ffffff'], dr: 2.4, st: 1.2 }); if (c === 'arc') emit('star', 14, { x, y, h: 22, v: 240, up: [-30, 160], life: [.5, .9], s: [9, 2], c: [A, B], g: 220, spin: 4 });
@@ -6768,10 +6784,6 @@ function curveFlash(side) { // 휘는 섬광: 앞으로 가다가 옆(side 1 = �
   for (let i = 1; i <= 20; i++) { const k = i / 20, x = (1 - k) * (1 - k) * me.x + 2 * k * (1 - k) * c.x + k * k * e.x, y = (1 - k) * (1 - k) * me.y + 2 * k * (1 - k) * c.y + k * k * e.y; if (!free(x, y)) break; p = { x: Math.round(x), y: Math.round(y) }; end = k; }
   flash(p, { x: me.x + (c.x - me.x) * end, y: me.y + (c.y - me.y) * end }); // 끊긴 데까지만 그리게 가운데 점도 줄인다
 }
-function curtain(len, d) { // 장막: 앞으로 일직선으로 이어지는 연막. 벽을 만나면 거기서 끝난다
-  let t = len; for (const r of hard()) t = Math.min(t, rayRect(me.x, me.y, Math.cos(yaw), Math.sin(yaw), r));
-  for (let a = 130; a <= Math.max(130, t); a += 130) smokeAt(ahead(a), 75, d);
-}
 function smokeAt(p, r, d) { toss(p, p => { send({ t: 'smoke', ...p, r, d }); extra.push({ s: [p.x, p.y, r, p.z], until: performance.now() + 1500 }); }); }
 function zone(p, kind, r, d) { toss(p, p => send({ t: 'zone', x: Math.round(p.x), y: Math.round(p.y), z: p.z, kind, r, d })); }
 const here = () => ({ x: me.x, y: me.y, z: M.boxes ? M.floor(me.x, me.y, me.z) : undefined }); // 내가 선 자리
@@ -6963,7 +6975,7 @@ function simulate(dt) {
   const slowed = isSlowed();
   me.cr = ((keys.has('ControlLeft') || keys.has('KeyV')) && me.gnd) || me.slideT > 0; // 앉기: 더 느리지만 더 정확하고 몸이 낮아진다
   const walk = keys.has('ShiftLeft') || keys.has('ShiftRight'); // 걷기: 느리지만 발소리가 안 나고 사격이 정확
-  const spd = 130 * (S.kit?.tar ? .45 : 1) * (S.kit?.run ? 1.5 : 1) * (me.speedT > 0 ? 1.5 : 1) * (slowed ? 0.5 : 1) * (me.cr ? 0.4 : walk ? 0.5 : aiming() ? 0.7 : 1) * (me.knife ? 1.25 : wp.heavy || 1) * (me.shieldT > 0 ? 0.8 : 1) * (myFl() & FL.hvy ? 0.5 : 1); // 근접 무기를 들면 더 빨리 뛴다. 방패를 들면 느리다
+  const spd = 130 * (S.kit?.tar ? .45 : 1) * (S.kit?.run ? 1.5 : 1) * (me.speedT > 0 ? 1.5 : S.kit?.buffs.includes('flow') && !S.kit.run ? 1.35 : 1) * (slowed ? 0.5 : 1) * (me.cr ? 0.4 : walk ? 0.5 : aiming() ? 0.7 : 1) * (me.knife ? 1.25 : wp.heavy || 1) * (me.shieldT > 0 ? 0.8 : 1) * (myFl() & FL.hvy ? 0.5 : 1); // 근접 무기를 들면 더 빨리 뛴다. 방패를 들면 느리다
   let vx = (f * Math.cos(yaw) - r * Math.sin(yaw)) / n * spd, vy = (f * Math.sin(yaw) + r * Math.cos(yaw)) / n * spd;
   if (me.dashT > 0) { me.dashT -= dt; vx = Math.cos(yaw + (me.dashA || 0)) * 1300; vy = Math.sin(yaw + (me.dashA || 0)) * 1300; if (me.dashT <= 0) me.dashA = 0; }
   else if (acting) vx = vy = 0;
@@ -7155,7 +7167,7 @@ function frame() {
   for (const k in poolN) poolN[k] = 0; // 임시 재질을 처음부터 다시 돌려 쓴다
   dyn.clear(); fxFrame(dt, now, my); energyTex.offset.y = now / 4000;
   for (const [x, y, r, z] of smokes()) { const m = fxMesh(M.boxes ? puffCap : puffGeo, 'smk', newSmk, 0, '#8d98a8', '#e9eef5', 1, 0, 0); if (M.boxes) { m.scale.set(r, smokeH(M, x, y, r, z || 0), r); m.position.set(x, z || 0, y); } else { m.scale.setScalar(r); m.position.set(x, 10, y); } m.material.uniforms.sz.value.set(r % 7, r % 5, 0); } // 연막: 빈틈없이 가리는 공 겉면에서 구름이 천천히 흐른다
-  kitFields(dt, my); kitStates(now, dt);
+  kitFields(dt, my); kitStates(now, dt); rainFall(dt);
   for (const [x, y, r, kind, , z] of S.zn) { M.ref = z || 0; const [a, b] = ZONEHUE[kind]; disc(kind, x, y, r, a, b, 1, 0, 1); // 장판: 종류마다 다른 바닥 무늬
     if (kind === 'grav') vol('dome', x, y, 0, r, r * .55, a, b, .6, 0).rotation.y = now / 4000; else if (kind === 'ward') vol('col', x, y, 0, r, 34, a, b, .5, 0, .6); }
   M.ref = me.z;
@@ -7308,6 +7320,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   // ---- HUD (2D 캔버스를 위에 겹침) ----
   const CW = hud.width, CH = hud.height;
   ctx.clearRect(0, 0, CW, CH);
+  if (rainOn(0) || rainOn(1)) { ctx.fillStyle = 'rgba(38,72,98,.2)'; ctx.fillRect(0, 0, CW, CH); } // 폭우: 날이 흐려진다
   if (alive && isSlowed()) { // 빙결(둔화): 화면 가장자리가 얼어붙는다
     const g = ctx.createRadialGradient(CW / 2, CH / 2, CH * 0.25, CW / 2, CH / 2, CW * 0.6); g.addColorStop(0, 'rgba(120,200,255,0)'); g.addColorStop(1, 'rgba(120,200,255,.8)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
@@ -7449,7 +7462,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     if (me.shieldT > 0) { ctx.fillStyle = 'rgba(127,176,255,.28)'; ctx.fillRect(CW * 0.3, CH * 0.45, CW * 0.4, CH * 0.55); text(`방패 ${me.shieldT.toFixed(1)}초: 앞 총알을 막음, 총 못 쏨 (Q로 내리기)`, CW / 2, CH * 0.62, 20, '#dbe8ff'); }
     if (me.senseT > 0) { const aimed = [...others.values()].some(q => { const off = Math.atan2(me.y - q.y, me.x - q.x) - q.a; return q.t !== my.t && dist(me, q) < 1300 && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.15 && !blocked(me, q); }); text(aimed ? '⚠ 누군가 나를 조준하고 있습니다' : '시선 감지 중: 조준하는 적 없음', CW / 2, CH * 0.4, 22, aimed ? '#ff6b6b' : '#9ad0ff'); }
     const fl = myFl(), fxText = [S.kit?.jam && '총기 잠김', S.kit?.tar && '끈끈이', S.kit?.run && '프리러닝',
-      ...(S.kit?.buffs||[]).map(k=>({shell:'백자 갑옷',plate:'보강판',gear:'과열',chorus:'합주',hull:'선체장갑',paint:'형광표식',echo:'잔향',reflect:'반사광',trail:'흔적 노출'})[k]),me.speedT > 0 && '질주', me.rapidT > 0 && '연사 강화', me.aimT > 0 && '정밀 조준', me.armT > 0 && `철갑 ${me.armT.toFixed(1)}초 (받는 피해 절반)`, me.slowT > 0 && '둔화됨',
+      ...(S.kit?.buffs||[]).map(k=>({shell:'백자 갑옷',plate:'보강판',gear:'과열',chorus:'합주',hull:'선체장갑',paint:'형광표식',echo:'잔향',reflect:'반사광',trail:'흔적 노출',flow:'물길 (빨라짐)',rain:'폭우 (먼 총알 피해 절반)'})[k]), rainOn(1 - my.t) && '상대의 폭우 (내 먼 총알 피해 절반)',me.speedT > 0 && '질주', me.rapidT > 0 && '연사 강화', me.aimT > 0 && '정밀 조준', me.armT > 0 && `철갑 ${me.armT.toFixed(1)}초 (받는 피해 절반)`, me.slowT > 0 && '둔화됨',
       me.overT > 0 && `과부하${me.freeQ ? ' (돌진 +' + me.freeQ + ')' : ''}`, me.trackT > 0 && '발자국 추적', me.xrayT > 0 && '벽 투시', me.fireT > 0 && '불타는 탄환', me.markT > 0 && '표식 사격 준비', me.braced && '거치 중 (C로 풀기)', me.anchor && '귀환 표식 있음 (E로 귀환)',
       fl & FL.und && '불굴', fl & FL.hsh && '연막 은신', fl & FL.sil && '스킬 봉인됨', fl & FL.tst && '시간 정지됨', fl & FL.root && !(fl & FL.tst) && '얼어붙음', fl & FL.hvy && '무게 추 (느려짐, 점프 불가)', fl & FL.brn && '불붙음', fl & FL.mk && '표식 찍힘 (위치 노출)'].filter(Boolean).join(' · ');
     if (fxText) text(fxText, CW / 2, CH / 2 + 150, 18, '#9ad0ff');
@@ -7617,7 +7630,7 @@ const LAB_HITS = (() => {
     arc: [{ ev: o => { const e = o.at({ t: 'flash' }, 120), c = o.at({}, 200, 0, 110); return [{ ...e, cx: c.x, cy: c.y }]; }, tip: '1초 안에 뒤로 돌면 눈이 멀지 않습니다' }, { ev: at({ t: 'flash' }, 120), tip: '1초 안에 뒤로 돌면 눈이 멀지 않습니다' }, {}, { ev: row({ t: 'flash' }, [180, 60, 120], 0, [0, 0, 90]), tip: '1초 안에 뒤로 돌면 눈이 멀지 않습니다' }],
     veil: [{}, { ev: at({ t: 'fstep' }, -150), tip: '뒤에서 나는 발소리는 가짜입니다' }, {}, { ev: ev({ t: 'st', k: 'cloak' }), ...run(Math.PI / 2, 120, 1.5), tip: '가까이 가면 보입니다' }],
     haze: [{ ev: at(SM, 0, 300) }, { ev: o => [{ ...o.at({ t: 'smoke', r: 100, d: 9 }, o.d - 70), vx: Math.round(Math.cos(o.q.a) * 60), vy: Math.round(Math.sin(o.q.a) * 60) }] }, { ev: o => [o.at(SM, o.d), { t: 'st', k: 'hush' }] }, { ev: row({ t: 'smoke', r: 150, d: 9 }, [0, 0, 130], 0, [0, 250, -250]) }],
-    mist: [{ ev: row({ t: 'smoke', r: 75, d: 7 }, [130, 130, 130, 130, 130], 0, [-260, -130, 0, 130, 260]) }, { ev: o => [...Array(10)].map((_, k) => o.at({ t: 'smoke', r: 55, d: 7 }, Math.cos(k * .628) * 170, 300, Math.sin(k * .628) * 170)) }, { ev: o => [o.at({ ...SM, d: 9 }), o.at({ t: 'clear' }, 0, 2000)], tip: '연막이 2초 뒤에 걷힙니다' }, { ev: row({ t: 'smoke', r: 75, d: 10 }, Array(9).fill(130), 0, [-520, -390, -260, -130, 0, 130, 260, 390, 520]) }],
+    mist: [kit(110, { tip: SHOOT + '. 장막 너머로 쏜 피해가 줄어듭니다' }), kit(200, run(0, 170, 1)), kit('p', { pre: o => { o.s.sm.push({ ...o.at({}, 0), r: 90, end: Date.now() + 9000, vx: 0, vy: 0 }); }, tip: '내 둘레의 연막이 씻겨 사라집니다' }), kit(100, { d: 560, tip: SHOOT + '. 먼 거리에서는 피해가 절반입니다' })],
     frost: [{ ev: walls(180, 5) }, { ev: at({ t: 'zone', kind: 'ice', r: 150, d: 7 }, 0, 300), tip: '걷다가 멈춰 보세요. 미끄러집니다' }, { ev: at({ t: 'aoe', k: 'root' }, 0, 300), tip: '움직여 보세요. 1.2초 동안 못 움직입니다' }, { ev: o => [o.at({ t: 'zone', kind: 'slow', r: 300, d: 8 }), o.at({ t: 'smoke', r: 150, d: 8 })], tip: '걸어 보세요. 느려집니다' }],
     gard: [{ ev: walls(130, 6) }, { d: 110, ev: me({ t: 'aoe', k: 'push' }) }, { ev: ev({ t: 'armor' }), tip: SHOOT + '. 피해가 절반입니다' }, { ev: o => [[-70, -70, 140, 16], [-70, 54, 140, 16], [-70, -70, 16, 140], [54, -70, 16, 140]].map(([x, y, w, h]) => ({ t: 'wall', r: [Math.round(o.q.x) + x, Math.round(o.q.y) + y, w, h], d: 8 })) }],
     warden: [{ mate: 1, ev: o => [{ t: 'link', id: o.mid }], tip: '이어진 상대 편을 쏴 보세요. 피해를 나눠 받습니다' }, { ev: o => { const b = o.at({}, 0, 0, -120); return [o.at({ t: 'put', k: 'wire', x2: b.x, y2: b.y }, 0, 0, 120)]; }, tip: '줄을 밟고 있으면 1초 뒤에 걸립니다' }, { pre: o => { o.q.hp = 60; }, ev: me({ t: 'zone', kind: 'heal', r: 90, d: 4 }) }, { ev: me({ t: 'zone', kind: 'ward', r: 150, d: 8 }), tip: SHOOT + '. 피해가 절반입니다' }],
@@ -7645,7 +7658,7 @@ const LAB_HITS = (() => {
 if (LAB) {
   const LAB_MODE = ['걸어 다님', '가만히 있음', '나를 공격함'], ids = Object.keys(CHARS), guns = Object.keys(WEAPONS); let spot = 0, X, Y, gun = 'rifle'; const goSpot = i => { spot = i; yaw = pitch = 0; [X, Y] = LAB_AT.starts[i].map(big); }; goSpot(0); // 자리 0은 사격장, 1은 스킬 마당
   MAPS.range = RANGE; window.MAPS.range = { atk: [...RANGE.atk, 0], def: [...RANGE.def, Math.PI] }; // 규칙(rules.js)에도 연습장에서만 알려 준다
-  const CLEAN = ['jammed', 'reflect', 'prism', 'shell', 'glaze', 'gear', 'plate', 'echo', 'chorus', 'paint', 'hull', 'stain', 'trail', 'tar', 'dazzle', 'warp', 'freeRun', 'ride', 'lift', 'report', 'moving', 'reshell', 'inv', 'shd', 'und', 'sil', 'root', 'brn', 'hsh', 'mkT', 'hop', 'rg', 'hvy', 'tst', 'arm', 'ar', 'fs', 'rt', 'tpT', 'dv']; // startRound가 지우는 상태들
+  const CLEAN = ['jammed', 'reflect', 'prism', 'shell', 'glaze', 'gear', 'plate', 'echo', 'chorus', 'paint', 'hull', 'stain', 'trail', 'tar', 'dazzle', 'warp', 'flow', 'rain', 'freeRun', 'ride', 'lift', 'report', 'moving', 'reshell', 'inv', 'shd', 'und', 'sil', 'root', 'brn', 'hsh', 'mkT', 'hop', 'rg', 'hvy', 'tst', 'arm', 'ar', 'fs', 'rt', 'tpT', 'dv']; // startRound가 지우는 상태들
   let cur = null, dolls = [], mode = 0, wait = false, brief = false, warmTill = 0, last = 0, gunT = 0, hp0 = 100, hpT = 0;
   const mine = () => local.s.pl[myId];
   window.endRound = window.finish = window.botMove = () => {}; // 규칙에서 라운드 끝과 봇의 걸음만 뺀다: 인형은 labWalk가 걷게 한다
