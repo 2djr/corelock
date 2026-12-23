@@ -1130,6 +1130,7 @@ function step(s, id, me, evs, now) {
     rv: s.rv.map(function (o) { return [o.x, o.y, o.r, o.team]; }),
     orb: s.orb || [], tp: pads(s) || [], dw: s.dw || [], sk: p && p.sk ? p.sk : [0, 0, 0], sl: s.ph === 'prep' && p && p.bl && p.bl.length ? p.bl[p.bl.length - 1].slice(0, 3) : null, gn: (p && p.gn) || [0, null],
     ask: s.ph === 'prep' && p && p.t != null ? Object.keys(s.pl).filter(function (k) { return s.pl[k].t === p.t && s.pl[k].ask; }).map(function (k) { return [k, s.pl[k].ask]; }) : undefined, // 우리 팀의 총 요청 [누가, 무엇을]. 준비 시간에만 보낸다
+    kn: s.ph === 'prep' ? Object.keys(s.pl).map(function (k) { return wears(s.pl[k], 'knife'); }).filter(function (k, i, a) { return FIN_SEC[k] && a.indexOf(k) === i; }) : undefined, // 이 방의 마무리 있는 칼 스킨. 손에 든 총과 달리 줄에 없어, 화면이 미리 준비하도록 준비 시간에만 알린다
     ff: p && p.t != null ? [teamOf(s, p.t).filter(function (m) { return !m.bot && m.ff; }).length, teamOf(s, p.t).filter(function (m) { return !m.bot; }).length, p.ff ? 1 : 0] : [0, 0, 0],
     zn: s.zn.map(function (o) { return [o.x, o.y, o.r, o.kind, o.team, Math.round(o.z || 0)]; }),
     kb: p && !p.al && p.kb || null, // 나를 쓰러뜨린 사람 (화면이 그 사람의 카드를 띄운다)

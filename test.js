@@ -871,6 +871,7 @@ console.log('규칙 점검 통과');
   Object.assign(s.pl[b], { x: s.dr[0].x, y: s.dr[0].y, w: 'pistol' }); sb.step(s, b, { sp: sb.tok(s, s.pl[b]), x: s.dr[0].x, y: s.dr[0].y, a: 0 }, [], 2100); assert.strictEqual(s.pl[b].w, 'rifle'); assert.strictEqual(sb.skinOf(s.pl[b]), 19, '주운 총은 원래 주인의 스킨');
   { // 처치 효과와 막킬. 마지막 한 명일 때만 fin이고, 장치를 설치한 뒤 공격팀이 전멸한 것은 라운드가 끝난 게 아니라 fin이 아니다
     const a2 = enter(s, [{ t: 'pick', team: 0, char: 'iron' }]), P = s.pl, kill = (by, q, src) => { const n = s.ev.length; P[q].al = true; P[q].hp = 100; P[q].und = 0; sb.hurt(s, by && P[by], P[q], 500, src, 0, 2200); return s.ev.slice(n).filter(e => e.t === 'kfx' || e.t === 'fin').map(e => [e.t, e.v[2], e.v[3]].join()).join(' '); };
+    { const e0 = P[a].eq, ph = s.ph; P[a].eq = { knife: 60 }; s.ph = 'prep'; assert.deepStrictEqual([...sb.step(s, b, {}, [], 2200).kn], [60], '준비 시간에 마무리 있는 칼을 알린다'); s.ph = ph; assert.strictEqual(sb.step(s, b, {}, [], 2200).kn, undefined); P[a].eq = e0; }
     P[a].al = P[a2].al = true; P[a2].hp = 100; assert.strictEqual(kill(b, a, 'rifle'), 'kfx,19,', '한 명 남았으면 보통 처치 효과'); assert.strictEqual(sb.skinOf(P[b]), 19);
     assert.strictEqual(kill(b, a2, 'rifle'), 'fin,19,' + b, '마지막 한 명은 막킬'); assert.strictEqual(kill(b, a2, 'boom'), '', '스킬 막킬은 연출이 없다'); assert.strictEqual(kill(a, a2, 'rifle'), '', '같은 팀은 아님');
     s.ph = 'planted'; const rd = s.rd; s.rd = 0; assert.strictEqual(kill(b, a2, 'rifle'), 'kfx,19,'); s.rd = 99; assert.strictEqual(kill(b, a2, 'rifle'), 'fin,19,' + b); s.rd = rd; s.ph = 'live';
