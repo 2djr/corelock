@@ -241,6 +241,10 @@
   #rankS{display:flex;gap:6px;flex-wrap:wrap}#panel #rankS button{padding:10px 16px;border:1px solid #8ccac544;font-weight:700}#panel #rankS button.on{background:var(--ice);color:#071927}
   .board{overflow-x:auto}.board table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:16px}.board th{font-size:13px;color:#a0beca;font-weight:600}.board th,.board td{padding:9px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid #ffffff1f}.board .l{text-align:left}.board td.s{color:#ffd984;font-weight:900}.board tr.me td{background:#7df4e526}
   #chars .char{position:relative}#chars small{position:absolute;top:4px;right:4px;padding:1px 6px;background:#00121ed9;color:#ffd984;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}#chars small:empty{display:none}#chars .lock i{filter:grayscale(1) brightness(.55)}#chars .lock b{color:#a0beca}#chars.ban .lock i{filter:none}#chars.ban .lock b{color:inherit}#chars.ban small,#chars [data-v] small{display:none}#chars .see{border-color:var(--ice)}#panel #skills .cta{gap:14px;margin:0 0 14px;padding:13px 22px}#skills .rec{margin:0 0 10px;color:#ffd984;font-weight:700;font-size:14px}
+  /* 캐릭터 화면의 스킬 | 소개 */
+  #bioTabs{display:flex;gap:18px;border-bottom:1px solid #b3e6ff38}#panel #bioTabs button{padding:6px 2px 8px;font-size:15px;font-weight:700;color:#a0beca;border-bottom:3px solid transparent;margin-bottom:-1px}#panel #bioTabs [aria-pressed=true]{color:#fff;border-color:var(--ice)}#bioTabs+dl+article{border-top:0}
+  #skills dl{display:none;grid-template-columns:auto 1fr;gap:clamp(5px,1vh,10px) 14px;margin:clamp(8px,1.6vh,16px) 0 0;font-size:clamp(12px,1vw,16px);line-height:1.5;word-break:keep-all}#skills dt{color:var(--ice);font-weight:700;white-space:nowrap}#skills dd{margin:0;color:#cbd9df}
+  #bio.tell dl{display:grid}#bio.tell article{display:none}#stage #bioTabs,#stage #bio dl{display:none}#stage #bio article{display:flex}
   #questBtn[hidden],#socialBtn[hidden],nav i:empty{display:none}nav i{font-style:normal;font-size:12px;margin-left:5px;padding:1px 6px;background:var(--red);color:#fff;border-radius:9px}
   #social{padding:2.4vh var(--pad) 3vh;gap:14px}#panel #social h2{margin:4px 0 0}#socP{margin:0;min-height:22px;color:#cbd9df;font-size:15px;word-break:keep-all}.pals{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}.pals>div{min-width:0}
   #social h3{margin:18px 0 6px;font-size:14px;color:var(--ice)}#social .none{margin:0;padding:12px 0;color:#a0beca;font-size:14px;word-break:keep-all}#panel #social .btn{padding:8px 13px;border:1px solid #91cadd55;font-size:13px;font-weight:700;white-space:nowrap}#panel #social .btn.go{background:var(--ice);color:#071927}#panel #social .btn.sure{background:var(--red);color:#fff}#panel #social .btn:disabled{opacity:.5}
@@ -584,6 +588,7 @@ dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max
 <script defer src="cards.js"></script>
 <script defer src="feat.js"></script>
 <script defer src="season.js"></script>
+<script defer src="bios.js"></script>
 <script defer src="relief.js"></script>
 <script defer src="forms.js"></script>
 <script defer src="fin3d.js"></script>
@@ -1046,7 +1051,7 @@ const applyDoors = () => { const dw = (S && S.dw) || [], open = M.brk[S?.lv?.[0]
 const ULT = 4;
 function kitAim(){ return true; }
 function kitRange(skill){ return skill[3]===kitAim ? Math.round(dist(me,aimPt(420))) : undefined; }
-const SEASON = window.season; // 시즌 이야기와 예고 영상(season.js)
+const SEASON = window.season, BIOS = window.bios; // 시즌 이야기와 예고 영상(season.js), 캐릭터 설정(bios.js)
 const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·기만). 캐릭터마다 혼자만 가진 기술이 있다. 다섯 번째 값은 "다시 누르면 이어지는 스킬"이 지금 이어질 차례인지
   bolt: { name: '볼트', role: '돌격', ab: {
     Q: ['돌진', 8, '바라보는 방향으로 순식간에 돌진', () => { me.dashT = 0.15; }],
@@ -4693,13 +4698,18 @@ function markSel() {
     b.setAttribute('aria-pressed', String(b.dataset.char === id));
   }
 }
+function bioTab(tell) { // 스킬과 소개 중 하나를 보여 준다. 다른 캐릭터를 눌러도 보던 쪽이 남는다
+  $('bio').classList.toggle('tell', tell);
+  [...$('bioTabs').children].forEach((b, i) => { b.setAttribute('aria-pressed', String(!!i === tell)); b.onclick = () => bioTab(!!i); });
+}
 function showBio(id) {
   if ($('bio').dataset.id === id) return;
   $('bio').dataset.id = id;
   const c = CHARS[id];
   $('figure').style.backgroundImage = 'url('+fullArt(id)+')';
-  $('skills').innerHTML = '<div class="callsign">'+id.toUpperCase()+'</div><h2>'+c.name+' <small>'+c.role+'</small></h2><p class="quote">“'+SEASON.says[id]+'”</p>'+(acct && rec ? '<p class="rec">숙련도 '+recOf(id).pt+(recOf(id).g ? ' · '+recOf(id).g+'경기 '+recOf(id).w+'승 · 킬뎃 '+kdOf(recOf(id))+' · 명중률 '+accOf(recOf(id)) : '')+'</p>' : '')+Object.entries(c.ab).map(([key,[name,cd,desc]]) =>
+  $('skills').innerHTML = '<div class="callsign">'+id.toUpperCase()+'</div><h2>'+c.name+' <small>'+c.role+'</small></h2><p class="quote">“'+SEASON.says[id]+'”</p>'+(acct && rec ? '<p class="rec">숙련도 '+recOf(id).pt+(recOf(id).g ? ' · '+recOf(id).g+'경기 '+recOf(id).w+'승 · 킬뎃 '+kdOf(recOf(id))+' · 명중률 '+accOf(recOf(id)) : '')+'</p>' : '')+'<div id="bioTabs"><button>스킬</button><button>소개</button></div><dl>'+BIOS.rows.map((t,i) => '<dt>'+t+'</dt><dd>'+BIOS[id][i]+'</dd>').join('')+'</dl>'+Object.entries(c.ab).map(([key,[name,cd,desc]]) =>
     '<article><kbd>'+key+'</kbd><div><b>'+name+'</b><small>'+(key==='X'?'필살기':cd+'초')+'</small><p>'+desc+'</p></div></article>').join('');
+  bioTab($('bio').classList.contains('tell'));
   if (owned(id)) return;
   const b = document.createElement('button'), short = CHAR_COST - bag.c;
   b.className = 'cta'; b.disabled = short > 0; b.textContent = short > 0 ? `코어 ${short} 더 모으면 살 수 있음` : `코어 ${CHAR_COST}으로 사기`; b.onclick = () => buyChar(id);
