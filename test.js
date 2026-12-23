@@ -639,11 +639,12 @@ console.log('규칙 점검 통과');
   const ctx = vm.createContext({
     innerWidth: 1366, innerHeight: 768, devicePixelRatio: 2,
     camera: { updateProjectionMatrix() {} }, hud: {},
-    renderer: { setDrawingBufferSize: (...args) => sizes.push(args) }
+    renderer: { domElement: { parentNode: { id: '' } }, setDrawingBufferSize: (...args) => sizes.push(args) }
   });
   assert(!html.includes('ogfx'));
   assert(!html.includes('adaptResolution('));
   const start = html.indexOf('function resize()');
+  vm.runInContext(html.match(/const STAND = \{[^}]*\}/)[0] + ';' + html.match(/function fitView\(\).*/)[0], ctx);
   vm.runInContext(html.slice(start, html.indexOf("addEventListener('resize'",start)), ctx);
   for (const [w,h] of [[1366,768],[1600,900],[800,600]]) {
     ctx.innerWidth = w; ctx.innerHeight = h;
@@ -652,6 +653,9 @@ console.log('규칙 점검 통과');
     assert.deepEqual([ctx.hud.width,ctx.hud.height], [w,h]);
     assert.equal(ctx.camera.aspect,w/h);
   }
+  ctx.renderer.domElement.parentNode.id = 'gunView'; ctx.resize(); // 무기고에서는 총 그림 크기로만 그린다
+  assert.deepEqual(sizes.at(-1), [960,420,1]); assert.equal(ctx.camera.aspect, 800/600);
+  assert(html.includes('look.k, STAND, matchMedia'), '무기고의 큰 총은 2D 캔버스로 옮기지 않고 바로 그린다');
   console.log('그래픽 메뉴 제거 및 3D 화면·HUD 해상도 유지 점검 통과');
 }
 { // 매 장면 만드는 효과가 재질을 새로 만들거나 버리면 셰이더를 다시 컴파일해서 프레임이 크게 떨어진다
