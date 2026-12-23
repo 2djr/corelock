@@ -1163,6 +1163,13 @@ console.log('규칙 점검 통과');
     for (const d of [{}, { op: '__proto__' }, { op: 'draw', n: 10 }, { op: 'char', id: 'bolt' }, { op: 'char', id: 'iron' }, { op: 'char', id: 'toString' }, { op: 'char', id: 'grav' }, { op: 'card', tab: 'c', k: 2 }, { op: 'card', tab: 'c', k: 201 }, { op: 'card', tab: 'c', k: 'constructor' }, { op: 'card', tab: 't', k: 201 }, { op: 'card', tab: 'c', k: 102 }]) await no(buy(d), 400);
     assert.strictEqual(row.bag.c, 300); const many = await Promise.allSettled(Array.from({ length: 6 }, () => buy({ op: 'draw', n: 1 }))); assert.strictEqual(many.filter(r => r.value).length, 3); assert.deepStrictEqual([row.bag.c, Object.keys(row.bag.own).length], [0, 4]);
     row.bag = { ...row.bag, c: 2600 }; assert.strictEqual((await buy({ op: 'draw', n: 10 })).got.length, 10); assert.strictEqual((await buy({ op: 'cards', n: 10 })).bag.c, 800); await buy({ op: 'char', id: 'grav' }); const last = await buy({ op: 'card', tab: 't', k: 2 }); assert(last.bag.c === 200 && last.bag.ch.grav && last.bag.cs.t2 && last.bag.own['65pistol']);
+    { // 골라 사기: 전설까지만, 값만큼 한 번만. 신화, 초월, 선물, 대회 상품, 빈 번호, 엉뚱한 값은 코어가 많아도 못 산다
+      const keep = row.bag, now = c => row.bag = { ...keep, own: {}, c }; now(1e6);
+      for (const [k, w] of [[19, 'rifle'], [59, 'rifle'], [22, 'rifle'], [64, 'rifle'], [65, 'pistol'], [66, 'knife'], [58, 'rifle'], [0, 'rifle'], [999, 'rifle'], ['15', 'rifle'], [1.5, 'rifle'], [15, 'toString'], [15], [undefined, 'rifle']]) await no(buy({ op: 'skin', k, w }), 400);
+      assert.deepStrictEqual([row.bag.c, row.bag.own], [1e6, {}]);
+      for (const [k, c] of [[1, 250], [6, 500], [11, 1000], [15, 2500]]) { now(c - 1); await no(buy({ op: 'skin', k, w: 'knife' }), 400); now(c); const r = await buy({ op: 'skin', k, w: 'knife' }); assert.deepStrictEqual([r.got, r.bag.c, row.bag.own], [[{ k, w: 'knife' }], 0, { [k + 'knife']: 1 }]); }
+      now(9000); const twice = await Promise.allSettled([1, 2, 3].map(() => buy({ op: 'skin', k: 15, w: 'rifle' }))); assert.strictEqual(twice.filter(r => r.value).length, 1); assert.strictEqual(row.bag.c, 6500, '여러 번 눌러도 한 번만'); row.bag = keep;
+    }
     await buy({ op: 'solo' }); await no(buy({ op: 'solo' }), 400); assert.strictEqual(row.bag.c, 220); row.bag = { ...row.bag, so: [row.bag.so[0], 30, 0] }; await no(buy({ op: 'solo' }), 400);
     await api.payWins({ hong1: 100 }); assert.strictEqual(row.bag.c, 320); const g = await api.gearOf('hong1'); assert(g.co === 320 && g.own['19rifle'] && g.no.c21 && !g.no.t2 && !g.no.c102);
     { // 무료 뽑기: 한 계정에 열 번, 코어는 그대로. 로그인 전에 쓴 것은 새 아이디로 옮겨도 다시 생기지 않는다
