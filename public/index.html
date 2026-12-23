@@ -373,6 +373,7 @@
 #labhit{position:fixed;right:14px;top:200px;z-index:5;width:250px;box-sizing:border-box;padding:11px 13px 12px;background:#051720e6;border-top:3px solid #ff8a7a;color:#fff;font-size:14px;line-height:1.45;word-break:keep-all;pointer-events:none}#labhit h2{margin:0 0 5px;font-size:18px;line-height:1.25}#labhit p{margin:0 0 6px;color:#c3d3da}#labhit ul{list-style:none;margin:0;padding:0}#labhit li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid #8ccac52e;font-weight:700}#labhit .tip{color:#ffd166}
 body.touch #labhit{right:auto;left:184px;top:214px;width:190px;padding:5px 9px;font-size:12px}body.touch #labhit h2{font-size:14px;margin:0}body.touch #labhit p{margin:0}body.touch #labhit p:not(.tip){display:none}body.touch #labhit li{padding:0;border:0}
 #labSk{position:sticky;top:-26px;z-index:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:0 0 16px;padding:12px 0;background:#051720}#labSk button{padding:10px 13px;text-align:left;font-size:13.5px;line-height:1.4;color:#c3d3da;border-color:#ff8a7a88;word-break:keep-all}#labSk b{display:block;font-size:17px;color:#fff}@media (max-height:560px){#labSk{grid-template-columns:repeat(4,1fr)}#labSk small{display:none}#labSk button{min-height:48px;padding:6px 10px}}
+#touch .bend{width:72px;height:72px;background:#ffd166;color:#1c1500;font-weight:700;z-index:6}body:not(.bend) #touch .bend{display:none}
 body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labshot{right:auto;left:184px;top:214px;width:190px;padding:5px 9px}body.touch #labshot b{font-size:15px}
 #panel #quick .new{color:#ffd984;font-weight:900}
 /* 에이스와 클러치: 문장(feat.js)은 화면 위쪽 32% 자리에, 글자와 그 사람의 카드는 그 아래에 */
@@ -384,6 +385,7 @@ body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labsho
 @keyframes ftWord{0%{transform:scale(2.6);opacity:0}55%{transform:scale(.95);opacity:1}100%{transform:none}}@keyframes ftUp{from{transform:translateY(26px);opacity:0}}@keyframes ftOut{to{opacity:0}}
 @media(prefers-reduced-motion:reduce){#feat h2,#feat>p,#feat .pc{animation-name:ftFade}}@media(max-height:560px){#feat .pc{display:none}}@keyframes ftFade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){#fin b,#fin.t5 b,#fin div::before,#fin div::after{animation:none}}
+  .picking :is(#labinfo, #labshot, #labhit) { visibility: hidden } /* 지도에서 고르는 동안 연습장 칸이 지도를 가리지 않게 */
 </style>
 </head>
 <body>
@@ -399,6 +401,8 @@ body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labsho
   <button data-k="KeyR" style="right:30px;bottom:260px">장전</button>
   <button data-k="zoom" data-toggle style="right:106px;bottom:302px">조준</button>
   <button data-k="KeyF" style="right:216px;bottom:150px;font-size:12px">설치 해체<br>총 바꾸기</button>
+  <button class="bend" data-k="bendL" style="left:calc(50% - 150px);top:calc(50% - 36px)">◀ 왼쪽</button>
+  <button class="bend" data-k="bendR" style="left:calc(50% + 78px);top:calc(50% - 36px)">오른쪽 ▶</button>
   <button data-k="KeyQ" style="right:30px;bottom:360px">Q</button>
   <button data-k="KeyE" style="right:106px;bottom:378px">E</button>
   <button data-k="KeyC" style="right:182px;bottom:378px">C</button>
@@ -926,7 +930,8 @@ const barBox = b => [b[0], b[1], b[2], b[3], b[8] || 0, (b[8] || 0) + 66]; // �
 const barCut = (x, y, z, dx, dy, dz, b) => rayBox(x, y, z, dx, dy, dz, barBox(b));
 // 연막은 공 모양이다. 천장 밑에서는 납작해진다. 직선이 그 안을 지나는가
 const smokeH = (m, x, y, r, z) => Math.min(r, ...[[0, 0], [.7, 0], [-.7, 0], [0, .7], [0, -.7]].map(([a, b]) => m.ceil(x + a * r, y + b * r, z) - z));
-function smokeCut(m, [x, y, r, z = 0], a, b, k = 1) { // a, b = [x, y, 높이]
+function smokeCut(m, [x, y, r, z = 0, f], a, b, k = 1) { // a, b = [x, y, 높이]. f가 있으면 엠버의 불장벽 한 칸(그 방향으로 선 얇은 판)
+  if (f != null && m.boxes) { const c = Math.cos(f), s = Math.sin(f), dx = b[0] - a[0], dy = b[1] - a[1]; return rayBox((a[0] - x) * c + (a[1] - y) * s, (a[1] - y) * c - (a[0] - x) * s, a[2], dx * c + dy * s, dy * c - dx * s, b[2] - a[2], [-30, -4, 60, 8, z, z + 60]) < 1; }
   if (!m.boxes) z = 0; const q = m.boxes ? r / smokeH(m, x, y, r, z) : 0, p = [a[0] - x, a[1] - y, (a[2] - z) * q], d = [b[0] - a[0], b[1] - a[1], (b[2] - a[2]) * q];
   const t = Math.max(0, Math.min(1, -(p[0] * d[0] + p[1] * d[1] + p[2] * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2 || 1)));
   return Math.hypot(p[0] + d[0] * t, p[1] + d[1] * t, p[2] + d[2] * t) < r * k;
@@ -969,17 +974,17 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     C: ['발자국 추적', 20, '10초간 적이 방금 지나간 발자국이 바닥에 보임', () => { me.trackT = 10; }],
     X: ['전체 탐지', 0, '8초간 모든 적의 위치를 팀에 공개', () => { send({ t: 'rv', r: 9999, d: 8 }); ring('ping', me, 600); }] } },
   arc: { name: '아크', role: '선도', ab: {
-    Q: ['휘는 섬광', 18, '앞으로 날아가다 옆으로 휘어 모퉁이 뒤에서 터지는 섬광탄. 왼쪽 이동 키(A)를 누른 채 쓰면 왼쪽, 아니면 오른쪽', () => curveFlash(keys.has('KeyA') ? -1 : 1)],
-    E: ['튕기는 섬광', 18, '벽에 한 번 튕긴 뒤 터지는 섬광탄', bounceFlash],
+    Q: ['휘는 섬광', 18, '앞으로 날아가다 옆으로 휘어 모퉁이 뒤에서 터지는 섬광탄. 누른 뒤 왼쪽 클릭이면 왼쪽, 오른쪽 클릭이면 오른쪽으로 휨. 나는 눈이 안 멂', () => { if (!me.side) { me.bend = !me.bend; return false; } curveFlash(me.side); }],
+    E: ['튕기는 섬광', 18, '벽에 한 번 튕긴 뒤 터지는 섬광탄. 나는 눈이 안 멂', bounceFlash],
     C: ['벽 투시', 22, '3초간 바라보는 방향 좁은 범위의 먼 적까지 벽 너머로 보임 (나에게만)', () => { me.xrayT = 3; }],
-    X: ['섬광 폭풍', 0, '앞쪽 세 곳에 섬광탄을 한꺼번에 던짐', () => { for (const p of spread([200, 400, 600].map(ahead))) flash(p); }] } },
+    X: ['섬광 폭풍', 0, '앞쪽 세 곳에 섬광탄을 한꺼번에 던짐. 나는 눈이 안 멂', () => { for (const p of spread([200, 400, 600].map(ahead))) flash(p); }] } },
   veil: { name: '베일', role: '선도', ab: {
     Q: ['암전', 20, '내 주변의 적 화면이 2초간 깜깜해져 아무것도 안 보임', () => {}],
     E: ['가짜 발소리', 14, '바라보는 곳에서 뛰는 발소리가 2초간 남', () => { const p = aimPt(600); send({ t: 'fstep', ...p }); fakeSteps(p); }],
     C: ['시선 감지', 18, '6초간 나를 조준하고 있는 적이 있으면 경고가 뜸', () => { me.senseT = 6; }],
     X: ['투명화', 0, '4초간 적에게 안 보임. 총을 쏘면 풀리고, 아주 가까이 온 적에게는 보임', () => { me.invT = performance.now() + 4000; send({ t: 'st', k: 'cloak' }); }] } },
   haze: { name: '헤이즈', role: '차단', ab: {
-    Q: ['연막', 18, '바라보는 곳에 시야를 가리는 연막', () => smokeAt(aimPt(500), 90, 7)],
+    Q: ['연막', 18, '지도를 열고 클릭한 자리에 시야를 가리는 연막. 아무리 멀어도 됨', () => mapPick('Q', p => { send({ t: 'smoke', ...p, r: 90, d: 7 }); extra.push({ s: [p.x, p.y, 90, p.z], until: performance.now() + 1500 }); })],
     E: ['굴러가는 연막', 20, '바라보는 쪽으로 천천히 굴러가는 연막. 벽에 닿으면 멈춤', () => { const p = land(ahead(70)); send({ t: 'smoke', ...p, r: 100, d: 9, vx: Math.round(Math.cos(yaw) * 60), vy: Math.round(Math.sin(yaw) * 60) }); }],
     C: ['연막 은신', 20, '8초간 연막 안에 있으면 발소리가 안 나고 탐지에 안 걸림', () => { send({ t: 'st', k: 'hush' }); }],
     X: ['대연막', 0, '앞쪽으로 큰 연막 3개를 한 줄로 펼침', () => { for (const p of spread([200, 450, 700].map(ahead))) smokeAt(p, 150, 9); }] } },
@@ -1010,7 +1015,7 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     X: ['명사수의 총', 0, '전용 저격총을 공짜로 받음 (들고 있던 총은 바닥에 떨어짐)', () => S.my.w !== 'sniper' && undefined] } },
   ember: { name: '엠버', role: '화력', ab: {
     Q: ['화염병', 18, '5초간 그 위의 적이 계속 피해를 입는 불', () => zone(aimPt(450), 'burn', 100, 5)],
-    E: ['불길 벽', 20, '앞으로 길게 뻗는 불을 5초간 깔아 길을 막음', () => { for (const p of spread([90, 180, 270, 360, 450, 540].map(ahead), 60)) zone(p, 'burn', 48, 5); }],
+    E: ['불길 벽', 20, '앞으로 길게 뻗는 불길을 5초간 깔고, 그 양옆에 시야를 가리는 불장벽을 세움. 불에 닿은 적은 계속 피해를 입음', () => { const w = { t: 'fwall', x: Math.round(me.x), y: Math.round(me.y), z: here().z, a: +yaw.toFixed(2) }; setTimeout(() => send(w), 300); for (const p of spread([90, 180, 270, 360, 450, 540].map(ahead), 60)) zone(p, 'burn', 48, 5); }],
     C: ['불타는 탄환', 20, '4초간 내 총에 맞은 적에게 불이 붙어 3초간 추가 피해', () => { me.fireT = 4; }],
     X: ['불바다', 0, '아주 넓은 불을 7초간 깔아 둠', () => zone(aimPt(500), 'burn', 220, 7)] } },
   fuse: { name: '퓨즈', role: '화력', ab: {
@@ -1022,7 +1027,7 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     Q: ['대포', 22, '멀리 포탄을 쏴 넓은 범위의 적에게 피해 70', () => cannon(aimPt(700))],
     E: ['조명탄', 20, '멀리 조명탄을 쏴 아주 넓은 지역의 적을 4초간 드러냄', () => { const p = aimPt(900); toss(p, p => { send({ t: 'rv', ...p, r: 550, d: 4 }); ring('flash', p, 550); }); }],
     C: ['거치', 10, '자리를 잡음. 못 움직이는 대신 총알이 퍼지지 않고 반동이 없으며 연사가 빨라짐. 다시 누르면 풀림', () => { me.braced = !me.braced; }, () => me.braced],
-    X: ['집중 포격', 0, '바라보는 곳과 그 둘레에 포탄 5발을 차례로 퍼부음', () => { const p = land(aimPt(700)); spread([[0, 0], [200, 0], [-200, 0], [0, 200], [0, -200]].map(([ox, oy]) => ({ x: p.x + ox, y: p.y + oy }))).forEach((q, i) => setTimeout(() => cannon(q), i * 500)); }] } },
+    X: ['집중 포격', 0, '지도를 열고 클릭한 곳과 그 둘레 바닥에 표시가 뜨고, 3초 뒤부터 포탄 5발이 차례로 떨어져 한 발에 피해 70', () => mapPick('X', p => send({ t: 'strike', ...p }))] } },
   lumi: { name: '루미', role: '지원', ab: {
     Q: ['치유 광선', 22, '바라보는 팀원과 4초간 이어져 계속 회복시킴 (모두 40)', () => { const id = pickMate(450); if (!id) return false; send({ t: 'beam', id }); }],
     E: ['생명 나눔', 20, '내 체력 30을 내주고 바라보는 팀원의 체력을 45 회복', () => { if (S.my.hp <= 30) { note('체력이 30보다 많아야 합니다'); return false; } const id = pickMate(450); if (!id) return false; send({ t: 'give', id }); }],
@@ -1180,7 +1185,7 @@ const cameBack = (() => { try { const b = JSON.parse(sessionStorage.getItem('bac
 let S = null, myId = cameBack && Date.now() - cameBack.at < 7000 ? cameBack.id : '', room = 'main', sel = { team: null, char: cameBack ? cameBack.char : 'bolt' }; // 서버는 8초 동안 자리를 남겨 둔다
 let yaw = 0, pitch = 0, lastT = 0, kick = 0, hurt = 0, healed = 0, lastHp = 100, lastSeq, leftAt = 0;
 const me = { x: 0, y: 0, sp: -1, w: 'pistol', held: false, ammo: 12, rl: 0, fire: 0, cds: { Q: 0, E: 0, C: 0 }, dashT: 0, speedT: 0, rapidT: 0, aimT: 0, slowT: 0, blindT: 0, armT: 0, z: 0, vz: 0, gnd: true, prog: 0, done: false, heat: 0, burst: 0, run: false, slideT: 0, overT: 0, shieldT: 0, trackT: 0, xrayT: 0, senseT: 0, darkT: 0, fireT: 0, markT: 0, launchT: 0, ramT: 0, freeQ: 0, braced: false, anchor: null, pvx: 0, pvy: 0, drone: null, blinkN: 0, blinkUntil: 0, hist: [], histT: 0 };
-const NEWROUND = { invT: 0, slideT: 0, overT: 0, shieldT: 0, trackT: 0, xrayT: 0, senseT: 0, darkT: 0, fireT: 0, markT: 0, launchT: 0, ramT: 0, freeQ: 0, braced: false, anchor: null, drone: null, blinkN: 0, hist: null, histT: 0, rope: null }; // 라운드가 바뀌면 지우는 스킬 상태
+const NEWROUND = { invT: 0, slideT: 0, overT: 0, shieldT: 0, trackT: 0, xrayT: 0, senseT: 0, darkT: 0, fireT: 0, markT: 0, launchT: 0, ramT: 0, freeQ: 0, braced: false, anchor: null, drone: null, blinkN: 0, hist: null, histT: 0, rope: null, bend: false, side: 0 }; // 라운드가 바뀌면 지우는 스킬 상태
 const FL = { inv: 1, shd: 2, und: 4, sil: 8, root: 16, brn: 32, hsh: 64, mk: 128, hvy: 256, tst: 512 }, myFl = () => S && S.my ? S.my.fl || 0 : 0; // 서버가 알려 주는 상태(rules.js의 flags)
 const KIT_ST = ['reflect', 'shell', 'gear', 'plate', 'echo', 'chorus', 'paint', 'hull', 'freeRun', 'jammed', 'prism', 'stain', 'dazzle', 'tar', 'warp']; KIT_ST.forEach((k, i) => FL[k] = 1024 << i); // 신규 요원의 상태. 순서는 rules.js의 KIT_ST와 같아야 한다
 const links = []; // 두 사람을 잇는 줄: 수호 고리, 치유 광선
@@ -1189,7 +1194,7 @@ const leveled = a => { a.push = (...o) => { for (const e of o) e.z ??= M ? M.ref
 leveled(fx);
 const playing = () => S && (S.ph === 'live' || S.ph === 'planted');
 const barriers = () => !extra.length && !S.br.length ? S.br : S.br.filter(b => !b[6]).concat(extra.filter(o => o.r).map(o => o.r)); // 미러의 가짜 벽(7번째 값)은 아무것도 막지 않는다
-const hushed = (q, fl) => fl & FL.hsh && smokes().some(([x, y, r]) => Math.hypot(q.x - x, q.y - y) < r); // 헤이즈의 연막 은신: 연막 안에서는 소리도 탐지도 없다
+const hushed = (q, fl) => fl & FL.hsh && smokes().some(([x, y, r, , f]) => f == null && Math.hypot(q.x - x, q.y - y) < r); // 헤이즈의 연막 은신: 연막 안에서는 소리도 탐지도 없다
 const steady = () => me.aimT > 0 || me.slideT > 0 || me.braced; // 총알이 퍼지지 않는 상태
 const smokes = () => !extra.length ? S.sm : S.sm.concat(extra.filter(o => o.s).map(o => o.s));
 const eye = () => EYE - (me.cr ? 10 : 0) + me.z; // 내 눈높이
@@ -5862,7 +5867,8 @@ let stepN = 0;
 const stepSound = (d, pan = 0, p = me) => { const v = Math.max(0, 1 - d / 500), k = M && M.floor(p.x, p.y, p.z) > 10 ? curMap === 'mill' ? 'step' : 'metal' : curMap === 'summit' ? 'snow' : curMap === 'garden' ? 'grass' : 'step'; play(k + (1 + stepN++ % (k === 'step' ? 3 : 2)), 1.1 * v, pan, { rate: jit(0.07), lp: d > 260 ? 4000 : 0 }); }; // 바닥에 따라 다른 발소리: 콘크리트, 눈, 풀, 2층 철판
 const at = (name, p, far = 1400, vol = 1, o) => play(name, vol * Math.max(0, 1 - dist(me, p) / far), panOf(p), { lp: 16000 * (1 - dist(me, p) / far / 1.15), ...o }); // 그 자리에서 나는 소리
 const FXS = { heal: 'heal', ping: 'ping', flash: 'flash', slowp: 'slowp', sil: 'sil', root: 'root', push: 'push', warn: 'warn', block: 'block', pull: 'pull', hvy: 'hvy', crush: 'crush', stop: 'stop', scan: 'scan' };
-function fxSound([type, x, y, r = 100]) { // 스킬이 터지는 소리: 그 자리에서 모두에게 들린다
+function fxSound([type, x, y, r = 100, sec]) { // 스킬이 터지는 소리: 그 자리에서 모두에게 들린다
+  if (sec > 3) return; // 집중 포격의 경고음은 첫 발 것만
   const p = { x, y }, far = 900 + r * 3;
   if (type === 'boom') { at('boom', p, 1500, 1, { rate: r > 180 ? 0.72 : r > 160 ? 0.8 : r > 130 ? 0.88 : r > 90 ? 1 : 1.2 }); if (r > 180) at('chain', p, 1500); else if (r > 160) at('pull', p, 1500, 0.8); } // 낙뢰, 중력 붕괴의 끝, 대포, 폭탄, 폭발 점프
   else if (type === 'ping' && r <= 70) at('tele', p, 900); // 순간이동, 되감기
@@ -5876,7 +5882,7 @@ function worldSound(now) { // 서버에서 새 상태가 올 때마다: 새로 �
   if (my && ac && my.c !== castsOf) bakeCasts(castsOf = my.c); bakeKits();
   if (had && had.sp === S.sp && playing()) {
     const fresh = (now2, old, same, name, far) => { const n = now2.filter(o => !old.some(q => same(o, q))).map(o => [o, name(o)]).filter(o => o[1]).sort((a, b) => dist(me, a[1][1]) - dist(me, b[1][1]))[0]; if (n) at(n[1][0], n[1][1], far); }; // 한꺼번에 여럿 생기면 가장 가까운 하나만
-    fresh(cur.sm, had.sm, (a, b) => a[2] === b[2] && Math.hypot(a[0] - b[0], a[1] - b[1]) < 40, o => ['smoke', { x: o[0], y: o[1] }], 1100);
+    fresh(cur.sm, had.sm, (a, b) => a[2] === b[2] && Math.hypot(a[0] - b[0], a[1] - b[1]) < 40, o => o[4] == null && ['smoke', { x: o[0], y: o[1] }], 1100); // 불장벽은 함께 깔리는 불 장판 소리가 난다
     fresh(cur.zn, had.zn, (a, b) => a[0] === b[0] && a[1] === b[1] && a[3] === b[3], o => [ZNS[o[3]] || 'trap', { x: o[0], y: o[1] }], 1100);
     fresh(cur.br, had.br, (a, b) => a[4] === b[4], o => ['wall', { x: o[0] + o[2] / 2, y: o[1] + o[3] / 2 }], 1100);
     fresh(had.br.filter(o => o[5] < 70), cur.br, (a, b) => a[4] === b[4], o => ['crash', { x: o[0] + o[2] / 2, y: o[1] + o[3] / 2 }], 1100);
@@ -6068,7 +6074,7 @@ document.addEventListener('pointerlockchange', () => { locked = document.pointer
 function openMenu() {
   if (spec) { spec = false; return lobbyUI(); }
   if (ADMIN || lobbyOpen || $('menu').open) return;
-  keys.clear(); mouse.down = mouse.right = false; mouse.nx = 0;
+  pickMap = null; keys.clear(); mouse.down = mouse.right = false; mouse.nx = 0;
   $('menuP').textContent = tut ? '튜토리얼을 그만하고 나갈 수 있습니다.' : LAB ? '캐릭터와 총은 메뉴를 닫고 ' + (TOUCH ? '왼쪽 칸에서' : 'T를 눌러') + ' 바꿀 수 있습니다.' : (local ? '' : '메뉴를 열어도 경기는 계속됩니다. ') + (S.mm ? '지금 나가면 진 것으로 쳐서 랭크 점수가 내려갑니다.' : '지금 나가면 이번 경기의 승리 보상을 받지 못합니다.');
   $('menu').showModal();
 }
@@ -6080,13 +6086,18 @@ $('mquit').onclick = () => { if (local) { $('menu').close(); return goOut(); } $
 document.addEventListener('mousemove', e => {
   if ($('menu').open || shopOn()) return;
   if (performance.now() - lockAt < 120) return; // 고정이 걸리거나 풀리는 순간 브라우저가 보내는 튀는 값은 버린다
+  if (pickOn()) { // 지도에서 자리를 고르는 동안에는 시점 대신 커서가 움직인다
+    Object.assign(pickMap, locked ? { x: Math.max(0, Math.min(hud.width, pickMap.x + e.movementX)), y: Math.max(0, Math.min(hud.height, pickMap.y + e.movementY)) } : { x: e.clientX, y: e.clientY }); return;
+  }
   if (!locked) mouse.nx = e.clientX / innerWidth * 2 - 1;
   const lim = v => Math.max(-250, Math.min(250, v)) * (aiming() ? AIMFOV[me.w] / 75 : 1); // 조준 중에는 확대한 만큼 천천히 돈다
   yaw += lim(e.movementX) * 0.0025 * OPT.sens;
   pitch = Math.max(-1.3, Math.min(1.3, pitch - lim(e.movementY) * 0.0025 * OPT.sens));
 });
 cv.addEventListener('mousedown', e => {
+  if (bending() && e.button !== 1) return bendGo(e.button ? 1 : -1);
   if (e.button === 1) { e.preventDefault(); mark(); } // 휠 클릭: 바라보는 곳에 위치 핑
+  if (pickOn() && e.button !== 1) { if (e.button === 0) { audio(); cast(pickMap.k); } else pickMap = null; return; } // 지도에서 왼쪽 클릭은 쓰기, 오른쪽 클릭은 닫기
   if (e.button === 2) mouse.right = true; // 오른쪽 버튼을 누르고 있는 동안 저격총 줌
   if (e.button !== 0) return;
   mouse.down = true; audio();
@@ -6107,7 +6118,7 @@ function grab(e) {
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && shopOn() && !TOUCH && !tut && document.hasFocus()) openMenu(); }); // 전체 화면의 Esc도 브라우저가 가져간다. 무기고에서는 고정이 이미 풀려 있어 이것으로 안다
 addEventListener('beforeunload', e => { if (keys.has('ControlLeft')) e.preventDefault(); }); // 앉은 채 탭이 닫히려 하면 한 번 물어본다
 document.addEventListener('mousedown', grab); document.addEventListener('keydown', grab);
-document.addEventListener('mouseleave', e => { if ($('menu').open || shopOn()) return; if (e.clientX <= 0) mouse.nx = -1; else if (e.clientX >= innerWidth - 1) mouse.nx = 1; }); // 밖으로 나간 쪽으로 계속 회전
+document.addEventListener('mouseleave', e => { if ($('menu').open || shopOn() || pickOn()) return; if (e.clientX <= 0) mouse.nx = -1; else if (e.clientX >= innerWidth - 1) mouse.nx = 1; }); // 밖으로 나간 쪽으로 계속 회전
 addEventListener('mouseup', e => { if (e.button === 2) mouse.right = false; else mouse.down = false; });
 // 조준(오른쪽 버튼, 터치는 줌 버튼): 모든 총에서 된다. 화면이 확대되고 탄이 덜 퍼지는 대신 느리게 걷는다. 저격총만 조준경이 뜬다.
 const AIMFOV = { pistol: 62, burst: 62, magnum: 56, smg: 58, shotgun: 64, carbine: 50, rifle: 46, dmr: 32, lmg: 54, sniper: 22 }; // 총마다 다른 확대 (기본 시야각 75)
@@ -6123,6 +6134,7 @@ function inspect() { insT = me.rl > 0 ? 0 : performance.now(); const n = SKINS[(
 addEventListener('keydown', e => {
   if(lobbyOpen && !ADMIN){ if(e.code==='Escape'){if(pull)pullNext(true);else openView('home');}return; }
   if ($('menu').open || e.target.tagName === 'INPUT') return;
+  if (pickOn() && !e.repeat && ['Escape', 'Key' + pickMap.k, 'KeyM'].includes(e.code)) { e.preventDefault(); pickMap = null; return; } // 고르는 지도 닫기
   if (e.code === 'Escape') { e.preventDefault(); return openMenu(); } // 막지 않으면 같은 Esc가 방금 연 메뉴를 닫는다
   if (S && seeing() && S.ph !== 'lobby' && !e.ctrlKey && !e.metaKey && !e.altKey) { audio(); return watchKey(e); }
   audio();
@@ -6173,6 +6185,7 @@ const press = (k, down) => {
   else if (k === 'knife') { if (down) me.knife = !me.knife; }
   else if (k === 'help') { if (down) say(1); }
   else if (k === 'inspect') { if (down) inspect(); }
+  else if (k === 'bendL' || k === 'bendR') { if (down) bendGo(k === 'bendL' ? -1 : 1); }
   else if (k === 'menu') { if (down) openMenu(); }
   else dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code: k, key: '' }));
 };
@@ -6193,7 +6206,7 @@ for (const b of document.querySelectorAll('#touch button')) {
 { // 빈 화면을 끌면 시점이 돈다
   const last = new Map();
   cv.addEventListener('touchstart', e => { if (TOUCH) e.preventDefault(); }, { passive: false }); // 터치가 마우스 클릭(사격)으로 바뀌지 않게
-  cv.addEventListener('pointerdown', e => { if (TOUCH && e.pointerType !== 'mouse') last.set(e.pointerId, [e.clientX, e.clientY]); });
+  cv.addEventListener('pointerdown', e => { if (TOUCH && e.pointerType !== 'mouse' && pickOn()) { Object.assign(pickMap, { x: e.clientX, y: e.clientY }); cast(pickMap.k); } else if (TOUCH && e.pointerType !== 'mouse') last.set(e.pointerId, [e.clientX, e.clientY]); });
   cv.addEventListener('pointermove', e => {
     const p = last.get(e.pointerId); if (!p) return;
     const k = 0.006 * OPT.sens * (aiming() ? AIMFOV[me.w] / 75 : 1); yaw += (e.clientX - p[0]) * k; pitch = Math.max(-1.3, Math.min(1.3, pitch - (e.clientY - p[1]) * k));
@@ -6348,6 +6361,8 @@ const newVol = fxMat(`varying vec3 vN, vV, vP; varying float vD; uniform float k
 const SOLIDM = { side: THREE.DoubleSide };
 const newWal = fxMat('varying vec3 w; varying vec3 o; uniform vec3 sz; void main() { o = position; w = position * sz; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }', FXHEAD + `varying vec3 w, o;
   void main() { vec2 p = vec2( sz.x > sz.z ? w.x : w.z, w.y ); vec2 e = vec2( .5 * max( sz.x, sz.z ) - abs( p.x ), .5 * sz.y - abs( p.y ) ); float ed = min( e.x, e.y ), n = texture2D( nz, p * .012 ).r; vec3 c;
+    if ( kind > 3.5 ) { vec2 q = vec2( p.x + k, p.y ); float hy = o.y + .5, v = texture2D( nz, q * vec2( .011, .005 ) - vec2( 0., time * .5 ) ).r * .6 + texture2D( nz, q * vec2( .026, .011 ) - vec2( time * .05, time * .85 ) ).g * .5; if ( hy > .62 + v * .55 ) discard;
+      float t = v + ( 1. - hy ) * .55; c = mix( vec3( .34, .04, .01 ), c1, smoothstep( .45, .8, t ) ); c = mix( c, c2, smoothstep( .8, 1.15, t ) ); gl_FragColor = vec4( c, 1. ); return; }
     if ( kind < .5 ) { float h = texture2D( map, p * .022 ).g, s = smoothstep( .85, 1., sin( p.y * .06 - time * 2.2 ) ), m = texture2D( nz, p * .008 + vec2( 0., - time * .12 ) ).g; c = mix( c1 * ( .42 + m * .35 ), c2, smoothstep( .4, .75, h ) * ( .45 + s * .55 ) ); c = mix( c, c2, smoothstep( 5., 0., ed ) ); }
     else if ( kind > 1.5 ) { vec3 nn = abs( normalize( cross( dFdx( w ), dFdy( w ) ) ) ); p = nn.y > .7 ? w.xz : vec2( nn.x > nn.z ? w.z : w.x, w.y ); vec2 hs = nn.y > .7 ? sz.xz : vec2( nn.x > nn.z ? sz.z : sz.x, sz.y ); e = .5 * hs - abs( p ); ed = min( e.x, e.y ); float lit = nn.y > .7 ? 1.06 : nn.x > nn.z ? .84 : 1.;
       if ( kind < 2.5 ) { vec2 g = ( p + .5 * hs ) / ( hs / max( vec2( 1. ), floor( hs / 25. + .5 ) ) ), ce = floor( g ), f = fract( g ); bool odd = mod( ce.x + ce.y, 2. ) > .5; float dg = odd ? f.x - f.y : f.x + f.y - 1., t = fract( sin( dot( ce + step( 0., dg ) * .37, vec2( 12.98, 78.23 ) ) ) * 437.58 ), cr = min( min( abs( dg ) * .7, min( f.x, 1. - f.x ) ), min( f.y, 1. - f.y ) ) * 25.;
@@ -6482,7 +6497,7 @@ const KITDRAW = {
   moth2(o) { const k = Math.max(0, 1 - o.t / 1.8); decal('moth2', o.x, o.y, o.r * o.g, o.a, .5 + .5 * k); const m = decal('moth2', o.x, o.y, 1, 0, k * .95, 36); m.geometry = faceGeo; m.rotation.set(0, P2 - o.a, P2, 'YXZ'); m.scale.set(38, 40 * (.45 + .55 * Math.abs(Math.cos(o.t * 10))), 1); m.renderOrder = 4; emit('star', o.n(16), { x: o.x, y: o.y, h: 30, hr: 12, r: 6, life: [.12, .2], s: [80, 30], c: ['#fbffb0'] }); o.P('petal', 30, { h: 8, hr: 50, r: 26, up: [6, 30], life: [.6, 1], s: [3, 1.6], c: ['#eaf53b', '#583765', '#fff5df'], w: .3, er: 0, v: 40, spin: 4 }); },
   moth3(o) { decal('moth3', o.x, o.y, o.r * o.g, .25, .62 + .06 * Math.sin(o.t * 7)); const m = prop('lamp', o.x, o.f, o.y, .6, 1.1 * o.g); m.rotation.x = Math.sin(o.t * 2) * .03; vol('col', o.x, o.y, 0, 40, 130, '#eaf53b', '#fff8cf', .2, 0, .8); emit('glow', 1, { x: o.x, y: o.y, h: 53, life: [.05, .06], s: [92, 92], c: ['#fff3a0'], a: .55 }); for (let i = 0; i < 2; i++) { const t = o.t * 2.4 + i * Math.PI; emit('petal', o.n(16), { x: o.x + Math.cos(t) * 34, y: o.y + Math.sin(t) * 34, h: 44 + 10 * Math.sin(t * 2.3), life: [.4, .7], s: [3.4, 1.2], c: ['#583765', '#eaf53b'], w: .7, er: 0, spin: 6 }); } o.P('petal', 9, { h: 4, hr: 60, r: o.r * .85, up: [2, 14], life: [1, 1.6], s: [2.4, 1.4], c: ['#eaf53b', '#fff8cf'], w: .2, er: 0, v: 10, spin: 3 }); }
 };
-const WALK = { pleat2: [2, '#e2cd9a', '#fff6de', 130], pleat3: [2, '#e2cd9a', '#fff6de', 145], keel1: [3, '#2b3563', '#ffe9c8', 80] }, wallAt = {}; // 요원의 벽: [모양, 색, 밝은 색, 처음 튼튼함], 벽이 처음 보인 때(솟아오르는 움직임)
+const WALK = { pleat2: [2, '#e2cd9a', '#fff6de', 130], pleat3: [2, '#e2cd9a', '#fff6de', 145], keel1: [3, '#2b3563', '#ffe9c8', 80] }, wallAt = {}, fireAt = {}; // fireAt = 불장벽 칸마다 [처음, 마지막]으로 그린 때. 요원의 벽: [모양, 색, 밝은 색, 처음 튼튼함], 벽이 처음 보인 때(솟아오르는 움직임)
 const rimGeo = new THREE.RingGeometry(.972, 1, 64).rotateX(-P2), rimMat = [tm('#6de38b', .95), tm('#ff4657', .95)]; // 테두리: 우리 편은 초록, 적은 빨강 (설치물과 같은 약속)
 function kitFields(dt, my) { // 신규 요원의 장판
   for (const [x0, y0, r, key, team, age, to, a, step, z] of S.tools || []) { M.ref = z || 0;
@@ -6604,7 +6619,7 @@ function fxStart(v, c) { // 효과가 처음 나타날 때 한 번: 입자를 �
   } else if (type === 'push') {
     emit('puff', 24, { x, y, h: 5, r: 24, edge: 1, v: r * 3.4, up: [5, 34], life: [.45, .85], s: [10, 34], c: ['#cbbd9c', '#e0d6bd'], a: .6, dr: 3 }); emit('wind', 14, { x, y, h: 16, hr: 16, r: 24, edge: 1, v: r * 2.6, life: [.3, .5], s: [14, 34], c: [B, A], dr: 2.6, spin: 5 }); emit('spark', 26, { x, y, h: 16, r: 20, v: r * 5, up: [-10, 60], life: [.22, .4], s: [3, 1], c: [B, A], dr: 3, st: 1 }); shake = Math.max(shake, near * .5);
   } else if (type === 'block') { emit('spark', 16, { x, y, h: 20, v: 320, up: [0, 220], life: [.2, .42], s: [2.4, 1], c: [A, B, '#ffffff'], g: 500, st: 1 }); emit('hex', 5, { x, y, h: 18, hr: 10, r: 8, life: [.18, .34], s: [6, 15], c: [A, B], rot: 0 }); }
-  else if (type === 'warn') emit('zap', 26, { x, y, h: 60, hr: 260, r: r * .8, life: [.15, .3], s: [26, 16], c: ['#8fd0ff', '#ffb0a0'], dlr: 2.6, w: .1 }); // 낙뢰가 모이는 하늘
+  else if (type === 'warn' && !v[4]) emit('zap', 26, { x, y, h: 60, hr: 260, r: r * .8, life: [.15, .3], s: [26, 16], c: ['#8fd0ff', '#ffb0a0'], dlr: 2.6, w: .1 }); // 낙뢰가 모이는 하늘
   else if (type === 'pull' || type === 'crush') { const big = type === 'crush'; // 중력: 둘레의 빛과 돌이 한가운데로 빨려 든다
     emit('spark', big ? 70 : 42, { x, y, h: 6, hr: 46, r, edge: 1, v: -r * 2.1, up: [-6, 30], life: [.42, .5], s: [2.8, 1], c: [A, B, '#ffffff'], st: 1.2, dlr: big ? .9 : .25 });
     emit('rock', big ? 26 : 14, { x, y, h: 3, r: r * .9, v: -r * 1.7, up: [20, 60], life: [.5, .6], s: [5, 2], c: ['#5a4a72', '#3a3050'], spin: 8, dlr: big ? .8 : .15 }); emit('puff', 12, { x, y, h: 8, r: r * .9, edge: 1, v: -r * 1.6, up: [5, 20], life: [.55, .65], s: [r * .14, 5], c: ['#5a3a8a', '#3a2858'], a: .6, dlr: big ? .7 : .1 }); shake = Math.max(shake, near * .5);
@@ -6694,6 +6709,9 @@ function fxDraw(v, c, age, life) { // 효과가 사는 동안 매 장면: 바닥
   } else if (type === 'sil') { const d = vol('dome', x, y, 0, r * ease(k * 1.6), r * .5 * ease(k * 1.6), A, B, (1 - k) * .9, k); d.rotation.y = age * 3; shock(r); mark(r * .6, 1 - k, -age * 2); if (Math.random() < .5) { const a = Math.random() * 6.28, b = a + .9, f = fl0(x, y) + 6; zigzag([x + Math.cos(a) * r * .9, f, y + Math.sin(a) * r * .9], [x + Math.cos(b) * r * .9, f, y + Math.sin(b) * r * .9], 1.8, A, .12, { n: 5 }); }
   } else if (type === 'push') { shock(r * 1.15, age / .45); shock(r * 1.3, (age - .1) / .45, A, B, .7); const d = vol('dome', x, y, 0, r * ease(k * 1.3), r * .35 * ease(k * 1.3), A, B, 1 - k, k); d.rotation.y = -age * 2;
   } else if (type === 'block') { shock(r * 1.3); }
+  else if (type === 'warn' && v[4]) { // 하우저의 집중 포격: 바닥 표시가 떠 있다가 끝에 포탄이 내려꽂힌다
+    disc('warn', x, y, r, A, B, out, k, 2); mark(r * .6, out * .8, age); const left = life - age; if (left < .35) { const m = new THREE.Mesh(smokeGeo, gmat('#ffb45a')); m.scale.set(6, 20, 6); m.position.set(x, fl0(x, y) + 20 + left * 2000, y); dyn.add(m); }
+  }
   else if (type === 'warn') { disc('warn', x, y, r, A, B, out, k, 2); vol('col', x, y, 0, r * (.06 + .16 * k), 760, '#4fa8ff', '#e6f6ff', out * (.25 + .5 * k), 0, -1.5); if (Math.random() < .06 + k * .3) { const a = Math.random() * 6.28, q = r * .8 * Math.random(), f = fl0(x, y); zigzag([x, f + 640, y], [x + Math.cos(a) * q, f + 240 * Math.random(), y + Math.sin(a) * q], 2.6, '#6fc0ff', .14, { n: 6 }); }
   } else if (type === 'pull' || type === 'crush') { const big = type === 'crush', kk = big ? Math.min(1, k * 1.15) : k, cs = big ? 8 + 26 * ease(k * 1.4) * (k > .9 ? (1 - k) * 10 : 1) : 13 * Math.sin(Math.PI * Math.min(1, k * 1.1)), f = fl0(x, y);
     disc('grav', x, y, r * (1 - kk * .35), A, B, out, k, 1.6); shock(r, 1 - (kk * (big ? 3 : 1.6)) % 1, A, B, .8); if (big) shock(r, 1 - (kk * 3 + .5) % 1, A, B, .6); vol('col', x, y, 0, r * .16 * (1 - kk * .4), big ? 130 : 80, A, B, out * .7, 0, 2.5);
@@ -6717,7 +6735,8 @@ function fxPersist(dt, now, my) { // 계속 있는 것들의 입자: 장판, 연
     else if (kind === 'ward') { P('spark', 7, { h: 2, edge: 1, r, up: [70, 170], life: [.5, 1], s: [2.2, 1], c: ['#ffd257', '#fff6d2'], st: 1.8 }); P('hex', 2, { h: 6, up: [14, 34], life: [1, 1.6], s: [4, 7], c: ['#ffd257', '#ffe9a0'], rot: 0 }); }
     else { P('star', 5, { h: 3, hr: kind === 'slow' ? 60 : 8, up: kind === 'slow' ? [-26, -8] : [0, 6], life: [.6, 1.3], s: [kind === 'slow' ? 3.4 : 5, 1], c: ['#ffffff', '#bfe8ff'], v: 16, spin: 2 }); P('puff', 1.5, { h: 5, up: [2, 9], life: [1.4, 2.2], s: [14, 30], c: ['#d6f0ff'], a: .26, v: 10 }); }
   }
-  for (const [x, y, r, z] of smokes()) { M.ref = z || 0; const n = leanEffects ? 0 : rate(5, dt); if (n && Math.hypot(x - me.x, y - me.y) < 1500) emit('puff', n, { x, y, h: M.boxes ? 6 : 10 - fl0(x, y) + r * .1, hr: M.boxes ? 34 : r * .4, r: r * .86, edge: 1, up: [4, 12], life: [1.4, 2.2], s: [r * .2, r * .34], c: ['#c3ccd8', '#dbe2ea'], a: .5, v: 5, spin: .3 }); } // 연막 가장자리가 뭉게뭉게 풀린다
+  for (const [x, y, r, z, a] of smokes()) { M.ref = z || 0; if (a != null) { if (Math.hypot(x - me.x, y - me.y) < 1500) { const at = { x, y, r: 24 }, n = rate(5, dt), s = rate(3, dt); if (n) emit('flame', n, { ...at, h: 6, hr: 50, up: [40, 90], life: [.35, .7], s: [15, 6], c: ['#ff7a1f', '#ffa02e', '#ff5414'], v: 6, w: .5 }); if (s) emit('spark', s, { ...at, h: 50, up: [60, 150], life: [.5, 1], s: [1.6, .8], c: ['#ffd27a'], v: 24, st: .8 }); } continue; } // 불장벽에서 튀는 불꽃
+    const n = leanEffects ? 0 : rate(5, dt); if (n && Math.hypot(x - me.x, y - me.y) < 1500) emit('puff', n, { x, y, h: M.boxes ? 6 : 10 - fl0(x, y) + r * .1, hr: M.boxes ? 34 : r * .4, r: r * .86, edge: 1, up: [4, 12], life: [1.4, 2.2], s: [r * .2, r * .34], c: ['#c3ccd8', '#dbe2ea'], a: .5, v: 5, spin: .3 }); } // 연막 가장자리가 뭉게뭉게 풀린다
   M.ref = me.z;
   for (const q of others.values()) { if (!q.vis || q.covered) continue; const at = { x: q.x, y: q.y, h: q.z - fl0(q.x, q.y) + 3 };
     if (q.spd > 300) { const n = rate(50, dt); if (n) emit('spark', n, { ...at, hr: 34, r: 8, vx: -Math.cos(q.a) * 40, vy: -Math.sin(q.a) * 40, life: [.2, .4], s: [3, 1], c: HUE[q.c] || ['#ffffff'], st: 2 }); } // 돌진하는 사람 뒤의 빛
@@ -6798,18 +6817,49 @@ function toss(p, fn) { // 멀리 던지는 스킬은 0.3초 날아간 뒤에 터
 }
 const blindIf = (x, y, z) => { const off = Math.atan2(y - me.y, x - me.x) - yaw, half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect); // 터지는 순간 가깝고, 안 가려지고, 화면 안에 보이면 눈이 먼다
   if (S && S.my && S.my.al && dist(me, { x, y }) < 500 && !blocked(me, { x, y, z }) && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < half) { me.blindT = 2; play('blind'); } };
-const flash = (p, c) => { if (!c) p = land(p); else if (M.boxes) p.z = Math.round(M.floor(p.x, p.y, me.z)); const t = performance.now(), who = S.my?.c; fx.push({ z: p.z, z0: me.z, v: ['toss', me.x, me.y, p.x, p.y, c && c.x, c && c.y], t, c: who }, { z: p.z, v: ['fuse', p.x, p.y], t, c: who }); setTimeout(() => { fx.push({ z: p.z, v: ['flash', p.x, p.y, 500], t: performance.now(), c: who }); blindIf(p.x, p.y, p.z); }, 1000); send({ t: 'flash', ...p, cx: c && Math.round(c.x), cy: c && Math.round(c.y) }); }; // 섬광탄: 바로 알리고, 모두의 화면에서 1초 뒤에 터진다
-function curveFlash(side) { // 휘는 섬광: 앞으로 가다가 옆(side 1 = 오른쪽)으로 휘어 떨어진다. 가는 길에 벽이 있으면 그 앞에 떨어진다
-  const c = ahead(260), e = { x: c.x - Math.sin(yaw) * 240 * side, y: c.y + Math.cos(yaw) * 240 * side };
+const flash = (p, c) => { if (!c) p = land(p); else if (M.boxes) p.z = Math.round(M.floor(p.x, p.y, me.z)); const t = performance.now(), who = S.my?.c; fx.push({ z: p.z, z0: me.z, v: ['toss', me.x, me.y, p.x, p.y, c && c.x, c && c.y], t, c: who }, { z: p.z, v: ['fuse', p.x, p.y], t, c: who }); setTimeout(() => { fx.push({ z: p.z, v: ['flash', p.x, p.y, 500], t: performance.now(), c: who }); if (who !== 'arc') blindIf(p.x, p.y, p.z); }, 1000); send({ t: 'flash', ...p, cx: c && Math.round(c.x), cy: c && Math.round(c.y) }); }; // 섬광탄: 바로 알리고, 모두의 화면에서 1초 뒤에 터진다. 아크만 자기 섬광에 눈이 안 먼다
+function curvePath(side) { // 휘는 섬광: 앞으로 가다가 옆(side 1 = 오른쪽)으로 휘어 떨어진다. 가는 길에 벽이 있으면 그 앞에 떨어진다
+  const c = ahead(260), e = { x: c.x - Math.sin(yaw) * 240 * side, y: c.y + Math.cos(yaw) * 240 * side }, at = [];
   let p = { x: Math.round(me.x), y: Math.round(me.y) }, end = 0;
-  for (let i = 1; i <= 20; i++) { const k = i / 20, x = (1 - k) * (1 - k) * me.x + 2 * k * (1 - k) * c.x + k * k * e.x, y = (1 - k) * (1 - k) * me.y + 2 * k * (1 - k) * c.y + k * k * e.y; if (!free(x, y)) break; p = { x: Math.round(x), y: Math.round(y) }; end = k; }
-  flash(p, { x: me.x + (c.x - me.x) * end, y: me.y + (c.y - me.y) * end }); // 끊긴 데까지만 그리게 가운데 점도 줄인다
+  for (let i = 1; i <= 20; i++) { const k = i / 20, x = (1 - k) * (1 - k) * me.x + 2 * k * (1 - k) * c.x + k * k * e.x, y = (1 - k) * (1 - k) * me.y + 2 * k * (1 - k) * c.y + k * k * e.y; if (!free(x, y)) break; at.push(p = { x: Math.round(x), y: Math.round(y) }); end = k; }
+  return { p, at, c: { x: me.x + (c.x - me.x) * end, y: me.y + (c.y - me.y) * end } }; // 끊긴 데까지만 그리게 가운데 점도 줄인다
+}
+const curveFlash = side => { const { p, c } = curvePath(side); flash(p, c); };
+// 휘는 섬광의 방향 고르기: Q를 누르면 두 길이 보이고, 왼쪽이나 오른쪽을 눌러 던진다. Q를 다시 누르면 그만둔다
+const bending = () => me.bend && playing() && S.my && S.my.al && S.my.c === 'arc';
+function bendGo(side) { me.side = side; cast('Q'); me.side = 0; me.bend = false; }
+function drawBend(CW, CH) {
+  const on = bending(); document.body.classList.toggle('bend', !!on); if (!on) return;
+  for (const side of [-1, 1]) {
+    const col = side < 0 ? '#ffd166' : '#82ebda', pts = curvePath(side).at.map((q, i) => new THREE.Vector3(q.x, me.z + 26 - i, q.y).project(camera)).filter(v => v.z < 1).map(v => [(v.x + 1) / 2 * CW, (1 - v.y) / 2 * CH]);
+    ctx.fillStyle = col; pts.forEach(([x, y], i) => { ctx.beginPath(); ctx.arc(x, y, i === pts.length - 1 ? 9 : 3.5, 0, 7); ctx.fill(); });
+    if (!TOUCH) text(side < 0 ? '◀ 왼쪽 클릭' : '오른쪽 클릭 ▶', CW / 2 + side * 110, CH * .62, 20, col);
+  }
+  text(TOUCH ? '던질 방향을 누르세요' : 'Q를 다시 누르면 취소', CW / 2, CH * (TOUCH ? .4 : .66), 15, '#ffffff');
 }
 function curtain(len, d) { // 장막: 앞으로 일직선으로 이어지는 연막. 벽을 만나면 거기서 끝난다
   let t = len; for (const r of hard()) t = Math.min(t, rayRect(me.x, me.y, Math.cos(yaw), Math.sin(yaw), r));
   for (let a = 130; a <= Math.max(130, t); a += 130) smokeAt(ahead(a), 75, d);
 }
 function smokeAt(p, r, d) { toss(p, p => { send({ t: 'smoke', ...p, r, d }); extra.push({ s: [p.x, p.y, r, p.z], until: performance.now() + 1500 }); }); }
+// 지도에서 고르는 스킬(헤이즈의 연막, 하우저의 집중 포격): 한 번 누르면 큰 지도가 열리고, 지도에서 누른 자리에 쓴다. pick은 지도가 열려 있는 동안의 { 커서 자리(화면 좌표), 스킬 키, 캐릭터 }
+let pickMap = null;
+const SHELLS = [[0, 0], [200, 0], [-200, 0], [0, 200], [0, -200]]; // 집중 포격이 떨어지는 자리 (rules.js의 SHELLS와 같다)
+const bigMs = () => Math.min(hud.width * .8 / W, hud.height * .66 / H); // 큰 지도의 배율
+const pickOn = () => !!pickMap && playing() && S.my?.al && S.my.c === pickMap.c && !(me.darkT > 0);
+const pickPt = () => { // 커서가 가리키는 맵 자리. ok는 쓸 수 있는 자리인지 (맵 안이고 벽 속이 아님)
+  const ms = bigMs(), x = Math.round((pickMap.x - hud.width / 2) / ms + W / 2), y = Math.round((pickMap.y - hud.height / 2) / ms + H / 2), z = M.boxes ? Math.round(M.floor(x, y, me.z)) : undefined;
+  return { x, y, z, ok: x > 0 && y > 0 && x < W && y < H && !hard(z).some(r => circRect(x, y, 5, r)) };
+};
+function mapPick(k, fn) { // 지도를 여는 첫 번째 누름은 false라서 횟수나 필살기 점수를 쓰지 않는다
+  if (!pickMap) {
+    if (me.darkT > 0) { note('어두워서 지도를 볼 수 없습니다'); return false; }
+    const ms = bigMs(); pickMap = { x: hud.width / 2 + (me.x - W / 2) * ms, y: hud.height / 2 + (me.y - H / 2) * ms, k, c: S.my.c }; mouse.down = mouse.right = false; mouse.nx = 0;
+    return false;
+  }
+  const { ok, ...p } = pickPt(); if (!ok) { note('벽 안이나 맵 밖에는 쓸 수 없습니다'); return false; }
+  pickMap = null; fn(p);
+}
 function zone(p, kind, r, d) { toss(p, p => send({ t: 'zone', x: Math.round(p.x), y: Math.round(p.y), z: p.z, kind, r, d })); }
 const here = () => ({ x: me.x, y: me.y, z: M.boxes ? M.floor(me.x, me.y, me.z) : undefined }); // 내가 선 자리
 function cannon(p) { toss(p, p => { send({ t: 'boom', x: Math.round(p.x), y: Math.round(p.y), z: p.z, c: 1 }); ring('boom', p, 150); }); } // 하우저의 포탄
@@ -7102,7 +7152,8 @@ function minimapBase(ms) {
 function miniMap(ctx, ms, now, alive, at) { // 지도 하나: 경기 화면의 미니맵과 조종 창의 큰 지도
   ctx.drawImage(minimapBase(ms),0,0,mini.width/ms,mini.height/ms);
   ctx.fillStyle = '#7fd6c2'; for (const [x, y, w, h] of barriers()) ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = 'rgba(200,208,220,.8)'; for (const [x, y, r] of smokes()) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+  ctx.fillStyle = 'rgba(200,208,220,.8)'; for (const [x, y, r, , f] of smokes()) { ctx.beginPath(); if (f == null) ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = '#ff7a1f'; ctx.lineWidth = 14; for (const [x, y, , , f] of smokes()) if (f != null) { const c = Math.cos(f) * 30, s = Math.sin(f) * 30; ctx.beginPath(); ctx.moveTo(x - c, y - s); ctx.lineTo(x + c, y + s); ctx.stroke(); }
   if (S.dev) { ctx.fillStyle = Math.floor(now / 250) % 2 ? '#ff4444' : '#ffd166'; ctx.fillRect(S.dev.x - 22, S.dev.y - 22, 44, 44); }
   const mark = (x, y) => { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 12; ctx.strokeRect(x - 42, y - 42, 84, 84); }; // 장치 표시: 노란 네모
   if (S.dd) mark(S.dd[0], S.dd[1]);
@@ -7192,7 +7243,12 @@ function frame() {
 
   for (const k in poolN) poolN[k] = 0; // 임시 재질을 처음부터 다시 돌려 쓴다
   dyn.clear(); fxFrame(dt, now, my); energyTex.offset.y = now / 4000;
-  for (const [x, y, r, z] of smokes()) { const m = fxMesh(M.boxes ? puffCap : puffGeo, 'smk', newSmk, 0, '#8d98a8', '#e9eef5', 1, 0, 0); if (M.boxes) { m.scale.set(r, smokeH(M, x, y, r, z || 0), r); m.position.set(x, z || 0, y); } else { m.scale.setScalar(r); m.position.set(x, 10, y); } m.material.uniforms.sz.value.set(r % 7, r % 5, 0); } // 연막: 빈틈없이 가리는 공 겉면에서 구름이 천천히 흐른다
+  for (const [x, y, , z = 0, a] of smokes()) if (a != null) { // 불장벽: 한 칸씩 이어 선 불의 판이 바닥에서 솟는다
+    const at = fireAt[x + ',' + y] ||= [now, 0]; if (now - at[1] > 500) at[0] = now; at[1] = now;
+    const h = (M.boxes ? 64 : 100) * (1 - (1 - Math.min(1, (now - at[0]) / 350 + .1)) ** 3), m = fxMesh(unitBox, 'wal', newWal, 4, '#ff5a12', '#ffd45e', 1, x * Math.cos(a) + y * Math.sin(a), -10);
+    m.scale.set(60, h, 6); m.position.set(x, M.floor(x, y, z) + h / 2, y); m.rotation.y = -a; m.material.uniforms.sz.value.set(60, h, 6);
+  }
+  for (const [x, y, r, z, fa] of smokes()) { if (fa != null) continue; const m = fxMesh(M.boxes ? puffCap : puffGeo, 'smk', newSmk, 0, '#8d98a8', '#e9eef5', 1, 0, 0); if (M.boxes) { m.scale.set(r, smokeH(M, x, y, r, z || 0), r); m.position.set(x, z || 0, y); } else { m.scale.setScalar(r); m.position.set(x, 10, y); } m.material.uniforms.sz.value.set(r % 7, r % 5, 0); } // 연막: 빈틈없이 가리는 공 겉면에서 구름이 천천히 흐른다
   kitFields(dt, my); kitStates(now, dt);
   for (const [x, y, r, kind, , z] of S.zn) { M.ref = z || 0; const [a, b] = ZONEHUE[kind]; disc(kind, x, y, r, a, b, 1, 0, 1); // 장판: 종류마다 다른 바닥 무늬
     if (kind === 'grav') vol('dome', x, y, 0, r, r * .55, a, b, .6, 0).rotation.y = now / 4000; else if (kind === 'ward') vol('col', x, y, 0, r, 34, a, b, .5, 0, .6); }
@@ -7261,7 +7317,7 @@ function frame() {
     const { v, t } = fx[i], age = (now - t) / 1000; M.ref = fx[i].z;
     const len = Math.hypot(v[3] - v[1], v[4] - v[2]), fly = len / 3000; // 총알은 초속 3000으로 날아가는 것처럼 보인다 (판정은 즉시)
     const h1 = v[0] === 'shot' && v[5] != null ? v[5] : M.floor(v[1], v[2], fx[i].z0 ?? fx[i].z) + 24, h2 = v[0] === 'shot' && v[6] != null ? v[6] : Math.max(M.floor(v[3], v[4]), M.floor(v[3] - (v[3] - v[1]) / (len || 1) * 20, v[4] - (v[4] - v[2]) / (len || 1) * 20)) + 22; // 쏜 사람과 맞은 자리의 높이
-    const life = v[0] === 'shot' ? fly + 0.25 : v[0] === 'toss' ? 0.3 : v[0] === 'fuse' ? 1 : v[0] === 'mark' ? 4 : v[0] === 'warn' ? 3 : v[0] === 'bolt' ? 0.35 : v[0] === 'boom' ? 0.9 : v[0] === 'crush' ? 1.5 : v[0] === 'stop' ? 2 : v[0] === 'scan' ? 1.2 : v[0] === 'kfx' ? KFX_LIFE[SKINS[v[3] - 1].t] : 0.6;
+    const life = v[0] === 'shot' ? fly + 0.25 : v[0] === 'toss' ? 0.3 : v[0] === 'fuse' ? 1 : v[0] === 'mark' ? 4 : v[0] === 'warn' ? v[4] || 3 : v[0] === 'bolt' ? 0.35 : v[0] === 'boom' ? 0.9 : v[0] === 'crush' ? 1.5 : v[0] === 'stop' ? 2 : v[0] === 'scan' ? 1.2 : v[0] === 'kfx' ? KFX_LIFE[SKINS[v[3] - 1].t] : 0.6;
     if (!fx[i].go) { fx[i].go = 1; if (FXHUE[v[0]]) { fxStart(v, fx[i].c); if (v[0] === 'boom') scorch(v[1], v[2], v[3] * .8, boomKind(v[3], fx[i].c) === 'sky' ? ['#4fa8ff', '#e6f6ff'] : v[3] === 170 ? ['#7a1fff', '#e0c8ff'] : ['#ff5a14', '#ffd27a']); } } // 처음 나타날 때 입자를 뿜는다
     if (age > life) { fx.splice(i, 1); continue; }
     if (v[0] === 'shot') {
@@ -7391,10 +7447,19 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   }
 
   // 미니맵
-  const big = bigMap && !(me.darkT > 0) && !seeing(), ms = view === 'top' ? 0 : big ? Math.min(CW * .8 / W, CH * .66 / H) : seeing() ? Math.min(CW * .26 / W, CH * .27 / H) : Math.min(.125, CW*.2/W,CH*.21/H); // M: 화면 가운데 큰 지도
+  if (!pickOn()) pickMap = null; document.body.classList.toggle('picking', !!pickMap); // 쓰러지거나 라운드가 끝나면 닫힌다
+  const big = (bigMap && !(me.darkT > 0) || !!pickMap) && !seeing(), ms = view === 'top' ? 0 : big ? bigMs() : seeing() ? Math.min(CW * .26 / W, CH * .27 / H) : Math.min(.125, CW*.2/W,CH*.21/H); // M: 화면 가운데 큰 지도
+  if (pickMap) { ctx.fillStyle = 'rgba(4,14,22,.72)'; ctx.fillRect(0, 0, CW, CH); } // 고르는 동안 지도가 잘 보이게 뒤를 어둡게
   ctx.save(); if (big) ctx.translate((CW - W * ms) / 2, (CH - H * ms) / 2); else ctx.translate(14, 14); ctx.scale(ms, ms);
   if (ms) miniMap(ctx, ms, now, alive, seeing() ? watch : null);
   ctx.restore();
+  drawBend(CW, CH);
+  if (pickMap) { // 자리 고르기: 커서 둘레에 효과가 미치는 만큼 원. 쓸 수 없는 자리면 빨강
+    const boom = pickMap.k === 'X', what = CHARS[pickMap.c].ab[pickMap.k][0]; ctx.save(); ctx.strokeStyle = pickPt().ok ? '#fff' : '#ff5a5a'; ctx.fillStyle = boom ? 'rgba(255,122,47,.28)' : 'rgba(200,208,220,.35)'; ctx.lineWidth = 2;
+    for (const [dx, dy] of boom ? SHELLS : [[0, 0]]) { ctx.beginPath(); ctx.arc(pickMap.x + dx * ms, pickMap.y + dy * ms, (boom ? 150 : 90) * ms, 0, 7); ctx.fill(); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(pickMap.x - 8, pickMap.y); ctx.lineTo(pickMap.x + 8, pickMap.y); ctx.moveTo(pickMap.x, pickMap.y - 8); ctx.lineTo(pickMap.x, pickMap.y + 8); ctx.stroke(); ctx.restore();
+    text(TOUCH ? `${what}: 지도를 누르세요 · ${pickMap.k} 단추를 다시 누르면 닫기` : `${what}: 지도를 클릭하세요 · 우클릭이나 ${pickMap.k}로 닫기`, CW / 2, (CH - H * ms) / 2 - 12, 17, '#ffe7a8');
+  }
   if (me.darkT > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, me.darkT / .4)})`; ctx.fillRect(0, 0, CW, CH); text(`암전! ${me.darkT.toFixed(1)}초`, CW / 2, CH * 0.36, 24, '#c9b6ff'); } // 베일의 암전: 섬광과 같은 방식으로 완전히 깜깜하다
   if (me.blindT > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, me.blindT / .4)})`; ctx.fillRect(0, 0, CW, CH); text(`섬광! ${me.blindT.toFixed(1)}초`, CW / 2, CH * 0.36, 24, '#555'); } // 섬광과 눈부심: 조준점과 미니맵까지 완전히 하얗고, 끝나기 0.4초 전부터 돌아온다
 
@@ -7547,7 +7612,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   }
   if (!alive && !cine && !seeing() && others.has(watch)) text('관전 중: ' + others.get(watch).n + (ADMIN ? '' : ' (클릭하면 다음 팀원)'), CW / 2, 84, 20, '#ffd166');
   document.body.classList.toggle('play', !ADMIN && !spec && !lobbyOpen);
-  if (!ADMIN && !lobbyOpen && !locked && !shopOn() && alive && !TOUCH) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(CW/2-149,70,298,30);text('클릭하여 조준　 /　 ESC 메뉴 · 나가기',CW/2,90,13,'#d5f6f0'); }
+  if (!ADMIN && !lobbyOpen && !locked && !shopOn() && !pickMap && alive && !TOUCH) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(CW/2-149,70,298,30);text('클릭하여 조준　 /　 ESC 메뉴 · 나가기',CW/2,90,13,'#d5f6f0'); }
   if (S.pz) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, CH / 2 - 60, CW, 90); text('일시정지', CW / 2, CH / 2, 44, '#ffd166'); }
   if (S.ph === 'prep' && !seeing()) text(`${role} 준비! ${tm}`, CW / 2, CH / 2 - 80, 44, '#ffd166');
   if (S.msg !== msgWas) { msgWas = S.msg; msgT = now; }
@@ -7661,9 +7726,9 @@ const LAB_HITS = (() => {
     gard: [{ ev: walls(130, 6) }, { d: 110, ev: me({ t: 'aoe', k: 'push' }) }, { ev: ev({ t: 'armor' }), tip: SHOOT + '. 피해가 절반입니다' }, { ev: o => [[-70, -70, 140, 16], [-70, 54, 140, 16], [-70, -70, 16, 140], [54, -70, 16, 140]].map(([x, y, w, h]) => ({ t: 'wall', r: [Math.round(o.q.x) + x, Math.round(o.q.y) + y, w, h], d: 8 })) }],
     warden: [{ mate: 1, ev: o => [{ t: 'link', id: o.mid }], tip: '이어진 상대 편을 쏴 보세요. 피해를 나눠 받습니다' }, { ev: o => { const b = o.at({}, 0, 0, -120); return [o.at({ t: 'put', k: 'wire', x2: b.x, y2: b.y }, 0, 0, 120)]; }, tip: '줄을 밟고 있으면 1초 뒤에 걸립니다' }, { pre: o => { o.q.hp = 60; }, ev: me({ t: 'zone', kind: 'heal', r: 90, d: 4 }) }, { ev: me({ t: 'zone', kind: 'ward', r: 150, d: 8 }), tip: SHOOT + '. 피해가 절반입니다' }],
     hawk: [{ ev: o => [o.at({ t: 'zone', kind: 'slow', r: 90, d: 8 }), o.at({ t: 'rv', r: 90, d: 8 })], tip: '걸어 보세요. 덫 안에서는 느려집니다' }, { ev: o => [o.shoot(400, { mk: 1 })] }, run(Math.PI, 150, .15), { ev: shoot(900) }],
-    ember: [{ ev: at({ t: 'zone', kind: 'burn', r: 100, d: 5 }, 0, 300), tip: '불에서 나오면 피해가 멈춥니다' }, { ev: row({ t: 'zone', kind: 'burn', r: 48, d: 5 }, [180, 90, 0, -90]), tip: '옆으로 비키면 피해가 멈춥니다' }, { ev: o => [o.shoot(400, { fb: 1 })] }, { ev: at({ t: 'zone', kind: 'burn', r: 220, d: 7 }, 0, 300), tip: '불에서 나오면 피해가 멈춥니다' }],
+    ember: [{ ev: at({ t: 'zone', kind: 'burn', r: 100, d: 5 }, 0, 300), tip: '불에서 나오면 피해가 멈춥니다' }, { ev: o => [...row({ t: 'zone', kind: 'burn', r: 48, d: 5 }, [180, 90, 0, -90])(o), { ...o.at({ t: 'fwall' }, o.d, 300), a: o.q.a }], tip: '양옆이 불장벽입니다. 뚫고 나가면 피해가 멈춥니다' }, { ev: o => [o.shoot(400, { fb: 1 })] }, { ev: at({ t: 'zone', kind: 'burn', r: 220, d: 7 }, 0, 300), tip: '불에서 나오면 피해가 멈춥니다' }],
     fuse: [{ ev: o => [o.at({ t: 'put', k: 'bomb' }, 0, 300), { t: 'det', in: 2000 }], tip: '2초 뒤에 터집니다. 그 전에 쏘면 부서집니다' }, { ev: at({ t: 'put', k: 'mine' }), tip: '밟고 있으면 1초 뒤에 터집니다' }, { d: 420, ...run(0, 370, .92, 53), ev: ev({ t: 'blast' }) }, { ev: row({ t: 'boom' }, [130, 0, -130], 300) }],
-    howser: [{ ev: at({ t: 'boom', c: 1 }, 0, 500) }, { ev: at({ t: 'rv', r: 550, d: 4 }, 0, 300) }, {}, { ev: row({ t: 'boom', c: 1 }, [0, 200, -200, 0, 0], 500, [0, 0, 0, 200, -200]), tip: '가만히 있으면 첫 발에 맞습니다. 피해 보세요' }],
+    howser: [{ ev: at({ t: 'boom', c: 1 }, 0, 500) }, { ev: at({ t: 'rv', r: 550, d: 4 }, 0, 300) }, {}, { ev: at({ t: 'strike' }), tip: '바닥에 표시가 뜨고 3초 뒤에 떨어집니다. 피해 보세요' }],
     lumi: [{ mate: 1, ev: o => [{ t: 'beam', id: o.mid }] }, { mate: 1, ev: o => [{ t: 'give', id: o.mid }] }, { ev: ev({ t: 'heal', amt: 20, over: true }) }, { mate: 1, pre: o => { o.m.al = false; }, ev: ev({ t: 'revive', in: 900 }) }],
     mirror: [{ ev: o => [{ ...o.at({ t: 'decoy' }, o.d), a: o.q.a + .12 }], tip: '달려오는 것은 분신입니다. 피해가 없습니다' }, { ev: o => [{ ...o.at({ t: 'decoy' }, o.d), a: o.q.a + 1.2 }, o.at({ t: 'swap' }, o.d - 40, 1400, -110)] }, { ev: walls(150, 8, 1), tip: '벽으로 걸어 보세요. 그냥 지나갑니다' }, { ev: o => [-.5, -.25, 0, .25, .5].map(a => ({ ...o.at({ t: 'decoy' }, o.d), a: o.q.a + a })), tip: '달려오는 것은 모두 분신입니다' }],
     grav: [{ ev: at({ t: 'aoe', k: 'pull' }, 150, 300) }, { ev: at({ t: 'zone', kind: 'grav', r: 160, d: 7 }, 0, 300), tip: '가만히 있어도 떠오릅니다. 조준이 흔들립니다' }, { ev: at({ t: 'aoe', k: 'hvy' }, 0, 300), tip: '걷고 뛰어 보세요. 느리고 못 뜁니다' }, { ev: at({ t: 'aoe', k: 'crush' }, 140), tip: '끌려간 뒤 1.5초 안에 못 나오면 터집니다' }],
@@ -7737,7 +7802,7 @@ if (LAB) {
   const FX = [ // [이름, 걸려 있는가]. 시간은 걸려 있던 동안을 잰 값
     ['섬광: 화면이 하얘짐', (s, p, now) => me.blindT > 0 && !hit.res.has('눈부심') && !(p.dazzle > now)], ['눈부심', (s, p, now) => p.dazzle > now], ['암전: 화면이 깜깜해짐', () => me.darkT > 0], ['시간 정지: 못 움직임', (s, p, now) => p.tst > now], ['얼어붙음: 못 움직임', (s, p, now) => p.root > now && !(p.tst > now)],
     ['느려짐', (s, p, now) => isSlowed() || p.hvy > now || p.tar > now], ['점프 못 함', (s, p, now) => p.hvy > now], ['스킬 봉인', (s, p, now) => p.sil > now], ['총 잠김', (s, p, now) => p.jammed > now], ['불붙음', (s, p, now) => p.brn > now], ['시야에 잉크', (s, p, now) => p.stain > now], ['시야가 갈라짐', (s, p, now) => p.prism > now], ['화면이 일그러짐', (s, p, now) => p.warp > now],
-    ['지나간 길이 드러남', (s, p, now) => p.trail > now], ['위치 드러남', (s, p, now) => p.mkT > now || s.rv.some(r => r.team === 1 && r.end > now && near(p, r.x, r.y, r.r))], ['연막 속', (s, p) => s.sm.some(o => near(p, o.x, o.y, o.r))], ['미끄러운 바닥', (s, p) => s.zn.some(z => z.kind === 'ice' && on(s, p, z, z.r))], ['무중력', (s, p) => s.zn.some(z => z.kind === 'grav' && on(s, p, z, z.r))]];
+    ['지나간 길이 드러남', (s, p, now) => p.trail > now], ['위치 드러남', (s, p, now) => p.mkT > now || s.rv.some(r => r.team === 1 && r.end > now && near(p, r.x, r.y, r.r))], ['연막 속', (s, p) => s.sm.some(o => o.f == null && near(p, o.x, o.y, o.r))], ['미끄러운 바닥', (s, p) => s.zn.some(z => z.kind === 'ice' && on(s, p, z, z.r))], ['무중력', (s, p) => s.zn.some(z => z.kind === 'grav' && on(s, p, z, z.r))]];
   const hitDone = () => { if (!hit) return; for (const d of [hit.d, hit.m]) if (d) putDoll(d); hit = null; };
   const wipe = s => { for (const k of ['tools', 'sm', 'br', 'rv', 'zn', 'dr', 'ob', 'dl', 'orb']) s[k] = []; };
   const hitBy = (c, k) => {
