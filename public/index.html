@@ -32,8 +32,25 @@
   #filters { margin-bottom:10px;display:flex;flex-wrap:wrap;gap:5px;align-items:center }
   #filters button { padding:5px 9px;font-size:14px }
   input { font: inherit; background: #0f1420; color: inherit; border: 1px solid #3a4866; border-radius: 8px; padding: 8px 10px; width: 160px; }
-  #admin { display: none; position: fixed; right: 10px; top: 70px; width: 300px; max-height: calc(100vh - 90px); overflow: auto; background: rgba(8, 11, 18, .9); border: 1px solid #263044; border-radius: 10px; padding: 12px; }
-  #admin h3 { margin: 0 0 8px; } #alist button, #aall { display: block; width: 100%; text-align: left; margin-top: 6px; font-size: 13px; }
+  #admin { display: none; position: fixed; right: 10px; top: 70px; width: 300px; max-height: calc(100vh - 90px); overflow: auto; background: #0a1c27f2; border: 1px solid #8ccac544; padding: 14px; box-sizing: border-box; word-break: keep-all; }
+  #admin h3 { margin: 0 0 8px; font-size: 15px; color: #7df4e5; } #admin *, #cup * { box-sizing: border-box; } #admin [hidden], #cup [hidden] { display: none; }
+  #admin button, #cup button { border-radius: 0; background: #88c3df19; border: 1px solid #91cadd55; font-weight: 700; font-size: 14px; } #admin button:hover:not(:disabled, .on), #cup button:hover:not(:disabled, .on) { border-color: #7df4e5; color: #7df4e5; } #admin button:disabled, #cup button:disabled { opacity: .4; cursor: default; }
+  #admin button.go { background: #ff5345; border-color: #ff5345; color: #fff; font-weight: 900; } #admin button.go:hover:not(:disabled) { background: #fff6e7; color: #101f2b; } #admin button.on { background: #cefff3; color: #071927; } #admin select, #admin input:not([type=checkbox]), #admin textarea { font: inherit; font-size: 14px; border-radius: 0; background: #00121ebb; color: inherit; border: 1px solid #3a5866; padding: 7px 9px; }
+  #alist button, #aall { display: block; width: 100%; text-align: left; margin-top: 6px; font-size: 13px; }
+  #admin.board { inset: 0; width: auto; max-height: none; border: 0; padding: 18px clamp(18px, 2.4vw, 44px); overflow: auto; background: linear-gradient(120deg, #061923f2, #092635c9 56%, #051620ee), #061620 url(art/intro/lobby.webp) center / cover; }
+  #admin.board #actl { min-height: 100%; display: flex; flex-direction: column; gap: 16px; } #admin.board .watch, #admin:not(.board) .prep { display: none; }
+  .chead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } #admin .chead input { font-size: 24px; font-weight: 900; width: min(420px, 40vw); padding: 6px 12px; } .ccode { padding: 4px 14px; background: #ffd166; color: #071927; font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; } .ccode small { font-size: 12px; margin-right: 8px; } .chead #astate { margin-left: auto; color: #c1d4dc; font-size: 14px; }
+  .cgrid { flex: 1; display: grid; grid-template-columns: 270px minmax(0, 1fr) 290px; gap: 22px; min-height: 0; } #admin:not(.board) .cgrid { display: block; } .cgrid > * { min-width: 0; } #admin .row { gap: 8px; margin-top: 8px; } #admin .row > button { flex: 1; white-space: nowrap; }
+  #admin details { margin: 10px 0; font-size: 14px; } #admin summary { cursor: pointer; color: #c1d4dc; } #admin textarea { width: 100%; display: block; margin-top: 8px; resize: vertical; }
+  .cteam { margin-top: 10px; border-left: 3px solid #7df4e5; background: #0b2a38c9; padding: 7px 10px; } .cteam.none { border-color: #ffd166; } .cteam h4 { margin: 0; font-size: 14px; display: flex; justify-content: space-between; } .cteam p { margin: 5px 0 0; display: flex; align-items: center; gap: 8px; font-size: 14px; } .cteam p > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cteam p.off > span { opacity: .45; } #admin .cteam select { width: 92px; padding: 3px 4px; font-size: 13px; }
+  .brk { display: flex; gap: 34px; min-height: 260px; overflow-x: auto; padding: 4px 4px 12px; } .brk > div { flex: 1; min-width: 150px; max-width: 250px; display: flex; flex-direction: column; } .brk h4 { margin: 0 0 8px; font-size: 13px; color: #a0beca; text-align: center; } .brk .col { flex: 1; display: flex; flex-direction: column; } .mc { flex: 1; display: flex; align-items: center; position: relative; padding: 6px 0; --l: 2px solid #8ccac566; }
+  .bm { position: relative; display: block; width: 100%; padding: 0; background: #0b2a38e6; border: 1px solid #8ccac544; text-align: left; } #admin button.bm { padding: 0; background: #0b2a38e6; } .brk > div:not(:last-child) .mc::after { content: ""; position: absolute; left: 100%; width: 17px; height: 50%; top: 50%; border-top: var(--l); border-right: var(--l); } .brk > div:not(:last-child) .mc:nth-child(even)::after { top: auto; bottom: 50%; border-top: 0; border-bottom: var(--l); } .brk > div:not(:first-child) .mc::before { content: ""; position: absolute; right: 100%; width: 17px; top: 50%; border-top: var(--l); }
+  .bm span { display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px; font-size: 15px; font-weight: 700; color: #e8edf5; } .bm span + span { border-top: 1px solid #8ccac52e; } .bm span i { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bm .lose, .bm .tbd { color: #7f9aa6; } .bm .won { background: #7df4e522; } .bm .won b { color: #7df4e5; } .bm.mine { border-color: #7df4e5; } .bm.sel { outline: 2px solid #fff; } .bm.now { border-color: #ff5345; box-shadow: inset 4px 0 #ff5345; }
+  .champ { margin: 0 0 14px; padding: 12px 20px; background: linear-gradient(90deg, #ffd166, #ffd16600); color: #071927; font-size: 24px; font-weight: 900; } .champ small { display: block; font-size: 13px; }
+  .vs { display: grid; gap: 6px; } .vs > div { padding: 9px 12px; background: #0b2a38e6; border-left: 4px solid #ff625c; } .vs > div + div { border-color: #58acff; } .vs b { font-size: 18px; display: flex; justify-content: space-between; } .vs p { margin: 3px 0 0; font-size: 13px; color: #a0beca; } .vs .ok { color: #7df4a8; } .vs .no { color: #ff8f86; } #admin .hint { font-size: 13px; color: #a0beca; margin: 8px 0; } #admin label { font-size: 14px; display: flex; align-items: center; gap: 8px; margin-top: 10px; } #admin #amap { flex: 1; min-width: 0; } #admin [type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: #ff5345; } #admin #astart { width: 100%; padding: 15px; font-size: 18px; margin-top: 12px; }
+  #cup { display: none; } #room.wait .arena, #room.wait .deck { display: none; } #room.wait #cup { flex: 1; display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 26px; align-content: start; } #cup .say { grid-column: 1 / -1; margin: 12vh auto; text-align: center; font-size: 17px; color: #c1d4dc; } #cup .say b { display: block; font-size: 30px; color: #fff; margin-bottom: 8px; }
+  #cup .my { padding: 14px 16px; background: #0b2a38e6; border-left: 4px solid #7df4e5; } #cup .my small { color: #a0beca; font-size: 13px; } #cup .my b { display: block; font-size: 26px; } #cup .my p { margin: 6px 0 0; font-size: 15px; } #cup h3 { margin: 16px 0 8px; font-size: 14px; color: #7df4e5; } #panel #cup .tpick { display: grid; gap: 6px; } #panel #cup .tpick button { display: flex; justify-content: space-between; padding: 10px 14px; background: #88c3df19; border: 1px solid #91cadd55; } #panel #cup .tpick .on { background: #cefff3; color: #071927; } #panel #cup .see { width: 100%; padding: 14px; margin-top: 12px; background: #ff5345; color: #fff; font-size: 16px; font-weight: 900; }
+  @media (max-width: 1000px) { .cgrid, #room.wait #cup { grid-template-columns: 1fr; } }
   #astart { background: #1f6f4a; border-color: #2f9a69; } #aerr { color: #ff8a8a; font-size: 13px; margin-top: 6px; }
   textarea { font: inherit; } select { font: inherit; background: #0f1420; color: inherit; border: 1px solid #3a4866; border-radius: 8px; padding: 6px; }
   #shop { display: none; position: fixed; left: 50%; bottom: 116px; transform: translateX(-50%); width: min(900px, 96vw); background: rgba(8, 11, 18, .88); border: 1px solid #263044; border-radius: 10px; padding: 10px 12px; }
@@ -354,21 +371,26 @@
 <section id="tut" aria-live="polite" hidden><small id="tutI"></small><h2 id="tutT"></h2><p id="tutP"></p><div class="row"><span id="tutN"></span><button id="tutSkip"></button><button id="tutQuit"></button></div></section>
 <div id="shop"><div id="credits"></div><div class="row" id="guns"></div></div>
 <div id="admin">
-  <h3>관리자</h3>
-  <div id="akey"><input id="apw" type="password" placeholder="관리자 암호" aria-label="관리자 암호"> <button id="ago">들어가기</button><div id="aerr"></div></div>
-  <div id="actl" style="display:none">
-    <div id="astate" class="hint"></div>
-    <label>맵 <select id="amap"><option value="">무작위</option></select></label>
-    <div class="row"><button id="astart">경기 시작</button><button id="apause">일시정지</button><button id="astop">경기 중지</button></div>
-    <div class="row"><button id="abot0">레드 봇 추가</button><button id="abot1">블루 봇 추가</button><button id="anobot">봇 모두 빼기</button></div>
-    <div class="hint">학생 이름을 누르면 그 학생의 화면으로 관전합니다.</div>
-    <button id="aall">전체 보기 (위에서)</button>
-    <div id="alist"></div>
-    <h3 style="margin-top:14px">대진표</h3>
-    <textarea id="bnames" rows="4" style="width:100%;box-sizing:border-box" placeholder="팀 이름을 한 줄에 하나씩" aria-label="대진표에 넣을 팀 이름"></textarea>
-    <div class="row"><button id="bmake">만들기</button><button id="bshuf">섞어서 만들기</button><button id="bclear">지우기</button></div>
-    <div class="hint">이긴 팀을 누르면 다음 경기로 올라갑니다. 이 컴퓨터에만 저장됩니다.</div>
-    <div id="bview"></div>
+  <div id="akey" hidden><h3>관리자</h3><input id="apw" type="password" placeholder="관리자 암호" aria-label="관리자 암호"> <button id="ago">들어가기</button><div id="aerr"></div></div>
+  <div id="actl" hidden>
+    <div class="chead prep"><input id="cname" maxlength="24" placeholder="대회 이름" aria-label="대회 이름"><span class="ccode"><small>참가 코드</small>602</span><button id="ccopy">초대 주소 복사</button><span id="astate"></span><button id="cnew">대회 새로 시작</button><button id="cleave">나가기</button></div>
+    <div class="cgrid">
+      <div class="prep"><h3>참가자와 팀</h3>
+        <label>한 팀에 <select id="csize"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option></select>명까지</label>
+        <div class="row"><button id="csplit" class="go">무작위로 팀 나누기</button></div>
+        <details><summary>팀 이름을 직접 정하기</summary><textarea id="bnames" rows="4" placeholder="팀 이름을 한 줄에 하나씩" aria-label="팀 이름"></textarea><div class="row"><button id="bmake">이 이름으로 만들기</button></div><p class="hint">만든 뒤 학생이 자기 화면에서 팀을 고르거나, 아래에서 정해 줍니다.</p></details>
+        <div id="cmen"></div></div>
+      <div class="prep"><h3>대진표</h3><div id="bview"></div><div class="row" id="bdraw"><button id="bshuf" style="flex:none">대진 다시 뽑기</button></div></div>
+      <div><h3 id="cwhat">이번 경기</h3><div id="cvs"></div>
+        <label class="prep">맵 <select id="amap"><option value="">무작위</option></select></label>
+        <label class="prep"><input type="checkbox" id="cfill"> 모자란 자리는 AI로 채우기</label>
+        <div class="row prep" id="ccall"></div>
+        <button id="astart" class="go prep">경기 시작</button>
+        <div class="prep" id="cskip"><p class="hint">경기를 하지 않고 이긴 팀 정하기</p><div class="row"></div></div>
+        <div class="row watch"><button id="apause">일시정지</button><button id="astop">경기 중지</button></div>
+        <div class="row" id="abots"><button id="abot0">레드 봇 추가</button><button id="abot1">블루 봇 추가</button><button id="anobot">봇 모두 빼기</button></div>
+        <div class="watch"><p class="hint">이름을 누르면 그 사람의 화면으로 관전합니다.</p><button id="aall">전체 보기 (위에서)</button><div id="alist"></div></div></div>
+    </div>
   </div>
 </div>
 <dialog id="menu" aria-labelledby="menuT" aria-describedby="menuP"><h2 id="menuT">메뉴</h2><p id="menuP"></p><div class="snd" role="group" aria-label="소리 크기"></div><details><summary>조준점 바꾸기</summary><div class="xh" role="group" aria-label="조준점"></div></details><button id="mback">계속하기</button><button id="mquit">경기 나가기</button></dialog>
@@ -423,12 +445,13 @@
 <section id="play" class="screen pane"><div class="eyeline"><em></em> PLAY</div><h2>어디서 할까요?</h2>
 <div class="ways">
 <div class="way" id="proom"><h3>친구와 대전</h3><p>방을 만들고 코드를 알려 주거나, 받은 코드로 들어갑니다.</p>
-<div class="row"><button class="cta" id="pnew">방 만들기</button><form id="pform"><input id="pcode" aria-label="방 코드 4자리" placeholder="방 코드 4자리" maxlength="4" inputmode="numeric" autocomplete="off"><button id="pjoin">참여</button></form></div></div>
-<div class="way"><h3>공식 대기방</h3><p>선생님이 여는 경기입니다. 선생님이 맵을 정하고 시작합니다.</p><button class="cta" id="pmain">들어가기</button></div>
+<div class="row"><button class="cta" id="pnew">방 만들기</button><form id="pform"><input id="pcode" aria-label="방 코드" placeholder="방 코드" maxlength="4" inputmode="numeric" autocomplete="off"><button id="pjoin">참여</button></form></div></div>
+<div class="way"><h3>대회</h3><p>참가 코드는 602입니다. 관리자가 대회를 열면 들어갈 수 있습니다.</p><button class="cta" id="pmain">대회방 들어가기</button></div>
 <div class="way" id="solohint"><h3>AI 연습전</h3><p>혼자서 AI와 2 대 2로 연습합니다.</p><a id="tosolo" class="cta" href="?solo=1">연습하기</a></div>
 </div></section>
 <section id="room" class="screen">
 <div class="head"><div><div class="eyeline"><em></em> WAITING ROOM</div><h2 id="roomT"></h2></div><button id="rcall" hidden>친구 초대</button><button id="rcopy">초대 주소 복사</button><p id="rstate" aria-live="polite"></p><button id="rleave">방 나가기</button></div>
+<div id="cup"></div>
 <div class="arena"><div class="squad red" id="r0"></div><div id="stage"></div><div class="squad blue" id="r1"></div></div>
 <div class="deck"><div id="rmaps" role="group" aria-label="맵"></div><button class="cta" id="rgo"></button></div>
 </section>
@@ -473,7 +496,7 @@
   <div class="row xh" role="group" aria-label="조준점"></div>
   <div class="row snd" role="group" aria-label="소리 크기"></div>
 
-<div><a id="toadmin" href="?admin=1">교사용 관리자 모드 ↗</a></div></section>
+<div hidden><a id="toadmin" href="?admin=1">교사용 관리자 모드 ↗</a></div></section>
 <section id="guide" class="screen pane"><div class="eyeline"><em></em> FIELD MANUAL</div><h2>플레이 가이드</h2>
 <h3>라운드 승리 조건</h3><p>공격팀은 거점에 장치를 설치해 폭파하거나 상대 팀을 전멸시키세요. 수비팀은 설치를 저지하거나 장치를 해체하세요. 5라운드 후 공수를 교대하며, 6승을 먼저 거두면 승리합니다. 5대5 동점부터는 두 라운드 차로 승부가 날 때까지 연장합니다.</p>
 <h3>조작 안내</h3><div class="manual"></div><button class="cta" data-go="draft">캐릭터 선택　→</button> <button class="cta" data-tut></button></section>
@@ -4181,18 +4204,20 @@ const call = (...args) => local ? Promise.resolve(JSON.parse(JSON.stringify(step
   sock.readyState === 1 ? go() : sock.addEventListener('open', go, { once: true });
 });
 const send = o => outbox.push(o);
-let fails = 0, ADMIN = false, adminKey = null, follow = null;
+const CUP = 'p-602'; // 대회 방. 관리자 계정으로 들어온 사람에게만 서버가 boss를 준다
+let fails = 0, ADMIN = false, adminKey = null, follow = null, cupV = null, spec = false; // spec: 대회에서 다른 팀의 경기를 관전하는 중
 let ping = 0; // 서버에 보내고 답을 받기까지 걸린 시간(ms), 최근 값들의 평균
 function loop() {
   if (tut) tutTick();
   const evs = outbox.splice(0), t0 = performance.now();
-  call(room, myId, ADMIN ? { key: adminKey, q: lastSeq } : { x: Math.round(me.x), y: Math.round(me.y), a: +yaw.toFixed(2), z: Math.round(me.z), sp: me.sp, q: lastSeq, pg: Math.round(ping), c: me.cr ? 1 : 0 }, evs)
-    .then(r => { const dt = performance.now() - t0; ping = ping ? ping * 0.8 + dt * 0.2 : dt; fails = 0; if (evs.some(e => e.t === 'bye')) return goOut(); apply(r); setTimeout(loop, gs ? 250 : 40); }) // Apps Script는 하루 사용량 제한이 있어 천천히 부른다
-    .catch(() => { if (ADMIN && !adminKey) return; if (++fails > 3) $('status').textContent = '서버 응답이 없습니다. 잠시 뒤 다시 시도합니다…'; outbox.unshift(...evs.filter(e => e.t !== 'shot' && e.t !== 'hit')); setTimeout(loop, 1000); });
+  call(room, myId, ADMIN ? { key: adminKey, q: lastSeq, tok: acct?.tok, cv: cupV?.v } : { ...(room === CUP && { tok: acct?.tok, cv: cupV?.v }), x: Math.round(me.x), y: Math.round(me.y), a: +yaw.toFixed(2), z: Math.round(me.z), sp: me.sp, q: lastSeq, pg: Math.round(ping), c: me.cr ? 1 : 0 }, evs)
+    .then(r => { const dt = performance.now() - t0; ping = ping ? ping * 0.8 + dt * 0.2 : dt; fails = 0; if (evs.some(e => e.t === 'bye')) return goOut(); if (r.shut) { cupShut(); return setTimeout(loop, 3000); } apply(r); setTimeout(loop, gs ? 250 : 40); }) // Apps Script는 하루 사용량 제한이 있어 천천히 부른다
+    .catch(() => { if (gs && ADMIN && !adminKey) return; if (++fails > 3) $('status').textContent = '서버 응답이 없습니다. 잠시 뒤 다시 시도합니다…'; outbox.unshift(...evs.filter(e => e.t !== 'shot' && e.t !== 'hit')); setTimeout(loop, 1000); });
 }
 function apply(r) {
-  if (r.err) { adminKey = null; $('akey').style.display = ''; $('actl').style.display = 'none'; $('aerr').textContent = r.err; throw 0; } // 암호가 틀리면 다시 입력
+  if (r.err) { adminKey = null; $('akey').hidden = false; $('actl').hidden = true; $('aerr').textContent = r.err; throw 0; } // 암호가 틀리면 다시 입력
   if (r.v) newVer = r.v;
+  if (room === CUP) { if (!!r.boss !== ADMIN) { ADMIN = !!r.boss; lastSig = ''; $('admin').style.display = ADMIN ? 'block' : 'none'; $('actl').hidden = !ADMIN; } if (r.cup && r.cup !== 1) { cupV = r.cup; lastSig = ''; } r.cup = cupV; }
   if (r.map !== curMap) buildMap(r.map);
   if ((!S || r.id !== myId) && !ADMIN) { sendSkins(); sendName(); } // 새로 들어왔거나 서버가 나를 잊었으면 이름과 끼운 스킨을 다시 알린다
   if (r.nw != null && r.nw !== socN) { socN = r.nw; social(); loadQuest(); } // 친구 요청, 초대, 클랜 소식이 왔다
@@ -4288,7 +4313,7 @@ const inCone = q => { const off = Math.atan2(q.y - me.y, q.x - me.x) - yaw; retu
 const revealed = q => S.my && q.t !== S.my.t && !hushed(q, q.fl) && (S.rv.some(([x, y, r, team]) => team === S.my.t && Math.hypot(q.x - x, q.y - y) < r) || (me.xrayT > 0 && S.my.al && inCone(q))); // 우리 팀 탐지에 걸린 적
 // 적은 우리 팀 누군가의 시야에 있거나 탐지됐을 때만 보인다
 function visible(q) {
-  if (!S.my || q.t === S.my.t) return true;
+  if (!S.my || S.my.t == null || q.t === S.my.t) return true;
   if (q.covered) return false;
   if (q.detected) return true;
   if (q.fl & FL.inv) return S.my.al && dist(me, q) < 150 && !blocked(me, q); // 투명한 베일은 코앞에서만 보인다
@@ -4795,7 +4820,7 @@ function cardTick(now) { // 서버 답이 올 때마다
 }
 // ---- 친구와 클랜: 서버의 social.js와 짝. 할 일을 보내면 지금 상태 전체(soc)가 돌아와 다시 그린다. 이름은 다른 사람이 적은 글이라 textContent로만 넣는다 ----
 let soc = null, socN = null, socKey = '', found = null, hereKey = '', callEnd = 0;
-const mineRoom = () => !local && /^p-\d{4}$/.test(room), socOpen = () => lobbyPanel.dataset.view === 'social';
+const mineRoom = () => !local && /^p-\d{3,4}$/.test(room), socOpen = () => lobbyPanel.dataset.view === 'social';
 async function social(act, d) { // act가 없으면 조용히 새로 받기만 한다
   const a = acct; if (!a) return null;
   try {
@@ -4931,13 +4956,14 @@ if(local)$('enter').firstChild.textContent='연습 플레이';
 for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift · Ctrl','사격 · 조준|좌클릭 · 우클릭','재장전 · 총 버리기|R · G','총 살펴보기|Y','떨어진 총 바꿔 들기|총 앞에서 F','총 · 근접 무기|1 2 · 3 (휠로도 전환)','위치 핑|Z · 휠 클릭','무기고 여닫기 · 큰 지도|B · M','스킬 · 필살기|Q E C · X','장치 설치 · 해체|4 또는 F 길게 · F 길게','점수판|Tab','메뉴 · 경기 나가기|Esc','팀 신호 · 항복 투표|. 누르고 1~4 · P','감도 조절 · 시점 회전|[ ] · ← →']){
   const [label,key]=pair.split('|');const row=document.createElement('div');row.innerHTML=label+'<b>'+key+'</b>';document.querySelector('.manual').append(row);
 }
-openView(!new URLSearchParams(location.search).has('room')?'home':local?'draft':'room');
+openView(!/[?&]room=/.test(location.search)?'home':local?'draft':'room');
 $('roles').firstChild.click(); recUI();
 for (const b of document.querySelectorAll('[data-team]')) b.onclick = () => { sel.team = +b.dataset.team; pick(); };
 let lastSig = '', lobbyOpen = true, wasPlay = false, seated = null; // seated: 자동으로 팀에 앉힌 적이 있는 내 번호. 방장이 뺀 사람을 다시 앉히지 않는다
 function lobbyUI() {
   if (ADMIN) { lobbyOpen = false; $('lobby').style.display = 'none'; return adminUI(); }
-  lobbyOpen = S.ph === 'lobby' || !S.my || S.my.t == null; if (lobbyOpen && $('menu').open) $('menu').close();
+  if (spec && (S.ph === 'lobby' || S.my?.t != null)) spec = false;
+  lobbyOpen = !spec && (S.ph === 'lobby' || !S.my || S.my.t == null); if (lobbyOpen && $('menu').open) $('menu').close();
   $('lobby').style.display = lobbyOpen ? 'flex' : 'none';
   if (!lobbyOpen) { wasPlay = true; if ($('login').open) $('login').close(); return; }
   if (document.pointerLockElement) document.exitPointerLock();
@@ -4946,10 +4972,10 @@ function lobbyUI() {
   else {
     if (wasPlay && S.ph === 'lobby' && mine) openView('room'); // 경기가 끝나면 다 같이 대기방으로
     if (S.war) { if (S.ph === 'lobby' && !mine && S.war.me >= 0 && seated !== myId) { seated = myId; sel.team = S.war.me; pick(); } } // 클랜전은 우리 클랜 자리로
-    else if (S.free && S.ph === 'lobby' && !mine && seated !== myId) { seated = myId; const n = t => S.roster.filter(o => o.t === t).length; sel.team = n(1) < n(0) ? 1 : 0; pick(); } // 학생 방에 들어오면 사람이 적은 팀에 앉힌다
+    else if (S.free && !S.cup && S.ph === 'lobby' && !mine && seated !== myId) { seated = myId; const n = t => S.roster.filter(o => o.t === t).length; sel.team = n(1) < n(0) ? 1 : 0; pick(); } // 학생 방에 들어오면 사람이 적은 팀에 앉힌다
   }
   wasPlay = false;
-  const sig = JSON.stringify([S.roster.map(o => [o.id, o.n, o.t, o.c, o.ok, o.lg]), S.ph, S.host, S.pick]);
+  const sig = JSON.stringify([S.roster.map(o => [o.id, o.n, o.t, o.c, o.ok, o.lg]), S.ph, S.host, S.pick, S.sc]);
   if (sig === lastSig) return; lastSig = sig;
   if (!local) roomUI();
   for (const t of [0, 1]) {
@@ -4970,65 +4996,80 @@ function lobbyUI() {
 }
 // ---- 관리자(선생님) 화면: 시작, 중지, 학생 골라서 관전 ----
 for (const [id, m] of Object.entries(MAPS)) $('amap').add(new Option(m.name, id));
-$('ago').onclick = () => { adminKey = $('apw').value; $('aerr').textContent = ''; $('akey').style.display = 'none'; $('actl').style.display = ''; loop(); };
+$('ago').onclick = () => { adminKey = $('apw').value; $('aerr').textContent = ''; $('akey').hidden = true; $('actl').hidden = false; loop(); };
 $('astart').onclick = () => send({ t: 'start', map: $('amap').value });
 $('astop').onclick = () => send({ t: 'stop' });
 $('apause').onclick = () => send({ t: 'pause' });
-// 대진표 (관리자 화면): 팀 이름으로 토너먼트를 만들고, 이긴 팀을 누르면 다음 경기로 올린다. 서버와 무관하게 이 브라우저에만 저장
-let BR = store('bracket'); // { teams: [이름 또는 ''(부전승)], win: { '라운드-경기': 0 또는 1 } }
-function brMake(shuffle) {
-  const names = $('bnames').value.split('\n').map(v => v.trim()).filter(Boolean).slice(0, 32);
-  if (names.length < 2) return;
-  if (shuffle) for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
-  let n = 2; while (n < names.length) n *= 2;
-  const teams = []; for (let i = 0; i < n / 2; i++) teams.push(names[i], names[n / 2 + i] || ''); // 모자란 자리는 부전승
-  BR = { teams, win: {} }; store('bracket', BR); brDraw();
-}
-function brRounds() { // 라운드별 자리에 올라온 팀 (null = 아직 모름, '' = 부전승)
-  const rounds = [BR.teams];
-  while (rounds[rounds.length - 1].length > 1) {
-    const cur = rounds[rounds.length - 1], r = rounds.length - 1, next = [];
-    for (let i = 0; i < cur.length; i += 2) {
-      const a = cur[i], b = cur[i + 1], w = BR.win[r + '-' + i / 2];
-      next.push(a === '' ? b : b === '' ? a : a == null || b == null || w == null ? null : w ? b : a);
-    }
-    rounds.push(next);
-  }
-  return rounds;
-}
-function brDraw() {
-  const v = $('bview'); v.textContent = '';
-  if (!BR) return;
-  const rounds = brRounds();
-  rounds.slice(0, -1).forEach((cur, r) => {
-    const h = document.createElement('div'); h.className = 'hint'; h.style.marginTop = '8px'; h.textContent = cur.length === 2 ? '결승' : cur.length === 4 ? '준결승' : cur.length + '강'; v.append(h);
-    for (let i = 0; i < cur.length; i += 2) {
-      const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '4px';
-      [cur[i], cur[i + 1]].forEach((name, k) => {
-        const b = document.createElement('button'); b.textContent = name === '' ? '부전승' : name == null ? '?' : name; b.style.flex = '1';
-        b.disabled = !cur[i] || !cur[i + 1]; b.classList.toggle('on', !b.disabled && BR.win[r + '-' + i / 2] === k);
-        b.onclick = () => { // 결과를 바꾸면 그 뒤 라운드 결과는 지운다
-          for (const key in BR.win) if (+key.split('-')[0] > r) delete BR.win[key];
-          if (BR.win[r + '-' + i / 2] === k) delete BR.win[r + '-' + i / 2]; else BR.win[r + '-' + i / 2] = k;
-          store('bracket', BR); brDraw();
-        };
-        row.append(b);
-      });
-      v.append(row);
+// ---- 대회 방 (코드 602): 팀과 대진표는 서버(rules.js의 s.cup)가 갖고 있다. 관리자 화면은 진행을, 학생 화면은 내 팀과 대진표를 보여 준다 ----
+const cupDo = (op, o) => send({ t: 'cup', op, ...o }), tag = (name, cls, txt, on) => { const x = document.createElement(name); if (cls) x.className = cls; if (txt != null) x.textContent = txt; if (on) x.onclick = on; return x; };
+let cupSel = null, cupWipe = false; // cupSel: 관리자가 대진표에서 누른 경기
+const cupAt = (C, k) => { const [r, i] = k.split('-'), row = C.rounds[r] || []; return [row[i * 2], row[i * 2 + 1]]; };
+const cupKeys = C => C.rounds.slice(0, -1).flatMap((row, r) => Array.from({ length: row.length / 2 }, (_, i) => r + '-' + i));
+const cupSet = (C, k) => cupAt(C, k).every(t => t != null && t >= 0); // 두 팀이 모두 정해진 경기
+const cupNext = C => cupKeys(C).find(k => cupSet(C, k) && C.win[k] == null) || null;
+const cupStage = (C, k) => { const n = C.rounds[k.split('-')[0]].length; return (n === 2 ? '결승' : n === 4 ? '준결승' : n + '강') + (n === 2 ? '' : ' ' + (+k.split('-')[1] + 1) + '경기'); };
+function cupTree(C, mine, pick) { // 대진표. pick이 있으면(관리자) 경기를 누를 수 있다
+  const box = tag('div'), champ = C.rounds.at(-1)?.[0];
+  if (champ != null) { const c = tag('div', 'champ', C.teams[champ]); c.prepend(tag('small', '', '우승')); box.append(c); }
+  const tree = tag('div', 'brk'); box.append(tree);
+  C.rounds.slice(0, -1).forEach((row, r) => {
+    const side = tag('div'), col = tag('div', 'col'); side.append(tag('h4', '', row.length === 2 ? '결승' : row.length === 4 ? '준결승' : row.length + '강'), col); tree.append(side);
+    for (let i = 0; i < row.length / 2; i++) {
+      const k = r + '-' + i, two = cupAt(C, k), w = C.win[k], live = pick && cupSet(C, k), m = tag(live ? 'button' : 'div', 'bm' + (C.now === k ? ' now' : '') + (mine >= 0 && two.includes(mine) ? ' mine' : '') + (pick && cupSel === k ? ' sel' : ''), null, live && (() => pick(k)));
+      two.forEach((t, j) => { const s = tag('span', w === j ? 'won' : t == null || t < 0 ? 'tbd' : w != null ? 'lose' : ''); s.append(tag('i', '', t == null ? '미정' : t < 0 ? '부전승' : C.teams[t]), tag('b', '', C.now === k && S.ph !== 'lobby' ? S.sc[j] : C.sc[k] ? C.sc[k][j] : w === j ? '승' : '')); m.append(s); });
+      const cell = tag('div', 'mc'); cell.append(m); col.append(cell);
     }
   });
-  const champ = rounds[rounds.length - 1][0];
-  if (champ) { const c = document.createElement('div'); c.style.cssText = 'margin-top:10px;color:#ffd166;font-weight:700'; c.textContent = '우승: ' + champ; v.append(c); }
+  return box;
 }
-$('bmake').onclick = () => brMake(false); $('bshuf').onclick = () => brMake(true);
-$('bclear').onclick = () => { BR = null; store('bracket', null); brDraw(); };
-brDraw();
+function cupShut() { $('room').classList.add('wait'); $('roomT').textContent = '대회방 602'; $('rstate').textContent = ''; const d = tag('div', 'say', '관리자가 대회를 열면 저절로 들어갑니다. 이 화면을 켜 두세요.'); d.prepend(tag('b', '', '아직 대회가 열리지 않았습니다')); $('cup').replaceChildren(d); }
+function cupRoom() { // 학생: 내 팀, 팀 고르기, 대진표
+  const C = S.cup, my = C.men.find(m => m[1] === myId), mine = my ? my[3] : -1, left = tag('div'), card = tag('div', 'my'), two = C.now ? cupAt(C, C.now) : [], run = S.ph !== 'lobby', out = mine >= 0 && cupKeys(C).some(k => { const j = cupAt(C, k).indexOf(mine); return j >= 0 && C.win[k] === 1 - j; });
+  card.append(tag('small', '', '내 팀'), tag('b', '', mine < 0 ? '아직 없음' : C.teams[mine]), tag('p', '', mine < 0 ? (C.teams.length && !C.lock ? '아래에서 팀을 고르세요.' : '관리자가 팀을 정해 줍니다.') : C.men.filter(m => m[3] === mine).map(m => m[2]).join(', ')));
+  if (mine >= 0) card.append(tag('p', '', C.rounds.at(-1)?.[0] === mine ? '우승을 축하합니다!' : out ? '이번 대회 경기를 마쳤습니다.' : two.includes(mine) ? '우리 팀 경기입니다.' : '우리 팀 차례가 되면 캐릭터 고르는 화면이 나옵니다.'));
+  left.append(card);
+  if (run && S.ph !== 'over') left.append(tag('button', 'see', `${two.map(t => C.teams[t]).join(' 대 ')} 관전하기`, () => { spec = true; follow = null; lobbyUI(); }));
+  if (C.teams.length && !C.lock) { const list = tag('div', 'tpick'); C.teams.forEach((n, i) => { const c = C.men.filter(m => m[3] === i).length, b = tag('button', i === mine ? 'on' : '', n, () => send({ t: 'team', tm: i === mine ? -1 : i })); b.append(tag('span', '', c + ' / 5')); b.disabled = c > 4 && i !== mine; list.append(b); }); left.append(tag('h3', '', '팀 고르기'), list); }
+  const right = tag('div'); right.append(C.rounds.length ? cupTree(C, mine) : tag('p', '', '팀이 정해지면 여기에 대진표가 나옵니다.')); $('cup').replaceChildren(left, right);
+}
+function cupAdmin() { // 관리자: 참가자, 대진표, 이번 경기
+  const C = S.cup, open = S.ph === 'lobby', champ = C.rounds.at(-1)?.[0] != null;
+  if (!C.teams.length) { const old = store('cup'); if (cupWipe) store('cup', null); else if (old?.teams?.length) cupDo('load', old); cupWipe = false; } // 서버가 다시 켜져 잊었으면 이 브라우저가 갖고 있던 것으로 되살린다
+  else if (!cupWipe) { store('cup', { n: C.n, teams: C.teams, seed: C.rounds[0], win: C.win, sc: C.sc, fill: C.fill, men: C.men.filter(m => m[3] >= 0).map(m => [m[2], m[3]]) }); }
+  if (document.activeElement !== $('cname')) $('cname').value = C.n;
+  $('cfill').checked = !!C.fill; $('csplit').disabled = C.men.filter(m => m[1]).length < 2;
+  if (document.activeElement?.parentNode?.parentNode?.parentNode !== $('cmen')) { // 고르는 중인 칸을 다시 그려 닫아 버리지 않는다
+    const row = m => { const p = tag('p', m[1] ? '' : 'off'), s = tag('select'); s.setAttribute('aria-label', m[2] + ' 님의 팀'); s.add(new Option('팀 없음', -1)); C.teams.forEach((n, i) => s.add(new Option(n, i))); s.value = m[3]; s.onchange = () => { s.blur(); cupDo('put', { no: m[0], tm: +s.value }); lastSig = ''; }; s.onblur = () => lastSig = ''; p.append(tag('span', '', m[2] + (m[1] ? '' : ' (나감)')), s); return p; };
+    const team = (n, i) => { const list = C.men.filter(m => m[3] === i), d = tag('div', 'cteam' + (i < 0 ? ' none' : '')), h = tag('h4', '', n); h.append(tag('span', '', list.length + '명')); d.append(h, ...list.map(row)); return i < 0 && !list.length ? '' : d; };
+    $('cmen').replaceChildren(team('팀 없는 사람', -1), ...C.teams.map(team)); if (!C.men.length) $('cmen').append(tag('p', 'hint', '학생이 코드 602로 들어오면 여기에 나옵니다.'));
+  }
+  if (cupSel && (!C.rounds.length || !cupSet(C, cupSel))) cupSel = null;
+  $('bview').replaceChildren(C.rounds.length ? cupTree(C, -1, k => { cupSel = k; lastSig = ''; }) : tag('p', 'hint', '팀을 나누면 대진표가 저절로 만들어집니다.')); $('bdraw').hidden = !C.rounds.length;
+  const k = open ? cupSel || C.now || cupNext(C) : C.now, two = k ? cupAt(C, k) : [], done = k && C.win[k] != null, called = k && C.now === k;
+  $('cwhat').textContent = k ? cupStage(C, k) : '이번 경기';
+  $('cvs').replaceChildren(...(k ? [tag('div', 'vs')] : [tag('p', 'hint', champ ? '대회가 끝났습니다.' : '대진표를 만들면 첫 경기가 여기에 나옵니다.')]));
+  if (k) two.forEach((t, j) => { const d = tag('div'), b = tag('b', '', C.teams[t]), men = C.men.filter(m => m[3] === t); b.append(tag('span', '', !open ? S.sc[j] : C.sc[k] ? C.sc[k][j] : done && C.win[k] === j ? '승' : '')); d.append(b);
+    for (const m of men) { const o = S.roster.find(o => o.id === m[1]); if (open) d.append(tag('p', !o ? 'no' : called && o.ok ? 'ok' : '', m[2] + (!o ? ' · 나감' : !called ? '' : o.ok ? ` · ${CHARS[o.c].name} 선택 완료` : ' · 고르는 중'))); } if (!men.length) d.append(tag('p', 'no', '팀원이 없습니다')); $('cvs').firstChild.append(d); });
+  const here = t => C.men.some(m => m[3] === t && m[1]), ready = k && two.every(here), act = [];
+  if (k && done) act.push(tag('button', '', '결과 지우기', () => cupDo('win', { m: k, k: null })));
+  else if (k) act.push(called ? tag('button', '', '부르기 취소', () => cupDo('call', {})) : tag('button', 'go', '두 팀 부르기', () => { cupDo('call', { m: k }); cupSel = null; lastSig = ''; }));
+  $('cskip').hidden = !k || done; if (k) $('cskip').lastChild.replaceChildren(...two.map((t, j) => tag('button', '', C.teams[t] + ' 승', () => { cupDo('win', { m: k, k: j }); cupSel = null; lastSig = ''; })));
+  if (cupSel && cupNext(C) && cupSel !== cupNext(C)) act.push(tag('button', '', '다음 경기 보기', () => { cupSel = null; lastSig = ''; }));
+  $('ccall').replaceChildren(...act);
+  $('astart').hidden = !called; $('astart').disabled = !ready; $('astart').textContent = !ready ? '팀원을 기다리는 중' : '경기 시작';
+}
+$('csplit').onclick = () => sure($('csplit'), () => cupDo('split', { size: +$('csize').value }), S.cup.lock);
+$('bmake').onclick = () => { const list = $('bnames').value.split('\n').map(v => v.trim()).filter(Boolean); if (list.length > 1) sure($('bmake'), () => cupDo('teams', { list }), S.cup.lock); else $('bnames').focus(); };
+$('bshuf').onclick = () => sure($('bshuf'), () => cupDo('draw'), S.cup.lock); $('cnew').onclick = () => sure($('cnew'), () => { cupWipe = true; cupDo('new'); }, S.cup.teams.length);
+function sure(b, go, ask) { if (!ask || b.dataset.t) { b.textContent = b.dataset.t || b.textContent; delete b.dataset.t; return go(); } b.dataset.t = b.textContent; b.textContent = '결과가 지워집니다. 한 번 더'; setTimeout(() => { if (b.dataset.t) { b.textContent = b.dataset.t; delete b.dataset.t; } }, 4000); } // 결과가 지워지는 일은 두 번 눌러야 한다
+$('cname').onchange = () => cupDo('name', { n: $('cname').value }); $('cfill').onchange = () => cupDo('fill', { on: $('cfill').checked }); $('cleave').onclick = () => nav('?');
+$('ccopy').onclick = () => navigator.clipboard.writeText(location.origin + '/?room=' + CUP).then(() => '복사했습니다', () => '코드 602').then(t => { $('ccopy').textContent = t; setTimeout(() => $('ccopy').textContent = '초대 주소 복사', 2000); });
 // 학생 방: 선생님 없이 학생끼리 여는 정식 경기. 방 이름이 p-로 시작하면 서버가 먼저 들어온 사람을 방장으로 삼아 맵, 봇, 시작을 맡긴다
 const mapThumb = id => 'art/thumb-'+id+'.webp', mapArt = id => 'art/intro/'+id+'.webp'; // 고르는 칸은 작은 그림(tools/mapthumbs.py), 경기 시작 화면은 큰 그림
 const inRoom = () => S.free || S.my?.t != null;
 $('pnew').onclick = () => nav('?room=p-' + (1000 + Math.floor(Math.random() * 9000)));
-$('pform').onsubmit = e => { e.preventDefault(); const c = $('pcode').value.replace(/\D/g, ''); if (c.length === 4) nav('?room=p-' + c); else $('pcode').focus(); };
-$('pmain').onclick = () => S && !S.free ? openView('room') : nav('?room=main');
+$('pform').onsubmit = e => { e.preventDefault(); const c = $('pcode').value.replace(/\D/g, ''); if (c.length === 4 || 'p-' + c === CUP) nav('?room=p-' + c); else $('pcode').focus(); };
+$('pmain').onclick = () => nav('?room=' + CUP);
 $('rleave').onclick = () => nav('?');
 $('rcopy').onclick = () => navigator.clipboard.writeText(location.href).then(() => '복사했습니다', () => '코드 ' + room.slice(2)).then(t => { $('rcopy').textContent = t; setTimeout(() => $('rcopy').textContent = '초대 주소 복사', 2000); });
 $('rgo').onclick = () => { if (S.host === myId) send({ t: 'start' }); else send({ t: 'ok', on: S.my.ok ? 0 : 1 }); };
@@ -5036,15 +5077,17 @@ for (const [id, name] of [['', '랜덤'], ...Object.entries(MAPS).map(([k, m]) =
   const b = document.createElement('button'), n = document.createElement('span');
   b.className = 'map'; b.dataset.map = id; b.style.backgroundImage = `url(${mapThumb(id || 'random')})`; n.textContent = name; b.append(n); b.onclick = () => send({ t: 'map', map: id }); $('rmaps').append(b);
 }
+const me0 = () => S.my?.t;
 function roomUI() { // 대기방: 두 팀의 자리, 맵, 시작
+  const C = S.cup, wait1 = C && me0() == null; $('room').classList.toggle('wait', !!wait1); if (wait1) cupRoom();
   const host = S.free && S.host === myId, open = S.ph === 'lobby', me = S.my, people = S.roster.filter(o => o.t != null), el = (tag, cls, txt) => { const x = document.createElement(tag); x.className = cls; if (txt) x.textContent = txt; return x; };
-  $('roomBtn').hidden = !inRoom(); $('roomT').textContent = S.war ? S.war.n.join(' 대 ') : S.free ? '대기방 ' + room.slice(2) : '공식 대기방'; $('rcopy').hidden = !S.free;
+  $('roomBtn').hidden = !inRoom(); $('roomT').textContent = C ? (!wait1 && C.now ? cupAt(C, C.now).map(t => C.teams[t]).join(' 대 ') : C.n || '대회방 602') : S.war ? S.war.n.join(' 대 ') : S.free ? '대기방 ' + room.slice(2) : '공식 대기방'; $('rcopy').hidden = !S.free;
   const here = S.roster.filter(o => o.lg).map(o => o.id).join(); if (here !== hereKey) { hereKey = here; social(); } // 들어온 사람이 이미 친구인지 알아야 친구 추가 단추를 감춘다
   const pals = new Set(soc ? [...soc.friends, ...soc.asks, ...soc.sent].map(o => o.pid) : []);
-  const left = people.filter(o => o.cd >= 0 && !o.ok && o.id !== S.host), none = S.free ? S.roster.filter(o => o.t == null) : [];
+  const left = people.filter(o => o.cd >= 0 && !o.ok && o.id !== S.host), none = S.free && !C ? S.roster.filter(o => o.t == null) : [];
   for (const t of [0, 1]) {
-    const box = $('r' + t), list = people.filter(o => o.t === t), join = me?.t !== t && list.length < 5 && (!S.war || S.war.me === t), top = el(join ? 'button' : 'div', 'top');
-    top.append(el('span', '', teamName(t)), el('span', '', join ? '들어가기' : list.length + ' / 5')); if (join) top.onclick = () => { sel.team = t; pick(); };
+    const box = $('r' + t), list = people.filter(o => o.t === t), join = !C && me?.t !== t && list.length < 5 && (!S.war || S.war.me === t), top = el(join ? 'button' : 'div', 'top');
+    top.append(el('span', '', C && C.now ? C.teams[cupAt(C, C.now)[t]] : teamName(t)), el('span', '', join ? '들어가기' : list.length + ' / 5')); if (join) top.onclick = () => { sel.team = t; pick(); };
     box.replaceChildren(top, ...list.map(o => {
       const bot = o.cd < 0, ok = open && (bot || o.ok), s = el('div', 'seat' + (o.id === myId ? ' me' : '') + (ok ? ' ok' : '')), face = el('i', ''), d = el('div', '');
       artwork(face, o.c); const nb = el('b', '', bot ? 'AI' : ''); if (!bot) nameIn(nb, o); d.append(nb, el('small', '', CHARS[o.c].name + (bot || !open ? '' : o.id === S.host ? ' · 방장' : ok ? ' · 선택 완료' : ' · 고르는 중'))); s.append(face, d);
@@ -5053,24 +5096,28 @@ function roomUI() { // 대기방: 두 팀의 자리, 맵, 시작
       return s;
     }), ...Array.from({ length: Math.max(0, 5 - list.length) }, (_, i) => { const add = host && open && !S.war && !i, v = el(add ? 'button' : 'div', 'vacant', add ? '+ AI 넣기' : '빈 자리'); if (add) v.onclick = () => send({ t: 'bot', team: t }); return v; }));
   }
-  document.querySelector('.deck').style.display = open ? '' : 'none'; $('rmaps').style.visibility = S.free ? '' : 'hidden';
+  document.querySelector('.deck').style.display = open ? '' : 'none'; $('rmaps').style.visibility = S.free && !C ? '' : 'hidden';
   for (const b of $('rmaps').children) { const on = b.dataset.map === S.pick; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = !host; }
   if (open && S.pick) new Image().src = mapArt(S.pick); // 시작할 때 바로 보이게 고른 맵만 미리 받는다
   const wait = !host && me?.ok; const alone = S.war && [0, 1].some(t => !people.some(o => o.t === t && o.cd >= 0)); $('rgo').disabled = me?.t == null || host && (left.length > 0 || alone); $('rgo').classList.toggle('wait', !!wait);
   $('rgo').textContent = host ? (left.length ? `${left.length}명이 고르는 중` : alone ? '상대를 기다리는 중' : '게임 시작') : wait ? '선택 완료 ✓' : '캐릭터 선택 완료';
+  if (wait1) return $('rstate').textContent = C.rounds.at(-1)?.[0] != null ? '대회가 끝났습니다.' : !C.now ? (C.teams.length ? '관리자가 다음 경기를 부르기를 기다리는 중입니다.' : '관리자가 팀을 나누기를 기다리는 중입니다.') : cupStage(C, C.now) + (open ? ' 준비 중입니다.' : ` 진행 중 · ${S.sc[0]} 대 ${S.sc[1]}`);
   $('rstate').textContent = !open ? '경기 진행 중입니다. 캐릭터를 고르고 팀에 들어가면 다음 라운드부터 출전합니다.'
-    : (S.war && S.war.me < 0 ? '두 클랜의 사람만 뛸 수 있습니다.' : me?.t == null ? '들어갈 팀을 눌러 주세요.' : alone ? '상대 클랜이 들어오기를 기다리는 중입니다.' : host ? (left.length ? '모두 캐릭터를 고르면 시작할 수 있습니다.' : '맵을 정하고 게임 시작을 누르세요.') : wait ? (S.free ? '방장이 시작하기를 기다리는 중입니다.' : '선생님이 시작하기를 기다리는 중입니다.') : '캐릭터를 고르고 선택 완료를 눌러 주세요.')
+    : (S.war && S.war.me < 0 ? '두 클랜의 사람만 뛸 수 있습니다.' : me?.t == null ? '들어갈 팀을 눌러 주세요.' : alone ? '상대 클랜이 들어오기를 기다리는 중입니다.' : host ? (left.length ? '모두 캐릭터를 고르면 시작할 수 있습니다.' : '맵을 정하고 게임 시작을 누르세요.') : wait ? (S.free && !C ? '방장이 시작하기를 기다리는 중입니다.' : '관리자가 시작하기를 기다리는 중입니다.') : '캐릭터를 고르고 선택 완료를 눌러 주세요.')
     + (none.length ? ' 팀을 안 고른 사람: ' + none.map(o => o.n).join(', ') : '');
 }
 $('abot0').onclick = () => send({ t: 'bot', team: 0 }); $('abot1').onclick = () => send({ t: 'bot', team: 1 }); $('anobot').onclick = () => send({ t: 'nobot' });
 $('aall').onclick = () => { follow = null; lastSig = ''; };
+let held = false; $('admin').onpointerdown = () => held = true; addEventListener('pointerup', () => setTimeout(() => held = false)); addEventListener('pointercancel', () => held = false); // 누르는 동안에는 다시 그리지 않는다: 단추가 바뀌면 누른 것이 사라진다
 function adminUI() {
-  const sig = JSON.stringify([S.roster.map(o => [o.id, o.n, o.t, o.c, o.al, o.hp, o.k, o.d, Math.round(o.pg / 10)]), S.ph, S.pz, follow]);
+  if (held) return;
+  const sig = JSON.stringify([S.roster.map(o => [o.id, o.n, o.t, o.c, o.al, o.hp, o.k, o.d, S.cup && S.ph === 'lobby' ? 0 : Math.round(o.pg / 10), o.ok]), S.ph, S.pz, S.sc, follow, cupV?.v, cupSel]);
   if (sig === lastSig) return; lastSig = sig;
+  $('admin').classList.toggle('board', !!S.cup && S.ph === 'lobby'); $('abots').hidden = !!S.cup; if (S.cup) cupAdmin();
   $('astate').textContent = ({ lobby: '대기실', prep: '준비 시간', live: '경기 중', planted: '장치 설치됨', end: '라운드 종료', over: '경기 종료' })[S.ph] + ` · 접속 ${S.roster.length}명 · 맵: ${MAPS[S.map].name}`;
-  $('astart').disabled = S.ph !== 'lobby'; $('astop').disabled = $('apause').disabled = S.ph === 'lobby'; $('apause').textContent = S.pz ? '다시 시작' : '일시정지';
+  if (!S.cup) $('astart').disabled = S.ph !== 'lobby'; $('astop').disabled = $('apause').disabled = S.ph === 'lobby'; $('apause').textContent = S.pz ? '다시 시작' : '일시정지';
   const ul = $('alist'); ul.textContent = '';
-  for (const o of S.roster.slice().sort((a, b) => (a.t ?? 9) - (b.t ?? 9))) {
+  for (const o of S.roster.filter(o => !S.cup || o.t != null).sort((a, b) => (a.t ?? 9) - (b.t ?? 9))) {
     const b = document.createElement('button');
     b.textContent = `${o.t == null ? '대기' : TEAMN[o.t]} · ${o.n} (${CHARS[o.c].name}) ${o.al ? '체력 ' + o.hp : S.ph === 'lobby' ? '' : '사망'} · ${o.k}킬 ${o.d}데스 · 핑 ${Math.round(o.pg / 10) * 10}ms`;
     if (o.t != null) b.style.borderColor = COL[o.t];
@@ -5647,6 +5694,7 @@ let lockAt = 0;
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; lockAt = performance.now(); if (locked) mouse.nx = 0; else if (!tut && document.hasFocus()) openMenu(); }); // 고정된 동안의 Esc는 브라우저가 가져가서, 고정이 풀린 것으로 안다. 튜토리얼은 카드에 그만하기가 있다
 // ---- 경기 중 메뉴: 계속하기와 나가기. 온라인 경기는 멈추지 않는다 ----
 function openMenu() {
+  if (spec) { spec = false; return lobbyUI(); }
   if (ADMIN || lobbyOpen || $('menu').open) return;
   keys.clear(); mouse.down = mouse.right = false; mouse.nx = 0;
   $('menuP').textContent = tut ? '튜토리얼을 그만하고 나갈 수 있습니다.' : (local ? '' : '메뉴를 열어도 경기는 계속됩니다. ') + '지금 나가면 이번 경기의 승리 보상을 받지 못합니다.';
@@ -5671,14 +5719,14 @@ cv.addEventListener('mousedown', e => {
   if (e.button !== 0) return;
   mouse.down = true; audio();
   if (!ADMIN && S && S.my && !S.my.al) { // 죽어 있으면 클릭으로 다음 팀원 화면
-    const m = [...others].filter(([, q]) => q.t === S.my.t).map(([id]) => id);
+    const m = [...others].filter(([, q]) => spec || q.t === S.my.t).map(([id]) => id);
     follow = m[(m.indexOf(follow) + 1) % m.length] ?? null;
   }
 });
 // 마우스 고정: 경기 화면에서 아무 곳이나 클릭하거나 조작 키를 누르면 걸린다 (브라우저 규칙상 클릭이나 키 입력 순간에만 가능).
 // ESC로 풀었거나 다른 창에 다녀온 뒤에도 다음 클릭/키 입력에 다시 걸린다.
 function grab(e) {
-  if (TOUCH || locked || ADMIN || lobbyOpen || $('menu').open || tut?.end || !S || e.code === 'Escape' || e.target.closest('button, input, select, a')) return;
+  if (TOUCH || locked || ADMIN || spec || lobbyOpen || $('menu').open || tut?.end || !S || e.code === 'Escape' || e.target.closest('button, input, select, a')) return;
   try { Promise.resolve(cv.requestPointerLock()).catch(() => {}); } catch {}
   // 앉기(Ctrl)와 W를 함께 누르면 브라우저가 탭을 닫는다. 전체 화면에서만 그 키를 게임이 받을 수 있다 (안 되는 브라우저는 아래 beforeunload가 막는다)
   if (!document.fullscreenElement) try { document.documentElement.requestFullscreen().then(() => navigator.keyboard?.lock(['ControlLeft', 'KeyW', 'KeyT', 'KeyN'])).catch(() => {}); } catch {}
@@ -6679,7 +6727,8 @@ function frame() {
   mySound();
   const my = S.my; let alive = my && my.al && my.t != null;
   // 카메라: 살아 있으면 1인칭, 죽으면 위에서 내려다보기
-  let watch = ADMIN ? follow : null; // 누구 눈으로 보는가: 관리자가 고른 학생, 또는 죽은 뒤 살아 있는 팀원
+  if (spec && !others.has(follow)) follow = others.keys().next().value ?? null;
+  let watch = ADMIN || spec ? follow : null; // 누구 눈으로 보는가: 관리자가 고른 학생, 또는 죽은 뒤 살아 있는 팀원
   if (!ADMIN && !alive && my && my.t != null && (playing() || finNow && !finNow.apex)) {
     const mates = [...others].filter(([, q]) => q.t === my.t).map(([id]) => id);
     if (!mates.includes(follow)) follow = mates[0] ?? null;
@@ -7081,8 +7130,8 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       text(tip2,CW/2,y+1,active?17:14,active?'#ffd166':'#e8edf5','center',width-14);
     }
   }
-  if (!alive && !cine && others.has(watch)) text('관전 중: ' + others.get(watch).n + (ADMIN ? '' : ' (클릭하면 다음 팀원)'), CW / 2, 84, 20, '#ffd166');
-  document.body.classList.toggle('play', !ADMIN && !lobbyOpen);
+  if (!alive && !cine && others.has(watch)) text('관전 중: ' + others.get(watch).n + (ADMIN ? '' : spec ? ' (클릭하면 다음 선수, Esc 대기방으로)' : ' (클릭하면 다음 팀원)'), CW / 2, 84, 20, '#ffd166');
+  document.body.classList.toggle('play', !ADMIN && !spec && !lobbyOpen);
   if (!ADMIN && !lobbyOpen && !locked && alive && !TOUCH) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(CW/2-149,70,298,30);text('클릭하여 조준　 /　 ESC 메뉴 · 나가기',CW/2,90,13,'#d5f6f0'); }
   if (S.pz) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, CH / 2 - 60, CW, 90); text('일시정지', CW / 2, CH / 2, 44, '#ffd166'); }
   if (S.ph === 'prep') text(`${role} 준비! ${tm}`, CW / 2, CH / 2 - 80, 44, '#ffd166');
@@ -7174,11 +7223,11 @@ $('tutQuit').onclick = goOut;
 
 // 방 이름: 웹 앱 주소 뒤에 ?room=이름, 관리자 화면: ?admin=1
 function boot(q) {
-  room = (q.room || 'main').slice(0, 20);
-  ADMIN = !!q.admin;
+  room = (q.room || 'main').slice(0, 20); if (!gs && !local && !room.startsWith('p-')) room = 'main'; // main은 첫 화면이 접속해 두는 곳일 뿐이다
+  ADMIN = !!(gs && q.admin); if (gs) $('toadmin').parentNode.hidden = false;
   $('toadmin').href = '?room=' + encodeURIComponent(room) + '&admin=1'; // 같은 방의 관리자 페이지로
   $('tosolo').href = '?room=' + encodeURIComponent(room) + '&solo=1';
-  if (ADMIN) { $('lobby').style.display = 'none'; $('admin').style.display = 'block'; } // 암호를 넣은 뒤에 접속 시작
+  if (ADMIN) { $('lobby').style.display = 'none'; $('admin').style.display = 'block'; $('akey').hidden = false; } // 암호를 넣은 뒤에 접속 시작
   else loop();
 }
 if (local) {
