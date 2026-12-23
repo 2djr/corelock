@@ -1051,7 +1051,7 @@ function step(s, id, me, evs, now) {
       }
     }
     else if (e.t === 'strike') { // 스파크의 낙뢰: 3초 동안 경고가 보인 뒤 떨어진다
-      if (p.c === 'spark' && (p.u || 0) >= ULT && num(e.x) && num(e.y) && near(p, e.x, e.y, 700)) { s.dl.push({ at: now + 3000, x: e.x, y: e.y, z: e.z, r: 200, dmg: 80, by: id, team: p.t }); s.ev.push({ q: ++s.seq, t: 'warn', by: '', v: [Math.round(e.x), Math.round(e.y), 200] }); }
+      if (p.c === 'spark' && (p.u || 0) >= ULT && num(e.x) && num(e.y) && near(p, e.x, e.y, 700)) { s.dl.push({ at: now + 3000, x: e.x, y: e.y, z: e.z, r: 200, dmg: 99, by: id, team: p.t }); s.ev.push({ q: ++s.seq, t: 'warn', by: '', v: [Math.round(e.x), Math.round(e.y), 200] }); }
     }
     else if (e.t === 'anchor') { if (p.c === 'spark') p.anc = [p.x, p.y, ez0]; } // 귀환 표식
     else if (e.t === 'step') { if (p.c === 'blink' && [e.x1, e.y1, e.x2, e.y2].every(num)) s.ev.push({ q: ++s.seq, t: 'tp', by: id, v: [Math.round(e.x1), Math.round(e.y1), Math.round(e.x2), Math.round(e.y2)] }); } // 블링크의 순간 도약: 양쪽 자리에 빛과 소리 (이동 자체는 이동 검사를 거침)

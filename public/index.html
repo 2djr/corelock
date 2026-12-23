@@ -957,7 +957,7 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     Q: ['연쇄 번개', 18, '바라보는 곳의 적에게 피해 40. 가까운 다른 적에게 튀어 30, 20', () => { const p = aimPt(450); toss(p, p => send({ t: 'chain', ...p })); }],
     E: ['귀환 표식', 14, '지금 자리에 표식을 놓음. 다시 누르면 그 자리로 돌아옴', () => { if (me.anchor) { send({ t: 'recall' }); me.anchor = null; } else { me.anchor = { x: Math.round(me.x), y: Math.round(me.y), z: me.z }; send({ t: 'anchor' }); } }, () => !!me.anchor],
     C: ['방해 전파', 20, '바라보는 곳 주변의 적이 4초간 스킬을 못 씀', () => { const p = aimPt(450); toss(p, p => { send({ t: 'aoe', k: 'sil', ...p }); ring('sil', p, 200); }); }],
-    X: ['낙뢰', 0, '바라보는 곳 넓은 범위에 경고가 뜨고 3초 뒤 번개가 떨어져 피해 80', () => { send({ t: 'strike', ...aimPt(600) }); }] } },
+    X: ['낙뢰', 0, '바라보는 곳 넓은 범위에 경고가 뜨고 3초 뒤 번개가 떨어져 피해 99 (체력 100이면 1 남음)', () => { send({ t: 'strike', ...aimPt(600) }); }] } },
   iron: { name: '아이언', role: '돌격', ab: {
     Q: ['방패 들기', 16, '5초간 방패를 들어 앞에서 오는 총알을 막음. 그동안 총을 못 쏨. 다시 누르면 내림', () => { if (me.shieldT > 0) { me.shieldT = 0; send({ t: 'st', k: 'shield', off: 1 }); } else { me.shieldT = 5; send({ t: 'st', k: 'shield' }); } }, () => me.shieldT > 0],
     E: ['들이받기', 12, '돌진해서 부딪힌 적을 밀쳐 내고 피해 20', () => { me.dashT = 0.15; me.ramT = 0.25; }],
