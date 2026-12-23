@@ -382,6 +382,7 @@ body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labsho
 @keyframes ftWord{0%{transform:scale(2.6);opacity:0}55%{transform:scale(.95);opacity:1}100%{transform:none}}@keyframes ftUp{from{transform:translateY(26px);opacity:0}}@keyframes ftOut{to{opacity:0}}
 @media(prefers-reduced-motion:reduce){#feat h2,#feat>p,#feat .pc{animation-name:ftFade}}@media(max-height:560px){#feat .pc{display:none}}@keyframes ftFade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){#fin b,#fin.t5 b,#fin div::before,#fin div::after{animation:none}}
+  .picking :is(#labinfo, #labshot, #labhit) { visibility: hidden } /* 지도에서 고르는 동안 연습장 칸이 지도를 가리지 않게 */
 </style>
 </head>
 <body>
@@ -965,7 +966,7 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     C: ['시선 감지', 18, '6초간 나를 조준하고 있는 적이 있으면 경고가 뜸', () => { me.senseT = 6; }],
     X: ['투명화', 0, '4초간 적에게 안 보임. 총을 쏘면 풀리고, 아주 가까이 온 적에게는 보임', () => { me.invT = performance.now() + 4000; send({ t: 'st', k: 'cloak' }); }] } },
   haze: { name: '헤이즈', role: '차단', ab: {
-    Q: ['연막', 18, '바라보는 곳에 시야를 가리는 연막', () => smokeAt(aimPt(500), 90, 7)],
+    Q: ['연막', 18, '지도를 열고 클릭한 자리에 시야를 가리는 연막. 아무리 멀어도 됨', () => mapPick('Q', p => { send({ t: 'smoke', ...p, r: 90, d: 7 }); extra.push({ s: [p.x, p.y, 90, p.z], until: performance.now() + 1500 }); })],
     E: ['굴러가는 연막', 20, '바라보는 쪽으로 천천히 굴러가는 연막. 벽에 닿으면 멈춤', () => { const p = land(ahead(70)); send({ t: 'smoke', ...p, r: 100, d: 9, vx: Math.round(Math.cos(yaw) * 60), vy: Math.round(Math.sin(yaw) * 60) }); }],
     C: ['연막 은신', 20, '8초간 연막 안에 있으면 발소리가 안 나고 탐지에 안 걸림', () => { send({ t: 'st', k: 'hush' }); }],
     X: ['대연막', 0, '앞쪽으로 큰 연막 3개를 한 줄로 펼침', () => { for (const p of spread([200, 450, 700].map(ahead))) smokeAt(p, 150, 9); }] } },
@@ -1008,7 +1009,7 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     Q: ['대포', 22, '멀리 포탄을 쏴 넓은 범위의 적에게 피해 70', () => cannon(aimPt(700))],
     E: ['조명탄', 20, '멀리 조명탄을 쏴 아주 넓은 지역의 적을 4초간 드러냄', () => { const p = aimPt(900); toss(p, p => { send({ t: 'rv', ...p, r: 550, d: 4 }); ring('flash', p, 550); }); }],
     C: ['거치', 10, '자리를 잡음. 못 움직이는 대신 총알이 퍼지지 않고 반동이 없으며 연사가 빨라짐. 다시 누르면 풀림', () => { me.braced = !me.braced; }, () => me.braced],
-    X: ['집중 포격', 0, '바라보는 곳과 그 둘레에 포탄 5발을 차례로 퍼부음', () => { const p = land(aimPt(700)); spread([[0, 0], [200, 0], [-200, 0], [0, 200], [0, -200]].map(([ox, oy]) => ({ x: p.x + ox, y: p.y + oy }))).forEach((q, i) => setTimeout(() => cannon(q), i * 500)); }] } },
+    X: ['집중 포격', 0, '지도를 열고 클릭한 곳과 그 둘레 바닥에 표시가 뜨고, 3초 뒤부터 포탄 5발이 차례로 떨어져 한 발에 피해 70', () => mapPick('X', p => send({ t: 'strike', ...p }))] } },
   lumi: { name: '루미', role: '지원', ab: {
     Q: ['치유 광선', 22, '바라보는 팀원과 4초간 이어져 계속 회복시킴 (모두 40)', () => { const id = pickMate(450); if (!id) return false; send({ t: 'beam', id }); }],
     E: ['생명 나눔', 20, '내 체력 30을 내주고 바라보는 팀원의 체력을 45 회복', () => { if (S.my.hp <= 30) { note('체력이 30보다 많아야 합니다'); return false; } const id = pickMate(450); if (!id) return false; send({ t: 'give', id }); }],
@@ -5791,7 +5792,8 @@ let stepN = 0;
 const stepSound = (d, pan = 0, p = me) => { const v = Math.max(0, 1 - d / 500), k = M && M.floor(p.x, p.y, p.z) > 10 ? curMap === 'mill' ? 'step' : 'metal' : curMap === 'summit' ? 'snow' : curMap === 'garden' ? 'grass' : 'step'; play(k + (1 + stepN++ % (k === 'step' ? 3 : 2)), 1.1 * v, pan, { rate: jit(0.07), lp: d > 260 ? 4000 : 0 }); }; // 바닥에 따라 다른 발소리: 콘크리트, 눈, 풀, 2층 철판
 const at = (name, p, far = 1400, vol = 1, o) => play(name, vol * Math.max(0, 1 - dist(me, p) / far), panOf(p), { lp: 16000 * (1 - dist(me, p) / far / 1.15), ...o }); // 그 자리에서 나는 소리
 const FXS = { heal: 'heal', ping: 'ping', flash: 'flash', slowp: 'slowp', sil: 'sil', root: 'root', push: 'push', warn: 'warn', block: 'block', pull: 'pull', hvy: 'hvy', crush: 'crush', stop: 'stop', scan: 'scan' };
-function fxSound([type, x, y, r = 100]) { // 스킬이 터지는 소리: 그 자리에서 모두에게 들린다
+function fxSound([type, x, y, r = 100, sec]) { // 스킬이 터지는 소리: 그 자리에서 모두에게 들린다
+  if (sec > 3) return; // 집중 포격의 경고음은 첫 발 것만
   const p = { x, y }, far = 900 + r * 3;
   if (type === 'boom') { at('boom', p, 1500, 1, { rate: r > 180 ? 0.72 : r > 160 ? 0.8 : r > 130 ? 0.88 : r > 90 ? 1 : 1.2 }); if (r > 180) at('chain', p, 1500); else if (r > 160) at('pull', p, 1500, 0.8); } // 낙뢰, 중력 붕괴의 끝, 대포, 폭탄, 폭발 점프
   else if (type === 'ping' && r <= 70) at('tele', p, 900); // 순간이동, 되감기
@@ -5997,7 +5999,7 @@ document.addEventListener('pointerlockchange', () => { locked = document.pointer
 function openMenu() {
   if (spec) { spec = false; return lobbyUI(); }
   if (ADMIN || lobbyOpen || $('menu').open) return;
-  keys.clear(); mouse.down = mouse.right = false; mouse.nx = 0;
+  pickMap = null; keys.clear(); mouse.down = mouse.right = false; mouse.nx = 0;
   $('menuP').textContent = tut ? '튜토리얼을 그만하고 나갈 수 있습니다.' : LAB ? '캐릭터와 총은 메뉴를 닫고 ' + (TOUCH ? '왼쪽 칸에서' : 'T를 눌러') + ' 바꿀 수 있습니다.' : (local ? '' : '메뉴를 열어도 경기는 계속됩니다. ') + '지금 나가면 이번 경기의 승리 보상을 받지 못합니다.';
   $('menu').showModal();
 }
@@ -6009,6 +6011,9 @@ $('mquit').onclick = () => { if (local) { $('menu').close(); return goOut(); } $
 document.addEventListener('mousemove', e => {
   if ($('menu').open || shopOn()) return;
   if (performance.now() - lockAt < 120) return; // 고정이 걸리거나 풀리는 순간 브라우저가 보내는 튀는 값은 버린다
+  if (pickOn()) { // 지도에서 자리를 고르는 동안에는 시점 대신 커서가 움직인다
+    Object.assign(pickMap, locked ? { x: Math.max(0, Math.min(hud.width, pickMap.x + e.movementX)), y: Math.max(0, Math.min(hud.height, pickMap.y + e.movementY)) } : { x: e.clientX, y: e.clientY }); return;
+  }
   if (!locked) mouse.nx = e.clientX / innerWidth * 2 - 1;
   const lim = v => Math.max(-250, Math.min(250, v)) * (aiming() ? AIMFOV[me.w] / 75 : 1); // 조준 중에는 확대한 만큼 천천히 돈다
   yaw += lim(e.movementX) * 0.0025 * OPT.sens;
@@ -6016,6 +6021,7 @@ document.addEventListener('mousemove', e => {
 });
 cv.addEventListener('mousedown', e => {
   if (e.button === 1) { e.preventDefault(); mark(); } // 휠 클릭: 바라보는 곳에 위치 핑
+  if (pickOn() && e.button !== 1) { if (e.button === 0) { audio(); cast(pickMap.k); } else pickMap = null; return; } // 지도에서 왼쪽 클릭은 쓰기, 오른쪽 클릭은 닫기
   if (e.button === 2) mouse.right = true; // 오른쪽 버튼을 누르고 있는 동안 저격총 줌
   if (e.button !== 0) return;
   mouse.down = true; audio();
@@ -6036,7 +6042,7 @@ function grab(e) {
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && shopOn() && !TOUCH && !tut && document.hasFocus()) openMenu(); }); // 전체 화면의 Esc도 브라우저가 가져간다. 무기고에서는 고정이 이미 풀려 있어 이것으로 안다
 addEventListener('beforeunload', e => { if (keys.has('ControlLeft')) e.preventDefault(); }); // 앉은 채 탭이 닫히려 하면 한 번 물어본다
 document.addEventListener('mousedown', grab); document.addEventListener('keydown', grab);
-document.addEventListener('mouseleave', e => { if ($('menu').open || shopOn()) return; if (e.clientX <= 0) mouse.nx = -1; else if (e.clientX >= innerWidth - 1) mouse.nx = 1; }); // 밖으로 나간 쪽으로 계속 회전
+document.addEventListener('mouseleave', e => { if ($('menu').open || shopOn() || pickOn()) return; if (e.clientX <= 0) mouse.nx = -1; else if (e.clientX >= innerWidth - 1) mouse.nx = 1; }); // 밖으로 나간 쪽으로 계속 회전
 addEventListener('mouseup', e => { if (e.button === 2) mouse.right = false; else mouse.down = false; });
 // 조준(오른쪽 버튼, 터치는 줌 버튼): 모든 총에서 된다. 화면이 확대되고 탄이 덜 퍼지는 대신 느리게 걷는다. 저격총만 조준경이 뜬다.
 const AIMFOV = { pistol: 62, burst: 62, magnum: 56, smg: 58, shotgun: 64, carbine: 50, rifle: 46, dmr: 32, lmg: 54, sniper: 22 }; // 총마다 다른 확대 (기본 시야각 75)
@@ -6052,6 +6058,7 @@ function inspect() { insT = me.rl > 0 ? 0 : performance.now(); const n = SKINS[(
 addEventListener('keydown', e => {
   if(lobbyOpen && !ADMIN){ if(e.code==='Escape'){if(pull)pullNext(true);else openView('home');}return; }
   if ($('menu').open || e.target.tagName === 'INPUT') return;
+  if (pickOn() && !e.repeat && ['Escape', 'Key' + pickMap.k, 'KeyM'].includes(e.code)) { e.preventDefault(); pickMap = null; return; } // 고르는 지도 닫기
   if (e.code === 'Escape') { e.preventDefault(); return openMenu(); } // 막지 않으면 같은 Esc가 방금 연 메뉴를 닫는다
   if (S && seeing() && S.ph !== 'lobby' && !e.ctrlKey && !e.metaKey && !e.altKey) { audio(); return watchKey(e); }
   audio();
@@ -6122,7 +6129,7 @@ for (const b of document.querySelectorAll('#touch button')) {
 { // 빈 화면을 끌면 시점이 돈다
   const last = new Map();
   cv.addEventListener('touchstart', e => { if (TOUCH) e.preventDefault(); }, { passive: false }); // 터치가 마우스 클릭(사격)으로 바뀌지 않게
-  cv.addEventListener('pointerdown', e => { if (TOUCH && e.pointerType !== 'mouse') last.set(e.pointerId, [e.clientX, e.clientY]); });
+  cv.addEventListener('pointerdown', e => { if (TOUCH && e.pointerType !== 'mouse' && pickOn()) { Object.assign(pickMap, { x: e.clientX, y: e.clientY }); cast(pickMap.k); } else if (TOUCH && e.pointerType !== 'mouse') last.set(e.pointerId, [e.clientX, e.clientY]); });
   cv.addEventListener('pointermove', e => {
     const p = last.get(e.pointerId); if (!p) return;
     const k = 0.006 * OPT.sens * (aiming() ? AIMFOV[me.w] / 75 : 1); yaw += (e.clientX - p[0]) * k; pitch = Math.max(-1.3, Math.min(1.3, pitch - (e.clientY - p[1]) * k));
@@ -6531,7 +6538,7 @@ function fxStart(v, c) { // 효과가 처음 나타날 때 한 번: 입자를 �
   } else if (type === 'push') {
     emit('puff', 24, { x, y, h: 5, r: 24, edge: 1, v: r * 3.4, up: [5, 34], life: [.45, .85], s: [10, 34], c: ['#cbbd9c', '#e0d6bd'], a: .6, dr: 3 }); emit('wind', 14, { x, y, h: 16, hr: 16, r: 24, edge: 1, v: r * 2.6, life: [.3, .5], s: [14, 34], c: [B, A], dr: 2.6, spin: 5 }); emit('spark', 26, { x, y, h: 16, r: 20, v: r * 5, up: [-10, 60], life: [.22, .4], s: [3, 1], c: [B, A], dr: 3, st: 1 }); shake = Math.max(shake, near * .5);
   } else if (type === 'block') { emit('spark', 16, { x, y, h: 20, v: 320, up: [0, 220], life: [.2, .42], s: [2.4, 1], c: [A, B, '#ffffff'], g: 500, st: 1 }); emit('hex', 5, { x, y, h: 18, hr: 10, r: 8, life: [.18, .34], s: [6, 15], c: [A, B], rot: 0 }); }
-  else if (type === 'warn') emit('zap', 26, { x, y, h: 60, hr: 260, r: r * .8, life: [.15, .3], s: [26, 16], c: ['#8fd0ff', '#ffb0a0'], dlr: 2.6, w: .1 }); // 낙뢰가 모이는 하늘
+  else if (type === 'warn' && !v[4]) emit('zap', 26, { x, y, h: 60, hr: 260, r: r * .8, life: [.15, .3], s: [26, 16], c: ['#8fd0ff', '#ffb0a0'], dlr: 2.6, w: .1 }); // 낙뢰가 모이는 하늘
   else if (type === 'pull' || type === 'crush') { const big = type === 'crush'; // 중력: 둘레의 빛과 돌이 한가운데로 빨려 든다
     emit('spark', big ? 70 : 42, { x, y, h: 6, hr: 46, r, edge: 1, v: -r * 2.1, up: [-6, 30], life: [.42, .5], s: [2.8, 1], c: [A, B, '#ffffff'], st: 1.2, dlr: big ? .9 : .25 });
     emit('rock', big ? 26 : 14, { x, y, h: 3, r: r * .9, v: -r * 1.7, up: [20, 60], life: [.5, .6], s: [5, 2], c: ['#5a4a72', '#3a3050'], spin: 8, dlr: big ? .8 : .15 }); emit('puff', 12, { x, y, h: 8, r: r * .9, edge: 1, v: -r * 1.6, up: [5, 20], life: [.55, .65], s: [r * .14, 5], c: ['#5a3a8a', '#3a2858'], a: .6, dlr: big ? .7 : .1 }); shake = Math.max(shake, near * .5);
@@ -6621,6 +6628,9 @@ function fxDraw(v, c, age, life) { // 효과가 사는 동안 매 장면: 바닥
   } else if (type === 'sil') { const d = vol('dome', x, y, 0, r * ease(k * 1.6), r * .5 * ease(k * 1.6), A, B, (1 - k) * .9, k); d.rotation.y = age * 3; shock(r); mark(r * .6, 1 - k, -age * 2); if (Math.random() < .5) { const a = Math.random() * 6.28, b = a + .9, f = fl0(x, y) + 6; zigzag([x + Math.cos(a) * r * .9, f, y + Math.sin(a) * r * .9], [x + Math.cos(b) * r * .9, f, y + Math.sin(b) * r * .9], 1.8, A, .12, { n: 5 }); }
   } else if (type === 'push') { shock(r * 1.15, age / .45); shock(r * 1.3, (age - .1) / .45, A, B, .7); const d = vol('dome', x, y, 0, r * ease(k * 1.3), r * .35 * ease(k * 1.3), A, B, 1 - k, k); d.rotation.y = -age * 2;
   } else if (type === 'block') { shock(r * 1.3); }
+  else if (type === 'warn' && v[4]) { // 하우저의 집중 포격: 바닥 표시가 떠 있다가 끝에 포탄이 내려꽂힌다
+    disc('warn', x, y, r, A, B, out, k, 2); mark(r * .6, out * .8, age); const left = life - age; if (left < .35) { const m = new THREE.Mesh(smokeGeo, gmat('#ffb45a')); m.scale.set(6, 20, 6); m.position.set(x, fl0(x, y) + 20 + left * 2000, y); dyn.add(m); }
+  }
   else if (type === 'warn') { disc('warn', x, y, r, A, B, out, k, 2); vol('col', x, y, 0, r * (.06 + .16 * k), 760, '#4fa8ff', '#e6f6ff', out * (.25 + .5 * k), 0, -1.5); if (Math.random() < .06 + k * .3) { const a = Math.random() * 6.28, q = r * .8 * Math.random(), f = fl0(x, y); zigzag([x, f + 640, y], [x + Math.cos(a) * q, f + 240 * Math.random(), y + Math.sin(a) * q], 2.6, '#6fc0ff', .14, { n: 6 }); }
   } else if (type === 'pull' || type === 'crush') { const big = type === 'crush', kk = big ? Math.min(1, k * 1.15) : k, cs = big ? 8 + 26 * ease(k * 1.4) * (k > .9 ? (1 - k) * 10 : 1) : 13 * Math.sin(Math.PI * Math.min(1, k * 1.1)), f = fl0(x, y);
     disc('grav', x, y, r * (1 - kk * .35), A, B, out, k, 1.6); shock(r, 1 - (kk * (big ? 3 : 1.6)) % 1, A, B, .8); if (big) shock(r, 1 - (kk * 3 + .5) % 1, A, B, .6); vol('col', x, y, 0, r * .16 * (1 - kk * .4), big ? 130 : 80, A, B, out * .7, 0, 2.5);
@@ -6737,6 +6747,24 @@ function curtain(len, d) { // 장막: 앞으로 일직선으로 이어지는 연
   for (let a = 130; a <= Math.max(130, t); a += 130) smokeAt(ahead(a), 75, d);
 }
 function smokeAt(p, r, d) { toss(p, p => { send({ t: 'smoke', ...p, r, d }); extra.push({ s: [p.x, p.y, r, p.z], until: performance.now() + 1500 }); }); }
+// 지도에서 고르는 스킬(헤이즈의 연막, 하우저의 집중 포격): 한 번 누르면 큰 지도가 열리고, 지도에서 누른 자리에 쓴다. pick은 지도가 열려 있는 동안의 { 커서 자리(화면 좌표), 스킬 키, 캐릭터 }
+let pickMap = null;
+const SHELLS = [[0, 0], [200, 0], [-200, 0], [0, 200], [0, -200]]; // 집중 포격이 떨어지는 자리 (rules.js의 SHELLS와 같다)
+const bigMs = () => Math.min(hud.width * .8 / W, hud.height * .66 / H); // 큰 지도의 배율
+const pickOn = () => !!pickMap && playing() && S.my?.al && S.my.c === pickMap.c && !(me.darkT > 0);
+const pickPt = () => { // 커서가 가리키는 맵 자리. ok는 쓸 수 있는 자리인지 (맵 안이고 벽 속이 아님)
+  const ms = bigMs(), x = Math.round((pickMap.x - hud.width / 2) / ms + W / 2), y = Math.round((pickMap.y - hud.height / 2) / ms + H / 2), z = M.boxes ? Math.round(M.floor(x, y, me.z)) : undefined;
+  return { x, y, z, ok: x > 0 && y > 0 && x < W && y < H && !hard(z).some(r => circRect(x, y, 5, r)) };
+};
+function mapPick(k, fn) { // 지도를 여는 첫 번째 누름은 false라서 횟수나 필살기 점수를 쓰지 않는다
+  if (!pickMap) {
+    if (me.darkT > 0) { note('어두워서 지도를 볼 수 없습니다'); return false; }
+    const ms = bigMs(); pickMap = { x: hud.width / 2 + (me.x - W / 2) * ms, y: hud.height / 2 + (me.y - H / 2) * ms, k, c: S.my.c }; mouse.down = mouse.right = false; mouse.nx = 0;
+    return false;
+  }
+  const { ok, ...p } = pickPt(); if (!ok) { note('벽 안이나 맵 밖에는 쓸 수 없습니다'); return false; }
+  pickMap = null; fn(p);
+}
 function zone(p, kind, r, d) { toss(p, p => send({ t: 'zone', x: Math.round(p.x), y: Math.round(p.y), z: p.z, kind, r, d })); }
 const here = () => ({ x: me.x, y: me.y, z: M.boxes ? M.floor(me.x, me.y, me.z) : undefined }); // 내가 선 자리
 function cannon(p) { toss(p, p => { send({ t: 'boom', x: Math.round(p.x), y: Math.round(p.y), z: p.z, c: 1 }); ring('boom', p, 150); }); } // 하우저의 포탄
@@ -7176,7 +7204,7 @@ function frame() {
     const { v, t } = fx[i], age = (now - t) / 1000; M.ref = fx[i].z;
     const len = Math.hypot(v[3] - v[1], v[4] - v[2]), fly = len / 3000; // 총알은 초속 3000으로 날아가는 것처럼 보인다 (판정은 즉시)
     const h1 = v[0] === 'shot' && v[5] != null ? v[5] : M.floor(v[1], v[2], fx[i].z0 ?? fx[i].z) + 24, h2 = v[0] === 'shot' && v[6] != null ? v[6] : Math.max(M.floor(v[3], v[4]), M.floor(v[3] - (v[3] - v[1]) / (len || 1) * 20, v[4] - (v[4] - v[2]) / (len || 1) * 20)) + 22; // 쏜 사람과 맞은 자리의 높이
-    const life = v[0] === 'shot' ? fly + 0.25 : v[0] === 'toss' ? 0.3 : v[0] === 'fuse' ? 1 : v[0] === 'mark' ? 4 : v[0] === 'warn' ? 3 : v[0] === 'bolt' ? 0.35 : v[0] === 'boom' ? 0.9 : v[0] === 'crush' ? 1.5 : v[0] === 'stop' ? 2 : v[0] === 'scan' ? 1.2 : v[0] === 'kfx' ? KFX_LIFE[SKINS[v[3] - 1].t] : 0.6;
+    const life = v[0] === 'shot' ? fly + 0.25 : v[0] === 'toss' ? 0.3 : v[0] === 'fuse' ? 1 : v[0] === 'mark' ? 4 : v[0] === 'warn' ? v[4] || 3 : v[0] === 'bolt' ? 0.35 : v[0] === 'boom' ? 0.9 : v[0] === 'crush' ? 1.5 : v[0] === 'stop' ? 2 : v[0] === 'scan' ? 1.2 : v[0] === 'kfx' ? KFX_LIFE[SKINS[v[3] - 1].t] : 0.6;
     if (!fx[i].go) { fx[i].go = 1; if (FXHUE[v[0]]) { fxStart(v, fx[i].c); if (v[0] === 'boom') scorch(v[1], v[2], v[3] * .8, boomKind(v[3], fx[i].c) === 'sky' ? ['#4fa8ff', '#e6f6ff'] : v[3] === 170 ? ['#7a1fff', '#e0c8ff'] : ['#ff5a14', '#ffd27a']); } } // 처음 나타날 때 입자를 뿜는다
     if (age > life) { fx.splice(i, 1); continue; }
     if (v[0] === 'shot') {
@@ -7304,10 +7332,18 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   }
 
   // 미니맵
-  const big = bigMap && !(me.darkT > 0) && !seeing(), ms = view === 'top' ? 0 : big ? Math.min(CW * .8 / W, CH * .66 / H) : seeing() ? Math.min(CW * .26 / W, CH * .27 / H) : Math.min(.125, CW*.2/W,CH*.21/H); // M: 화면 가운데 큰 지도
+  if (!pickOn()) pickMap = null; document.body.classList.toggle('picking', !!pickMap); // 쓰러지거나 라운드가 끝나면 닫힌다
+  const big = (bigMap && !(me.darkT > 0) || !!pickMap) && !seeing(), ms = view === 'top' ? 0 : big ? bigMs() : seeing() ? Math.min(CW * .26 / W, CH * .27 / H) : Math.min(.125, CW*.2/W,CH*.21/H); // M: 화면 가운데 큰 지도
+  if (pickMap) { ctx.fillStyle = 'rgba(4,14,22,.72)'; ctx.fillRect(0, 0, CW, CH); } // 고르는 동안 지도가 잘 보이게 뒤를 어둡게
   ctx.save(); if (big) ctx.translate((CW - W * ms) / 2, (CH - H * ms) / 2); else ctx.translate(14, 14); ctx.scale(ms, ms);
   if (ms) miniMap(ctx, ms, now, alive, seeing() ? watch : null);
   ctx.restore();
+  if (pickMap) { // 자리 고르기: 커서 둘레에 효과가 미치는 만큼 원. 쓸 수 없는 자리면 빨강
+    const boom = pickMap.k === 'X', what = CHARS[pickMap.c].ab[pickMap.k][0]; ctx.save(); ctx.strokeStyle = pickPt().ok ? '#fff' : '#ff5a5a'; ctx.fillStyle = boom ? 'rgba(255,122,47,.28)' : 'rgba(200,208,220,.35)'; ctx.lineWidth = 2;
+    for (const [dx, dy] of boom ? SHELLS : [[0, 0]]) { ctx.beginPath(); ctx.arc(pickMap.x + dx * ms, pickMap.y + dy * ms, (boom ? 150 : 90) * ms, 0, 7); ctx.fill(); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(pickMap.x - 8, pickMap.y); ctx.lineTo(pickMap.x + 8, pickMap.y); ctx.moveTo(pickMap.x, pickMap.y - 8); ctx.lineTo(pickMap.x, pickMap.y + 8); ctx.stroke(); ctx.restore();
+    text(TOUCH ? `${what}: 지도를 누르세요 · ${pickMap.k} 단추를 다시 누르면 닫기` : `${what}: 지도를 클릭하세요 · 우클릭이나 ${pickMap.k}로 닫기`, CW / 2, (CH - H * ms) / 2 - 12, 17, '#ffe7a8');
+  }
   if (me.blindT > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, me.blindT / .4)})`; ctx.fillRect(0, 0, CW, CH); text(`섬광! ${me.blindT.toFixed(1)}초`, CW / 2, CH * 0.36, 24, '#555'); } // 섬광과 눈부심: 조준점과 미니맵까지 완전히 하얗고, 끝나기 0.4초 전부터 돌아온다
 
   const role = my && my.t != null ? (my.t === S.atk ? '공격' : '수비') : '';
@@ -7459,7 +7495,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   }
   if (!alive && !cine && !seeing() && others.has(watch)) text('관전 중: ' + others.get(watch).n + (ADMIN ? '' : ' (클릭하면 다음 팀원)'), CW / 2, 84, 20, '#ffd166');
   document.body.classList.toggle('play', !ADMIN && !spec && !lobbyOpen);
-  if (!ADMIN && !lobbyOpen && !locked && !shopOn() && alive && !TOUCH) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(CW/2-149,70,298,30);text('클릭하여 조준　 /　 ESC 메뉴 · 나가기',CW/2,90,13,'#d5f6f0'); }
+  if (!ADMIN && !lobbyOpen && !locked && !shopOn() && !pickMap && alive && !TOUCH) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(CW/2-149,70,298,30);text('클릭하여 조준　 /　 ESC 메뉴 · 나가기',CW/2,90,13,'#d5f6f0'); }
   if (S.pz) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, CH / 2 - 60, CW, 90); text('일시정지', CW / 2, CH / 2, 44, '#ffd166'); }
   if (S.ph === 'prep' && !seeing()) text(`${role} 준비! ${tm}`, CW / 2, CH / 2 - 80, 44, '#ffd166');
   if (S.msg !== msgWas) { msgWas = S.msg; msgT = now; }
@@ -7575,7 +7611,7 @@ const LAB_HITS = (() => {
     hawk: [{ ev: o => [o.at({ t: 'zone', kind: 'slow', r: 90, d: 8 }), o.at({ t: 'rv', r: 90, d: 8 })], tip: '걸어 보세요. 덫 안에서는 느려집니다' }, { ev: o => [o.shoot(400, { mk: 1 })] }, run(Math.PI, 150, .15), { ev: shoot(900) }],
     ember: [{ ev: at({ t: 'zone', kind: 'burn', r: 100, d: 5 }, 0, 300), tip: '불에서 나오면 피해가 멈춥니다' }, { ev: row({ t: 'zone', kind: 'burn', r: 48, d: 5 }, [180, 90, 0, -90]), tip: '옆으로 비키면 피해가 멈춥니다' }, { ev: o => [o.shoot(400, { fb: 1 })] }, { ev: at({ t: 'zone', kind: 'burn', r: 220, d: 7 }, 0, 300), tip: '불에서 나오면 피해가 멈춥니다' }],
     fuse: [{ ev: o => [o.at({ t: 'put', k: 'bomb' }, 0, 300), { t: 'det', in: 2000 }], tip: '2초 뒤에 터집니다. 그 전에 쏘면 부서집니다' }, { ev: at({ t: 'put', k: 'mine' }), tip: '밟고 있으면 1초 뒤에 터집니다' }, { ...run(0, 140, .8, 50), ev: ev({ t: 'blast' }) }, { ev: row({ t: 'boom' }, [130, 0, -130], 300) }],
-    howser: [{ ev: at({ t: 'boom', c: 1 }, 0, 500) }, { ev: at({ t: 'rv', r: 550, d: 4 }, 0, 300) }, {}, { ev: row({ t: 'boom', c: 1 }, [0, 200, -200, 0, 0], 500, [0, 0, 0, 200, -200]), tip: '가만히 있으면 첫 발에 맞습니다. 피해 보세요' }],
+    howser: [{ ev: at({ t: 'boom', c: 1 }, 0, 500) }, { ev: at({ t: 'rv', r: 550, d: 4 }, 0, 300) }, {}, { ev: at({ t: 'strike' }), tip: '바닥에 표시가 뜨고 3초 뒤에 떨어집니다. 피해 보세요' }],
     lumi: [{ mate: 1, ev: o => [{ t: 'beam', id: o.mid }] }, { mate: 1, ev: o => [{ t: 'give', id: o.mid }] }, { ev: ev({ t: 'heal', amt: 20, over: true }) }, { mate: 1, pre: o => { o.m.al = false; }, ev: ev({ t: 'revive', in: 900 }) }],
     mirror: [{ ev: o => [{ ...o.at({ t: 'decoy' }, o.d), a: o.q.a + .12 }], tip: '달려오는 것은 분신입니다. 피해가 없습니다' }, { ev: o => [{ ...o.at({ t: 'decoy' }, o.d), a: o.q.a + 1.2 }, o.at({ t: 'swap' }, o.d - 40, 1400, -110)] }, { ev: walls(150, 8, 1), tip: '벽으로 걸어 보세요. 그냥 지나갑니다' }, { ev: o => [-.5, -.25, 0, .25, .5].map(a => ({ ...o.at({ t: 'decoy' }, o.d), a: o.q.a + a })), tip: '달려오는 것은 모두 분신입니다' }],
     grav: [{ ev: at({ t: 'aoe', k: 'pull' }, 150, 300) }, { ev: at({ t: 'zone', kind: 'grav', r: 160, d: 7 }, 0, 300), tip: '뛰어 보세요. 높이 떠오릅니다' }, { ev: at({ t: 'aoe', k: 'hvy' }, 0, 300), tip: '걷고 뛰어 보세요. 느리고 못 뜁니다' }, { ev: at({ t: 'aoe', k: 'crush' }, 140), tip: '끌려간 뒤 1.5초 안에 못 나오면 터집니다' }],
