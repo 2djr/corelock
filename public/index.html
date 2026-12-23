@@ -2447,7 +2447,7 @@ function shadeMat(rim = '#9fc4ff', rimK = 0.25, opt = {}, flat = false, skin = f
         .replace(/if \( gloss >= 0\.0 \) \{[\s\S]*?rimCol \* edge \* edge \* edge;\s*\}/, 'vN = transformedNormal; vP = mvPosition.xyz; vPat = pat; vGl = gloss; vZ = position.z;')
         .replace('vColor.rgb = pow( min( vColor.rgb, vec3( 1.0 ) ), vec3( 0.4545 ) );', '');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        varying float vPat, vGl, vZ; varying vec3 vN, vP; uniform vec3 sunDir, glowCol; uniform float skinTime, sheen, surge, cut, hot, gone, soft;${apex ? 'uniform mat3 normalMatrix; ' : ''}${photo ? REAL_GLSL : myth ? STARS_GLSL : ''}`).replace('#include <map_fragment>', '')
+        varying float vPat, vGl, vZ; varying vec3 vN, vP; uniform vec3 sunDir, glowCol; uniform float skinTime, sheen, soft, surge, cut, hot, gone;${apex ? 'uniform mat3 normalMatrix; ' : ''}${photo ? REAL_GLSL : myth ? STARS_GLSL : ''}`).replace('#include <map_fragment>', '')
         .replace('#include <color_fragment>', `
           float ash = 9.0; if ( gone > - 0.5 ) ash = 0.5 + 0.25 * ( sin( vMapUv.x * 9.0 + sin( vMapUv.y * 7.0 ) * 2.0 ) + sin( vMapUv.y * 11.0 + sin( vMapUv.x * 8.0 ) * 2.0 ) ) - gone; if ( vZ < cut || ash < 0.0 ) discard;
           vec4 paint = texture2D( map, vMapUv );${apex ? kit?.main || APEX_MAIN : photo ? PHOTO_MAIN : ` vec3 base = mix( vColor.rgb, pow( paint.rgb, vec3( 2.2 ) ), vPat );
