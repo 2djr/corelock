@@ -1125,14 +1125,14 @@ console.log('규칙 점검 통과');
   const no = (p, code) => assert.rejects(p, e => e.code === code && !!e.msg);
   const bag = { c: 300, own: { '19rifle': 1, '<b>': 1 }, ch: { iron: 1, '<b>': 1 }, eq: { rifle: 19, knife: 4 }, cs: { c2: 1, '<b>': 1 }, n: { k: 7.5, k_rifle: 3, sw: 0, k_x9: 1, w: '<b>', '<b>': 1 }, cd: 2, tt: 1e9, last: 'g1' };
   const a = await api.enter({ id: ' Hong1 ', pw: 'secret1', bag });
-  assert.strictEqual(a.id, 'hong1'); assert.deepStrictEqual(a.bag, { c: 300, own: { '19rifle': 1 }, ch: { iron: 1 }, eq: { rifle: 19 }, cs: { c2: 1 }, n: { k: 7, k_rifle: 3 }, cd: 2, tt: 1, last: 0, v: 1, so: [0, 0, 0] });
+  assert.strictEqual(a.id, 'hong1'); assert.deepStrictEqual(a.bag, { c: 300, own: { '19rifle': 1 }, ch: { iron: 1 }, eq: { rifle: 19 }, cs: { c2: 1 }, n: { k: 7, k_rifle: 3 }, cd: 2, tt: 1, last: 0, v: 1, so: [0, 0, 0], fu: 0 });
   assert(!JSON.stringify([...rows]).includes('secret1') && !JSON.stringify([...rows]).includes(a.tok), '비밀번호와 열쇠를 그대로 저장하면 안 됨');
   assert(a.fresh); await no(api.enter({ id: '<b>', pw: 'secret1' }), 400); await no(api.enter({ id: 'kim', pw: '123' }), 400);
   await no(api.enter({ id: 'hong1', pw: 'wrong-pw' }), 401);
   const b = await api.enter({ id: 'hong1', pw: 'secret1' }); assert.strictEqual(b.bag.c, 300); assert(!b.fresh); assert(b.bag.own['65pistol'], '받은 대회 상품은 어디서 들어와도 있다');
   await no(api.me({ tok: a.tok }), 401); await no(api.save({ tok: a.tok, bag: {} }), 401); // 다른 기기에서 로그인하면 앞의 열쇠는 못 쓴다
   // 코어와 가진 것은 서버만 바꾼다: 화면이 고쳐서 보내도 끼운 것과 과제만 받는다
-  await api.save({ tok: b.tok, bag: { ...bag, c: 9e6, own: { '19rifle': 1, '59rifle': 1 }, ch: { grav: 1 }, cs: { c21: 1 }, eq: { rifle: 59, knife: 4 }, n: { k: 9 }, v: 0, so: [0, -99, 0] } });
+  await api.save({ tok: b.tok, bag: { ...bag, c: 9e6, own: { '19rifle': 1, '59rifle': 1 }, ch: { grav: 1 }, cs: { c21: 1 }, eq: { rifle: 59, knife: 4 }, n: { k: 9 }, v: 0, so: [0, -99, 0], fu: -90 } });
   { const m = (await api.me({ tok: b.tok, bag: { c: 2000, own: { '19rifle': 1 }, ch: { iron: 1 }, cs: { c2: 1 } } })).bag; assert.deepStrictEqual([m.c, m.own['59rifle'], m.ch, m.cs, m.eq, m.n], [300, undefined, { iron: 1 }, { c2: 1 }, {}, { k: 9 }]); }
   { // 상점: 값이 맞게 빠지고, 못 사는 것은 그대로다. 한꺼번에 눌러도 가진 코어만큼만
     const buy = d => api.shop({ tok: b.tok, ...d }), row = rows.get('hong1'); await no(api.shop({ op: 'draw' }), 401);
@@ -1141,6 +1141,11 @@ console.log('규칙 점검 통과');
     row.bag = { ...row.bag, c: 2600 }; assert.strictEqual((await buy({ op: 'draw', n: 10 })).got.length, 10); assert.strictEqual((await buy({ op: 'cards', n: 10 })).bag.c, 800); await buy({ op: 'char', id: 'grav' }); const last = await buy({ op: 'card', tab: 't', k: 2 }); assert(last.bag.c === 200 && last.bag.ch.grav && last.bag.cs.t2 && last.bag.own['65pistol']);
     await buy({ op: 'solo' }); await no(buy({ op: 'solo' }), 400); assert.strictEqual(row.bag.c, 220); row.bag = { ...row.bag, so: [row.bag.so[0], 30, 0] }; await no(buy({ op: 'solo' }), 400);
     await api.payWins({ hong1: 100 }); assert.strictEqual(row.bag.c, 320); const g = await api.gearOf('hong1'); assert(g.co === 320 && g.own['19rifle'] && g.no.c21 && !g.no.t2 && !g.no.c102);
+    { // 무료 뽑기: 한 계정에 열 번, 코어는 그대로. 로그인 전에 쓴 것은 새 아이디로 옮겨도 다시 생기지 않는다
+      row.bag = { ...row.bag, c: 1000 }; const f = n => buy({ op: 'draw', n, free: true }); await f(1); await no(f(10), 400); await no(buy({ op: 'cards', n: 1, free: true }), 400); const eight = await Promise.allSettled(Array.from({ length: 12 }, () => f(1))); assert.strictEqual(eight.filter(r => r.value).length, 9); assert.deepStrictEqual([row.bag.c, row.bag.fu], [1000, 10]);
+      await api.save({ tok: b.tok, bag: { fu: 0 } }); await no(f(1), 400); assert.strictEqual((await buy({ op: 'draw', n: 1 })).bag.c, 900); row.bag = { ...row.bag, fu: 0 }; assert.strictEqual((await f(10)).bag.c, 900);
+      const own = Object.fromEntries(['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper'].map(w => ['1' + w, 1])), g = await api.enter({ id: 'guest', pw: 'secret1', bag: { c: 2900, own, fu: 10 } }); assert(!g.kept && g.bag.c === 2900 && g.bag.fu === 10, '무료로 뽑은 것은 옮기는 한도에 세지 않는다'); await no(api.shop({ tok: g.tok, op: 'draw', n: 1, free: true }), 400);
+    }
     // 업데이트 전의 계정: 가진 것은 그대로 이어지고, 못 올린 것은 한 번만 받는다. 지우거나 너무 늘린 것은 받지 않는다
     const old = { c: 9935700, own: { '20rifle': 1, '58knife': 1 }, ch: { grav: 1 }, eq: { rifle: 20 }, cs: { c5: 1 }, n: { k: 3 }, cd: 5, tt: 1, last: 'x' }, me = async (bag, from = old) => { row.bag = from; return (await api.me({ tok: b.tok, bag })).bag; }, pick = o => [o.c, o.own['20rifle'], o.own['58knife'], o.ch.grav, o.cs.c5, o.eq.rifle, o.cd, o.n.k];
     const same = pick(old); for (const up of [undefined, {}, { c: 1e7 }, { ...old, own: {}, c: 1 }]) assert.deepStrictEqual(pick(await me(up)), same);
