@@ -1137,6 +1137,8 @@ console.log('규칙 점검 통과');
       const js = [...html.matchAll(/<script defer src="([^"]+)"/g)].map(m => m[1]), ls = d => fs.readdirSync(path.join(__dirname, 'public', d), { withFileTypes: true }).filter(f => f.isFile()).map(f => d + '/' + f.name), pics = [...ls('art'), ...ls('art/intro')];
       assert(js.length >= 6);
       for (const f of [...js, ...pics]) assert(Buffer.from(await (await fetch(`http://localhost:${port}/${f}`)).arrayBuffer()).equals(fs.readFileSync(path.join(__dirname, 'public', f))), '서버가 안 내려 주는 파일: ' + f);
+      const get = async f => (await fetch(`http://localhost:${port}${f}`)).text(), ver = await get('/ver'), ws = new (require('ws'))(`ws://localhost:${port}`), say = () => new Promise(ok => { ws.once('message', d => ok(JSON.parse(d))); ws.send('["main","",{},[]]'); });
+      assert(/^[0-9a-f]{8}$/.test(ver) && (await get('/')).includes(`const VER = '${ver}'`)); await new Promise(ok => ws.once('open', ok)); assert.strictEqual((await say()).v, ver); assert.strictEqual((await say()).v, undefined); ws.close(); // 화면, 주소, 연결이 같은 버전을 말해야 새로고침이 되풀이되지 않는다
       console.log('서버 파일 점검 통과');
     } catch (e) { console.error(e); process.exitCode = 1; } finally { sv.kill(); }
   });

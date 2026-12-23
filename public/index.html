@@ -1060,7 +1060,9 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // ---- 상태 ----
 let hitMark = null;
-let S = null, myId = '', room = 'main', sel = { team: null, char: 'bolt' };
+const VER = '__VER__'; let newVer = VER; // 이 화면의 버전(server.js가 적는다)과 서버가 알려 준 버전
+const cameBack = (() => { try { const b = JSON.parse(sessionStorage.getItem('back')); return b && b.v === VER && Date.now() - b.at < 60000 ? b : null; } catch { return null; } })(); // 저절로 새로고침하기 직전에 있던 자리
+let S = null, myId = cameBack && Date.now() - cameBack.at < 7000 ? cameBack.id : '', room = 'main', sel = { team: null, char: cameBack ? cameBack.char : 'bolt' }; // 서버는 8초 동안 자리를 남겨 둔다
 let yaw = 0, pitch = 0, lastT = 0, kick = 0, hurt = 0, healed = 0, lastHp = 100, lastSeq, leftAt = 0;
 const me = { x: 0, y: 0, sp: -1, w: 'pistol', held: false, ammo: 12, rl: 0, fire: 0, cds: { Q: 0, E: 0, C: 0 }, dashT: 0, speedT: 0, rapidT: 0, aimT: 0, slowT: 0, blindT: 0, armT: 0, z: 0, vz: 0, gnd: true, prog: 0, done: false, heat: 0, burst: 0, run: false, slideT: 0, overT: 0, shieldT: 0, trackT: 0, xrayT: 0, senseT: 0, darkT: 0, fireT: 0, markT: 0, launchT: 0, ramT: 0, freeQ: 0, braced: false, anchor: null, pvx: 0, pvy: 0, drone: null, blinkN: 0, blinkUntil: 0, hist: [], histT: 0 };
 const NEWROUND = { invT: 0, slideT: 0, overT: 0, shieldT: 0, trackT: 0, xrayT: 0, senseT: 0, darkT: 0, fireT: 0, markT: 0, launchT: 0, ramT: 0, freeQ: 0, braced: false, anchor: null, drone: null, blinkN: 0, hist: null, histT: 0, rope: null }; // 라운드가 바뀌면 지우는 스킬 상태
@@ -4190,9 +4192,9 @@ function loop() {
 }
 function apply(r) {
   if (r.err) { adminKey = null; $('akey').style.display = ''; $('actl').style.display = 'none'; $('aerr').textContent = r.err; throw 0; } // 암호가 틀리면 다시 입력
+  if (r.v) newVer = r.v;
   if (r.map !== curMap) buildMap(r.map);
-  const first = !S;
-  if (r.id !== myId && !ADMIN) sendSkins(); // 새로 들어왔거나 서버가 나를 잊었으면 끼운 스킨을 다시 알린다
+  if ((!S || r.id !== myId) && !ADMIN) { sendSkins(); sendName(); } // 새로 들어왔거나 서버가 나를 잊었으면 이름과 끼운 스킨을 다시 알린다
   if (r.nw != null && r.nw !== socN) { socN = r.nw; social(); loadQuest(); } // 친구 요청, 초대, 클랜 소식이 왔다
   S = r; myId = r.id; lastSeq = r.seq; leftAt = performance.now();
   if (curMap + (r.dw || []).join('') !== doorKey) applyDoors();
@@ -4280,7 +4282,6 @@ function apply(r) {
   if (S.my && S.my.hp < lastHp) { hurt = 1; play(S.my.ar < lastAr ? 'armor' : 'hurt', 0.95, 0, { rate: jit() }); if (lastShot && now - lastShot.t < 500) hitDir = { a: Math.atan2(lastShot.y - me.y, lastShot.x - me.x), t: now }; } // 맞으면 둔탁한 소리와 쏜 방향 표시
   if (S.my && S.my.al && lastHp > 0 && S.my.hp >= lastHp + 15 && playing()) healed = 1; // 치유를 받음
   lastHp = S.my ? S.my.hp : 100; lastAr = S.my ? S.my.ar : 0;
-  if (first && !ADMIN) sendName();
   lobbyUI();
 }
 const inCone = q => { const off = Math.atan2(q.y - me.y, q.x - me.x) - yaw; return dist(me, q) < 650 && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.3; }; // 아크의 벽 투시 범위
@@ -7193,6 +7194,23 @@ if (local) {
 }
 if (gs) { $('solohint').style.display = 'none'; google.script.url.getLocation(l => boot(l.parameter)); } // Apps Script: 주소의 ?값은 구글이 따로 알려 준다
 else boot(Object.fromEntries(new URLSearchParams(location.search)));
+// ---- 업데이트되면 저절로 새로고침: 대기 화면에서 손을 멈췄을 때만. 경기, 뽑기, 글자 입력 중에는 기다린다 ----
+let restT = 0; // 이때까지는 손대는 중으로 본다
+const busy = s => () => { restT = Math.max(restT, performance.now() + s * 1000); };
+for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, busy(3), true);
+addEventListener('input', busy(30), true);
+if (VER[0] !== '_' && !ADMIN) {
+  if (cameBack) openView(cameBack.view);
+  if (local) setInterval(() => fetch('/ver').then(r => r.text()).then(v => { if (/^[0-9a-f]{8}$/.test(v)) newVer = v; }).catch(() => {}), 60000); // AI 연습은 서버와 이어져 있지 않아 따로 묻는다
+  setInterval(() => {
+    if (newVer === VER || !S || !lobbyOpen || tut || performance.now() < restT || $('pick').open || $('reveal').classList.contains('open')) return;
+    try {
+      if (JSON.parse(sessionStorage.getItem('back'))?.v === newVer) return; // 이 버전으로는 이미 해 봤다: 되풀이하지 않는다
+      sessionStorage.setItem('back', JSON.stringify({ v: newVer, at: Date.now(), id: myId, char: sel.char, view: lobbyPanel.dataset.view }));
+      location.reload();
+    } catch {} // 적어 둘 수 없으면 되풀이를 막을 수 없으니 하지 않는다
+  }, 1000);
+}
 frame();
 </script>
 </body>
