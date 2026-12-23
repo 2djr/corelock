@@ -1454,7 +1454,7 @@ function skyMirror() { // 쇠와 비늘에 비치는 둘레 풍경: 해, 구름,
     const W2 = Math.max(1, w >> 1), H2 = Math.max(1, h >> 1), q = new Float32Array(W2 * H2 * 3); for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) for (let c = 0; c < 3; c++) { let t = 0, k = 0; for (let j = -1; j < 3; j++) for (let i = -1; i < 3; i++) { const g = (i === 0 || i === 1 ? 3 : 1) * (j === 0 || j === 1 ? 3 : 1); t += g * px[(Math.max(0, Math.min(h - 1, y * 2 + j)) * w + (x * 2 + i + w * 2) % w) * 3 + c]; k += g; } q[(y * W2 + x) * 3 + c] = t / k; } px = q; w = W2; h = H2; }
   return mipTex(mips[0].data, W, Hh, mips);
 }
-const KITH = { arm: c => HANDS(c), grip: w => GUNX[w][1] || -1, apexGeo: (...a) => apexGeo(...a), apexMat: (...a) => apexMat(...a), bladeGeo: (...a) => bladeGeo(...a), wrapped: (...a) => wrapped(...a), refit: (...a) => refit(...a), joined: k => joined(k), unpack: (...a) => unpack(...a), pm: (...a) => pm(...a), pulseMat: c => pulseMat(c), get APEX_FIT() { return APEX_FIT; }, get PARTS() { return PARTS; }, get octGeo() { return octGeo; }, get skinTime() { return skinTime; } }, RQ = window.requiem(THREE, KITH), MF = window.moonfall(THREE, KITH), SOL = window.solar(THREE, KITH), KIT = { requiem: RQ, moon: MF, sun: SOL }, kitOf = k => k ? KIT[SKINS[k - 1].deco] : null; // 초월마다 제 파일에 총과 겉면이 있다
+const KITH = { arm: c => HANDS(c), grip: w => GUNX[w][1] || -1, apexGeo: (...a) => apexGeo(...a), apexMat: (...a) => apexMat(...a), bladeGeo: (...a) => bladeGeo(...a), wrapped: (...a) => wrapped(...a), turned: (...a) => turnedGeo(...a), refit: (...a) => refit(...a), joined: k => joined(k), unpack: (...a) => unpack(...a), pm: (...a) => pm(...a), pulseMat: c => pulseMat(c), get APEX_FIT() { return APEX_FIT; }, get PARTS() { return PARTS; }, get octGeo() { return octGeo; }, get skinTime() { return skinTime; } }, RQ = window.requiem(THREE, KITH), MF = window.moonfall(THREE, KITH), SOL = window.solar(THREE, KITH), KIT = { requiem: RQ, moon: MF, sun: SOL }, kitOf = k => k ? KIT[SKINS[k - 1].deco] : null; // 초월마다 제 파일에 총과 겉면이 있다
 let mirrorU; const mirrorOf = () => mirrorU || (mirrorU = { value: skyMirror() });
 // 사진 총: 스킨의 deco 이름이 relief.js에 있으면 총은 기준 그림에서 뜬 모델(castGun)과 그림을 쓴다. 그림은 처음 쓸 때 받고, 오기 전에는 쇠 색으로 보인다
 const CAST_ART = { thunder: ['art/gun-thunder.webp', 'art/gun-thunder-n.webp'], deep: ['art/gun-deep.webp', 'art/gun-deep-n.webp'], galaxy: ['art/gun-galaxy.webp', 'art/gun-galaxy-n.webp'], tiger: ['art/gun-tiger.webp', 'art/gun-tiger-n.webp'], jade: ['art/gun-jade.webp', 'art/gun-jade-n.webp'], frost: ['art/gun-frost.webp', 'art/gun-frost-n.webp'], fox: ['art/gun-fox.webp', 'art/gun-fox-n.webp'], orrery: ['art/gun-orrery.webp', 'art/gun-orrery-n.webp'], phoenix: ['art/gun-phoenix.webp', 'art/gun-phoenix-n.webp'], xmas: ['art/gun-xmas.webp', 'art/gun-xmas-n.webp'], dragon: ['art/gun-dragon.webp', 'art/gun-dragon-n.webp'], ram: ['art/gun-ram.webp', 'art/gun-ram-n.webp'], moon: ['art/gun-moon.webp', 'art/gun-moon-n.webp'], sun: ['art/gun-sun.webp', 'art/gun-sun-n.webp'], requiem: ['art/gun-requiem.webp', 'art/gun-requiem-n.webp'] };
@@ -1850,6 +1850,7 @@ const CAST = { // mag: 그림에 탄창이 없는 총의 탄창 자리에 다는
 // 그림의 한 자리를 원통에 감거나(wrapped) 칼날에 편다(bladeGeo). 끝에서 되접어 이음매가 없다
 const onWrap = (R, [x0, y0, x1, y1], g, at) => { const U = g.attributes.uv; for (let i = 0; i < U.count; i++) { const [a, b] = at(U.getX(i), U.getY(i), i); U.setXY(i, (x0 + (x1 - x0) * a) / R.w, 1 - (y0 + (y1 - y0) * b) / R.h); } g.userData.uv = 1; return g; }, fold = v => 1 - Math.abs(((v % 2) + 2) % 2 - 1);
 const wrapped = (R, box, r, l, rep, n = 24) => onWrap(R, box, new THREE.CylinderGeometry(r, r, l, n * 1, 1, true).rotateX(-P2), (u, v) => [v, fold(u * rep * 2)]);
+const turnedGeo = (R, rows, box, rep = 2, n = 26) => onWrap(R, box, new THREE.LatheGeometry(rows.map(([z, r]) => new THREE.Vector2(r, z)), n).rotateX(P2), (u, v) => [v, fold(u * rep * 2)]); // 옆모습 [앞뒤, 반지름]을 돌려 깎는다
 function bladeGeo(R, box, L, up, lo, thick, inset = 0) { // up(t), lo(t): 뿌리(0)에서 끝(1)까지 등과 날의 높이. inset만큼 안쪽은 도드라진 무늬 판
   const n = 18, m = 6, P = [], U = [], I = []; for (const s of [1, -1]) for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const t = i / n * (1 - inset * .3), q = j / m, a = lo(t), b = up(t), c = (a + b) / 2, h = (b - a) / 2 * (1 - inset), v = q * 2 - 1; P.push(s * (thick * (1 - Math.abs(v * (1 - inset)) ** 2.4) * (1 - t ** 5) + inset * .04 + .004), c + v * h, -L * t); U.push(i / n, 1 - q); }
   const N = (n + 1) * (m + 1); for (let s = 0; s < 2; s++) for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = s * N + i * (m + 1) + j, b = a + m + 1; I.push(...(s ? [a, a + 1, b, a + 1, b + 1, b] : [a, b, a + 1, a + 1, b, b + 1])); }
@@ -2345,7 +2346,7 @@ const DOT_FRAG = `uniform vec3 c1, c2; varying float vA, vS; varying vec2 vR;
           float g = abs( sin( atan( t.y, t.x ) * 3. ) ); a = smoothstep( 1., .75, d ) * smoothstep( .32, .02, g * d ); w = .6;
         #endif
         a = min( a, 1. ) * vA; if ( a < .01 ) discard; vec3 c = mix( mix( c1, c2, step( .6, vS ) ), vec3( 1. ), w ); gl_FragColor = vec4( c * a, a * ( KIND == 2 || KIND == 4 || KIND == 6 ? 1. : .55 ) ); }`;
-const AURA = { jade: [4, -.35, .9], frost: [6, -.5, 1], moon: [4, .25, .7], sun: [0, 1.1, .5], requiem: [4, -.45, .5], ram: [0, .5, .8], neon: [7, .7, .95], ice: [6, -.7, 1], lava: [0, 1.2, .9], gear: [0, -1, .6], eaves: [4, -.6, 1], thunder: [5, .2, 1.3], deep: [2, .8, 1.1], galaxy: [1, .12, 1.2], tiger: [4, .5, .9], fox: [3, .9, 1.3], orrery: [1, .1, 1.3], dragon: [1, .35, 1.5], phoenix: [3, 1.7, 1.1], xmas: [6, -.6, 1.15], celadon: [4, -.3, 1], shroom: [2, .7, 1], rocket: [0, -.9, 1.1], pirate: [1, .1, 1.1] }, auraMats = {};
+const AURA = { jade: [4, -.35, .9], frost: [6, -.5, 1], moon: [1, .16, .8], sun: [0, 1.1, .5], requiem: [4, -.45, .5], ram: [0, .5, .8], neon: [7, .7, .95], ice: [6, -.7, 1], lava: [0, 1.2, .9], gear: [0, -1, .6], eaves: [4, -.6, 1], thunder: [5, .2, 1.3], deep: [2, .8, 1.1], galaxy: [1, .12, 1.2], tiger: [4, .5, .9], fox: [3, .9, 1.3], orrery: [1, .1, 1.3], dragon: [1, .35, 1.5], phoenix: [3, 1.7, 1.1], xmas: [6, -.6, 1.15], celadon: [4, -.3, 1], shroom: [2, .7, 1], rocket: [0, -.9, 1.1], pirate: [1, .1, 1.1] }, auraMats = {};
 function auraMat(k) {
   if (auraMats[k]) return auraMats[k]; const sk = SKINS[k - 1], [kind, rise] = AURA[sk.deco];
   return auraMats[k] = new THREE.ShaderMaterial({ defines: { KIND: kind }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
@@ -2359,8 +2360,8 @@ function auraMat(k) {
     fragmentShader: DOT_FRAG });
 }
 function auraFor(gun, k) {
-  const sk = SKINS[k - 1], n = [0, 0, 16, 34, 60, 120][sk.t], src = gun.geometry.attributes.position, P = [], D = []; let r = k * 977; const R = () => (r = r * 16807 % 2147483647) / 2147483647;
-  for (let i = 0; i < n; i++) { const j = Math.floor(R() * src.count); P.push(src.getX(j), src.getY(j), src.getZ(j)); D.push(R(), R(), (.09 + R() * .13) * AURA[sk.deco][2] * (sk.t > 3 ? 1.2 : 1), R()); }
+  const sk = SKINS[k - 1], n = [0, 0, 16, 34, 60, 120][sk.t], from = [gun, ...gun.children].filter(m => m.geometry.attributes.position.count), all = from.reduce((s, m) => s + m.geometry.attributes.position.count, 0), P = [], D = []; /* 몸통이 모두 움직이는 조각인 총도 있다 */ let r = k * 977; const R = () => (r = r * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < n; i++) { let j = Math.floor(R() * all), m = 0; while (j >= from[m].geometry.attributes.position.count) j -= from[m++].geometry.attributes.position.count; const src = from[m].geometry.attributes.position, b = from[m].userData.base || { x: 0, y: 0, z: 0 }; P.push(src.getX(j) + b.x, src.getY(j) + b.y, src.getZ(j) + b.z); D.push(R(), R(), (.09 + R() * .13) * AURA[sk.deco][2] * (sk.t > 3 ? 1.2 : 1), R()); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('seed', new THREE.Float32BufferAttribute(D, 4));
   const m = new THREE.Points(g, auraMat(k)); m.frustumCulled = false; m.userData = { base: new THREE.Vector3(), thin: 1, anim: (o, t, st) => { const u = o.material.uniforms; u.calm.value = st.ads; u.burst.value = st.burst || 0; } };
   m.onBeforeRender = (rd, sc, cam) => { m.material.uniforms.px.value = rd.getCurrentViewport(view4).w / 2; m.material.uniformsNeedUpdate = true; }; return m;
@@ -6853,7 +6854,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   if (mapGroup.userData.roofs) mapGroup.userData.roofs.visible = fp; // 위에서 내려다볼 때는 집 지붕을 걷어 안이 보이게 한다
   if (!alive && others.has(watch) && models.has(watch)) models.get(watch).visible = false;
   const zoom = scoped(), ads = alive && aiming(), rush = alive && (me.dashT > 0 || me.launchT > 0) ? 8 : 0, fov = ads ? AIMFOV[me.w] : 75 + rush; // 돌진할 때 시야가 살짝 넓어져 빨라 보인다
-  const near = finNow?.f?.q && cine ? 55 * finNow.s : insT && vmKey.endsWith('63') ? .7 : 2; /* 레퀴엠을 둘러볼 때 손과 까마귀가 눈앞에서 잘리지 않게 */ // 마무리를 찍는 카메라 코앞에 걸리는 등이나 난간은 건너뛴다
+  const near = finNow?.f?.q && cine ? 55 * finNow.s : insT && kitOf(+vmKey.slice(-2)) ? .7 : 2; /* 초월을 둘러볼 때 손과 까마귀가 눈앞에서 잘리지 않게 */ // 마무리를 찍는 카메라 코앞에 걸리는 등이나 난간은 건너뛴다
   if (camera.fov !== fov || camera.near !== near) { camera.fov = fov; camera.near = near; camera.updateProjectionMatrix(); }
   const gkey = me.knife ? 'knife' : me.w, gsk = my ? (me.knife ? bag.eq.knife : my.sk) || 0 : 0, gk = SKINS[gsk - 1] ? gsk : 0; if (my && gkey + my.t + my.c + gk !== vmKey) viewGun(gkey, my.t, gk);
   vm.visible = !!alive && !zoom && !(finNow?.apex === 'requiem' && apexT(now) > 1 && apexT(now) < 5.86); /* 레퀴엠의 마무리에서는 크게 보이던 총이 내려가 손에 들린다 */ kick *= 0.8;
@@ -6862,14 +6863,14 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   const land = Math.max(0, 1 - (now - landT) / 180), tier = gk ? SKINS[gk - 1].t : 0, busy = ads || kick > .3; // 조준하거나 쏘면 꺼내기와 살펴보기를 바로 멈춘다
   if (busy || me.rl > 0) insT = 0; if (showing && !insT) { showing.stop(); showing = null; } if (busy) drawT = -1e9; if (insT && now - insT > INS[tier] * 1000) insT = 0;
   sway += (Math.max(-0.12, Math.min(0.12, (yaw - vmYaw) * 2.5)) - sway) * 0.2; vmYaw = yaw; // 몸을 돌리면 총이 조금 늦게 따라온다
-  vm.position.y += ((ads ? (GUNX[gkey][1]?-.87:-.53) : -1.53) + bob - land * 0.25 - vm.position.y) * 0.3;
+  vm.position.y += ((ads ? (GUNX[gkey][1]?-.87:-.53) - (!me.knife && kitOf(gk)?.aim || 0) * (GUNX[gkey][1] ? 1 : .6) : -1.53) + bob - land * 0.25 - vm.position.y) * 0.3;
   if (vm.visible && vm.children[0]) {
     const mo = gunMotion(gkey, tier, { k: gk, eq: Math.min(1, (now - drawT) / 1000 / EQ[tier]), ins: insT ? (now - insT) / 1000 / INS[tier] : 0, rl: me.rl > 0 && !me.knife ? Math.min(1, 1 - me.rl / WEAPONS[me.w].rl) : 0, since: (now - shotAt) / 1000, shots: shotN, kick, ads: ads ? 1 : 0, pow: S.my?.k || 0, sk: SKINS[gk - 1]?.deco });
     gunPose = gunPose.map((v, i) => v + (mo.pose[i] - v) * .45); moveGun(vm.children[0], gk, now / 1000, gkey, mo);
   } else skinTime.value = now / 1000;
-  const gp = gunPose, tilt = castOf(gk)?.requiem && !me.knife ? RQ.hold : null; holdK += ((ads || !tilt || insT ? 0 : 1) - holdK) * .3; vm.children[0]?.position.set(gp[0], gp[1], gp[2]);
+  const gp = gunPose, tilt = !me.knife && kitOf(gk)?.hold; holdK += ((ads || !tilt || insT ? 0 : 1) - holdK) * .3; vm.children[0]?.position.set(gp[0], gp[1], gp[2]);
   vm.position.z = -4.3 + kick * 0.4; vm.rotation.set(kick * 0.05 + gp[3], (ads ? 0 : .138 + sway) + gp[4], (me.knife ? -kick * 0.3 : 0) + gp[5]);
-  if (tilt) { const h = tilt[+!GUNX[gkey][1]].map(v => v * holdK), o = vm.children[0]; if (o) { o.position.x += h[0]; o.position.y += h[1]; o.position.z += h[2]; o.rotation.set(h[3], h[4], h[5]); } } // 레퀴엠은 숫자판이 보이게 조금 비껴 든다. 조준하면 제자리
+  if (tilt) { const h = tilt[+!GUNX[gkey][1]].map(v => v * holdK), o = vm.children[0]; if (o) { o.position.x += h[0]; o.position.y += h[1]; o.position.z += h[2]; o.rotation.set(h[3], h[4], h[5]); } } // 초월은 옆모습이 보이게 조금 비껴 든다. 조준하면 제자리
   if (vm.children[0]) showFrame(vm.children[0], gk, gkey, insT && vm.visible ? (now - insT) / 1000 : 0, camera);
   flashM.visible = kick > 0.55 && !me.knife; if (gk) { flashM.scale.setScalar(kick * (.3 + tier * .05)); flashM.rotation.z = shotN * 2.4; } else flashM.scale.setScalar(classic() ? .14 + kick*.12 : .4 + kick*.5); // 쏘는 순간의 총구 불꽃
   camera.userData.sky.position.copy(camera.position);
