@@ -1,5 +1,5 @@
 // 시즌: 이야기(6화), 캐릭터마다 한마디, 맵마다 한 줄, 예고 영상. 그림은 art/season-*.webp(tools/season_art.py)이고, 누가 볼 때만 받는다.
-// 다음 시즌은 SEASON의 글과 예고 영상(SHOTS, score)을 바꾸고 season-key 그림을 새로 만들면 된다.
+// 다음 시즌은 SEASON의 글과 예고 영상(SHOTS, score), 로비 음악(lay)을 바꾸고 season-key 그림을 새로 만들면 된다.
 {
 const SEASON = {
   n: '시즌 1', name: '깨어난 코어',
@@ -230,6 +230,22 @@ function score(c, dest, from = 0) { // 장면에 맞춘 음악과 소리. from�
   for (let i = 0; i < 30; i++) at(38 + i * .085, 'tick', .07, 300 + i * 22); at(38, 'pad', 4.2, .08, D, D * 1.5, D * 1.78); at(40.6, 'drum', .7); at(42.2, 'boom', .9); at(42.2, 'pad', 2.8, .08, D / 2, D * .53, D * 1.06);
   for (const t of [45.2, 45.65, 46.1]) at(t, 'knock', 1.2); at(46.9, 'boom', 1.1); at(46.9, 'pad', 3.1, .11, D / 2, D, D * 1.5, D * 2, D * 2.38); [587, 880, 1175].forEach((h, i) => at(47.5 + i * .25, 'pluck', .2, h));
 }
+// 로비 음악: 파일 없이 만든다. 심장 소리 위에 잔잔한 화음, 여덟 마디씩 세 부분(잔잔함, 흐름, 가락). 마지막은 처음의 레 단조로 이어진다
+const LOOP = 76.8, TAIL = 6, TRATE = 22050, hz = n => 440 * 2 ** ((n - 69) / 12);
+const CHORDS = [[50, 57, 62, 65], [46, 53, 58, 62], [53, 57, 60, 65], [48, 55, 60, 64], [50, 57, 62, 65], [46, 53, 58, 62], [43, 55, 58, 62], [45, 57, 61, 64], [46, 53, 58, 62], [48, 55, 60, 64], [50, 57, 62, 65], [45, 57, 61, 64]];
+const AIR = [[0, 74], [3, 77], [4, 81], [7, 79], [8, 76], [11, 79], [12, 84], [15, 82], [16, 81], [19, 77], [20, 74], [23, 77], [24, 76], [27, 73], [28, 69]]; // 셋째 부분의 가락: [박, 음]
+function lay(I) {
+  CHORDS.forEach((c, i) => { const t = i * 6.4, part = i >> 2;
+    I.pad(t, 8.4, .05, ...c.map(hz)); I.heart(t, .3); I.heart(t + 3.2, .22);
+    if (!part) [0, 3, 6, 8, 11].forEach((k, j) => I.pluck(t + k * .4, .09, hz(c[[1, 3, 2, 3, 2][j]] + 12)));
+    else for (let k = 0; k < 16; k++) { I.pluck(t + k * .4, k % 4 ? .045 : .075, hz(c[[0, 1, 2, 3, 2, 1, 3, 2][k % 8]] + 12)); if (k % 4 === 2) I.tick(t + k * .4, .012, 1900); if (k % 8 === 0) I.drum(t + k * .4, .16); }
+    if (i % 4 === 3) I.wind(t + 2.4, 4, .05, 1600); });
+  for (const [b, n] of AIR) I.pluck(51.2 + b * .8, .13, hz(n));
+}
+async function tune() { // 앞 TAIL초를 끝의 여운에 겹쳐 두어, TAIL부터 LOOP + TAIL까지 되풀이하면 이음매가 없다
+  const c = new OfflineAudioContext(2, (LOOP + TAIL) * TRATE, TRATE), g = c.createGain(); g.gain.value = .35; g.connect(c.destination); lay(band(c, g)); const b = await c.startRendering();
+  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch), n = Math.round(LOOP * TRATE); for (let i = n; i < d.length; i++) d[i] += d[i - n]; } return b;
+}
 async function trailer() {
   const d = $$('dialog', 'trailer'), cv = $$('canvas'), shut = $$('button', 'shut', '닫기'), wait = $$('p', '', '예고 영상을 불러오는 중'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `${SEASON.n} ${SEASON.name} 예고 영상`); cv.hidden = true; d.append(cv, wait, shut); d.onkeydown = e => e.stopPropagation(); document.body.append(d);
   const snd = H.sound(); let g, raf = 0, off = false; shut.onclick = () => d.close(); d.onclose = () => { off = true; cancelAnimationFrame(raf); g?.disconnect(); d.remove(); for (const k in dim) delete dim[k]; }; d.showModal(); shut.focus();
@@ -239,5 +255,5 @@ async function trailer() {
   const t0 = performance.now() + 50; const tick = () => { const t = (performance.now() - t0) / 1000; if (t >= LEN) return d.close(); x.setTransform(k, 0, 0, k, 0, 0); draw(x, Math.max(0, t)); raf = requestAnimationFrame(tick); }; tick();
 }
 const shut = () => { for (const d of document.querySelectorAll('dialog.scene, dialog.trailer')) d.close(); }; // 경기가 시작되면 화면이 부른다
-window.season = { ...SEASON, story, trailer, shut, draw, score, load, LEN, hook: o => { H = o; } };
+window.season = { ...SEASON, story, trailer, shut, draw, score, load, LEN, tune, lay, LOOP, TAIL, hook: o => { H = o; } };
 }
