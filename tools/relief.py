@@ -129,6 +129,15 @@ def build(name, g, art):
             h0, l0 = height(p['mask'], p.get('m', .2)); h0 = l0 * np.tanh(h0 / l0); z = np.zeros(shape, np.float32)
             if p.get('slab'): z = np.where(p['mask'], h0 * 0 + p['slab'] * PX * 2, 0).astype(np.float32); h0 = np.maximum(h0, z); 
             V, F, h = mesh(p['mask'], h0, cv2.dilate(z, np.ones((3, 3), np.uint8)), p.get('budget', 260) if dst is out else 60, eps); dst.append(dict(n=p['n'], **enc(V, F, h, p.get('off', 0)))); print(name, p['n'], len(V), len(F) * 2)
+    mk = g.get('mark')  # 글씨: 그림의 빈 곳으로 옮겨 두고 몸통에서는 지운 뒤, 얇은 판을 양옆에 덧대어 오른쪽에서도 뒤집히지 않게 읽힌다. at=[왼쪽, 위, 오른쪽, 아래], to=[옮길 왼쪽, 위], tilt 글줄의 기울기
+    if mk:
+        ax, ay, bx, by = mk['at']; tl, tr, br, bl = np.array(mk['quad'], float); q = np.array([(1 - b) * ((1 - a) * tl + a * tr) + b * ((1 - a) * bl + a * br) for b in np.linspace(0, 1, 5) for a in np.linspace(0, 1, 15)]); HS = cv2.GaussianBlur(H, (0, 0), 1.2); h = HS[(q[:, 1] * 2).astype(int), (q[:, 0] * 2).astype(int)] + .012 * PX * 2
+        F = np.array([t for j in range(4) for i in range(14) for a in [j * 15 + i] for t in ((a, a + 1, a + 16), (a, a + 16, a + 15))]); d = dict(n='mark', t=[tl[0] + tr[0], mk['tilt'], mk['to'][0] - ax, mk['to'][1] - ay], **enc(q * 2, F, h)); out.append(d); lo.append(d)
+        c4 = big[ay * 4:by * 4, ax * 4:bx * 4].copy(); lab = cv2.cvtColor(c4, cv2.COLOR_BGR2LAB).astype(int); ink = ((lab[..., 0] < 175) | (abs(lab[..., 1] - 128) > 16)).astype(np.uint8); m0 = np.zeros(big.shape[:2], np.uint8); m0[ay * 4:by * 4, ax * 4:bx * 4] = ink; m0 &= poly(big.shape[:2], mk['ink'], 4).astype(np.uint8)
+        sm, sk = cv2.resize(big, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA), cv2.dilate(cv2.resize(m0, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA) | (cv2.resize(m0.astype(np.float32), None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA) > .02).astype(np.uint8), np.ones((5, 5), np.uint8)); fixed = cv2.resize(cv2.inpaint(sm, sk, 5, cv2.INPAINT_TELEA), (big.shape[1], big.shape[0]), interpolation=cv2.INTER_CUBIC)
+        m1 = cv2.GaussianBlur(cv2.resize(sk * 255, (big.shape[1], big.shape[0])), (0, 0), 3)[..., None] / 255.; big = (fixed * m1 + big * (1 - m1)).astype(np.uint8)
+        out4 = (~poly(big.shape[:2], mk['quad'], 4)[ay * 4:by * 4, ax * 4:bx * 4]).astype(np.uint8); small4 = lambda a: cv2.resize(a, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA)
+        clean = cv2.GaussianBlur(cv2.resize(cv2.inpaint(small4(big[ay * 4:by * 4, ax * 4:bx * 4]), cv2.dilate(small4(out4), np.ones((3, 3), np.uint8)), 4, cv2.INPAINT_TELEA), (c4.shape[1], c4.shape[0]), interpolation=cv2.INTER_CUBIC), (0, 0), 6); m2 = cv2.GaussianBlur(cv2.dilate(m0[ay * 4:by * 4, ax * 4:bx * 4] * 255, np.ones((9, 9), np.uint8)), (0, 0), 2)[..., None] / 255.; tx, ty = mk['to']; MARK = (c4 * m2 + clean * (1 - m2)).astype(np.uint8)
     # 색 그림: 총 바깥은 가장자리 색을 번지게 해서 멀리서 배경색이 비치지 않게 한다
     TH = int(np.ceil(big.shape[0] / 4 * TW / 1186 / 4) * 4); col = big.copy()
     a4 = cv2.resize(alpha.astype(np.uint8), (big.shape[1], big.shape[0]), interpolation=cv2.INTER_NEAREST); a4 = cv2.erode(a4, np.ones((5, 5), np.uint8))
@@ -140,7 +149,9 @@ def build(name, g, art):
     while min(pyr[-1][1].shape) > 2: pyr.append((cv2.pyrDown(pyr[-1][0]), cv2.pyrDown(pyr[-1][1])))
     fill = pyr[-1][0] / np.maximum(pyr[-1][1], 1e-4)[..., None]
     for f, w in pyr[-2::-1]: up = cv2.resize(fill, (w.shape[1], w.shape[0]), interpolation=cv2.INTER_LINEAR); k = np.minimum(w * 4, 1)[..., None]; fill = f / np.maximum(w, 1e-4)[..., None] * k + up * (1 - k)
-    soft = am[..., None].astype(np.float32); tex = np.clip(small * soft + fill * (1 - soft), 0, 255).astype(np.uint8); cv2.imwrite(f'{art}/gun-{name}.webp', tex, [cv2.IMWRITE_WEBP_QUALITY, 86])
+    soft = am[..., None].astype(np.float32); tex = np.clip(small * soft + fill * (1 - soft), 0, 255).astype(np.uint8); 
+    if mk: kk = TW / 1186; cw, ch = round((bx - ax) * kk), round((by - ay) * kk); X, Y = round(tx * kk), round(ty * kk); pad = cv2.copyMakeBorder(cv2.resize(MARK, (cw, ch), interpolation=cv2.INTER_AREA), 8, 8, 8, 8, cv2.BORDER_REPLICATE); tex[Y - 8:Y + ch + 8, X - 8:X + cw + 8] = pad
+    cv2.imwrite(f'{art}/gun-{name}.webp', tex, [cv2.IMWRITE_WEBP_QUALITY, 86])
     # 요철: 그림의 밝기를 높이로 본다. 파랑은 .5보다 크면 금속, 작으면 스스로 빛나는 곳
     t2 = cv2.resize(tex, (TW // 2, TH // 2), interpolation=cv2.INTER_AREA); lum = cv2.cvtColor(t2, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255; b = lum - cv2.GaussianBlur(lum, (0, 0), 7); b = cv2.GaussianBlur(b, (0, 0), .8)
     nx, ny = -cv2.Sobel(b, cv2.CV_32F, 1, 0) * g.get('bump', .55), cv2.Sobel(b, cv2.CV_32F, 0, 1) * g.get('bump', .55); l = np.sqrt(nx * nx + ny * ny + 1); nx, ny = nx / l, ny / l

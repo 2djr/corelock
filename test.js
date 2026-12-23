@@ -818,7 +818,9 @@ console.log('규칙 점검 통과');
   const g = vm.createContext({ Math }); vm.runInContext(html.slice(html.indexOf('// SKINS-BEGIN'), html.indexOf('// SKINS-END')) + ';Object.assign(globalThis, { TIERS, SKINS, SKIN_GUNS, drawSkin, giftOf, skinTotal, skinLive })', g);
   const { TIERS, SKINS, SKIN_GUNS, drawSkin, giftOf, skinTotal } = g, total = skinTotal({}), xm = SKINS.findIndex(s => s.gift) + 1;
   assert.strictEqual(total, SKINS.filter(s => !s.gift && s.t >= 0).length * SKIN_GUNS.length); assert.strictEqual(skinTotal({ [xm + 'rifle']: 1 }), total + 1);
-  { const end = Date.parse(SKINS[xm - 1].gift + 'T23:59:59+09:00'); assert.strictEqual(giftOf(end), xm, '마지막 날 밤까지 받을 수 있다'); assert.strictEqual(giftOf(end + 1000), 0, '기간이 지나면 받을 수 없다'); }
+  { const end = Date.parse(SKINS[xm - 1].gift + 'T23:59:59+09:00'); assert.strictEqual(giftOf(end), xm, '마지막 날 밤까지 받을 수 있다'); assert.notStrictEqual(giftOf(end + 1000), xm, '기간이 지나면 받을 수 없다'); }
+  { const k = SKINS.findIndex(s => s.pick) + 1, at = d => Date.parse(d + '+09:00'); assert.strictEqual(giftOf(at('2026-12-26T00:00:00')), k, '붉은 양은 26일 0시부터'); assert.strictEqual(giftOf(at('2027-01-01T23:59:59')), k); assert.strictEqual(giftOf(at('2027-01-02T00:00:00')), 0);
+    const left = vm.runInContext('((bag, giftOf) => { ' + html.match(/^const giftDone = .*?\};/m)[0] + ' return giftLeft(); })', g); assert.strictEqual(left({ own: {} }, () => k), k); assert.strictEqual(left({ own: { [k + 'knife']: 1 } }, () => k), 0, '하나를 받으면 더 받을 수 없다'); assert.strictEqual(left({ own: { [xm + 'knife']: 1 } }, () => xm), xm, '크리스마스는 11종을 다 받을 때까지'); }
   assert.strictEqual(TIERS.reduce((a, t) => a + t.p, 0), 100); assert(TIERS.every((_, t) => SKINS.some(s => s.t === t))); assert.strictEqual(new Set(SKINS.map(s => s.n)).size, SKINS.length);
   const casts = vm.runInContext('(' + html.match(/const CAST_ART = (\{.*?\});/)[1] + ')', g), read = f => fs.readFileSync(__dirname + '/public/' + f, 'utf8'), relief = vm.runInContext(read('relief.js') + read('apex.js') + ';RELIEF', vm.createContext({})), worlds = read('apexfin.js'), acts = read('finacts.js');
   for (const s of SKINS) if (casts[s.deco]) { assert(relief[s.deco], s.n + ' 사진 총 자료 없음'); for (const f of casts[s.deco]) assert(fs.existsSync(__dirname + '/public/' + f), f); assert(s.t > 4 ? relief[s.deco].apex : new RegExp(`[ \\n]${s.deco}: \\{[^\\n]*?wrap:`).test(html.slice(html.indexOf('const CAST = {'))), s.n + ' CAST 없음'); }
@@ -1089,11 +1091,14 @@ console.log('규칙 점검 통과');
 
 // 소리: 코드가 트는 이름이 모두 있는지, 캐릭터마다 시전 소리가 넷인지, 설치·해체 소리 신호가 규칙대로 나가는지
 {
-  const g = vm.createContext({ Math, Float32Array, OPT: { vol: 1 } }); vm.runInContext(html.slice(html.indexOf('// SND-BEGIN'), html.indexOf('// SND-END')) + ';Object.assign(globalThis, { SND, CASTS, ROOM })', g);
+  const g = vm.createContext({ Math, Float32Array, OPT: { vol: 1 } }); vm.runInContext(html.slice(html.indexOf('// SND-BEGIN'), html.indexOf('// SND-END')) + ';Object.assign(globalThis, { SND, CASTS, ROOM, sndKind })', g);
   for (const m of html.matchAll(/\b(?:play|at)\('([a-z0-9]+)'/g)) assert(g.SND[m[1]], '없는 소리: ' + m[1]);
   for (const [c, a] of Object.entries(g.CASTS)) { assert.equal(a.length, 4, c); assert(html.includes(`\n  ${c}: { name:`), '없는 캐릭터: ' + c); }
   assert.equal(Object.keys(g.CASTS).length, [...html.matchAll(/^  \w+: \{ name: '[^']+', role: /gm)].length, '캐릭터마다 시전 소리');
   for (const [n, s] of Object.entries(g.SND)) assert(s.length === 6 && g.ROOM[s[1]] && s[0] < (n.startsWith('x_') ? 8 : 6), n); // x_: 초월 총의 긴 소리
+  // 소리 설정: 갈래마다 맞게 나뉘고, '장치·알림'에는 아래 것만 남는다(새 소리를 넣고 갈래를 빠뜨리면 여기서 걸린다)
+  for (const [n, k] of [['g_rifle', 'gun'], ['bolt', 'gun'], ['step1', 'step'], ['c_boltX', 'skill'], ['boom', 'skill'], ['x_moonfin', 'skin']]) assert(g.SND[n] && g.sndKind(n) === k, n);
+  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'beep beep2 blast buy coins defused defusing door lose mark pad planted planting radio ready round ui win');
   console.log('소리 점검 통과');
 }
 { // 튜토리얼: 인형이 가만히 있고, 셋을 쓰러뜨려도 라운드가 안 끝나고, 설치와 해체가 된다. 자리는 모두 1층 빈 땅이다
