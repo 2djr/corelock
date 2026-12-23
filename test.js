@@ -1200,6 +1200,17 @@ console.log('규칙 점검 통과');
   for (const [key, dmg] of Object.entries({ spark0: 40, spark3: 80, iron1: 20, ember0: 80, fuse0: 50, fuse1: 60, fuse3: 50, howser0: 70, grav3: 60, frost0: 0 })) assert.strictEqual(run(key.slice(0, -1), +key.slice(-1)).dmg, dmg, key);
   for (const [key, f] of Object.entries({ spark2: 'sil', frost2: 'root', grav0: 'fx', grav2: 'hvy', gard1: 'fx', blink3: 'root', sona0: 'rv', sona1: 'rv', hawk0: 'rv', warden1: 'rv', tally3: 'jammed', nacre2: 'prism', nacre3: 'prism', ink1: 'tar', ink3: 'stain', keel0: 'fx', keel3: 'fx', moth0: 'dazzle', moth3: 'dazzle', pleat1: 'mkT' })) assert(run(key.slice(0, -1), +key.slice(-1))[f], key + ' ' + f);
   use(MAPS); console.log('스킬 맞아 보기 점검 통과');
+  { // 엠버의 불길 벽: 양옆에 불장벽이 서서 시야를 가리고, 적만 태우고, 벽 속에는 안 서고, 걷어내기에 안 지워진다
+    const mk = a => { const s = sb.newRoom(), [i, j] = [0, 1].map(() => sb.step(s, '', {}, [], 0).id), p = s.pl[i], q = s.pl[j], [x, y] = MAPS.depot.atk; s.ph = 'live'; s.end = 1e9; s.bk = Infinity; s.map = 'depot'; Object.assign(p, { t: 0, al: true, hp: 100, c: 'ember', x, y }); Object.assign(q, { t: 1, al: true, hp: 100, c: 'mist', x: x + 5000, y }); sb.step(s, i, {}, [{ t: 'fwall', x, y, a }], 1000); return { s, i, j, p, q, x, y }; };
+    sb.GEO = { depot: { ...MAPS.depot, walls: [] } }; const { s, i, j, p, q, x, y } = mk(0.6), sm = s.sm, side = o => (o.y - y) * Math.cos(0.6) - (o.x - x) * Math.sin(0.6);
+    assert.strictEqual(sm.length, 18); assert.strictEqual(sm.filter(o => Math.abs(side(o) - 64) < 1.5).length, 9); assert.strictEqual(sm.filter(o => Math.abs(side(o) + 64) < 1.5).length, 9);
+    const v = sb.step(s, i, {}, [{ t: 'fwall', x, y, a: 0 }], 1100); assert.strictEqual(v.sm.length, 18, '연달아 못 세움'); assert.strictEqual(v.sm[0][4], 0.6);
+    const o = sm[8]; const beat = who => { Object.assign(who, { x: o.x, y: o.y, hp: 100 }); s.zt = 1200; for (const id of [i, j]) sb.step(s, id, {}, [], 1750); return who.hp; }; assert.strictEqual(beat(q), 92, '닿은 적은 한 번만 탐'); assert.strictEqual(beat(p), 100, '엠버는 안 탐');
+    sb.step(s, j, {}, [{ t: 'clear', x: Math.round(o.x), y: Math.round(o.y) }], 1800); assert.strictEqual(s.sm.length, 18, '걷어내기는 연막만 지움'); for (const m of Object.values(s.pl)) m.seen = 6200; sb.step(s, i, {}, [], 6200); assert.strictEqual(s.sm.length, 0, '5초 뒤에 꺼짐');
+    use(MAPS); for (let a = 0; a < 6.3; a += 0.3) for (const w of mk(a).s.sm) assert(!sb.inWall({ map: 'depot', dw: [] }, w.x, w.y, 5, 0), '불장벽이 벽 속에 섬');
+    const M = { ...MAPS.mill }, f = [500, 500, 38, 0, 0.6], n = [-Math.sin(0.6), Math.cos(0.6)], cut = k => M.smokeCut(M, f, [500 + n[0] * 50 + k, 500 + n[1] * 50, 30], [500 - n[0] * 50 + k, 500 - n[1] * 50, 30]); assert(cut(0) && !cut(80), '층이 있는 맵의 불장벽');
+    console.log('불장벽 점검 통과');
+  }
 }
 { // 클랜전 방: 자기 클랜 자리에만 앉고, 두 클랜이 다 있어야 시작하고, 모자란 자리는 AI가 채운다. 방장도 남을 빼거나 경기를 멈출 수 없다
   const s = sb.newRoom(), join = cl => { const id = sb.step(s, '', {}, [], 0).id; s.pl[id].cl = cl; return id; }, ev = (id, ...e) => sb.step(s, id, {}, e, 0), pick = (id, team) => ev(id, { t: 'pick', team, char: 'bolt' });
