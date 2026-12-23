@@ -52,8 +52,11 @@ const server = http.createServer((req, res) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'no-cache');
   res.end(html);
 });
-// 압축: 26명이 1시간이면 1GB를 넘는데, Render가 한 달에 보내 주는 양이 5GB라서. CPU는 조금 더 쓴다
-new WebSocketServer({ server, maxPayload: 16384, perMessageDeflate: true }).on('connection', ws => {
+// 압축: 26명이 1시간이면 1GB를 넘는데, Render가 한 달에 보내 주는 양이 5GB라서. WebSocket에 원래 있는 압축은 Render 앞단이 꺼 버려서 직접 한다
+// 연결마다 하나의 압축 흐름(답마다 줄바꿈으로 끝남)이라 앞의 답과 같은 부분은 거의 안 보낸다. 화면이 주소에 ?z를 붙여야 켜진다
+new WebSocketServer({ server, maxPayload: 16384 }).on('connection', (ws, req) => {
+  const z = req.url === '/?z' && zlib.createDeflate({ level: 1 }), reply = s => { if (!z) ws.send(s); else if (!z.destroyed) { z.write(s + '\n'); z.flush(zlib.constants.Z_SYNC_FLUSH); } };
+  if (z) { z.on('data', b => ws.send(b)).on('error', () => ws.close()); ws.on('close', () => z.destroy()); }
   ws.on('message', async data => {
     try {
       let [room, id, me, evs] = JSON.parse(data);
@@ -62,7 +65,7 @@ new WebSocketServer({ server, maxPayload: 16384, perMessageDeflate: true }).on('
       if (key === CUP) {
         const tok = String(me.tok || '');
         if (ws.tok !== tok) { ws.boss = false; ws.tok = tok; ws.boss = !!(members && tok) && await members.whois(tok) === BOSS; } // 연결마다 한 번 확인한다. 번호(id)는 남이 흉내 낼 수 있어 믿지 않는다
-        if (!rooms.has(CUP)) { if (!ws.boss) return ws.send('{"shut":1}'); const s = newRoom(); s.free = true; s.cup = rules.newCup(Date.now()); rooms.set(CUP, { s }); }
+        if (!rooms.has(CUP)) { if (!ws.boss) return reply('{"shut":1}'); const s = newRoom(); s.free = true; s.cup = rules.newCup(Date.now()); rooms.set(CUP, { s }); }
         if (ws.boss) { me = { key: rules.ADMIN_KEY, q: me.q, cv: me.cv }; id = ''; }
       }
       if (!rooms.has(key)) { if (rooms.size >= 200) return ws.close(); rooms.set(key, { s: newRoom() }); rooms.get(key).s.free = key.startsWith('p-'); } // p-로 시작하는 방은 학생끼리 여는 팀 연습방
@@ -77,7 +80,7 @@ new WebSocketServer({ server, maxPayload: 16384, perMessageDeflate: true }).on('
       const mine = r.s.pl[out.id]; if (mine && mine.acct) out.nw = news.get(mine.acct) || 0;
       if (key === CUP && ws.boss) out.boss = 1;
       if (!ws.told) ws.told = out.v = VER; // 연결마다 한 번. 업데이트되면 서버가 새로 켜져 모두 다시 연결한다
-      ws.send(JSON.stringify(out));
+      reply(JSON.stringify(out));
     } catch (e) { ws.close(); } // 잘못된 메시지를 보내는 연결은 끊는다
   });
 });
