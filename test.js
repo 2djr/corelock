@@ -639,11 +639,12 @@ console.log('규칙 점검 통과');
   const ctx = vm.createContext({
     innerWidth: 1366, innerHeight: 768, devicePixelRatio: 2,
     camera: { updateProjectionMatrix() {} }, hud: {},
-    renderer: { setDrawingBufferSize: (...args) => sizes.push(args) }
+    renderer: { domElement: { parentNode: { id: '' } }, setDrawingBufferSize: (...args) => sizes.push(args) }
   });
   assert(!html.includes('ogfx'));
   assert(!html.includes('adaptResolution('));
   const start = html.indexOf('function resize()');
+  vm.runInContext(html.match(/const STAND = \{[^}]*\}/)[0] + ';' + html.match(/function fitView\(\).*/)[0], ctx);
   vm.runInContext(html.slice(start, html.indexOf("addEventListener('resize'",start)), ctx);
   for (const [w,h] of [[1366,768],[1600,900],[800,600]]) {
     ctx.innerWidth = w; ctx.innerHeight = h;
@@ -652,6 +653,9 @@ console.log('규칙 점검 통과');
     assert.deepEqual([ctx.hud.width,ctx.hud.height], [w,h]);
     assert.equal(ctx.camera.aspect,w/h);
   }
+  ctx.renderer.domElement.parentNode.id = 'gunView'; ctx.resize(); // 무기고에서는 총 그림 크기로만 그린다
+  assert.deepEqual(sizes.at(-1), [960,420,1]); assert.equal(ctx.camera.aspect, 800/600);
+  assert(html.includes('look.k, STAND, matchMedia'), '무기고의 큰 총은 2D 캔버스로 옮기지 않고 바로 그린다');
   console.log('그래픽 메뉴 제거 및 3D 화면·HUD 해상도 유지 점검 통과');
 }
 { // 매 장면 만드는 효과가 재질을 새로 만들거나 버리면 셰이더를 다시 컴파일해서 프레임이 크게 떨어진다
@@ -925,6 +929,8 @@ console.log('규칙 점검 통과');
   s.ph = 'live'; P[b].acct = 'lee'; P[b].seen = 0; sb.step(s, a, {}, [], 9000); assert(!P[b]); sb.finish(s, 0, '', 9000);
   assert.deepStrictEqual(row(sb.tally(s)).filter(r => r.id === 'lee').map(r => [r.pt, r.g, r.d]), [[0, 1, 1]], '지다가 나가도 전적에 남는다');
   s.gone.push({ ...row(sb.tally(s)).find(r => r.id === 'kim'), pt: 0, w: 0, k: 2 }); assert.deepStrictEqual(row(sb.tally(s)).filter(r => r.id === 'kim').map(r => [r.pt, r.g, r.w, r.k]), [[100, 1, 1, 3]], '나갔다 다시 온 사람은 한 경기로 합친다');
+  s.ph = 'live'; s.pz = 1; const c = sb.step(s, '', {}, [], 9000).id; P[c].t = 1; P[c].acct = 'park'; P[c].dv = 1; sb.step(s, c, {}, [{ t: 'bye' }], 9000); s.pz = 0; sb.step(s, a, {}, [], 9040);
+  assert(!P[c] && s.dd && s.gone.some(r => r.id === 'park'), '나가기를 누르면 8초를 기다리지 않고 바로 빠지고, 장치는 떨어지고, 전적에 남는다');
   console.log('숙련도와 전적 점검 통과');
 }
 
