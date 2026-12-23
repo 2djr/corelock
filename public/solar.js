@@ -93,7 +93,7 @@ window.solar = (THREE, H) => {
           col += base * glowCol * exp( - w * w ) * 1.8 + glowCol * ( 2.0 - smoothstep( 0.0, 0.55, vZ - cut ) - smoothstep( 0.0, 0.1, ash ) ) * 2.0;
           diffuseColor.rgb = pow( min( col, vec3( 1.0 ) ), vec3( 0.4545 ) );`;
   // ---- 둘러보기 "불멸의 심장" 7.4초: 태양이 총을 떠나 손바닥 위에 뜨고, 쥐면 꺼지고, 펴면 다시 타올라 총에 불을 옮긴다. 총의 자세와 날개는 index.html의 APEX_SHOW.sun ----
-  const { hump, face, view, blend, dots, tubes, ready, PMA } = H.fx; let REL = null, last = null; const RISE = 4.55, fires = {}, arms = new Map(), END = { carbine: -6.9, smg: -6.1, shotgun: -7.9, dmr: -9.2, sniper: -10.7, lmg: -9.7, pistol: -4.3, burst: -5.4, magnum: -6.7, knife: -5.4 };
+  const { hump, face, view, holdL, blend, dots, tubes, ready, PMA } = H.fx; let REL = null, last = null; const RISE = 4.55, fires = {}, arms = new Map(), END = { carbine: -6.9, smg: -6.1, shotgun: -7.9, dmr: -9.2, sniper: -10.7, lmg: -9.7, pistol: -4.3, burst: -5.4, magnum: -6.7, knife: -5.4 };
   const dice = r => () => (r = r * 16807 % 2147483647) / 2147483647;
   // 불길은 모두 한 번에 그린다. k0.z = 손가락 사이의 불꽃 0, 주먹 틈으로 새는 빛 1, 총을 타고 번지는 불 2, 깃털 끝에서 뿜는 금빛 3
   const fireGeo = w => fires[w] || (fires[w] = (() => { const L = [], A = at(w), R = dice(7), add = (a0, d0, k0, fe = [0, 0, 0, 0]) => L.push({ a0, d0, k0, fe });
@@ -120,10 +120,10 @@ window.solar = (THREE, H) => {
   function stage(held, w, T, cam, booth, colors) {
     const own = held.userData; if (!(T > 0)) { if (own.arm) { own.arm.root.removeFromParent(); own.arm = null; H.lamp.value.w = 0; held.rotation.y = 0; } return; } if (!last?.st.heart) return;
     if (!own.arm) { let a = arms.get(colors); if (!a) arms.set(colors, a = H.arm(colors)); held.add((own.arm = a).root); H.lampCol.value.setRGB(1, .58, .22); } if (booth) held.rotation.y = -1.45 * (hump(T, 1, 1.5, 2.05, 2.7) + hump(T, 5.55, 6.05, 6.5, 7)); // 무기고에서는 총이 돌아서며 두 날개를 보여 준다
-    const st = last.st, gun = own.gun, { at, to } = view(held, cam, booth), G = parts(w), dock = V3(...G.c), rad = w === 'knife' ? .27 : RAD * (FIT[w] ? FIT[w][1] : 1), up = to(0, 1, 0), gz = H.grip(w), long = gz < -2, big = .5 / rad, kid = Object.fromEntries(gun.children.filter(m => m.userData.role).map(m => [m.userData.role, m]));
+    const st = last.st, gun = own.gun, eyes = view(held, cam, booth), { at, to } = eyes, G = parts(w), dock = V3(...G.c), rad = w === 'knife' ? .27 : RAD * (FIT[w] ? FIT[w][1] : 1), up = to(0, 1, 0), gz = H.grip(w), long = gz < -2, big = .5 / rad, kid = Object.fromEntries(gun.children.filter(m => m.userData.role).map(m => [m.userData.role, m]));
     // 왼손: 총 밑 → 손바닥을 위로 편다 → 쥔다 → 편다 → 총 밑
     const breath = .035 * Math.sin(T * 1.9), shake = .014 * hump(T, 3.7, 4.2, 4.5, 4.56), P = (x, y, z, c, tilt = 0) => ({ p: at(x + shake * Math.sin(T * 71), y + breath + shake * Math.sin(T * 83), z), q: face(to(.8, .1 + tilt, -.55), to(.02, -.84 + tilt * .4, -.54)), e: at(x - 2.4, y - 3.2, z + 1.4), c });
-    const hold = long ? (() => { const b = V3(-.93, -.73, gz); return { p: b, q: face(V3(1, 0, 0), V3(0, -1, 0)), e: b.clone().add(V3(-1.85, -1.52, 4.6)), c: [.5, .8, .8] }; })() : P(-1.6, -3.6, -2.7, [.4, .4, .5]), lick = .05 * Math.sin(T * 2.6), open = P(-.8, -.98, -2.3, [.1, .16 + lick, .24 - lick]), fist = P(-.72, -.82, -2.2, [.95, 1, 1], .12), wide = P(-.8, -1.08, -2.3, [-.1, -.05, .02], -.08), low = P(-1.5, -2.7, -2.5, [.3, .4, .45]);
+    const hold = long ? holdL(eyes) : P(-1.6, -3.6, -2.7, [.4, .4, .5]), lick = .05 * Math.sin(T * 2.6), open = P(-.8, -.98, -2.3, [.1, .16 + lick, .24 - lick]), fist = P(-.72, -.82, -2.2, [.95, 1, 1], .12), wide = P(-.8, -1.08, -2.3, [-.1, -.05, .02], -.08), low = P(-1.5, -2.7, -2.5, [.3, .4, .45]);
     const h = blend(T, [[1, hold], [1.5, P(-1.35, -1.75, -3, [.3, .4, .45])], [2.1, open], [3.2, open], [4.15, fist], [RISE - .03, fist], [RISE + .09, wide], [4.95, open], [5.2, wide], [5.75, low], [6.55, low], [7.15, hold]]), wrist = new THREE.Matrix4().compose(h.p, h.q, V3(1, 1, 1)), palm = V3(-.02, -.3, -.6).applyMatrix4(wrist), nrm = V3(0, -1, 0).applyQuaternion(h.q);
     own.arm.root.visible = long ? T > 1 && T < 7.12 : T > 1.2 && T < 6.9; if (own.arm.root.visible) own.arm.pose({ ...h, up });
     // 태양의 자리와 크기
