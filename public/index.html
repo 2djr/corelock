@@ -1337,7 +1337,7 @@ function blocked(a, b) {
 
 // ---- 3D 기본 (크롬북용: 해상도 1배, 그림자는 맵을 만들 때 한 번만 계산해 두고 계속 쓴다) ----
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch {} return null; };
-const OPT = Object.assign({ sens: 1, vol: 1, gun: 1, step: 1, skill: 1, info: 1, skin: 1, shape: 'cross', col: '#ffffff', size: 9, thick: 2, gap: 0, line: 1, alpha: 1 }, store('opt'));
+const OPT = Object.assign({ sens: 1, vol: 1, gun: 1, step: 1, skill: 1, info: 1, skin: 1, bgm: 1, shape: 'cross', col: '#ffffff', size: 9, thick: 2, gap: 0, line: 1, alpha: 1 }, store('opt'));
 OPT.dot ??= Math.max(2, Math.round(OPT.size / 3)); // 점 크기를 따로 두기 전에는 크기의 1/3이었다
 delete OPT.gfx; // 이전 브라우저 설정이 현재 렌더링에 영향을 주지 않도록 한다.
 const GFX = 'sharp';
@@ -4586,11 +4586,11 @@ function sensText() { for (const i of document.querySelectorAll('[data-sens]')) 
 for (const i of document.querySelectorAll('[data-sens]')) i.oninput = () => { OPT.sens = +i.value; store('opt', OPT); sensText(); };
 sensText();
 // 소리 크기: 환경 설정과 경기 중 메뉴(Esc)에 같은 막대를 둔다. 손을 떼면 그 크기로 한 번 들려준다
-const VOLS = [['vol', '전체', 'g_rifle'], ['gun', '총 · 전투', 'g_rifle'], ['step', '발소리', 'step1'], ['skill', '스킬', 'flash'], ['info', '장치 · 알림', 'planted'], ['skin', '스킨 연출', 'reveal']];
+const VOLS = [['vol', '전체', 'g_rifle'], ['gun', '총 · 전투', 'g_rifle'], ['step', '발소리', 'step1'], ['skill', '스킬', 'flash'], ['info', '장치 · 알림', 'planted'], ['skin', '스킨 연출', 'reveal'], ['bgm', '로비 음악']];
 for (const box of document.querySelectorAll('.snd')) {
   box.innerHTML = '<h3>소리 크기</h3>' + VOLS.map(([k, n]) => `<label>${n}<input type="range" min="0" max="100" step="5" data-vol="${k}"><b></b></label>`).join('');
   box.oninput = e => { OPT[e.target.dataset.vol] = e.target.value / 100; store('opt', OPT); volText(); };
-  box.onchange = async e => { const n = VOLS.find(v => v[0] === e.target.dataset.vol)[2]; audio(); if (ac && !SB[n]) try { await bake(n); } catch {} trying?.stop(); trying = play(n, 0.9); };
+  box.onchange = async e => { const n = VOLS.find(v => v[0] === e.target.dataset.vol)[2]; audio(); if (!n) return; if (ac && !SB[n]) try { await bake(n); } catch {} trying?.stop(); trying = play(n, 0.9); };
 }
 let trying = null;
 function volText() { for (const i of document.querySelectorAll('[data-vol]')) { i.value = Math.round(OPT[i.dataset.vol] * 100); i.nextSibling.textContent = i.value + '%'; } }
@@ -5999,13 +5999,14 @@ let castBusy = false; // 신규 요원의 시전 소리는 남에게도 들리�
 const bakeKits = async () => { if (castBusy || !ac || !S.roster) return; const o = S.roster.find(o => o.t != null && CASTS[o.c] && !SB['c_' + o.c + 'X']); if (o) { castBusy = true; await bakeCasts(o.c); castBusy = false; } };
 const bakeCasts = async c => { for (const k of 'QECX') { const n = 'c_' + c + k; if (ac && SND[n] && !SB[n]) try { await bake(n); } catch {} } }; // 시전 소리: 내 것을 먼저, 나머지는 경기에 나온 요원 것만 하나씩 굽는다
 const bakeApex = async deco => { for (const n in SND) if (ac && n.startsWith('x_' + deco) && !(n in SB)) try { SB[n] = null; await bake(n); } catch {} };
-let voices = 0, showing;
+let voices = 0, showing, hushT = 0; // hushT: 이때까지 로비 음악을 줄인다
 const sndKind = n => /^[ghf]_|^(whiz|rico|hit|head|kill|hurt|armor|death|heart|knife|stab|draw|blade|magout|magin|slide|shell|pump|bolt|pickup)$/.test(n) ? 'gun' : /^((step|snow|grass|metal)\d|jump|land)$/.test(n) ? 'step' : /^x_|^(chime|reveal|roar|finhit)$/.test(n) ? 'skin'
   : /^c_|^(boom|flash|blind|heal|ping|slowp|root|sil|push|block|warn|pull|crush|hvy|stop|scan|chain|tele|smoke|burn|ice|wall|crash|grav|ward|trap|place)$/.test(n) ? 'skill' : 'info'; // 소리 설정의 갈래. 새 소리는 여기에도 넣는다(없으면 장치·알림)
 const loud = kind => OPT.vol * OPT[kind];
 function play(name, v = 1, pan = 0, o = {}) { // o: rate 빠르기, lp 먹먹함, at 몇 초 뒤, from 몇 초 자리부터. 돌려주는 stop()으로 끊는다
   v *= loud(sndKind(name)); if (!ac || !SB[name] || !(v >= 0.01) || voices > (pan || o.lp ? 30 : 60)) return null;
   const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime + (o.at || 0); let n = s;
+  if (name !== 'ui') hushT = Math.max(hushT, performance.now() + ((o.at || 0) + SB[name].duration / (o.rate || 1)) * 1000);
   s.buffer = SB[name]; s.playbackRate.value = o.rate || 1; g.gain.value = v; voices++; s.onended = () => { voices--; g.disconnect(); };
   if (o.lp && o.lp < 15000) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; n = n.connect(f); }
   if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-0.9, Math.min(0.9, pan)); n = n.connect(p); }
@@ -6026,6 +6027,21 @@ function noise(vol, dur, freq, pan = 0) { // 짧은 잡음
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); out(s.connect(f).connect(g), pan); s.start(t, Math.random() * 2); s.stop(t + dur);
 }
 // SND-END
+// 로비 음악(만드는 곳은 season.js의 lay): 로비에서만, 창이 보일 때만 흐른다. 다른 소리가 나면 뒤로 물러나고 예고 영상 때는 멈춘다
+let tuneBuf, tunePlay = null;
+function lobbyMusic() {
+  const on = ac?.state === 'running' && lobbyOpen && !ADMIN && !document.hidden && loud('bgm') > 0;
+  if (on && !tunePlay) {
+    if (tuneBuf === undefined) { tuneBuf = null; SEASON.tune().then(b => { tuneBuf = b; }, () => {}); }
+    if (!tuneBuf) return;
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = tuneBuf; s.loop = true; s.loopStart = SEASON.TAIL; s.loopEnd = SEASON.LOOP + SEASON.TAIL; g.gain.value = 0; s.connect(g).connect(field); s.onended = () => g.disconnect(); s.start(); tunePlay = { s, g, v: 0 };
+  }
+  if (!tunePlay) return;
+  const back = performance.now() < hushT || $('reveal').classList.contains('open') || document.querySelector('.scene'), v = !on || document.querySelector('.trailer') ? 0 : loud('bgm') * (back ? 0.3 : 1);
+  if (v !== tunePlay.v) tunePlay.g.gain.setTargetAtTime(tunePlay.v = v, ac.currentTime, v ? 0.4 : 0.2);
+  if (!on) { tunePlay.s.stop(ac.currentTime + 1.5); tunePlay = null; }
+}
+setInterval(lobbyMusic, 250);
 const panOf = p => Math.sin(Math.atan2(p.y - me.y, p.x - me.x) - yaw) * Math.min(1, Math.hypot(p.x - me.x, p.y - me.y) / 60); // 소리 난 곳이 내 왼쪽인지 오른쪽인지
 // 총마다 다른 소리. 가까우면 날카롭고, 멀면 메아리만 남아 먹먹하다. 내 산탄총과 저격총은 쏜 뒤 장전 손잡이 소리가 이어진다
 let gunN = 0;
