@@ -119,7 +119,7 @@ function startRound(s, now) {
     p.kitCD=[];
     p.inv = p.shd = p.und = p.sil = p.root = p.brn = p.hsh = p.mkT = p.hop = p.rg = p.hvy = p.tst = 0; p.lk = p.bm = p.anc = p.fx = p.tr = null; // 스킬로 걸린 상태는 라운드마다 지운다
     p.sk = (p.sk || [0, 0, 0]).map(function (n) { return Math.max(1, n); }); // 스킬(Q, E, C)은 라운드마다 한 번씩은 무료, 더 쓰려면 상점에서 산다 (안 쓴 것은 남는다)
-    p.dv = 0; p.bl = [];
+    p.dv = 0; p.bl = []; p.ask = null;
     if (p.bot) { p.cq = []; p.cd = 0; p.fs = 0; p.g = (n + s.rd) % (GEO && GEO[s.map] ? GEO[s.map].sites.length : 2); p.rp = null; p.via = !def && gm0 && gm0.via && n % 2 ? gm0.via[p.g % gm0.via.length] : null; p.hold = def && gm0 && gm0.hold && n < gm0.sites.length ? 1 : 0; p.pt = 0; p.dh = 0; p.rt = 0; if (p.w === 'pistol') { var buy = p.cr >= WEAPONS.rifle.price ? 'rifle' : p.cr >= WEAPONS.smg.price ? 'smg' : null; if (buy) { p.cr -= WEAPONS[buy].price; p.w = buy; } } }
   }
   // 필살기 구슬: 두 거점 사이와 맵 한가운데 근처의 빈 땅에 하나씩. 먼저 밟은 사람이 +1
@@ -259,7 +259,8 @@ function botChar(s, b) { // 봇은 팀에 아직 없는 캐릭터 중 하나를 
   b.c = left[Math.floor(Math.random() * left.length)]; b.n = CD_OK[b.c] + ' 봇';
 }
 
-function pickUp(p, o) { p.bl = []; p.w = o.w; p.wk = [o.w, o.k || 0]; p.gn = [(p.gn ? p.gn[0] : 0) + 1, o.m == null ? null : o.m]; } // 바닥의 총을 든다. gn = [몇 번째로 주웠는지, 남은 탄(모르면 null = 가득)]
+function pickUp(p, o) { p.bl = []; p.ask = null; p.w = o.w; p.wk = [o.w, o.k || 0]; p.gn = [(p.gn ? p.gn[0] : 0) + 1, o.m == null ? null : o.m]; } // 바닥의 총을 든다. gn = [몇 번째로 주웠는지, 남은 탄(모르면 null = 가득)]
+function canAsk(s, p) { return s.ph === 'prep' && p.t != null && p.al && teamOf(s, p.t).some(function (m) { return m !== p && !m.bot; }); } // 사 줄 사람 팀원이 있을 때만
 function ammoLeft(e) { return num(e.m) ? clamp(Math.floor(e.m), 0, 99) : null; } // 내려놓는 총에 남은 탄
 function tok(s, p) { return s.sp * 100 + (p.rs || 0); } // 이 값이 바뀌면 그 사람은 서버가 정한 위치에서 다시 시작
 // 피해 주기: 기록을 남기고, 죽으면 처치 처리. by는 가해자(없을 수 있음), src는 총 이름 또는 'burn'/'boom'
@@ -824,11 +825,19 @@ function step(s, id, me, evs, now) {
           p.cr -= wp.price; ct(s, p, 'gf'); (s.dr = s.dr || []).push({ x: gx, y: gy, z: ez0, w: e.w, k: (p.eq && p.eq[e.w]) || 0, t: now + 3500, by: id }); // 산 사람은 5초 동안 못 줍는다
         }
       }
-      else if (wp && s.ph === 'prep' && p.t != null && e.w !== p.w && p.cr >= wp.price) { (p.bl = p.bl || []).push([e.w, wp.price, p.w, p.wk]); p.cr -= wp.price; p.w = e.w; p.wk = null; }
+      else if (wp && s.ph === 'prep' && p.t != null && e.w !== p.w && p.cr >= wp.price) { (p.bl = p.bl || []).push([e.w, wp.price, p.w, p.wk]); p.cr -= wp.price; p.w = e.w; p.wk = null; p.ask = null; }
+      else if (wp && canAsk(s, p) && e.w !== p.w && (!p.ask || p.ask[0] !== e.w)) p.ask = [e.w, now]; // 돈이 모자란 총은 팀에 사 달라고 요청한다. 다른 총을 고르면 바뀐다
       var ski = { skQ: 0, skE: 1, skC: 2 }[e.w]; // 스킬 한 번 더: 200 크레딧, 스킬마다 3번까지 들 수 있다
       if (ski != null && s.ph === 'prep' && p.t != null && p.sk && p.sk[ski] < 3 && p.cr >= SKILL_CR) { p.cr -= SKILL_CR; p.sk[ski]++; }
       var vest = ARMOR[e.w];
       if (vest && s.ph === 'prep' && p.t != null && (p.ar || 0) < vest.ar && p.cr >= vest.price) { p.cr -= vest.price; p.ar = vest.ar; }
+    }
+    else if (e.t === 'grant') { // 팀원이 요청한 총 사 주기: 총은 바로 팀원 손에 들어간다. 요청이 그대로일 때만이라 둘이 함께 눌러도 한 사람만 낸다
+      var to = Object.prototype.hasOwnProperty.call(s.pl, e.id) ? s.pl[e.id] : null, want = to && to !== p && to.ask && to.ask[0];
+      if (want && want === e.w && s.ph === 'prep' && p.t != null && to.t === p.t && p.al && to.al && p.cr >= WEAPONS[want].price) {
+        p.cr -= WEAPONS[want].price; ct(s, p, 'gf'); pickUp(to, { w: want, k: p.eq && p.eq[want] });
+        s.ev.push({ q: ++s.seq, t: 'gave', team: p.t, v: [p.n, to.n, want, e.id] });
+      }
     }
     else if (e.t === 'sell') { // 되팔기: 이번 준비 시간에 산 총만, 낸 값 그대로. 사기 전에 들고 있던 총으로 돌아간다
       var sold = s.ph === 'prep' && p.bl && p.bl.pop(); if (sold) { p.cr += sold[1]; p.w = sold[2]; p.wk = sold[3]; }
@@ -1114,7 +1123,9 @@ function step(s, id, me, evs, now) {
     sm: s.sm.map(function (o) { return [Math.round(o.x), Math.round(o.y), o.r, Math.round(o.z || 0)]; }), br: s.br.map(function (o) { return o.r.concat([o.id, o.hp, o.fake || 0, o.fold || 0, Math.round(o.z || 0)]); }),
     ob: (s.ob || []).map(function (o) { return [o.id, o.k, o.x, o.y, o.team, o.x2, o.y2, o.by, Math.round(o.z || 0)]; }),
     rv: s.rv.map(function (o) { return [o.x, o.y, o.r, o.team]; }),
-    orb: s.orb || [], tp: pads(s) || [], dw: s.dw || [], sk: p && p.sk ? p.sk : [0, 0, 0], sl: s.ph === 'prep' && p && p.bl && p.bl.length ? p.bl[p.bl.length - 1].slice(0, 3) : null, gn: (p && p.gn) || [0, null],
+    orb: s.orb || [], tp: pads(s) || [], dw: s.dw || [], sk: p && p.sk ? p.sk : [0, 0, 0], sl: s.ph === 'prep' && p && p.bl && p.bl.length ? p.bl[p.bl.length - 1].slice(0, 3) : null,
+    ak: p && s.ph === 'prep' && p.t != null ? Object.keys(s.pl).filter(function (k) { return s.pl[k].t === p.t && s.pl[k].ask; }).sort(function (a, b) { return s.pl[a].ask[1] - s.pl[b].ask[1]; }).map(function (k) { return [k, s.pl[k].ask[0]]; }) : [], // 우리 팀의 총 요청 [누가, 무슨 총], 먼저 부탁한 순서
+    gn: (p && p.gn) || [0, null],
     ff: p && p.t != null ? [teamOf(s, p.t).filter(function (m) { return !m.bot && m.ff; }).length, teamOf(s, p.t).filter(function (m) { return !m.bot; }).length, p.ff ? 1 : 0] : [0, 0, 0],
     zn: s.zn.map(function (o) { return [o.x, o.y, o.r, o.kind, o.team, Math.round(o.z || 0)]; }),
     kb: p && !p.al && p.kb || null, // 나를 쓰러뜨린 사람 (화면이 그 사람의 카드를 띄운다)

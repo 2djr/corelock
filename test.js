@@ -300,6 +300,15 @@ for (const map of Object.keys(MAPS)) { // 필살기 구슬: 맵마다 빈 땅에
   assert.strictEqual(U.w, 'pistol'); assert.strictEqual(U.cr, 1900); assert.strictEqual(r.dr.length, 1);
   at(u); assert.strictEqual(U.w, 'pistol', '산 사람은 바로 못 줍는다');
   at(w, r.dr[0].x, r.dr[0].y); assert.strictEqual(W.w, 'rifle', '팀원이 주움');
+  // 총 요청: 돈이 모자란 총을 고르면 팀원에게만 보이고, 팀원이 사 주면 바로 손에 들어온다
+  { const give = (id, w) => ({ t: 'grant', id, w }), buy = w => ({ t: 'buy', w }), keep = [U.cr, W.cr, W.w, V.t]; W.w = 'pistol'; W.cr = 500; U.cr = 3000;
+    at(w, null, null, [buy('rifle')]); assert.strictEqual(W.w, 'pistol'); assert.strictEqual(W.cr, 500); assert.strictEqual(JSON.stringify(at(u).ak), JSON.stringify([[w, 'rifle']])); assert.strictEqual(at(v).ak.length, 0, '상대 팀에는 안 보인다');
+    V.cr = 9000; at(v, null, null, [give(w, 'rifle'), buy('sniper')]); assert.strictEqual(W.w, 'pistol', '상대 팀은 못 사 준다'); assert(V.w === 'sniper'); V.w = 'pistol'; V.cr = 0; at(v, null, null, [buy('rifle')]); assert(!V.ask, '사람 팀원이 없으면 요청도 없다');
+    at(w, null, null, [give(w, 'rifle')]); at(u, null, null, [give(w, 'smg'), give('__proto__', 'rifle'), give('x', 'rifle')]); assert.strictEqual(U.cr, 3000, '요청한 총이 아니면 돈이 안 나간다');
+    U.cr = 2699; at(u, null, null, [give(w, 'rifle')]); assert.strictEqual(W.w, 'pistol', '돈이 모자라면 못 사 준다'); U.cr = 6000;
+    at(u, null, null, [give(w, 'rifle'), give(w, 'rifle')]); assert.strictEqual(U.cr, 3300, '두 번 눌러도 한 번만'); assert.strictEqual(U.w, 'pistol'); assert.strictEqual(W.w, 'rifle'); assert.strictEqual(at(u).ak.length, 0);
+    assert.strictEqual(at(w, null, null, [{ t: 'sell' }]).ev.filter(e => e.t === 'gave').length, 1); assert.strictEqual(W.cr, 500, '받은 총은 못 판다'); assert.strictEqual(at(v).ev.filter(e => e.t === 'gave').length, 0);
+    W.w = 'pistol'; at(w, null, null, [buy('rifle')]); W.cr = 1100; at(w, null, null, [buy('smg')]); assert(!W.ask, '스스로 사면 요청이 끝난다'); [U.cr, W.cr, W.w] = keep; }
   // 빠른 말: 팀원만 받는다
   at(u, null, null, [{ t: 'say', i: 1 }]);
   assert.strictEqual(at(w).ev.filter(e => e.t === 'say').length, 1); assert.strictEqual(at(v).ev.filter(e => e.t === 'say').length, 0);
