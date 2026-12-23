@@ -425,6 +425,8 @@ console.log('규칙 점검 통과');
   ev('bolt', { t: 'aoe', k: 'hvy', x: 800, y: 700 }); assert(!(fl('grav') & 256), '다른 캐릭터는 못 씀');
   // 무중력 구역은 장판으로 남는다
   ev('grav', { t: 'zone', x: 900, y: 900, kind: 'grav', r: 160, d: 7 }); assert(r.zn.some(z => z.kind === 'grav'));
+  { const b = { x: 900, y: 900, z: 0, gz: 0 }, go = (ms, t = tt) => { for (; ms > 0; ms -= 100) sb.botFloat(r, b, 100, t); return b.z = b.gz + b.up; }; // 봇도 저절로 떠오르고, 무게 추에 맞거나 벗어나면 내려온다
+    assert.strictEqual(go(1000), 50, '봇이 떠오름'); b.hvy = tt + 1; assert.strictEqual(go(1000), 0); b.hvy = 0; assert.strictEqual(go(1000), 50); b.x = 1200; assert.strictEqual(go(1000), 0); }
   // 중력 붕괴: 필살기 점수가 있어야 하고, 끌어모은 뒤 1.5초 뒤에 피해 60
   park(); at('grav', 700, 700); at('bolt', 1150, 700); ev('grav', { t: 'aoe', k: 'crush', x: 1000, y: 700 }); assert.strictEqual(P('bolt').x, 1150, '필살기 점수 없으면 안 됨');
   P('grav').u = sb.ULT; ev('grav', { t: 'aoe', k: 'crush', x: 1000, y: 700 }, { t: 'ult' }); assert(Math.abs(P('bolt').x - 1000) < 50, '끌려옴 ' + P('bolt').x + ' u' + P('grav').u + ' ' + JSON.stringify(r.ev.slice(-3))); assert.strictEqual(P('bolt').hp, 100); tick(1000); tick(1000); assert.strictEqual(P('bolt').hp, 40, '1.5초 뒤 피해 60');
