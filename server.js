@@ -2,7 +2,7 @@
 // 실행: npm install && npm start  (http://localhost:3000)
 const fs = require('fs'), vm = require('vm'), http = require('http'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
-const { accounts, handler, pgStore } = require('./accounts');
+const { accounts, handler, pgStore } = require('./accounts'), { pair, START } = require('./match');
 const news = new Map(); // 아이디 -> 친구·클랜 소식 번호. 바뀌면 그 사람의 화면이 새로 받아 간다
 const CUP = 'p-602', BOSS = 'asasa6878'; // 대회 방의 코드와, 그 방을 열고 진행할 수 있는 단 하나의 계정
 const live = { // 친구와 클랜(social.js)이 지금 누가 어느 방에 있는지 보는 창구
@@ -33,6 +33,13 @@ const newRoom = () => { const s = rules.newRoom(); s.nid = crypto.randomInt(4000
 const rooms = new Map(); // 방 이름 -> { s: 방 상태, at: 마지막으로 쓴 시각 }
 setInterval(() => { for (const [k, r] of rooms) if (Date.now() - r.at > 600000) rooms.delete(k); }, 60000); // 10분간 빈 방은 지움
 if (members) setInterval(() => members.settle().catch(e => console.error('대회 상품 저장 실패:', e.message)), 3000);
+
+// 빠른 매칭: 첫 화면(main)에서 찾는 사람(p.mq = 누른 때)을 1초마다 묶어 새 방을 열고, 그 방의 이름(p.go)을 알려 준다. 방 이름은 p-m으로 시작해 네 자리 방 코드로는 못 들어온다
+const seekers = () => Object.values(rooms.get('main')?.s.pl || {}).filter(p => p.mq && !p.go && Date.now() - p.seen < 3000);
+setInterval(() => {
+  const now = Date.now(), queue = seekers().filter(p => p.dev && (!members || p.acct !== undefined || now - p.mq > 10000)).map(p => ({ p, at: p.mq, n: p.n, dev: p.dev, acct: p.acct || null, rate: p.rate || START })); // 아이디를 확인하는 중이면 잠깐 기다린다
+  for (const teams of pair(queue, now)) { if (rooms.size >= 190) return; const k = 'p-m' + crypto.randomBytes(5).toString('hex'); rooms.set(k, { s: rules.mmRoom(newRoom(), teams, now), at: now }); for (const o of teams.flat()) o.p.go = k; }
+}, 1000);
 
 const rulesJs = fs.readFileSync(path.join(__dirname, 'rules.js')); // AI와 연습(?solo=1)은 규칙을 브라우저에서 돌린다
 // 화면 버전: 화면이 받는 파일이 하나라도 바뀌면 달라진다. 켜 둔 화면은 자기 버전과 다르면 새로고침한다
@@ -70,16 +77,20 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', (ws, req) =>
         if (!rooms.has(CUP)) { if (!ws.boss) return reply('{"shut":1}'); const s = newRoom(); s.free = true; s.cup = rules.newCup(Date.now()); rooms.set(CUP, { s }); }
         if (ws.boss) { me = { key: rules.ADMIN_KEY, q: me.q, cv: me.cv, tv: me.tv }; id = ''; }
       }
+      if (key.startsWith('p-m') && !rooms.has(key)) return reply('{"gone":1}'); // 끝나서 없어진 매칭 방
       if (!rooms.has(key)) { if (rooms.size >= 200) return ws.close(); rooms.set(key, { s: newRoom() }); rooms.get(key).s.free = key.startsWith('p-'); } // p-로 시작하는 방은 학생끼리 여는 팀 연습방
       const r = rooms.get(key); r.at = Date.now();
       const was = r.s.ph, out = rules.step(r.s, id, me || {}, Array.isArray(evs) ? evs.slice(0, 50) : [], r.at);
       delete r.s.log;
       if (members) {
         const who = Array.isArray(evs) && evs.findLast(e => e && e.t === 'acct'), p = r.s.pl[out.id];
-        if (who && p) members.whois(who.tok).then(async a => { if (p.acct !== a) { p.won = null; ws.won = null; } p.acct = a; if (a) p.won = await members.wonOf(a); live.mark(p, null); const c = a && await members.clanOf(a); if (c && p.acct === a) live.mark(p, c); }).catch(e => console.error('계정 확인 실패:', e.message)); // 누구의 전적으로 쌓을지
-        if (was !== 'over' && r.s.ph === 'over') { const rows = rules.tally(r.s), w = r.s.war; members.record(rows); members.earn(rows, w && { no: w.no, n: w.n, h: w.h, win: r.s.win }); members.addDaily(rules.daily(r.s)); }
+        if (who && p) members.whois(who.tok).then(async a => { if (key === 'main') p.rate = a ? await members.rateOf(a) : START; if (p.acct !== a) { p.won = null; ws.won = null; } p.acct = a; if (a) p.won = await members.wonOf(a); live.mark(p, null); const c = a && await members.clanOf(a); if (c && p.acct === a) live.mark(p, c); }).catch(e => console.error('계정 확인 실패:', e.message)); // 누구의 전적으로 쌓을지
+        if (was !== 'over' && r.s.ph === 'over') { const rows = rules.tally(r.s), w = r.s.war; members.record(rows); members.earn(rows, w && { no: w.no, n: w.n, h: w.h, win: r.s.win }); members.addDaily(rules.daily(r.s));
+          members.addRanked(rules.ranked(r.s), (o, rt) => { const p = r.s.pl[o.pid]; if (p && p.acct === o.id) p.rr = [o.d, rt]; }); }
       }
-      const mine = r.s.pl[out.id]; if (mine && mine.acct) out.nw = news.get(mine.acct) || 0;
+      const mine = r.s.pl[out.id];
+      if (key === 'main' && mine) { const e = Array.isArray(evs) && evs.findLast(e => e && e.t === 'seek'); if (e) { mine.mq = e.on ? mine.mq || r.at : 0; mine.go = null; } out.mq = [seekers().length, mine.mq ? Math.floor((r.at - mine.mq) / 1000) : -1]; if (mine.go) out.go = mine.go; } // [찾는 사람 수, 내가 기다린 초]
+      if (mine && mine.acct) out.nw = news.get(mine.acct) || 0;
       if (mine && mine.won && ws.won !== String(mine.won)) { out.won = mine.won; ws.won = String(mine.won); } // 연결마다, 받은 상품이 바뀔 때만
       if (key === CUP && ws.boss) out.boss = 1;
       if (!ws.told) ws.told = out.v = VER; // 연결마다 한 번. 업데이트되면 서버가 새로 켜져 모두 다시 연결한다
