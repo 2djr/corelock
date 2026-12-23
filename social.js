@@ -70,7 +70,7 @@ function social(store, whois, live, refuse) {
   const fresh = id => (invites.get(id) || []).filter(v => Date.now() - v.at < INVITE_MS);
   async function view(p, msg) {
     const links = await store.links(p.id), here = live.all(), my = here.get(p.id);
-    const row = (o, room) => { const w = here.get(o.id); return { code: o.code, nm: o.nm, on: w ? w.on : 0, ...(room && w && /^p-\d{4}$/.test(w.room) ? { room: w.room } : {}), ...(w && my && w.on > 1 && my.on > 1 && w.room === my.room ? { pid: w.pid } : {}) }; };
+    const row = (o, room) => { const w = here.get(o.id); return { code: o.code, nm: o.nm, on: w ? w.on : 0, ...(room && w && /^p-\d{3,4}$/.test(w.room) ? { room: w.room } : {}), ...(w && my && w.on > 1 && my.on > 1 && w.room === my.room ? { pid: w.pid } : {}) }; };
     const out = { code: p.code, nm: p.nm, named: !plain(p.nm), msg, clan: null, ask: null,
       friends: links.filter(o => o.st === 1).map(o => row(o, true)), asks: links.filter(o => !o.st && !o.mine).map(o => row(o)), sent: links.filter(o => !o.st && o.mine).map(o => ({ code: o.code, nm: o.nm, pid: row(o).pid })),
       inv: fresh(p.id).map(v => ({ nm: v.nm, war: v.war, room: v.room, at: v.at })) };
@@ -148,7 +148,7 @@ function social(store, whois, live, refuse) {
       return c.nm + ' 클랜에서 나왔습니다.';
     },
     async invite(p, d) { // 내가 있는 대기방으로 친구나 클랜 사람을 부른다
-      const w = live.all().get(p.id), o = await who(d); if (!w || !/^p-\d{4}$/.test(w.room)) no('먼저 방을 만들거나 방에 들어가세요.');
+      const w = live.all().get(p.id), o = await who(d); if (!w || !/^p-\d{3,4}$/.test(w.room)) no('먼저 방을 만들거나 방에 들어가세요.');
       if (!(p.clan && o.clan === p.clan) && !(await store.links(p.id)).some(l => l.id === o.id && l.st === 1)) no('친구나 클랜 사람만 초대할 수 있습니다.');
       if (!live.all().get(o.id)) no(o.nm + ' 님은 지금 접속해 있지 않습니다.');
       const old = fresh(o.id), last = old.find(v => v.from === p.id);

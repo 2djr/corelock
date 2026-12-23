@@ -1,7 +1,7 @@
 // 코어록 (CORELOCK) 게임 규칙. server.js가 불러서 쓴다.
 // 이동과 사격은 각자 브라우저에서 계산하고, 여기서는 방 상태(팀, 체력, 라운드, 스킬)를 모아서 나눠 준다.
 
-// 관리자(선생님) 암호. 서버의 ADMIN_KEY 환경 변수가 있으면 그 값을 쓴다. 관리자 페이지는 주소 뒤에 ?admin=1
+// 관리자가 보낸 것임을 step()에 알리는 말. server.js는 화면이 보낸 것을 버리고 대회 방의 관리자에게만 스스로 붙인다 (구글 Apps Script 버전만 암호로 쓴다)
 var ADMIN_KEY = '1234';
 // 맵별 시작 위치 [x, y, 바라보는 방향]. 벽과 거점 모양은 index.html의 MAPS에 있다.
 var MAPS = {
@@ -75,7 +75,8 @@ function finish(s, w, why, now) {
     ct(s, p, 'w'); ct(s, p, 'wm_' + s.map); ct(s, p, 'wc_' + p.c); if (!p.d) ct(s, p, 'nd');
     if (s.sc[w] >= WIN && !s.sc[1 - w]) ct(s, p, 'pw'); if (s.gap && s.gap[w] >= 3) ct(s, p, 'cb'); if (s.rd > 2 * SWAP) ct(s, p, 'ot'); }
   ct(s, best, 'mv');
-  s.ph = 'over'; s.end = now + 8000; s.win = w; s.msg = TEAM[w] + ' 팀 최종 승리!' + why; s.log = [s.sc[0], s.sc[1], TEAM[w]]; }
+  var two = s.cup && cupPair(s.cup, s.cup.now); if (two) cupWin(s.cup, s.cup.now, w, s.sc.slice()); // 대회: 대진표에 저절로 적는다
+  s.ph = 'over'; s.end = now + 8000; s.win = w; s.msg = (two ? s.cup.teams[two[w]] : TEAM[w] + ' 팀') + ' 최종 승리!' + why; s.log = [s.sc[0], s.sc[1], TEAM[w]]; }
 
 // 숙련도와 전적: 경기를 이기면 고른 캐릭터의 점수가 오른다. 전적(킬, 데스, 명중률)은 두 팀 모두 사람이 있던 경기만 센다
 // p.acct(로그인한 아이디)는 server.js가 열쇠를 확인하고 적는다. 화면에는 보내지 않는다
@@ -102,6 +103,7 @@ function daily(s) {
 }
 
 function startRound(s, now) {
+  if (s.cup) cupFill(s);
   if ([0, 1].every(function (t) { return teamOf(s, t).some(function (m) { return !m.bot; }); })) s.vs = 1; // 두 팀 모두 사람이 있었던 경기
   seat(s, 1);
   s.ph = 'prep'; s.end = now + PREP + (s.rd ? 0 : LINE); s.msg = ''; s.sp++;
@@ -162,7 +164,7 @@ function endRound(s, team, why, now) {
   for (var i in s.pl) if (s.pl[i].t != null) s.pl[i].cr = Math.min(MAX_CR, s.pl[i].cr + (s.pl[i].t === team ? WIN_CR : lose));
 }
 
-function hostOf(s) { return s.free ? Object.keys(s.pl).filter(function (k) { return !s.pl[k].bot && (!s.war || warSide(s, s.pl[k]) >= 0); })[0] || '' : ''; } // 방장: 학생 방에 가장 먼저 들어온 사람. 나가면 그다음 사람 (번호는 들어온 순서라 키도 그 순서로 나온다)
+function hostOf(s) { return s.free && !s.cup ? Object.keys(s.pl).filter(function (k) { return !s.pl[k].bot && (!s.war || warSide(s, s.pl[k]) >= 0); })[0] || '' : ''; } // 방장: 학생 방에 가장 먼저 들어온 사람. 나가면 그다음 사람 (번호는 들어온 순서라 키도 그 순서로 나온다)
 // 클랜전 방: s.war = { no: [레드 클랜, 블루 클랜], n: [이름, 이름] }. 팀은 클랜으로 정해지고, 모자란 자리는 시작할 때 AI가 채운다. p.cl(클랜 번호)은 server.js가 적는다
 function warSide(s, p) { return s.war && p.cl ? s.war.no.indexOf(p.cl) : -1; }
 function dropBots(s) { for (var k in s.pl) if (s.pl[k].bot) delete s.pl[k]; }
@@ -171,6 +173,76 @@ function warReady(s) { // 두 클랜 사람이 모두 있어야 시작한다. �
   dropBots(s); for (var k in s.pl) if (s.pl[k].t != null && s.pl[k].t !== warSide(s, s.pl[k])) s.pl[k].t = null;
   var n = [teamOf(s, 0).length, teamOf(s, 1).length]; if (!n[0] || !n[1]) return false;
   s.war.h = n; [0, 1].forEach(function (t) { while (teamOf(s, t).length < Math.max(n[0], n[1])) addBot(s, t); }); return true;
+}
+// ---- 대회 방(코드 602): 관리자가 팀을 나누고 대진표를 만들어 한 경기씩 부른다. 누가 관리자인지는 server.js가 로그인 열쇠로 확인한다 ----
+// s.cup = { v 바뀔 때마다 커지는 번호, n 대회 이름, teams [이름], seed 대진표 첫 줄(팀 번호, -1은 부전승), win { '라운드-경기': 0 또는 1 }, sc { 같은 키: [점수, 점수] }, now 부른 경기, fill 모자란 자리를 AI로, men [{ no, pid, acct, dev, n, tm }] }
+function newCup(now) { return { v: now, n: '', teams: [], seed: [], win: {}, sc: {}, now: null, fill: 1, men: [], nid: 0, at: 0, sig: '', old: {} }; }
+function mix(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+function cupSeed(c, shuffle) { // 팀 순서를 정하고 결과를 비운다. 2, 4, 8...에 모자란 자리는 부전승
+  var o = c.teams.map(function (n, i) { return i; }), n = 2; if (shuffle) mix(o); while (n < o.length) n *= 2;
+  c.seed = []; c.win = {}; c.sc = {}; c.now = null; if (o.length > 1) for (var i = 0; i < n / 2; i++) c.seed.push(o[i], n / 2 + i < o.length ? o[n / 2 + i] : -1);
+}
+function cupRounds(c) { // 라운드마다 자리에 올라온 팀 번호 (null 아직 모름, -1 부전승)
+  var all = [c.seed]; if (!c.seed.length) return [];
+  for (var r = 0; all[r].length > 1; r++) { var cur = all[r], next = [];
+    for (var i = 0; i < cur.length; i += 2) { var a = cur[i], b = cur[i + 1], w = c.win[r + '-' + i / 2]; next.push(b === -1 ? a : a === -1 ? b : a == null || b == null || w == null ? null : w ? b : a); }
+    all.push(next); }
+  return all;
+}
+function cupPair(c, k) { var m = /^(\d)-(\d{1,2})$/.exec(k || ''), row = m && cupRounds(c)[m[1]], a = row && row[m[2] * 2], b = row && row[m[2] * 2 + 1]; return a >= 0 && b >= 0 && a != null && b != null ? [a, b] : null; } // 그 경기의 두 팀. 아직 안 정해졌으면 null
+function cupWin(c, k, w, sc) { // 결과를 적거나(w 0, 1) 지운다(null). 결과가 바뀌면 그 뒤 라운드는 다시 해야 한다
+  if (c.win[k] !== w) for (var o in c.win) if (+o.split('-')[0] > +k.split('-')[0]) { delete c.win[o]; delete c.sc[o]; }
+  delete c.win[k]; delete c.sc[k]; if (w != null) { c.win[k] = w; if (sc) c.sc[k] = sc; }
+}
+function cupTeam(c, m, t) { t = c.teams[t] != null ? t : -1; if (t < 0 || c.men.filter(function (o) { return o !== m && o.tm === t; }).length < MAXTEAM) m.tm = t; }
+function cupSync(s, now) { // 들어온 사람을 명단과 맞추고, 부른 경기의 두 팀을 자리에 앉힌다 (0.4초마다)
+  var c = s.cup, i, open = s.ph === 'lobby'; c.at = now;
+  if (open && c.now && (c.win[c.now] != null || !cupPair(c, c.now))) c.now = null; // 끝난 경기
+  if (open) dropBots(s);
+  for (i in s.pl) { var p = s.pl[i]; if (p.bot || p.dev == null) continue; // dev(브라우저 번호)는 들어온 직후에 온다
+    var m = c.men.filter(function (o) { return p.acct && o.acct === p.acct; })[0] || c.men.filter(function (o) { return o.dev === p.dev && (!o.acct || !p.acct); })[0]; // 새로 고치거나 다른 기기로 와도 같은 팀. 한 기기를 둘이 쓰면 아이디로 나눈다
+    if (!m) { m = { no: ++c.nid, dev: p.dev, tm: -1, pid: i }; if (c.old[p.n] != null) { cupTeam(c, m, c.old[p.n]); delete c.old[p.n]; } c.men.push(m); }
+    if (m.pid !== i && s.pl[m.pid]) continue; // 창을 두 개 열어도 자리는 하나
+    m.pid = i; m.n = p.n; m.acct = p.acct || m.acct; m.dev = p.dev; }
+  c.men = c.men.filter(function (o) { if (!s.pl[o.pid]) o.pid = ''; return o.pid || o.tm >= 0; });
+  var two = cupPair(c, c.now) || [];
+  for (i in s.pl) { p = s.pl[i]; if (p.bot) continue; m = c.men.filter(function (o) { return o.pid === i; })[0]; var t = m && m.tm >= 0 ? two.indexOf(m.tm) : -1;
+    if (open && p.t !== (t < 0 ? null : t)) { p.t = null; p.ok = 0; }
+    if (t >= 0 && p.t == null && teamOf(s, t).length < MAXTEAM) { p.t = t; p.c = freeChar(s, t, p.c, p); } } // 경기 중에 돌아온 사람은 다음 라운드부터
+  var g = JSON.stringify(cupView(c)); if (g !== c.sig) { c.sig = g; c.v++; }
+}
+function cupLock(c) { return c.now || Object.keys(c.win).length ? 1 : 0; } // 첫 경기를 부른 뒤로는 관리자만 팀을 바꾼다
+function cupView(c) { return { n: c.n, teams: c.teams, rounds: cupRounds(c), win: c.win, sc: c.sc, now: c.now, fill: c.fill, lock: cupLock(c), men: c.men.map(function (m) { return [m.no, m.pid, m.n, m.tm]; }) }; }
+function cupHumans(s) { return [0, 1].map(function (t) { return teamOf(s, t).filter(function (m) { return !m.bot; }).length; }); }
+function cupFill(s) { // 라운드마다 두 팀의 수를 맞춘다: 사람이 나가면 AI가 들어오고 돌아오면 빠진다
+  var n = cupHumans(s), k = Math.max(n[0], n[1]);
+  [0, 1].forEach(function (t) { for (var i in s.pl) if (s.pl[i].bot && s.pl[i].t === t && (!s.cup.fill || teamOf(s, t).length > k)) delete s.pl[i]; while (s.cup.fill && teamOf(s, t).length < k) addBot(s, t); });
+}
+function cupReady(s, now) { cupSync(s, now); var n = cupHumans(s); return s.cup.now && n[0] && n[1]; }
+function cupDo(s, e, now) { // 관리자가 하는 일
+  var c = s.cup, op = e.op, txt = function (v, n) { return String(v == null ? '' : v).trim().slice(0, n); }, names = function (a) { return (Array.isArray(a) ? a : []).map(function (v) { return txt(v, 12); }).filter(Boolean).slice(0, 32); };
+  if (op === 'name') c.n = txt(e.n, 24);
+  else if (op === 'fill') c.fill = e.on ? 1 : 0;
+  else if (op === 'put') { var m = c.men.filter(function (o) { return o.no === e.no; })[0]; if (m) cupTeam(c, m, e.tm); }
+  else if (s.ph !== 'lobby') return; // 아래는 경기가 없을 때만
+  else if (op === 'split') { // 지금 들어온 사람을 무작위로 고르게 나눈다
+    var on = mix(c.men.filter(function (o) { return o.pid; })), k = Math.max(2, Math.ceil(on.length / clamp(Math.floor(+e.size) || 1, 1, MAXTEAM))); if (on.length < 2 || k > 32) return;
+    c.teams = []; for (var i = 0; i < k; i++) c.teams.push((i + 1) + '팀');
+    c.men.forEach(function (o) { o.tm = -1; }); on.forEach(function (o, i) { o.tm = i % k; }); cupSeed(c, true);
+  }
+  else if (op === 'teams') { var list = names(e.list); if (list.length < 2) return; c.teams = list; c.men.forEach(function (o) { o.tm = -1; }); cupSeed(c, false); }
+  else if (op === 'draw') cupSeed(c, true);
+  else if (op === 'call') c.now = cupPair(c, e.m) && c.win[e.m] == null ? e.m : null;
+  else if (op === 'win' && cupPair(c, e.m)) cupWin(c, e.m, e.k === 0 || e.k === 1 ? e.k : null);
+  else if (op === 'new') { s.cup = newCup(Math.max(now, c.v + 1)); s.cup.men = c.men; s.cup.nid = c.nid; c.men.forEach(function (o) { o.tm = -1; }); }
+  else if (op === 'load' && !c.teams.length) { // 서버가 다시 켜졌을 때 관리자 화면이 갖고 있던 대진표를 되살린다
+    var t = names(e.teams), seed = Array.isArray(e.seed) ? e.seed : [], n = seed.length; if (t.length < 2 || n < 2 || n > 32 || n & (n - 1)) return;
+    if (seed.filter(function (v) { return v !== -1; }).slice().sort(function (a, b) { return a - b; }).join() !== t.map(function (x, i) { return i; }).join()) return;
+    c.teams = t; c.seed = seed; c.n = txt(e.n, 24); c.fill = e.fill ? 1 : 0;
+    for (var r = 0; r < 5; r++) for (i = 0; i < 16; i++) { var key = r + '-' + i, w = e.win && e.win[key], z = e.sc && e.sc[key]; if ((w === 0 || w === 1) && cupPair(c, key)) cupWin(c, key, w, Array.isArray(z) && num(z[0]) && num(z[1]) ? [z[0], z[1]] : null); }
+    (Array.isArray(e.men) ? e.men.slice(0, 200) : []).forEach(function (q) { if (Array.isArray(q) && t[q[1]] != null) c.old[txt(q[0], 12)] = q[1]; });
+    c.men.forEach(function (o) { if (c.old[o.n] != null) { cupTeam(c, o, c.old[o.n]); delete c.old[o.n]; } });
+  }
 }
 function waiting(s, id) { return Object.keys(s.pl).filter(function (k) { var m = s.pl[k]; return k !== id && !m.bot && m.t != null && !m.ok; }); } // 방장 말고 아직 캐릭터를 고르는 사람
 function freeChar(s, team, want, self) { // 같은 팀에서 캐릭터는 한 명씩만
@@ -696,7 +768,7 @@ function step(s, id, me, evs, now) {
     // 경기 시작과 중지, 맵, 봇은 관리자만. 단, 학생 방(s.free)에서는 방장이 한다
     if (admin || (id === hostOf(s) && (s.war ? { start: 1, map: 1 } : { start: 1, stop: 1, bot: 1, nobot: 1, map: 1, out: 1 })[e.t])) {
       var ids = Object.keys(MAPS);
-      if (e.t === 'start' && s.ph === 'lobby' && (admin ? teamOf(s, 0).length || teamOf(s, 1).length : p.t != null && !waiting(s, id).length) && (!s.war || warReady(s))) {
+      if (e.t === 'start' && s.ph === 'lobby' && (admin ? teamOf(s, 0).length || teamOf(s, 1).length : p.t != null && !waiting(s, id).length) && (!s.war || warReady(s)) && (!s.cup || cupReady(s, now))) {
         var want = e.map == null ? s.pick : e.map; // 방장은 대기방에서 고른 맵, 관리자는 자기 화면에서 고른 맵
         s.map = ids.indexOf(want) >= 0 ? want : ids[Math.floor(Math.random() * ids.length)];
         s.sc = [0, 0]; s.rd = 0; s.gid = now; s.gap = [0, 0]; s.vs = 0; s.gone = []; s.men = [[], []];
@@ -719,6 +791,7 @@ function step(s, id, me, evs, now) {
       else if (e.t === 'map') s.pick = ids.indexOf(e.map) >= 0 ? e.map : ''; // 빈 값은 랜덤
       else if (e.t === 'out' && s.ph === 'lobby' && e.id !== id && Object.prototype.hasOwnProperty.call(s.pl, e.id)) { if (s.pl[e.id].bot) delete s.pl[e.id]; else { s.pl[e.id].t = null; s.pl[e.id].ok = 0; } } // 팀에서 빼기: 자리를 비운 사람 때문에 시작이 막히지 않게
       else if (e.t === 'nobot') dropBots(s);
+      else if (e.t === 'cup' && s.cup) { cupDo(s, e, now); s.cup.at = 0; }
       continue;
     }
     if (e.t === 'bye' && p) { p.seen = now - 8001; continue; } // 경기 나가기: 다음 차례에 바로 자리를 비운다 (연결이 끊긴 사람은 8초 뒤)
@@ -727,9 +800,11 @@ function step(s, id, me, evs, now) {
     if (e.t === 'skin') { p.eq = {}; for (var sw in WEAPONS) p.eq[sw] = skinNo(e.eq, sw); p.eq.knife = skinNo(e.eq, 'knife'); p.cd = cardNo(e.cd); p.tt = cardNo(e.tt); } // 총마다 끼운 스킨 번호
     else if (e.t === 'acct') p.dev = String(e.dev || '').slice(0, 40); // 로그인 열쇠(tok)는 server.js가 본다
     else if (e.t === 'join') p.n = String(e.name || '').trim().slice(0, 12) || '플레이어';
+    else if (e.t === 'team') { var cm = s.cup && !cupLock(s.cup) && s.cup.men.filter(function (o) { return o.pid === id; })[0]; if (cm) { cupTeam(s.cup, cm, e.tm); s.cup.at = 0; } } // 대회: 첫 경기 전에는 학생이 팀을 고른다
     else if (e.t === 'ok') { if (s.ph === 'lobby' && p.t != null) p.ok = e.on ? 1 : 0; } // 캐릭터 선택 완료
     else if (e.t === 'pick') {
       var free = s.ph === 'lobby' || p.t == null; // 경기 중 합류하면 다음 라운드부터 출전
+      if (s.cup) e.team = null; // 대회: 자리는 대진표가 정한다
       if (s.war) e.team = warSide(s, p); // 클랜전: 우리 클랜 자리에만 앉는다
       if (!free) continue;
       p.ok = 0; // 다시 고르면 선택 완료도 다시 눌러야 한다
@@ -1014,12 +1089,13 @@ function step(s, id, me, evs, now) {
 
   }
 
+  if (s.cup && now - s.cup.at >= 400) cupSync(s, now);
   var pl = [];
   for (i in s.pl) { var m = s.pl[i]; pl.push([i, m.n, m.t, m.c, Math.round(m.x), Math.round(m.y), +m.a.toFixed(2), m.hp, m.al, m.k, m.d, m.w, m.cr, m.u || 0, m.ar || 0, m.z || 0, m.pg || 0, m.cz || 0, m.as || 0, flags(m, s.pz || now), skinOf(m), m.bot ? -1 : m.cd || 1, m.tt || 1, m.ok || 0, m.acct ? m.tg || '' : 0, m.tl || 0]); }
   if (p && p.ctN) { p.ctN = 0; p.ctT = now; }
   var since = num(me.q) ? me.q : s.seq;
   return {
-    id: id, free: s.free ? 1 : 0, host: hostOf(s), war: s.war ? { n: s.war.n, me: p ? warSide(s, p) : -1 } : null, pick: s.pick || '', ph: s.ph, left: Math.max(0, s.end - (s.pz || now)), pz: s.pz ? 1 : 0, fix: p ? fix : null,
+    id: id, free: s.free ? 1 : 0, host: hostOf(s), war: s.war ? { n: s.war.n, me: p ? warSide(s, p) : -1 } : null, cup: s.cup ? (me.cv === s.cup.v ? 1 : Object.assign(cupView(s.cup), { v: s.cup.v })) : null, pick: s.pick || '', ph: s.ph, left: Math.max(0, s.end - (s.pz || now)), pz: s.pz ? 1 : 0, fix: p ? fix : null,
     car: (function () { if (p && p.t !== atkTeam(s)) return null; for (var c in s.pl) if (s.pl[c].dv) return c; return null; })(), // 누가 장치를 들었는지는 공격팀과 관리자만 안다
     dd: s.dd ? [Math.round(s.dd.x), Math.round(s.dd.y), Math.round(s.dd.z || 0)] : null,
     dr: (s.dr || []).map(function (o) { return [Math.round(o.x), Math.round(o.y), o.w, o.k || 0, Math.round(o.z || 0)]; }), sc: s.sc, rd: s.rd + 1, atk: atkTeam(s), msg: s.msg, sp: p ? tok(s, p) : s.sp, dev: s.dev, seq: s.seq,
