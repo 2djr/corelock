@@ -300,6 +300,16 @@ for (const map of Object.keys(MAPS)) { // 필살기 구슬: 맵마다 빈 땅에
   assert.strictEqual(U.w, 'pistol'); assert.strictEqual(U.cr, 1900); assert.strictEqual(r.dr.length, 1);
   at(u); assert.strictEqual(U.w, 'pistol', '산 사람은 바로 못 줍는다');
   at(w, r.dr[0].x, r.dr[0].y); assert.strictEqual(W.w, 'rifle', '팀원이 주움');
+  // 총 요청: 우리 팀만 보고, 팀원이 자기 크레딧으로 사 주면 바로 손에 들어온다
+  { const ask = w => ({ t: 'ask', w }), give = w => ({ t: 'askbuy', to: u, w }); U.cr = 100; W.cr = 3000; V.cr = 9000; U.w = 'pistol'; U.wk = null; U.bl = []; r.dr = [];
+    at(u, null, null, [ask('pistol')]); assert(!U.ask, '무료 총은 요청 못 한다'); at(u, null, null, [ask('constructor')]); assert(!U.ask);
+    at(u, null, null, [ask('rifle')]); assert.strictEqual(JSON.stringify(at(w).ask), JSON.stringify([[u, 'rifle']])); assert.strictEqual(at(v).ask.length, 0, '상대는 못 본다');
+    at(v, null, null, [give('rifle')]); assert.strictEqual(V.cr, 9000, '상대는 못 사 준다'); at(u, null, null, [give('rifle')]); assert.strictEqual(U.w, 'pistol');
+    at(w, null, null, [give('smg')]); assert.strictEqual(W.cr, 3000, '본 것과 다른 총은 안 산다'); W.cr = 2699; at(w, null, null, [give('rifle')]); assert.strictEqual(U.w, 'pistol', '모자라면 못 산다'); W.cr = 3000;
+    const seen = at(w, null, null, [give('rifle'), give('rifle')]); assert.strictEqual(W.cr, 300, '두 번 눌러도 한 번만'); assert.strictEqual(U.w, 'rifle'); assert.strictEqual(seen.ask.length, 0); assert.strictEqual(U.cr, 100);
+    assert.strictEqual(at(u).ev.filter(e => e.t === 'gave').length, 1);
+    at(u, null, null, [{ t: 'sell' }]); assert.strictEqual(U.cr, 100, '받은 총은 돈이 안 된다'); assert.strictEqual(U.w, 'pistol');
+    at(u, null, null, [ask('smg'), ask()]); assert.strictEqual(U.ask, null, '취소'); U.cr = 5000; at(u, null, null, [ask('smg'), { t: 'buy', w: 'burst' }]); assert.strictEqual(U.ask, null, '직접 사면 요청이 사라진다'); U.w = 'pistol'; }
   // 빠른 말: 팀원만 받는다
   at(u, null, null, [{ t: 'say', i: 1 }]);
   assert.strictEqual(at(w).ev.filter(e => e.t === 'say').length, 1); assert.strictEqual(at(v).ev.filter(e => e.t === 'say').length, 0);
