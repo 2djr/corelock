@@ -1372,6 +1372,14 @@ console.log('규칙 점검 통과');
   cup('win', { m: '0-0', k: 0 }); assert.strictEqual(C().rounds[2][0], null, '앞 경기 결과를 바꾸면 뒤 경기는 다시'); cup('new'); assert(!C().teams.length && C().men.every(m => m[3] === -1 && !m[5]) && C().paid === null);
   console.log('대회 방 점검 통과');
 }
+{ // 시즌 글: 캐릭터나 맵을 더하고 시즌을 안 고치면 빈칸이 생긴다
+  const w = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', 'season.js'), 'utf8'), { window: w });
+  const S = w.season, chars = [...html.slice(html.indexOf('const CHARS = {'), html.indexOf('\n};', html.indexOf('const CHARS = {'))).matchAll(/^  (\w+): \{ name/gm)].map(m => m[1]), maps = Object.keys(S.map), pic = k => assert(fs.existsSync(path.join(__dirname, 'public/art', `season-${k}.webp`)), '시즌 그림이 없음: ' + k);
+  assert.deepStrictEqual(Object.keys(S.says).sort(), chars.sort(), '한마디가 없는 캐릭터'); for (const m of maps) assert(html.includes(`  ${m}: `) || html.includes(`${m}: {`), m);
+  for (const k of [...chars, ...maps, 'key', 'core', 'cliff', 'beam']) pic(k);
+  assert.strictEqual(S.eps.length, 6); for (const [m, t, say] of S.eps) { assert(maps.includes(m), t); for (const l of say) assert(!l[0] || chars.includes(l[0]), t + ': ' + l[0]); }
+  console.log('시즌 점검 통과');
+}
 { // 서버가 화면이 부르는 파일을 모두 내려 주는지: 빠진 파일은 화면(html)이 대신 나가서 실제 게임에서만 깨진다
   const { spawn } = require('child_process'), port = 20000 + process.pid % 20000, sv = spawn(process.execPath, [path.join(__dirname, 'server.js')], { env: { ...process.env, PORT: port, DATABASE_URL: '' }, stdio: ['ignore', 'pipe', 'inherit'] });
   sv.on('exit', c => { assert(!c, '서버가 켜지지 않아 파일 점검을 못 함 (npm ci를 먼저)'); });
@@ -1380,7 +1388,7 @@ console.log('규칙 점검 통과');
       const js = [...html.matchAll(/<script defer src="([^"]+)"/g)].map(m => m[1]), ls = d => fs.readdirSync(path.join(__dirname, 'public', d), { withFileTypes: true }).filter(f => f.isFile()).map(f => d + '/' + f.name), pics = [...ls('art'), ...ls('art/intro')];
       assert(js.length >= 6);
       for (const f of [...js, ...pics]) assert(Buffer.from(await (await fetch(`http://localhost:${port}/${f}`)).arrayBuffer()).equals(fs.readFileSync(path.join(__dirname, 'public', f))), '서버가 안 내려 주는 파일: ' + f);
-      for (const f of ['', 'rules.js', 'art/6.jpg', js[0]]) { const a = await fetch(`http://localhost:${port}/${f}`), tag = a.headers.get('etag'); await a.arrayBuffer(); assert(tag && (await fetch(`http://localhost:${port}/${f}`, { headers: { 'if-none-match': 'W/' + tag } })).status === 304, '받은 파일을 또 보냄: /' + f); } // Render가 한 달에 보내 주는 양이 5GB
+      for (const f of ['', 'rules.js', 'art/season-key.webp', js[0]]) { const a = await fetch(`http://localhost:${port}/${f}`), tag = a.headers.get('etag'); await a.arrayBuffer(); assert(tag && (await fetch(`http://localhost:${port}/${f}`, { headers: { 'if-none-match': 'W/' + tag } })).status === 304, '받은 파일을 또 보냄: /' + f); } // Render가 한 달에 보내 주는 양이 5GB
       const { WebSocket } = require('ws'), ask = msg => new Promise((ok, no) => { const w = new WebSocket('ws://localhost:' + port); w.on('open', () => w.send(JSON.stringify(msg))); w.on('message', d => { ok(JSON.parse(d)); w.close(); }); w.on('error', no); });
       assert((await ask(['p-602', '', { key: '1234', boss: 1, tok: 'x' }, []])).shut, '관리자 계정이 아니면 대회 방을 열 수 없음'); assert.strictEqual((await ask(['main', '', { key: '1234' }, []])).host, '', '암호로는 관리자가 될 수 없음'); assert((await ask(['main', '', { key: '1234' }, []])).id);
       const get = async f => (await fetch(`http://localhost:${port}${f}`)).text(), ver = await get('/ver'), ws = new (require('ws'))(`ws://localhost:${port}`), say = () => new Promise(ok => { ws.once('message', d => ok(JSON.parse(d))); ws.send('["main","",{},[]]'); });

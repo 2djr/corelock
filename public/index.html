@@ -76,7 +76,7 @@
   #lobby{--red:#ff5345;--ice:#7df4e5;--pad:clamp(20px,5vw,105px);background:#061620;color:#fff9ec;isolation:isolate}
   #panel,#panel *{box-sizing:border-box}
   #panel{margin:0;width:100%;min-height:100dvh;display:flex;flex-direction:column;position:relative}
-  #panel:before,#panel:after{content:"";position:fixed;inset:0;z-index:-2;background:url(art/6.jpg) 63% 30% / cover}
+  #panel:before,#panel:after{content:"";position:fixed;inset:0;z-index:-2;background:url(art/season-key.webp) 63% 30% / cover}
   #panel:after{z-index:-1;background:linear-gradient(90deg,#02111ee0,transparent 62%),linear-gradient(#031523bd,transparent 19%,transparent 70%,#020d17db)}
   #panel:not([data-view=home]):after{backdrop-filter:blur(17px);background:linear-gradient(120deg,#061923f7,#092635dd 56%,#051620ed)}
   #panel button,#panel a{color:inherit;background:none;border:none;text-decoration:none;padding:0;border-radius:0;cursor:pointer;transition:color .18s,background .18s,transform .18s}
@@ -94,7 +94,7 @@
   #bar nav button.active:after{content:"";position:absolute;bottom:-1px;height:4px;background:var(--red);inset-inline:-6px}
   #panel button:hover,#panel a:hover,#bar .gear.active{color:var(--ice)}
   .screen{display:none}
-  [data-view=home] #home,[data-view=draft] #draft,[data-view=play] #play,[data-view=room] #room,[data-view=armory] #armory,[data-view=card] #prof,[data-view=options] #options,[data-view=mine] #mine,[data-view=rank] #rank,[data-view=social] #social,[data-view=quest] #quest,[data-view=guide] #guide{display:flex;flex-direction:column;flex:1;animation:arrive .32s ease-out}
+  [data-view=home] #home,[data-view=draft] #draft,[data-view=play] #play,[data-view=room] #room,[data-view=armory] #armory,[data-view=card] #prof,[data-view=options] #options,[data-view=mine] #mine,[data-view=rank] #rank,[data-view=social] #social,[data-view=quest] #quest,[data-view=story] #story,[data-view=guide] #guide{display:flex;flex-direction:column;flex:1;animation:arrive .32s ease-out}
   @keyframes arrive{from{opacity:0;transform:translateY(8px)}}
   #home{justify-content:center;padding:6vh 6.5vw 9vh;position:relative;min-height:470px}
   .campaign{width:min(44vw,760px)}
@@ -110,9 +110,9 @@
   #enter svg{width:38px}
   #quick{gap:24px;margin-top:23px;font-weight:700;font-size:15px}
   #quick button+button{padding-left:24px;border-left:1px solid #ffffff69}
-  .featured{position:absolute;bottom:6vh;right:var(--pad);text-align:right;border-right:3px solid var(--red);padding-right:18px}
-  #panel .featured button{display:block;margin-top:5px;font-size:25px;font-weight:900}
-  .featured small{font-size:13px;font-weight:600;margin:0 12px}
+  .featured{position:absolute;bottom:6vh;right:var(--pad);padding:16px 20px 18px;background:#04141fd9;border-left:4px solid var(--ice)}
+  .featured b{display:block;margin:3px 0 13px;font-size:clamp(22px,1.9vw,32px);font-weight:900}.featured div{display:flex;gap:8px}
+  #panel .featured button{padding:11px 16px;border:1px solid #91cadd66;font-size:15px;font-weight:800}#panel #seasonPlay{background:var(--ice);border-color:var(--ice);color:#071927}#panel #seasonPlay:hover{background:#fff6e7}
   [data-view=home] footer{display:none}
   footer{justify-content:space-between;padding:18px var(--pad);font-size:14px}
   footer span{color:#9fb6c0;font-size:10px}
@@ -146,6 +146,7 @@
   #skills kbd{width:32px;height:32px;flex:none;display:grid;place-items:center;background:#b7fff217;border:1px solid #9cffed77;color:var(--ice);font-family:inherit;font-size:18px;font-weight:700}
   #skills article:last-child kbd{color:#ff927c;border-color:currentColor}
   #skills small{font-size:12px;color:#a0beca;margin-left:10px}
+  #panel #skills .quote{margin:-6px 0 14px;color:#ffe9b8;font-weight:600}
   #skills p{margin:4px 0 0;font-size:clamp(12px,1vw,16px);color:#cbd9df;line-height:1.55;word-break:keep-all}
   #console{margin-top:3vh;border-block:1px solid #d3f9ff38;padding:16px 0;gap:16px;justify-content:space-between}
   .teams,.actions{gap:12px;flex-wrap:wrap}
@@ -158,7 +159,7 @@
   #panel .box button.on,#options button.on{background:#cefff3!important;color:#071927}
   .box ul{min-height:0;margin:0}
   .box li{font-size:12px;margin-top:6px}
-  /* 무기고는 총이 매 장면 바뀌어 배경 흐림을 매번 다시 계산하게 되므로, 미리 흐려 둔 art/6.jpg를 깐다 */
+  /* 무기고는 총이 매 장면 바뀌어 배경 흐림을 매번 다시 계산하게 되므로, 미리 흐려 둔 그림을 깐다 */
   #panel[data-view=armory]:before{background-image:url(data:image/webp;base64,UklGRoYCAABXRUJQVlA4IHoCAACwDQCdASpAACQAPmkoj0WkIiEb+q1UQAaEswBOmYuopz6D9P+u6t27b0HWcvBXylhJjet71Yzu9vbRiMVRYjmztLPh2rniYNN8JUa1INmrYdhxi7yvpy/xQwon0qWEzpjy51HSVrAUH7VEBgv6YU3+Z3/iG3EAAP7+9/5VXruBta5b/roUjPwvsJoWqY6xoHx/nfUuYKD5S35Y5q5+J/uFZgpoLON8l/xDOSahnPm60fILbsRu3qhzWmDLE8PVTnafpi82ZMUTPSxY8Fj84YJTO++UBcJvxalyk5D24Tduv8NnPBFt3ZLWsAesHhD7+qIYZn36iuaxS8nnlqvnlvp8Al+8gScjPfTMZrClRGyQwv0FDkTOhYaPl8smNSp58eQLsdShrfBc0UAchfoRD+TXtGyPLXeFIIaPlFqS/UsyqQ44yvwccD6DXh4n+GBCxLx3ajqqKEQGTqTva5cO2zcwuD/omibIZliW9RJJnArvYOLTvoyOKOPXqlMtI59ZUmlzCqzvTOyPoakgTYIQImLmuqQ7dmTPRqJF4BxhiPDlWGmisauhEFZqvbX7djfsVNP6jcUfyJPO4CPPpN6a51Wp8k75s/qYMfbanLmKbQho+KZUOxeQl/ze/c1HK3PH24lHw6pboMi1opdwYW5kl96njng2TwJ3U317DLMKTmCvPYwc1Zw6Mc25wZNK8qNWuq+KZxQNTt85q1kC9hZfbZH0QU+FjBHOHbIVoNWSNB3AOTRi4lmW3DO6+rtStH6UKNRW3RbCaY0jajkNXEgBk5wg9hkukdSI2DiC9+7Y+3lfAofAQOaAXCwvFuqLvvybyKsDIW+f3zW3aAAA)}#panel[data-view=armory]:after{backdrop-filter:none}
   #panel:is([data-view=room],[data-view=play]):before{background:url(art/intro/lobby.webp) center/cover}#panel:is([data-view=room],[data-view=play]):after{backdrop-filter:none;background:#03101b59}
   /* 방 참여와 대기방. 대기방은 캐릭터 화면의 .selection을 가운데로 옮겨 와 함께 쓴다 */
@@ -290,8 +291,8 @@
     .logo svg{width:32px}#bar nav{order:3;width:100%;height:30px;gap:25px}#bar nav button{font-size:13px}
     #home{justify-content:flex-end;padding-bottom:11vh;min-height:540px}
     .campaign{width:90%}#panel #enter{margin-top:32px}
-    .featured{bottom:16px}.featured span{display:none}
-    #panel .featured button{font-size:15px}#home h1{margin:12px 0}.campaign .eyeline{font-size:10px}
+    .featured{position:static;margin-top:22px;padding:10px 14px}.featured span{display:none}.featured b{margin:0 0 8px;font-size:18px}
+    #panel .featured button{padding:8px 12px;font-size:14px}#home h1{margin:12px 0}.campaign .eyeline{font-size:10px}
     #chars{grid-template-columns:repeat(5,1fr)}
     .selection{grid-template-columns:35% 1fr;gap:13px}
     #skills article{gap:6px}#skills kbd{width:20px;height:20px;font-size:13px}
@@ -388,6 +389,19 @@ body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labsho
 @media(prefers-reduced-motion:reduce){#feat h2,#feat>p,#feat .pc{animation-name:ftFade}}@media(max-height:560px){#feat .pc{display:none}}@keyframes ftFade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){#fin b,#fin.t5 b,#fin div::before,#fin div::after{animation:none}}
   .picking :is(#labinfo, #labshot, #labhit) { visibility: hidden } /* 지도에서 고르는 동안 연습장 칸이 지도를 가리지 않게 */
+/* 시즌: 이야기와 예고 영상(season.js) */
+#story{padding:3.5vh var(--pad) 5vh}#panel #story h2{margin:6px 0 8px}#storyP{margin:0 0 18px;max-width:820px;font-size:16px;line-height:1.7;color:#d6e3e8;word-break:keep-all}#panel #storyPlay{align-self:flex-start;margin-bottom:22px}
+#storyL{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}@media(max-width:900px){#storyL{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}}#panel .ep{position:relative;height:clamp(128px,21vh,210px);padding:12px 14px;background:#0b2a38 center/cover;border:1px solid #8ccac555;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;isolation:isolate}
+.ep:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#03101b40,#03101bf0 82%)}#panel .ep:hover{border-color:var(--ice);transform:translateY(-2px)}.ep small{font-size:14px;font-weight:800;color:var(--ice)}.ep.seen small:after{content:" · 읽음";color:#a0beca}.ep b{font-size:21px;font-weight:900;margin:1px 0 3px;color:#fff9ec}.ep span{font-size:13px;color:#cbd9df}
+dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#02080f;color:#fff9ec;overflow:hidden;font:inherit}
+.trailer canvas{position:absolute;inset:0;margin:auto;width:min(100vw,177.78dvh);height:min(56.25vw,100dvh)}.trailer canvas[hidden]{display:none}.trailer p{position:absolute;inset:0;display:grid;place-items:center;margin:0;font-weight:700}
+.scene .shut,.trailer .shut{position:absolute;right:20px;top:14px;z-index:3;padding:9px 18px;border:1px solid #ffffff55;background:#04141fcc;color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}.trailer .shut{opacity:.55}.trailer .shut:is(:hover,:focus-visible){opacity:1}
+.scene h2{position:absolute;left:24px;top:14px;margin:0;font-size:19px;font-weight:800;text-shadow:0 1px 8px #000}.scene .bg{position:absolute;inset:-14px;background:center/cover}.scene .bg:after{content:"";position:absolute;inset:0;background:linear-gradient(#061a2ea8,#04122480 45%,#020a14e8);transition:background-color .25s}.scene.dark .bg:after{background-color:#010409f2}
+.scene img{position:absolute;bottom:0;height:86dvh;max-width:52vw;object-fit:contain;object-position:bottom;opacity:0;transition:opacity .3s,transform .3s,filter .3s}.scene img.l{left:9vw;transform:translateX(-26px)}.scene img.r{right:9vw;transform:translateX(26px)}.scene img.on{opacity:1;transform:none}.scene img.dim{filter:brightness(.45)}.scene.dark img{filter:brightness(.1)}
+.scene .say{position:absolute;left:50%;bottom:4dvh;transform:translateX(-50%);width:min(980px,94vw);min-height:138px;padding:18px 26px 30px;background:#04141ff0;border:0;border-top:3px solid #7df4e5;color:inherit;font:inherit;text-align:left;cursor:pointer;word-break:keep-all}.scene .say b{display:block;min-height:26px;font-size:18px;font-weight:900;color:#7df4e5}.scene .say p{margin:3px 0 0;font-size:clamp(17px,1.7vw,23px);line-height:1.55;font-weight:600}.scene .say.tale{border-color:#ffd984}.scene .say.tale p{color:#ffe9b8}.scene .say small{position:absolute;right:18px;bottom:9px;font-size:13px;color:#a0beca;font-variant-numeric:tabular-nums}
+.scene :focus-visible{outline:2px solid #7df4e5;outline-offset:3px}.scene .jolt{animation:jolt .5s}@keyframes jolt{20%{transform:translate(11px,-7px)}40%{transform:translate(-10px,6px)}60%{transform:translate(7px,5px)}80%{transform:translate(-4px,-3px)}}
+#pcards .vs em{display:block;margin-top:6px;font-size:clamp(14px,2.5vh,22px);font-style:normal;font-weight:700;color:#d6fff9;white-space:nowrap;text-shadow:0 2px 8px #000}
+@media(prefers-reduced-motion:reduce){.scene .jolt{animation:none}.scene img{transition:none}}@media(max-height:620px){.scene .say{min-height:104px;padding:10px 20px 24px}}
 </style>
 </head>
 <body>
@@ -473,14 +487,14 @@ body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labsho
 </header>
 <main id="home" class="screen">
 <div class="campaign">
-<div class="eyeline"><em></em> TACTICAL SHOOTER</div>
+<div class="eyeline" id="seasonEye"><em></em> </div>
 <h1 aria-label="CORELOCK"><svg viewBox="0 0 641 100" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><g transform="translate(17 0) skewX(-10)"><path transform="translate(0 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(78 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(156 0)" d="M0 0H58L72 14V52L58 65L76 100H48L31 65H24V100H0ZM24 21V44H48V21Z"/><path transform="translate(234 0)" d="M0 0H66V21H24V39H60V60H24V79H66V100H0Z"/><path transform="translate(312 0)" d="M0 0H24V78H63V100H0Z"/><path transform="translate(390 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(468 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(546 0)" d="M0 0H24V39L46 0H74L44 48L75 100H46L24 61V100H0Z"/></g></svg></h1>
 <div class="subhead">코어록 <i></i> 5 대 5 팀 전술 슈팅</div>
 <button class="cta" id="enter"><span>플레이</span><svg viewBox="0 0 40 24"><path d="M1 12h35M25 2l11 10-11 10"/></svg></button>
 <div id="quick"><button data-tut></button><a data-lab href="?solo=1&lab=1">캐릭터 연습장</a><button id="modeBtn"></button><button data-go="armory" id="armBtn">총 스킨 뽑기</button><button data-go="options">설정</button></div>
 <button data-go="quest" id="questHome" hidden></button>
 </div>
-<div class="featured"><span>01　/　20</span><button id="featureBolt">BOLT <small>볼트　·　돌격</small> ↗</button></div>
+<div class="featured"><span id="seasonN"></span><b id="seasonT"></b><div><button id="seasonPlay"><svg viewBox="0 0 12 14" width="11" fill="currentColor" aria-hidden="true"><path d="M0 0v14l12-7z"/></svg> 예고 영상</button><button data-go="story">이야기 읽기</button></div></div>
 </main>
 <section id="draft" class="screen">
 <div class="selection">
@@ -552,6 +566,7 @@ body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labsho
 </section>
 <div id="call" role="status" hidden></div>
 <div id="seek" hidden><span id="seekT"></span><button id="seekX">그만 찾기</button></div>
+<section id="story" class="screen"><div class="eyeline"><em></em> STORY</div><h2 id="storyT"></h2><p id="storyP"></p><button class="cta" id="storyPlay">예고 영상 보기</button><div id="storyL"></div></section>
 <section id="options" class="screen pane"><div class="eyeline"><em></em> SETTINGS</div><h2>환경 설정</h2>  <div class="row" style="align-items:center">조작 방식 <button data-ctl="key">키보드 · 마우스</button><button data-ctl="touch">터치</button></div>
   <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap">설정
     <label style="display:flex;align-items:center;gap:6px">마우스 감도 <input data-sens type="range" min="0.2" max="3" step="0.1"><b style="min-width:28px;color:#ffd166"></b></label>
@@ -568,6 +583,7 @@ body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labsho
 <script>if (/[?&]solo=1/.test(location.search)) document.write('<script src="rules.js"><\/script>'); // AI와 연습: 규칙을 브라우저로 받아 서버 없이 혼자 돌린다 (다른 방에 영향 없음)</script>
 <script defer src="cards.js"></script>
 <script defer src="feat.js"></script>
+<script defer src="season.js"></script>
 <script defer src="relief.js"></script>
 <script defer src="forms.js"></script>
 <script defer src="fin3d.js"></script>
@@ -1030,6 +1046,7 @@ const applyDoors = () => { const dw = (S && S.dw) || [], open = M.brk[S?.lv?.[0]
 const ULT = 4;
 function kitAim(){ return true; }
 function kitRange(skill){ return skill[3]===kitAim ? Math.round(dist(me,aimPt(420))) : undefined; }
+const SEASON = window.season; // 시즌 이야기와 예고 영상(season.js)
 const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·기만). 캐릭터마다 혼자만 가진 기술이 있다. 다섯 번째 값은 "다시 누르면 이어지는 스킬"이 지금 이어질 차례인지
   bolt: { name: '볼트', role: '돌격', ab: {
     Q: ['돌진', 8, '바라보는 방향으로 순식간에 돌진', () => { me.dashT = 0.15; }],
@@ -3048,6 +3065,19 @@ function groundLight(id) {
 }
 const siteTex = n => paintCanvas(256, 256, 128, 128, x => { x.fillStyle = 'rgba(255,190,70,.14)'; x.fillRect(0, 0, 128, 128); x.strokeStyle = 'rgba(255,205,96,.95)'; x.lineWidth = 2.4; x.strokeRect(3, 3, 122, 122); x.lineWidth = 7; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { x.beginPath(); x.moveTo(a ? 124 : 4, b ? 96 : 32); x.lineTo(a ? 124 : 4, b ? 124 : 4); x.lineTo(a ? 96 : 32, b ? 124 : 4); x.stroke(); } x.lineWidth = 2; x.beginPath(); x.arc(64, 64, 32, 0, 7); x.stroke(); x.fillStyle = 'rgba(255,214,120,.9)'; x.font = '900 42px "Pretendard Variable", "Noto Sans KR", sans-serif'; x.textAlign = 'center'; x.fillText(n, 64, 79); });
 // 담 밖 먼 풍경: 한 변에 한 덩어리로 구워 한 번씩 그린다
+// 시즌 1의 하늘: 해가 진 빛깔과, 담 너머 멀리서 솟은 코어의 빛기둥(그리기 한 번). 벽과 사람의 밝기는 그대로여서 보이는 거리는 달라지지 않는다
+const DUSK = [.56, .7, .86], PILLAR = { depot: [-.35, -1], cross: [.3, -1], garden: [-.4, -1], harbor: [.4, -1], summit: [.25, -1], mill: [-.3, -1] }; // 빛기둥이 서는 쪽
+for (const id in PILLAR) THEME[id].fog = '#' + new THREE.Color(THEME[id].fog).lerp(new THREE.Color('#7fb0c4'), .42).getHexString();
+const pillar = new THREE.Mesh(new THREE.PlaneGeometry(1500, 5200).translate(0, 2500, 0), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, map: (() => {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'), im = x.createImageData(256, 128);
+  for (let j = 0; j < 128; j++) for (let i = 0; i < 256; i++) { const d = Math.abs(i - 127.5) / 127.5, up = Math.min(1, j / 40), k = (i + j * 256) * 4, core = Math.exp(-((d / .06) ** 2)), halo = Math.exp(-d / .24) * .85 * (1 - d) ** 1.5; im.data.set([255 * Math.min(1, core * .75 + halo * .18) * up, 255 * Math.min(1, core + halo * .82) * up, 255 * Math.min(1, core * .97 + halo * .86) * up, 255], k); }
+  x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })() })); pillar.renderOrder = 1000.5; pillar.visible = false; scene.add(pillar);
+function seasonSky(id) {
+  const p = PILLAR[id]; pillar.visible = !!p; camera.userData.sky.material.color.setRGB(...p ? DUSK : [1, 1, 1]); if (!p) return;
+  const n = Math.hypot(...p); pillar.position.set(W / 2 + p[0] / n * (W / 2 + 2600), -60, H / 2 + p[1] / n * (H / 2 + 2600));
+}
+const beat = t => { const u = t % 3, k = (at, w) => Math.exp(-((u - at) * (u - at)) / (w * w)); return k(.2, .12) + .7 * k(.5, .14); }; // 이야기처럼 3초마다 두 번 뛴다
+function seasonMove(now) { if (!pillar.visible) return; pillar.rotation.y = Math.atan2(camera.position.x - pillar.position.x, camera.position.z - pillar.position.z); pillar.material.opacity = .62 + .38 * Math.min(1, beat(now / 1000)); }
 function buildSkyline(id) {
   const out = new THREE.Group(), sides = [0, 1, 2, 3].map(() => new THREE.Group()); let g; const add = (geo, c, x, y, z) => { const m = new THREE.Mesh(geo, pm(c, .85, 0)); m.position.set(x, y, z); g.add(m); return m; };
   const rnd = i => { const v = Math.sin(i * 127.1 + id.length * 311.7) * 43758.5453; return v - Math.floor(v); }, bx = (c, x, z, w, h, d, y = 0) => add(new THREE.BoxGeometry(w, h, d), c, x, y + h / 2, z), cyl = (c, x, z, r, h, y = 0, r2 = r) => add(new THREE.CylinderGeometry(r2, r, h, 9), c, x, y + h / 2, z);
@@ -3066,6 +3096,10 @@ function buildSkyline(id) {
       else if (i % 11 === 5) { cyl('#c9d2dc', x, z, 60, 150); add(new THREE.SphereGeometry(64, 12, 6, 0, 7, 0, P2), '#eef3f8', x, 150, z); bx('#2f4358', x, z, 14, 60, 132, 150); } // 천문대
       else for (let k = 0; k < 3; k++) { add(new THREE.ConeGeometry((46 - k * 11) * s, 78 * s, 7), k === 2 ? '#e6eef6' : '#3c6157', x, (60 + k * 44) * s, z); } } // 전나무
     if (id === 'harbor') { if (i % 6 === 0) { const c = '#d8602e'; for (const a of [-40, 40]) for (const b of [-30, 30]) bx(c, x + a, z + b, 12, 250, 12); bx(c, x, z, 110, 18, 80, 240); bx(c, x, z, side < 2 ? 26 : 380, 20, side < 2 ? 380 : 26, 262); bx('#e9e4da', x, z, 34, 30, 34, 210); } else for (let k = 0; k < 2 + i % 3; k++) bx(['#a8452f', '#2f6f86', '#c08a2e', '#4d6b58', '#77808a'][(i + k) % 5], x + rnd(i + k) * 20, z, 150, 48, 60, k * 48); }
+  }
+  if (PILLAR[id]) for (let i = 0; i < 16; i++) { // 땅을 뚫고 나온 코어 수정. 담 밖이라 길과 시야를 막지 않는다
+    const side = i % 4; g = sides[side]; const u = (Math.floor(i / 4) + .2 + rnd(i + 200) * .6) / 4, d = 90 + rnd(i + 230) * 130, x = side < 2 ? u * W : side === 2 ? -d : W + d, z = side < 2 ? (side ? H + d : -d) : u * H;
+    for (let k = 0; k < 4; k++) { const h = (k ? 70 + rnd(i * 5 + k) * 70 : 190 + rnd(i + 260) * 90), a = k * 2.1 + i, lean = k ? .42 : .08, geo = new THREE.OctahedronGeometry(1).scale(h * .17, h * .62, h * .17).rotateZ(Math.cos(a) * lean).rotateX(Math.sin(a) * lean); add(geo, ['#5ff0e2', '#38c9cf', '#8ffaf0', '#2fb2c4'][(i + k) % 4], x - Math.cos(a) * k * 9, h * .3, z + Math.sin(a) * k * 9); }
   }
   const m = skyMat(); for (const s of sides) { const part = new THREE.Mesh(bakeParts(s), m); part.renderOrder = 15; out.add(part); s.traverse(o => o.geometry && o.geometry.dispose()); } return out; // 네 변으로 나눠 등 뒤쪽은 그리지 않는다
 }
@@ -3266,7 +3300,7 @@ function buildMap(id) {
   scene.fog.color.set(th.fog); sunDir.value.fromArray(th.sun).normalize(); scene.environment = hi ? getSkyEnv() : null; scene.environmentIntensity = .62;scene.fog.near=330;scene.fog.far=2150;
   buildDevices(put);
   if (classic()) {
-    buildClassicMap(put);
+    buildClassicMap(put); seasonSky(id);
     applyDoors();
     return;
   }
@@ -4664,12 +4698,12 @@ function showBio(id) {
   $('bio').dataset.id = id;
   const c = CHARS[id];
   $('figure').style.backgroundImage = 'url('+fullArt(id)+')';
-  $('skills').innerHTML = '<div class="callsign">'+id.toUpperCase()+'</div><h2>'+c.name+' <small>'+c.role+'</small></h2>'+(acct && rec ? '<p class="rec">숙련도 '+recOf(id).pt+(recOf(id).g ? ' · '+recOf(id).g+'경기 '+recOf(id).w+'승 · 킬뎃 '+kdOf(recOf(id))+' · 명중률 '+accOf(recOf(id)) : '')+'</p>' : '')+Object.entries(c.ab).map(([key,[name,cd,desc]]) =>
+  $('skills').innerHTML = '<div class="callsign">'+id.toUpperCase()+'</div><h2>'+c.name+' <small>'+c.role+'</small></h2><p class="quote">“'+SEASON.says[id]+'”</p>'+(acct && rec ? '<p class="rec">숙련도 '+recOf(id).pt+(recOf(id).g ? ' · '+recOf(id).g+'경기 '+recOf(id).w+'승 · 킬뎃 '+kdOf(recOf(id))+' · 명중률 '+accOf(recOf(id)) : '')+'</p>' : '')+Object.entries(c.ab).map(([key,[name,cd,desc]]) =>
     '<article><kbd>'+key+'</kbd><div><b>'+name+'</b><small>'+(key==='X'?'필살기':cd+'초')+'</small><p>'+desc+'</p></div></article>').join('');
   if (owned(id)) return;
   const b = document.createElement('button'), short = CHAR_COST - bag.c;
   b.className = 'cta'; b.disabled = short > 0; b.textContent = short > 0 ? `코어 ${short} 더 모으면 살 수 있음` : `코어 ${CHAR_COST}으로 사기`; b.onclick = () => buyChar(id);
-  $('skills').children[1].after(b);
+  $('skills').children[2].after(b);
 }
 const lobbyPanel=$('panel');
 // ---- 무기고: 코어, 뽑기, 스킨 장착, 산 캐릭터. 이 브라우저(localStorage)에 두고, 로그인했으면 계정에도 저장한다 ----
@@ -4774,7 +4808,7 @@ function setWon(ks) {
 }
 const wonList = () => Object.keys(bag.own).filter(k => SKINS[parseInt(k) - 1]?.cup);
 function showWon() {
-  if (ADMIN || pull || spec || S.my?.t != null && S.ph !== 'lobby' || document.querySelector('dialog[open]') || $('reveal').classList.contains('open')) return; wonNew = false; if (!acct) return;
+  if (ADMIN || pull || spec || S.my?.t != null && S.ph !== 'lobby' || $('pick').open || document.querySelector('.scene, .trailer') || $('reveal').classList.contains('open')) return; wonNew = false; if (!acct) return;
   const key = 'won:' + acct.id, seen = store(key) || [], got = wonList().filter(k => !seen.includes(k)).map(k => ({ k: parseInt(k), w: k.replace(/^\d+/, '') })); store(key, wonList()); if (!got.length) return;
   startPull(got, () => showGot(got, got.length, got.length > 1 ? '모두 장착' : '장착', false, () => { loadBag(); for (const g of got) if (bag.own[g.k + g.w]) bag.eq[g.w] = g.k; saveBag(); sendSkins(); $('reveal').classList.remove('open'); photoJobs.length = 0; armoryUI(); }));
 }
@@ -5018,7 +5052,7 @@ const teamName = t => S.war ? S.war.n[t] : TEAMN[t] + ' 팀';
 function lineUp(now) {
   const side = (t, cls) => { const d = document.createElement('div'), cap = document.createElement('div'); d.className = 'side ' + cls; d.style.setProperty('--c', COL[hue(t)]); cap.className = 'cap'; cap.textContent = (S.war ? teamName(t) : sideName(t)) + ' · ' + (S.atk === t ? '공격' : '수비'); d.append(cap);
     S.roster.filter(o => o.t === t).slice(0, 5).forEach((o, i) => { const C = CARDS[o.cd], e = cardOf(o, o.id === myId || C?.t > 3, CHARS[o.c].name); e.style.setProperty('--i', i); if (o.id === myId) e.classList.add('me'); d.append(e); }); return d; };
-  const vs = document.createElement('div'), b = document.createElement('b'), m = document.createElement('span'); vs.className = 'vs'; b.textContent = 'VS'; m.textContent = MAPS[S.map]?.name || ''; vs.append(b, m);
+  const vs = document.createElement('div'), b = document.createElement('b'), m = document.createElement('span'); vs.className = 'vs'; b.textContent = 'VS'; m.textContent = MAPS[S.map]?.name || ''; vs.append(b, m); if (SEASON.map[S.map]) { const e = document.createElement('em'); e.textContent = SEASON.map[S.map]; vs.append(e); }
   $('pcards').style.setProperty('--map', `url(${mapArt(S.map)})`); lineEnd = now + LINE_MS; showCards('line', LINE_MS, side(S.my?.t ?? 0, 'l'), side(1 - (S.my?.t ?? 0), 'r'), vs);
 }
 // 도전 과제: 서버가 이번 경기에서 센 것이 늘어나면 계정의 bag.n에 더하고, 목표를 넘으면 알려 준다. 저장은 싸우지 않는 때에만 한다
@@ -5181,12 +5215,15 @@ const selection=document.querySelector('.selection');
 function openView(name){
   lobbyPanel.dataset.view=name;
   if(name==='room'||name==='draft')$(name==='room'?'stage':'draft').prepend(selection);
-  if(name==='armory'){look.k=giftLeft()||look.k;armoryUI();} if(name==='mine')mineUI(); if(name==='card')profUI(true); if(name==='rank')rankUI(); if(name==='social')socShow(); if(name==='quest')loadQuest(); if(name==='home'){giftUI();if(acct&&Date.now()>questEnd)loadQuest();}
+  if(name==='armory'){look.k=giftLeft()||look.k;armoryUI();} if(name==='mine')mineUI(); if(name==='card')profUI(true); if(name==='rank')rankUI(); if(name==='social')socShow(); if(name==='quest')loadQuest(); if(name==='story')SEASON.story($('storyL')); if(name==='home'){giftUI();if(acct&&Date.now()>questEnd)loadQuest();}
   for(const b of $('bar').querySelectorAll('[data-go]')) b.classList.toggle('active',b.dataset.go===name);
   $('lobby').scrollTop=0;
 }
 for(const b of lobbyPanel.querySelectorAll('[data-go]')) b.onclick=()=>openView(b.dataset.go);
-$('featureBolt').onclick=()=>{openView('draft');if(!$('chars').firstChild.disabled)$('chars').firstChild.click();};
+// 시즌: 이야기와 예고 영상은 season.js
+$('seasonEye').append(`${SEASON.n}　${SEASON.name}`);$('seasonN').textContent=SEASON.n;$('seasonT').textContent=$('storyT').textContent=SEASON.name;$('storyP').textContent=SEASON.about;
+SEASON.hook({name:id=>CHARS[id].name,sound:()=>{audio();return ac&&[ac,bus,OPT.vol*OPT.info];}});
+$('seasonPlay').onclick=$('storyPlay').onclick=SEASON.trailer;
 $('enter').onclick=()=>openView(local?'draft':S&&inRoom()?'room':'play');
 $('modeBtn').textContent=local||gs?'조작 안내':'AI 연습전';
 $('modeBtn').onclick=()=>{if(local||gs)openView('guide');else $('tosolo').click();};
@@ -5204,7 +5241,7 @@ function lobbyUI() {
   if (spec && (S.ph === 'lobby' || S.my?.t != null)) spec = false;
   lobbyOpen = !spec && (S.ph === 'lobby' || !S.my || S.my.t == null); if (lobbyOpen && $('menu').open) $('menu').close();
   $('lobby').style.display = lobbyOpen ? 'flex' : 'none';
-  if (!lobbyOpen) { wasPlay = true; if ($('login').open) $('login').close(); return; }
+  if (!lobbyOpen) { wasPlay = true; if ($('login').open) $('login').close(); SEASON.shut(); return; }
   if (document.pointerLockElement) document.exitPointerLock();
   const mine = S.my && S.my.t != null;
   if (local) $('status').textContent = 'AI 연습전　 /　 2 대 2';
@@ -7527,7 +7564,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   } else { camera.position.set(W / 2, Math.max(H, W / camera.aspect) / 1.45, H / 2 + 1); camera.lookAt(W / 2, 0, H / 2); }
   const cine = !!finNow && (now - finNow.t > FIN_CUT && apexT(now) < (finNow.apex === 'requiem' ? 5.2 : 5.5) || !finNow.apex && !alive && !others.has(watch)); if (cine) alive = false; // 어디에 있든 모두 같은 장면으로 본다. 볼 눈이 없는 사람은 처음부터
   finFrame(now, !cine); const fp = alive || others.has(watch) || hold || !!finNow;
-  scene.fog.far = fp ? 3200 : 1e6; scene.fog.near = fp ? 900 : 1e6 - 1; liveSky(now, dt, fp && !cine);
+  scene.fog.far = fp ? 3200 : 1e6; scene.fog.near = fp ? 900 : 1e6 - 1; liveSky(now, dt, fp && !cine); seasonMove(now);
   for (const o of mapGroup.children) if (o.name === 'site') o.visible = !cine && !finNow?.apex; // 거점 글자가 마무리를 가리지 않게
   if (mapGroup.userData.roofs) mapGroup.userData.roofs.visible = fp; // 위에서 내려다볼 때는 집 지붕을 걷어 안이 보이게 한다
   if (!alive && inEye && others.has(watch) && models.has(watch)) models.get(watch).visible = false;
@@ -8091,7 +8128,7 @@ if (VER[0] !== '_' && !ADMIN) {
   if (cameBack) openView(cameBack.view);
   if (local) setInterval(() => fetch('/ver').then(r => r.text()).then(v => { if (/^[0-9a-f]{8}$/.test(v)) newVer = v; }).catch(() => {}), 60000); // AI 연습은 서버와 이어져 있지 않아 따로 묻는다
   setInterval(() => {
-    if (newVer === VER || !S || !lobbyOpen || seeking || tut || performance.now() < restT || $('pick').open || $('reveal').classList.contains('open')) return;
+    if (newVer === VER || !S || !lobbyOpen || seeking || tut || performance.now() < restT || $('pick').open || document.querySelector('.scene, .trailer') || $('reveal').classList.contains('open')) return;
     try {
       if (JSON.parse(sessionStorage.getItem('back'))?.v === newVer) return; // 이 버전으로는 이미 해 봤다: 되풀이하지 않는다
       sessionStorage.setItem('back', JSON.stringify({ v: newVer, at: Date.now(), id: myId, char: sel.char, view: lobbyPanel.dataset.view }));
