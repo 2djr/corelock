@@ -288,6 +288,13 @@ for (const map of Object.keys(MAPS)) { // 필살기 구슬: 맵마다 빈 땅에
   assert.strictEqual(JSON.stringify(U.sk), '[1,1,1]'); U.cr = 5000;
   at(u, null, null, [{ t: 'buy', w: 'skQ' }, { t: 'buy', w: 'skQ' }, { t: 'buy', w: 'skQ' }]);
   assert.strictEqual(U.sk[0], 3, '3번까지만'); assert.strictEqual(U.cr, 4600);
+  // 되팔기: 이번에 산 총만 낸 값 그대로, 사기 전에 들고 있던 총(스킨까지)으로 돌아간다
+  { const sell = { t: 'sell' }, buy = w => ({ t: 'buy', w }); U.cr = 5000; U.w = 'smg'; U.wk = ['smg', 3];
+    assert.strictEqual(at(u, null, null, [sell]).sl, null); assert.strictEqual(U.cr, 5000, '들고 온 총은 못 판다'); assert.strictEqual(U.w, 'smg');
+    assert.strictEqual(String(at(u, null, null, [buy('rifle')]).sl), 'rifle,2700,smg'); assert.strictEqual(at(w).sl, null, '남이 산 총은 안 보인다');
+    at(u, null, null, [buy('burst'), sell, sell, sell]); assert.strictEqual(U.cr, 5000, '여러 번 눌러도 낸 만큼만'); assert.strictEqual(U.w, 'smg'); assert.strictEqual(String(U.wk), 'smg,3');
+    at(u, null, null, [buy('rifle'), buy('pistol')]); r.dr.push({ x: U.x, y: U.y, z: 0, w: 'smg', t: 0 }); at(u); assert.strictEqual(U.w, 'smg'); at(u, null, null, [sell]); assert.strictEqual(U.w, 'smg', '주운 뒤에는 못 판다'); assert.strictEqual(U.cr, 2300);
+    U.w = 'pistol'; U.wk = null; U.cr = 4600; r.dr = []; }
   // 총 사 주기: 내 총은 그대로, 바닥에 놓이고 팀원이 줍는다
   at(u, null, null, [{ t: 'buy', w: 'rifle', gift: 1 }]);
   assert.strictEqual(U.w, 'pistol'); assert.strictEqual(U.cr, 1900); assert.strictEqual(r.dr.length, 1);
@@ -296,7 +303,8 @@ for (const map of Object.keys(MAPS)) { // 필살기 구슬: 맵마다 빈 땅에
   // 빠른 말: 팀원만 받는다
   at(u, null, null, [{ t: 'say', i: 1 }]);
   assert.strictEqual(at(w).ev.filter(e => e.t === 'say').length, 1); assert.strictEqual(at(v).ev.filter(e => e.t === 'say').length, 0);
-  while (r.ph !== 'live') { tt += 500; all(); }
+  U.cr = 5000; at(u, null, null, [{ t: 'buy', w: 'smg' }]); while (r.ph !== 'live') { tt += 500; all(); }
+  at(u, null, null, [{ t: 'sell' }]); assert.strictEqual(U.w, 'smg', '경기가 시작되면 못 판다'); assert.strictEqual(U.cr, 3900); U.w = 'pistol';
   at(u, null, null, [{ t: 'use', k: 0 }]); assert.strictEqual(U.sk[0], 2, '쓰면 줄어든다');
   // 순간이동 통로: 밟으면 반대쪽으로, 6초 동안은 다시 안 탄다
   const tp = at(u).tp; assert.strictEqual(tp.length, 2);
