@@ -529,7 +529,7 @@ console.log('규칙 점검 통과');
   ev('spark', { t: 'aoe', k: 'sil', x: 1100, y: 700 }); assert(fl('gard') & 8, '스킬 봉인');
   at('spark', 1100, 760); ev('frost', { t: 'aoe', k: 'root', x: 1100, y: 760 }); assert(fl('spark') & 16, '얼어붙음'); assert(!(fl('gard') & 16), '같은 팀은 안 얼음');
   // 낙뢰: 3초 뒤에 떨어진다
-  park(); at('spark', 900, 700); at('gard', 1300, 700); P('spark').u = sb.ULT; ev('spark', { t: 'strike', x: 1300, y: 700 }); assert.strictEqual(P('gard').hp, 100); tick(2000); assert.strictEqual(P('gard').hp, 100); tick(1500); assert.strictEqual(P('gard').hp, 20, '3초 뒤 피해 80');
+  park(); at('spark', 900, 700); at('gard', 1300, 700); P('spark').u = sb.ULT; ev('spark', { t: 'strike', x: 1300, y: 700 }); assert.strictEqual(P('gard').hp, 100); tick(2000); assert.strictEqual(P('gard').hp, 100); tick(1500); assert.strictEqual(P('gard').hp, 1, '3초 뒤 피해 99, 체력 1이 남음');
   // 하우저의 집중 포격: 멀어도 되고, 표시가 뜬 뒤 3초부터 0.5초마다 한 발. 벽 속에 걸리는 발은 빠지고, 점수가 없으면 안 나간다
   { const s = sb.newRoom(), [h, v] = [0, 1].map(() => sb.step(s, '', {}, [], 0).id), [p, q] = [s.pl[h], s.pl[v]], was = sb.GEO, go = (t, ...e) => { p.seen = q.seen = t; sb.step(s, h, {}, e, t); };
     sb.GEO = { depot: { ...MAPS1.depot, walls: [[1880, 480, 40, 40]] } }; Object.assign(s, { ph: 'live', end: 1e9, bk: Infinity, map: 'depot' }); Object.assign(p, { t: 0, al: true, hp: 100, c: 'howser', x: 100, y: 500, u: 0 }); Object.assign(q, { t: 1, al: true, hp: 100, c: 'bolt', x: 1700, y: 500 });
@@ -1242,7 +1242,7 @@ console.log('규칙 점검 통과');
     if (h.go) q.x -= h.go[0] ? 0 : h.go[1];
     for (let t = 1000; t < 9000; t += 100) { sb.step(s, ids[1], {}, evs.filter(e => Math.floor((e.in || 0) / 100) * 100 === t - 1000), t); p.seen = t; for (const f of ['sil', 'root', 'hvy', 'jammed', 'prism', 'stain', 'dazzle', 'tar', 'warp', 'fx', 'mkT']) if (f === 'fx' ? p.fx : p[f] > t) got[f] = 1; if (s.rv.some(r => r.team === 1 && sb.near(p, r.x, r.y, r.r))) got.rv = 1; }
     got.dmg = 100 - p.hp; return got; };
-  for (const [key, dmg] of Object.entries({ spark0: 40, spark3: 80, iron1: 20, ember0: 80, fuse0: 50, fuse1: 60, fuse3: 50, howser0: 70, howser3: 70, grav3: 60, frost0: 0 })) assert.strictEqual(run(key.slice(0, -1), +key.slice(-1)).dmg, dmg, key);
+  for (const [key, dmg] of Object.entries({ spark0: 40, spark3: 99, iron1: 20, ember0: 80, fuse0: 50, fuse1: 60, fuse3: 50, howser0: 70, howser3: 70, grav3: 60, frost0: 0 })) assert.strictEqual(run(key.slice(0, -1), +key.slice(-1)).dmg, dmg, key);
   for (const [key, f] of Object.entries({ spark2: 'sil', frost2: 'root', grav0: 'fx', grav2: 'hvy', gard1: 'fx', blink3: 'root', sona0: 'rv', sona1: 'rv', hawk0: 'rv', warden1: 'rv', tally3: 'jammed', nacre2: 'warp', nacre3: 'prism', ink1: 'tar', ink3: 'stain', keel0: 'fx', keel3: 'fx', moth0: 'dazzle', moth3: 'dazzle', pleat1: 'mkT' })) assert(run(key.slice(0, -1), +key.slice(-1))[f], key + ' ' + f);
   use(MAPS); console.log('스킬 맞아 보기 점검 통과');
   { // 엠버의 불길 벽: 양옆에 불장벽이 서서 시야를 가리고, 적만 태우고, 벽 속에는 안 서고, 걷어내기에 안 지워진다
