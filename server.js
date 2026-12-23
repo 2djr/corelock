@@ -4,6 +4,7 @@ const fs = require('fs'), vm = require('vm'), http = require('http'), path = req
 const { WebSocketServer } = require('ws');
 const { accounts, handler, pgStore } = require('./accounts');
 const news = new Map(); // 아이디 -> 친구·클랜 소식 번호. 바뀌면 그 사람의 화면이 새로 받아 간다
+const CUP = 'p-602', BOSS = 'asasa6878'; // 대회 방의 코드와, 그 방을 열고 진행할 수 있는 단 하나의 계정
 const live = { // 친구와 클랜(social.js)이 지금 누가 어느 방에 있는지 보는 창구
   each(f) { const now = Date.now(); for (const [room, r] of rooms) for (const pid in r.s.pl) { const p = r.s.pl[pid]; if (p.acct && now - p.seen < 10000) f(room, r.s, p, pid); } },
   all() { const m = new Map(); live.each((room, s, p, pid) => { const on = p.t == null && !s.free ? 1 : s.ph === 'lobby' ? 2 : 3; if (!(m.get(p.acct)?.on > on)) m.set(p.acct, { on, room, pid }); }); return m; },
@@ -15,27 +16,29 @@ const live = { // 친구와 클랜(social.js)이 지금 누가 어느 방에 있
     if (rooms.size >= 190) return null; let k; do k = 'p-' + crypto.randomInt(1000, 10000); while (rooms.has(k));
     const s = newRoom(); s.free = true; s.war = { no: [a.no, b.no], n: [a.nm, b.nm] }; rooms.set(k, { s, at: Date.now() }); return k;
   },
+  boss: BOSS, cup() { const c = rooms.get(CUP)?.s.cup; return c ? { c, champ: rules.cupChamp(c) } : null; },
+  won(id, ks) { for (const r of rooms.values()) for (const pid in r.s.pl) if (r.s.pl[pid].acct === id) r.s.pl[pid].won = ks; }, // 받은 대회 상품이 바뀌었다
   poke(id) { news.set(id, (news.get(id) || 0) + 1); },
 };
 const members = process.env.DATABASE_URL ? accounts(pgStore(process.env.DATABASE_URL), live) : null, account = handler(members);
 
 const rules = vm.createContext({ Math, JSON, Date, String, isFinite });
-vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), rules);
+vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), rules); rules.LOCK_PRIZE = 1;
 
 // 벽 모양은 화면 파일에 한 번만 적혀 있다. 그 구간을 읽어 규칙에 넘겨 주면 서버가 이동과 사격을 검사하고 봇이 길을 찾는다.
 const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
 rules.GEO = new Function(page.slice(page.indexOf('// MAPS-BEGIN'), page.indexOf('// MAPS-END')) + '; return MAPS;')();
 
-const CUP = 'p-602', BOSS = 'asasa6878'; // 대회 방의 코드와, 그 방을 열고 진행할 수 있는 단 하나의 계정
 const newRoom = () => { const s = rules.newRoom(); s.nid = crypto.randomInt(4000000) * 1000; return s; }; // 번호를 아무 데서나 시작한다: 1부터면 서버가 다시 켜진 뒤 옛 번호를 대는 사람이 남의 자리에 앉는다
 const rooms = new Map(); // 방 이름 -> { s: 방 상태, at: 마지막으로 쓴 시각 }
 setInterval(() => { for (const [k, r] of rooms) if (Date.now() - r.at > 600000) rooms.delete(k); }, 60000); // 10분간 빈 방은 지움
+if (members) setInterval(() => members.settle().catch(e => console.error('대회 상품 저장 실패:', e.message)), 3000);
 
 const rulesJs = fs.readFileSync(path.join(__dirname, 'rules.js')); // AI와 연습(?solo=1)은 규칙을 브라우저에서 돌린다
 // 화면 버전: 화면이 받는 파일이 하나라도 바뀌면 달라진다. 켜 둔 화면은 자기 버전과 다르면 새로고침한다
 const VER = (h => { const pub = path.join(__dirname, 'public'); for (const f of fs.readdirSync(pub, { recursive: true }).sort()) if (fs.statSync(path.join(pub, f)).isFile()) h.update(f).update(fs.readFileSync(path.join(pub, f))); return h.digest('hex').slice(0, 8); })(crypto.createHash('sha1').update(rulesJs));
 const html = page.replace('__VER__', VER);
-// 화면(html), 규칙, 총 모양(relief.js, apex.js), 마무리(forms.js, fin3d.js, finacts.js, apexfin.js), 초월 둘러보기(apexshow.js)와 그림: 한 번 받은 브라우저에는 바뀌지 않았다고만 알려 준다(304)
+// 화면(html), 규칙, 총 모양(relief.js, apex.js), 마무리(forms.js, fin3d.js, finacts.js, apexfin.js), 에이스와 클러치(feat.js), 초월 둘러보기(apexshow.js)와 그림: 한 번 받은 브라우저에는 바뀌지 않았다고만 알려 준다(304)
 const pack = (file, b) => ({ body: /\.(js|html)$/.test(file) ? zlib.gzipSync(b) : b, tag: '"' + crypto.createHash('sha1').update(b).digest('hex') + '"' });
 const casts = { '/index.html': pack('/index.html', html), '/rules.js': pack('/rules.js', rulesJs) }, castFile = file => casts[file] || (casts[file] = pack(file, fs.readFileSync(path.join(__dirname, 'public', file))));
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
@@ -48,7 +51,7 @@ const server = http.createServer((req, res) => {
   const file = req.url.split("?")[0];
   if (file === '/ver') { res.setHeader('Cache-Control', 'no-store'); return res.end(VER); }
   if (file.startsWith('/api/')) return account(req, res);
-  if (/^\/((cards|relief|forms|fin3d|finacts|apex|apexfin|apexkit|apexland|apexshow|hands|moonfall|moonfin|reaper|requiem|solar|solarfin)\.js|art\/(gun|fin|form|card|full|thumb)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|10)\.jpg|art\/intro\/[a-z]+\.webp|rules\.js)$/.test(file)) return sendCast(req, res, file);
+  if (/^\/((cards|feat|champfin|champion|relief|forms|fin3d|finacts|apex|apexfin|apexkit|apexland|apexshow|hands|moonfall|moonfin|reaper|requiem|solar|solarfin|sync|syncfin)\.js|art\/(gun|fin|form|card|full|thumb)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|10)\.jpg|art\/intro\/[a-z]+\.webp|rules\.js)$/.test(file)) return sendCast(req, res, file);
   sendCast(req, res, '/index.html');
 });
 // 압축: 26명이 1시간이면 1GB를 넘는데, Render가 한 달에 보내 주는 양이 5GB라서. WebSocket에 원래 있는 압축은 Render 앞단이 꺼 버려서 직접 한다
@@ -73,10 +76,11 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', (ws, req) =>
       delete r.s.log;
       if (members) {
         const who = Array.isArray(evs) && evs.findLast(e => e && e.t === 'acct'), p = r.s.pl[out.id];
-        if (who && p) members.whois(who.tok).then(async a => { p.acct = a; live.mark(p, null); const c = a && await members.clanOf(a); if (c && p.acct === a) live.mark(p, c); }).catch(e => console.error('계정 확인 실패:', e.message)); // 누구의 전적으로 쌓을지
+        if (who && p) members.whois(who.tok).then(async a => { if (p.acct !== a) { p.won = null; ws.won = null; } p.acct = a; if (a) p.won = await members.wonOf(a); live.mark(p, null); const c = a && await members.clanOf(a); if (c && p.acct === a) live.mark(p, c); }).catch(e => console.error('계정 확인 실패:', e.message)); // 누구의 전적으로 쌓을지
         if (was !== 'over' && r.s.ph === 'over') { const rows = rules.tally(r.s), w = r.s.war; members.record(rows); members.earn(rows, w && { no: w.no, n: w.n, h: w.h, win: r.s.win }); members.addDaily(rules.daily(r.s)); }
       }
       const mine = r.s.pl[out.id]; if (mine && mine.acct) out.nw = news.get(mine.acct) || 0;
+      if (mine && mine.won && ws.won !== String(mine.won)) { out.won = mine.won; ws.won = String(mine.won); } // 연결마다, 받은 상품이 바뀔 때만
       if (key === CUP && ws.boss) out.boss = 1;
       if (!ws.told) ws.told = out.v = VER; // 연결마다 한 번. 업데이트되면 서버가 새로 켜져 모두 다시 연결한다
       reply(JSON.stringify(out));
