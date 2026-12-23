@@ -97,7 +97,9 @@ npm start    # http://localhost:3000
 - `social.js`: 친구와 클랜 (실제 Postgres로 시험하려면 빈 저장소를 만들어 `TEST_DATABASE_URL=주소 node test.js`. 친구와 클랜 표를 지우고 시작하니 실제 게임 저장소는 넣지 않습니다)
 - `rules.js`: 게임 규칙 (팀, 체력, 라운드, 상점, 스킬 효과)
 - `public/index.html`: 게임 화면 전부 (three.js는 CDN에서 불러옴)
-- `public/requiem.js`: 레퀴엠 총의 모양, 숫자판, 깃털 셰이더
+- `public/requiem.js`: 레퀴엠 총의 모양, 둘러보기의 까마귀, 숫자판, 깃털 셰이더
+- `public/reaper.js`: 레퀴엠의 마무리 "사신의 장례식"과 처치 효과
+- `public/hands.js`: 둘러보기에서 총을 놓고 움직이는 왼손
 - `public/apexfin.js`: 초월 세 종의 마무리 장면. 총 모양은 `public/apex.js`(`tools/apex.py`가 `docs/skins/`의 그림에서 만듦), 그림은 `public/art/`(`tools/apex_fin.py`)
 - `public/apexshow.js`: 초월 세 종의 총 둘러보기(Y) 장면. 총의 움직임은 `index.html`의 `APEX_SHOW`이고 둘은 같은 때(초)에 맞춰 있음
 - `public/relief.js`: 전설과 신화의 총 모양. `docs/skins/`의 그림에서 `tools/relief.py`가 만듦
