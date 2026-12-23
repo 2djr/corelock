@@ -259,10 +259,23 @@
   #call{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:14px;max-width:92vw;padding:12px 18px;background:#0a1c27f5;border:1px solid #8ccac566;border-left:5px solid var(--ice);font-weight:700;word-break:keep-all}#call[hidden]{display:none}#panel #call button{padding:8px 14px;border:1px solid #91cadd55;white-space:nowrap}#panel #call .go{background:var(--ice);color:#071927}
   #panel .squad .seat .pal{position:absolute;right:6px;bottom:4px;width:24px;height:24px;display:grid;place-items:center;color:var(--ice)}#panel .seat .pal:hover{color:#fff}.pal svg{width:17px;fill:none;stroke:currentColor;stroke-width:2}
   #acct[hidden]{display:none}#mine dl{display:flex;flex-wrap:wrap;gap:12px;margin:0}#mine dl div{background:#00121ebb;border-left:3px solid var(--ice);padding:14px 18px;min-width:66px}#mine dt{font-size:13px;color:#bdd2dd}#mine dd{margin:4px 0 0;font-size:24px;font-weight:900}#mine .row{gap:14px;align-items:center}#acct{font-size:14px;white-space:nowrap;color:#bdd2dd}
-  #login{box-sizing:border-box;width:min(400px,94vw);padding:30px;border:1px solid #8ccac544;border-top:3px solid #ff5345;border-radius:0;background:#061c28;color:#fff9ec}#login::backdrop{background:#020d17d9}
-  #login form,#login label{display:flex;flex-direction:column;gap:14px}#login label{gap:6px;font-size:14px;color:#bdd2dd}#login h2{margin:0;font-size:28px}#login p{margin:0;font-size:14px;line-height:1.6;color:#bdd2dd;word-break:keep-all}
-  #login input{box-sizing:border-box;width:100%;font:inherit;font-size:17px;padding:12px;border:1px solid #8ccac566;border-radius:0;background:#00121e;color:#fff}#login :focus-visible{outline:2px solid #7df4e5;outline-offset:2px}
-  #login button{font:inherit;font-size:15px;padding:10px;border:0;border-radius:0;background:none;color:#7df4e5;cursor:pointer}#login #lgo{background:#c9291c;color:#fff;font-size:17px;font-weight:900;padding:14px}#login button:disabled{opacity:.6}#lerr{color:#ff9a8f;font-size:14px;word-break:keep-all}#lerr:empty{display:none}
+  /* 로그인: 시즌 그림이 화면 전체를 채운다. .key는 그림을 화면에 꽉 채운 상자라 빛기둥 자리(왼쪽 44.7%, 위 48%)를 그림 기준으로 적는다. 다음 시즌에 그림을 바꾸면 이 자리도 바꾼다 */
+  #login{box-sizing:border-box;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;background:#04121d;color:#fff9ec;overflow:hidden auto;isolation:isolate}#login::backdrop{background:#04121d}
+  #login .key{--w:max(100vw,177.7vh);--x:.63;position:fixed;z-index:-2;width:var(--w);aspect-ratio:1672/941;left:calc((100vw - var(--w))*var(--x));top:calc((100vh - var(--w)*.5628)*.3);background:url(art/season-key.webp) 0 0/100% 100%}
+  #login .key i{position:absolute;left:32.7%;top:0;width:24%;height:52%;background:radial-gradient(ellipse 50% 100% at 50% 34%,#a9fff0b3,#7df4e540 34%,transparent 70%);opacity:.12;animation:coreBeat 3s ease-out infinite}
+  @keyframes coreBeat{0%,100%{opacity:.12}9%{opacity:.95}22%{opacity:.4}31%{opacity:.75}}
+  #login:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,#02111ef0,#02111eb8 max(30%,380px),transparent max(58%,600px))}
+  #login form{box-sizing:border-box;min-height:100%;width:min(520px,100%);padding:28px 24px 28px 6.5vw;display:flex;flex-direction:column;justify-content:center;gap:14px}#login form>*{width:100%;max-width:400px;box-sizing:border-box}
+  #login .mark{height:33px;flex:none;margin-bottom:12px}#login .sn{font-size:16px;font-weight:800;color:#7df4e5}#login h2{margin:-12px 0 0;font-size:54px;line-height:1.15;font-weight:900;letter-spacing:-.04em;white-space:nowrap}
+  #login p{margin:0;font-size:14px;line-height:1.6;color:#c6d8e0;word-break:keep-all}#login .made{color:#7df4e5}
+  #login label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#dbe8ed}
+  #login input{box-sizing:border-box;width:100%;font:inherit;font-size:17px;padding:12px 14px;border:1px solid #8ccac580;border-left:4px solid #7df4e5;border-radius:0;background:#00121ed9;color:#fff}#login :focus-visible{outline:2px solid #7df4e5;outline-offset:2px}
+  #login button{font:inherit;font-size:15px;font-weight:700;padding:10px;border:0;border-radius:0;background:none;color:#fff9ec;cursor:pointer}#login #lguest{text-align:left;padding-inline:0}#login #lguest:hover{color:#7df4e5}
+  #login #lgo{background:#ff5345 linear-gradient(110deg,transparent 62%,#9a15142b 62%);box-shadow:inset 5px 0 #ff9a83;clip-path:polygon(0 0,100% 0,100% calc(100% - 13px),calc(100% - 13px) 100%,0 100%);color:#fff;font-size:21px;font-weight:900;padding:13px 24px;text-align:left}#login #lgo:hover{background:#fff6e7;color:#101f2b}#login #lgo:focus-visible{outline:3px solid #fff;outline-offset:-7px}#login button:disabled{opacity:.6}
+  #lerr{color:#ff9a8f;font-size:14px;word-break:keep-all}#lerr:empty{display:none}
+  @media(max-height:700px){#login form{gap:10px;padding-block:16px}#login .mark{height:25px;margin-bottom:4px}#login h2{font-size:40px;margin-top:-8px}#login .made{line-height:1.4}}
+  @media(max-aspect-ratio:1/1){#login .key{--x:.4}#login:before{background:linear-gradient(#02111e66,#02111ed9 34%,#02111ef0)}#login form{width:100%;padding-inline:max(20px,6.5vw);align-items:center}}
+  @media(prefers-reduced-motion:reduce){#login .key i{animation:none;opacity:.4}}
   #menu{box-sizing:border-box;width:min(400px,94vw);padding:28px 30px 30px;border:1px solid #8ccac544;border-top:3px solid #ff5345;border-radius:0;background:#061c28;color:#fff9ec;user-select:none;-webkit-user-select:none}#menu::backdrop{background:#020d17b3}
   #menu h2{margin:0 0 6px;font-size:28px}#menu p{margin:0 0 20px;font-size:14px;line-height:1.6;color:#bdd2dd;word-break:keep-all}#menu button{display:block;box-sizing:border-box;width:100%;margin-top:10px;padding:14px;border:1px solid #8ccac566;border-radius:0;background:none;color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer}#menu #mquit{border-color:#c9291c;background:#c9291c}#menu button:disabled{opacity:.6}#menu :focus-visible{outline:2px solid #7df4e5;outline-offset:2px}
   #reveal{display:none;position:fixed;inset:0;background:#020d17f2;z-index:5;flex-direction:column;align-items:center;justify-content:center;gap:26px;overflow:auto;padding:20px}
@@ -474,14 +487,14 @@ dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max
   <div class="card"><i></i><div><b></b><small></small></div><em></em></div><div class="feed"></div><div id="ctlmsg"></div></div>
 <div id="tvB" hidden></div><button id="tvgo" hidden>눌러서 전체 화면과 소리 켜기</button>
 <dialog id="menu" aria-labelledby="menuT" aria-describedby="menuP"><h2 id="menuT">메뉴</h2><p id="menuP"></p><div class="xhr" style="font-size:14px"><label>감도<input data-sens type="range" min="0.2" max="3" step="0.1"><b></b></label></div><div class="snd" role="group" aria-label="소리 크기"></div><details><summary>조준점 바꾸기</summary><div class="xh" role="group" aria-label="조준점"></div></details><button id="mback">계속하기</button><button id="mquit">경기 나가기</button></dialog>
-<dialog id="login" aria-labelledby="loginT"><form method="dialog">
-<h2 id="loginT">들어가기</h2><p class="made">이 도구는 2026 문산초 6-2 수업을 위해 제작되었습니다</p><p>처음이면 쓰고 싶은 아이디와 비밀번호를 그냥 넣으세요. 다음에도 똑같이 넣으면 내 코어, 캐릭터, 스킨이 그대로 있습니다.</p>
+<dialog id="login" aria-label="들어가기"><form method="dialog">
+<svg class="mark" viewBox="0 0 641 100" preserveAspectRatio="xMinYMid" fill="currentColor" fill-rule="evenodd" role="img" aria-label="CORELOCK"><use href="#wordmark"/></svg><div class="sn" id="loginN"></div><h2 id="loginT"></h2><p class="made">이 도구는 2026 문산초 6-2 수업을 위해 제작되었습니다</p><p>처음이면 쓰고 싶은 아이디와 비밀번호를 그냥 넣으세요. 다음에도 똑같이 넣으면 내 코어, 캐릭터, 스킨이 그대로 있습니다.</p>
 <label>아이디<input id="lid" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="2" maxlength="12" pattern="[A-Za-z0-9_가-힣]+" title="한글, 영어, 숫자로 2~12자"></label>
 <label>비밀번호<input id="lpw" type="password" required minlength="6" maxlength="72" autocomplete="current-password"></label>
 <p>아이디는 다른 사람에게 보이니 본명은 쓰지 마세요. 비밀번호는 6자 이상, 잊어버리면 찾을 수 없습니다.</p>
 <div id="lerr" role="alert"></div>
 <button id="lgo">들어가기</button><button type="button" id="lguest">로그인 없이 하기</button>
-</form></dialog>
+</form><div class="key" aria-hidden="true"><i></i></div></dialog>
 <dialog id="pick" aria-labelledby="pickT"><h2 id="pickT"></h2><div id="pickGuns"></div><p id="pickSay" role="status"></p><div><button id="pickNo">다음에 받기</button><button class="cta" id="pickOk"></button></div></dialog>
 <div id="lobby"><div id="panel" data-view="home">
 <header id="bar">
@@ -494,7 +507,7 @@ dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max
 <main id="home" class="screen">
 <div class="campaign">
 <div class="eyeline" id="seasonEye"><em></em> </div>
-<h1 aria-label="CORELOCK"><svg viewBox="0 0 641 100" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><g transform="translate(17 0) skewX(-10)"><path transform="translate(0 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(78 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(156 0)" d="M0 0H58L72 14V52L58 65L76 100H48L31 65H24V100H0ZM24 21V44H48V21Z"/><path transform="translate(234 0)" d="M0 0H66V21H24V39H60V60H24V79H66V100H0Z"/><path transform="translate(312 0)" d="M0 0H24V78H63V100H0Z"/><path transform="translate(390 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(468 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(546 0)" d="M0 0H24V39L46 0H74L44 48L75 100H46L24 61V100H0Z"/></g></svg></h1>
+<h1 aria-label="CORELOCK"><svg viewBox="0 0 641 100" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><g id="wordmark" transform="translate(17 0) skewX(-10)"><path transform="translate(0 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(78 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(156 0)" d="M0 0H58L72 14V52L58 65L76 100H48L31 65H24V100H0ZM24 21V44H48V21Z"/><path transform="translate(234 0)" d="M0 0H66V21H24V39H60V60H24V79H66V100H0Z"/><path transform="translate(312 0)" d="M0 0H24V78H63V100H0Z"/><path transform="translate(390 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(468 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(546 0)" d="M0 0H24V39L46 0H74L44 48L75 100H46L24 61V100H0Z"/></g></svg></h1>
 <div class="subhead">코어록 <i></i> 5 대 5 팀 전술 슈팅</div>
 <p class="made">이 도구는 2026 문산초 6-2 수업을 위해 제작되었습니다</p>
 <button class="cta" id="enter"><span>플레이</span><svg viewBox="0 0 40 24"><path d="M1 12h35M25 2l11 10-11 10"/></svg></button>
@@ -5428,7 +5441,7 @@ function openView(name){
 }
 for(const b of lobbyPanel.querySelectorAll('[data-go]')) b.onclick=()=>openView(b.dataset.go);
 // 시즌: 이야기와 예고 영상은 season.js
-$('seasonEye').append(`${SEASON.n}　${SEASON.name}`);$('seasonN').textContent=SEASON.n;$('seasonT').textContent=$('storyT').textContent=SEASON.name;$('storyP').textContent=SEASON.about;
+$('seasonEye').append(`${SEASON.n}　${SEASON.name}`);$('seasonN').textContent=$('loginN').textContent=SEASON.n;$('loginT').textContent=$('seasonT').textContent=$('storyT').textContent=SEASON.name;$('storyP').textContent=SEASON.about;
 SEASON.hook({name:id=>CHARS[id].name,sound:()=>{audio();return ac&&[ac,bus,OPT.vol*OPT.info];}});
 $('seasonPlay').onclick=$('storyPlay').onclick=SEASON.trailer;
 $('enter').onclick=()=>openView(local?'draft':S&&inRoom()?'room':'play');
