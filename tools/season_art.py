@@ -59,6 +59,6 @@ def key():
 if __name__ == '__main__':
     for f in sorted(os.listdir(ART)):
         if f.startswith('full-'): figure(f[5:-5])
-    for m in ('depot', 'cross', 'garden', 'harbor', 'summit', 'mill', 'lobby'):
+    for m in ('depot', 'cross', 'garden', 'harbor', 'summit', 'mill', 'park', 'lobby'):
         Image.open(f'{ART}/intro/{m}.webp').convert('RGB').resize((1280, 720), Image.LANCZOS).save(f'{ART}/season-{"core" if m == "lobby" else m}.webp', quality=74, method=6)
     key()
