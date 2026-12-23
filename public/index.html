@@ -1349,7 +1349,7 @@ const SKINS = [
   { n: '물감 범벅', t: 0, c: ['#b9bcc2', '#2c2c34', '#ff4f8a', '#ffffff'], d: '미술실에서 넘어진 뒤 생긴 작품' },
   { n: '악보', t: 0, c: ['#a89878', '#2a221a', '#8c2f2f', '#fff0cf'], d: '한 번도 끝까지 못 친 피아노 소곡' },
   ...[58].map(i => ({ n: '빈 번호 ' + i, t: -1, c: ['#888888', '#333333', '#ffffff', '#ffffff'], d: '' })), // 없앤 스킨의 번호는 다시 쓰지 않는다. 59와 60은 새 초월 두 종의 자리
-  { n: '문폴', t: 5, c: ['#e9ecf2', '#141a26', '#e2ad4a', '#ffd27a'], d: '개기일식을 문 백자, 금으로 이은 틈마다 흐르는 푸른 기운', deco: 'moon', snd: [392, 1176, 'sine', .3], dots: ['#ffd98a', '#9dbcff'] },
+  { n: '문폴', t: 5, c: ['#e9ecf2', '#141a26', '#2f7bff', '#a9d4ff'], d: '개기일식을 문 백자, 금으로 이은 틈마다 흐르는 푸른 기운', deco: 'moon', snd: [392, 1176, 'sine', .3], dots: ['#ffd98a', '#9dbcff'] },
   { n: '태양 불사조', t: 5, c: ['#e0a23a', '#2a0c10', '#d3203a', '#ffb53a'], d: '유리 깃털 사이로 용암이 흐르는, 꼬리에 작은 태양을 품은 불사조', deco: 'sun', snd: [294, 1176, 'triangle', .3], dots: ['#ffb347', '#ff4a14'] },
   { n: '비취궁', t: 3, c: ['#d8b45a', '#123f36', '#efe3bd', '#7dffce'], d: '금빛 봉황이 비취 기와 위에 내려앉은 궁궐', deco: 'jade', snd: [523, 784, 'triangle', .26] },
   { n: '서리맥', t: 3, c: ['#a9b8dc', '#141a3a', '#cdbcff', '#b9a4ff'], d: '얼어붙은 쇠 속에서 자수정 맥이 심장처럼 뛴다', deco: 'frost', snd: [1800, 900, 'sine', .24] },
@@ -1745,7 +1745,7 @@ const craneOn = (q, m) => { q.horn(q.wh, [[-1, .1, 0], [-.4, 0, 0], [.3, .05, 0]
 const craneWing = (q, s, L = 1) => { for (let i = 0; i < 6; i++) { const a = -.55 + i * .2, x = s * Math.cos(a) * L * (1.7 - i * .08), z = Math.sin(a) * L * 1.3; q.feather(i ? q.wh : q.K, [0, 0, i * .06 - .1], [x * .5, .22 * L, z * .5 + i * .04], [x, .1 * L, z + i * .08], .16 * L, [0, 1, 0]); q.feather(q.K, [x * .82, .15 * L, z * .82 + i * .07], [x * .95, .12 * L, z * .95 + i * .08], [x * 1.12, .06 * L, z * 1.12 + i * .08], .11 * L, [0, 1, 0]); } q.horn(q.wh, [[0, 0, -.1], [s * .8 * L, .24 * L, -.35 * L], [s * 1.5 * L, .12 * L, -.75 * L]], .1 * L, .04); };
 const skullOn = (q, x, y, z, S, ax) => { const at = (a, b, c) => ax ? [x + ax * c * S, y + b * S, z + a * S] : [x + a * S, y + b * S, z - c * S], b = (m, r, a, u, c) => q.ball(m, r * S, ...at(a, u, c)); b(q.wh, .5, 0, .1, 0); b(q.wh, .3, 0, -.32, .08); both(s => { b(q.K, .15, s * .2, .08, .4); b(q.wh, .12, s * .13, -.5, .2); }); b(q.K, .07, 0, -.12, .46); }; // 해골. ax면 옆(s)을 본다
 const octGeo = new THREE.OctahedronGeometry(1), discGeo = new THREE.CylinderGeometry(.5, .5, 1, 22).rotateX(Math.PI / 2);
-const REST = { kick: 0, ads: 0, open: 1, wing: 0, part: 0, ecl: 0, dial: 0, hand: 0, flare: 0, mag: [0, 0, 0, 0, 0, 0, 1], rack: 0, turn: 0, thumb: 0, pow: 5 }; // 가만히 있는 총의 상태 (thumb: 왼손 엄지가 들린 정도, pow: 켜진 처치 구슬)
+const REST = { kick: 0, ads: 0, open: 1, wing: 0, flare: 0, mag: [0, 0, 0, 0, 0, 0, 1], rack: 0, turn: 0, thumb: 0, pow: 5 }; // 가만히 있는 총의 상태 (thumb: 왼손 엄지가 들린 정도, pow: 켜진 처치 구슬)
 const decorate = (w, g, k, detail, put, h) => DECO[SKINS[k - 1].deco]?.(kit(w, g, k, detail, put, h));
 function kit(w, g, k, detail, put, h) { // 모양을 붙이는 도구 상자. 움직이는 조각은 묶음째 표시해 두면 손에 든 총과 막킬 연출에서 따로 움직인다
   const sk = SKINS[k - 1];
@@ -1815,7 +1815,7 @@ function skinKill(x, y, k, age, life, e) {
     w.position.set(...p); w.lookAt(2 * p[0] - n[0], 2 * p[1] - n[1], 2 * p[2] - n[2]); w.scale.setScalar((SKINS[k - 1].deco === 'xmas' ? 7.5 : 14) * pop(age, 0, .35)); w.material.userData.u.gone.value = sm(age, 1.15, life) * 1.15 - .1; dyn.add(w);
     for (let i = 1; i < 9; i++) { const b = at(Math.max(0, age - i * .045)), m = new THREE.Mesh(octGeo, gmat(c[i % 2 ? 2 : 3])), z = (2.2 - i * .2) * op + .01; m.scale.set(z * .5, z, z * .5); m.position.set(b[0], b[1] + Math.sin(i * 2.3 + age * 9) * 1.6, b[2]); m.rotation.y = age * 5 + i; dyn.add(m); } // 꼬리빛
   }
-  if (T > 4) { // 초월: 작은 일식이 뜨거나, 작은 불사조가 날개를 펴고 날아오른다
+  if (T > 4) { // 초월: 장면마다 만들어 둔 작은 효과(mini)
     const w = e.apex || (e.apex = freeApex(sk.deco)); w.step(t, age); w.obj.position.set(x, f + w.high + out * 16, y); w.obj.rotation.y = face; dyn.add(w.obj);
     put(flatGeo, runeTex, '#fffdf4', op, 62 * pop(age, .05, .4), 1, 2.4, -age * 1.4); for (let i = 0; i < 3; i++) { const q = Math.min(1, Math.max(0, age - i * .2) / 1.1); put(flatGeo, ringTex, c[i % 2 ? 2 : 3], q ? 1 - q : 0, 26 + q * 60, 1, 4 + i * 3); }
   }
@@ -1902,7 +1902,6 @@ function apexGeo(R, name, lo, to = p => p) { // [왼쪽 면, 오른쪽 면, 옆�
   if (p.o) for (const [T, x] of [[B, -p.o], [A, p.o]]) { const s = P.length / 3; for (let i = 0; i < n; i++) { P.push(...at(i, x)); W.push(...uv(i)); } for (const i of T) I.push(s + i); }
   return [make(L, U, A), make(Q, U, B), P.length ? make(P, W, I) : null];
 }
-const loopOf = (c, a, b) => Object.assign(new THREE.Curve(), { getPoint: (t, o = new THREE.Vector3()) => { const u = Math.cos(t * TAU), v = Math.sin(t * TAU); return o.set(...c.map((x, i) => x + a[i] * u + b[i] * v)); } });
 // 소총에 맞춰 뜬 조각을 다른 총의 몸집으로: [너비, 높이, [[소총의 앞뒤, 이 총의 앞뒤], ...]]. 권총은 높이 .61배라 조준선 1.36이 .83이 되고, 둥근 해와 달이 찌그러지지 않게 그 자리는 앞뒤도 .61배
 const APEX_FIT = {
   carbine: [.96, 1, [[-8.5, -6.8], [-6.2, -5], [-2.6, -2.5], [0, 0], [2.8, 2.6]]], smg: [.94, 1, [[-8.5, -6], [-6.2, -4.6], [-3.4, -3.1], [0, 0], [1, .9], [2.8, 2.1]]], shotgun: [1.1, 1, [[-8.5, -7.8], [-6.2, -5.5], [-3.4, -3.3], [0, 0], [2.8, 2.8]]],
@@ -1915,85 +1914,6 @@ function refit(g, [sx, sy, ks]) { // raw로 적힌 것은 이미 이 총의 자�
     for (const m of o.children) { if (!m.isMesh || m.userData.raw) continue; m.updateMatrix(); const e = m.geometry = m.geometry.clone().applyMatrix4(m.matrix), P = e.attributes.position, N = e.attributes.normal; m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.set(1, 1, 1);
       for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).add(p); const d = (Z(v.z + .02) - Z(v.z - .02)) / .04, w = at(v).sub(q); P.setXYZ(i, w.x, w.y, w.z); v.set(N.getX(i) / sx, N.getY(i) / sy, N.getZ(i) / d).normalize(); N.setXYZ(i, v.x, v.y, v.z); } const f = e.attributes.fe; if (f) for (let i = 0; i < f.count; i++) f.setXY(i, f.getX(i) * sy, Z(f.getY(i))); } }
   return at;
-}
-function apexGun(w, R, k, detail, { g, part, slab, tube, moving, end, grip, len }) {
-  if (kitOf(k)) return kitOf(k).gun(w, R, k, detail, { g, part, slab, tube, moving, end, grip });
-  if (w === 'knife') return apexKnife(R, k, detail, { g, part, slab, tube, moving });
-  const F = APEX_FIT[w], small = !grip, scoped = w === 'sniper' || w === 'dmr', raw = m => (m.userData.raw = 1, m), own = o => { g.userData.movers.at(-1).userData.raw = 1; return o; }, top = fn => small && w !== 'magnum' ? moving('slide', [0, 0, 0], fn) : fn();
-  const c = SKINS[k - 1].c, lo = detail < 2, gold = pm('#d9a441', .24, .85), iron = pm('#23262d', .4, .35), lit = pulseMat(c[3]), mats = [1, 2, 3].map(p => apexMat(k, p)), put = (n, to) => apexGeo(R, n, lo, to).forEach((geo, i) => geo && part(geo, mats[i], 0, 0, 0));
-  const drift = (p, names, fn, to) => { moving('mag', p, typeof names === 'function' ? names : () => names.forEach(n => put(n, to))); const o = g.userData.movers.at(-1); o.userData.anim = fn; if (!o.children.length) g.userData.movers.pop(); return o; };
-  const box = (m, a, b, d, x, y, z) => part(unitBox, m, x, y, z).scale.set(a, b, d);
-  const [U0, V0, ku, bu, kv, bv, Pu, Pv, z0] = R.cam, atlas = (u, v) => [R.m[0] * u + R.m[1] * v + R.m[2], 1 - (R.m[3] * u + R.m[4] * v + R.m[5])], cast = (x, y, z) => atlas(U0 + ku * (z - z0) + bu * y + Pu * Math.abs(x), V0 + kv * (z - z0) + bv * y + Pv * Math.abs(x)); // 진짜 자리 → 사진 → 그림 좌표
-  const lathe = (prof, y0, n, from) => { const [s1, zf] = from || [1, 0]; const P = [], U = [], I = []; prof.forEach(([z, r], i) => { for (let j = 0; j <= n; j++) { const a = j / n * TAU, x = Math.cos(a) * r, y = Math.sin(a) * r + y0; P.push(x, y, z0 + z); U.push(...(from ? cast(x * s1, (y - y0) * s1, zf + z) : cast(x, y, z0 + z))); if (i && j) { const q = i * (n + 1) + j, p = q - n - 1; I.push(p - 1, p, q, p - 1, q, q - 1); } } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); g.userData.uv = 1; return g; };
-  part(lathe(R.moon ? [[.3, .17], [.02, .19], [0, .2], [0, .255], [.03, .264], [.7, .264], [.72, .285], [.94, .285], [.96, .2], [1.27, .2], [1.29, .262], [1.7, .262], [1.72, .215], [3.1, .215]]
-    : [[.34, .2], [.03, .245], [0, .26], [0, .325], [.03, .335], [.07, .33], [.11, .3], [.2, .3], [.24, .335], [.88, .335], [.91, .35], [1.06, .35], [1.08, .3], [1.5, .31], [1.54, .345], [1.76, .345], [1.79, .28], [1.98, .28], [2.01, .325], [2.13, .325], [2.16, .27], [2.56, .27], [2.56, .37], [2.6, .39], [2.72, .44], [3.05, .45], [3.25, .42]], R.moon ? -.02 : 0, lo ? 12 : 28), mats[2], 0, 0, 0);
-  part(new THREE.CircleGeometry(.2, 16).rotateY(Math.PI), R.moon ? pm('#050507', .9, 0) : pulseMat('#ff9a2e'), 0, R.moon ? -.02 : 0, z0 + .3);
-  const low = R.moon ? undefined : ([x, y, z]) => [x, y > .78 && z > -1.35 ? .78 + (y - .78) * .4 : y, z], bar = apexWrap[R.moon ? 'moon' : 'sun'], band = (r, l, y, z, rep = 2, n) => raw(part(wrapped(R, bar, r, l, rep, n), mats[2], 0, y, z)), ring = (r, l, y, z) => raw(tube(gold, r * 2, l, 0, y, z)); put('body', low);
-  if (small) { // 권총: 개머리판을 떼고 손잡이는 제 크기로 둔다. 탄창은 손잡이 속
-    apexGeo(R, 'grip', lo, R.moon ? ([x, y, z]) => [x * .86, -.2 + (y + .29) * .96, z * .9 + .16] : ([x, y, z]) => [x * .86, -.3 + (y + .63) * .8, z * .82 - .06]).forEach((geo, i) => geo && raw(part(geo, mats[i], 0, 0, 0)));
-    if (detail && w !== 'magnum') { moving('mag', [0, -1.6, 0], () => { const a = R.moon ? .3 : .34, z = R.moon ? -.16 : -.08; slab(iron, .3, .9, .36, 0, -1.7, z + .1, .06).rotation.x = -a; const f = slab(gold, .32, .07, .56, 0, R.moon ? -2.19 : -2.27, R.moon ? .1 : .2, .04); f.rotation.x = R.moon ? -.34 : -.24; }); own(); }
-    if (w === 'magnum') { moving('drum', [0, -.02, -2.5], () => { part(wrapped(R, bar, .56, .92, 2, lo ? 14 : 36), mats[2], 0, -.02, -2.5); tube(iron, 1.04, 1, 0, -.02, -2.5); for (const e of [-.47, .47]) tube(gold, 1.18, .08, 0, -.02, -2.5 + e); if (detail) for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .5, x = Math.cos(a), y = Math.sin(a); tube(iron, .22, 1.06, x * .35, -.02 + y * .35, -2.5); part(new THREE.CapsuleGeometry(.05, .5, 3, 8), gold, x * .57, -.02 + y * .57, -2.56).rotation.x = P2; } }); own(); }
-  } else {
-    put('stock', low); put('grip'); const M = R.moon ? [0, -.7, -2.1] : [0, -.8, -2.45], [mx, my, mz] = { lmg: [2.7, .82, 1.3], smg: [.9, 1, .72], dmr: [1.1, .62, 1], sniper: [1.1, .5, 1] }[w] || [1, 1, 1];
-    if (w !== 'shotgun') moving('mag', M, () => put('mag', ([x, y, z]) => [x * mx, M[1] + (y - M[1]) * (y < M[1] ? my : 1), M[2] - .6 + (z - M[2] + .6) * mz]));
-    else { moving('pump', [0, -.28, grip], () => { const o = part(wrapped(R, bar, .62, 1.7, 2, lo ? 14 : 36), mats[2], 0, -.28, grip); o.scale.y = .86; for (let i = 0; i < 6; i++) tube(gold, i % 5 ? 1.27 : 1.32, i % 5 ? .045 : .14, 0, -.28, grip + .78 - .312 * i).scale.y *= .86; tube(iron, 1.1, 1.74, 0, -.28, grip).scale.y *= .86; }); own(); raw(tube(iron, .42, 3, 0, -.5, -5.4)); for (const z of [-6.88, -6.2]) ring(.24, .12, -.5, z); }
-    if (w === 'sniper') { moving('bolt', [.42, .3, -.35], () => { tube(iron, .16, .5, .62, .22, -.35).rotation.set(0, P2, -.35); part(Sp(.15, 12, 9), gold, .9, .12, -.35); }); own(); }
-    if (scoped) { // 조준경: 그림을 감은 몸통에 금테, 두 받침
-      raw(tube(iron, .96, 3.75, 0, 1.52, -1.95)); band(.5, 1.5, 1.52, -1.95, 2, lo ? 14 : 36); for (const v of [-3.6, -.32]) { band(.64, .56, 1.52, v, 3, lo ? 14 : 36); raw(tube(iron, 1.22, .62, 0, 1.52, v)); for (const e of [-.29, .29]) ring(.67, .07, 1.52, v + e); } for (const v of [-2.72, -1.18]) ring(.545, .1, 1.52, v); for (const q of [-3.93, .02]) { raw(tube(pm(R.moon ? '#0d2f86' : '#8a0f0c', .1, .05), 1.08, .06, 0, 1.52, q)); if (detail) for (const [a, t] of [[.36, .022], [.5, .03]]) raw(part(new THREE.TorusGeometry(a, t, 4, 32), a < .4 ? lit : iron, 0, 1.52, q + Math.sign(q) * .035)); }
-      if (!R.moon) { band(.44, 1.5, .12, -3.5, 2, lo ? 14 : 30); ring(.47, .1, .12, -2.95); } // 새 머리가 비운 자리
-      if (detail) { for (const e of [0, 1]) { const t = raw(tube(iron, .5, .5, e ? .5 : 0, e ? 1.52 : 1.98, -1.95)); t.rotation.set(e ? 0 : P2, e ? P2 : 0, 0); const q = raw(tube(gold, .56, .07, e ? .74 : 0, e ? 1.52 : 2.22, -1.95)); q.rotation.set(e ? 0 : P2, e ? P2 : 0, 0); } for (const v of [-2.72, -1.18]) raw(slab(gold, .36, .42, .26, 0, .9, v, .06)); }
-    }
-  }
-  if (detail && R.moon) top(() => { // 위쪽 레일은 진짜 이로 깎는다
-    box(iron, .4, .1, 5.1, 0, .82, -2.5); const tooth = new THREE.ExtrudeGeometry(new THREE.Shape([[-.2, 0], [.2, 0], [.235, .05], [.17, .1], [-.17, .1], [-.235, .05]].map(p => new THREE.Vector2(...p))), { depth: lo ? .3 : .16, bevelEnabled: false }); for (let i = 0; i < (lo ? 9 : 20); i++) part(tooth, iron, 0, .85, -.3 - i * (lo ? .56 : .252));
-    if (!scoped) { put('fbase'); put('fear'); put('rbase', ([x, y, z]) => [x, y + .06, z]); put('rear', ([x, y, z]) => [x, 1.02 + (y - .98) * 1.45, z]); }
-  });
-  if (R.moon) {
-    const E = [0, .148, -1.84], spin = (a, r) => (o, t, st) => { o.rotation.x = Math.sin(t * .7 + a) * .045 + st.turn * r; o.position.y += Math.sin(t * .9 + a) * .012; o.scale.set(1 + (st.open - 1) * .6 + st.part * 1.1, 1 + st.part * .32, 1 + st.part * .32); };
-    drift(E, ['crescL', 'shB'], spin(0, 1)); drift(E, ['crescT', 'shT'], spin(2.1, -1)); drift(E, ['crescR', 'shR'], spin(4.2, .5));
-    const float = a => (o, t, st) => { o.position.y += Math.sin(t * 1.1 + a) * .035; o.rotation.z = Math.sin(t * .6 + a) * .06 + st.turn; o.scale.set(1 + st.part * 1.3, 1 + st.part * 1.3, 1 + st.part * .5); o.position.z -= st.part * .5; }; drift([0, -.02, -7.3], ['s1', 's3', 's5'], float(0)); drift([0, -.02, -7.3], ['s2', 's4', 's6'], float(2.4));
-    const r = .385; // 일식: 진짜 공. 사진의 달을 옆에서 비춘다
-    drift(E, () => { for (const s of [-1, 1]) { const o = new THREE.SphereGeometry(r, lo ? 14 : 28, lo ? 10 : 20), P = o.attributes.position, U = o.attributes.uv; for (let i = 0; i < P.count; i++) { const y = P.getY(i) / r * .96, z = P.getZ(i) / r * .96, u = 1098 + 57 * z * .96 - 6 * y, v = 288 - 17 * z - 61 * y; U.setXY(i, ...atlas(u, v)); } o.userData.uv = 1; part(o, mats[2], s * .36, E[1], E[2]); } }, (o, t, st) => { o.rotation.x = Math.sin(t * .3) * .12; o.scale.setScalar(1 + st.ecl * .85); });
-    if (detail) for (const [q, a1, a2, beads, ph] of [[[0, .464, -2.14], [0, -.828, 1.344], [-1.1, -.415, -.547], [.21, .66], 0], [[0, .212, -2.41], [0, -.169, 1.696], [-.95, -.886, -.97], [.2, .31, .87], 1.7]]) // 총을 감싸 도는 금빛 궤도
-      drift(q, () => { const L = loopOf(q, a1, a2); part(new THREE.TubeGeometry(L, lo ? 24 : 56, .021, lo ? 3 : 6, true), gold, 0, 0, 0); if (!lo) for (const t of beads) part(Sp(.052, 10, 7), gold, ...L.getPoint(t)); }, (o, t, st) => { o.rotation.y = Math.sin(t * .5 + ph) * .07 + st.turn; o.rotation.x = Math.cos(t * .4 + ph) * .05 + st.ads * .5; o.scale.multiplyScalar((1 - st.ads * .25) * (1 + st.part * .4)); });
-  } else {
-    const E = [0, .083, -1.62], W = [0, .725, -.42], sg = x => x < 0 ? -1 : 1, far = scoped ? -2.2 : 0; drift([0, .75, -2.8 + far], ['head'], (o, t, st) => { o.position.y -= st.ads * .1; o.scale.y = 1 - st.ads * .34; }, ([x, y, z]) => [x, y, z + far]); // 조준경이 있으면 새 머리를 그 앞으로
-    // 해시계: 판과 보석은 함께, 바늘은 따로 돈다. 해는 살짝 눌린 공
-    drift(E, ['dial', 'dialT', 'dialB'], (o, t, st) => { o.rotation.x = Math.sin(t * .35) * .035 - st.dial - st.turn; }); drift(E, ['hand'], (o, t, st) => { o.rotation.x = Math.sin(t * .6) * .09 + st.hand + st.turn; });
-    drift(E, () => { for (const s of [-1, 1]) { const o = new THREE.SphereGeometry(.4, lo ? 14 : 28, lo ? 10 : 20), P = o.attributes.position, U = o.attributes.uv; for (let i = 0; i < P.count; i++) { const y = P.getY(i) / .4 * .97, z = P.getZ(i) / .4 * .97; U.setXY(i, ...atlas(1070 + 56 * z - 3 * y, 352 - 16 * z - 56 * y)); } o.scale(.45, 1, 1); o.userData.uv = 1; part(o, mats[2], s * .4, E[1], E[2]); } }, (o, t, st) => { o.rotation.x = -t * .12; o.scale.setScalar(1 + st.flare * .3 + Math.sin(t * 1.7) * .008); });
-    // 날개: 세 겹이 뿌리에서 부채처럼 펴진다. 조준할 때는 접어 눕힌다
-    const out = ([x, y, z]) => [x + sg(x) * (.3 * Math.max(0, y - .75) + .12 * Math.max(0, z - .1)), y, z];
-    [['wingU', 1], ['wingM', .45], ['wingL', -.35]].forEach(([n, f], i) => drift(W, [n], (o, t, st) => { const a = st.wing; o.rotation.x = -f * (.05 + a * .5 + Math.sin(t * 1.3 + i * .7) * .025) + (i < 2 ? st.ads * (.95 - i * .5) : 0); o.scale.x = 1 + Math.sin(t * 1.3 + i * .5) * .03 + a * .9 - st.ads * .12; }, out));
-    // 총구의 수정 깃: 숨쉬듯 벌어졌다 오므라든다
-    const fan = r => ([x, y, z]) => { const d = Math.max(0, Math.hypot(y, z + 7.6) - .3); return [x + sg(x) * d * r, y, z]; };
-    for (const [ns, r, a] of [[['f1', 'f4'], .3, 0], [['f2', 'f3'], .62, .8], [['f5', 'f7'], .62, 1.7], [['f6', 'f8'], .3, 2.5], [['f9', 'f10', 'f11'], .4, 3.4]]) drift([0, 0, -7.6], lo ? ns.slice(0, 1) : ns, (o, t, st) => { const u = Math.sin(t * 1.2 + a) * .03 + (st.open - 1) * .35 + st.wing * .12; o.rotation.x = (r < .4 && a < 1 ? -1 : 1) * u; o.scale.set(1 + Math.sin(t * 1.5 + a) * .06 + (st.open - 1) + st.wing * .3, 1 - (a < 1 ? st.ads * .35 : 0), 1); }, fan(r));
-    if (detail) { // 고리 조준기와 머리 위의 관
-      const torus = (r, t, a, d, q) => { part(new THREE.TorusGeometry(r, t, lo ? 4 : 8, lo ? 14 : 34), a, 0, 1.36, d).scale.z = q; }; if (!scoped) top(() => { part(lathe([[6.98, .32], [6.52, .32], [6.48, .35], [6.5, .4], [6.62, .4], [6.66, .37], [6.84, .37], [6.88, .4], [6.98, .4], [7.0, .35], [6.98, .32]], 1.36, lo ? 14 : 34, [.85, -13.62]), mats[2], 0, 0, 0); torus(.33, .012, lit, -1.99, 1); for (const e of [-1, 1]) slab(gold, .09, .42, .3, e * .2, .86, -1.62, .03); slab(gold, .5, .08, .62, 0, .74, -1.62, .03);
-      for (const e of [-1, 1]) { part(octGeo, pm('#c4122e', .08, .1), .45 * e, 1.36, -1.98).scale.set(.05, .1, .07); } });
-      const C = [0, scoped ? 2.5 : 1.98, -2.75]; drift(C, () => { const r = .36, n = lo ? 14 : 28; for (const [y, t] of [[-.07, .02], [.07, .02]]) part(new THREE.TorusGeometry(r, t, lo ? 4 : 6, n).rotateX(P2), gold, C[0], C[1] + y, C[2]); part(new THREE.CylinderGeometry(r, r * .97, .14, n, 1, true), gold, ...C); for (let i = 0; i < 10; i++) { const a = i * TAU / 10, h = i % 5 === 0 ? .34 : i % 2 ? .16 : .24, x = Math.sin(a) * r, z = Math.cos(a) * r; const c = part(octGeo, gold, C[0] + x, C[1] + .08 + h * .45, C[2] + z); c.scale.set(.045, h, .045); if (!lo && i % 5) part(Sp(.026, 8, 6), pm('#c4122e', .08, .1), C[0] + x * 1.06, C[1], C[2] + z * 1.06); } }, (o, t, st) => { o.rotation.y = t * .5 + st.turn; o.rotation.z = .12; o.position.y += Math.sin(t * 1.1) * .03 + st.flare * .25; o.scale.setScalar(Math.max(.001, 1 - st.ads)); });
-      for (const [n, p, a] of [['c1', [-1.05, .8, -5.9], 0], ['c1', [1, -.95, -5.2], 2]]) { const q = R.hi.find(p => p.n === n); if (!q || lo) continue; const v = q.V || (q.V = unpack(q.v, Int16Array)); let cy = 0, cz = 0, m = v.length / 5; for (let i = 0; i < m; i++) { cy += v[i * 5 + 1] / 3000 / m; cz += v[i * 5 + 2] / 3000 / m; } drift(p, [n], (o, t, st) => { o.rotation.y = t * .7 + a; o.rotation.z = Math.sin(t * .5 + a) * .3; o.position.y += Math.sin(t * .9 + a) * .08; o.scale.setScalar(1 - st.ads * .5); }, ([x, y, z]) => [p[0] + x * .9, p[1] + (y - cy) * .7, p[2] + (z - cz) * .7]); }
-    }
-  }
-  const [a, size] = CORONA[SKINS[k - 1].deco]; g.userData.eye = F ? [refit(g, F)(new THREE.Vector3(...a)).toArray(), size * F[1], F[0]] : [a, size, 1];
-}
-const apexWrap = { moon: [700, 92, 1130, 250], sun: [640, 150, 1000, 300] }, apexHide = { moon: [1310, 810, 1430, 990], sun: [880, 720, 950, 930] }; // 원통에 감을 무늬, 칼자루에 감을 가죽 [왼쪽, 위, 오른쪽, 아래]
-// 초월 칼. 문폴: 초승달처럼 휜 백자 날, 날밑에 일식과 초승달 고리. 태양 불사조: 불꽃처럼 물결치는 날, 날밑에 해시계와 날개
-function apexKnife(R, k, detail, { g, part, slab, tube, moving }) {
-  const c = SKINS[k - 1].c, lo = detail < 2, moon = R.moon, gold = pm('#d9a441', .24, .85), iron = pm('#23262d', .4, .35), lit = pulseMat(c[3]), steel = pm('#dfe8f6', .12, .85), mats = [1, 2, 3].map(p => apexMat(k, p)), box = apexWrap[moon ? 'moon' : 'sun'], E = moon ? [0, .148, -1.84] : [0, .083, -1.62], G = [0, .06, -1.3], s = moon ? .62 : .66;
-  const to = ([x, y, z]) => [x * .6, G[1] + (y - E[1]) * s, G[2] + (z - E[2]) * s], put = (n, f = to) => apexGeo(R, n, lo, f).forEach((geo, i) => geo && part(geo, mats[i], 0, 0, 0)), drift = (p, names, fn, f) => { moving('mag', p, typeof names === 'function' ? names : () => names.forEach(n => put(n, f))); const o = g.userData.movers.at(-1); o.userData.anim = fn; if (!o.children.length) g.userData.movers.pop(); };
-  const bend = moon ? t => .95 * t * t : () => 0, wave = moon ? () => 0 : t => Math.sin(t * 15) * .07 * (1 - t), root = t => Math.min(1, .5 + t * 7), up = t => .06 + root(t) * .42 * (1 - t ** 2.4) * (1 + .12 * Math.sin(t * Math.PI)) + bend(t) + wave(t), dn = t => .06 - root(t) * .48 * (1 - t ** 1.8) * (1 + .3 * Math.sin(t * Math.PI * .9)) + bend(t) + wave(t + .1), blade = (m, i) => part(bladeGeo(R, box, 3.95, up, dn, .1, i), m, 0, .02, -1.4);
-  blade(moon ? steel : lit, 0); blade(gold, .17); tube(iron, .44, .8, 0, .04, -1.2); if (moon) for (const [d, z] of [[.62, -1.5], [.74, -1.4], [.6, -1.02]]) tube(gold, d, .09, 0, .05, z); blade(mats[2], .24);
-  part(wrapped(R, apexHide[moon ? 'moon' : 'sun'], .27, 2.1, 2, lo ? 10 : 22), mats[2], 0, .02, .2).scale.y = 1.2; for (const [r, z] of [[.33, -.82], [.3, -.62], [.3, 1.08], [.34, 1.24]]) part(new THREE.TorusGeometry(r, .055, 6, lo ? 12 : 24), gold, 0, .02, z).scale.y = 1.15; if (detail) for (let i = 0; i < 5; i++) part(new THREE.TorusGeometry(.285, .018, 4, 20), gold, 0, .02, -.34 + i * .32).scale.y = 1.2;
-  part(Sp(.27, 16, 10), iron, 0, .02, 1.3); part(octGeo, lit, 0, .02, 1.6).scale.set(.1, .1, .16);
-  drift(G, () => { const r = .385 * s; for (const e of [-1, 1]) { const o = new THREE.SphereGeometry(r, lo ? 12 : 26, lo ? 8 : 18), P = o.attributes.position, U = o.attributes.uv, m = R.m; for (let i = 0; i < P.count; i++) { const y = P.getY(i) / r * .96, z = P.getZ(i) / r * .96, u = moon ? 1098 + 57 * z - 6 * y : 1070 + 56 * z - 3 * y, v = moon ? 288 - 17 * z - 61 * y : 352 - 16 * z - 56 * y; U.setXY(i, m[0] * u + m[1] * v + m[2], 1 - (m[3] * u + m[4] * v + m[5])); } o.userData.uv = 1; part(o, mats[2], e * .16, G[1], G[2]); } }, moon ? (o, t, st) => { o.rotation.x = Math.sin(t * .3) * .12; o.scale.setScalar(1 + st.ecl * .85); } : (o, t, st) => { o.rotation.x = -t * .12; o.scale.setScalar(1 + st.flare * .3); });
-  if (moon) {
-    const spin = (a, r) => (o, t, st) => { o.rotation.x = Math.sin(t * .7 + a) * .07 + st.turn * r; o.scale.set(1 + (st.open - 1) * .6 + st.part * 1.1, 1 + st.part * .32, 1 + st.part * .32); }; drift(G, ['crescL', 'shB'], spin(0, 1)); drift(G, ['crescT', 'shT'], spin(2.1, -1)); drift(G, ['crescR', 'shR'], spin(4.2, .5));
-    const float = a => (o, t, st) => { o.position.y += Math.sin(t * 1.1 + a) * .035; o.rotation.z = Math.sin(t * .6 + a) * .06 + st.turn; o.scale.setScalar(1 + st.part); }, fly = (dy, dz) => ([x, y, z]) => [x * .8, y * .6 + dy, (z + 7) * .7 + dz]; drift([0, .4, -3.2], ['s1', 's3'], float(0), fly(.28, -3)); drift([0, 0, -3.4], ['s2', 's4'], float(2.4), fly(.02, -2.9));
-  } else {
-    drift(G, ['dial', 'dialT', 'dialB'], (o, t, st) => { o.rotation.x = Math.sin(t * .35) * .035 - st.dial - st.turn; }); drift(G, ['hand'], (o, t, st) => { o.rotation.x = Math.sin(t * .6) * .09 + st.hand + st.turn; });
-    const sg = x => x < 0 ? -1 : 1, W = [0, .3, -.75]; [['wingU', 1, .3], ['wingL', -.35, -.12]].forEach(([n, f, y0], i) => drift(W, [n], (o, t, st) => { o.rotation.x = -f * (.05 + st.wing * .5 + Math.sin(t * 1.3 + i * .7) * .03); o.scale.x = 1 + Math.sin(t * 1.3 + i * .5) * .03 + st.wing * .9; }, ([x, y, z]) => [x * .55 + sg(x) * (.12 * Math.max(0, y - .5) + .1 * Math.max(0, z)), y0 + (y - (i ? .3 : .7)) * .55, W[2] + (z + .6) * .55]));
-  }
-  g.userData.eye = [G, CORONA[SKINS[k - 1].deco][1] * s, .45];
 }
 function castGun(w, R, k, detail, { g, part, slab, tube, moving, end, grip, len }) {
   const c = SKINS[k - 1].c, C = CAST[SKINS[k - 1].deco], lo = detail < 2, skin = castSkin(k), gold = pm(C.gold || mixC(c[0], '#8a5f22', .32), .3, .75), iron = pm('#262b33', .4, .5), lit = pulseMat(c[3]), steel = pm(mixC(c[0], '#f4f6ff', .6), .25, .7), [m, h0, h1, mag, hold, butt] = R.a, u = R.u || 83, th = 83 / u, mid = R.y, put = (n, l, to, keep, side) => part(castGeo(R, n, l, (x, v, d) => to(x, v, d * th), keep, side), skin, 0, 0, 0), has = n => R.hi.some(p => p.n === n);
@@ -2055,7 +1975,7 @@ function gunModel(w,n=99,k=0){ // n: 99 내 손, 50 가까이 있는 남의 총,
     o.userData.anim=PARTS[name]||name;o.userData.fit=1;g.userData.movers.push(o);
   };
   g.scale.x=castOf(k)?1:width;
-  g.userData.movers=[];if(castOf(k)){(castOf(k).apex?apexGun:castGun)(w,castOf(k),k,detail,{g,part,slab,tube,moving,end,grip,len});return g;}
+  g.userData.movers=[];if(castOf(k)){(kitOf(k)?.gun||castGun)(w,castOf(k),k,detail,{g,part,slab,tube,moving,end,grip,len});return g;}
   const deck=()=>{if(sk)decorate(w,g,k,detail,part,h);if(shell&&w!=='knife')part(h.all(detail>1?.3:detail?.6:2,shell.seg||(detail>1?24:detail?14:7)),ceramic,0,0,0);};
   if(w==='knife'){
     if(shell){const d=new THREE.Group();d.scale.x=.42;g.add(d);into=d;part(h.all(.3,shell.flat?8:12),ceramic,0,0,0);into=g;}
@@ -2328,7 +2248,7 @@ const PARTS = {
 };
 // 총 하나를 굽는다. 움직이는 조각은 따로 구워 자식으로 붙이고, animGun이 매 장면 움직인다. hands: 함께 들어갈 손 [오른손, 왼손]
 // 초월 총을 살펴볼 때만 켜지는 코로나: 가려진 달 둘레의 흰 빛, 정오의 햇살. [자리, 크기, 켜는 값, 안쪽 반지름, 색 둘]
-const CORONA = { moon: [[0, .148, -1.84], 2.7, 'ecl', .262, '#fff3d6', '#e0a640', .64], sun: [[0, .083, -1.62], 3.1, 'flare', .12, '#ffe9a0', '#ff7a1e', .66], requiem: [[0, .305, -1.636], 1.7, 'flare', .03, '#e9d8ff', '#7a3cff', .42] }, coronaMats = {};
+const CORONA = { requiem: [[0, .305, -1.636], 1.7, 'flare', .03, '#e9d8ff', '#7a3cff', .42] }, coronaMats = {};
 const coronaFor = (deco, [at, size, wide]) => { const [, , key, R, a, b, o1] = CORONA[deco], out = o1 * wide, geo = new THREE.BufferGeometry(), P = [], U = []; for (const s of [-1, 1]) for (const [y, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(s * out, y * size, z * size); U.push(z, y); } geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex([0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6]);
   const mat = coronaMats[deco] || (coronaMats[deco] = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { skinTime, p: { value: 0 }, R: { value: R }, a: { value: new THREE.Color(a).convertLinearToSRGB() }, b: { value: new THREE.Color(b).convertLinearToSRGB() } },
     vertexShader: 'varying vec2 q; void main() { q = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }',
@@ -2558,7 +2478,7 @@ function moveGun(held, k, t, w, mo) { // gunMotion의 결과를 총에 입힌다
   const gun = held.userData.gun, [R, L] = held.userData.hands, b = mo.body, pv = tmpV.set(0, GUNX[w][1] ? -.1 : w === 'knife' ? 0 : -.5, GUNX[w][1] ? -1.6 : w === 'knife' ? 0 : -.9);
   gun.rotation.set(b[0], b[1], b[2]); gun.position.copy(pv).sub(pv.applyEuler(gun.rotation)); gun.position.x += b[3] || 0; gun.position.y += b[4] || 0; gun.position.z += b[5] || 0;
   if (R) R.position.copy(R.userData.base).add(tmpV.set(...mo.right)); if (L) { L.visible = mo.showLeft; L.position.copy(L.userData.base).add(tmpV.set(...mo.left)); L.quaternion.identity().slerp(REACH, mo.left[3]); L.userData.thumb?.rotation.set(.62 * mo.st.thumb, 0, .3 * mo.st.thumb); }
-  if (k) { const u = gun.material.userData.u; u.surge.value = mo.light.surge; u.cut.value = mo.light.cut; u.hot.value = mo.st.kick; if (CORONA[SKINS[k - 1].deco]) u.sheen.value = 1 - Math.max(mo.st.ecl, mo.st.flare * .75) * .72; if (u.quill) RQ.tally(bag.n.rq, t); kitOf(k)?.tune(u, mo.st, t); }
+  if (k) { const u = gun.material.userData.u; u.surge.value = mo.light.surge; u.cut.value = mo.light.cut; u.hot.value = mo.st.kick; if (CORONA[SKINS[k - 1].deco]) u.sheen.value = 1 - mo.st.flare * .54; if (u.quill) RQ.tally(bag.n.rq, t); kitOf(k)?.tune(u, mo.st, t); }
   animGun(held, k, t, mo.st);
 }
 const dustMat = (sk, kind, rise) => new THREE.ShaderMaterial({ defines: { KIND: kind }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
@@ -4510,8 +4430,8 @@ function onStand(held, turn) { // 총 길이의 가운데를 축으로 세운다
 // 미리 구워 둔 배경 사진: 무기고에서 초월을 처음 누를 때 새 세계를 통째로 준비하느라 멈추지 않는다. 여기 없는 초월은 그 자리에서 굽는다. 마무리의 세계를 바꾸면 사진도 다시 찍는다
 const APEX_STILL = { moon: 'art/fin-moonstill.webp', sun: 'art/fin-sunstill.webp', requiem: 'art/fin-requiemstill.webp' };
 // 초월의 배경은 마무리에 나오는 새 세계다. 무기고는 한 장을 구워 두고, 뽑기에서는 달이 가려지고 불사조가 날개를 펴는 동안을 그대로 보여 준다
-const apexStills = {}, flatRT = (W, H) => new THREE.WebGLRenderTarget(W, H, { colorSpace: THREE.NoColorSpace }), apexBack = d => { if (APEX_STILL[d]) { const T = apexStills[d] || (apexStills[d] = { texture: Object.assign(new THREE.TextureLoader().load(APEX_STILL[d], t => { renderer.initTexture(t); T.ok = 1; }, undefined, () => { delete APEX_STILL[d]; delete apexStills[d]; }), { colorSpace: THREE.NoColorSpace, generateMipmaps: false, minFilter: THREE.LinearFilter }) }); return T.ok ? T.texture : null; } if (!apexStills[d]) { APEX.warm(d); if (!APEX.ready()) return null; APEX.shot(d, APEX.world(d).still, apexStills[d] = flatRT(1024, 512)); } return apexStills[d].texture; };
-let apexRT; const apexLive = (d, t, W, H) => { const k = Math.min(1, 1280 / W), w = Math.round(W * k), h = Math.round(H * k); if (!apexRT || apexRT.width !== w || apexRT.height !== h) { apexRT?.dispose(); apexRT = flatRT(w, h); } return APEX.shot(d, d === 'moon' ? 4.62 + t * .16 : 3.1 + t * .34, apexRT); };
+const apexStills = {}, flatRT = (W, H) => new THREE.WebGLRenderTarget(W, H, { colorSpace: THREE.NoColorSpace }), apexBack = d => { if (APEX_STILL[d]) { const T = apexStills[d] || (apexStills[d] = { texture: Object.assign(new THREE.TextureLoader().load(APEX_STILL[d], t => { renderer.initTexture(t); T.ok = 1; }, undefined, () => { delete APEX_STILL[d]; delete apexStills[d]; }), { colorSpace: THREE.NoColorSpace, generateMipmaps: false, minFilter: THREE.LinearFilter }) }); return T.ok ? T.texture : null; } if (!apexStills[d]) { APEX.warm(d); APEX.shot(d, APEX.world(d).still, apexStills[d] = flatRT(1024, 512)); } return apexStills[d].texture; };
+let apexRT; const apexLive = (d, t, W, H) => { const k = Math.min(1, 1280 / W), w = Math.round(W * k), h = Math.round(H * k); if (!apexRT || apexRT.width !== w || apexRT.height !== h) { apexRT?.dispose(); apexRT = flatRT(w, h); } return APEX.shot(d, d === 'moon' ? 3 + t * .22 : d === 'sun' ? 2.5 + t * .2 : 3.1 + t * .34, apexRT); };
 // 경기 화면을 무기고 칸(gunView)이나 뽑기 창(reveal)으로 옮겨 와 거기에 바로 그린다. 장면마다 2D 캔버스로 옮겨 그리면 그래픽 카드가 끝나기를 기다리느라 멈칫한다
 const STAND = { width: 960, height: 420 }, seatHome = renderer.domElement.parentNode;
 function seat(host = seatHome) { const el = renderer.domElement; if (el.parentNode !== host) { host.prepend(el); fitView(); } }
@@ -4649,7 +4569,7 @@ function pullFrame() {
     const k = (.35 + .65 * sm(e, 0, .2)) * (1 + .22 * Math.max(0, 1 - beat * 4) * (at > 0)) * (1 + e * e * .12); core.visible = true; core.scale.set(k * .8, k * 1.3, k * .8); core.rotation.set(0, now / 700 + e * e * 5, .12); shake = e ** 4 * (.02 + T * .018);
     cam.position.set(-15 + e * e * 3.2, .3, 0); flash = Math.max(0, .22 - beat * .9) * (at > 0);
   } else { // 총 보여 주기
-    const g = P.list[P.i], sk = SKINS[g.k - 1], t1 = pullTier(g), G = TIERS[t1], held = P.held[P.i]; u.c.value.setStyle(G.c, THREE.LinearSRGBColorSpace); u.lit.value = 1; u.hit.value = t; u.tier.value = t1; if (t1 > 4) { u.tier.value = 4; u.c.value.setStyle(sk?.deco === 'moon' ? '#ffd9a6' : '#ffae4a', THREE.LinearSRGBColorSpace); } core.visible = false; P.n = 24 + t1 * 13;
+    const g = P.list[P.i], sk = SKINS[g.k - 1], t1 = pullTier(g), G = TIERS[t1], held = P.held[P.i]; u.c.value.setStyle(G.c, THREE.LinearSRGBColorSpace); u.lit.value = 1; u.hit.value = t; u.tier.value = t1; if (t1 > 4) { u.tier.value = 4; u.c.value.setStyle(sk?.deco === 'moon' ? '#8fbcff' : '#ffae4a', THREE.LinearSRGBColorSpace); } core.visible = false; P.n = 24 + t1 * 13;
     if (g.cd) { u.sky.value = 0; s.scene.background = null; cam.position.set(-15, .3, 0); } // 배너는 그림이 화면 위에 따로 뜬다
     else { u.sky.value = t1 > 3 ? 1 : 0; s.scene.background = t1 > 4 ? apexLive(sk.deco, t, W, H) : t1 > 3 ? skyReady(sk.deco) : null; s.scene.backgroundIntensity = t1 > 4 ? .8 : 1;
     moveGun(held, g.k, now / 1000, g.w, gunMotion(g.w, t1, { eq: Math.min(1, t / EQ[t1]) })); if (P.spin) s.scene.remove(P.spin); const [spin, len] = onStand(held, .5 + (1 - sm(t, 0, .9)) * 2.4 + Math.sin(t * .8) * .3 - t * .06); P.spin = spin; const d = Math.max(len / 2 / (tan * asp), 3.1 / tan / 2 * 1.25) * 1.58; spin.position.y = d * tan * .2; s.scene.add(spin); cam.position.set(-d * (.5 + .5 * sm(t, 0, .7) - Math.min(.1, t * .03)), 1.1, 0);
@@ -5635,11 +5555,16 @@ function pupFrame(n, T, own, L) { // own: 아직 보던 눈 그대로
   if (!own) { const a = n.view + c.yaw, d = p.F * .6516 * n.s * c.d; camera.position.set(n.x + Math.cos(a) * d, h + c.h * n.s, n.y + Math.sin(a) * d); camera.lookAt(n.x, h + c.look * n.s, n.y); }
 }
 // 전장 위의 초월 마무리(apexland.js)가 보는 쪽. near: 내 눈에서 그 자리가 바로 보이면 눈에서 이어서 날아가고, 아니면 가장 트인 쪽에서 본다
-const apexView = (x, y) => { const X = camera.position.x - x, Z = camera.position.z - y, d = Math.hypot(X, Z), o = { tall: WALLH / 100, low: M.boxes ? 7 : 0 }; if (d > 30 && d < 1000 && openWay(x, y, Math.atan2(Z, X), d) >= d && (!M.boxes || lowRoof(x, y) === 1 && lowRoof(camera.position.x, camera.position.z) === 1)) return { ...o, near: true, free: d / 24, yaw: Math.atan2(X, Z) }; let best = -1, v = 0; for (let i = 0; i < 24; i++) { const a = i * TAU / 24, o = Math.min(openWay(x, y, a - .13, 480), openWay(x, y, a, 480), openWay(x, y, a + .13, 480)); if (o > best) { best = o; v = a; } } return { ...o, near: false, free: best / 24, yaw: Math.atan2(Math.cos(v), Math.sin(v)) }; };
+const apexView = (x, y) => { // 마무리를 어느 쪽에서 비출까(f: 층이 겹친 자리에서는 맨 위층 바닥에서 벌어진다): 처치한 자리가 보이는 사람은 제 눈에서 가까운 쪽(60도 안), 아니면 어디든 가장 트인 쪽
+  const X = camera.position.x - x, Z = camera.position.z - y, d = Math.hypot(X, Z), eye = Math.atan2(Z, X), f = M.floor(x, y, 1e6), roomAt = (x, y) => (M.rooms || []).findIndex(([a, b, w, h]) => x > a && y > b && x < a + w && y < b + h), room = roomAt(x, y), near = room === roomAt(camera.position.x, camera.position.z) && d > 30 && d < 1000 && openWay(x, y, eye, d) >= d && (!M.boxes || f === M.floor(x, y) && lowRoof(camera.position.x, camera.position.z) === 1); let best = -1e9, free = 0, v = eye;
+  for (let i = -12; i < 12; i++) { if (near && Math.abs(i) > 4) continue; const a = eye + i * TAU / 24, o = Math.min(openWay(x, y, a - .13, 456), openWay(x, y, a, 456), openWay(x, y, a + .13, 456)), s = o - near * Math.abs(i) * 40; if (s > best) { best = s; free = o; v = a; } }
+  const from = new THREE.Vector3(x, f + 48, y), ray = new THREE.Raycaster(), roofs = room < 0 ? null : mapGroup.userData.roofs; ray.camera = camera; // 처치한 자리가 건물 위로 내다보이는 가장 낮은 기울기
+  const shut = s => [-.15, 0, .15].some(a => { ray.set(from, new THREE.Vector3(Math.cos(v + a), s, Math.sin(v + a)).normalize()); ray.far = 430 * Math.hypot(1, s); return ray.intersectObject(mapGroup).some(o => o.object.isMesh && (!roofs || o.object.parent !== roofs)); }), over = [.2, .32, .46, .62, .8, 1.05].find(s => !shut(s)) || 1.4;
+  return { near, f, free: Math.max(free, 40) / 24, over, low: M.boxes ? 7 : 0, roofs, eave: WALLH / 24, yaw: Math.atan2(Math.cos(v), Math.sin(v)) }; };
 const heroGun = by => { const o = by === myId ? me : others.get(by), w = o?.knife ? 'knife' : o?.w; return SKIN_GUNS.includes(w) ? w : 'rifle'; };
 function startFin([x, y, k, by]) {
   const now = finT = performance.now(), sk = SKINS[k - 1], T = sk.t; finLife = lifeOf(k); if (PUPS[sk.n]) { startPup([x, y, k, by]); finNow.life = finLife; finShow(k, by, { x, y }); return; }
-  if (T > 4) { finGroup.clear(); finNow = { life: finLife, t: now, x, y, k, T, apex: sk.deco, by, gun: castOf(k).requiem ? heroGun(by) : null, at: new THREE.Vector3(x, M.floor(x, y), y), ...apexView(x, y) }; $('fin').className = ''; document.body.classList.add('apex'); return apexSound(sk.deco); }
+  if (T > 4) { finGroup.clear(); finNow = { life: finLife, t: now, x, y, k, T, apex: sk.deco, by, gun: castOf(k).requiem ? heroGun(by) : null, at: new THREE.Vector3(x, M.floor(x, y), y), ...apexView(x, y) }; if (sk.deco !== 'requiem') finNow.at.y = finNow.f; $('fin').className = ''; document.body.classList.add('apex'); return apexSound(sk.deco); }
   const who = by === myId ? me : others.get(by), far = FIN_S[T] * 5; let ox = 0, oy = 0; const spot = { x, y };
   for (let i = 0; i < 12; i++) { const a = i * TAU / 12, c = 1 - openWay(x, y, a, far) / far; ox -= Math.cos(a) * c; oy -= Math.sin(a) * c; }
   const l = Math.hypot(ox, oy), go = l ? Math.min(far * .7, l * far * .3, openWay(x, y, Math.atan2(oy, ox), far) * .6) : 0; if (go) { x += ox / l * go; y += oy / l * go; }

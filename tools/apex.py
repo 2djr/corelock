@@ -1,6 +1,6 @@
-"""초월 총(문폴, 태양 불사조)을 기준 사진에서 입체 모델로 바꾼다 (게임이 도는 데는 필요 없고, 모델을 고칠 때만 쓴다).
+"""초월 총(레퀴엠)을 기준 사진에서 입체 모델로 바꾼다 (게임이 도는 데는 필요 없고, 모델을 고칠 때만 쓴다).
 
-    python3 tools/apex.py <작업 폴더> moon|sun
+    python3 tools/apex.py <작업 폴더> requiem
 작업 폴더: 이름4.png(네 배로 키운 사진), masks_이름.npz(두 배 크기의 조각 마스크)
 결과: public/art/gun-이름.webp(색), gun-이름-n.webp(법선 + 금속/빛), public/apex.js(모양)
 
