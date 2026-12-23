@@ -2103,7 +2103,7 @@ function gunModel(w,n=99,k=0){ // n: 99 내 손, 50 가까이 있는 남의 총,
 }
 const vm = new THREE.Group(), flashM = new THREE.Mesh(smokeGeo, tracerMat); camera.add(vm); vm.scale.setScalar(.64);
 let insT=0,shotAt=-1e9,shotN=0,gunPose=[0,0,0,0,0,0]; // 살펴보기를 시작한 때, 마지막으로 쏜 때와 쏜 수, 지금 총 자세
-let vmKey='',drawT=0,landT=0,wasGnd=true,vmYaw=0,sway=0;
+let vmKey='',holdK=0,drawT=0,landT=0,wasGnd=true,vmYaw=0,sway=0;
 const STARS_GLSL = `
         vec3 rnd3( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * vec3( 0.1031, 0.1030, 0.0973 ) ); q += dot( q, q.yxz + 33.33 ); return fract( ( q.xxy + q.yzz ) * q.zyx ); }
         float stars( vec2 p ) { vec2 c = floor( p ); vec3 h = rnd3( c ); vec2 d = p - c - 0.25 - h.xy * 0.5; float r = length( d ), a = smoothstep( 0.05 + 0.13 * h.z * h.z, 0.0, r ) + smoothstep( 0.3, 0.0, r ) * smoothstep( 0.025, 0.0, min( abs( d.x ), abs( d.y ) ) ) * step( 0.82, h.z ); return a * ( 0.55 + 0.45 * sin( skinTime * ( 1.5 + h.x * 3.0 ) + h.y * 40.0 ) ) * step( 0.35, h.y ); }`;
@@ -2279,7 +2279,7 @@ function bakeGun(w, k, hands = []) {
   const gun = new THREE.Mesh(bake(root), k ? handMat(k) : heldMaterial); held.add(gun); held.userData.gun = gun;
   for (const o of movers) { const u = o.userData, p = o.position.clone(); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(u.fit ? wide : 1, 1, 1); if (u.fit) p.x *= wide; const m = new THREE.Mesh(bake(painted(o, k, castOf(k))), gun.material); m.userData = { anim: u.anim, base: p, thin: u.thin || 1 }; gun.add(m); }
   if (k && SKINS[k - 1].t > 1) gun.add(auraFor(gun, k)); if (g.userData.eye) gun.add(coronaFor(SKINS[k - 1].deco, g.userData.eye));
-  if (castOf(k)?.requiem) gun.add(RQ.panel(w)); held.userData.hands = hands.map(h => { if (!h) return null; const p = h.position.clone(); h.position.set(0, 0, 0); const m = new THREE.Mesh(bakeParts(h), heldMaterial); m.userData.base = p; m.position.copy(p); held.add(m); return m; });
+  held.userData.eye = g.userData.eye?.[0]; if (castOf(k)?.requiem) gun.add(RQ.panel(w)); held.userData.hands = hands.map(h => { if (!h) return null; const p = h.position.clone(); h.position.set(0, 0, 0); const m = new THREE.Mesh(bakeParts(h), heldMaterial); m.userData.base = p; m.position.copy(p); held.add(m); return m; });
   return held;
 }
 function animGun(held, k, t, st = REST) {
@@ -2419,6 +2419,15 @@ const APEX_SHOW = { // 총은 전설과 같은 크기로 화면 가득 옆면을
     st.wing = keyAt(ins, [[0, 0], [.13, 1.2], [.2, -.3], [.237, 1.3], [.36, .3], [.46, 1.1], [.56, 1.5], [.66, 1.4], [.7, -.4], [.77, 1.3], [.88, .1], [1, 0]])[0]; st.dial = keyAt(ins, [[.2, 0], [.55, TAU], [1, TAU]])[0]; st.hand = keyAt(ins, [[.2, 0], [.53, -TAU * 2.1], [.57, -TAU * 1.98], [.6, -TAU * 2], [1, -TAU * 2]])[0];
     st.flare = Math.max(sm(ins, .52, .56) * (1 - sm(ins, .6, .66)), sm(ins, .69, .71) * (1 - sm(ins, .78, .86))); st.open = 1 + bump(ins, .12, .85) * .12 + st.flare * .1; st.burst = bump(ins, .1, .85) + 1.6 * hit; st.rack = bump(ins, .9, .98); light.surge = ins > .7 ? sweep(((ins - .7) * 6) % 1.2) : ins > .13 ? sweep(((ins - .13) * 5) % 1.2) : 99;
   },
+  requiem: ({ ins, st, pose, body, left, light, add, sweep, knife, long, touch, hold }) => { const T = ins * 7.4, S = v => v / 7.4, rows = r => r.map(([t, ...v]) => [S(t), ...v]), k = (t, p, ...d) => K(S(t), p, ...d), low = touch('o'), dn = long ? 0 : .55, near = knife ? [-2.6, 1, -1.6] : long ? [-2.2, 1, -2.7] : [-3, .9, -2.4]; // near: 숫자판이 화면 가운데에 크게 오는 자리. 기억의 깃털: 쓸어내리면 깃이 펴지고, 까마귀가 눈을 떠 이쪽을 보고, 모래시계가 뒤집힌다
+    add(pose, glide(ins, [k(0, 'O'), k(.6, 'S', .3, -.3, 0, -.04, -.35, .1), k(1.2, 'S', -.1, .05, 0, -.08, .25, .05), k(2, 'F', .05, -.05, .1, .05, -.1), k(2.6, 'F', .05, .1, .1, 0, -.05), k(3.3, 'F', .05, .4, 0, -.05, 0, -.08), k(4.1, 'F', .05, .25, 0, 0, -.05, -.04), k(4.65, 'N', ...near, -.14, .2, .15), k(5.7, 'N', ...near.map(v => v * 1.01), -.14, .2, .15), k(6.5, 'S', .1, -.15), k(7.4, 'O')]));
+    const calm = bump(ins, 0, 1), hit = thud(ins, [S(3.5)], .02), pop = thud(ins, [S(2.92)], .02), sink = thud(ins, [S(6.3)], .02); add(pose, [.012 * Math.sin(T * 1.9) * calm, .02 * Math.sin(T * 2.1) * calm - .06 * hit, .12 * pop, .012 * Math.sin(T * 1.7) * calm + .03 * hit + .03 * sink, .012 * Math.sin(T * 1.3) * calm, 0]);
+    add(left, glide(ins, [[0, ...hold], [S(1), ...hold], [S(1.32), ...touch([-1, .3 - dn, .78])], [S(1.75), ...touch([-1.02, .2 - dn, .6])], [S(2.2), ...touch([-1.02, .16 - dn, .48])], [S(2.5), ...touch([-1.04, .1 - dn, .43])], [S(2.8), ...(long ? touch([-1, -1.1, .4]) : low)], [S(3.15), ...hold], [S(4.05), ...hold], [S(4.5), ...(long ? [-.6, -2.6, -2.4, 1] : hold)], [S(5.75), ...(long ? [-.6, -2.6, -2.4, 1] : hold)], [S(6.35), ...hold], [1, ...hold]])); if (long) left[3] = Math.max(left[3], .5 * sm(pose[4], .45, 1.15));
+    st.thumb = hump(T, 1.15, 1.35, 2.45, 2.7); st.quill = keyAt(ins, rows([[1.2, 0], [2.55, 1], [5.8, 1], [7.05, 0]]))[0]; st.ruffle = .8 * bump(T, 2.8, 3.4) + .7 * bump(T, 6.2, 7);
+    st.eye = keyAt(ins, rows([[1.5, 0], [1.85, 1], [6.25, 1], [7.05, 0]]))[0]; st.look = keyAt(ins, rows([[1.75, 0], [2.3, .5], [3, .5], [3.4, .18], [4.1, .34], [5.9, .34], [6.5, 0]]))[0]; st.nod = keyAt(ins, rows([[1.75, 0], [2.1, -.14], [2.45, .03], [3, .03], [3.3, -.1], [4, 0], [6.2, 0], [6.4, .12], [7, 0]]))[0]; st.tilt = keyAt(ins, rows([[2.1, 0], [2.4, .16], [3, 0]]))[0];
+    st.flip = keyAt(ins, rows([[2.62, 0], [3.5, 1], [5.95, 1], [6.8, 2]]))[0] % 2; st.gyre = keyAt(ins, rows([[2.5, 0], [4.3, TAU * 2], [6, TAU * 2.4], [7, TAU * 3]]))[0]; st.flare = Math.max(hump(T, 2.6, 2.95, 5.6, 6.2) * .75, 1.1 * bump(T, 2.75, 3.3), bump(T, 6.15, 7)); st.soul = .35 * st.flare;
+    st.skull = hump(T, 4.2, 4.5, 5.7, 6.1); st.aura = hump(T, 4.1, 4.5, 5.7, 6.1); st.burst = 1.2 * bump(T, 1.2, 2.8) + bump(T, 5.8, 7); light.surge = T > 6.2 ? sweep((T - 6.2) * 1.3) : T > 4.2 && T < 5.2 ? sweep((T - 4.2) * 1.1) : T > 1.2 && T < 2.7 ? sweep((T - 1.2) / 1.4) : 99;
+  },
 };
 function gunMotion(w, T, { k = 0, eq = 1, ins = 0, rl = 0, since = 9, shots = 0, kick = 0, ads = 0, pow = 5, sk = '' }) {
   const long = !!GUNX[w][1], knife = w === 'knife', end = knife ? -5.3 : GUNX[w][0], grip = GUNX[w][1] || -1, st = { ...REST, mag: [0, 0, 0, 0, 0, 0, 1], kick, ads, pow }, pose = [0, 0, 0, 0, 0, 0], body = [0, 0, 0, 0, 0, 0], left = [0, 0, 0, 0], right = [0, 0, 0], light = { surge: 99, cut: -99 }, add = (a, b) => b.forEach((v, i) => { a[i] += v; }), sweep = t => 3.5 + (end - 4.5) * t; // body [돌림 셋, 옮김 셋]
@@ -2451,7 +2460,7 @@ function gunMotion(w, T, { k = 0, eq = 1, ins = 0, rl = 0, since = 9, shots = 0,
     if (T === 2) add(body, keyAt(rl, [[.66, 0, 0, 0], [.82, 0, 0, TAU], [1, 0, 0, TAU]]));
     if (T > 3) { add(body, keyAt(rl, [[.05, 0, 0, 0, 0, 0, 0], [.2, 0, 0, 0, 0, .3, 0], [.66, 0, 0, 0, 0, .3, 0], [.82, 0, 0, TAU, 0, .4, 0], [.92, 0, 0, TAU, 0, 0, 0], [1, 0, 0, TAU, 0, 0, 0]])); }
   }
-  if (ins > 0 && APEX_SHOW[sk]) { showLeft = showLeft && !(ins > .12 && ins < .9); APEX_SHOW[sk]({ ins, st, pose, body, right, light, add, sweep, knife }); }
+  if (ins > 0 && APEX_SHOW[sk]) { const L0 = [-.8, -6.5, 1, 0], hold = long ? [0, 0, 0, 0] : L0; showLeft = sk === 'requiem' || showLeft && !(ins > .12 && ins < .9); APEX_SHOW[sk]({ ins, st, pose, body, left, right, light, add, sweep, knife, long, hold, touch: p => p === 'o' ? L0 : [p[0] + .38, p[1] + .63, 1.1 + (end - .2) * p[2] - grip, 1] }); if (sk === 'requiem') showLeft = left[1] > -5; }
   else if (ins > 0) {
     const L = lookOf(k, T), s = ins * INS[T], q = L.step ? Math.round(ins * L.step) / L.step : ins, turn = a => a ? glide(q, a)[0] * TAU : 0, low = [-.8, -6.5, 1, 0], hold = long ? [0, 0, 0, 0] : low, touch = p => p === 'h' ? hold : p === 'o' ? low : [p[0] + .38, p[1] + .63, 1.1 + (end - .2) * p[2] - grip, 1];
     add(pose, glide(q, L.p)); if (L.add) add(pose, L.add(ins, s)); add(pose, [0, .012 * Math.sin(s * 2.1), 0, .012 * Math.sin(s * 1.7), .012 * Math.sin(s * 1.3), 0].map(v => v * bump(ins, 0, 1))); // 가만히 들고 있을 때도 숨을 쉰다
@@ -2474,7 +2483,7 @@ function moveGun(held, k, t, w, mo) { // gunMotion의 결과를 총에 입힌다
   const gun = held.userData.gun, [R, L] = held.userData.hands, b = mo.body, pv = tmpV.set(0, GUNX[w][1] ? -.1 : w === 'knife' ? 0 : -.5, GUNX[w][1] ? -1.6 : w === 'knife' ? 0 : -.9);
   gun.rotation.set(b[0], b[1], b[2]); gun.position.copy(pv).sub(pv.applyEuler(gun.rotation)); gun.position.x += b[3] || 0; gun.position.y += b[4] || 0; gun.position.z += b[5] || 0;
   if (R) R.position.copy(R.userData.base).add(tmpV.set(...mo.right)); if (L) { L.visible = mo.showLeft; L.position.copy(L.userData.base).add(tmpV.set(...mo.left)); L.quaternion.identity().slerp(REACH, mo.left[3]); }
-  if (k) { const u = gun.material.userData.u; u.surge.value = mo.light.surge; u.cut.value = mo.light.cut; u.hot.value = mo.st.kick; if (CORONA[SKINS[k - 1].deco]) u.sheen.value = 1 - Math.max(mo.st.ecl, mo.st.flare * .75) * .72; if (u.quill) RQ.tune(u, mo.st, t); }
+  if (k) { const u = gun.material.userData.u; u.surge.value = mo.light.surge; u.cut.value = mo.light.cut; u.hot.value = mo.st.kick; if (CORONA[SKINS[k - 1].deco]) u.sheen.value = 1 - Math.max(mo.st.ecl, mo.st.flare * .75) * .72; if (u.quill) { RQ.tally(bag.n.rq, t); RQ.tune(u, mo.st, t); } }
   animGun(held, k, t, mo.st);
 }
 const dustMat = (sk, kind, rise) => new THREE.ShaderMaterial({ defines: { KIND: kind }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
@@ -5394,7 +5403,11 @@ let lastGun = 0, myStep = 0;
 const FIN_CUT = 850; let finNow = null, finT = -1e9, finLife = 4; const finGroup = new THREE.Group(); scene.add(finGroup);
 const openWay = (x, y, a, far, walls = hard()) => { for (let d = 14; d < far; d += 14) if (walls.some(r => circRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 3, r))) return d - 14; return far; }; // 그쪽으로 벽까지의 거리
 // 초월의 마무리는 맵 대신 새 세계를 그린다(apexfin.js). 걸린 초를 돌려주고, 아니면 0. 닫히는 원(5.6초부터) 너머로는 다시 내 눈이 보인다
-const APEX = window.apexFin(THREE, renderer); Object.assign(SHOWS, window.apexShow(THREE, F3, APEX.bits)); const apexT = now => finNow?.apex ? Math.max(.001, (now - finNow.t) / 1000) : 0;
+const APEX = window.apexFin(THREE, renderer);
+APEX.hero = { // 레퀴엠의 마무리에 나오는 처치한 사람의 총
+  make: w => RQ.solo(bakeGun(w, 63)), size: h => { h.updateMatrixWorld(true); const b = new THREE.Box3(), g = h.userData.gun, w = h.userData.w; g.geometry.computeBoundingBox(); b.copy(g.geometry.boundingBox); const l = b.max.z - b.min.z, s = Math.min(4.3 / l, .5); return { s, mid: (b.max.z + b.min.z) / 2, lift: (b.max.y + b.min.y) / 2 + .12, eye: h.userData.eye }; },
+  move(h, n, T, o) { const mo = gunMotion(n.gun, 5, { k: 63, sk: 'requiem' }), now = by => by === myId ? bag.n.rq : others.get(by)?.rq, c = Math.max(1, now(n.by) || 1); Object.assign(mo.st, { quill: o.quill, soul: o.light * .5 + o.drink * .6, flare: Math.max(o.drink, o.light * .4), eye: 1, skull: o.light, aura: o.light, gyre: o.drink * 4, count: c - !o.shown, hit: o.hit }); moveGun(h, 63, T + 7, n.gun, mo); } };
+ Object.assign(SHOWS, window.apexShow(THREE, F3, APEX.bits)); const apexT = now => finNow?.apex ? Math.max(.001, (now - finNow.t) / 1000) : 0;
 // 그림에서 뜬 마무리의 자리: 앞(카메라)과 양옆이 가장 트인 곳을 처치 지점 가까이에서 고른다. 좁으면 장면 전체가 그대로 작아진다
 function finStage(x, y, who, F, wide, arc = [-1, 1]) { // arc: 카메라가 도는 범위(15도 칸)
   let best = null; const N = 24, reach = Math.max(F * .75, wide) + 14, near = hard().filter(r => circRect(x, y, reach + 110, r)), home = Math.atan2((who?.y ?? y) - y, (who?.x ?? x + 1) - x);
@@ -5421,9 +5434,10 @@ function pupFrame(n, T, own, L) { // own: 아직 보던 눈 그대로
   const o = eo(T, 0, .5); f.f.u.open.value = Math.min(shut, R * eo(T, .05, .8) * 1.1); f.f.u.ring.value = Math.min(shut, R * .8 * o); f.f.u.lit.value = (T < .5 ? 1 : .55 + .45 * sm(T, L - .5, L - .3)) * sm(T, 0, .08); f.f.u.R.value = R;
   if (!own) { const a = n.view + c.yaw, d = p.F * .6516 * n.s * c.d; camera.position.set(n.x + Math.cos(a) * d, h + c.h * n.s, n.y + Math.sin(a) * d); camera.lookAt(n.x, h + c.look * n.s, n.y); }
 }
+const heroGun = by => { const o = by === myId ? me : others.get(by), w = o?.knife ? 'knife' : o?.w; return SKIN_GUNS.includes(w) ? w : 'rifle'; };
 function startFin([x, y, k, by]) {
   const now = finT = performance.now(), sk = SKINS[k - 1], T = sk.t; finLife = lifeOf(k); if (PUPS[sk.n]) { startPup([x, y, k, by]); finNow.life = finLife; finShow(k, by, { x, y }); return; }
-  if (T > 4) { finGroup.clear(); finNow = { life: finLife, t: now, x, y, k, T, apex: sk.deco, at: new THREE.Vector3(x, M.floor(x, y), y) }; $('fin').className = ''; document.body.classList.add('apex'); return apexSound(sk.deco); }
+  if (T > 4) { finGroup.clear(); finNow = { life: finLife, t: now, x, y, k, T, apex: sk.deco, by, gun: castOf(k).requiem ? heroGun(by) : null, at: new THREE.Vector3(x, M.floor(x, y), y) }; $('fin').className = ''; document.body.classList.add('apex'); return apexSound(sk.deco); }
   const who = by === myId ? me : others.get(by), far = FIN_S[T] * 5; let ox = 0, oy = 0; const spot = { x, y };
   for (let i = 0; i < 12; i++) { const a = i * TAU / 12, c = 1 - openWay(x, y, a, far) / far; ox -= Math.cos(a) * c; oy -= Math.sin(a) * c; }
   const l = Math.hypot(ox, oy), go = l ? Math.min(far * .7, l * far * .3, openWay(x, y, Math.atan2(oy, ox), far) * .6) : 0; if (go) { x += ox / l * go; y += oy / l * go; }
@@ -6679,7 +6693,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   if (mapGroup.userData.roofs) mapGroup.userData.roofs.visible = fp; // 위에서 내려다볼 때는 집 지붕을 걷어 안이 보이게 한다
   if (!alive && others.has(watch) && models.has(watch)) models.get(watch).visible = false;
   const zoom = scoped(), ads = alive && aiming(), rush = alive && (me.dashT > 0 || me.launchT > 0) ? 8 : 0, fov = ads ? AIMFOV[me.w] : 75 + rush; // 돌진할 때 시야가 살짝 넓어져 빨라 보인다
-  const near = finNow?.f?.q && cine ? 55 * finNow.s : 2; // 마무리를 찍는 카메라 코앞에 걸리는 등이나 난간은 건너뛴다
+  const near = finNow?.f?.q && cine ? 55 * finNow.s : insT && now - insT > 4150 && now - insT < 6400 && vmKey.endsWith('63') ? .7 : 2; /* 레퀴엠 숫자판을 눈앞에 댈 때 총이 잘리지 않게 */ // 마무리를 찍는 카메라 코앞에 걸리는 등이나 난간은 건너뛴다
   if (camera.fov !== fov || camera.near !== near) { camera.fov = fov; camera.near = near; camera.updateProjectionMatrix(); }
   const gkey = me.knife ? 'knife' : me.w, gsk = my ? (me.knife ? bag.eq.knife : my.sk) || 0 : 0, gk = SKINS[gsk - 1] ? gsk : 0; if (my && gkey + my.t + my.c + gk !== vmKey) viewGun(gkey, my.t, gk);
   vm.visible = !!alive && !zoom; kick *= 0.8;
@@ -6693,8 +6707,9 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     const mo = gunMotion(gkey, tier, { k: gk, eq: Math.min(1, (now - drawT) / 1000 / EQ[tier]), ins: insT ? (now - insT) / 1000 / INS[tier] : 0, rl: me.rl > 0 && !me.knife ? Math.min(1, 1 - me.rl / WEAPONS[me.w].rl) : 0, since: (now - shotAt) / 1000, shots: shotN, kick, ads: ads ? 1 : 0, pow: S.my?.k || 0, sk: SKINS[gk - 1]?.deco });
     gunPose = gunPose.map((v, i) => v + (mo.pose[i] - v) * .45); moveGun(vm.children[0], gk, now / 1000, gkey, mo);
   } else skinTime.value = now / 1000;
-  const gp = gunPose; vm.children[0]?.position.set(gp[0], gp[1], gp[2]);
+  const gp = gunPose, tilt = castOf(gk)?.requiem && !me.knife ? RQ.hold : null; holdK += ((ads || !tilt ? 0 : 1) - holdK) * .3; vm.children[0]?.position.set(gp[0], gp[1], gp[2]);
   vm.position.z = -4.3 + kick * 0.4; vm.rotation.set(kick * 0.05 + gp[3], (ads ? 0 : .138 + sway) + gp[4], (me.knife ? -kick * 0.3 : 0) + gp[5]);
+  if (tilt) { const h = tilt[+!GUNX[gkey][1]].map(v => v * holdK), o = vm.children[0]; if (o) { o.position.x += h[0]; o.position.y += h[1]; o.position.z += h[2]; o.rotation.set(h[3], h[4], h[5]); } } // 레퀴엠은 숫자판이 보이게 조금 비껴 든다. 조준하면 제자리
   if (vm.children[0]) showFrame(vm.children[0], gk, gkey, insT && vm.visible ? (now - insT) / 1000 : 0, camera);
   flashM.visible = kick > 0.55 && !me.knife; if (gk) { flashM.scale.setScalar(kick * (.3 + tier * .05)); flashM.rotation.z = shotN * 2.4; } else flashM.scale.setScalar(classic() ? .14 + kick*.12 : .4 + kick*.5); // 쏘는 순간의 총구 불꽃
   camera.userData.sky.position.copy(camera.position);
