@@ -631,6 +631,18 @@ console.log('규칙 점검 통과');
     ctx.shoot();
     assert.notEqual(shots.at(-1), pitch);
   }
+  // 위에서 내려다보거나 아래에서 올려다봐도 조준점이 놓인 부위에 맞는다 (높이를 둘레에서 재면 머리가 빗나간다)
+  vm.runInContext('const R = 14;' + html.slice(html.indexOf('function rayCircle('), html.indexOf('\n}', html.indexOf('function rayCircle(')) + 2), ctx);
+  const sent = [];
+  Object.assign(ctx, { yaw: 0, steady: () => true, hitSound: noop, send: e => sent.push(e), S: { my: { t: 0 } } });
+  Object.assign(ctx.me, { w: 'rifle', gnd: true, pvx: 0, mov: false });
+  for (const z of [-76, -40, 0, 40, 76]) for (const x of [80, 200, 400]) for (const cz of [0, 1]) for (const [h, part] of [[4, 'legs'], [16, 'body'], [22, 'body'], [26, 'head'], [35, 'head']]) {
+    ctx.others = [['e', { t: 1, x, y: 0, z, cz }]];
+    ctx.pitch = Math.atan2(z + h * (cz ? 0.7 : 1) - 30, x);
+    sent.length = 0; ctx.shoot();
+    assert.equal(sent.find(e => e.t === 'hit')?.part, part, `높이 차 ${z}, 거리 ${x}, 앉음 ${cz}, 조준 ${h}`);
+  }
+  console.log('높낮이가 다른 곳에서 조준한 부위 점검 통과');
   console.log('정지 사격 및 이동·공중 탄 퍼짐 점검 통과');
 }
 

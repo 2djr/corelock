@@ -6412,11 +6412,13 @@ function shoot() {
     const under = d => M.ground(me.x + dx * d, me.y + dy * d) > eye() + slope * d;
     let end = 1e9; // 보이는 끝: 바닥이나 상자에 닿은 바로 그 자리 (판정 t는 12칸씩 잰다)
     for (let d = 12; d < t; d += 12) if (under(d)) { t = end = d; while (end > 1 && under(end - 1)) end--; wallId = null; break; } // 바닥, 상자, 건물에 맞음
+    const block = Math.min(t, end); // 벽이나 바닥에 막히는 자리
     for (const [id, q] of others) {
       if (q.t === S.my.t) continue;
-      const te = rayCircle(me.x, me.y, dx, dy, q.x, q.y, R);
-      const hgt = (eye() + slope * te - q.z) / (q.cz ? 0.7 : 1); // 캐릭터 모델: 다리 0~9, 몸통 9~24, 머리 24~37 (앉으면 0.7배)
-      if (te < t && hgt >= 0 && hgt <= 37) { t = te; hit = id; wallId = null; part = hgt >= 24 ? 'head' : hgt < 9 ? 'legs' : 'body'; }
+      const te = rayCircle(me.x, me.y, dx, dy, q.x, q.y, R), tc = (q.x - me.x) * dx + (q.y - me.y) * dy; // 둘레에 닿는 거리와 몸 한가운데를 지나는 거리
+      const at = d => (eye() + slope * d - q.z) / (q.cz ? 0.7 : 1); // 캐릭터 모델: 다리 0~9, 몸통 9~24, 머리 24~37 (앉으면 0.7배)
+      const hgt = Math.max(at(tc), Math.min(0, at(te))); // 높이는 몸 한가운데에서 잰다: 둘레에서 재면 내려다볼 때 머리가 빗나간다. 발 앞 바닥에 닿은 탄은 다리
+      if (te < t && !(at(tc) >= 0 && block < tc) && hgt >= 0 && hgt <= 37) { t = te; hit = id; wallId = null; part = hgt >= 24 ? 'head' : hgt < 9 ? 'legs' : 'body'; }
     }
     for (const o of S.ob || []) if (o[4] !== S.my.t && (rayCircle(me.x, me.y, dx, dy, o[2], o[3], 10) < t || (o[1] === 'wire' && rayCircle(me.x, me.y, dx, dy, o[5], o[6], 10) < t))) send({ t: 'ohit', id: o[0] }); // 적의 설치물을 맞히면 부서진다
     end = Math.min(t, end); const v = [Math.round(me.x), Math.round(me.y), Math.round(me.x + dx * end), Math.round(me.y + dy * end), Math.round(eye() - 6), +Math.max(1, eye() + slope * end).toFixed(1)]; // 끝 둘은 탄이 지나간 높이: 탄흔이 조준점 자리에 남는다
