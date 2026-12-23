@@ -1,0 +1,50 @@
+// 대회 상품: 챔피언 권총은 우승팀, 싱크 검은 팀에 든 참가자 모두. 관리자가 대회방에서 "상품 주기"를 눌러야 나가므로 연습 대회에서는 나가지 않는다
+// 누가 받았는지는 화면이 덮어쓸 수 있는 bag이 아니라 prizes 표에만 적는다. 표에 없는 사람은 화면을 고쳐도 끼울 수 없다(rules.js wears)
+const CHAMP = '65pistol', ALL = '66knife', KEYS = [CHAMP, ALL];
+const TABLE = 'CREATE TABLE IF NOT EXISTS prizes (id text NOT NULL, k text NOT NULL, cup bigint NOT NULL DEFAULT 0, at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, k))';
+const prizeStore = q => ({
+  prizesOf: async id => (await q('SELECT k FROM prizes WHERE id = $1 ORDER BY k', [id])).rows.map(r => r.k),
+  prizes: async () => (await q('SELECT id, k, cup::float8 AS cup FROM prizes ORDER BY cup DESC, k, id')).rows,
+  addPrize: (id, k, cup) => q('INSERT INTO prizes (id, k, cup) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [id, k, cup]),
+  dropPrize: (id, k) => q('DELETE FROM prizes WHERE id = $1 AND k = $2', [id, k]),
+});
+// 저장된 bag에 받은 상품을 얹는다. 안 받은 상품을 끼우고 있으면 뺀다
+function withPrizes(bag, won) {
+  for (const k of won) bag.own[k] = 1;
+  for (const w in bag.eq) if (KEYS.includes(bag.eq[w] + w) && !won.includes(bag.eq[w] + w)) delete bag.eq[w];
+  return bag;
+}
+const due = (c, m) => m.tm < 0 || !m.acct ? [] : m.tm === c.paid ? [ALL, CHAMP] : [ALL];
+
+function prizes(store, whois, live, refuse) {
+  const tell = async id => live.won(id, await store.prizesOf(id));
+  async function settle(q = live.cup()) { // 상품을 준 뒤에 로그인한 참가자도 받는다. 서버가 몇 초마다 부른다
+    if (!q || q.c.paid == null || q.c.paid !== q.champ) return;
+    for (const m of q.c.men) { const ks = due(q.c, m), had = m.got || 0; if (ks.length <= had) continue;
+      m.got = ks.length; try { for (const k of ks) await store.addPrize(m.acct, k, q.c.id); await tell(m.acct); } catch (e) { m.got = had; throw e; } }
+  }
+  const drop = async rows => { for (const r of rows) await store.dropPrize(r.id, r.k); for (const id of new Set(rows.map(r => r.id))) await tell(id); };
+  return {
+    settle, wonOf: id => store.prizesOf(id),
+    async prize(d) {
+      if (await whois(d.tok) !== live.boss) throw refuse(403, '대회 관리자만 할 수 있습니다.');
+      const q = live.cup();
+      if (d.op === 'pay') {
+        if (!q || q.champ == null) throw refuse(400, '우승팀이 정해진 뒤에 줄 수 있습니다.');
+        q.c.paid = q.champ; for (const m of q.c.men) m.got = 0;
+        const keep = new Set(q.c.men.flatMap(m => due(q.c, m).map(k => m.acct + ' ' + k)));
+        await drop((await store.prizes()).filter(r => r.cup === q.c.id && !keep.has(r.id + ' ' + r.k))); await settle(q); // 결과를 고쳐 다시 주면 앞의 것은 거둔다
+      } else if (d.op === 'undo') {
+        const cup = +d.cup; if (!(cup > 0)) throw refuse(400, '잘못된 요청입니다.');
+        if (q && q.c.id === cup) { q.c.paid = null; for (const m of q.c.men) m.got = 0; }
+        await drop((await store.prizes()).filter(r => r.cup === cup));
+      } else if (d.op === 'give' || d.op === 'take') {
+        const id = String(d.id || '').normalize('NFC').trim().toLowerCase(); if (!KEYS.includes(d.k)) throw refuse(400, '잘못된 요청입니다.');
+        if (d.op === 'take') await drop([{ id, k: d.k }]);
+        else { if (!await store.byId(id)) throw refuse(400, '없는 아이디입니다: ' + id.slice(0, 12)); await store.addPrize(id, d.k, 0); await tell(id); }
+      }
+      return { rows: await store.prizes() };
+    },
+  };
+}
+module.exports = { prizes, prizeStore, withPrizes, TABLE, KEYS };
