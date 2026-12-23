@@ -110,6 +110,7 @@ npm start    # http://localhost:3000
 - `public/hands.js`: 둘러보기에서 총을 놓고 움직이는 왼손
 - `public/moonfall.js`, `public/solar.js`: 문폴과 태양 불사조 총의 모양, 둘러보기의 조각과 태양, 겉의 셰이더. 모양 자료는 `public/apex.js`(`tools/side.py`가 `docs/skins/`의 새 시안에서 만듦. 레퀴엠은 `tools/apex.py`)
 - `public/moonfin.js`, `public/solarfin.js`: 문폴의 마무리 "중력 붕괴", 태양 불사조의 마무리 "태양의 탄생"과 처치 효과. 진짜 전장을 한 번 그린 뒤 하늘과 빛을 갈아 끼우는 틀은 `public/apexland.js`
+- `public/sync.js`, `public/syncfin.js`: 대회 참가자의 검 "싱크"의 모습, 휘두르는 궤적, 훑어보기 7.4초와 마무리 "하나의 별자리" 6초, 처치 효과. 글자, 은하 그림, 홀로그램 빛깔(`syncType`, `syncPic`, `syncLook`)은 둘이 함께 쓴다. 그림은 `tools/sync_art.py`가 만든다. 무기고 배경 사진(`art/fin-syncstill.webp`)은 수정과 엠블럼을 끄고 3.6초를 찍은 것
 - `public/apexfin.js`: 초월 마무리를 준비하고 그리는 곳. `public/apexkit.js`는 총과 마무리가 함께 쓰는 작은 도구
 - `public/apexshow.js`: 레퀴엠 둘러보기의 불빛. 초월 세 종의 총과 손의 움직임은 `index.html`의 `APEX_SHOW`이고 둘은 같은 때(초)에 맞춰 있음
 - `public/relief.js`: 전설과 신화의 총 모양. `docs/skins/`의 그림에서 `tools/relief.py`가 만듦

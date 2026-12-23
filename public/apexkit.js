@@ -4,7 +4,7 @@ window.apexKit = THREE => {
   const C = new THREE.Matrix4(), B = new THREE.Matrix4(), HOME = new THREE.Matrix4().compose(V3(1.56, -1.53, -4.3), new THREE.Quaternion(), V3(.64, .64, .64)).multiply(new THREE.Matrix4().compose(V3(-.3, 1.6, -.9), new THREE.Quaternion().setFromEuler(new THREE.Euler(.07, 1.6, 0)), V3(1, 1, 1))).invert(); // 무기고에서는 경기 화면에서 총을 옆으로 든 자리에 손을 둔다
   const face = (f, up) => { const z = f.clone().normalize().negate(), x = up.clone().cross(z).normalize(); return new THREE.Quaternion().setFromRotationMatrix(B.makeBasis(x, z.clone().cross(x), z)); }; // 손가락(-z)을 f로, 손등(+y)을 up으로
   // 카메라 앞의 자리와 방향을 총을 든 묶음(held)의 좌표로
-  const view = (held, cam, booth) => { held.updateWorldMatrix(true, false); cam.updateWorldMatrix(true, false); if (booth) C.copy(HOME); else C.copy(held.matrixWorld).invert().multiply(cam.matrixWorld); const M = C.clone(); return { own: held.userData, at: (x, y, z) => V3(x, y, z).applyMatrix4(M), to: (x, y, z) => V3(x, y, z).transformDirection(M) }; };
+  const view = (held, cam, booth) => { held.updateWorldMatrix(true, false); cam.updateWorldMatrix(true, false); if (booth) C.copy(HOME); else C.copy(held.matrixWorld).invert().multiply(cam.matrixWorld); const M = C.clone(); return { M, own: held.userData, at: (x, y, z) => V3(x, y, z).applyMatrix4(M), to: (x, y, z) => V3(x, y, z).transformDirection(M) }; };
   // 손 자세 [[초, { p 손목, q, e 팔꿈치, c 손가락 }], ...]를 부드럽게 잇는다
   const blend = (T, ks) => { let i = 1; while (i < ks.length - 1 && ks[i][0] < T) i++; const [a, A] = ks[i - 1], [b, D] = ks[i], u = sm(T, a, b); return { p: A.p.clone().lerp(D.p, u), q: A.q.clone().slerp(D.q, u), elbow: A.e.clone().lerp(D.e, u), curl: window.handMix(A.c, D.c, u) }; };
   // 두 팔 한 벌. 오른팔은 왼팔을 거울에 비춘 것이라, 오른손 자세는 x를 뒤집어 넘긴다(hand가 알아서 한다)
