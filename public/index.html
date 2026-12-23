@@ -6995,11 +6995,14 @@ function cast(k) {
     else if (S.sk[i] > 0 && me.cds[k] <= 0 && a[3]() !== false) { me.cds[k] = a[4] ? 0.5 : a[1]; S.sk[i]--; send({ t: 'use', k: i, range:kitRange(a) }); castFx(k, before); }
   }
 }
+Object.assign(me, { wvx: 0, wvy: 0, still: 0 }); // 걷고 뛰는 속도(walkVel), 정확해지는 속도
 const RECOIL = [[0, 0], [0, 0.010], [0, 0.018], [0.004, 0.024], [-0.006, 0.024], [-0.014, 0.020], [-0.012, 0.016], [0.008, 0.016], [0.018, 0.014], [0.014, 0.012]]; // 연사 n번째 탄의 [좌우, 위] 반동
 // 머리 판정: 화면에 보이는 머리를 감싸는 공. 크기는 모든 캐릭터가 같고, 자리는 모형의 상체 뼈를 따라가서 앉거나 뛰어도 보이는 머리와 맞는다. 안 보이는 적은 어림한 자리
 const HEADR = 3.6, HEADUP = 16.9, BODYR = 8; // BODYR: 몸통과 다리의 반지름
 const headOf = (id, q) => { const g = models.get(id), e = g?.visible && g.userData.ub.matrixWorld.elements; return e ? [e[4] * HEADUP + e[12], e[6] * HEADUP + e[14], e[5] * HEADUP + e[13]] : [q.x, q.y, q.z + (q.cz ? 32 : 36)]; };
-const stationary = () => me.gnd && Math.hypot(me.pvx, me.pvy) < 0.01;
+// 걷고 뛰는 속도 [vx, vy]를 원하는 속도 [tx, ty]로 옮긴다. 키를 놓으면 0.2초쯤 밀리다 서고(뛰던 속도 130 기준), 반대 키로 브레이크를 걸면 두 배 빨리 선다
+const walkVel = (vx, vy, tx, ty, dt) => { const dx = tx - vx, dy = ty - vy, d = Math.hypot(dx, dy), t2 = tx * tx + ty * ty, k = (t2 && vx * tx + vy * ty <= t2 ? 1300 : 650) * dt; return d <= k ? [tx, ty] : [vx + dx / d * k, vy + dy / d * k]; };
+const stationary = () => me.gnd && Math.hypot(me.pvx, me.pvy) < me.still; // 거의 멈춘 속도(최대 35, 느리게 걸을 때는 그 속도의 1/4)부터 정확하다
 function shoot() {
   const wp = WEAPONS[me.w], y0 = yaw, p0 = pitch;
   me.invT = 0; // 쏘면 투명이 풀린다 (서버도 같다)
@@ -7066,7 +7069,7 @@ function simulate(dt) {
   const wp = WEAPONS[me.w], trig = mouse.down, fresh = trig && !me.held;
   me.held = trig;
   if (me.rl > 0 && (me.rl -= dt) <= 0) me.ammo = wp.mag;
-  if (!playing() || !S.my || !S.my.al) { me.prog = 0; return; }
+  if (!playing() || !S.my || !S.my.al) { me.prog = me.wvx = me.wvy = me.pvx = me.pvy = 0; return; }
   if ((me.histT -= dt) <= 0) { me.histT = 0.2; (me.hist = me.hist || []).push({ x: me.x, y: me.y, z: me.z }); if (me.hist.length > 15) me.hist.shift(); } // 블링크의 되감기 자리 (3초 전)
   droneStep(dt);
   if (!me.gnd && inZone('grav')) { yaw += Math.sin(performance.now() / 90) * 0.9 * dt; pitch += Math.cos(performance.now() / 130) * 0.6 * dt; } // 적의 무중력 구역에서 떠 있으면 조준이 흔들린다
@@ -7095,7 +7098,8 @@ function simulate(dt) {
   me.cr = ((keys.has('ControlLeft') || keys.has('KeyV')) && me.gnd) || me.slideT > 0; // 앉기: 더 느리지만 더 정확하고 몸이 낮아진다
   const walk = keys.has('ShiftLeft') || keys.has('ShiftRight'); // 걷기: 느리지만 발소리가 안 나고 사격이 정확
   const spd = 130 * (S.kit?.tar ? .45 : 1) * (S.kit?.run ? 1.5 : 1) * (me.speedT > 0 ? 1.5 : S.kit?.buffs.includes('flow') && !S.kit.run ? 1.35 : 1) * (slowed ? 0.5 : 1) * (me.cr ? 0.4 : walk ? 0.5 : aiming() ? 0.7 : 1) * (me.knife ? 1.25 : wp.heavy || 1) * (me.shieldT > 0 ? 0.8 : 1) * (myFl() & FL.hvy ? 0.5 : 1); // 근접 무기를 들면 더 빨리 뛴다. 방패를 들면 느리다
-  let vx = (f * Math.cos(yaw) - r * Math.sin(yaw)) / n * spd, vy = (f * Math.sin(yaw) + r * Math.cos(yaw)) / n * spd;
+  let [vx, vy] = walkVel(me.wvx, me.wvy, (f * Math.cos(yaw) - r * Math.sin(yaw)) / n * spd, (f * Math.sin(yaw) + r * Math.cos(yaw)) / n * spd, dt);
+  const cap = Math.max(spd, Math.hypot(vx, vy)); me.still = Math.min(35, spd / 4);
   if (me.dashT > 0) { me.dashT -= dt; vx = Math.cos(yaw + (me.dashA || 0)) * 1300; vy = Math.sin(yaw + (me.dashA || 0)) * 1300; if (me.dashT <= 0) me.dashA = 0; }
   else if (acting) vx = vy = 0;
   if (me.slideT > 0 && me.dashT <= 0) { const v = 180 + 380 * me.slideT / 0.7; vx = Math.cos(me.slideA) * v; vy = Math.sin(me.slideA) * v; } // 볼트의 슬라이딩
@@ -7110,7 +7114,7 @@ function simulate(dt) {
     if (go && (myStep -= dt) <= 0) { myStep = L.zip ? .16 : .3; play('step1', L.zip ? .35 : .55, 0, { rate: L.zip ? 1.9 : 1.35 }); }
     if (go > 0 && me.rope.k >= L.len || go < 0 && me.rope.k <= 0) { [me.x, me.y, me.z] = ropeAt(L, me.rope.k); me.rope = null; }
   }
-  me.pvx = vx; me.pvy = vy;
+  me.pvx = vx; me.pvy = vy; const slow = Math.min(1, cap / (Math.hypot(vx, vy) || 1)); me.wvx = vx * slow; me.wvy = vy * slow; // 돌진이 끝나면 뛰던 속도에서부터 멈춘다
   if (me.ramT > 0) { me.ramT -= dt; for (const [id, q] of others) if (q.t !== S.my.t && dist(me, q) < 36 && Math.abs(q.z - me.z) < 30) { send({ t: 'ram', id }); me.ramT = me.dashT = 0; break; } } // 아이언의 들이받기
   for (let i = 0; (vx || vy) && i < 4; i++) { // 벽을 뚫지 않도록 나눠서 이동
     const nx = me.x + vx * dt / 4, ny = me.y + vy * dt / 4;
@@ -7689,7 +7693,7 @@ const TUT = [
     at: TUT_AT.gate, ok: () => dist(me, { x: big(TUT_AT.gate[0]), y: big(TUT_AT.gate[1]) }) < 90 },
   { t: '점프와 앉기', p: () => tutKey('<b>Space</b>로 뛰고 <b>Ctrl</b>로 앉아 보세요. 앉아서 쏘면 더 정확하고, <b>Shift</b>를 누르고 걸으면 발소리가 나지 않습니다.', '<b>점프</b>와 <b>앉기</b> 버튼을 한 번씩 눌러 보세요. 앉아서 쏘면 더 정확합니다.'),
     on: () => { tut.n = {}; }, ok: () => { if (me.vz > 60) tut.n.j = 1; if (me.cr) tut.n.c = 1; return [Object.keys(tut.n).length, 2]; } },
-  { t: '사격하기', p: () => tutKey('<b>왼쪽 클릭</b>으로 쏘고, 멀면 <b>오른쪽 클릭</b>으로 조준하세요. 멈춰 서서 <b>머리</b>를 맞히면 훨씬 아픕니다. 총알이 떨어지면 <b>R</b>로 장전합니다.', '<b>사격</b> 버튼으로 쏘고, 멀면 <b>조준</b>을 누르세요. 멈춰 서서 <b>머리</b>를 맞히면 훨씬 아픕니다. 총알이 떨어지면 <b>장전</b>을 누릅니다.'),
+  { t: '사격하기', p: () => tutKey('<b>왼쪽 클릭</b>으로 쏘고, 멀면 <b>오른쪽 클릭</b>으로 조준하세요. 달리다가는 <b>반대쪽 이동 키</b>를 톡 눌러 서면 더 빨리 정확해집니다. 멈춰 서서 <b>머리</b>를 맞히면 훨씬 아픕니다. 총알이 떨어지면 <b>R</b>로 장전합니다.', '<b>사격</b> 버튼으로 쏘고, 멀면 <b>조준</b>을 누르세요. 멈춰 서서 <b>머리</b>를 맞히면 훨씬 아픕니다. 총알이 떨어지면 <b>장전</b>을 누릅니다.'),
     on: () => {
       const p = tutMe(), gate = TUT_AT.gate; if (Math.hypot(p.x - big(gate[0]), p.y - big(gate[1])) > 200) tutPut(gate, 0);
       tut.dolls = Object.values(local.s.pl).filter(q => q.bot); // 마지막 하나는 멀리 숨겨 둔다: 상대가 모두 쓰러지면 라운드가 끝나 버린다

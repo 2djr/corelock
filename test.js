@@ -651,7 +651,7 @@ console.log('규칙 점검 통과');
     performance, gunSound: noop, send: noop, steady: () => false, aiming: () => false,
     inZone: () => false, barriers: () => [], WALLS: [], others: [], models: new Map(), S: {}, fx: [], shotN: 0, insT: 0,
     M: { floor: () => 0, plats: [] }, mapHit: () => Infinity, eye: () => 30,
-    me: { x: 0, y: 0, pvx: 0, pvy: 0, gnd: true, heat: 8, burst: 4 },
+    me: { x: 0, y: 0, pvx: 0, pvy: 0, still: 32, gnd: true, heat: 8, burst: 4 },
     LAB: false, yaw: 0.31, pitch: 0.12, Math: Object.assign(Object.create(Math), {
       random: () => 0.9, tan: angle => { shots.push(angle); return Math.tan(angle); }
     })
@@ -713,6 +713,12 @@ console.log('규칙 점검 통과');
   ctx.S.ob = [['o', 'sensor', 100, 0, 1, 0, 0, '', 0]]; assert.equal(aim(0, 20), undefined, '적의 설치물이 막는다'); assert(sent.some(e => e.t === 'ohit')); assert.equal(aim(0, 36), 'head', '설치물 위로 넘어간 탄'); assert(!sent.some(e => e.t === 'ohit'));
   ctx.S.ob[0][4] = 0; assert.equal(aim(0, 20), 'body', '우리 편 설치물은 지나간다'); delete ctx.S.ob;
   console.log('높낮이가 다른 곳에서 조준한 부위 점검 통과');
+  { // 멈추기: 키를 놓으면 잠깐 밀리고, 반대 키로 브레이크를 걸면 더 빨리 정확해진다. 느린 기기(0.05초)에서도 정확한 순간을 건너뛰지 않는다
+    const i = html.indexOf('const walkVel'), walkVel = vm.runInNewContext(html.slice(i + 16, html.indexOf(';\n', i)));
+    const until = (tx, dt) => { let v = [130, 0], t = 0; while (Math.hypot(...v) >= 32) { v = walkVel(...v, tx, 0, dt); t += dt; assert(t < 0.5, '정확해지는 순간이 없음'); } return t; };
+    for (const dt of [1 / 144, 1 / 60, 1 / 30, 0.05]) { const off = until(0, dt), brake = until(-130, dt); assert(off > 0.1 && off < 0.21 && brake < off * 0.7, `멈추는 시간 ${dt}: ${off}, ${brake}`); }
+    assert.deepEqual([...walkVel(0, 0, 130, 0, 0.2)], [130, 0]); assert(walkVel(130, 0, 52, 0, 0.05)[0] > 90, '뛰다가 앉아도 바로 서지 않는다');
+  }
   console.log('정지 사격 및 이동·공중 탄 퍼짐 점검 통과');
 }
 
