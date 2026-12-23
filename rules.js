@@ -448,7 +448,7 @@ var BOTSK = {
   bolt: [[0, 'go', 0, skRun(500, 3)], [3, 'go', 0, skRun(6000, 1.5)]],
   spark: [[0, 'foe', 450, skOn({ t: 'chain' })], [2, 'foe', 450, skOn({ t: 'aoe', k: 'sil' })], [3, 'foe', 600, skOn({ t: 'strike' }, 0)]],
   iron: [[2, 'hurt', 900, skDo({ t: 'regen' })], [3, 'hurt', 900, skDo()]],
-  sona: [[1, 'site', 0, skMe({ t: 'put', k: 'sensor' })], [0, 'site', 0, function (o) { return [skAt({ t: 'rv', r: 300, d: 5 }, o.ahead(400))]; }], [3, 'go', 0, skDo({ t: 'rv', r: 9999, d: 6 })]],
+  sona: [[1, 'site', 0, skMe({ t: 'put', k: 'sensor' })], [0, 'site', 0, function (o) { return [skAt({ t: 'rv', r: 450, d: 6 }, o.ahead(600))]; }], [3, 'go', 0, skDo({ t: 'rv', r: 9999, d: 8 })]],
   arc: [[0, 'foe', 600, skOn({ t: 'flash' }, 0)], [1, 'foe', 600, skOn({ t: 'flash' }, 0)], [3, 'foe', 700, function (o) { return o.row([200, 400, 600]).map(function (q) { return skAt({ t: 'flash' }, q, 0); }); }]],
   veil: [[3, 'site', 0, skDo({ t: 'st', k: 'cloak' })], [1, 'go', 0, function (o) { return [skAt({ t: 'fstep' }, o.ahead(500), 0)]; }], [0, 'foe', 450, skDo()]],
   haze: [[0, 'act', 0, skMe({ t: 'smoke', r: 90, d: 7 })], [0, 'hurt', 500, skOn({ t: 'smoke', r: 90, d: 7 })], [3, 'site', 0, function (o) { return skRow(o, 200, 700, 250, function () { return { t: 'smoke', r: 150, d: 9 }; }); }]],
@@ -461,12 +461,12 @@ var BOTSK = {
   hawk: [[0, 'site', 0, function (o) { return [skAt({ t: 'zone', kind: 'slow', r: 90, d: 8 }, o.p, 0), skAt({ t: 'rv', r: 90, d: 8 }, o.p, 0)]; }], [3, 'go', 0, function (o) { return o.p.w === 'sniper' ? null : []; }]],
   ember: [[0, 'foe', 450, skOn({ t: 'zone', kind: 'burn', r: 100, d: 5 })], [1, 'foe', 560, function (o) { return skRow(o, 90, 540, 90, function () { return { t: 'zone', kind: 'burn', r: 48, d: 5 }; }); }], [3, 'foe', 500, skOn({ t: 'zone', kind: 'burn', r: 220, d: 7 })]],
   fuse: [[0, 'foe', 350, function (o) { return [skAt({ t: 'put', k: 'bomb' }, o.foe), { t: 'det', in: 1500 }]; }], [1, 'site', 0, skMe({ t: 'put', k: 'mine' })], [3, 'foe', 650, function (o) { return o.row([200, 400, 600]).map(function (q, i) { return skAt({ t: 'boom' }, q, 300 + i * 100); }); }]],
-  howser: [[0, 'foe', 700, skOn({ t: 'boom', c: 1 }, 500)], [1, 'site', 0, function (o) { return [skAt({ t: 'rv', r: 450, d: 3 }, o.ahead(500))]; }], [3, 'foe', 700, function (o) { return [[0, 0], [200, 0], [-200, 0], [0, 200], [0, -200]].map(function (q) { return { x: o.foe.x + q[0], y: o.foe.y + q[1] }; }).filter(function (q) { return clear(o.s, o.p.x, o.p.y, q.x, q.y); }).map(function (q, i) { return skAt({ t: 'boom', c: 1 }, q, 500 + i * 500); }); }]],
+  howser: [[0, 'foe', 700, skOn({ t: 'boom', c: 1 }, 500)], [1, 'site', 0, function (o) { return [skAt({ t: 'rv', r: 550, d: 4 }, o.ahead(600))]; }], [3, 'foe', 700, function (o) { return [[0, 0], [200, 0], [-200, 0], [0, 200], [0, -200]].map(function (q) { return { x: o.foe.x + q[0], y: o.foe.y + q[1] }; }).filter(function (q) { return clear(o.s, o.p.x, o.p.y, q.x, q.y); }).map(function (q, i) { return skAt({ t: 'boom', c: 1 }, q, 500 + i * 500); }); }]],
   lumi: [[3, 'dead', 0, skDo({ t: 'revive' })], [0, 'mate', 450, skMate('beam')], [1, 'mate', 450, function (o) { return o.p.hp > 60 ? [{ t: 'give', id: o.mate }] : null; }], [2, 'foe', 900, skDo({ t: 'heal', amt: 20, over: true })]],
   mirror: [[0, 'go', 0, function (o) { return [skAt({ t: 'decoy', a: o.p.a }, o.p, 0)]; }], [3, 'foe', 900, function (o) { return [-0.5, -0.25, 0, 0.25, 0.5].map(function (d) { return skAt({ t: 'decoy', a: o.p.a + d }, o.p, 0); }); }]],
   grav: [[0, 'foe', 450, skOn({ t: 'aoe', k: 'pull' })], [2, 'foe', 450, skOn({ t: 'aoe', k: 'hvy' })], [1, 'foe', 400, skOn({ t: 'zone', kind: 'grav', r: 160, d: 7 })], [3, 'foe', 600, skOn({ t: 'aoe', k: 'crush' }, 0)]],
   blink: [[1, 'go', 0, skRun(500, 3.4)], [2, 'go', 0, function (o) { return skRun(500, 3)(o).concat(skRow(o, 30, 230, 50, function () { return { t: 'zone', kind: 'slow', r: 45, d: 2 }; })); }], [3, 'foe', 250, skMe({ t: 'aoe', k: 'stop' })]],
-  scout: [[2, 'foe', 550, skOn({ t: 'flash' }, 0)], [1, 'site', 0, skMe({ t: 'put', k: 'sensor' })], [0, 'site', 0, function (o) { return [150, 300, 450].map(function (d, i) { return skAt({ t: 'rv', r: 200, d: 1.5, dr: 1 }, o.ahead(d), i * 500); }); }], [3, 'go', 0, function () { return [0, 3000, 6000].map(function (ms) { return { t: 'rv', r: 9999, d: 2, in: ms }; }); }]]
+  scout: [[2, 'foe', 550, skOn({ t: 'flash' }, 0)], [1, 'site', 0, skMe({ t: 'put', k: 'sensor' })], [0, 'site', 0, function (o) { return [150, 300, 450].map(function (d, i) { return skAt({ t: 'rv', r: 300, d: 1.5, dr: 1 }, o.ahead(d), i * 500); }); }], [3, 'go', 0, function () { return [0, 3000, 6000].map(function (ms) { return { t: 'rv', r: 9999, d: 2.5, in: ms }; }); }]]
 };
 // 신입 요원의 기술은 use/ult 차감 시점에 서버에서 처리한다. 봇도 같은 경로를 쓴다.
 var NEW_KITS = ['pleat','tally','nacre','spindle','kiln','ratchet','chime','ink','keel','moth'];
@@ -481,7 +481,7 @@ Object.assign(BOTSK, {
   spindle: [[3,'go',0,skDo()], [0,'go',0,skDo(),320], [1,'hurt',900,skDo(),200], [2,'site',0,skIf(mateIn(300)),400]],
   kiln: [[3,'foe',900,skDo()], [2,'foe',900,skDo()], [0,'foe',500,skDo()], [1,'foe',900,skIf(function(o){return o.s.br.some(function(w){return !w.fake && w.hp<WALL_HP && near(o.p,w.r[0]+w.r[2]/2,w.r[1]+w.r[3]/2,250);});})]],
   ratchet: [[3,'foe',500,skDo()], [0,'foe',900,skDo()], [2,'hurt',900,skDo()], [1,'site',0,skDo(),150]],
-  chime: [[3,'foe',900,skIf(mateIn(9999))], [1,'mate',450,skIf(mateIn(180)),60], [2,'foe',900,skDo()], [0,'foe',750,skDo()]],
+  chime: [[3,'foe',900,skIf(mateIn(9999))], [1,'mate',450,skIf(mateIn(180)),60], [2,'foe',900,skDo()], [0,'foe',850,skDo()]],
   ink: [[3,'foe',550,skDo()], [2,'foe',900,skDo()], [0,'foe',500,skDo()], [1,'hurt',500,skDo()]],
   keel: [[3,'foe',420,skDo()], [1,'hurt',900,skDo(),75], [0,'foe',500,skDo()], [2,'site',0,skDo()]],
   moth: [[3,'foe',600,skDo()], [0,'foe',550,skDo()], [2,'go',0,skDo()], [1,'site',0,skDo(),60]]
@@ -517,7 +517,7 @@ function kitCast(s,id,p,k,now,range) {
   function moved(){cast.v[4]=p.x;cast.v[5]=p.y;}
   switch(key) {
     case 'pleat0': field(65,5500); break;
-    case 'pleat1': field(105,2500,true); break;
+    case 'pleat1': field(160,2500,true); break;
     case 'pleat2': wall(72,72,130,6500); break;
     case 'pleat3':
       for(var j=0;j<4;j++){
@@ -530,7 +530,7 @@ function kitCast(s,id,p,k,now,range) {
     case 'tally1': tell(friends.filter(local)).forEach(function(m){m.supply=(m.supply||0)+1;}); break;
     case 'tally2': field(150,5000,true); break;
     case 'tally3': tell(enemies.filter(local)).forEach(function(m){m.jammed=now+2700;}); break;
-    case 'nacre0': field(215,3500); break;
+    case 'nacre0': field(300,4500); break;
     case 'nacre1': p.reflect=now+5000; break;
     case 'nacre2': field(115,4000,true); break;
     case 'nacre3': tell(enemies.filter(local)).forEach(function(m){m.prism=now+5500;}); break;
@@ -547,7 +547,7 @@ function kitCast(s,id,p,k,now,range) {
     case 'ratchet1': field(125,6000);break;
     case 'ratchet2': p.plate=now+6000;break;
     case 'ratchet3': field(150,4500);break;
-    case 'chime0': field(350,5500);break;
+    case 'chime0': field(450,5500);break;
     case 'chime1': field(135,6000);break;
     case 'chime2': p.echo=now+6500;break;
     case 'chime3': tell(friends).forEach(function(m){m.chorus=now+6500;});break;
@@ -706,6 +706,7 @@ function botThink(s, id, p, dt, now) {
 }
 function workEv(s, id, p, on) { s.ev.push({ q: ++s.seq, t: 'work', by: id, v: [Math.round(p.x), Math.round(p.y), s.ph === 'planted' ? 1 : 0, on, s.dev && s.dev.half ? 1 : 0] }); }
 // ---- 스킬용 도구 ----
+var SENSOR_R = 350; // 소나의 감지기와 스카우트의 감지 말뚝이 잡는 거리
 function flags(m, now) { return (m.inv > now ? 1 : 0) | (m.shd > now ? 2 : 0) | (m.und > now ? 4 : 0) | (m.sil > now ? 8 : 0) | (m.root > now ? 16 : 0) | (m.brn > now ? 32 : 0) | (m.hsh > now ? 64 : 0) | (m.mkT > now ? 128 : 0) | (m.hvy > now ? 256 : 0) | (m.tst > now ? 512 : 0) | KIT_ST.reduce(function (b, k, i) { return m[k] > now ? b | 1024 << i : b; }, 0); } // 화면에 알려 줄 상태
 function foes(s, t) { var a = []; for (var i in s.pl) if (s.pl[i].al && s.pl[i].t != null && s.pl[i].t !== t) a.push(s.pl[i]); return a; }
 function explode(s, x, y, r, dmg, by, team, now, z) { foes(s, team).forEach(function (v) { if (on(s, v, { x: x, y: y, z: z }, r)) hurt(s, by, v, dmg, 'boom', 'body', now); }); s.ev.push({ q: ++s.seq, t: 'boom', by: '', z: z || 0, v: [Math.round(x), Math.round(y), r] }); }
@@ -1050,7 +1051,7 @@ function step(s, id, me, evs, now) {
         if (tm2.brn > s.zt) hurt(s, s.pl[tm2.brnBy], tm2, 5, 'burn', 'body', now); // 불타는 탄환
         var bt = tm2.bm && tm2.bm.end > s.zt && s.pl[tm2.bm.to]; if (bt && bt.al && near(bt, tm2.x, tm2.y, 450)) bt.hp = Math.max(bt.hp, Math.min(100, bt.hp + 5)); // 치유 광선
         if (tm2.mkT > s.zt) s.rv.push({ x: tm2.x, y: tm2.y, r: 90, end: now + 650, team: tm2.mkTeam }); // 표식이 찍힌 사람은 계속 드러난다
-        (s.ob || []).forEach(function (o) { if (o.k === 'sensor' && o.team !== tm2.t && on(s, tm2, o, 220)) s.rv.push({ x: tm2.x, y: tm2.y, r: 90, end: now + 650, team: o.team }); }); // 감지기
+        (s.ob || []).forEach(function (o) { if (o.k === 'sensor' && o.team !== tm2.t && on(s, tm2, o, SENSOR_R)) s.rv.push({ x: tm2.x, y: tm2.y, r: 90, end: now + 650, team: o.team }); }); // 감지기
       }
     }
 
