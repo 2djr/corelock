@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>코어록 CORELOCK</title>
 <!-- 글꼴 프리텐다드(OFL): 화면에 나온 글자가 든 조각만 받는다. 못 받으면 기기의 고딕체로 나온다 -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" media="print" onload="this.media='all'">
 <style>
   html, body { margin: 0; height: 100%; background: #0b0f17; color: #e8edf5; font-family: "Pretendard Variable", "Noto Sans KR", sans-serif; overflow: hidden; }
+  #boot { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; background: #0b0f17; text-align: center; } #boot b { font-size: 34px; } #boot p { margin: 0; color: #a9c0cc; } #boot i { width: min(320px, 70vw); height: 6px; background: #1b2a38; } #boot s { display: block; width: 0; height: 100%; background: #78ffdb; transition: width .2s; } #boot button { padding: 12px 26px; border: 0; background: #78ffdb; color: #06202a; font: inherit; font-weight: 700; cursor: pointer; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   #h, #touch, #quick { transition: opacity .3s; } body.apex #h, body.apex #touch, body.apex #quick { opacity: 0; } /* 초월 마무리에는 글자를 얹지 않는다 */
   body.play:not(.shopping) #c { cursor: none; } /* 고정이 안 되는 환경에서도 경기 화면 위에서는 커서를 숨긴다 */
@@ -611,6 +612,18 @@ dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max
 <script defer src="sync.js"></script>
 <script defer src="champion.js"></script>
 <script defer src="champfin.js"></script>
+<div id="boot" role="status"><b>코어록</b><p>게임을 불러오는 중</p><i><s></s></i><button hidden onclick="location.reload()">다시 시도</button></div>
+<script>
+{ // 켜지기 전의 화면: 받은 파일 수만큼 막대가 차고, 못 받으면 알린다. 게임이 켜지면 마지막 줄에서 bootEnd()로 지운다
+  const box = document.getElementById('boot'), say = box.querySelector('p'), bar = box.querySelector('s'), all = document.querySelectorAll('script[src]').length + 1, got = new Set();
+  const stop = t => { if (!box.isConnected) return; say.textContent = t; box.querySelector('button').hidden = false; }, slow = () => stop('오래 걸리고 있어요. 조금 더 기다리거나 다시 시도해 주세요.'); let timer = setTimeout(slow, 20000);
+  const seen = window.PerformanceObserver && new PerformanceObserver(l => { for (const e of l.getEntries()) if (/\.js(\?|$)/.test(e.name)) got.add(e.name); bar.style.width = Math.min(100, got.size / all * 100) + '%'; clearTimeout(timer); timer = setTimeout(slow, 20000); });
+  seen?.observe({ type: 'resource', buffered: true });
+  const fail = e => { if (e.target === window || e.target.tagName === 'SCRIPT') { clearTimeout(timer); seen?.disconnect(); stop('게임을 켜지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.'); } };
+  addEventListener('error', fail, true);
+  window.bootEnd = () => { clearTimeout(timer); seen?.disconnect(); removeEventListener('error', fail, true); box.remove(); };
+}
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js';
 const $ = id => document.getElementById(id);
@@ -1081,7 +1094,7 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     C: ['벽 투시', 22, '3초간 바라보는 방향 좁은 범위의 먼 적까지 벽 너머로 보임 (나에게만)', () => { me.xrayT = 3; }],
     X: ['섬광 폭풍', 0, '앞쪽 세 곳에 섬광탄을 한꺼번에 던짐. 나는 눈이 안 멂', () => { for (const p of spread([200, 400, 600].map(ahead))) flash(p); }] } },
   veil: { name: '베일', role: '선도', ab: {
-    Q: ['암전', 20, '내 주변의 적 화면이 2초간 깜깜해져 아무것도 안 보임', () => {}],
+    Q: ['암전', 20, '바닥에 경고가 뜨고 0.5초 뒤, 둘레 18m 안의 적 화면이 2초간 깜깜해져 아무것도 안 보임', () => {}],
     E: ['가짜 발소리', 14, '바라보는 곳에서 뛰는 발소리가 2초간 남', () => { const p = aimPt(600); send({ t: 'fstep', ...p }); fakeSteps(p); }],
     C: ['꼭두각시', 20, '바라보는 쪽으로 그림자를 길게 뻗음. 벽도 지나가고, 스친 적은 3초간 앞뒤와 좌우 이동이 거꾸로 됨', () => {}],
     X: ['투명화', 0, '4초간 적에게 안 보임. 총을 쏘면 풀리고, 아주 가까이 온 적에게는 보임', () => { me.invT = performance.now() + 4000; send({ t: 'st', k: 'cloak' }); }] } },
@@ -1149,62 +1162,62 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     Q: ['되감기', 14, '3초 전에 있던 자리로 시간을 되감아 돌아감 (돌아갈 자리가 바닥에 보임)', () => { if (!(me.hist || []).length) return false; send({ t: 'rewind' }); ring('ping', me, 60); me.hist = null; }],
     E: ['순간 도약', 14, '바라보는 쪽으로 짧게 순간이동. 3초 안에 한 번 더 누르면 또 도약', () => { if (!blinkStep()) return false; me.blinkN = me.blinkN > 0 ? 0 : 1; me.blinkUntil = performance.now() + 3000; }, () => me.blinkN > 0 && performance.now() < me.blinkUntil],
     C: ['잔상 돌진', 16, '앞으로 돌진하며 지나간 길에 잔상을 남김. 잔상을 지나는 적은 2초간 느려짐', afterDash],
-    X: ['시간 정지', 0, '내 둘레 넓은 범위의 적이 2초간 멈춤 (움직이지도 쏘지도 못함)', () => { send({ t: 'aoe', k: 'stop', x: Math.round(me.x), y: Math.round(me.y) }); ring('stop', me, 260); }] } },
+    X: ['시간 정지', 0, '바닥에 경고가 뜨고 0.7초 뒤, 둘레 10m 안의 적이 2초간 멈춤 (움직이지도 쏘지도 못함)', () => { send({ t: 'aoe', k: 'stop', x: Math.round(me.x), y: Math.round(me.y), z: Math.round(me.z) }); }] } },
   scout: { name: '스카우트', role: '선도', ab: {
     Q: ['정찰 드론', 20, '4초간 드론이 앞으로 날아가며 주변 넓은 범위의 적을 공개. 내가 바라보는 쪽으로 방향을 틈', () => { me.drone = { x: me.x, y: me.y, z: M.floor(me.x, me.y, me.z), a: yaw, t: 4, ping: 0 }; }],
     E: ['감지 말뚝', 20, '바라보는 곳에 감지 말뚝을 꽂음. 주변을 지나가는 적이 벽 너머라도 팀에 드러남 (적이 쏴서 부술 수 있음)', () => { const p = aimPt(450); toss(p, p => send({ t: 'put', k: 'sensor', ...p })); }],
     C: ['드론 섬광', 18, '작은 드론이 날아가 바라보는 곳 위에서 1초 뒤 번쩍임 (나와 팀원도 보면 눈이 멂)', () => flash(aimPt(550))],
     X: ['위성 스캔', 0, '맵 전체를 3초 간격으로 세 번 훑어 매번 모든 적의 위치를 2.5초간 공개', () => { for (const t of [0, 3000, 6000]) setTimeout(() => { if (S.my && S.my.al) { send({ t: 'rv', r: 9999, d: 2.5 }); ring('scan', me, 600); } }, t); }] } },
   pleat: { name: '플리트', role: '차단', ab: {
-    Q: ['접이식 발판', 12, '밟으면 튀어 오르는 종이 발판', kitAim],
-    E: ['종이비행기', 16, '전진하며 주변 적을 표시', kitAim],
-    C: ['종이 상자', 18, '정사각형 엄폐물을 펼침', kitAim],
-    X: ['접힌 성채', 0, '사방에 틈이 있는 성채 전개', kitAim] } },
+    Q: ['접이식 발판', 12, '겨눈 자리에 5.5초간, 우리 팀이 밟으면 튀어 오르는 종이 발판(반경 2.6m)', kitAim],
+    E: ['종이비행기', 16, '바라보는 쪽으로 2.5초간 날아가며 둘레 6m 안의 적을 1.8초씩 공개', kitAim],
+    C: ['종이 상자', 18, '겨눈 자리에 6.5초간 한 변 3m인 정사각형 엄폐물(체력 130)을 펼침', kitAim],
+    X: ['접힌 성채', 0, '내 둘레 네 방향에 7초간 종이 벽(한 장 체력 145)을 세움. 모서리는 뚫려 있음', kitAim] } },
   tally: { name: '탤리', role: '지원', ab: {
-    Q: ['자력 회수', 12, '가까운 바닥 무기를 발밑으로 당김', kitAim],
-    E: ['자기 장전', 16, '근처 아군의 탄창을 즉시 채움', kitAim],
-    C: ['극성 반전', 18, '주변 적 설치물을 5초간 제거', kitAim],
-    X: ['자기 폭풍', 0, '가까운 적 총기를 2.7초간 잠금', kitAim] } },
+    Q: ['자력 회수', 12, '12m 안의 가장 가까운 바닥 무기를 발밑으로 당김', kitAim],
+    E: ['자기 장전', 16, '나와 12m 안에 보이는 아군의 탄창을 즉시 채움', kitAim],
+    C: ['극성 반전', 18, '5초간 내가 쓴 자리 둘레 6m 안의 적 설치물을 제거', kitAim],
+    X: ['자기 폭풍', 0, '12m 안에 보이는 적의 총을 2.7초간 잠금', kitAim] } },
   nacre: { name: '네이커', role: '선도', ab: {
-    Q: ['잠망경', 12, '렌즈를 보지 않는 적만 탐지', kitAim],
-    E: ['반사광', 16, '첫 피격 시 공격자의 눈을 부시게 함', kitAim],
-    C: ['일그러진 렌즈', 18, '렌즈를 띄워, 보는 적의 화면을 일그러뜨림', kitAim],
-    X: ['거울 세계', 0, '가까운 적의 시야에 프리즘 간섭', kitAim] } },
+    Q: ['잠망경', 12, '겨눈 자리에 4.5초간 렌즈를 띄워, 12m 안에서 렌즈를 보지 않는 적을 공개', kitAim],
+    E: ['반사광', 16, '5초 안에 처음 총에 맞으면 쏜 적의 눈을 0.85초간 부시게 함', kitAim],
+    C: ['일그러진 렌즈', 18, '겨눈 자리에 5초간 렌즈를 띄워, 13m 안에서 보는 적의 화면을 일그러뜨림', kitAim],
+    X: ['거울 세계', 0, '12m 안에 보이는 적의 화면 가장자리를 5.5초간 유리 조각으로 가림', kitAim] } },
   spindle: { name: '스핀들', role: '돌격', ab: {
-    Q: ['와이어 견인', 12, '조준 거리만큼 벽 앞까지 끌려감', kitAim],
-    E: ['측면 반동', 16, '조준 거리에 비례해 오른쪽으로 튕김', kitAim],
-    C: ['짚라인', 18, '출발점에 선 아군을 목표까지 견인', kitAim],
+    Q: ['와이어 견인', 12, '겨눈 쪽으로 최대 13m 끌려감. 벽 앞에서 멈춤', kitAim],
+    E: ['측면 반동', 16, '겨눈 거리만큼 오른쪽으로 최대 10m 튕김', kitAim],
+    C: ['짚라인', 18, '6.5초간 줄을 걸어, 출발점(반경 2m)에 선 우리 팀을 겨눈 자리까지 한 번씩 끌어다 줌', kitAim],
     X: ['프리러닝', 0, '6.5초 동안 가속하고 이동 중 총탄 피해 40% 경감', kitAim] } },
   kiln: { name: '킬른', role: '수호', ab: {
-    Q: ['파편 지대', 12, '움직이는 적만 피해와 위치 노출', kitAim],
-    E: ['금빛 복원', 16, '주변 방벽을 수리하고 수명 2초 연장', kitAim],
-    C: ['백자 갑옷', 18, '다음 피해를 최대 8로 제한', kitAim],
-    X: ['백자 군단', 0, '모든 아군에게 깨지면 한 번 재생하는 갑옷 부여', kitAim] } },
+    Q: ['파편 지대', 12, '겨눈 자리에 6초간 반경 5m. 안에서 움직이는 적은 0.5초마다 피해 4를 받고 위치가 드러남', kitAim],
+    E: ['금빛 복원', 16, '10m 안의 방벽 체력을 250으로 채우고 수명을 2초 연장', kitAim],
+    C: ['백자 갑옷', 18, '9초 안에 처음 받는 피해를 최대 8로 줄임', kitAim],
+    X: ['백자 군단', 0, '모든 아군에게 11초간 다음 피해를 최대 8로 줄이는 갑옷. 깨지면 2.2초 뒤 한 번 다시 생김', kitAim] } },
   ratchet: { name: '래칫', role: '화력', ab: {
     Q: ['과열', 12, '6.5초간 세 번째 명중마다 추가 피해 22', kitAim],
-    E: ['급정지', 16, '처음 움직이는 적을 붙드는 톱니 덫', kitAim],
-    C: ['보강판', 18, '다음 총탄의 위력을 방탄복으로 전환', kitAim],
-    X: ['분쇄기', 0, '회전하는 톱날이 닿을 때마다 피해 19', kitAim] } },
+    E: ['급정지', 16, '겨눈 자리에 6초간 톱니 덫(반경 5m). 안에서 처음 움직인 적을 0.85초간 붙듦', kitAim],
+    C: ['보강판', 18, '6초 안에 처음 맞는 총탄 피해의 절반만큼 방탄복을 얻음 (최대 25)', kitAim],
+    X: ['분쇄기', 0, '겨눈 자리에 4.5초간 반경 6m로 도는 톱날. 닿을 때마다 피해 19', kitAim] } },
   chime: { name: '차임', role: '지원', ab: {
-    Q: ['반향', 12, '범위 안에서 총을 쏜 적만 탐지', kitAim],
-    E: ['치유종', 16, '사격을 멈춘 아군의 잃은 체력에 비례해 회복', kitAim],
-    C: ['잔향', 18, '다음 명중으로 적 총기를 1.3초간 잠금', kitAim],
-    X: ['합주', 0, '아군이 총탄을 명중시킬 때마다 다른 팀원 체력 4 회복', kitAim] } },
+    Q: ['반향', 12, '겨눈 자리에 5.5초간 반경 18m. 안에서 총을 쏜 적을 2.2초씩 공개', kitAim],
+    E: ['치유종', 16, '겨눈 자리에 6초간 반경 5.4m. 1.2초 넘게 쏘지 않은 아군을 0.5초마다 잃은 체력의 8분의 1(최대 9)씩 회복', kitAim],
+    C: ['잔향', 18, '6.5초 안에 처음 맞힌 적의 총을 1.3초간 잠금', kitAim],
+    X: ['합주', 0, '6.5초간 아군이 총탄을 명중시킬 때마다 다른 팀원 체력 4 회복', kitAim] } },
   ink: { name: '잉크', role: '차단', ab: {
-    Q: ['먹구름', 12, '움직이는 적의 화면 가운데를 먹물이 가림', kitAim],
-    E: ['끈끈이', 16, '빠져나간 뒤에도 잠시 이동 속도 감소', kitAim],
-    C: ['형광표식', 18, '다음에 맞힌 적의 이동 경로를 노출', kitAim],
-    X: ['잉크폭풍', 0, '적의 화면 가운데를 먹물로 가리고 이동 경로에 형광 흔적 생성', kitAim] } },
+    Q: ['먹구름', 12, '겨눈 자리에 5초간 반경 4.4m. 안에서 움직인 적의 화면 가운데를 1.5초간 먹물이 가림', kitAim],
+    E: ['끈끈이', 16, '겨눈 자리에 5초간 반경 3.8m. 밟은 적은 느려지고, 나간 뒤에도 1.8초간 이어짐', kitAim],
+    C: ['형광표식', 18, '6초 안에 처음 맞힌 적의 이동 경로를 3.7초간 노출', kitAim],
+    X: ['잉크폭풍', 0, '겨눈 자리에 7초간 반경 7m. 안의 적은 화면 가운데가 먹물로 가려지고 이동 경로에 형광 흔적이 남음', kitAim] } },
   keel: { name: '킬', role: '수호', ab: {
-    Q: ['닻', 12, '구역 가장자리의 적을 중심으로 되감음', kitAim],
-    E: ['방파제', 16, '조준 거리에 길고 얇은 방파제 설치', kitAim],
-    C: ['선체장갑', 18, '등 뒤에서 받는 총탄 피해 75% 경감', kitAim],
-    X: ['해일', 0, '전진하는 파도가 적을 연속으로 밀어냄', kitAim] } },
+    Q: ['닻', 12, '겨눈 자리에 5.5초간 반경 5m. 가장자리로 나가려는 적을 가운데로 되감음', kitAim],
+    E: ['방파제', 16, '겨눈 자리에 8초간 길이 6.6m의 얇은 방파제(체력 80) 설치', kitAim],
+    C: ['선체장갑', 18, '5.5초간 등 뒤에서 받는 총탄 피해 75% 경감', kitAim],
+    X: ['해일', 0, '2.5초간 반경 6m의 파도가 앞으로 나아가며, 닿은 적을 0.5초마다 4m씩 밀어냄', kitAim] } },
   moth: { name: '모스', role: '기만', ab: {
-    Q: ['빛가루', 12, '처음으로 빛을 바라본 적의 눈을 부시게 함', kitAim],
-    E: ['밤안개', 16, '안에서 사격을 멈추면 아군이 은신', kitAim],
-    C: ['날갯짓', 18, '앞으로 뛰며 원래 위치에 섬광 잔상 생성', kitAim],
-    X: ['등불', 0, '빛을 보면 눈부심, 외면하면 위치 노출', kitAim] } }
+    Q: ['빛가루', 12, '겨눈 자리에 4초간 반경 7.6m. 처음으로 빛을 바라본 적의 눈을 1초간 부시게 함', kitAim],
+    E: ['밤안개', 16, '겨눈 자리에 5.5초간 반경 5.6m. 안에서 1.5초 넘게 쏘지 않은 아군은 은신', kitAim],
+    C: ['날갯짓', 18, '앞으로 7m 뛰며, 원래 자리에 바라본 적의 눈을 부시게 하는 잔상을 1.8초간 남김', kitAim],
+    X: ['등불', 0, '겨눈 자리에 6초간 반경 10m. 안의 적은 빛을 보면 눈이 부시고, 외면하면 위치가 드러남', kitAim] } }
 };
 const SRC = { burn: '화염', boom: '폭발', knife: '칼', fall: '잔해' }; // 사망 요약에 나오는 스킬 피해 이름
 
@@ -2291,7 +2304,7 @@ function gunModel(w,n=99,k=0){ // n: 99 내 손, 50 가까이 있는 남의 총,
 const vm = new THREE.Group(), flashM = new THREE.Mesh(smokeGeo, tracerMat); camera.add(vm); vm.scale.setScalar(.64);
 let insT=0,slashAt=-1e9,slashHit=0,slashN=0,shotAt=-1e9,shotN=0,gunPose=[0,0,0,0,0,0],held1P; const HIP = .03; // 총을 들었을 때의 돌림: 총구가 멀리 조준점에서 만난다
 // 살펴보기를 시작한 때, 마지막으로 쏜 때와 쏜 수, 지금 총 자세
-let vmKey='',holdK=0,drawT=0,landT=0,wasGnd=true,vmYaw=0,sway=0;
+let eyeId=null,eyeGun=null,vmKey='',holdK=0,drawT=0,landT=0,wasGnd=true,vmYaw=0,sway=0;
 const STARS_GLSL = `
         vec3 rnd3( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * vec3( 0.1031, 0.1030, 0.0973 ) ); q += dot( q, q.yxz + 33.33 ); return fract( ( q.xxy + q.yzz ) * q.zyx ); }
         float stars( vec2 p ) { vec2 c = floor( p ); vec3 h = rnd3( c ); vec2 d = p - c - 0.25 - h.xy * 0.5; float r = length( d ), a = smoothstep( 0.05 + 0.13 * h.z * h.z, 0.0, r ) + smoothstep( 0.3, 0.0, r ) * smoothstep( 0.025, 0.0, min( abs( d.x ), abs( d.y ) ) ) * step( 0.82, h.z ); return a * ( 0.55 + 0.45 * sin( skinTime * ( 1.5 + h.x * 3.0 ) + h.y * 40.0 ) ) * step( 0.35, h.y ); }`;
@@ -2818,16 +2831,14 @@ const flareGeos = {}, flareGeo = k => flareGeos[k] || (flareGeos[k] = (() => { /
   const g = new THREE.Group(), T = SKINS[k - 1].t, n = 4 + T * 2, put = (m, r, l, a, e) => { const o = new THREE.Mesh(Co(r, l, 4), m); o.rotation.set(0, 0, a); o.rotateX(e); o.translateY(l * .5); g.add(o); };
   for (const [m, s] of [[gmat(SKINS[k - 1].c[3]), 1], [gmat('#fffdf0'), .55]]) { for (let i = 0; i < n; i++) put(i % 2 && s === 1 && SKINS[k - 1].cup ? gmat('#ffb43c') : m, .34 * s, (i % 2 ? 1.5 : 2.5) * s * (1 + T * .12), i * TAU / n, -.5); put(m, .5 * s, (2.6 + T * .5) * s, 0, -P2); g.add(new THREE.Mesh(Sp(.7 * s, 8, 6), m)); }
   return bakeParts(g); })());
-function viewGun(key,team,k=0){
-  const id=S?.my?.c||'bolt';
-  if (id !== heldCharacter) {
-    for (const mesh of heldCache.values()) freeGun(mesh);
-    heldCache.clear();
-    heldCharacter = id;
+function viewGun(key,team,k=0,id=S?.my?.c||'bolt'){
+  const held=id+key+k; heldCharacter = id;
+  if (!heldCache.has(held)) {
+    if (heldCache.size > 15) { for (const mesh of heldCache.values()) freeGun(mesh); heldCache.clear(); } // 관전 대상을 오갈 때 다시 만들지 않게 몇 사람 몫을 들고 있는다
+    heldCache.set(held, makeHeldModel(key,SUIT[id]||SUIT.bolt,k));
   }
-  if (!heldCache.has(key+k)) heldCache.set(key+k, makeHeldModel(key,SUIT[id]||SUIT.bolt,k));
   vm.clear();vmKey=key+team+id+k;drawT=performance.now();
-  vm.add(heldCache.get(key+k),flashM);flashM.material=k?heldMaterial:tracerMat;flashM.geometry=k?flareGeo(k):smokeGeo;
+  vm.add(heldCache.get(held),flashM);flashM.material=k?heldMaterial:tracerMat;flashM.geometry=k?flareGeo(k):smokeGeo;
   insT=0;if(k){const id=vmKey;if(SND['x_'+SKINS[k-1].deco])bakeApex(SKINS[k-1].deco);setTimeout(()=>vmKey===id&&drawT>0&&cry(k,.45,0),1350);}if(k&&SKINS[k-1].t>2)(SKINS[k-1].t>3?[0,120,260,420,640]:[0,140,300]).forEach((ms,i)=>setTimeout(()=>tone(.12,.25,SKINS[k-1].snd[0]*(1+i*.25),SKINS[k-1].snd[1]*(1+i*.25)),ms)); // 전설과 신화: 꺼낼 때 울리는 소리
   flashM.position.set(0,.15,GUNX[key][0]);
 }
@@ -4415,13 +4426,14 @@ function animModel(g, st, now, dt) {
   const fire = Math.max(0, 1 - (now - (st.shotT || 0)) / 140), hitK = win(now, st.hitT, 320), rl = win(now, st.rlT, st.rlMs || 1500), cast = win(now, st.castT, 550);
   const flinch = hitK < 0 ? 0 : Math.sin(Math.PI * Math.min(1, hitK * 2.2)) * (1 - hitK) * 0.45;
   const lean = P.lean * rest - (0.07 + 0.09 * run) * k * back - 0.22 * c - 0.3 * acc - 0.12 * sink - 0.025 * G.dip * k; // 몸이 기울어도 총구는 앞을 본다
-  u.ub.rotation.z = lean + 0.07 * fire + flinch + Math.sin(now / 720 + u.sig.length) * 0.012; u.ub.rotation.x = P.sway * rest + wave * 0.03; // 뛰면 앞으로 숙이고, 쏘면 뒤로 튀고, 맞으면 젖혀진다. 서 있으면 숨쉬기
+  const pi = Math.max(-1, Math.min(1, st.pi || 0)), up = pi * .65; // 위아래로 보면 허리가 조금, 팔과 총이 나머지를 따라간다
+  u.ub.rotation.z = lean + pi * .35 + 0.07 * fire + flinch + Math.sin(now / 720 + u.sig.length) * 0.012; u.ub.rotation.x = P.sway * rest + wave * 0.03; // 뛰면 앞으로 숙이고, 쏘면 뒤로 튀고, 맞으면 젖혀진다. 서 있으면 숨쉬기
   u.ub.rotation.y = side - wave * 0.05 + (hitK < 0 ? 0 : Math.sin(hitK * 9) * 0.06 * (1 - hitK));
   u.ub.position.y = 20 + Math.sin(now / 650) * 0.12;
   const [L, Rt] = u.arms, w = rl < 0 ? 0 : Math.sin(Math.PI * rl), lift = cast < 0 ? 0 : Math.sin(Math.PI * Math.min(1, cast * 1.6)), swing = -0.03 * G.dip * k;
-  L.rotation.z = -1.05 - 0.55 * w + 0.95 * lift + swing; L.userData.el.rotation.z = 1.1 + 0.5 * w - 1.0 * lift; L.rotation.y = -Rt.rotation.y - 0.3 * w + 0.25 * lift; // 장전하면 왼손이 탄창으로, 스킬을 쓰면 왼팔을 앞으로 뻗는다
-  Rt.rotation.z = -1.05 + 0.12 * fire + swing; Rt.userData.el.rotation.z = 1.1;
-  const gun = u.gun; gun.position.set(7.4 - 1.3 * fire - 1.2 * w, 6.61 - 3.4 * w + 0.4 * fire, 0); gun.rotation.set(0.06 * fire - 0.35 * w - lean, -P2, -1.0 * w, 'YXZ'); // 반동은 뒤로, 장전은 총을 기울여 내린다
+  L.rotation.z = up - 1.05 - 0.55 * w + 0.95 * lift + swing; L.userData.el.rotation.z = 1.1 + 0.5 * w - 1.0 * lift; L.rotation.y = -Rt.rotation.y - 0.3 * w + 0.25 * lift; // 장전하면 왼손이 탄창으로, 스킬을 쓰면 왼팔을 앞으로 뻗는다
+  Rt.rotation.z = up - 1.05 + 0.12 * fire + swing; Rt.userData.el.rotation.z = 1.1;
+  const gun = u.gun; gun.position.set(7.4 - 1.3 * fire - 1.2 * w, 6.61 - 3.4 * w + 0.4 * fire, 0); if (up) { const o = Rt.position, x = gun.position.x - o.x, y = gun.position.y - o.y, c = Math.cos(up), s = Math.sin(up); gun.position.set(o.x + x * c - y * s, o.y + x * s + y * c, 0); } gun.rotation.set(up + 0.06 * fire - 0.35 * w - lean, -P2, -1.0 * w, 'YXZ'); // 반동은 뒤로, 장전은 총을 기울여 내린다
   u.flash.visible = now - (st.shotT || 0) < 55; if (u.flash.visible) { const r = gun.rotation.x; u.flash.scale.setScalar(0.7 + Math.random() * 0.7); u.flash.position.set(gun.position.x + u.muz * Math.cos(r), gun.position.y + 0.2 + u.muz * Math.sin(r), 0); }
 }
 function dieAnim(g, t) { // 무릎이 꺾이며 주저앉다가 뒤로 쓰러진다. 팔은 벌어지고 총은 떨군다
@@ -4464,7 +4476,7 @@ let ping = 0; // 서버에 보내고 답을 받기까지 걸린 시간(ms), 최�
 function loop() {
   if (tut) tutTick(); if (LAB) labTick();
   const evs = outbox.splice(0), t0 = performance.now();
-  call(room, myId, ADMIN ? { key: adminKey, q: lastSeq, tok: acct?.tok, cv: cupV?.v, tv: TV ? 1 : undefined } : { ...(room === CUP && { tok: acct?.tok, cv: cupV?.v }), x: Math.round(me.x), y: Math.round(me.y), a: +yaw.toFixed(2), z: Math.round(me.z), sp: me.sp, q: lastSeq, pg: Math.round(ping), c: me.cr ? 1 : 0 }, evs)
+  call(room, myId, ADMIN ? { key: adminKey, q: lastSeq, tok: acct?.tok, cv: cupV?.v, tv: TV ? 1 : undefined } : { ...(room === CUP && { tok: acct?.tok, cv: cupV?.v }), x: Math.round(me.x), y: Math.round(me.y), a: +yaw.toFixed(2), z: Math.round(me.z), sp: me.sp, q: lastSeq, pg: Math.round(ping), c: me.cr ? 1 : 0, pi: Math.round(pitch * 50), hs: me.ammo * 16 + (aiming() ? 1 : 0) + (me.rl > 0 ? 2 : 0) + (me.knife ? 4 : 0) + (insT ? 8 : 0) }, evs)
     .then(r => { const dt = performance.now() - t0; ping = ping ? ping * 0.8 + dt * 0.2 : dt; fails = 0; if (evs.some(e => e.t === 'bye')) return goOut(); if (r.gone) return nav('?q=0'); if (r.shut) { cupShut(); return setTimeout(loop, 3000); } apply(r); setTimeout(loop, gs ? 250 : 40); }) // Apps Script는 하루 사용량 제한이 있어 천천히 부른다
     .catch(() => { if (gs && ADMIN && !adminKey) return; if (++fails > 3) $('status').textContent = '서버 응답이 없습니다. 잠시 뒤 다시 시도합니다…'; outbox.unshift(...evs.filter(e => e.t !== 'shot' && e.t !== 'hit')); setTimeout(loop, 1000); });
 }
@@ -4485,7 +4497,7 @@ function apply(r) {
     if (rect && S.br.some(b => !b[6] && rect.every((n,k)=>b[k]===n))) extra.splice(i,1);
   }
   const seen = new Set();
-  S.roster = r.pl.map(([id, n, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt, ok, tg, tl, rq]) => ({ id, n: tg ? `[${tg}] ${n}` : n, tg, tl, lg: tg !== 0, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt, ok, rq }));
+  S.roster = r.pl.map(([id, n, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt, ok, tg, tl, rq, pi, hs, kk]) => ({ id, n: tg ? `[${tg}] ${n}` : n, tg, tl, lg: tg !== 0, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt, ok, rq, pi, hs, kk }));
   if (r.fix) { me.x = r.fix[0]; me.y = r.fix[1]; me.rope = null; if (M.boxes && r.fix[2] != null) { me.z = r.fix[2]; me.vz = 0; } } // 서버가 이동을 받아들이지 않음: 서버가 아는 자리로 돌아간다
   S.my = S.roster.find(o => o.id === myId); if (wonNew) showWon();
   if (S.my && S.my.k > (me.lastK ?? S.my.k)) { killT = now; me.ks = (me.ks || 0) + 1; play('kill', 0.9, 0, { rate: 2 ** ([0, 2, 4, 7, 12][Math.min(4, me.ks - 1)] / 12) }); } // 처치 확인
@@ -4500,7 +4512,10 @@ function apply(r) {
     if (q.lt && now - q.lt > 30) { const mx = o.x - q.tx, my = o.y - q.ty, md = Math.hypot(mx, my); q.spd = (q.spd || 0) * 0.5 + md / (now - q.lt) * 500; if (md > 1) q.fwd = (mx * Math.cos(o.a) + my * Math.sin(o.a)) / md, q.side = (my * Math.cos(o.a) - mx * Math.sin(o.a)) / md; } // 초당 이동 거리(뛰는지 걷는지), 앞으로 가는지 뒤로 가는지
     if (o.hp < (q.hp0 ?? o.hp)) q.hitT = now; q.hp0 = o.hp; if (q.w !== o.w) q.n2 = 0; // 맞으면 움찔, 총이 바뀌면 탄 수 처음부터
     if (q.fl >= 1024) kitBreak(q, o.fl || 0);
-    q.lt = now;
+    if (o.hs & 2 && !(q.hs & 2)) { q.rlT = now; q.rlMs = WEAPONS[o.w].rl * 1000; } else if (o.hs != null && !(o.hs & 2) && q.hs & 2) q.rlT = 0; // 같은 편과 관전자는 장전을 어림하지 않고 받은 대로 본다
+    if (o.id === eyeId && o.hs & 8 && !(q.hs & 8)) insT = now;
+    if (Math.hypot(o.x - q.x, o.y - q.y) > 260) { q.x = o.x; q.y = o.y; } // 순간이동과 새 라운드는 미끄러지지 않고 바로 옮긴다
+    q.lt = now; q.k = o.k; q.kk = o.kk; q.hs = o.hs; q.tpi = (o.pi || 0) / 50;
     Object.assign(q, { tx: o.x, ty: o.y, ta: o.a, z: M.boxes ? q.z ?? o.z : o.z, tz: o.z, cz: o.cz, hp: o.hp, t: o.t, n: o.n, c: o.c, w: o.w, sk: o.sk, fl: o.fl || 0 }); others.set(o.id, q);
   }
   for (const id of others.keys()) if (!seen.has(id)) others.delete(id);
@@ -4511,7 +4526,7 @@ function apply(r) {
   }
   if (!ctlOn()) for (const e of r.ev) { M.ref = e.z ?? 0; // 다른 사람이 일으킨 일: 궤적, 파동, 그리고 나에게 걸리는 섬광과 둔화
     { const by = e.by != null && others.get(e.by); // 그 사람의 몸짓: 쏘면 반동(탄창을 다 쓰면 장전), 그 밖의 일은 스킬을 쓰는 손짓
-      if (by && e.t === 'shot') { if (now - (by.shotT || 0) > 40) { by.shotT = now; by.n2 = (by.n2 || 0) + 1; const wp = WEAPONS[by.w]; if (wp && by.n2 >= wp.mag) { by.n2 = 0; by.rlT = now + 120; by.rlMs = wp.rl * 1000; } } }
+      if (by && e.t === 'shot') { if (e.by === eyeId) { kick = 1; shotAt = now; shotN++; insT = 0; } if (now - (by.shotT || 0) > 40) { by.shotT = now; by.n2 = (by.n2 || 0) + 1; const wp = WEAPONS[by.w]; if (wp && by.hs == null && by.n2 >= wp.mag) { by.n2 = 0; by.rlT = now + 120; by.rlMs = wp.rl * 1000; } } }
       else if (by && !['say', 'mark', 'door', 'tp', 'work'].includes(e.t)) { by.castT = now; castAt(by, now); } }
     if (e.t === 'kit') { kitSeen(e.v, now); continue; }
     if (e.t === 'kfx') { const s = SKINS[e.v[2] - 1]; if (s?.t) { // 일반 등급은 무늬뿐
@@ -5495,7 +5510,7 @@ function watchCam(id, q, view, dt, walls) { // 선수의 등 뒤나 눈에 카�
   c.a += Math.atan2(Math.sin(q.a - c.a), Math.cos(q.a - c.a)) * Math.min(1, dt * 10);
   const way = view === 'eye' ? 0 : openWay(q.x, q.y, c.a + Math.PI, 95, hard(q.z).concat(walls)); c.d = way < c.d ? way : c.d + (way - c.d) * Math.min(1, dt * 3);
   const d = c.d < 30 ? 0 : c.d, h = EYE - (q.cz ? 10 : 0) + q.z, cx = Math.cos(c.a), cy = Math.sin(c.a); // 바로 뒤가 벽이면 눈으로 본다
-  camera.position.set(q.x - cx * d, h + d * .17, q.y - cy * d); camera.lookAt(q.x + cx * 160, h, q.y + cy * 160);
+  camera.position.set(q.x - cx * d, h + d * .17, q.y - cy * d); camera.lookAt(q.x + cx * 160, h + Math.tan(q.pi || 0) * 160, q.y + cy * 160);
   Object.assign(me, { x: q.x, y: q.y, z: q.z, vz: 0 }); yaw = c.a; return !d; // 소리도 그 자리에서 듣는다
 }
 const put = (el, v) => { if (el.textContent !== v) el.textContent = v; }, tvQ = q => $('tv').querySelector(q);
@@ -6912,6 +6927,9 @@ function fxDraw(v, c, age, life) { // 효과가 사는 동안 매 장면: 바닥
   } else if (type === 'sil') { const d = vol('dome', x, y, 0, r * ease(k * 1.6), r * .5 * ease(k * 1.6), A, B, (1 - k) * .9, k); d.rotation.y = age * 3; shock(r); mark(r * .6, 1 - k, -age * 2); if (Math.random() < .5) { const a = Math.random() * 6.28, b = a + .9, f = fl0(x, y) + 6; zigzag([x + Math.cos(a) * r * .9, f, y + Math.sin(a) * r * .9], [x + Math.cos(b) * r * .9, f, y + Math.sin(b) * r * .9], 1.8, A, .12, { n: 5 }); }
   } else if (type === 'push') { shock(r * 1.15, age / .45); shock(r * 1.3, (age - .1) / .45, A, B, .7); const d = vol('dome', x, y, 0, r * ease(k * 1.3), r * .35 * ease(k * 1.3), A, B, 1 - k, k); d.rotation.y = -age * 2;
   } else if (type === 'block') { shock(r * 1.3); }
+  else if (type === 'warn' && v[5]) { // 암전과 시간 정지의 경고: 고리가 가운데로 조여들고, 다 조이면 걸린다
+    disc('warn', x, y, r, A, B, 1, k, 2); disc('warn', x, y, r * (1 - k), A, B, 1, k, 2);
+  }
   else if (type === 'warn' && v[4]) { // 하우저의 집중 포격: 바닥 표시가 떠 있다가 끝에 포탄이 내려꽂힌다
     disc('warn', x, y, r, A, B, out, k, 2); mark(r * .6, out * .8, age); const left = life - age; if (left < .35) { const m = new THREE.Mesh(smokeGeo, gmat('#ffb45a')); m.scale.set(6, 20, 6); m.position.set(x, fl0(x, y) + 20 + left * 2000, y); dyn.add(m); }
   }
@@ -7418,7 +7436,7 @@ function frame() {
   for (const c of keys) if (TURN[c]) yaw += TURN[c] * 2.5 * dt;
   if (Math.abs(mouse.nx) > 0.8 && !lobbyOpen && !locked) yaw += Math.sign(mouse.nx) * (Math.abs(mouse.nx) - 0.8) / 0.2 * 2.5 * dt;
   for (let i = extra.length - 1; i >= 0; i--) if (extra[i].until < now) extra.splice(i, 1);
-  if (S.ph !== 'live' && S.ph !== 'planted') me.done = false;
+  if (S.ph !== 'live' && S.ph !== 'planted' || !keys.has('KeyF') && !keys.has('Digit4')) me.done = false; // 키를 떼면 다시 할 수 있다: 서버가 받아 주지 않았을 때
   for (let rem = dt; rem > 1e-4; rem -= 0.05) simulate(Math.min(0.05, rem)); // 느린 기기에서도 실제 시간만큼 움직인다 (한 번에 0.05초씩 나눠 계산)
   mySound();
   const my = S.my; let alive = my && my.al && my.t != null;
@@ -7432,7 +7450,7 @@ function frame() {
     watch = follow;
   }
   // 다른 사람은 서버에서 온 위치로 부드럽게 따라간다
-  for (const q of others.values()) { const k = Math.min(1, dt * 7); q.x += (q.tx - q.x) * k; q.y += (q.ty - q.y) * k; q.a = q.ta; if (M?.boxes) q.z += (q.tz - q.z) * Math.min(1, dt * 14); }
+  for (const q of others.values()) { const k = Math.min(1, dt * 7); q.x += (q.tx - q.x) * k; q.y += (q.ty - q.y) * k; q.a = q.ta; q.pi = (q.pi || 0) + (q.tpi - (q.pi || 0)) * Math.min(1, dt * 14); q.va = (q.va ?? q.a) + Math.atan2(Math.sin(q.a - (q.va ?? q.a)), Math.cos(q.a - (q.va ?? q.a))) * Math.min(1, dt * 14); if (M?.boxes) q.z += (q.tz - q.z) * Math.min(1, dt * 14); }
   const viewer = alive ? me : others.get(watch);
   const sightWalls = extra.length ? S.br.concat(extra.filter(o=>o.r).map(o=>o.r)) : S.br;
   for (const q of others.values()) {
@@ -7445,7 +7463,7 @@ function frame() {
     let g = models.get(id);
     if (g && g.userData.sig !== sigOf(q)) { dropModel(g); g = null; }
     if (!g) { g = makeModel(q); models.set(id, g); }
-    g.position.set(q.x, q.z, q.y); g.rotation.y = -q.a; g.rotation.z = 0; g.userData.dieT = 0; g.visible = q.vis && !q.covered; g.userData.sil.visible = q.detected; g.userData.tag.visible = !S.my || S.my.t == null || q.t === S.my.t; if (g.visible) detailFor(g), animModel(g, { spd: q.spd > 20 ? q.spd : 0, fwd: q.fwd, side: q.side, cz: q.cz, air: (q.z || 0) - M.floor(q.x, q.y, q.z) > 3, shotT: q.shotT, rlT: q.rlT, rlMs: q.rlMs, hitT: q.hitT, castT: q.castT }, now, dt); // 상대 팀 이름표는 숨긴다 (관리자와 관전자는 모두 봄)
+    g.position.set(q.x, q.z, q.y); g.rotation.y = -q.a; g.rotation.z = 0; g.userData.dieT = 0; g.visible = q.vis && !q.covered; g.userData.sil.visible = q.detected; g.userData.tag.visible = !S.my || S.my.t == null || q.t === S.my.t; if (g.visible) detailFor(g), animModel(g, { spd: q.spd > 20 ? q.spd : 0, fwd: q.fwd, side: q.side, cz: q.cz, air: (q.z || 0) - M.floor(q.x, q.y, q.z) > 3, shotT: q.shotT, rlT: q.rlT, rlMs: q.rlMs, hitT: q.hitT, castT: q.castT, pi: q.pi }, now, dt); // 상대 팀 이름표는 숨긴다 (관리자와 관전자는 모두 봄)
     if (q.spd > 100 && now - (q.step || 0) > 330 && !hushed(q, q.fl)) { q.step = now; stepSound(dist(me, q), panOf(q), q); } // 뛰는 사람의 발소리 (걸으면 안 남)
     if (my && q.t !== my.t) { q.trail = q.trail || []; if (q.spd > 20 && now - (q.trT || 0) > 350) { q.trT = now; q.trail.push([q.tx, q.ty, now, q.z]); } while (q.trail.length && now - q.trail[0][2] > 8000) q.trail.shift(); } // 소나의 발자국 추적용: 적이 지나간 자리
   }
@@ -7588,7 +7606,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   } else if (hold) { // 방금 쓰러진 자리를 잠깐 더 비춘다
   } else if (others.has(watch)) {
     const q = others.get(watch), qe = EYE - (q.cz ? 10 : 0) + q.z;
-    camera.position.set(q.x, qe, q.y); camera.lookAt(q.x + Math.cos(q.a), qe, q.y + Math.sin(q.a));
+    camera.position.set(q.x, qe, q.y); camera.lookAt(q.x + Math.cos(q.va), qe + Math.tan(q.pi), q.y + Math.sin(q.va));
   } else { camera.position.set(W / 2, Math.max(H, W / camera.aspect) / 1.45, H / 2 + 1); camera.lookAt(W / 2, 0, H / 2); }
   const cine = !!finNow && (now - finNow.t > FIN_CUT && apexT(now) < (finNow.apex === 'requiem' ? 5.2 : 5.5) || !finNow.apex && !alive && !others.has(watch)); if (cine) alive = false; // 어디에 있든 모두 같은 장면으로 본다. 볼 눈이 없는 사람은 처음부터
   finFrame(now, !cine); const fp = alive || others.has(watch) || hold || !!finNow;
@@ -7596,29 +7614,32 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   for (const o of mapGroup.children) if (o.name === 'site') o.visible = !cine && !finNow?.apex; // 거점 글자가 마무리를 가리지 않게
   if (mapGroup.userData.roofs) mapGroup.userData.roofs.visible = fp; // 위에서 내려다볼 때는 집 지붕을 걷어 안이 보이게 한다
   if (!alive && inEye && others.has(watch) && models.has(watch)) models.get(watch).visible = false;
-  const zoom = scoped(), ads = alive && aiming(), rush = alive && (me.dashT > 0 || me.launchT > 0) ? 8 : 0, fov = ads ? AIMFOV[me.w] : 75 + rush; // 돌진할 때 시야가 살짝 넓어져 빨라 보인다
+  const seen = !alive && !cine && inEye && others.get(watch) || null; if (eyeId !== (seen && watch)) { eyeId = seen && watch; kick = 0; insT = 0; } // 관전: 이 사람의 손과 총을 그린다
+  const hand = seen ? { w: seen.w, knife: !!(seen.hs & 4), ads: !!(seen.hs & 1), sk: seen.hs & 4 ? seen.kk : seen.sk, t: seen.t, c: seen.c, k: seen.k, mov: seen.spd > 20, gnd: true, rl: seen.rlT && now >= seen.rlT && now - seen.rlT < seen.rlMs ? 1 - (now - seen.rlT) / seen.rlMs : 0 }
+    : { w: me.w, knife: me.knife, ads: alive && aiming(), sk: my && (me.knife ? bag.eq.knife : my.sk), t: my?.t, c: my?.c, k: my?.k, mov: me.mov, gnd: me.gnd, rl: Math.max(0, me.rl) / WEAPONS[me.w].rl };
+  const zoom = seen ? hand.ads && (hand.w === 'sniper' || hand.w === 'dmr') : scoped(), ads = hand.ads, rush = alive && (me.dashT > 0 || me.launchT > 0) ? 8 : 0, fov = ads ? AIMFOV[hand.w] : 75 + rush; // 돌진할 때 시야가 살짝 넓어져 빨라 보인다
   const near = finNow?.f?.q && cine ? 55 * finNow.s : insT && kitOf(+vmKey.slice(-2)) ? .7 : 2; /* 초월을 둘러볼 때 손과 까마귀가 눈앞에서 잘리지 않게 */ // 마무리를 찍는 카메라 코앞에 걸리는 등이나 난간은 건너뛴다
   if (camera.fov !== fov || camera.near !== near) { camera.fov = fov; camera.near = near; camera.updateProjectionMatrix(); }
-  const gkey = me.knife ? 'knife' : me.w, gsk = my ? (me.knife ? bag.eq.knife : my.sk) || 0 : 0, gk = SKINS[gsk - 1] ? gsk : 0; if (my && gkey + my.t + my.c + gk !== vmKey) viewGun(gkey, my.t, gk);
-  vm.visible = !!alive && !zoom && !(finNow?.apex && apexT(now) > 1 && apexT(now) < (finNow.apex === 'sync' && finNow.by === myId ? 5.44 : 5.86)); /* 초월의 마무리가 도는 동안 총을 내린다 */ kick *= 0.8;
-  const bob = me.mov && me.gnd ? Math.sin(now / 110) * 0.08 : 0; // 걸을 때 총이 살짝 흔들린다
-  vm.position.x += ((ads ? 0 : 1.56) - vm.position.x) * 0.3; if (me.gnd && !wasGnd) landT = now; wasGnd = me.gnd;
+  const gkey = hand.knife ? 'knife' : hand.w, gk = SKINS[hand.sk - 1] ? hand.sk : 0; if (hand.c && gkey + hand.t + hand.c + gk !== vmKey) { viewGun(gkey, hand.t, gk, hand.c); if (seen && eyeGun !== eyeId) drawT = -1e9; } eyeGun = eyeId; // 다른 사람으로 막 바꿨을 때는 꺼내는 동작을 건너뛴다
+  vm.visible = !!(alive || seen) && !zoom && !(finNow?.apex && apexT(now) > 1 && apexT(now) < (finNow.apex === 'sync' && finNow.by === myId ? 5.44 : 5.86)); /* 초월의 마무리가 도는 동안 총을 내린다 */ const ez = k => 1 - Math.pow(1 - k, dt * 60); /* 60프레임에서 한 장면에 k만큼 다가가는 빠르기. 느린 기기에서도 걸리는 시간이 같다 */ kick *= Math.max(shotAt, slashAt) >= now ? .8 : 1 - ez(.2); // 쏜 장면에서는 총구 불꽃이 보이게 조금만 줄인다
+  const bob = hand.mov && hand.gnd ? Math.sin(now / 110) * 0.08 : 0; // 걸을 때 총이 살짝 흔들린다
+  vm.position.x += ((ads ? 0 : 1.56) - vm.position.x) * ez(.3); if (me.gnd && !wasGnd) landT = now; wasGnd = me.gnd;
   const land = Math.max(0, 1 - (now - landT) / 180), tier = gk ? SKINS[gk - 1].t : 0, busy = ads || kick > .3; // 조준하거나 쏘면 꺼내기와 살펴보기를 바로 멈춘다
-  if (busy || me.rl > 0) insT = 0; if (showing && !insT) { showing.stop(); showing = null; } if (busy) drawT = -1e9; if (insT && now - insT > INS[tier] * 1000) insT = 0;
-  sway += (Math.max(-0.12, Math.min(0.12, (yaw - vmYaw) * 2.5)) - sway) * 0.2; vmYaw = yaw; // 몸을 돌리면 총이 조금 늦게 따라온다
-  vm.position.y += ((ads ? (GUNX[gkey][1]?-.87:-.53) - (!me.knife && kitOf(gk)?.aim || 0) * (GUNX[gkey][1] ? 1 : .6) : -1.53) + bob - land * 0.25 - vm.position.y) * 0.3;
+  if (busy || hand.rl > 0) insT = 0; if (showing && !insT) { showing.stop(); showing = null; } if (busy) drawT = -1e9; if (insT && now - insT > INS[tier] * 1000) insT = 0;
+  sway += (Math.max(-0.12, Math.min(0.12, (yaw - vmYaw) * 2.5)) - sway) * ez(.2); vmYaw = yaw; // 몸을 돌리면 총이 조금 늦게 따라온다
+  vm.position.y += ((ads ? (GUNX[gkey][1]?-.87:-.53) - (!hand.knife && kitOf(gk)?.aim || 0) * (GUNX[gkey][1] ? 1 : .6) : -1.53) + bob - land * 0.25 - vm.position.y) * ez(.3);
   if (vm.visible && vm.children[0]) {
-    const mo = gunMotion(gkey, tier, { k: gk, eq: Math.min(1, (now - drawT) / 1000 / EQ[tier]), ins: insT ? (now - insT) / 1000 / INS[tier] : 0, rl: me.rl > 0 && !me.knife ? Math.min(1, 1 - me.rl / WEAPONS[me.w].rl) : 0, since: (now - shotAt) / 1000, shots: shotN, kick, ads: ads ? 1 : 0, pow: S.my?.k || 0, sk: SKINS[gk - 1]?.deco });
+    const mo = gunMotion(gkey, tier, { k: gk, eq: Math.min(1, (now - drawT) / 1000 / EQ[tier]), ins: insT ? (now - insT) / 1000 / INS[tier] : 0, rl: hand.rl > 0 && !hand.knife ? 1 - hand.rl : 0, since: (now - shotAt) / 1000, shots: shotN, kick, ads: ads ? 1 : 0, pow: hand.k || 0, sk: SKINS[gk - 1]?.deco });
     if (finNow?.apex === 'sync' && finNow.by === myId && kitOf(gk)?.own) { const T = apexT(now), e = Math.min(1, Math.max(0, (T - 5.5) / .3)), g = e * e * (3 - 2 * e) * Math.min(1, Math.max(0, (6 - T) / .2)); mo.st.glow = 1.2 * g; mo.st.whirl = (mo.st.whirl || 0) + e * 2; } // 별빛이 돌아와 검 속 은하가 한 번 세게 빛난다
-    held1P = mo; gunPose = gunPose.map((v, i) => v + (mo.pose[i] - v) * .45); moveGun(vm.children[0], gk, now / 1000, gkey, mo);
+    held1P = mo; { const e = ez(.45); gunPose = gunPose.map((v, i) => v + (mo.pose[i] - v) * e); } moveGun(vm.children[0], gk, now / 1000, gkey, mo);
   } else skinTime.value = now / 1000;
-  const gp = gunPose, kit = kitOf(gk), tilt = kit?.hold?.[me.knife ? 2 : +!GUNX[gkey][1]] || me.knife && KNIFE_UP; holdK += ((ads || !tilt || insT && !kit?.own ? 0 : 1) - holdK) * .3; vm.children[0]?.position.set(gp[0], gp[1], gp[2]);
-  vm.position.z = -4.3 + kick * 0.4; vm.rotation.set(kick * 0.05 + gp[3], (ads ? 0 : HIP + sway) + gp[4], (me.knife ? -kick * 0.3 : 0) + gp[5]);
+  const gp = gunPose, kit = kitOf(gk), tilt = kit?.hold?.[hand.knife ? 2 : +!GUNX[gkey][1]] || hand.knife && KNIFE_UP; holdK += ((ads || !tilt || insT && !kit?.own ? 0 : 1) - holdK) * ez(.3); vm.children[0]?.position.set(gp[0], gp[1], gp[2]);
+  vm.position.z = -4.3 + kick * 0.4; vm.rotation.set(kick * 0.05 + gp[3], (ads ? 0 : HIP + sway) + gp[4], (hand.knife ? -kick * 0.3 : 0) + gp[5]);
   if (tilt) { const h = tilt.map(v => v * holdK), o = vm.children[0]; if (o) { o.position.x += h[0]; o.position.y += h[1]; o.position.z += h[2]; o.rotation.set(h[3], h[4], h[5]); } } // 초월은 옆모습이 보이게 조금 비껴 든다. 조준하면 제자리
-  if (vm.children[0] && me.knife) { const s = (now - slashAt) / 1000; if (s < SLASH) { vm.position.z = -4.3; vm.rotation.x -= kick * .05; vm.rotation.z += kick * .3; } vm.updateMatrix(); if (!insT) kit?.swing ? kit.swing(vm.children[0], s, slashN, slashAt === slashHit, vm.matrix, tilt) : knifeSwing(vm.children[0], s, slashN, tilt); } // 싱크 검은 제 동작으로 벤다. 간격과 판정은 다른 칼과 같다
+  if (vm.children[0] && hand.knife) { const s = (now - slashAt) / 1000; if (s < SLASH) { vm.position.z = -4.3; vm.rotation.x -= kick * .05; vm.rotation.z += kick * .3; } vm.updateMatrix(); if (!insT) kit?.swing ? kit.swing(vm.children[0], s, slashN, slashAt === slashHit, vm.matrix, tilt) : knifeSwing(vm.children[0], s, slashN, tilt); } // 싱크 검은 제 동작으로 벤다. 간격과 판정은 다른 칼과 같다
   if (vm.visible && vm.children[0]) poseHands(vm.children[0], gkey, held1P);
   if (vm.children[0]) showFrame(vm.children[0], gk, gkey, insT && vm.visible ? (now - insT) / 1000 : 0, camera);
-  flashM.visible = kick > 0.55 && !me.knife; if (gk) { flashM.scale.setScalar(kick * (.3 + tier * .05)); flashM.rotation.z = shotN * 2.4; } else flashM.scale.setScalar(classic() ? .14 + kick*.12 : .4 + kick*.5); // 쏘는 순간의 총구 불꽃
+  flashM.visible = kick > 0.55 && !hand.knife; if (gk) { flashM.scale.setScalar(kick * (.3 + tier * .05)); flashM.rotation.z = shotN * 2.4; } else flashM.scale.setScalar(classic() ? .14 + kick*.12 : .4 + kick*.5); // 쏘는 순간의 총구 불꽃
   camera.userData.sky.position.copy(camera.position);
   mapGroup.userData.sortWalls?.(camera.position); VX.flush();
   if (apexT(now)) APEX.lean = leanEffects, APEX.draw(finNow, apexT(now), scene, camera); else renderer.render(scene, camera);
@@ -7650,14 +7671,14 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     ctx.restore();
   }
   if (alive && S.kit?.warp) { ctx.fillStyle = 'rgba(5,23,32,.72)'; ctx.fillRect(CW / 2 - 250, CH * .3 - 30, 500, 44); text('화면이 일그러집니다! 렌즈에서 눈을 떼세요', CW / 2, CH * .3, 24, '#fff'); }
-  if (healed > 0.02) { ctx.fillStyle = `rgba(80,230,120,${healed * 0.3})`; ctx.fillRect(0, 0, CW, CH); healed *= 0.93; }
+  if (healed > 0.02) { ctx.fillStyle = `rgba(80,230,120,${healed * 0.3})`; ctx.fillRect(0, 0, CW, CH); healed *= Math.pow(.93, dt * 60); }
   if (alive && playing()) { // 내가 걸린 효과를 글자와 화면 가장자리 색으로 알려 준다
     const edge = (rgb, msg, row) => { const g = ctx.createRadialGradient(CW / 2, CH / 2, CH * 0.3, CW / 2, CH / 2, CW * 0.6); g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(1, `rgba(${rgb},.45)`); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); text(msg, CW / 2, CH * (0.3 + row * 0.05), 24, `rgb(${rgb})`); };
     if (inZone('burn')) edge('255,140,60', '불 위에 있습니다! 밖으로 나가세요', 1);
     if (inZone('heal')) edge('110,230,140', '치유 장판 위: 체력 회복 중', 2);
     if (S.rv.some(([x, y, r, team]) => team !== S.my.t && dist(me, { x, y }) < r)) text('적에게 위치가 드러났습니다', CW / 2, CH * 0.45, 22, '#ffd166');
   }
-  if (hurt > 0.02) { ctx.fillStyle = `rgba(255,0,0,${hurt * 0.35})`; ctx.fillRect(0, 0, CW, CH); hurt *= 0.9; }
+  if (hurt > 0.02) { ctx.fillStyle = `rgba(255,0,0,${hurt * 0.35})`; ctx.fillRect(0, 0, CW, CH); hurt *= Math.pow(.9, dt * 60); }
   if (alive && playing()) { // 스킬을 쓴 순간 캐릭터 색 빛, 돌진할 때 속도선, 체력이 낮을 때 심장 박동
     const edgeGlow = (col, a, inner = 0.3) => { const g = ctx.createRadialGradient(CW / 2, CH / 2, CH * inner, CW / 2, CH / 2, CW * 0.62), c = new THREE.Color(col), rgbS = `${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0}`; g.addColorStop(0, `rgba(${rgbS},0)`); g.addColorStop(1, `rgba(${rgbS},${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); };
     const ck = (now - castT) / (now - ultT < 900 ? 900 : 380); if (ck < 1) { castPulse(ck); edgeGlow(castCol,(1-ck)*(castKey==='X' ? .45 : .22)); }
@@ -7665,11 +7686,11 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     if (me.dashT > 0 || me.launchT > 0 || me.slideT > 0.3) { ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 28; i++) { const a = i * 2.39996 + now / 37, r0 = CH * (0.32 + Math.random() * 0.1); ctx.moveTo(CW / 2 + Math.cos(a) * r0, CH / 2 + Math.sin(a) * r0); ctx.lineTo(CW / 2 + Math.cos(a) * CW, CH / 2 + Math.sin(a) * CW); } ctx.stroke(); }
     if (my.hp <= 30) { const beat = Math.max(0, Math.sin(now / 140)) ** 6 * 0.25 + 0.2 + (30 - my.hp) / 100; edgeGlow('#ff1a1a', beat, 0.25); if (now - (lowHpT || 0) > 850) { lowHpT = now; play('heart', 0.8); } }
   }
-  if (alive && zoom) { // 조준경: 가운데 원만 보이고 바깥은 가린다
+  if ((alive || seen) && zoom) { // 조준경: 가운데 원만 보이고 바깥은 가린다
     const rad = Math.min(CW, CH) * 0.42;
     ctx.fillStyle = '#05070c'; ctx.beginPath(); ctx.rect(0, 0, CW, CH); ctx.arc(CW / 2, CH / 2, rad, 0, Math.PI * 2, true); ctx.fill();
     ctx.strokeStyle = '#05070c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(CW / 2 - rad, CH / 2); ctx.lineTo(CW / 2 + rad, CH / 2); ctx.moveTo(CW / 2, CH / 2 - rad); ctx.lineTo(CW / 2, CH / 2 + rad); ctx.stroke();
-  } else if (alive) { // 조준점: 설정에서 고른 그림
+  } else if (alive || seen) { // 조준점: 설정에서 고른 그림
     ctx.globalAlpha = featNow ? 0 : OPT.alpha; ctx.drawImage(xhair, (CW >> 1) - 40, (CH >> 1) - 40); ctx.globalAlpha = 1;
   }
 
@@ -7842,6 +7863,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     }
   }
   if (!alive && !cine && !seeing() && others.has(watch)) text('관전 중: ' + others.get(watch).n + (ADMIN ? '' : ' (클릭하면 다음 팀원)'), CW / 2, 84, 20, '#ffd166');
+  if (seen) text(`체력 ${seen.hp} · ${hand.knife ? '근접 무기' : WEAPONS[hand.w].name + (hand.rl ? ' 재장전' : seen.hs == null ? '' : ' ' + (seen.hs >> 4))}`, CW / 2, seeing() ? CH - 150 : 110, 17, '#dcf2ff');
   document.body.classList.toggle('play', !ADMIN && !spec && !lobbyOpen);
   if (!ADMIN && !lobbyOpen && !locked && !shopOn() && !pickMap && alive && !TOUCH) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(CW/2-149,70,298,30);text('클릭하여 조준　 /　 ESC 메뉴 · 나가기',CW/2,90,13,'#d5f6f0'); }
   if (S.pz) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, CH / 2 - 60, CW, 90); text('일시정지', CW / 2, CH / 2, 44, '#ffd166'); }
@@ -8165,7 +8187,7 @@ if (VER[0] !== '_' && !ADMIN) {
   }, 1000);
 }
 { const q = new URLSearchParams(location.search).get('q'); if (q && !local) { history.replaceState(null, '', '?'); if (q === '1') seek(true); else call1('끝난 매칭입니다. 다시 찾아 주세요.'); } } // ?q=1: 들어오자마자 상대 찾기, ?q=0: 없어진 매칭 방에서 돌아옴
-frame();
+frame(); bootEnd();
 </script>
 </body>
 </html>
