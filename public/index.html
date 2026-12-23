@@ -1289,7 +1289,7 @@ const glossy = (c, rough, metal) => { const k = c + rough + metal; if (!matCache
 const pmCache = {}, pm = (c, rough = 0.6, metal = 0.15) => GFX !== 'high' ? glossy(c, rough, metal) : pmCache[c + rough + metal] || (pmCache[c + rough + metal] = new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal }));
 // SKINS-BEGIN (test.js도 이 구간을 읽는다)
 // 총 스킨: 컨셉 하나가 무기 11종 전부에 있다. 번호 = 배열 순서 + 1이고 저장되므로 새 컨셉은 맨 뒤에만 붙인다.
-// gift가 있으면 뽑기에서 빠지는 선물 스킨, t 등급, c [쇠, 어두운 부분, 장식, 빛(예광탄, 총구 불꽃)], pat 무늬(PATTERN), deco 덧붙이는 모양(DECO), snd 총소리에 얹는 음 [처음, 끝, 종류, 길이], flow 무늬가 흐르는 빠르기
+// gift(마지막 날)가 있으면 기간 한정 스킨: 받는 기간과 그 뒤에도 뽑기에서 늘 빠진다. 기간 한정은 꼭 gift를 적는다. t 등급, c [쇠, 어두운 부분, 장식, 빛(예광탄, 총구 불꽃)], pat 무늬(PATTERN), deco 덧붙이는 모양(DECO), snd 총소리에 얹는 음 [처음, 끝, 종류, 길이], flow 무늬가 흐르는 빠르기
 const TIERS = [{ n: '일반', c: '#9db2c0', p: 47.5 }, { n: '희귀', c: '#45a6ff', p: 30 }, { n: '영웅', c: '#b16cff', p: 15 }, { n: '전설', c: '#ffb52e', p: 5.5 }, { n: '신화', c: '#ff4a70', p: 1.5 }, { n: '초월', c: '#7df4ff', p: .5 }];
 const SKINS = [
   { n: '모래바람', t: 0, c: ['#8d7b5e', '#4b4032', '#e2c98f', '#ffe2a0'], d: '바짝 마른 사막의 얼룩무늬' },
@@ -4503,7 +4503,7 @@ function takeGift(k, guns) {
   startPull(one ? got : got.filter(g => g.w === 'rifle'), () => { showGot(got, one ? 1 : 6, one ? '장착' : '모두 장착', false, () => { loadBag(); for (const w of SKIN_GUNS) if (bag.own[k + w]) bag.eq[w] = k; saveBag(); sendSkins(); $('reveal').classList.remove('open'); photoJobs.length = 0; armoryUI(); }); if (!one) look.w = 'rifle'; });
 }
 $('odds').textContent = '한 번 뽑을 때 확률'; for (const T of TIERS) { const b = document.createElement('b'); b.textContent = `${T.n} ${T.p}%`; b.className = 't' + TIERS.indexOf(T); b.style.setProperty('--c', T.c); $('odds').append(b); }
-$('odds').append('　이미 가진 스킨은 나오지 않습니다. 성능은 모두 같습니다.');
+$('odds').append('　이미 가진 스킨과 기간 한정 스킨은 나오지 않습니다. 성능은 모두 같습니다.');
 $('gunView').onclick = () => { lookI = performance.now() / 1000; };
 $('wear').onclick = () => { loadBag(); if (!bag.own[look.k + look.w]) return; if (bag.eq[look.w] === look.k) delete bag.eq[look.w]; else bag.eq[look.w] = look.k; saveBag(); sendSkins(); photoJobs.length = 0; armoryUI(); };
 function draw(n) {

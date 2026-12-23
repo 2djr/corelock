@@ -858,6 +858,9 @@ console.log('규칙 점검 통과');
   let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647, hit = TIERS.map(() => 0), N = 40000;
   for (let i = 0; i < N; i++) hit[SKINS[drawSkin({}, rnd).k - 1].t]++;
   TIERS.forEach((t, i) => assert(Math.abs(hit[i] / N * 100 - t.p) < 1, `${t.n} 확률 ${hit[i] / N * 100}`));
+  { // 기간 한정은 뽑기로 못 얻는다: 붉은 양과 화이트 크리스마스, 그리고 앞으로 gift를 적을 어떤 스킨도(구미호에 잠깐 적어 본다)
+    for (const n of ['붉은 양', '화이트 크리스마스']) assert(SKINS.find(s => s.n === n).gift, n); assert(SKINS.every(s => s.gift || !s.from && !s.pick), '기간 한정이면 gift를 적는다');
+    const fox = SKINS.find(s => s.n === '구미호'), all = {}; fox.gift = '2099-01-01'; for (let d; d = drawSkin(all, rnd);) { assert(!SKINS[d.k - 1].gift, SKINS[d.k - 1].n + '이(가) 뽑기에서 나옴'); all[d.k + d.w] = 1; } delete fox.gift; assert.strictEqual(Object.keys(all).length, total - SKIN_GUNS.length); }
   const own = {}; for (let i = 0; i < total; i++) { const d = drawSkin(own, rnd); assert(d && !own[d.k + d.w], '가진 스킨이 또 나옴'); assert(!SKINS[d.k - 1].gift, '선물 스킨은 뽑기에서 나오지 않는다'); own[d.k + d.w] = 1; } assert.strictEqual(drawSkin(own, rnd), null);
 
   const K = { key: sb.ADMIN_KEY };
