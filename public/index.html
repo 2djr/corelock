@@ -488,6 +488,7 @@
 <script defer src="apex.js"></script>
 <script defer src="apexland.js"></script>
 <script defer src="solarfin.js"></script>
+<script defer src="moonfin.js"></script>
 <script defer src="apexfin.js"></script>
 <script defer src="apexshow.js"></script>
 <script defer src="hands.js"></script>
@@ -5583,7 +5584,7 @@ function pupFrame(n, T, own, L) { // own: 아직 보던 눈 그대로
   if (!own) { const a = n.view + c.yaw, d = p.F * .6516 * n.s * c.d; camera.position.set(n.x + Math.cos(a) * d, h + c.h * n.s, n.y + Math.sin(a) * d); camera.lookAt(n.x, h + c.look * n.s, n.y); }
 }
 // 전장 위의 초월 마무리(apexland.js)가 보는 쪽. near: 내 눈에서 그 자리가 바로 보이면 눈에서 이어서 날아가고, 아니면 가장 트인 쪽에서 본다
-const apexView = (x, y) => { const X = camera.position.x - x, Z = camera.position.z - y, d = Math.hypot(X, Z); if (d > 30 && d < 1000 && openWay(x, y, Math.atan2(Z, X), d) >= d) return { near: true, yaw: Math.atan2(X, Z) }; let best = -1, v = 0; for (let i = 0; i < 24; i++) { const a = i * TAU / 24, o = Math.min(openWay(x, y, a - .13, 480), openWay(x, y, a, 480), openWay(x, y, a + .13, 480)); if (o > best) { best = o; v = a; } } return { near: false, yaw: Math.atan2(Math.cos(v), Math.sin(v)) }; };
+const apexView = (x, y) => { const X = camera.position.x - x, Z = camera.position.z - y, d = Math.hypot(X, Z), o = { tall: WALLH / 100, low: M.boxes ? 7 : 0 }; if (d > 30 && d < 1000 && openWay(x, y, Math.atan2(Z, X), d) >= d && (!M.boxes || lowRoof(x, y) === 1 && lowRoof(camera.position.x, camera.position.z) === 1)) return { ...o, near: true, free: d / 24, yaw: Math.atan2(X, Z) }; let best = -1, v = 0; for (let i = 0; i < 24; i++) { const a = i * TAU / 24, o = Math.min(openWay(x, y, a - .13, 480), openWay(x, y, a, 480), openWay(x, y, a + .13, 480)); if (o > best) { best = o; v = a; } } return { ...o, near: false, free: best / 24, yaw: Math.atan2(Math.cos(v), Math.sin(v)) }; };
 const heroGun = by => { const o = by === myId ? me : others.get(by), w = o?.knife ? 'knife' : o?.w; return SKIN_GUNS.includes(w) ? w : 'rifle'; };
 function startFin([x, y, k, by]) {
   const now = finT = performance.now(), sk = SKINS[k - 1], T = sk.t; finLife = lifeOf(k); if (PUPS[sk.n]) { startPup([x, y, k, by]); finNow.life = finLife; finShow(k, by, { x, y }); return; }
@@ -6860,7 +6861,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   const cine = !!finNow && (now - finNow.t > FIN_CUT && apexT(now) < (finNow.apex === 'requiem' ? 5.2 : 5.5) || !finNow.apex && !alive && !others.has(watch)); if (cine) alive = false; // 어디에 있든 모두 같은 장면으로 본다. 볼 눈이 없는 사람은 처음부터
   finFrame(now, !cine); const fp = alive || others.has(watch) || !!finNow;
   scene.fog.far = fp ? 3200 : 1e6; scene.fog.near = fp ? 900 : 1e6 - 1;
-  for (const o of mapGroup.children) if (o.name === 'site') o.visible = !cine; // 거점 글자가 마무리를 가리지 않게
+  for (const o of mapGroup.children) if (o.name === 'site') o.visible = !cine && !finNow?.apex; // 거점 글자가 마무리를 가리지 않게
   if (mapGroup.userData.roofs) mapGroup.userData.roofs.visible = fp; // 위에서 내려다볼 때는 집 지붕을 걷어 안이 보이게 한다
   if (!alive && others.has(watch) && models.has(watch)) models.get(watch).visible = false;
   const zoom = scoped(), ads = alive && aiming(), rush = alive && (me.dashT > 0 || me.launchT > 0) ? 8 : 0, fov = ads ? AIMFOV[me.w] : 75 + rush; // 돌진할 때 시야가 살짝 넓어져 빨라 보인다
