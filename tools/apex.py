@@ -52,7 +52,7 @@ def warp(img, k, inter=cv2.INTER_AREA):  # k배 사진 → 원판
     M = M0.copy(); M[:, :2] /= k; q = 1 / np.hypot(M[0, 0], M[0, 1])
     if q > 1.3: img = cv2.GaussianBlur(img, (0, 0), q * .32)
     M[:, 2] += (M[:, :2] @ np.array([.5, .5])) - .5; return cv2.warpAffine(img, M, (CW, CH), flags=cv2.INTER_CUBIC if img.ndim == 3 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE if img.ndim == 3 else cv2.BORDER_CONSTANT)
-plate = np.clip(warp(src, 4), 0, 255).astype(np.uint8); ctx = dict(raw=np.clip(warp(big, 4), 0, 255).astype(np.uint8), np=np, cv2=cv2, uu=uu, vv=vv, poly=poly, blur=blur, dist=dist, lift=lift, masks=masks, G=G, K=K, warp=warp, plate=plate, M0=M0)
+plate = np.clip(warp(src, 4), 0, 255).astype(np.uint8); ctx = dict(big=big, raw=np.clip(warp(big, 4), 0, 255).astype(np.uint8), np=np, cv2=cv2, uu=uu, vv=vv, poly=poly, blur=blur, dist=dist, lift=lift, masks=masks, G=G, K=K, warp=warp, plate=plate, M0=M0)
 def spots(H, off): return lift(uu, vv, H + off)
 parts = []
 for p in G['parts'](ctx):

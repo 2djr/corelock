@@ -183,6 +183,7 @@
   .pane .cta{align-self:flex-start}
   #shop{box-sizing:border-box;width:min(1040px,96vw);border-radius:0;background:#041620ed;border:1px solid #8ccac544;border-top:3px solid #7af6e3;bottom:130px;max-height:calc(100dvh - 212px);overflow:auto}
   #credits{color:#adf9ec;line-height:1.6}
+  #sell{margin:6px 0 2px;padding:9px 16px;background:#4a3512;border:1px solid #ffd984;border-radius:1px;color:#ffe6a8;font-weight:700}#sell:hover{background:#6b4d18}
   #guns{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
   #guns button{text-align:left;background:#173444;border:1px solid #7ef5f127;border-radius:1px;padding:10px}
   #guns button:hover,#guns button.on{background:#245e64;border-color:var(--ice,#74ffdc)}
@@ -369,7 +370,7 @@
   <button data-k="menu" style="right:402px;top:70px;width:52px;height:52px;font-size:12px">메뉴</button>
 </div>
 <section id="tut" aria-live="polite" hidden><small id="tutI"></small><h2 id="tutT"></h2><p id="tutP"></p><div class="row"><span id="tutN"></span><button id="tutSkip"></button><button id="tutQuit"></button></div></section>
-<div id="shop"><div id="credits"></div><div class="row" id="guns"></div></div>
+<div id="shop"><div id="credits"></div><button id="sell" hidden></button><div class="row" id="guns"></div></div>
 <div id="admin">
   <div id="akey" hidden><h3>관리자</h3><input id="apw" type="password" placeholder="관리자 암호" aria-label="관리자 암호"> <button id="ago">들어가기</button><div id="aerr"></div></div>
   <div id="actl" hidden>
@@ -511,6 +512,8 @@
 <script defer src="apex.js"></script>
 <script defer src="apexfin.js"></script>
 <script defer src="apexshow.js"></script>
+<script defer src="hands.js"></script>
+<script defer src="reaper.js"></script>
 <script defer src="requiem.js"></script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js';
@@ -1473,7 +1476,7 @@ function skyMirror() { // 쇠와 비늘에 비치는 둘레 풍경: 해, 구름,
     const W2 = Math.max(1, w >> 1), H2 = Math.max(1, h >> 1), q = new Float32Array(W2 * H2 * 3); for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) for (let c = 0; c < 3; c++) { let t = 0, k = 0; for (let j = -1; j < 3; j++) for (let i = -1; i < 3; i++) { const g = (i === 0 || i === 1 ? 3 : 1) * (j === 0 || j === 1 ? 3 : 1); t += g * px[(Math.max(0, Math.min(h - 1, y * 2 + j)) * w + (x * 2 + i + w * 2) % w) * 3 + c]; k += g; } q[(y * W2 + x) * 3 + c] = t / k; } px = q; w = W2; h = H2; }
   return mipTex(mips[0].data, W, Hh, mips);
 }
-const RQ = window.requiem(THREE, { apexGeo: (...a) => apexGeo(...a), apexMat: (...a) => apexMat(...a), bladeGeo: (...a) => bladeGeo(...a), wrapped: (...a) => wrapped(...a), refit: (...a) => refit(...a), joined: k => joined(k), unpack: (...a) => unpack(...a), pm: (...a) => pm(...a), pulseMat: c => pulseMat(c), get APEX_FIT() { return APEX_FIT; }, get PARTS() { return PARTS; }, get octGeo() { return octGeo; }, get skinTime() { return skinTime; } }); // 초월 레퀴엠(requiem.js)
+const RQ = window.requiem(THREE, { arm: c => HANDS(c), grip: w => GUNX[w][1] || -1, apexGeo: (...a) => apexGeo(...a), apexMat: (...a) => apexMat(...a), bladeGeo: (...a) => bladeGeo(...a), wrapped: (...a) => wrapped(...a), refit: (...a) => refit(...a), joined: k => joined(k), unpack: (...a) => unpack(...a), pm: (...a) => pm(...a), pulseMat: c => pulseMat(c), get APEX_FIT() { return APEX_FIT; }, get PARTS() { return PARTS; }, get octGeo() { return octGeo; }, get skinTime() { return skinTime; } }); // 초월 레퀴엠(requiem.js)
 let mirrorU; const mirrorOf = () => mirrorU || (mirrorU = { value: skyMirror() });
 // 사진 총: 스킨의 deco 이름이 relief.js에 있으면 총은 기준 그림에서 뜬 모델(castGun)과 그림을 쓴다. 그림은 처음 쓸 때 받고, 오기 전에는 쇠 색으로 보인다
 const CAST_ART = { thunder: ['art/gun-thunder.webp', 'art/gun-thunder-n.webp'], deep: ['art/gun-deep.webp', 'art/gun-deep-n.webp'], galaxy: ['art/gun-galaxy.webp', 'art/gun-galaxy-n.webp'], tiger: ['art/gun-tiger.webp', 'art/gun-tiger-n.webp'], jade: ['art/gun-jade.webp', 'art/gun-jade-n.webp'], frost: ['art/gun-frost.webp', 'art/gun-frost-n.webp'], fox: ['art/gun-fox.webp', 'art/gun-fox-n.webp'], orrery: ['art/gun-orrery.webp', 'art/gun-orrery-n.webp'], phoenix: ['art/gun-phoenix.webp', 'art/gun-phoenix-n.webp'], xmas: ['art/gun-xmas.webp', 'art/gun-xmas-n.webp'], dragon: ['art/gun-dragon.webp', 'art/gun-dragon-n.webp'], ram: ['art/gun-ram.webp', 'art/gun-ram-n.webp'], moon: ['art/gun-moon.webp', 'art/gun-moon-n.webp'], sun: ['art/gun-sun.webp', 'art/gun-sun-n.webp'], requiem: ['art/gun-requiem.webp', 'art/gun-requiem-n.webp'] };
@@ -2262,7 +2265,7 @@ function shadeMat(rim = '#9fc4ff', rimK = 0.25, opt = {}, flat = false, skin = f
   return m;
 }
 // 손과 무기는 함께 움직이므로 위치와 색을 정점에 저장해 한 번에 그린다.
-const heldMaterial = shadeMat();
+const heldMaterial = shadeMat(), HANDS = window.hands(THREE, { pm: (...a) => pm(...a), rbox: (...a) => rbox(...a), bake: g => bakeParts(g), mat: heldMaterial });
 const heldCache = new Map();
 let heldCharacter;
 // 조각들을 한 덩어리로 굽는다. bones를 주면 조각마다 가장 가까운 뼈 번호를 적는다.
@@ -2318,7 +2321,7 @@ const PARTS = {
 };
 // 총 하나를 굽는다. 움직이는 조각은 따로 구워 자식으로 붙이고, animGun이 매 장면 움직인다. hands: 함께 들어갈 손 [오른손, 왼손]
 // 초월 총을 살펴볼 때만 켜지는 코로나: 가려진 달 둘레의 흰 빛, 정오의 햇살. [자리, 크기, 켜는 값, 안쪽 반지름, 색 둘]
-const CORONA = { moon: [[0, .148, -1.84], 2.7, 'ecl', .262, '#fff3d6', '#e0a640', .64], sun: [[0, .083, -1.62], 3.1, 'flare', .12, '#ffe9a0', '#ff7a1e', .66], requiem: [[0, -.879, -2.214], 1.7, 'flare', .03, '#e9d8ff', '#7a3cff', .42] }, coronaMats = {};
+const CORONA = { moon: [[0, .148, -1.84], 2.7, 'ecl', .262, '#fff3d6', '#e0a640', .64], sun: [[0, .083, -1.62], 3.1, 'flare', .12, '#ffe9a0', '#ff7a1e', .66], requiem: [[0, .305, -1.636], 1.7, 'flare', .03, '#e9d8ff', '#7a3cff', .42] }, coronaMats = {};
 const coronaFor = (deco, [at, size, wide]) => { const [, , key, R, a, b, o1] = CORONA[deco], out = o1 * wide, geo = new THREE.BufferGeometry(), P = [], U = []; for (const s of [-1, 1]) for (const [y, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(s * out, y * size, z * size); U.push(z, y); } geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex([0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6]);
   const mat = coronaMats[deco] || (coronaMats[deco] = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { skinTime, p: { value: 0 }, R: { value: R }, a: { value: new THREE.Color(a).convertLinearToSRGB() }, b: { value: new THREE.Color(b).convertLinearToSRGB() } },
     vertexShader: 'varying vec2 q; void main() { q = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }',
@@ -2333,7 +2336,7 @@ function bakeGun(w, k, hands = []) {
   const gun = new THREE.Mesh(bake(root), k ? handMat(k) : heldMaterial); held.add(gun); held.userData.gun = gun;
   for (const o of movers) { const u = o.userData, p = o.position.clone(); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(u.fit ? wide : 1, 1, 1); if (u.fit) p.x *= wide; const m = new THREE.Mesh(bake(painted(o, k, castOf(k))), gun.material); m.userData = { anim: u.anim, base: p, thin: u.thin || 1 }; gun.add(m); }
   if (k && SKINS[k - 1].t > 1) gun.add(auraFor(gun, k)); if (g.userData.eye) gun.add(coronaFor(SKINS[k - 1].deco, g.userData.eye));
-  held.userData.eye = g.userData.eye?.[0]; if (castOf(k)?.requiem) gun.add(RQ.panel(w));
+  held.userData.eye = g.userData.eye?.[0]; if (castOf(k)?.requiem) gun.add(RQ.panel(w), RQ.vial(w));
   held.userData.at = g.userData.at && ((...a) => { const p = g.userData.at(...a); p[0] *= wide; return p; });
   held.userData.hands = hands.map(h => { if (!h) return null; const p = h.position.clone(), th = h.userData.thumb; h.position.set(0, 0, 0); th?.removeFromParent(); const m = new THREE.Mesh(bakeParts(h), heldMaterial); m.userData.base = p; if (th) { const o = new THREE.Group(), at = th.position.clone().add(new THREE.Vector3(0, -.2, .42)); th.position.sub(at); o.add(th); const t = m.userData.thumb = new THREE.Mesh(bakeParts(o), heldMaterial); t.position.copy(at); m.add(t); } m.position.copy(p); held.add(m); return m; });
   return held;
@@ -2364,7 +2367,7 @@ const DOT_FRAG = `uniform vec3 c1, c2; varying float vA, vS; varying vec2 vR;
           float g = abs( sin( atan( t.y, t.x ) * 3. ) ); a = smoothstep( 1., .75, d ) * smoothstep( .32, .02, g * d ); w = .6;
         #endif
         a = min( a, 1. ) * vA; if ( a < .01 ) discard; vec3 c = mix( mix( c1, c2, step( .6, vS ) ), vec3( 1. ), w ); gl_FragColor = vec4( c * a, a * ( KIND == 2 || KIND == 4 || KIND == 6 ? 1. : .55 ) ); }`;
-const AURA = { jade: [4, -.35, .9], frost: [6, -.5, 1], moon: [4, .25, 1.2], sun: [0, 1.3, 1.2], requiem: [4, -.45, .8], ram: [0, .5, .8], neon: [7, .7, .95], ice: [6, -.7, 1], lava: [0, 1.2, .9], gear: [0, -1, .6], eaves: [4, -.6, 1], thunder: [5, .2, 1.3], deep: [2, .8, 1.1], galaxy: [1, .12, 1.2], tiger: [4, .5, .9], fox: [3, .9, 1.3], orrery: [1, .1, 1.3], dragon: [1, .35, 1.5], phoenix: [3, 1.7, 1.1], xmas: [6, -.6, 1.15], celadon: [4, -.3, 1], shroom: [2, .7, 1], rocket: [0, -.9, 1.1], pirate: [1, .1, 1.1] }, auraMats = {};
+const AURA = { jade: [4, -.35, .9], frost: [6, -.5, 1], moon: [4, .25, 1.2], sun: [0, 1.3, 1.2], requiem: [4, -.45, .5], ram: [0, .5, .8], neon: [7, .7, .95], ice: [6, -.7, 1], lava: [0, 1.2, .9], gear: [0, -1, .6], eaves: [4, -.6, 1], thunder: [5, .2, 1.3], deep: [2, .8, 1.1], galaxy: [1, .12, 1.2], tiger: [4, .5, .9], fox: [3, .9, 1.3], orrery: [1, .1, 1.3], dragon: [1, .35, 1.5], phoenix: [3, 1.7, 1.1], xmas: [6, -.6, 1.15], celadon: [4, -.3, 1], shroom: [2, .7, 1], rocket: [0, -.9, 1.1], pirate: [1, .1, 1.1] }, auraMats = {};
 function auraMat(k) {
   if (auraMats[k]) return auraMats[k]; const sk = SKINS[k - 1], [kind, rise] = AURA[sk.deco];
   return auraMats[k] = new THREE.ShaderMaterial({ defines: { KIND: kind }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
@@ -2479,14 +2482,15 @@ const APEX_SHOW = { // 총은 전설과 같은 크기로 화면 가득 옆면을
     st.wing = keyAt(ins, [[0, 0], [.13, 1.2], [.2, -.3], [.237, 1.3], [.36, .3], [.46, 1.1], [.56, 1.5], [.66, 1.4], [.7, -.4], [.77, 1.3], [.88, .1], [1, 0]])[0]; st.dial = keyAt(ins, [[.2, 0], [.55, TAU], [1, TAU]])[0]; st.hand = keyAt(ins, [[.2, 0], [.53, -TAU * 2.1], [.57, -TAU * 1.98], [.6, -TAU * 2], [1, -TAU * 2]])[0];
     st.flare = Math.max(sm(ins, .52, .56) * (1 - sm(ins, .6, .66)), sm(ins, .69, .71) * (1 - sm(ins, .78, .86))); st.open = 1 + bump(ins, .12, .85) * .12 + st.flare * .1; st.burst = bump(ins, .1, .85) + 1.6 * hit; st.rack = bump(ins, .9, .98); light.surge = ins > .7 ? sweep(((ins - .7) * 6) % 1.2) : ins > .13 ? sweep(((ins - .13) * 5) % 1.2) : 99;
   },
-  requiem: ({ ins, st, pose, body, left, light, add, sweep, knife, long, touch, hold }) => { const T = ins * 7.4, S = v => v / 7.4, rows = r => r.map(([t, ...v]) => [S(t), ...v]), k = (t, p, ...d) => K(S(t), p, ...d), low = touch('o'), dn = long ? 0 : .55, near = knife ? [-2.6, 1, -1.6] : long ? [-2.2, 1, -2.7] : [-3, .9, -2.4]; // near: 숫자판이 화면 가운데에 크게 오는 자리. 기억의 깃털: 쓸어내리면 깃이 펴지고, 까마귀가 눈을 떠 이쪽을 보고, 모래시계가 뒤집힌다
-    add(pose, glide(ins, [k(0, 'O'), k(.6, 'S', .3, -.3, 0, -.04, -.35, .1), k(1.2, 'S', -.1, .05, 0, -.08, .25, .05), k(2, 'F', .05, -.05, .1, .05, -.1), k(2.6, 'F', .05, .1, .1, 0, -.05), k(3.3, 'F', .05, .4, 0, -.05, 0, -.08), k(4.1, 'F', .05, .25, 0, 0, -.05, -.04), k(4.65, 'N', ...near, -.14, .2, .15), k(5.7, 'N', ...near.map(v => v * 1.01), -.14, .2, .15), k(6.5, 'S', .1, -.15), k(7.4, 'O')]));
-    const calm = bump(ins, 0, 1), hit = thud(ins, [S(3.5)], .02), pop = thud(ins, [S(2.92)], .02), sink = thud(ins, [S(6.3)], .02); add(pose, [.012 * Math.sin(T * 1.9) * calm, .02 * Math.sin(T * 2.1) * calm - .06 * hit, .12 * pop, .012 * Math.sin(T * 1.7) * calm + .03 * hit + .03 * sink, .012 * Math.sin(T * 1.3) * calm, 0]);
-    add(left, glide(ins, [[0, ...hold], [S(1), ...hold], [S(1.32), ...touch([-1, .3 - dn, .78])], [S(1.75), ...touch([-1.02, .2 - dn, .6])], [S(2.2), ...touch([-1.02, .16 - dn, .48])], [S(2.5), ...touch([-1.04, .1 - dn, .43])], [S(2.8), ...(long ? touch([-1, -1.1, .4]) : low)], [S(3.15), ...hold], [S(4.05), ...hold], [S(4.5), ...(long ? [-.6, -2.6, -2.4, 1] : hold)], [S(5.75), ...(long ? [-.6, -2.6, -2.4, 1] : hold)], [S(6.35), ...hold], [1, ...hold]])); if (long) left[3] = Math.max(left[3], .5 * sm(pose[4], .45, 1.15));
-    st.thumb = hump(T, 1.15, 1.35, 2.45, 2.7); st.quill = keyAt(ins, rows([[1.2, 0], [2.55, 1], [5.8, 1], [7.05, 0]]))[0]; st.ruffle = .8 * bump(T, 2.8, 3.4) + .7 * bump(T, 6.2, 7);
-    st.eye = keyAt(ins, rows([[1.5, 0], [1.85, 1], [6.25, 1], [7.05, 0]]))[0]; st.look = keyAt(ins, rows([[1.75, 0], [2.3, .5], [3, .5], [3.4, .18], [4.1, .34], [5.9, .34], [6.5, 0]]))[0]; st.nod = keyAt(ins, rows([[1.75, 0], [2.1, -.14], [2.45, .03], [3, .03], [3.3, -.1], [4, 0], [6.2, 0], [6.4, .12], [7, 0]]))[0]; st.tilt = keyAt(ins, rows([[2.1, 0], [2.4, .16], [3, 0]]))[0];
-    st.flip = keyAt(ins, rows([[2.62, 0], [3.5, 1], [5.95, 1], [6.8, 2]]))[0] % 2; st.gyre = keyAt(ins, rows([[2.5, 0], [4.3, TAU * 2], [6, TAU * 2.4], [7, TAU * 3]]))[0]; st.flare = Math.max(hump(T, 2.6, 2.95, 5.6, 6.2) * .75, 1.1 * bump(T, 2.75, 3.3), bump(T, 6.15, 7)); st.soul = .35 * st.flare;
-    st.skull = hump(T, 4.2, 4.5, 5.7, 6.1); st.aura = hump(T, 4.1, 4.5, 5.7, 6.1); st.burst = 1.2 * bump(T, 1.2, 2.8) + bump(T, 5.8, 7); light.surge = T > 6.2 ? sweep((T - 6.2) * 1.3) : T > 4.2 && T < 5.2 ? sweep((T - 4.2) * 1.1) : T > 1.2 && T < 2.7 ? sweep((T - 1.2) / 1.4) : 99;
+  requiem: ({ ins, st, pose, left, light, add, sweep, knife, long, hold }) => { const T = ins * 7.4, S = v => v / 7.4, rows = r => r.map(([t, ...v]) => [S(t), ...v]), k = (t, p, ...d) => K(S(t), p, ...d), near = knife ? [-2.2, 1.55, -.75] : long ? [-2.15, 1.7, -3] : [-2.2, 1.7, -2.5]; // near: 숫자판이 화면 가운데에 크게 오는 자리. 까마귀와 왼손은 requiem.js의 stage가 놓는다
+    add(pose, glide(ins, [k(0, 'O'), k(.5, 'S', .4, -.1, 0, -.05, .1, .12), k(1.05, 'F', 1.3, -.15, .1, .06, .02, -.03), k(1.9, 'F', 1.3, -.15, .15, .04, 0, .02), k(2.4, 'F', 1.35, -.3, .3, .02, .05), k(3.2, 'F', 1.4, -.4, .4, 0, .02, -.02), k(4.1, 'F', 1.4, -.35, .4, 0, 0, 0), [S(4.45), .1, .95, near[2] + .75, .04, 1.42, 0], [S(4.85), .05, 1, near[2] + .6, .04, 1.42, 0], [S(5.2), ...near, .04, 1.36, 0], [S(5.6), near[0] - .06, near[1], near[2], .04, 1.36, 0], k(5.95, 'F', 1.35, -.4, .3), k(6.6, 'F', 1.2, -.25, .1), k(6.95, 'S', .5, -.1), k(7.4, 'O')]));
+    const calm = bump(ins, 0, 1), jolt = thud(ins, [S(2.24)], .015) - thud(ins, [S(6.62)], .02), tap = thud(ins, [S(4.72)], .008), sink = thud(ins, [S(6.42)], .015); add(pose, [.012 * Math.sin(T * 1.9) * calm, .02 * Math.sin(T * 2.1) * calm + .06 * jolt - .03 * sink, 0, .012 * Math.sin(T * 1.7) * calm - .04 * jolt, .012 * Math.sin(T * 1.3) * calm + .02 * tap, .02 * tap]);
+    add(left, hold); if (T > .5 && T < 6.72) left[1] = -9;
+    st.eye = hump(T, .45, .8, 6.6, 7.1); st.wink = Math.max(1 - sm(T, .3, .55), hump(T, 1.42, 1.56, 1.9, 2.05)) * (T < 7.2 ? 1 : 0); st.look = keyAt(ins, rows([[.4, 0], [.85, .95], [1.15, .8], [1.5, .25], [1.9, .3], [2.2, 0]]))[0]; st.nod = keyAt(ins, rows([[.4, 0], [.9, -.05], [1.35, .1], [1.55, -.22], [1.85, -.16], [2.1, .08], [2.3, 0]]))[0]; st.tilt = keyAt(ins, rows([[.8, 0], [1.15, .3], [1.5, .12], [1.9, -.14], [2.2, 0]]))[0]; st.tame = 1;
+    st.quill = hump(T, 2.1, 2.9, 6.55, 7.15); st.ruffle = .5 * bump(T, .1, 1) + .8 * bump(T, 2, 2.6) + .7 * bump(T, 6.5, 7);
+    const up = hump(T, 3.15, 3.7, 6, 6.5); st.lift = [0, (long ? 1.75 : 1.15) * up + .05 * up * Math.sin(T * 2.4), 0]; st.flip = sm(T, 3.45, 4.3); st.gyre = keyAt(ins, rows([[3.1, 0], [4.4, .9], [6, 1.6], [6.45, TAU / 2]]))[0]; st.sand = keyAt(ins, rows([[3.6, .48], [4.4, .3], [5.9, .48], [6.4, .52]]))[0];
+    st.reveal = hump(T, 2.2, 2.7, 6.45, 6.75); st.flare = Math.max(.6 * hump(T, 3.2, 3.7, 6, 6.6), .9 * bump(T, 6.35, 6.9), .5 * bump(T, 4.7, 5.1)); st.soul = .3 * st.flare; st.skull = hump(T, 4.68, 4.8, 5.7, 6); st.aura = hump(T, 4.72, 4.95, 5.6, 5.9); st.burst = .5 * bump(T, 2, 3) + .6 * bump(T, 6.4, 7.2);
+    light.surge = T > 6.5 ? sweep((T - 6.5) * 1.4) : T < 1 ? sweep(T) : 99;
   },
 };
 function gunMotion(w, T, { k = 0, eq = 1, ins = 0, rl = 0, since = 9, shots = 0, kick = 0, ads = 0, pow = 5, sk = '' }) {
@@ -2658,11 +2662,11 @@ function showOf(k) { // 셋까지만 들고 있는다. 판이 시작되기 전�
   const f = p.make(), root = new THREE.Group(); root.add(f.q.mesh, ...f.x.map(o => o.m)); root.matrixAutoUpdate = false; shows.set(k, s = { p, f, q: f.q, root }); return s;
 }
 const GQ = new THREE.Quaternion(), GP = new THREE.Vector3(), GS = new THREE.Vector3(), GA = new THREE.Vector3(), GU = new THREE.Vector3(), GV = new THREE.Vector3();
-function showFrame(held, k, w, T, cam) { // 총의 가운데에 화면을 바라보게 세운다. T가 0이면 치운다
+function showFrame(held, k, w, T, cam) { if (SKINS[k - 1]?.deco === 'requiem' || held.userData.arm) RQ.stage(held, w, k ? T : 0, cam, cam === boothCam, SUIT[heldCharacter] || SUIT.bolt); // 총의 가운데에 화면을 바라보게 세운다. T가 0이면 치운다
   const s = T > 0 && k ? showOf(k) : null; if (onShow && (onShow !== s || s.root.parent !== held)) { onShow.root.removeFromParent(); onShow = null; } if (!s) return; if (!onShow) { held.add(s.root); onShow = s; }
   const gun = held.userData.gun, end = w === 'knife' ? -5.3 : GUNX[w][0], tail = GUNX[w][1] ? 3.6 : 1.2, len = tail - end, px = .0262 * Math.max(.66, Math.min(1.05, len / 11.5)); held.updateWorldMatrix(true, false); gun.updateWorldMatrix(false, false); cam.updateWorldMatrix(true, false);
   cam.getWorldQuaternion(GQ); GP.set(0, 0, (end + tail) / 2).applyMatrix4(gun.matrixWorld); const u = px * GS.setFromMatrixScale(held.matrixWorld).x; s.root.matrix.copy(held.matrixWorld).invert().multiply(M4a.compose(GP, GQ, GS.set(u, u, u))); s.root.matrixWorldNeedsUpdate = true;
-  GQ.invert(); const spot = (X, Y, e = 1) => held.userData.at ? GS.set(...held.userData.at(X, Y, e)).applyMatrix4(gun.matrixWorld).sub(GP).applyQuaternion(GQ).divideScalar(u).toArray() : [0, 0, 0]; GA.set(0, 0, -1).transformDirection(gun.matrixWorld).applyQuaternion(GQ); GU.set(0, 1, 0).addScaledVector(GA, -GA.y).normalize(); GV.crossVectors(GA, GU); const L = len / px, G = { L, spot, k: L / 440, a: GA, u: GU, at: (l, r, th) => { const c = Math.cos(th) * r, d = Math.sin(th) * r; return [GA.x * l * L / 2 + GU.x * c + GV.x * d, GA.y * l * L / 2 + GU.y * c + GV.y * d, GA.z * l * L / 2 + GU.z * c + GV.z * d]; } };
+  GQ.invert(); const spot = (X, Y, e = 1) => held.userData.at ? GS.set(...held.userData.at(X, Y, e)).applyMatrix4(gun.matrixWorld).sub(GP).applyQuaternion(GQ).divideScalar(u).toArray() : [0, 0, 0]; GA.set(0, 0, -1).transformDirection(gun.matrixWorld).applyQuaternion(GQ); GU.set(0, 1, 0).addScaledVector(GA, -GA.y).normalize(); GV.crossVectors(GA, GU); const L = len / px, G = { L, spot, ...(held.userData.arm && RQ.marks(w)), eye: held.userData.eye, pt: (x, y, z) => GS.set(x, y, z).applyMatrix4(gun.matrixWorld).sub(GP).applyQuaternion(GQ).divideScalar(u).toArray(), k: L / 440, a: GA, u: GU, at: (l, r, th) => { const c = Math.cos(th) * r, d = Math.sin(th) * r; return [GA.x * l * L / 2 + GU.x * c + GV.x * d, GA.y * l * L / 2 + GU.y * c + GV.y * d, GA.z * l * L / 2 + GU.z * c + GV.z * d]; } };
   s.q.reset(); s.p.pose(s.f, T, G); s.q.pose(); for (const o of s.f.x) o.u.T.value = T;
 }
 const freeGun = held => { if (onShow?.root.parent === held) showFrame(held, 0); held.traverse(m => m.geometry?.dispose()); };
@@ -4957,7 +4961,7 @@ $('modeBtn').textContent=local||gs?'조작 안내':'AI 연습전';
 $('modeBtn').onclick=()=>{if(local||gs)openView('guide');else $('tosolo').click();};
 if(!local)$('console').style.display='none';
 if(local)$('enter').firstChild.textContent='연습 플레이';
-for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift · Ctrl','사격 · 조준|좌클릭 · 우클릭','재장전 · 총 버리기|R · G','총 살펴보기|Y','떨어진 총 바꿔 들기|총 앞에서 F','총 · 근접 무기|1 2 · 3 (휠로도 전환)','위치 핑|Z · 휠 클릭','무기고 여닫기 · 큰 지도|B · M','스킬 · 필살기|Q E C · X','장치 설치 · 해체|4 또는 F 길게 · F 길게','점수판|Tab','메뉴 · 경기 나가기|Esc','팀 신호 · 항복 투표|. 누르고 1~4 · P','감도 조절 · 시점 회전|[ ] · ← →']){
+for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift · Ctrl','사격 · 조준|좌클릭 · 우클릭','재장전 · 총 버리기|R · G','총 살펴보기|Y','떨어진 총 바꿔 들기|총 앞에서 F','총 · 근접 무기|1 2 · 3 (휠로도 전환)','위치 핑|Z · 휠 클릭','무기고 여닫기 · 큰 지도|B · M','산 총 되팔기|무기고에서 G','스킬 · 필살기|Q E C · X','장치 설치 · 해체|4 또는 F 길게 · F 길게','점수판|Tab','메뉴 · 경기 나가기|Esc','팀 신호 · 항복 투표|. 누르고 1~4 · P','감도 조절 · 시점 회전|[ ] · ← →']){
   const [label,key]=pair.split('|');const row=document.createElement('div');row.innerHTML=label+'<b>'+key+'</b>';document.querySelector('.manual').append(row);
 }
 openView(!/[?&]room=/.test(location.search)?'home':local?'draft':'room');
@@ -5140,17 +5144,19 @@ Object.entries(SHOP).forEach(([id, w], i) => {
   b.onclick = () => send({ t: 'buy', w: id });
   $('guns').append(b);
 });
+$('sell').onclick = () => send({ t: 'sell' });
 let shopState = '', shopShut = false; // shopShut: 이번 준비 시간에 B로 닫았는지
 const shopOn = () => !!(S && S.ph === 'prep' && S.my && S.my.t != null && !shopShut && performance.now() > lineEnd);
 function shopUI() {
   if (S.ph !== 'prep') shopShut = false; // 다음 준비 시간에는 다시 저절로 열린다
   const open = shopOn();
-  const state = open ? [S.my.cr,S.my.w,S.my.ar,...S.sk].join('|') : '';
+  const state = open ? [S.my.cr,S.my.w,S.my.ar,S.sl,...S.sk].join('|') : '';
   if (state === shopState) return;
   shopState = state;
   $('shop').style.display = open ? 'block' : 'none';
   if (!open) return;
-  $('credits').textContent = '무기고　 /　 '+S.my.cr+' CR　　　 1–0 무기　 Y U 방탄복　 J K L 스킬　 Shift + 숫자 선물　 B 닫기　 Esc 메뉴';
+  $('credits').textContent = '무기고　 /　 '+S.my.cr+' CR　　　 1–0 무기　 Y U 방탄복　 J K L 스킬　 Shift + 숫자 선물　 G 되팔기　 B 닫기　 Esc 메뉴';
+  const [w, cr, was] = S.sl || []; $('sell').hidden = !w; if (w) $('sell').textContent = cr ? `G. ${WEAPONS[w].name} 되팔기　 +${cr} CR` : `G. ${WEAPONS[was].name} 다시 들기`;
   for (const b of document.querySelectorAll('[data-w]')) {
     const id = b.dataset.w, own = id === S.my.w || (ARMOR[id] && S.my.ar === ARMOR[id].ar);
     b.classList.toggle('on', !!own);
@@ -5426,7 +5432,9 @@ const CASTS = {
 const flap = (k, t, v = 1) => { k.wh(t, 0.42, v, 240, 1000, 0.7, -0.4, 0.4); k.n(t + 0.1, 0.3, 0.5 * v, 'lowpass', 420, 120, 0.7, 0.08); k.crk(t + 0.16, 0.25, 0.1 * v, 8, 2200, 6000); }, china = (k, t, v, f, p = 0) => { k.f(t, 0.7, v, f, 2.76, 0.7, p, 0.001); k.o(t, 0.9, v * 0.3, f * 2.004, undefined, 'sine', 0.001, 0.9, p); k.n(t, 0.006, v * 0.3, 'highpass', 5000); },
   rev = (k, t, d, v, f0, f1, a) => { k.saw(t, d, v, f0, f1, f0 * 7, f1 * 9, a); k.saw(t, d, v * 0.7, f0 / 2, f1 / 2, f0 * 5, f1 * 6, a); k.n(t, d, v * 0.16, 'bandpass', f0 * 9, f1 * 9, 1.5, a); }; // 스포츠카 엔진: 회전수 f0에서 f1로, a초 동안 커진다
 // 성당 종(낮은 울림과 단3도가 섞인 여러 겹), 까마귀 울음(쉰 목소리로 꺾이며 내려간다)
-const knell = (k, t, v, f = 82, d = 3.2) => { [[.5, .8, 1], [1, 1, .9], [1.19, .55, .7], [1.5, .3, .55], [2, .6, .6], [2.52, .28, .4], [3.01, .2, .34], [4.1, .14, .22]].forEach(([r, a, l], i) => k.o(t, d * l, v * a * .55, f * r, f * r * .999, 'sine', .003, d * l, i % 2 ? .25 : -.25)); k.f(t, .5, v * .3, f * 4, 1.41, 2); k.clk(t, v * .4, 900); k.n(t, .3, v * .5, 'lowpass', 700, 90); }, caw = (k, t, v, f = 520, p = 0) => { for (const [o, d, r] of [[0, .3, 1], [.36, .24, .93]]) { k.saw(t + o, d, v * .5, f * r * 1.12, f * r * .72, 2600, 900, .03, p); k.f(t + o, d, v * .5, f * r * .5, 2.93, 5, p, .02); k.n(t + o, d, v * .8, 'bandpass', 1900 * r, 1000 * r, 2.2, .025, p); } };
+const drag = (k, t, d, v, p = 0) => { for (let i = 0; i < d * 17; i++) { const a = t + i / 17 + k.rr(0, .03), g = v * Math.sin(Math.PI * Math.min(1, (i + 1) / (d * 17))) ** .5 * k.rr(.5, 1); k.f(a, k.rr(.05, .13), g * .5, k.rr(720, 1500), 2.31, 2.4, p + k.rr(-.3, .3), .001); k.clk(a, g * .5, k.rr(500, 1100)); } k.n(t, d, v * .35, 'bandpass', 900, 1500, 1.5, d * .4, p); k.rum(t, d, v * .3, 140, d * .3); }, // 무거운 쇠사슬이 끌린다
+murmur = (k, t, d, v) => { for (let i = 0; i < d * 9; i++) { const a = t + i / 9 + k.rr(0, .07), l = k.rr(.07, .2), g = v * Math.sin(Math.PI * (i + .5) / (d * 9)) * k.rr(.4, 1), p = k.rr(-.9, .9), f = k.rr(320, 760); k.n(a, l, g, 'bandpass', f, f * k.rr(.8, 1.3), 7, l * .4, p); k.n(a, l, g * .7, 'bandpass', f * k.rr(2, 3.4), f * 2.4, 9, l * .4, p); if (i % 3 === 0) k.n(a + l * .6, .08, g * .3, 'highpass', 4800, 3600, .7, .03, p); } }, // 말뜻이 없는 낮은 속삭임
+knell = (k, t, v, f = 82, d = 3.2) => { [[.5, .8, 1], [1, 1, .9], [1.19, .55, .7], [1.5, .3, .55], [2, .6, .6], [2.52, .28, .4], [3.01, .2, .34], [4.1, .14, .22]].forEach(([r, a, l], i) => k.o(t, d * l, v * a * .55, f * r, f * r * .999, 'sine', .003, d * l, i % 2 ? .25 : -.25)); k.f(t, .5, v * .3, f * 4, 1.41, 2); k.clk(t, v * .4, 900); k.n(t, .3, v * .5, 'lowpass', 700, 90); }, caw = (k, t, v, f = 520, p = 0) => { for (const [o, d, r] of [[0, .3, 1], [.36, .24, .93]]) { k.saw(t + o, d, v * .5, f * r * 1.12, f * r * .72, 2600, 900, .03, p); k.f(t + o, d, v * .5, f * r * .5, 2.93, 5, p, .02); k.n(t + o, d, v * .8, 'bandpass', 1900 * r, 1000 * r, 2.2, .025, p); } };
 Object.assign(SND, {
   x_moonshow: [7.6, 'hall', 0.3, 1.2, 0.24, k => { k.wh(0.7, 0.9, 0.45, 260, 1500, 1); [784, 1175, 988, 1568, 1319, 1760, 1175, 2093, 1568].forEach((f, i) => china(k, 1.15 + i * 0.2 + (i % 2) * 0.05, 0.36, f, i % 2 ? 0.5 : -0.5)); k.pad(2.4, 2.05, 0.42, [147, 220, 294, 440], 0.9, 1700); k.o(3.1, 1.3, 0.55, 98, 73, 'sine', 0.35);
     [1175, 1319, 1568, 1760, 2349].forEach((f, i) => china(k, 4.84 + i * 0.045, 0.5, f, i / 2 - 1)); k.clk(4.98, 0.5, 2600); k.f(6.34, 1.1, 0.95, 131, 2, 1.5); k.o(6.34, 1.2, 0.45, 262.6); k.clk(6.36, 0.4, 1500); }],
@@ -5450,15 +5458,21 @@ Object.assign(SND, {
   x_moon: [2, 'hall', 0.35, 1.2, 0.24, k => { [1175, 1568, 2093].forEach((f, i) => china(k, i * 0.09, 0.5, f, i - 1)); k.f(0.3, 1.4, 0.9, 131, 2, 1.5); k.o(0.3, 1.4, 0.4, 262.6); }],
   x_ram: [1.6, 'room', 0.3, 1.3, 0.24, k => { k.clk(0, 0.8, 1500); k.hit(0.02, 0.6, 130, 0.12); rev(k, 0.1, 0.5, 1, 75, 260, 0.12); rev(k, 0.42, 0.95, 0.8, 200, 60, 0.05); k.f(0.12, 0.8, 0.25, 1175, 2, 1.2); }],
   x_sun: [2, 'hall', 0.35, 1.4, 0.25, k => { flap(k, 0, 1.2); k.f(0.32, 1.2, 0.6, 587, 1.41, 1.8); k.pad(0.3, 1.3, 0.5, [147, 220, 294, 370], 0.1, 2400); }],
-  x_requiemshow: [7.6, 'hall', 0.34, 1.3, 0.2, k => { k.wh(0.1, 1, 0.4, 220, 700, 0.8); k.clk(0.55, 0.25, 1400); k.wh(1.2, 1.5, 0.5, 700, 2600, 1.4, -0.6, 0.5); for (let i = 0; i < 12; i++) { k.n(1.3 + i * 0.1, 0.09, 0.32, 'bandpass', 2400 + i * 190, 1500, 1.2, 0.02, i / 6 - 1); if (i % 3 === 0) china(k, 1.32 + i * 0.1, 0.14, 1175 + i * 90, i / 6 - 1); } k.o(1.75, 0.5, 0.3, 110, 82, 'sine', 0.08);
-    k.pad(2.55, 3.3, 0.36, [65, 98, 156, 196], 0.6, 1100); for (let i = 0; i < 16; i++) k.clk(2.6 + 2.2 * (1 - (1 - i / 16) ** 1.5), 0.3, i % 2 ? 1900 : 2500); k.wh(2.6, 0.9, 0.5, 1800, 300, 1.2, 0.3, -0.3); knell(k, 2.92, 0.5, 131, 2); k.hit(2.92, 0.45, 70, 0.3); flap(k, 2.98, 1.1); caw(k, 3.12, 0.55, 560, 0.4); for (const [t, v] of [[3.4, 0.6], [3.75, 0.5], [4.1, 0.7]]) flap(k, t, v); k.spk(3, 2.6, 0.08, 22, 1400, 4200);
-    [392, 466, 587, 784].forEach((f, i) => k.f(4.4 + i * 0.09, 1.3, 0.2, f, 2, 0.8, i / 2 - 0.75, 0.01)); k.o(4.35, 1.4, 0.4, 65, 62, 'sine', 0.2); flap(k, 5.65, 0.9); k.wh(5.7, 0.62, 0.9, 300, 2800, 0.9, 0.5, -0.5); k.hit(6.3, 0.6, 72, 0.3); knell(k, 6.3, 0.55, 98, 1.3); for (let i = 0; i < 6; i++) k.n(6.3 + i * 0.09, 0.08, 0.26, 'bandpass', 3200 - i * 260, 1200, 1.2, 0.015, 1 - i / 3); k.clk(7.02, 0.35, 1200); }],
-  x_requiemfin: [6.9, 'hall', 0.42, 1.3, 0.27, k => { k.o(0, 1.5, 0.9, 96, 34, 'sine', 0.01); k.wh(0.02, 1.2, 0.5, 1600, 160, 0.7); k.pad(0.2, 3.2, 0.36, [49, 73, 98, 117], 0.8, 620); k.spk(0.3, 0.9, 0.06, 10, 900, 2600); k.rum(1.05, 2.3, 0.4, 130, 0.5);
-    for (let i = 0; i < 26; i++) { const t = 1 + 2.4 * (1 - (1 - i / 26) ** 1.55); k.clk(t, 0.24 + i * 0.012, i % 2 ? 1500 : 2050); if (i % 3 === 0) k.n(t - 0.09, 0.1, 0.2 + i * 0.01, 'bandpass', 900, 3200, 1.6, 0.085); } k.crk(1.35, 1, 0.24, 26, 500, 3200); k.wh(1.1, 1.3, 0.45, 180, 1700, 1, -0.7, 0.7); // 초침이 빨라지고 거꾸로 감긴다
-    for (const [t, v] of [[2.1, 0.7], [2.5, 1], [2.95, 1.5]]) flap(k, t, v); k.wh(2, 1.4, 0.7, 260, 1500, 0.6, 0.7, -0.4); caw(k, 2.95, 0.3, 400);
-    knell(k, 3.5, 1.25, 65, 3.3); knell(k, 3.52, 0.5, 131, 2.4); k.boom(3.5, 0.42, 1.3); caw(k, 3.95, 0.95, 430, -0.2); flap(k, 4.15, 1.6); k.pad(3.6, 2.3, 0.5, [65, 98, 131, 156, 196], 0.3, 1500); // 종, 울부짖음
-    k.wh(4.3, 0.72, 1, 240, 3400, 0.8, -0.8, 0.3); k.spk(4.3, 0.8, 0.13, 30, 1200, 5200); [196, 233, 294, 392, 466, 587].forEach((f, i) => k.f(4.35 + i * 0.09, 0.8, 0.2, f, 2, 1, i / 3 - 0.8, 0.05)); // 영혼이 빨려 든다
-    k.hit(5, 0.95, 58, 0.4); k.clk(5, 0.8, 1500); knell(k, 5.02, 0.6, 98, 1.8); for (let i = 0; i < 9; i++) china(k, 5.08 + i * 0.05, 0.16, 784 * 2 ** ([0, 3, 7][i % 3] / 12 + Math.floor(i / 3) / 2), i / 4.5 - 1); k.clk(5.45, 0.9, 2600); k.f(5.46, 0.9, 0.4, 1175, 2, 0.8); }],
+  x_requiemshow: [7.6, 'hall', 0.3, 1.3, 0.32, k => { k.wh(0.05, 0.9, 0.4, 220, 700, 0.8); k.clk(0.5, 0.2, 1300); k.n(0.2, 0.7, 0.16, 'highpass', 3600, 5200, 0.7, 0.3); k.o(0.4, 1.4, 0.2, 98, 96, 'sine', 0.3);
+    for (let i = 0; i < 3; i++) k.n(1.42 + i * 0.13, 0.16, 0.2, 'bandpass', 2600, 1500, 0.9, 0.06, -0.2); caw(k, 1.62, 0.12, 380, -0.2); // 쓰다듬으면 낮게 골골거린다
+    for (const [t, v] of [[2.05, 1], [2.32, 0.8], [2.6, 0.7]]) flap(k, t, v); k.hit(2.95, 0.3, 120, 0.09); k.clk(2.96, 0.3, 1700); k.f(2.3, 0.7, 0.16, 1175, 2.31, 1.4); for (let i = 0; i < 6; i++) k.clk(2.25 + i * 0.07, 0.25, 1500 + i * 210); k.pad(2.4, 3.6, 0.3, [65, 98, 156, 196], 0.7, 1000);
+    k.wh(3.2, 1.1, 0.4, 260, 1500, 1, 0.3, -0.3); k.o(3.25, 1, 0.22, 131, 196, 'sine', 0.3); for (let i = 0; i < 22; i++) k.n(3.55 + i * 0.045, 0.05, 0.16, 'highpass', 3800 + i * 90, 5200, 0.8, 0.015, i / 11 - 1); china(k, 3.5, 0.14, 1568); china(k, 3.95, 0.16, 1175, 0.4); murmur(k, 3.4, 1.1, 0.22);
+    k.clk(4.72, 1, 2300); k.f(4.72, 0.5, 0.45, 1480, 2.31, 1.6); k.hit(4.72, 0.35, 190, 0.05); k.o(4.75, 1, 0.3, 65, 62, 'sine', 0.1); knell(k, 4.76, 0.35, 131, 1.6);
+    caw(k, 5.05, 0.6, 540, -0.3); for (const [t, v] of [[5.62, 1], [5.86, 0.7], [6.1, 0.7], [6.36, 0.8]]) flap(k, t, v); k.wh(5.7, 0.9, 0.6, 300, 2000, 0.9, 0.6, -0.6); k.hit(6.62, 0.5, 80, 0.2); for (let i = 0; i < 6; i++) k.clk(6.64 + i * 0.06, 0.35 - i * 0.03, 1900 - i * 130); k.n(6.7, 0.4, 0.16, 'highpass', 5000, 3400, 0.7, 0.1); k.clk(7.1, 0.4, 1100); }],
+  x_requiemfin: [6.9, 'hall', 0.42, 1.3, 0.27, k => { k.n(0, 0.35, 0.5, 'lowpass', 2600, 90, 0.7, 0.01); k.o(0, 0.6, 0.5, 72, 38, 'sine', 0.02); knell(k, 0.42, 0.85, 65, 3); knell(k, 0.43, 0.3, 98, 2.2); k.pad(0.7, 4.2, 0.28, [49, 73, 98, 117], 1.2, 480); // 소리가 끊기고 멀리서 종이 한 번
+    k.rum(0.85, 1.3, 0.5, 110, 0.4); for (let i = 0; i < 4; i++) drag(k, 0.84 + i * 0.09, 0.95, 0.5, [-0.7, 0.7, -0.3, 0.3][i]); k.hit(1.66, 0.55, 90, 0.16); k.f(1.66, 0.6, 0.3, 610, 2.31, 2.6); // 그림자에서 사슬이 솟는다
+    k.saw(2.12, 0.9, 0.34, 46, 64, 240, 760, 0.2); k.saw(2.2, 0.75, 0.18, 171, 224, 700, 1500, 0.15, -0.3); k.f(2.15, 0.8, 0.16, 207, 1.09, 7, 0.3, 0.2); k.rum(2.05, 1.1, 0.95, 150, 0.35); for (let i = 0; i < 9; i++) k.crk(2.15 + i * 0.09, 0.06, 0.12, 3, 500, 1800); k.hit(2.1, 0.8, 56, 0.35); // 돌쩌귀가 울며 문이 열린다
+    murmur(k, 2.5, 2.1, 0.5); k.pad(2.9, 1.7, 0.36, [55, 82, 87, 130], 0.7, 800); k.wh(2.8, 1.5, 0.4, 130, 620, 0.7, -0.6, 0.6);
+    for (const [i, t] of [3.42, 3.62, 3.82, 4.02].entries()) { const p = [0.6, -0.6, 0.4, -0.4][i]; k.hit(t, 0.7, 120 - i * 10, 0.12); k.f(t, 0.6, 0.55, 880 - i * 70, 2.31, 3.4, p); k.crk(t, 0.18, 0.5, 14, 1800, 6000); for (let j = 0; j < 9; j++) k.f(t + 0.12 + j * 0.055 + k.rr(0, 0.03), 0.12, 0.17 * (1 - j / 11), k.rr(900, 2400), 2.31, 1.6, p + k.rr(-0.3, 0.3)); } // 하나씩 끊어지고 고리가 흩어진다
+    k.wh(4.12, 0.22, 0.9, 2600, 240, 0.8); k.hit(4.24, 0.9, 62, 0.25); for (let i = 0; i < 5; i++) k.clk(4.22 + i * 0.022, 0.5, 600 + i * 90); china(k, 4.34, 0.4, 1175); china(k, 4.38, 0.3, 1760, 0.4); // 쥔다
+    k.wh(4.5, 0.44, 0.8, 500, 5200, 1.2, 0.5, -0.1); k.o(4.5, 0.44, 0.3, 392, 1175, 'sine', 0.3); [1175, 1568, 2349].forEach((f, i) => china(k, 4.93 + i * 0.03, 0.3, f, i - 1)); // 결정이 모래시계로
+    k.boom(4.98, 1, 1.1); k.hit(4.98, 1.3, 44, 0.6); k.clk(5, 1, 420); k.f(4.98, 1.1, 0.5, 98, 1.41, 5); k.crk(5, 0.5, 0.4, 26, 200, 1500); k.wh(5.02, 0.6, 0.7, 700, 120, 0.6); // 문이 닫힌다
+    for (let i = 0; i < 12; i++) k.n(5.12 + i * 0.035, 0.05, 0.16, 'highpass', 3400 + i * 160, 5400, 0.8, 0.015, i / 6 - 1); for (let i = 0; i < 5; i++) k.clk(5.16 + i * 0.03, 0.4, 1900 + i * 130); k.clk(5.3, 1.2, 1500); k.f(5.3, 0.5, 0.45, 1240, 2.31, 1.8); knell(k, 5.32, 0.6, 65, 1.5); knell(k, 5.33, 0.3, 131, 1.4); }], // 숫자가 넘어가고 종의 잔향
   x_requiem: [2, 'hall', 0.38, 1.3, 0.25, k => { flap(k, 0, 1); caw(k, 0.12, 0.6, 500); knell(k, 0.34, 0.8, 98, 1.6); }],
 });
 for (const [c, a] of Object.entries(CASTS)) a.forEach((fn, i) => { SND['c_' + c + 'QECX'[i]] = i < 3 ? [1.3, 'room', 0.18, 1.5, 0.24, fn] : [2.8, 'hall', 0.35, 1.8, 0.31, fn]; }); // 필살기는 길고 크게 울린다
@@ -5489,7 +5503,7 @@ const loud = kind => OPT.vol * OPT[kind];
 function play(name, v = 1, pan = 0, o = {}) { // o: rate 빠르기, lp 먹먹함, at 몇 초 뒤, from 몇 초 자리부터. 돌려주는 stop()으로 끊는다
   v *= loud(sndKind(name)); if (!ac || !SB[name] || !(v >= 0.01) || voices > (pan || o.lp ? 30 : 60)) return null;
   const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime + (o.at || 0); let n = s;
-  if (finNow?.apex === 'requiem' && !name.startsWith('x_')) v *= .3; // 레퀴엠 마무리 동안은 둘레의 소리가 희미해진다
+  if (finNow?.apex === 'requiem' && !name.startsWith('x_')) { const T = apexT(performance.now()); v *= T < 1 ? .06 : T < 5.2 ? .25 : 1; } // 레퀴엠의 마무리는 둘레의 소리가 끊기며 시작하고, 전장이 돌아오면 소리도 돌아온다
   s.buffer = SB[name]; s.playbackRate.value = o.rate || 1; g.gain.value = v; voices++; s.onended = () => { voices--; g.disconnect(); };
   if (o.lp && o.lp < 15000) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; n = n.connect(f); }
   if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-0.9, Math.min(0.9, pan)); n = n.connect(p); }
@@ -5544,7 +5558,7 @@ function worldSound(now) { // 서버에서 새 상태가 올 때마다: 새로 �
   had = cur;
   if (my) {
     if (wasAl && !my.al && playing()) play('death', 0.9); wasAl = my.al;
-    if (S.ph === 'prep' && phWas === 'prep' && my.cr < lastCr) play('buy', 0.9); lastCr = my.cr;
+    if (S.ph === 'prep' && phWas === 'prep' && my.cr !== lastCr) play('buy', 0.9); lastCr = my.cr;
   }
   if (phWas && phWas !== S.ph && !S.pz) {
     const won = !my || my.t == null ? null : (S.msg || '').startsWith(TEAMN[my.t]), boom = /폭발/.test(S.msg || '');
@@ -5583,7 +5597,7 @@ const openWay = (x, y, a, far, walls = hard()) => { for (let d = 14; d < far; d 
 const APEX = window.apexFin(THREE, renderer);
 APEX.hero = { // 레퀴엠의 마무리에 나오는 처치한 사람의 총
   make: w => RQ.solo(bakeGun(w, 63)), size: h => { h.updateMatrixWorld(true); const b = new THREE.Box3(), g = h.userData.gun, w = h.userData.w; g.geometry.computeBoundingBox(); b.copy(g.geometry.boundingBox); const l = b.max.z - b.min.z, s = Math.min(4.3 / l, .5); return { s, mid: (b.max.z + b.min.z) / 2, lift: (b.max.y + b.min.y) / 2 + .12, eye: h.userData.eye }; },
-  move(h, n, T, o) { const mo = gunMotion(n.gun, 5, { k: 63, sk: 'requiem' }), now = by => by === myId ? bag.n.rq : others.get(by)?.rq, c = Math.max(1, now(n.by) || 1); Object.assign(mo.st, { quill: o.quill, soul: o.light * .5 + o.drink * .6, flare: Math.max(o.drink, o.light * .4), eye: 1, skull: o.light, aura: o.light, gyre: o.drink * 4, count: c - !o.shown, hit: o.hit }); moveGun(h, 63, T + 7, n.gun, mo); } };
+  move(h, n, T, o) { const mo = gunMotion(n.gun, 5, { k: 63, sk: 'requiem' }), now = by => by === myId ? bag.n.rq : others.get(by)?.rq, c = Math.max(1, now(n.by) || 1); Object.assign(mo.st, { quill: o.quill, sand: o.sand, flip: 1, soul: o.light * .5 + o.drink * .6, flare: Math.max(o.drink, o.light * .4), eye: 1, skull: o.light, aura: o.light, gyre: o.drink * 4, count: c - !o.shown, hit: o.hit }); moveGun(h, 63, T + 7, n.gun, mo); } };
  Object.assign(SHOWS, window.apexShow(THREE, F3, APEX.bits)); const apexT = now => finNow?.apex ? Math.max(.001, (now - finNow.t) / 1000) : 0;
 // 그림에서 뜬 마무리의 자리: 앞(카메라)과 양옆이 가장 트인 곳을 처치 지점 가까이에서 고른다. 좁으면 장면 전체가 그대로 작아진다
 function finStage(x, y, who, F, wide, arc = [-1, 1]) { // arc: 카메라가 도는 범위(15도 칸)
@@ -5771,7 +5785,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') bigMap = !bigMap;
   if (e.code === 'KeyB' && S) { if (S.ph === 'prep') { shopShut = !shopShut; shopUI(); } else note('무기고는 준비 시간에만 열 수 있습니다'); }
   if (e.code === 'KeyY' && !shopOn()) inspect();
-  if (e.code === 'KeyG') send({ t: 'drop', m: me.ammo }); // 총 버리기 (팀원에게 주기)
+  if (e.code === 'KeyG') send(shopOn() ? { t: 'sell' } : { t: 'drop', m: me.ammo }); // 무기고에서는 방금 산 총 되팔기, 경기 중에는 총 버리기 (팀원에게 주기)
   if (e.code === 'KeyR' && me.rl <= 0 && me.ammo < WEAPONS[me.w].mag) me.rl = WEAPONS[me.w].rl;
   if (e.code === 'Space' && me.rope) { me.rope = null; me.vz = 60; }
   else if (e.code === 'Space' && me.gnd && playing() && S.my && S.my.al && me.prog === 0 && !me.braced && !(myFl() & (FL.root | FL.hvy))) { me.vz = 150; play('jump', 0.6, 0, { rate: jit() }); } // 점프 (무게 추에 맞으면 못 뜀)
@@ -6886,17 +6900,17 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     const q = others.get(watch), qe = EYE - (q.cz ? 10 : 0) + q.z;
     camera.position.set(q.x, qe, q.y); camera.lookAt(q.x + Math.cos(q.a), qe, q.y + Math.sin(q.a));
   } else { camera.position.set(W / 2, Math.max(H, W / camera.aspect) / 1.45, H / 2 + 1); camera.lookAt(W / 2, 0, H / 2); }
-  const cine = !!finNow && (now - finNow.t > FIN_CUT && apexT(now) < 5.5 || !finNow.apex && !alive && !others.has(watch)); if (cine) alive = false; // 어디에 있든 모두 같은 장면으로 본다. 볼 눈이 없는 사람은 처음부터
+  const cine = !!finNow && (now - finNow.t > FIN_CUT && apexT(now) < (finNow.apex === 'requiem' ? 5.2 : 5.5) || !finNow.apex && !alive && !others.has(watch)); if (cine) alive = false; // 어디에 있든 모두 같은 장면으로 본다. 볼 눈이 없는 사람은 처음부터
   finFrame(now, !cine); const fp = alive || others.has(watch) || !!finNow;
   scene.fog.far = fp ? 3200 : 1e6; scene.fog.near = fp ? 900 : 1e6 - 1;
   for (const o of mapGroup.children) if (o.name === 'site') o.visible = !cine; // 거점 글자가 마무리를 가리지 않게
   if (mapGroup.userData.roofs) mapGroup.userData.roofs.visible = fp; // 위에서 내려다볼 때는 집 지붕을 걷어 안이 보이게 한다
   if (!alive && others.has(watch) && models.has(watch)) models.get(watch).visible = false;
   const zoom = scoped(), ads = alive && aiming(), rush = alive && (me.dashT > 0 || me.launchT > 0) ? 8 : 0, fov = ads ? AIMFOV[me.w] : 75 + rush; // 돌진할 때 시야가 살짝 넓어져 빨라 보인다
-  const near = finNow?.f?.q && cine ? 55 * finNow.s : insT && now - insT > 4150 && now - insT < 6400 && vmKey.endsWith('63') ? .7 : 2; /* 레퀴엠 숫자판을 눈앞에 댈 때 총이 잘리지 않게 */ // 마무리를 찍는 카메라 코앞에 걸리는 등이나 난간은 건너뛴다
+  const near = finNow?.f?.q && cine ? 55 * finNow.s : insT && vmKey.endsWith('63') ? .7 : 2; /* 레퀴엠을 둘러볼 때 손과 까마귀가 눈앞에서 잘리지 않게 */ // 마무리를 찍는 카메라 코앞에 걸리는 등이나 난간은 건너뛴다
   if (camera.fov !== fov || camera.near !== near) { camera.fov = fov; camera.near = near; camera.updateProjectionMatrix(); }
   const gkey = me.knife ? 'knife' : me.w, gsk = my ? (me.knife ? bag.eq.knife : my.sk) || 0 : 0, gk = SKINS[gsk - 1] ? gsk : 0; if (my && gkey + my.t + my.c + gk !== vmKey) viewGun(gkey, my.t, gk);
-  vm.visible = !!alive && !zoom; kick *= 0.8;
+  vm.visible = !!alive && !zoom && !(finNow?.apex === 'requiem' && apexT(now) > 1 && apexT(now) < 5.86); /* 레퀴엠의 마무리에서는 크게 보이던 총이 내려가 손에 들린다 */ kick *= 0.8;
   const bob = me.mov && me.gnd ? Math.sin(now / 110) * 0.08 : 0; // 걸을 때 총이 살짝 흔들린다
   vm.position.x += ((ads ? 0 : 1.56) - vm.position.x) * 0.3; if (me.gnd && !wasGnd) landT = now; wasGnd = me.gnd;
   const land = Math.max(0, 1 - (now - landT) / 180), tier = gk ? SKINS[gk - 1].t : 0, busy = ads || kick > .3; // 조준하거나 쏘면 꺼내기와 살펴보기를 바로 멈춘다
@@ -6907,7 +6921,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     const mo = gunMotion(gkey, tier, { k: gk, eq: Math.min(1, (now - drawT) / 1000 / EQ[tier]), ins: insT ? (now - insT) / 1000 / INS[tier] : 0, rl: me.rl > 0 && !me.knife ? Math.min(1, 1 - me.rl / WEAPONS[me.w].rl) : 0, since: (now - shotAt) / 1000, shots: shotN, kick, ads: ads ? 1 : 0, pow: S.my?.k || 0, sk: SKINS[gk - 1]?.deco });
     gunPose = gunPose.map((v, i) => v + (mo.pose[i] - v) * .45); moveGun(vm.children[0], gk, now / 1000, gkey, mo);
   } else skinTime.value = now / 1000;
-  const gp = gunPose, tilt = castOf(gk)?.requiem && !me.knife ? RQ.hold : null; holdK += ((ads || !tilt ? 0 : 1) - holdK) * .3; vm.children[0]?.position.set(gp[0], gp[1], gp[2]);
+  const gp = gunPose, tilt = castOf(gk)?.requiem && !me.knife ? RQ.hold : null; holdK += ((ads || !tilt || insT ? 0 : 1) - holdK) * .3; vm.children[0]?.position.set(gp[0], gp[1], gp[2]);
   vm.position.z = -4.3 + kick * 0.4; vm.rotation.set(kick * 0.05 + gp[3], (ads ? 0 : .138 + sway) + gp[4], (me.knife ? -kick * 0.3 : 0) + gp[5]);
   if (tilt) { const h = tilt[+!GUNX[gkey][1]].map(v => v * holdK), o = vm.children[0]; if (o) { o.position.x += h[0]; o.position.y += h[1]; o.position.z += h[2]; o.rotation.set(h[3], h[4], h[5]); } } // 레퀴엠은 숫자판이 보이게 조금 비껴 든다. 조준하면 제자리
   if (vm.children[0]) showFrame(vm.children[0], gk, gkey, insT && vm.visible ? (now - insT) / 1000 : 0, camera);
