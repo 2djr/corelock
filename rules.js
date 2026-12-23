@@ -686,7 +686,7 @@ function botMove(s, p, tx, ty, dist, now, tz) {
 function botThink(s, id, p, dt, now) {
   var g = GEO[s.map], atk = p.t === atkTeam(s), site = g.sites[p.g % g.sites.length], wp = WEAPONS[p.w], reach = Math.min(wp.range, 900);
   var foe = null, fd = reach, k;
-  p.z = p.gz = p.rp ? p.z : flAt(s, p.x, p.y, p.z); var ez = p.z + 30; // 눈높이
+  p.z = p.gz = p.rp ? p.z : flAt(s, p.x, p.y, p.up > 0 ? p.gz : p.z); var ez = p.z + 30; // 눈높이
   if (p.cq && p.cq.length) { // 예약한 스킬 신호를 사람의 신호와 똑같이 처리한다
     var due = p.cq.filter(function (c) { return c.at <= now; }).map(function (c) { return c.e; });
     if (due.length) { p.cq = p.cq.filter(function (c) { return c.at > now; }); step(s, id, {}, due, now); if (!p.al || (s.ph !== 'live' && s.ph !== 'planted')) return; }
@@ -735,6 +735,11 @@ function botThink(s, id, p, dt, now) {
   if (act === 'plant' && p.pt >= 3000 && s.ph === 'live') { p.dv = 0; s.dev = { x: p.x, y: p.y, z: flAt(s, p.x, p.y, p.z) }; s.ph = 'planted'; ct(s, p, 'pl'); s.end = now + 35000; say(s, p.n + ' 님이 장치를 설치했습니다', now); p.pt = 0; }
   if (act === 'defuse' && p.pt >= 2500 && !s.dev.half) { s.dev.half = 1; p.dh = 1; say(s, '장치 해체 절반 완료', now); } // 절반은 끊겨도 남는다
   if (act === 'defuse' && p.pt >= (s.dev.half && !p.dh ? 2500 : 5000)) { ct(s, p, 'df'); endRound(s, p.t, '장치 해체', now); }
+}
+function botFloat(s, p, dt, now) { // 그래비의 무중력 구역: 사람은 화면이 띄우고, 봇은 여기서 띄운다. 설치·해체 중이거나 묶이면 내려온다
+  var z = !p.rp && !p.pt && !(p.root > now || p.hvy > now) && s.zn.find(function (o) { return o.kind === 'grav' && on(s, p, o, o.r); });
+  p.up = clamp((p.up || 0) + (z ? 110 : -150) * dt / 1000, 0, z ? clamp((z.z || 0) + 56 - p.gz, 0, 50) : 50);
+  p.z = p.gz + p.up;
 }
 function workEv(s, id, p, on) { s.ev.push({ q: ++s.seq, t: 'work', by: id, v: [Math.round(p.x), Math.round(p.y), s.ph === 'planted' ? 1 : 0, on, s.dev && s.dev.half ? 1 : 0] }); }
 // ---- 스킬용 도구 ----
@@ -1105,7 +1110,7 @@ function step(s, id, me, evs, now) {
     // 봇은 0.1초마다 움직인다
     if (playing() && GEO && GEO[s.map] && now - (s.bk || 0) >= 100) {
       var bdt = Math.min(250, now - (s.bk || now)); s.bk = now;
-      for (var bi in s.pl) if (s.pl[bi].bot && s.pl[bi].al && playing()) botThink(s, bi, s.pl[bi], bdt, now);
+      for (var bi in s.pl) if (s.pl[bi].bot && s.pl[bi].al && playing()) { botThink(s, bi, s.pl[bi], bdt, now); botFloat(s, s.pl[bi], bdt, now); }
     }
 
     // 시간에 따른 진행과 승패 판정. 상대 팀이 비어 있으면(혼자 연습) 전멸 판정은 하지 않는다.
