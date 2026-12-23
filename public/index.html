@@ -5017,7 +5017,7 @@ function cupAdmin() { // 관리자: 참가자, 대진표, 이번 경기
   $('astart').hidden = !called; $('astart').disabled = !ready; $('astart').textContent = !ready ? '팀원을 기다리는 중' : '경기 시작';
 }
 // 대회 상품: 우승팀은 권총과 검, 나머지 팀은 검. 단추를 눌러야 나간다(연습 대회에서 저절로 나가지 않게)
-const PZ = { '65pistol': '권총', '66knife': '검' }; let pzRows = null, pzBusy = false;
+const PZ = { '65pistol': '권총', '66knife': '검' }; let pzRows = null, pzBusy = false, pzSeen = '';
 async function pz(op, o) {
   if (pzBusy) return; pzBusy = true; $('pzErr').textContent = '';
   try { pzRows = (await api('prize', { tok: acct?.tok, op, ...o })).rows; } catch (e) { $('pzErr').textContent = e.code ? e.message : '서버에 연결하지 못했습니다. 다시 눌러 주세요.'; $('pzMore').open = true; }
@@ -5033,6 +5033,7 @@ function prizeAdmin(C) {
   const men = C.men.filter(m => m[3] >= 0), champ = C.rounds.at(-1)?.[0], win = men.filter(m => m[3] === champ), out = men.filter(m => !m[4]), paid = champ != null && C.paid === champ;
   $('pzSay').textContent = paid ? `상품을 주었습니다. 권총 ${win.filter(m => m[5] > 1).length} / ${win.length}명, 검 ${men.filter(m => m[5]).length} / ${men.length}명` : champ != null ? `우승팀 ${C.teams[champ]}에게 권총, 참가자 모두에게 검을 줍니다. 연습 대회라면 누르지 마세요.` : '우승팀은 권총과 검, 나머지 참가자는 검을 받습니다. 우승팀이 정해지면 여기에 단추가 나옵니다.';
   $('pzNo').textContent = out.length ? `아이디로 들어오지 않은 사람 ${out.length}명: ${out.map(m => m[2]).join(', ')}. 이 방에서 로그인하면 ${paid ? '저절로 받습니다' : '받을 수 있습니다'}.` : '';
+  const n = C.men.map(m => m[5]).join(); if ($('pzMore').open && pzRows && n !== pzSeen) { pzSeen = n; pz('list'); }
   $('pzPay').hidden = champ == null || paid; if (!$('pzPay').dataset.t) $('pzPay').textContent = `상품 주기 (권총 ${win.length}명, 검 ${men.length}명)`;
 }
 $('pzPay').onclick = () => sure($('pzPay'), () => pz('pay'), true, '진짜 대회가 맞나요? 한 번 더'); $('pzMore').ontoggle = () => { if ($('pzMore').open && !pzRows) pz('list'); };
