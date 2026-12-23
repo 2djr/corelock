@@ -723,6 +723,7 @@ function step(s, id, me, evs, now) {
       else if (e.t === 'nobot') dropBots(s);
       continue;
     }
+    if (e.t === 'bye' && p) { p.seen = now - 8001; continue; } // 경기 나가기: 다음 차례에 바로 자리를 비운다 (연결이 끊긴 사람은 8초 뒤)
     if (s.pz) continue; // 일시정지 중에는 아무것도 할 수 없다
     var ez0 = p ? flAt(s, p.x, p.y, p.z) : 0; e.z = evz = num(e.z) ? clamp(e.z, 0, 200) : ez0; // 겨눈 자리의 높이. 말하지 않으면 내가 선 바닥
     if (e.t === 'skin') { p.eq = {}; for (var sw in WEAPONS) p.eq[sw] = skinNo(e.eq, sw); p.eq.knife = skinNo(e.eq, 'knife'); p.cd = cardNo(e.cd); p.tt = cardNo(e.tt); p.rq = num(e.rq) && e.rq > 0 ? Math.min(999999, Math.floor(e.rq)) : 0; } // 총마다 끼운 스킨 번호

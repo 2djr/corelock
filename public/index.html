@@ -124,6 +124,8 @@
   #panel .box button.on,#options button.on{background:#cefff3!important;color:#071927}
   .box ul{min-height:0;margin:0}
   .box li{font-size:12px;margin-top:6px}
+  /* 무기고는 총이 매 장면 바뀌어 배경 흐림을 매번 다시 계산하게 되므로, 미리 흐려 둔 art/6.jpg를 깐다 */
+  #panel[data-view=armory]:before{background-image:url(data:image/webp;base64,UklGRoYCAABXRUJQVlA4IHoCAACwDQCdASpAACQAPmkoj0WkIiEb+q1UQAaEswBOmYuopz6D9P+u6t27b0HWcvBXylhJjet71Yzu9vbRiMVRYjmztLPh2rniYNN8JUa1INmrYdhxi7yvpy/xQwon0qWEzpjy51HSVrAUH7VEBgv6YU3+Z3/iG3EAAP7+9/5VXruBta5b/roUjPwvsJoWqY6xoHx/nfUuYKD5S35Y5q5+J/uFZgpoLON8l/xDOSahnPm60fILbsRu3qhzWmDLE8PVTnafpi82ZMUTPSxY8Fj84YJTO++UBcJvxalyk5D24Tduv8NnPBFt3ZLWsAesHhD7+qIYZn36iuaxS8nnlqvnlvp8Al+8gScjPfTMZrClRGyQwv0FDkTOhYaPl8smNSp58eQLsdShrfBc0UAchfoRD+TXtGyPLXeFIIaPlFqS/UsyqQ44yvwccD6DXh4n+GBCxLx3ajqqKEQGTqTva5cO2zcwuD/omibIZliW9RJJnArvYOLTvoyOKOPXqlMtI59ZUmlzCqzvTOyPoakgTYIQImLmuqQ7dmTPRqJF4BxhiPDlWGmisauhEFZqvbX7djfsVNP6jcUfyJPO4CPPpN6a51Wp8k75s/qYMfbanLmKbQho+KZUOxeQl/ze/c1HK3PH24lHw6pboMi1opdwYW5kl96njng2TwJ3U317DLMKTmCvPYwc1Zw6Mc25wZNK8qNWuq+KZxQNTt85q1kC9hZfbZH0QU+FjBHOHbIVoNWSNB3AOTRi4lmW3DO6+rtStH6UKNRW3RbCaY0jajkNXEgBk5wg9hkukdSI2DiC9+7Y+3lfAofAQOaAXCwvFuqLvvybyKsDIW+f3zW3aAAA)}#panel[data-view=armory]:after{backdrop-filter:none}
   #panel:is([data-view=room],[data-view=play]):before{background:url(art/intro/lobby.webp) center/cover}#panel:is([data-view=room],[data-view=play]):after{backdrop-filter:none;background:#03101b59}
   /* 방 참여와 대기방. 대기방은 캐릭터 화면의 .selection을 가운데로 옮겨 와 함께 쓴다 */
   .ways{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}.way{grid-column:span 3;padding:22px;background:#0b2a38c9;border:1px solid #8ccac544}.way:first-child{grid-column:1/-1;border-left:4px solid var(--red)}
@@ -178,10 +180,11 @@
   #panel #lines button{display:flex;justify-content:space-between;width:100%;padding:8px 12px;font-size:15px;font-weight:700;border-left:3px solid var(--c);background:#88c3df12;margin-bottom:3px}
   #lines small{font-weight:500;color:#a0beca;font-variant-numeric:tabular-nums}#panel #lines button.on{background:#cefff3;color:#071927}#lines .on small{color:#27505a}
   .show{display:flex;flex-direction:column;min-width:0;gap:10px}
-  #gunView,#gunRow canvas,#cards canvas{position:static;width:100%;height:auto;display:block}
-  #gunView{flex:1;min-height:0;object-fit:contain;background:#0a1c27;border-bottom:3px solid var(--c)}
+  #gunRow canvas,#cards canvas{position:static;width:100%;height:auto;display:block}
+  #gunView{flex:1;min-height:0;position:relative;overflow:hidden;background:#0a1c27;border-bottom:3px solid var(--c)}
   .plate b{font-size:22px}.plate p{margin:2px 0 0;color:#cbd9df;font-size:14px;word-break:keep-all}
   #panel #wear{padding:12px 26px;border:1px solid var(--ice);font-weight:800}#panel #wear:disabled{border-color:#5b7480;color:#8fa6b1;opacity:1}#panel #wear.on{background:var(--ice);color:#071927}
+  #gunView canvas{position:absolute;object-fit:contain}#gunView #c,#reveal #c{pointer-events:none}
   #gunRow{display:grid;grid-template-columns:repeat(11,1fr);gap:5px}
   #panel #gunRow button{border:1px solid #91cadd40;background:#0a1c27;font-size:11px;padding-bottom:4px;position:relative;min-width:0;overflow:hidden;white-space:nowrap}
   #gunRow .lock canvas{filter:grayscale(.85) brightness(.45)}#panel #gunRow .on{border-color:#fff}#gunRow .worn:after{content:"장착";position:absolute;top:2px;left:2px;background:var(--ice);color:#071927;font-size:10px;padding:1px 4px}
@@ -206,6 +209,8 @@
   #login form,#login label{display:flex;flex-direction:column;gap:14px}#login label{gap:6px;font-size:14px;color:#bdd2dd}#login h2{margin:0;font-size:28px}#login p{margin:0;font-size:14px;line-height:1.6;color:#bdd2dd;word-break:keep-all}
   #login input{box-sizing:border-box;width:100%;font:inherit;font-size:17px;padding:12px;border:1px solid #8ccac566;border-radius:0;background:#00121e;color:#fff}#login :focus-visible{outline:2px solid #7df4e5;outline-offset:2px}
   #login button{font:inherit;font-size:15px;padding:10px;border:0;border-radius:0;background:none;color:#7df4e5;cursor:pointer}#login #lgo{background:#c9291c;color:#fff;font-size:17px;font-weight:900;padding:14px}#login button:disabled{opacity:.6}#lerr{color:#ff9a8f;font-size:14px;word-break:keep-all}#lerr:empty{display:none}
+  #menu{box-sizing:border-box;width:min(400px,94vw);padding:28px 30px 30px;border:1px solid #8ccac544;border-top:3px solid #ff5345;border-radius:0;background:#061c28;color:#fff9ec;user-select:none;-webkit-user-select:none}#menu::backdrop{background:#020d17b3}
+  #menu h2{margin:0 0 6px;font-size:28px}#menu p{margin:0 0 20px;font-size:14px;line-height:1.6;color:#bdd2dd;word-break:keep-all}#menu button{display:block;box-sizing:border-box;width:100%;margin-top:10px;padding:14px;border:1px solid #8ccac566;border-radius:0;background:none;color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer}#menu #mquit{border-color:#c9291c;background:#c9291c}#menu button:disabled{opacity:.6}#menu :focus-visible{outline:2px solid #7df4e5;outline-offset:2px}
   #reveal{display:none;position:fixed;inset:0;background:#020d17f2;z-index:5;flex-direction:column;align-items:center;justify-content:center;gap:26px;overflow:auto;padding:20px}
   #reveal.open{display:flex}#cards{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:12px;width:min(92vw,calc(var(--n)*230px))}#cards.wide{width:min(94vw,max(480px,calc(var(--n)*290px)))}#cards.wide small{padding-top:8px}
   #pullName.wide{bottom:auto;top:50%;transform:translateY(-50%)}#pullName .pc{width:min(76vw,150vh);margin:0 auto 3vh;box-shadow:0 0 60px var(--c);animation:finWord .5s both}
@@ -220,7 +225,7 @@
   #cards>div{position:relative}#cards>:is(.t2,.t3,.t4,.t5)::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 42%,#ffffffa0 50%,transparent 58%) 130% 0/260% 100% no-repeat;animation:shine .8s calc(var(--i)*.13s + .4s) both}#cards>:is(.t4,.t5)::after{animation:shine 2.6s calc(var(--i)*.13s + .4s) infinite both}@keyframes shine{45%,to{background-position:-60% 0}}#pullName small,#pullName b{display:block;color:var(--c)}#pullName small{font-size:22px;font-weight:900;letter-spacing:.5em;margin-right:-.5em;text-shadow:0 0 16px var(--c);animation:finWord .45s both}
   #pullName b{font-size:clamp(28px,4.6vw,64px);font-weight:900;color:#fff;text-shadow:0 0 26px var(--c),0 2px 8px #000a;animation:finWord .55s .12s both}
   #pullName.t5 small,#pullName.t5 b{background:var(--aur) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 14px #5fd8ffb0);animation:finWord .55s both,aur 4s linear infinite}
-  @media(max-width:1200px){#bar{gap:2vw}#bar nav{gap:1.7vw}#bar nav button{font-size:14px}}@media(max-width:900px){#bar nav{gap:12px}#bar nav button{font-size:13px}.racks{grid-template:auto/1fr;height:auto}#lines{max-height:24vh}#gunRow{grid-template-columns:repeat(6,1fr)}#cards{grid-template-columns:repeat(min(var(--n),3),1fr)}}
+  @media(max-width:1200px){#bar{gap:2vw}#bar nav{gap:1.7vw}#bar nav button{font-size:14px}}@media(max-width:900px){#bar nav{gap:12px}#bar nav button{font-size:13px}.racks{grid-template:auto/1fr;height:auto}#gunView{flex:none;aspect-ratio:16/7}#lines{max-height:24vh}#gunRow{grid-template-columns:repeat(6,1fr)}#cards{grid-template-columns:repeat(min(var(--n),3),1fr)}}
   @media(max-width:900px){
     .pals{grid-template-columns:1fr}.arena{grid-template-columns:1fr 1fr}#stage{grid-column:1/-1;grid-row:1}.deck,#room .head{flex-wrap:wrap}#rmaps{grid-template-columns:repeat(4,1fr);flex-basis:100%}#panel #rgo{width:100%;height:60px}
     #stage .selection{grid-template-columns:190px 1fr}#stage #chars{max-height:300px}.way{grid-column:1/-1}
@@ -335,6 +340,7 @@
   <button data-k="help" style="right:278px;top:70px;width:52px;height:52px;font-size:12px">도와줘</button>
   <button data-k="mark" style="right:154px;top:70px;width:52px;height:52px;font-size:12px">핑</button>
   <button data-k="Tab" style="right:92px;top:70px;width:52px;height:52px;font-size:12px">점수</button>
+  <button data-k="menu" style="right:402px;top:70px;width:52px;height:52px;font-size:12px">메뉴</button>
 </div>
 <section id="tut" aria-live="polite" hidden><small id="tutI"></small><h2 id="tutT"></h2><p id="tutP"></p><div class="row"><span id="tutN"></span><button id="tutSkip"></button><button id="tutQuit"></button></div></section>
 <div id="shop"><div id="credits"></div><div class="row" id="guns"></div></div>
@@ -356,6 +362,7 @@
     <div id="bview"></div>
   </div>
 </div>
+<dialog id="menu" aria-labelledby="menuT" aria-describedby="menuP"><h2 id="menuT">메뉴</h2><p id="menuP"></p><button id="mback">계속하기</button><button id="mquit">경기 나가기</button></dialog>
 <dialog id="login" aria-labelledby="loginT"><form method="dialog">
 <h2 id="loginT">들어가기</h2><p>처음이면 쓰고 싶은 아이디와 비밀번호를 그냥 넣으세요. 다음에도 똑같이 넣으면 내 코어, 캐릭터, 스킨이 그대로 있습니다.</p>
 <label>아이디<input id="lid" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="2" maxlength="12" pattern="[A-Za-z0-9_가-힣]+" title="한글, 영어, 숫자로 2~12자"></label>
@@ -420,7 +427,7 @@
 <div class="draw"><div><b id="coreN"></b><small>경기에서 이기면 100, AI 상대는 20</small></div><button class="cta" id="draw1"></button><button class="cta" id="draw10"></button></div></div>
 <div class="gift" id="gift" hidden><canvas id="giftPic"></canvas><div><small>한정판 신화 스킨</small><b id="giftName"></b><p id="giftDesc"></p></div><button class="cta" id="claim">무료로 받기</button></div>
 <div class="racks"><div id="lines"></div>
-<div class="show"><canvas id="gunView" width="960" height="420"></canvas><div class="plate"><div><b id="gunName"></b><p id="gunDesc"></p></div><button id="wear"></button></div><div id="gunRow"></div></div></div>
+<div class="show"><div id="gunView"></div><div class="plate"><div><b id="gunName"></b><p id="gunDesc"></p></div><button id="wear"></button></div><div id="gunRow"></div></div></div>
 <div id="odds"></div>
 </section>
 <div id="reveal" role="dialog" aria-modal="true" aria-label="뽑기 결과"><canvas id="pull"></canvas><div id="pullName"></div><button class="cta" id="pullSkip">건너뛰기</button><div id="cards"></div><div class="actions"><button class="cta" id="again"></button><button class="cta" id="revealOk">확인</button></div></div>
@@ -4150,7 +4157,7 @@ function loop() {
   if (tut) tutTick();
   const evs = outbox.splice(0), t0 = performance.now();
   call(room, myId, ADMIN ? { key: adminKey, q: lastSeq } : { x: Math.round(me.x), y: Math.round(me.y), a: +yaw.toFixed(2), z: Math.round(me.z), sp: me.sp, q: lastSeq, pg: Math.round(ping), c: me.cr ? 1 : 0 }, evs)
-    .then(r => { const dt = performance.now() - t0; ping = ping ? ping * 0.8 + dt * 0.2 : dt; fails = 0; apply(r); setTimeout(loop, gs ? 250 : 40); }) // Apps Script는 하루 사용량 제한이 있어 천천히 부른다
+    .then(r => { const dt = performance.now() - t0; ping = ping ? ping * 0.8 + dt * 0.2 : dt; fails = 0; if (evs.some(e => e.t === 'bye')) return goOut(); apply(r); setTimeout(loop, gs ? 250 : 40); }) // Apps Script는 하루 사용량 제한이 있어 천천히 부른다
     .catch(() => { if (ADMIN && !adminKey) return; if (++fails > 3) $('status').textContent = '서버 응답이 없습니다. 잠시 뒤 다시 시도합니다…'; outbox.unshift(...evs.filter(e => e.t !== 'shot' && e.t !== 'hit')); setTimeout(loop, 1000); });
 }
 function apply(r) {
@@ -4387,9 +4394,15 @@ function onStand(held, turn) { // 총 길이의 가운데를 축으로 세운다
   const [end, tail] = held.userData.span || (held.userData.span = (all => [Math.min(...all.map(v => v[0])), Math.max(...all.map(v => v[1]))])([held.userData.gun, ...held.userData.gun.children].map(m => { const b = m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox), z = m === held.userData.gun ? 0 : m.position.z; return [b.min.z + z, b.max.z + z]; }))), len = tail - end + 2.1;
   held.position.set(0, .15, 0); held.position.z = -(end + tail) / 2; const spin = new THREE.Group(); spin.add(held); spin.rotation.set(.12, turn, 0); return [spin, len];
 }
+// 미리 구워 둔 배경 사진: 무기고에서 초월을 처음 누를 때 새 세계를 통째로 준비하느라 멈추지 않는다. 여기 없는 초월은 그 자리에서 굽는다. 마무리의 세계를 바꾸면 사진도 다시 찍는다
+const APEX_STILL = { moon: 'art/fin-moonstill.webp', sun: 'art/fin-sunstill.webp' };
 // 초월의 배경은 마무리에 나오는 새 세계다. 무기고는 한 장을 구워 두고, 뽑기에서는 달이 가려지고 불사조가 날개를 펴는 동안을 그대로 보여 준다
-const apexStills = {}, flatRT = (W, H) => new THREE.WebGLRenderTarget(W, H, { colorSpace: THREE.NoColorSpace }), apexBack = d => { if (!apexStills[d]) { APEX.warm(d); if (!APEX.ready()) return null; APEX.shot(d, APEX.world(d).still, apexStills[d] = flatRT(1024, 512)); } return apexStills[d].texture; };
+const apexStills = {}, flatRT = (W, H) => new THREE.WebGLRenderTarget(W, H, { colorSpace: THREE.NoColorSpace }), apexBack = d => { if (APEX_STILL[d]) { const T = apexStills[d] || (apexStills[d] = { texture: Object.assign(new THREE.TextureLoader().load(APEX_STILL[d], t => { renderer.initTexture(t); T.ok = 1; }, undefined, () => { delete APEX_STILL[d]; delete apexStills[d]; }), { colorSpace: THREE.NoColorSpace, generateMipmaps: false, minFilter: THREE.LinearFilter }) }); return T.ok ? T.texture : null; } if (!apexStills[d]) { APEX.warm(d); if (!APEX.ready()) return null; APEX.shot(d, APEX.world(d).still, apexStills[d] = flatRT(1024, 512)); } return apexStills[d].texture; };
 let apexRT; const apexLive = (d, t, W, H) => { const k = Math.min(1, 1280 / W), w = Math.round(W * k), h = Math.round(H * k); if (!apexRT || apexRT.width !== w || apexRT.height !== h) { apexRT?.dispose(); apexRT = flatRT(w, h); } return APEX.shot(d, d === 'moon' ? 4.62 + t * .16 : 3.1 + t * .34, apexRT); };
+// 경기 화면을 무기고 칸(gunView)이나 뽑기 창(reveal)으로 옮겨 와 거기에 바로 그린다. 장면마다 2D 캔버스로 옮겨 그리면 그래픽 카드가 끝나기를 기다리느라 멈칫한다
+const STAND = { width: 960, height: 420 }, seatHome = renderer.domElement.parentNode;
+function seat(host = seatHome) { const el = renderer.domElement; if (el.parentNode !== host) { host.prepend(el); fitView(); } }
+function fitView() { if (renderer.domElement.parentNode.id === 'gunView') renderer.setDrawingBufferSize(STAND.width, STAND.height, 1); else renderer.setDrawingBufferSize(innerWidth, innerHeight, 1); }
 function shootGun(held, w, k, cv, turn, show = 0) { // show: 둘러보기를 시작한 뒤 초
   const W = cv.width, H = cv.height, [spin, len] = onStand(held, turn);
   booth.clear(); booth.add(spin); const sk = SKINS[k - 1]; booth.backgroundIntensity = sk.t > 4 ? .7 : 1; booth.background = sk.t > 4 && apexBack(sk.deco) || (sk.t === 4 ? skyReady(sk.deco) : boothBg.set(TIERS[sk.t].c).multiplyScalar(.13).lerp(new THREE.Color('#0a1c27'), .6));
@@ -4397,23 +4410,28 @@ function shootGun(held, w, k, cv, turn, show = 0) { // show: 둘러보기를 시
   boothCam.aspect = W / H; boothCam.position.set(-Math.max(len / 2 / (Math.tan(.209) * W / H), 3.1 / Math.tan(.209) / 2 * 1.25) * (sk.t > 4 ? 1.12 + .56 * wide : 1), 1.2, 0); boothCam.lookAt(0, -.2 + 1.2 * wide, 0); boothCam.updateProjectionMatrix(); if (show || onShow?.root.parent === held) showFrame(held, k, w, show, boothCam);
   const el = renderer.domElement, f = Math.min(1, el.width / W, el.height / H), w1 = Math.floor(W * f), h1 = Math.floor(H * f); // 창이 그림보다 작으면 줄여서 그린다
   renderer.setViewport(0, 0, w1, h1); renderer.setScissor(0, 0, w1, h1); renderer.setScissorTest(true); renderer.render(booth, boothCam);
-  cv.getContext('2d').drawImage(el, 0, el.height - h1, w1, h1, 0, 0, W, H);
+  if (cv.getContext) cv.getContext('2d').drawImage(el, 0, el.height - h1, w1, h1, 0, 0, W, H);
   renderer.setScissorTest(false); renderer.setViewport(0, 0, el.width, el.height);
 }
 const photos = {}, photoJobs = []; // 작은 사진은 한 번만 찍어 두고, 한 장면에 하나씩 찍는다
-function photo(k, w) {
-  const cv = document.createElement('canvas'); cv.width = 240; cv.height = 120; const key = k + w;
-  if (photos[key]) cv.getContext('2d').drawImage(photos[key], 0, 0); else photoJobs.push({ k, w, cv }); return cv;
+function photo(k, w, small) { // small: 폭 80쯤으로 보이는 아래 줄. 가벼운 모형으로 찍어 스킨을 누를 때 멈칫하지 않는다
+  const cv = document.createElement('canvas'); cv.width = 240; cv.height = 120; const key = k + w + (small ? '-' : '');
+  if (photos[key]) cv.getContext('2d').drawImage(photos[key], 0, 0); else photoJobs.push({ k, w, cv, key }); return cv;
+}
+function plainGun(w, k) { // 사진용: 움직이는 부품 없이 한 덩어리로 구운 총
+  const held = new THREE.Group(), gun = new THREE.Mesh(bakeParts(roughly(() => painted(gunModel(w, 50, k), k, castOf(k)))), handMat(k)); if (SKINS[k - 1].t > 1) gun.add(auraFor(gun, k));
+  held.add(gun); Object.assign(held.userData, { gun, hands: [] }); return held;
 }
 let shown = null, shownKey = '', lookT = 0, lookI = 0;
 function armoryFrame() {
-  if (pull) return pullFrame();
-  if (lobbyPanel.dataset.view !== 'armory') { if (shown) { freeGun(shown); shown = null; shownKey = ''; } return; }
-  const t = performance.now() / 1000; let job = photoJobs.shift(); if (job && castOf(job.k) && (castTex(job.k).left > 0 || SKINS[job.k - 1].t > 4 && !apexBack(SKINS[job.k - 1].deco))) { photoJobs.push(job); job = null; } // 그림이 아직 오지 않은 총은 뒤로 미룬다
-  if (job) { const held = bakeGun(job.w, job.k); moveGun(held, job.k, 4.5, job.w, gunMotion(job.w, SKINS[job.k - 1].t, {})); shootGun(held, job.w, job.k, job.cv, .35); photos[job.k + job.w] = job.cv; freeGun(held); }
-  if ($('reveal').classList.contains('open')) return;
-  const key = look.k + look.w; if (key !== shownKey) { if (shown) freeGun(shown); shown = bakeGun(look.w, look.k); shownKey = key; lookT = t; lookI = 0; }
-  const T = SKINS[look.k - 1].t, ins = lookI && t - lookI < INS[T] ? t - lookI : 0, mo = gunMotion(look.w, T, { k: look.k, eq: Math.min(1, (t - lookT) / EQ[T]), ins: ins / INS[T] , sk: SKINS[look.k - 1].deco }); moveGun(shown, look.k, t, look.w, mo); shootGun(shown, look.w, look.k, $('gunView'), matchMedia('(prefers-reduced-motion:reduce)').matches ? .35 : Math.sin(t * .6) * .75, ins);
+  if (pull) { seat($('reveal')); return pullFrame(); }
+  if (lobbyPanel.dataset.view !== 'armory') { if (shown) { freeGun(shown); shown = null; shownKey = ''; } return seat(); }
+  const t = performance.now() / 1000; let job = look.k + look.w === shownKey || $('reveal').classList.contains('open') ? photoJobs.shift() : null; // 큰 총을 굽는 장면에는 사진을 찍지 않는다
+  if (job && castOf(job.k) && (castTex(job.k).left > 0 || SKINS[job.k - 1].t > 4 && !apexBack(SKINS[job.k - 1].deco))) { photoJobs.push(job); job = null; } // 그림이 아직 오지 않은 총은 뒤로 미룬다
+  if (job) { const held = (job.key.endsWith('-') ? plainGun : bakeGun)(job.w, job.k); moveGun(held, job.k, 4.5, job.w, gunMotion(job.w, SKINS[job.k - 1].t, {})); shootGun(held, job.w, job.k, job.cv, .35); photos[job.key] = job.cv; freeGun(held); }
+  if ($('reveal').classList.contains('open')) return seat();
+  seat($('gunView')); const key = look.k + look.w; if (key !== shownKey) { if (shown) freeGun(shown); shown = bakeGun(look.w, look.k); shownKey = key; lookT = t; lookI = 0; }
+  const T = SKINS[look.k - 1].t, ins = lookI && t - lookI < INS[T] ? t - lookI : 0, mo = gunMotion(look.w, T, { k: look.k, eq: Math.min(1, (t - lookT) / EQ[T]), ins: ins / INS[T] , sk: SKINS[look.k - 1].deco }); moveGun(shown, look.k, t, look.w, mo); shootGun(shown, look.w, look.k, STAND, matchMedia('(prefers-reduced-motion:reduce)').matches ? .35 : Math.sin(t * .6) * .75, ins);
 }
 function armoryUI() {
   const T = SKINS[look.k - 1], has = bag.own[look.k + look.w], worn = bag.eq[look.w] === look.k, all = skinTotal(bag.own), left = all - ownList().length;
@@ -4427,7 +4445,7 @@ function armoryUI() {
   const G = TIERS[T.t]; $('gunView').style.setProperty('--c', G.c); $('gunName').textContent = sname(look.k, look.w); $('gunName').className = $('gunView').className = 't' + T.t; $('gunDesc').textContent = `${G.n} · ${T.d}`;
   $('wear').textContent = !has ? '아직 없음' : worn ? '장착 해제' : '장착'; $('wear').disabled = !has; $('wear').classList.toggle('on', !!worn);
   $('gunRow').textContent = '';
-  for (const w of SKIN_GUNS) { const b = document.createElement('button'); b.append(photo(look.k, w), wname(w)); b.title = sname(look.k, w); b.className = (bag.own[look.k + w] ? '' : 'lock ') + (w === look.w ? 'on ' : '') + (bag.eq[w] === look.k ? 'worn' : ''); b.onclick = () => { look.w = w; photoJobs.length = 0; armoryUI(); }; $('gunRow').append(b); }
+  for (const w of SKIN_GUNS) { const b = document.createElement('button'); b.append(photo(look.k, w, true), wname(w)); b.title = sname(look.k, w); b.className = (bag.own[look.k + w] ? '' : 'lock ') + (w === look.w ? 'on ' : '') + (bag.eq[w] === look.k ? 'worn' : ''); b.onclick = () => { look.w = w; photoJobs.length = 0; armoryUI(); }; $('gunRow').append(b); }
 }
 const giftLeft = () => { const k = giftOf(); return k && SKIN_GUNS.some(w => !bag.own[k + w]) ? k : 0; };
 function giftUI() { // 기간 안에 아직 받지 않은 선물이 있으면 무기고 위와 첫 화면에 알린다
@@ -4520,7 +4538,7 @@ function pullFrame() {
     const h = i * .618 % 1, j = i * .377 % 1; let r, a = i * 2.4, y = (j - .5) * 2, k = i < P.n ? .05 + h * .1 : 0; if (P.i < 0) { const e = Math.min(1, t / PULL_UP[T]); r = 1.5 + (1 - e * e) * (1 + h * 3); a += t * (1.4 + e * 3) + h * .6; y *= 1.6 * (1 - e * .5); k *= sm(e, h * .5, h * .5 + .2); } else { r = 1 + (1 - Math.exp(-2.5 * t)) * (3 + h * 9); y = y * r * .7 - t * t * .4; k *= 2.4 * Math.max(0, 1 - t / (.9 + j)); }
     bits.setMatrixAt(i, s.m.compose(s.p.set(Math.cos(a) * r, y, Math.sin(a) * r), s.q.setFromEuler(s.e.set(a, i + t * 5, t * 3)), s.s.set(k, k * 2.4, k))); } bits.instanceMatrix.needsUpdate = true;
   cam.position.y += Math.sin(now / 17) * shake; cam.position.z = Math.sin(now / 13) * shake; cam.lookAt(0, 0, 0); cam.updateProjectionMatrix();
-  const bg = s.scene.background; if (bg) bg.repeat.x = 1; renderer.setViewport(0, 0, W, H); renderer.render(s.scene, cam); if (bg) bg.repeat.x = 2; x.globalAlpha = 1; x.drawImage(el, 0, 0);
+  const bg = s.scene.background; if (bg) bg.repeat.x = 1; renderer.setViewport(0, 0, W, H); renderer.render(s.scene, cam); if (bg) bg.repeat.x = 2; if (flash > .01 || bars || P.over !== false) x.clearRect(0, 0, W, H); P.over = flash > .01 || bars > 0;
   if (flash > .01) { x.globalAlpha = Math.min(.9, flash); x.fillStyle = '#' + s.tint.copy(u.c.value).lerp(s.white, .55).getHexString(THREE.LinearSRGBColorSpace); x.fillRect(0, 0, W, H); x.globalAlpha = 1; } if (bars) { x.fillStyle = '#000'; const h = H * .085 * bars; x.fillRect(0, 0, W, h); x.fillRect(0, H - h, W, h); }
 }
 $('pullSkip').onclick = e => { e.stopPropagation(); if (pull) pullNext(true); }; $('reveal').addEventListener('click', () => { if (pull && performance.now() - pull.t0 > 350 && pull.held.length === pull.list.length) pullNext(); });
@@ -4832,7 +4850,7 @@ $('modeBtn').textContent=local||gs?'조작 안내':'AI 연습전';
 $('modeBtn').onclick=()=>{if(local||gs)openView('guide');else $('tosolo').click();};
 if(!local)$('console').style.display='none';
 if(local)$('enter').firstChild.textContent='연습 플레이';
-for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift · Ctrl','사격 · 조준|좌클릭 · 우클릭','재장전 · 총 버리기|R · G','총 살펴보기|Y','떨어진 총 바꿔 들기|총 앞에서 F','총 · 근접 무기|1 2 · 3 (휠로도 전환)','위치 핑|Z · 휠 클릭','무기고 여닫기 · 큰 지도|B · M','스킬 · 필살기|Q E C · X','장치 설치 · 해체|4 또는 F 길게 · F 길게','점수판 · 마우스 해제|Tab · Esc','팀 신호 · 항복 투표|. 누르고 1~4 · P','감도 조절 · 시점 회전|[ ] · ← →']){
+for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift · Ctrl','사격 · 조준|좌클릭 · 우클릭','재장전 · 총 버리기|R · G','총 살펴보기|Y','떨어진 총 바꿔 들기|총 앞에서 F','총 · 근접 무기|1 2 · 3 (휠로도 전환)','위치 핑|Z · 휠 클릭','무기고 여닫기 · 큰 지도|B · M','스킬 · 필살기|Q E C · X','장치 설치 · 해체|4 또는 F 길게 · F 길게','점수판|Tab','메뉴 · 경기 나가기|Esc','팀 신호 · 항복 투표|. 누르고 1~4 · P','감도 조절 · 시점 회전|[ ] · ← →']){
   const [label,key]=pair.split('|');const row=document.createElement('div');row.innerHTML=label+'<b>'+key+'</b>';document.querySelector('.manual').append(row);
 }
 openView(!new URLSearchParams(location.search).has('room')?'home':local?'draft':'room');
@@ -4841,7 +4859,7 @@ for (const b of document.querySelectorAll('[data-team]')) b.onclick = () => { se
 let lastSig = '', lobbyOpen = true, wasPlay = false, seated = null; // seated: 자동으로 팀에 앉힌 적이 있는 내 번호. 방장이 뺀 사람을 다시 앉히지 않는다
 function lobbyUI() {
   if (ADMIN) { lobbyOpen = false; $('lobby').style.display = 'none'; return adminUI(); }
-  lobbyOpen = S.ph === 'lobby' || !S.my || S.my.t == null;
+  lobbyOpen = S.ph === 'lobby' || !S.my || S.my.t == null; if (lobbyOpen && $('menu').open) $('menu').close();
   $('lobby').style.display = lobbyOpen ? 'flex' : 'none';
   if (!lobbyOpen) { wasPlay = true; if ($('login').open) $('login').close(); return; }
   if (document.pointerLockElement) document.exitPointerLock();
@@ -5003,7 +5021,7 @@ function shopUI() {
   shopState = state;
   $('shop').style.display = open ? 'block' : 'none';
   if (!open) return;
-  $('credits').textContent = '무기고　 /　 '+S.my.cr+' CR　　　 1–0 무기　 Y U 방탄복　 J K L 스킬　 Shift + 숫자 선물　 B 닫기　 Esc 마우스 해제';
+  $('credits').textContent = '무기고　 /　 '+S.my.cr+' CR　　　 1–0 무기　 Y U 방탄복　 J K L 스킬　 Shift + 숫자 선물　 B 닫기　 Esc 메뉴';
   for (const b of document.querySelectorAll('[data-w]')) {
     const id = b.dataset.w, own = id === S.my.w || (ARMOR[id] && S.my.ar === ARMOR[id].ar);
     b.classList.toggle('on', !!own);
@@ -5504,7 +5522,7 @@ const finSound = (k, p) => { // 쿵 하는 울림 뒤에 스킨마다 다른 가
 
 // ---- 입력 ----
 function resize() {
-  renderer.setDrawingBufferSize(innerWidth, innerHeight, 1);
+  fitView();
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   hud.width = innerWidth; hud.height = innerHeight;
 }
@@ -5514,8 +5532,21 @@ const cv = $('c');
 // 고정이 안 되는 환경에서는 커서가 화면 좌우 끝에 닿거나 밖으로 나가면 그 방향으로 계속 돈다.
 let locked = false;
 let lockAt = 0;
-document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; lockAt = performance.now(); if (locked) mouse.nx = 0; });
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; lockAt = performance.now(); if (locked) mouse.nx = 0; else if (!tut && document.hasFocus()) openMenu(); }); // 고정된 동안의 Esc는 브라우저가 가져가서, 고정이 풀린 것으로 안다. 튜토리얼은 카드에 그만하기가 있다
+// ---- 경기 중 메뉴: 계속하기와 나가기. 온라인 경기는 멈추지 않는다 ----
+function openMenu() {
+  if (ADMIN || lobbyOpen || $('menu').open) return;
+  keys.clear(); mouse.down = mouse.right = false; mouse.nx = 0;
+  $('menuP').textContent = tut ? '튜토리얼을 그만하고 나갈 수 있습니다.' : (local ? '' : '메뉴를 열어도 경기는 계속됩니다. ') + '지금 나가면 이번 경기의 승리 보상을 받지 못합니다.';
+  $('menu').showModal();
+}
+function goOut() { // 경기 밖으로: 온라인은 첫 화면, AI 연습전과 튜토리얼은 들어오기 전 화면
+  if (!local) nav('?'); else if (/[?&]solo=1/.test(location.search)) location.href = room === 'main' ? '?' : '?room=' + encodeURIComponent(room); else tutStop('home');
+}
+$('mback').onclick = () => { $('menu').close(); grab({ target: cv }); };
+$('mquit').onclick = () => { if (local) { $('menu').close(); return goOut(); } $('mquit').disabled = true; send({ t: 'bye' }); setTimeout(goOut, 1500); }; // 서버에 알리고 나간다. 답이 없어도 1.5초 뒤에는 나간다
 document.addEventListener('mousemove', e => {
+  if ($('menu').open) return;
   if (!locked) mouse.nx = e.clientX / innerWidth * 2 - 1;
   if (performance.now() - lockAt < 120) return; // 고정이 걸리거나 풀리는 순간 브라우저가 보내는 튀는 값은 버린다
   const lim = v => Math.max(-250, Math.min(250, v)) * (aiming() ? AIMFOV[me.w] / 75 : 1); // 조준 중에는 확대한 만큼 천천히 돈다
@@ -5535,14 +5566,14 @@ cv.addEventListener('mousedown', e => {
 // 마우스 고정: 경기 화면에서 아무 곳이나 클릭하거나 조작 키를 누르면 걸린다 (브라우저 규칙상 클릭이나 키 입력 순간에만 가능).
 // ESC로 풀었거나 다른 창에 다녀온 뒤에도 다음 클릭/키 입력에 다시 걸린다.
 function grab(e) {
-  if (TOUCH || locked || ADMIN || lobbyOpen || tut?.end || !S || e.code === 'Escape' || e.target.closest('button, input, select, a')) return;
+  if (TOUCH || locked || ADMIN || lobbyOpen || $('menu').open || tut?.end || !S || e.code === 'Escape' || e.target.closest('button, input, select, a')) return;
   try { Promise.resolve(cv.requestPointerLock()).catch(() => {}); } catch {}
   // 앉기(Ctrl)와 W를 함께 누르면 브라우저가 탭을 닫는다. 전체 화면에서만 그 키를 게임이 받을 수 있다 (안 되는 브라우저는 아래 beforeunload가 막는다)
   if (!document.fullscreenElement) try { document.documentElement.requestFullscreen().then(() => navigator.keyboard?.lock(['ControlLeft', 'KeyW', 'KeyT', 'KeyN'])).catch(() => {}); } catch {}
 }
 addEventListener('beforeunload', e => { if (keys.has('ControlLeft')) e.preventDefault(); }); // 앉은 채 탭이 닫히려 하면 한 번 물어본다
 document.addEventListener('mousedown', grab); document.addEventListener('keydown', grab);
-document.addEventListener('mouseleave', e => { if (e.clientX <= 0) mouse.nx = -1; else if (e.clientX >= innerWidth - 1) mouse.nx = 1; }); // 밖으로 나간 쪽으로 계속 회전
+document.addEventListener('mouseleave', e => { if ($('menu').open) return; if (e.clientX <= 0) mouse.nx = -1; else if (e.clientX >= innerWidth - 1) mouse.nx = 1; }); // 밖으로 나간 쪽으로 계속 회전
 addEventListener('mouseup', e => { if (e.button === 2) mouse.right = false; else mouse.down = false; });
 // 조준(오른쪽 버튼, 터치는 줌 버튼): 모든 총에서 된다. 화면이 확대되고 탄이 덜 퍼지는 대신 느리게 걷는다. 저격총만 조준경이 뜬다.
 const AIMFOV = { pistol: 62, burst: 62, magnum: 56, smg: 58, shotgun: 64, carbine: 50, rifle: 46, dmr: 32, lmg: 54, sniper: 22 }; // 총마다 다른 확대 (기본 시야각 75)
@@ -5557,7 +5588,8 @@ const TURN = { ArrowLeft: -1, ArrowRight: 1 }; // 트랙패드로 돌리기 불�
 function inspect() { insT = me.rl > 0 ? 0 : performance.now(); const n = SKINS[((me.knife ? bag.eq.knife : S?.my?.sk) || 0) - 1]; if (n?.snd) setTimeout(() => insT && tone(.14, .5, n.snd[0], n.snd[1], n.snd[2]), 900); if (n && insT && SB['x_' + n.deco + 'show']) { showing?.stop(); showing = play('x_' + n.deco + 'show', 1.1); } else if (n?.deco === 'dragon') setTimeout(() => insT && play('roar', 1.1), 3300); } // 총 살펴보기 (Y)
 addEventListener('keydown', e => {
   if(lobbyOpen && !ADMIN){ if(e.code==='Escape'){if(pull)pullNext(true);else openView('home');}return; }
-  if (e.target.tagName === 'INPUT') return;
+  if ($('menu').open || e.target.tagName === 'INPUT') return;
+  if (e.code === 'Escape') { e.preventDefault(); return openMenu(); } // 막지 않으면 같은 Esc가 방금 연 메뉴를 닫는다
   audio();
   if (e.ctrlKey && !ADMIN) e.preventDefault(); // 앉은 채 누른 키가 새로 고침, 저장, 찾기가 되지 않게
   if (MOVE[e.code] || TURN[e.code] || e.code === 'Space' || e.code === 'KeyF' || e.code === 'Tab' || e.code === 'KeyV' || e.code === 'ControlLeft' || e.code === 'Digit4' || e.code.startsWith('Shift')) { keys.add(e.code); e.preventDefault(); }
@@ -5604,6 +5636,7 @@ const press = (k, down) => {
   else if (k === 'knife') { if (down) me.knife = !me.knife; }
   else if (k === 'help') { if (down) say(1); }
   else if (k === 'inspect') { if (down) inspect(); }
+  else if (k === 'menu') { if (down) openMenu(); }
   else dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code: k, key: '' }));
 };
 for (const b of document.querySelectorAll('#touch button')) {
@@ -6523,7 +6556,7 @@ function frame() {
     lastT = performance.now();
     return;
   }
-  const now = performance.now(), raw = (now - lastT) / 1000, dt = Math.min(0.25, raw); lastT = now;
+  seat(); const now = performance.now(), raw = (now - lastT) / 1000, dt = Math.min(0.25, raw); lastT = now;
   for (const c of keys) if (TURN[c]) yaw += TURN[c] * 2.5 * dt;
   if (Math.abs(mouse.nx) > 0.8 && !lobbyOpen && !locked) yaw += Math.sign(mouse.nx) * (Math.abs(mouse.nx) - 0.8) / 0.2 * 2.5 * dt;
   for (let i = extra.length - 1; i >= 0; i--) if (extra[i].until < now) extra.splice(i, 1);
@@ -6939,7 +6972,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   }
   if (!alive && !cine && others.has(watch)) text('관전 중: ' + others.get(watch).n + (ADMIN ? '' : ' (클릭하면 다음 팀원)'), CW / 2, 84, 20, '#ffd166');
   document.body.classList.toggle('play', !ADMIN && !lobbyOpen);
-  if (!ADMIN && !lobbyOpen && !locked && alive && !TOUCH) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(CW/2-149,70,298,30);text('클릭하여 조준　 /　 ESC 마우스 해제',CW/2,90,13,'#d5f6f0'); }
+  if (!ADMIN && !lobbyOpen && !locked && alive && !TOUCH) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(CW/2-149,70,298,30);text('클릭하여 조준　 /　 ESC 메뉴 · 나가기',CW/2,90,13,'#d5f6f0'); }
   if (S.pz) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, CH / 2 - 60, CW, 90); text('일시정지', CW / 2, CH / 2, 44, '#ffd166'); }
   if (S.ph === 'prep') text(`${role} 준비! ${tm}`, CW / 2, CH / 2 - 80, 44, '#ffd166');
   if (S.msg !== msgWas) { msgWas = S.msg; msgT = now; }
@@ -7026,7 +7059,7 @@ const tutBtns = () => { for (const b of document.querySelectorAll('[data-tut]'))
 tutBtns();
 for (const b of document.querySelectorAll('[data-tut]')) b.onclick = () => { if (local) tut = { i: -1 }; else location.href = (room === 'main' ? '?' : '?room=' + encodeURIComponent(room) + '&') + 'solo=1&tut=1'; };
 $('tutSkip').onclick = () => { $('tutSkip').blur(); tut.end ? tutStop('draft') : tutGo(); };
-$('tutQuit').onclick = () => { if (/[?&]solo=1/.test(location.search)) location.href = room === 'main' ? '?' : '?room=' + encodeURIComponent(room); else tutStop('home'); };
+$('tutQuit').onclick = goOut;
 
 // 방 이름: 웹 앱 주소 뒤에 ?room=이름, 관리자 화면: ?admin=1
 function boot(q) {
