@@ -68,7 +68,7 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', (ws, req) =>
         const tok = String(me.tok || '');
         if (ws.tok !== tok) { ws.boss = false; ws.tok = tok; ws.boss = !!(members && tok) && await members.whois(tok) === BOSS; } // 연결마다 한 번 확인한다. 번호(id)는 남이 흉내 낼 수 있어 믿지 않는다
         if (!rooms.has(CUP)) { if (!ws.boss) return reply('{"shut":1}'); const s = newRoom(); s.free = true; s.cup = rules.newCup(Date.now()); rooms.set(CUP, { s }); }
-        if (ws.boss) { me = { key: rules.ADMIN_KEY, q: me.q, cv: me.cv }; id = ''; }
+        if (ws.boss) { me = { key: rules.ADMIN_KEY, q: me.q, cv: me.cv, tv: me.tv }; id = ''; }
       }
       if (!rooms.has(key)) { if (rooms.size >= 200) return ws.close(); rooms.set(key, { s: newRoom() }); rooms.get(key).s.free = key.startsWith('p-'); } // p-로 시작하는 방은 학생끼리 여는 팀 연습방
       const r = rooms.get(key); r.at = Date.now();

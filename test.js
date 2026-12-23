@@ -1213,6 +1213,18 @@ console.log('규칙 점검 통과');
   adm({ t: 'start', map: 'depot' }); assert.strictEqual(s.ph, 'prep'); assert.strictEqual(sb.teamOf(s, 1).length, 2, '모자란 자리는 AI');
   const old = id.c; s.pl[old].seen = -1e9; delete id.c; adm(); assert(!s.pl[old]); enter('c'); adm(); all(); adm(); assert.strictEqual(T('c'), 1, '새로 고쳐도 자기 팀으로 돌아옴');
   sb.startRound(s, t); assert.strictEqual(sb.teamOf(s, 1).length, 2, '돌아오면 AI가 빠짐'); assert.strictEqual(sb.teamOf(s, 1).filter(m => m.bot).length, 1);
+  { // 중계 카메라: 관리자와 쉬는 사람만 받고, 고른 선수는 쓰러질 때까지 두고, 쓰러지면 쓰러뜨린 선수로, 자동이면 맞붙은 선수로
+    const see = () => adm().cam, at = n => { t += n - 500; for (const k in s.pl) s.pl[k].seen = 1e12; return see(); }, pl = [0, 1].map(i => Object.keys(s.pl).filter(k => s.pl[k].t === i)), [[p, p2], [q]] = pl;
+    s.ph = 'live'; s.end = 1e12; for (const k of Object.keys(s.pl)) Object.assign(s.pl[k], { seen: 1e12, hp: 1e9 });
+    assert(s.pl[see()[0]].al); assert.strictEqual(sb.step(s, id.a, {}, [], t).cam, undefined, '뛰는 사람은 중계를 받지 않음'); assert(sb.step(s, id.d, {}, [], t).cam);
+    sb.step(s, id.d, {}, [{ t: 'cup', op: 'cam', id: p, v: 'top' }], t); assert.notStrictEqual(see()[1], 'top', '관리자만 고른다');
+    assert.deepStrictEqual([...cup('cam', { id: p, v: 'eye' }) && see()], [p, 'eye', 0]); for (let i = 0; i < 30; i++) at(500); assert.strictEqual(see()[0], p, '고른 선수는 그대로');
+    cup('cam', { id: 'constructor', v: 'x' }); assert.deepStrictEqual([...see()], [p, 'eye', 0]);
+    s.pl[p].al = false; s.pl[p].kb = q; s.pl[q].al = true; at(500); assert.strictEqual(see()[0], p); at(2000); assert.strictEqual(see()[0], q, '쓰러지면 쓰러뜨린 선수로');
+    Object.assign(s.pl[p], { al: true, kb: null }); cup('cam', { auto: 1 }); at(5000); Object.assign(s.pl[p2], { x: s.pl[q].x + 60, y: s.pl[q].y }); s.pl[q].al = true; at(5000); assert([p2, q].includes(see()[0]), '맞붙은 선수로');
+    assert.strictEqual(adm().tv, 0); assert.strictEqual(sb.step(s, '', { ...K, tv: 1 }, [], t).tv, 1); sb.step(s, id.d, { tv: 1 }, [], t += 9000); assert.strictEqual(adm().tv, 0, '학생은 중계 창이 될 수 없음');
+    for (const k of Object.keys(s.pl)) s.pl[k].seen = t; adm(); all();
+  }
   s.sc = [2, 6]; sb.finish(s, 1, '', t); assert(s.msg.startsWith('다 최종 승리')); assert.strictEqual(C().win['0-0'], 1); assert.strictEqual(C().sc['0-0'].join(), '2,6'); assert.strictEqual(JSON.stringify(C().rounds[1]), '[2,1]');
   for (let i = 0; i < 20; i++) { adm(); all(); } adm(); assert(s.ph === 'lobby' && C().now === null && !sb.teamOf(s, 0).length && !sb.teamOf(s, 1).length);
   cup('win', { m: '1-0', k: 0 }); assert.strictEqual(C().rounds[2][0], 2, '우승'); assert.strictEqual(sb.cupChamp(s.cup), 2); s.cup.paid = 2; s.cup.men[0].got = 1;
