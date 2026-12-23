@@ -894,14 +894,14 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     C: ['응급 주사', 24, '3초에 걸쳐 내 체력 40 회복', () => { if (S.my.hp >= 100) return false; send({ t: 'regen' }); }],
     X: ['불굴', 0, '5초간 어떤 피해를 받아도 쓰러지지 않음 (체력 1에서 멈춤)', () => {}] } },
   sona: { name: '소나', role: '선도', ab: {
-    Q: ['탐지 화살', 18, '멀리 바라보는 곳 주변의 적을 5초간 공개', () => { const p = aimPt(700); toss(p, p => { send({ t: 'rv', ...p, r: 300, d: 5 }); ring('ping', p, 300); }); }],
-    E: ['감지기', 20, '발밑에 감지기를 설치. 가까이 지나가는 적이 팀에 드러남 (적이 쏴서 부술 수 있음)', () => { send({ t: 'put', k: 'sensor', x: Math.round(me.x), y: Math.round(me.y) }); }],
-    C: ['발자국 추적', 20, '6초간 적이 방금 지나간 발자국이 바닥에 보임', () => { me.trackT = 6; }],
-    X: ['전체 탐지', 0, '6초간 모든 적의 위치를 팀에 공개', () => { send({ t: 'rv', r: 9999, d: 6 }); ring('ping', me, 600); }] } },
+    Q: ['탐지 화살', 18, '멀리 바라보는 곳 주변 넓은 범위의 적을 6초간 공개', () => { const p = aimPt(900); toss(p, p => { send({ t: 'rv', ...p, r: 450, d: 6 }); ring('ping', p, 450); }); }],
+    E: ['감지기', 20, '발밑에 감지기를 설치. 주변을 지나가는 적이 벽 너머라도 팀에 드러남 (적이 쏴서 부술 수 있음)', () => { send({ t: 'put', k: 'sensor', x: Math.round(me.x), y: Math.round(me.y) }); }],
+    C: ['발자국 추적', 20, '10초간 적이 방금 지나간 발자국이 바닥에 보임', () => { me.trackT = 10; }],
+    X: ['전체 탐지', 0, '8초간 모든 적의 위치를 팀에 공개', () => { send({ t: 'rv', r: 9999, d: 8 }); ring('ping', me, 600); }] } },
   arc: { name: '아크', role: '선도', ab: {
     Q: ['휘는 섬광', 18, '앞으로 날아가다 옆으로 휘어 모퉁이 뒤에서 터지는 섬광탄. 왼쪽 이동 키(A)를 누른 채 쓰면 왼쪽, 아니면 오른쪽', () => curveFlash(keys.has('KeyA') ? -1 : 1)],
     E: ['튕기는 섬광', 18, '벽에 한 번 튕긴 뒤 터지는 섬광탄', bounceFlash],
-    C: ['벽 투시', 22, '2초간 바라보는 방향 좁은 범위의 적이 벽 너머로 보임 (나에게만)', () => { me.xrayT = 2; }],
+    C: ['벽 투시', 22, '3초간 바라보는 방향 좁은 범위의 먼 적까지 벽 너머로 보임 (나에게만)', () => { me.xrayT = 3; }],
     X: ['섬광 폭풍', 0, '앞쪽 세 곳에 섬광탄을 한꺼번에 던짐', () => { for (const p of spread([200, 400, 600].map(ahead))) flash(p); }] } },
   veil: { name: '베일', role: '선도', ab: {
     Q: ['암전', 20, '내 주변의 적 화면이 2초간 어두워져 가까운 곳만 보이고 미니맵이 가려짐', () => {}],
@@ -950,7 +950,7 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     X: ['연쇄 폭발', 0, '앞쪽 세 곳이 차례로 터지며 각각 피해 50', () => { for (const p of spread([200, 400, 600].map(ahead))) pulse('boom', p, 120); }] } },
   howser: { name: '하우저', role: '화력', ab: {
     Q: ['대포', 22, '멀리 포탄을 쏴 넓은 범위의 적에게 피해 70', () => cannon(aimPt(700))],
-    E: ['조명탄', 20, '멀리 조명탄을 쏴 아주 넓은 지역의 적을 3초간 드러냄', () => { const p = aimPt(800); toss(p, p => { send({ t: 'rv', ...p, r: 450, d: 3 }); ring('flash', p, 450); }); }],
+    E: ['조명탄', 20, '멀리 조명탄을 쏴 아주 넓은 지역의 적을 4초간 드러냄', () => { const p = aimPt(900); toss(p, p => { send({ t: 'rv', ...p, r: 550, d: 4 }); ring('flash', p, 550); }); }],
     C: ['거치', 10, '자리를 잡음. 못 움직이는 대신 총알이 퍼지지 않고 반동이 없으며 연사가 빨라짐. 다시 누르면 풀림', () => { me.braced = !me.braced; }, () => me.braced],
     X: ['집중 포격', 0, '바라보는 곳과 그 둘레에 포탄 5발을 차례로 퍼부음', () => { const p = land(aimPt(700)); spread([[0, 0], [200, 0], [-200, 0], [0, 200], [0, -200]].map(([ox, oy]) => ({ x: p.x + ox, y: p.y + oy }))).forEach((q, i) => setTimeout(() => cannon(q), i * 500)); }] } },
   lumi: { name: '루미', role: '지원', ab: {
@@ -974,10 +974,10 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     C: ['잔상 돌진', 16, '앞으로 돌진하며 지나간 길에 잔상을 남김. 잔상을 지나는 적은 2초간 느려짐', afterDash],
     X: ['시간 정지', 0, '내 둘레 넓은 범위의 적이 2초간 멈춤 (움직이지도 쏘지도 못함)', () => { send({ t: 'aoe', k: 'stop', x: Math.round(me.x), y: Math.round(me.y) }); ring('stop', me, 260); }] } },
   scout: { name: '스카우트', role: '선도', ab: {
-    Q: ['정찰 드론', 20, '4초간 드론이 앞으로 날아가며 주변 적을 공개. 내가 바라보는 쪽으로 방향을 틈', () => { me.drone = { x: me.x, y: me.y, z: M.floor(me.x, me.y, me.z), a: yaw, t: 4, ping: 0 }; }],
-    E: ['감지 말뚝', 20, '바라보는 곳에 감지 말뚝을 꽂음. 가까이 지나가는 적이 팀에 드러남 (적이 쏴서 부술 수 있음)', () => { const p = aimPt(450); toss(p, p => send({ t: 'put', k: 'sensor', ...p })); }],
+    Q: ['정찰 드론', 20, '4초간 드론이 앞으로 날아가며 주변 넓은 범위의 적을 공개. 내가 바라보는 쪽으로 방향을 틈', () => { me.drone = { x: me.x, y: me.y, z: M.floor(me.x, me.y, me.z), a: yaw, t: 4, ping: 0 }; }],
+    E: ['감지 말뚝', 20, '바라보는 곳에 감지 말뚝을 꽂음. 주변을 지나가는 적이 벽 너머라도 팀에 드러남 (적이 쏴서 부술 수 있음)', () => { const p = aimPt(450); toss(p, p => send({ t: 'put', k: 'sensor', ...p })); }],
     C: ['드론 섬광', 18, '작은 드론이 날아가 바라보는 곳 위에서 1초 뒤 번쩍임 (나와 팀원도 보면 눈이 멂)', () => flash(aimPt(550))],
-    X: ['위성 스캔', 0, '맵 전체를 3초 간격으로 세 번 훑어 매번 모든 적의 위치를 2초간 공개', () => { for (const t of [0, 3000, 6000]) setTimeout(() => { if (S.my && S.my.al) { send({ t: 'rv', r: 9999, d: 2 }); ring('scan', me, 600); } }, t); }] } },
+    X: ['위성 스캔', 0, '맵 전체를 3초 간격으로 세 번 훑어 매번 모든 적의 위치를 2.5초간 공개', () => { for (const t of [0, 3000, 6000]) setTimeout(() => { if (S.my && S.my.al) { send({ t: 'rv', r: 9999, d: 2.5 }); ring('scan', me, 600); } }, t); }] } },
   pleat: { name: '플리트', role: '차단', ab: {
     Q: ['접이식 발판', 12, '밟으면 튀어 오르는 종이 발판', kitAim],
     E: ['종이비행기', 16, '전진하며 주변 적을 표시', kitAim],
@@ -4268,7 +4268,7 @@ function apply(r) {
   lastHp = S.my ? S.my.hp : 100; lastAr = S.my ? S.my.ar : 0;
   lobbyUI();
 }
-const inCone = q => { const off = Math.atan2(q.y - me.y, q.x - me.x) - yaw; return dist(me, q) < 650 && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.3; }; // 아크의 벽 투시 범위
+const inCone = q => { const off = Math.atan2(q.y - me.y, q.x - me.x) - yaw; return dist(me, q) < 900 && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.3; }; // 아크의 벽 투시 범위
 const revealed = q => S.my && q.t !== S.my.t && !hushed(q, q.fl) && (S.rv.some(([x, y, r, team]) => team === S.my.t && Math.hypot(q.x - x, q.y - y) < r) || (me.xrayT > 0 && S.my.al && inCone(q))); // 우리 팀 탐지에 걸린 적
 // 적은 우리 팀 누군가의 시야에 있거나 탐지됐을 때만 보인다
 function visible(q) {
@@ -5545,7 +5545,7 @@ function fxSound([type, x, y, r = 100]) { // 스킬이 터지는 소리: 그 자
   const p = { x, y }, far = 900 + r * 3;
   if (type === 'boom') { at('boom', p, 1500, 1, { rate: r > 180 ? 0.72 : r > 160 ? 0.8 : r > 130 ? 0.88 : r > 90 ? 1 : 1.2 }); if (r > 180) at('chain', p, 1500); else if (r > 160) at('pull', p, 1500, 0.8); } // 낙뢰, 중력 붕괴의 끝, 대포, 폭탄, 폭발 점프
   else if (type === 'ping' && r <= 70) at('tele', p, 900); // 순간이동, 되감기
-  else if (type === 'ping' && r === 200) at('ping', p, 800, 0.4, { rate: 1.5 }); // 정찰 드론이 훑는 소리
+  else if (type === 'ping' && r === 300) at('ping', p, 800, 0.4, { rate: 1.5 }); // 정찰 드론이 훑는 소리
   else if (FXS[type] && !(type === 'sil' && r === 130)) at(FXS[type], p, far, type === 'warn' ? 0.8 : 1);
 }
 const castSound = k => play('c_' + S.my.c + k, k === 'X' ? 1 : 0.85); // 내가 스킬을 쓴 순간
@@ -6357,7 +6357,7 @@ function fxDraw(v, c, age, life) { // 효과가 사는 동안 매 장면: 바닥
   } else if (type === 'ping') {
     if (r < 120) { vol('col', x, y, 0, 15 * (1 - k * .7), 120, A, B, 1 - k, k, 2); shock(r * 1.1); mark(r * .7, (1 - k) * .9, age * 5); }
     else { disc('scan', x, y, r, A, B, 1, ease(k * 1.05), 2); const d = vol('dome', x, y, 0, r * ease(k * 1.05), r * .42 * ease(k * 1.05), A, B, (1 - k) * .8, k); d.rotation.y = age; mark(Math.min(90, r * .35), 1 - k, age * 2); }
-  } else if (type === 'flash') { shock(r * .6, age / .4); if (r === 450 && age < .5) vol('col', x, y, 0, 30, 600, A, B, 1 - age / .5, 0, -2); } // 조명탄은 빛줄기까지
+  } else if (type === 'flash') { shock(r * .6, age / .4); if (r === 550 && age < .5) vol('col', x, y, 0, 30, 600, A, B, 1 - age / .5, 0, -2); } // 조명탄은 빛줄기까지
   else if (type === 'slowp' || type === 'root') { const n = leanEffects ? 7 : 13, g = ease(age / .16) * (k > .78 ? (1 - k) / .22 : 1), tall = type === 'root' ? 52 : 26;
     disc('ice', x, y, r * ease(age / .15), '#8fd0f4', '#ffffff', Math.min(1, (1 - k) * 4), k); shock(r * 1.25, age / .4);
     for (let i = 0; i < n; i++) { const a = i * 2.39996, d = r * (.12 + .72 * Math.sqrt(i / n)), hh = tall * (1.15 - .6 * i / n) * (.75 + (i * 5 % 4) * .15) * g; if (hh < 1) continue; const m = vol('ice', x + Math.cos(a) * d, y + Math.sin(a) * d, -2, 5 + (i * 3) % 4 * 1.4, hh, '#4aa6e8', '#f0fbff', Math.min(1, (1 - k) * 6)); m.rotation.set(Math.sin(a) * .42, i, Math.cos(a) * -.42); } // 땅에서 솟는 얼음 가시
@@ -6558,7 +6558,7 @@ function droneStep(dt) { // 스카우트의 정찰 드론: 내가 바라보는 �
   const da = Math.atan2(Math.sin(yaw - D.a), Math.cos(yaw - D.a)); D.a += Math.max(-2.2 * dt, Math.min(2.2 * dt, da));
   const nx = D.x + Math.cos(D.a) * 300 * dt, ny = D.y + Math.sin(D.a) * 300 * dt;
   if (!solids(D.z).some(r => circRect(nx, ny, 6, r))) { D.x = nx; D.y = ny; }
-  if ((D.ping -= dt) <= 0) { D.ping = 0.5; send({ t: 'rv', x: Math.round(D.x), y: Math.round(D.y), z: M.boxes ? D.z : undefined, r: 200, d: 1.5, dr: 1 }); ring('ping', D, 200); }
+  if ((D.ping -= dt) <= 0) { D.ping = 0.5; send({ t: 'rv', x: Math.round(D.x), y: Math.round(D.y), z: M.boxes ? D.z : undefined, r: 300, d: 1.5, dr: 1 }); ring('ping', D, 300); }
 }
 function cast(k) {
   if (!playing() || !S.my || !S.my.al) return;
@@ -6882,7 +6882,7 @@ function frame() {
     if (q.fl & FL.tst) { for (const hh of [8, 20, 32]) { const r = addM(flatGeo, runeTex, '#7df9ff', 0.9); r.scale.setScalar(12); r.position.set(q.x, q.z + hh, q.y); r.rotation.y = now / (hh * 40); dyn.add(r); } const c = addM(colGeo, scanTex, '#7df9ff', 0.35); c.scale.set(11, 42, 11); c.position.set(q.x, q.z, q.y); dyn.add(c); } // 멈춘 사람: 시계 문양 고리 셋과 푸른 빛 기둥
   }
   if (me.anchor && alive) { const m = new THREE.Mesh(ringGeo, padMat); m.scale.setScalar(13 + Math.sin(now / 200) * 2); m.position.set(me.anchor.x, M.floor(me.anchor.x, me.anchor.y, me.anchor.z) + 1.2, me.anchor.y); dyn.add(m); } // 스파크의 귀환 표식 (나에게만 보임)
-  if (me.trackT > 0) for (const q of others.values()) for (const [x, y, , z] of q.trail || []) if (Math.hypot(x - me.x, y - me.y) < 800) { const m = new THREE.Mesh(zoneGeo, trailMat); m.scale.setScalar(4); m.position.set(x, M.floor(x, y, z) + 0.7, y); dyn.add(m); } // 발자국
+  if (me.trackT > 0) for (const q of others.values()) for (const [x, y, , z] of q.trail || []) if (Math.hypot(x - me.x, y - me.y) < 1200) { const m = new THREE.Mesh(zoneGeo, trailMat); m.scale.setScalar(4); m.position.set(x, M.floor(x, y, z) + 0.7, y); dyn.add(m); } // 발자국
   for (let i = fx.length - 1; i >= 0; i--) {
     const { v, t } = fx[i], age = (now - t) / 1000; M.ref = fx[i].z;
     const len = Math.hypot(v[3] - v[1], v[4] - v[2]), fly = len / 3000; // 총알은 초속 3000으로 날아가는 것처럼 보인다 (판정은 즉시)

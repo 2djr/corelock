@@ -425,7 +425,8 @@ console.log('규칙 점검 통과');
   assert((fl('bolt') & 528) === 528, '시간 정지'); assert(!(fl('gard') & 16), '멀면 안 걸림'); tick(2500); assert(!(fl('bolt') & 16), '2초 뒤 풀림');
   // 스카우트: 감지 말뚝(설치물 sensor), 드론의 훑기는 탐지 + 드론 표시
   park(); at('scout', 1000, 700); ev('scout', { t: 'put', k: 'sensor', x: 1300, y: 700 }); assert(r.ob.some(o => o.k === 'sensor' && o.by === ids.scout), '감지 말뚝');
-  const s1 = r.seq; ev('scout', { t: 'rv', x: 1200, y: 700, r: 200, d: 1.5, dr: 1 }); const pe = r.ev.find(e => e.q > s1 && e.t === 'ping'); assert(pe && pe.v[3] === 1, '드론 표시'); assert(r.rv.some(v => v.team === 0 && v.x === 1200));
+  for (const [x, seen] of [[1300 - 330, true], [1300 - 370, false]]) { const foe = Object.values(r.pl).find(q => q.t === 1); Object.assign(foe, { x, y: 700, al: true }); r.rv = []; tick(600); assert.strictEqual(r.rv.some(v => v.team === 0 && v.x === foe.x), seen, '감지 말뚝 거리 ' + x); park(); }
+  const s1 = r.seq; ev('scout', { t: 'rv', x: 1200, y: 700, r: 300, d: 1.5, dr: 1 }); const pe = r.ev.find(e => e.q > s1 && e.t === 'ping'); assert(pe && pe.v[3] === 1, '드론 표시'); assert(r.rv.some(v => v.team === 0 && v.x === 1200));
   console.log('새 캐릭터 셋(그래비, 블링크, 스카우트) 점검 통과');
 }
 // 2026-12-22 신규 요원 10명: 스킬을 쓴 순간과 걸린 상태가 상대 화면에도 가는지
