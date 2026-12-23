@@ -155,7 +155,7 @@ function giveDevice(s) { // 장치는 공격팀에서 한 명만 든다. 사람�
   if (pool.length) pool[Math.floor(Math.random() * pool.length)].dv = 1;
 }
 function dropDevice(s, q, now) { if (q.dv) { q.dv = 0; s.dd = { x: q.x, y: q.y, z: flAt(s, q.x, q.y, q.z) }; say(s, '장치가 바닥에 떨어졌습니다', now); } }
-var FIN_SEC = { 11: 3.9, 12: 3.9, 13: 3.9, 14: 3.9, 15: 4, 16: 4, 17: 4, 18: 4, 19: 4.5, 20: 4.5, 21: 4.5, 22: 4.5, 33: 3.9, 34: 3.9, 35: 3.9, 36: 3.9, 37: 4.5, 59: 6, 60: 6, 61: 4, 62: 4, 63: 6, 64: 4.5, 65: 6 }; // 막킬 연출이 있는 스킨 번호(영웅부터)와 길이(초). index.html의 SKINS, FIN_LIFE와 짝 (test.js가 확인)
+var FIN_SEC = { 11: 3.9, 12: 3.9, 13: 3.9, 14: 3.9, 15: 4, 16: 4, 17: 4, 18: 4, 19: 4.5, 20: 4.5, 21: 4.5, 22: 4.5, 33: 3.9, 34: 3.9, 35: 3.9, 36: 3.9, 37: 4.5, 59: 6, 60: 6, 61: 4, 62: 4, 63: 6, 64: 4.5, 65: 6, 66: 6 }; // 막킬 연출이 있는 스킨 번호(영웅부터)와 길이(초). index.html의 SKINS, FIN_LIFE와 짝 (test.js가 확인)
 function endRound(s, team, why, now) {
   var win = teamOf(s, team), up = win.filter(function (m) { return m.al; });
   win.forEach(function (m) { ct(s, m, 'r'); if (!m.al) return; ct(s, m, 'sv'); if (win.length > 1 && up.length === win.length) ct(s, m, 'pf'); if (win.length > 1 && up.length === 1) ct(s, m, 'cl'); });
