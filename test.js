@@ -1118,6 +1118,20 @@ console.log('규칙 점검 통과');
   if (process.env.TEST_DATABASE_URL) { const pool = new (require('pg').Pool)({ connectionString: process.env.TEST_DATABASE_URL }); await pool.query('DROP TABLE IF EXISTS daily; ' + TABLE); await run(dailyStore((q, v) => pool.query(q, v)), 'Postgres'); await pool.end(); }
 })().catch(e => { console.error(e); process.exit(1); });
 
+{ // 에이스와 클러치: 누구에게, 1대 몇으로, 언제 나오고 다음 라운드를 얼마나 미루는가
+  const K = { key: sb.ADMIN_KEY }, room = (a, b) => { const s = sb.newRoom(), T = [[], []]; [a, b].forEach((n, t) => { for (let i = 0; i < n; i++) T[t].push(sb.step(s, '', {}, [{ t: 'pick', team: t, char: ['bolt', 'iron', 'haze', 'sona', 'gard'][i] }], 1000).id); }); sb.step(s, '', K, [{ t: 'start', map: 'depot' }], 1000); s.ph = 'live'; s.end = 1e9;
+    const go = (at = 2000) => { const n = s.ev.length; sb.step(s, '', {}, [], at); return s.ev.slice(n).filter(e => e.t === 'feat').map(e => e.v.join()).join(' '); }, kill = (by, q, at = 2000) => { sb.hurt(s, s.pl[by], s.pl[q], 999, 'rifle', 'body', at); return go(at); }; go(); return { s, A: T[0], B: T[1], go, kill }; };
+  { const { s, A, B, kill } = room(3, 3); assert.strictEqual(kill(A[0], B[0]) + kill(A[0], B[1]), ''); assert.strictEqual(kill(A[0], B[2]), [A[0], 1, 3, 0].join(), '에이스'); assert.strictEqual(s.end - 2000, 4700); }
+  { const { s, A, B, kill } = room(3, 3); s.pl[A[0]].eq = { pistol: 19 }; kill(A[0], B[0]); kill(A[0], B[1]); assert(kill(A[0], B[2])); assert.strictEqual(s.end - 2000, 4500 + 4700, '스킨 마무리 다음에 이어서'); }
+  { const { s, A, B, kill } = room(3, 3); kill(A[0], B[0]); kill(A[1], B[1]); assert.strictEqual(kill(A[0], B[2]), '', '나눠 잡으면 에이스가 아니다'); assert.strictEqual(s.end - 2000, 4000); }
+  { const { A, B, kill } = room(3, 3); kill(B[0], A[1]); kill(A[0], B[0]); kill(B[1], A[2]); kill(A[0], B[1]); assert.strictEqual(kill(A[0], B[2]), [A[0], 3, 3, 2].join(), '에이스 클러치: 혼자 남았을 때 둘'); }
+  { const { s, A, B, kill, go } = room(2, 3); kill(B[0], A[1]); s.ph = 'planted'; s.end = 5000; assert.strictEqual(go(6000), sb.atkTeam(s) === 0 ? [A[0], 2, 3, 3].join() : '', '장치로 이겨도 클러치'); }
+  { const { s, A, B, kill } = room(2, 2); kill(B[0], A[1]); Object.assign(s.pl[A[1]], { al: true, hp: 40 }); kill(A[1], B[0]); assert.strictEqual(kill(A[0], B[1]), '', '되살아난 팀원이 있으면 클러치가 아니다'); }
+  { const { A, B, kill } = room(1, 1); assert.strictEqual(kill(A[0], B[0]), '', '1대1 경기에는 없다'); }
+  { const { s, A, B, kill } = room(2, 2); kill(A[0], B[0]); const late = sb.step(s, '', {}, [{ t: 'pick', team: 1, char: 'haze' }], 2000).id; s.pl[late].al = false; assert.strictEqual(kill(A[0], B[1]), [A[0], 1, 2, 0].join(), '도중에 들어온 사람은 빼고 센다'); }
+  { const { s, A, B, kill } = room(3, 2); kill(A[0], B[0]); s.ph = 'planted'; const d = kill(A[0], B[1]); if (sb.atkTeam(s) === 0) assert.strictEqual(d, [A[0], 1, 2, 0].join()); else { assert.strictEqual(d, ''); s.end = 2500; } }
+  console.log('에이스와 클러치 점검 통과');
+}
 // 소리: 코드가 트는 이름이 모두 있는지, 캐릭터마다 시전 소리가 넷인지, 설치·해체 소리 신호가 규칙대로 나가는지
 {
   const g = vm.createContext({ Math, Float32Array, OPT: { vol: 1 } }); vm.runInContext(html.slice(html.indexOf('// SND-BEGIN'), html.indexOf('// SND-END')) + ';Object.assign(globalThis, { SND, CASTS, ROOM, sndKind })', g);
@@ -1127,7 +1141,7 @@ console.log('규칙 점검 통과');
   for (const [n, s] of Object.entries(g.SND)) assert(g.ROOM[s[1]] && s[0] < (n.startsWith('x_') ? 8 : 6) && (s.length === 6 || s.length === 7 && s[6].every(([a, b]) => a < b && b < s[0])), n); // x_: 초월 총의 긴 소리. 일곱째 칸은 정적
   // 소리 설정: 갈래마다 맞게 나뉘고, '장치·알림'에는 아래 것만 남는다(새 소리를 넣고 갈래를 빠뜨리면 여기서 걸린다)
   for (const [n, k] of [['g_rifle', 'gun'], ['bolt', 'gun'], ['step1', 'step'], ['c_boltX', 'skill'], ['boom', 'skill'], ['x_moonfin', 'skin']]) assert(g.SND[n] && g.sndKind(n) === k, n);
-  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'beep beep2 blast buy coins defused defusing door lose mark pad planted planting radio ready round ui win');
+  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'ace beep beep2 blast buy clutch coins defused defusing door lose mark pad planted planting radio ready round shard ui win');
   console.log('소리 점검 통과');
 }
 { // 조준점: 어떤 값이든 80칸 그림 안에 들어가고, 십자의 틈이 가운데를 사이에 두고 똑같다. T자는 위 줄이 없다
