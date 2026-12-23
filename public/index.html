@@ -183,6 +183,7 @@
   .pane .cta{align-self:flex-start}
   #shop{box-sizing:border-box;width:min(1040px,96vw);border-radius:0;background:#041620ed;border:1px solid #8ccac544;border-top:3px solid #7af6e3;bottom:130px;max-height:calc(100dvh - 212px);overflow:auto}
   #credits{color:#adf9ec;line-height:1.6}
+  #sell{margin:6px 0 2px;padding:9px 16px;background:#4a3512;border:1px solid #ffd984;border-radius:1px;color:#ffe6a8;font-weight:700}#sell:hover{background:#6b4d18}
   #guns{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
   #guns button{text-align:left;background:#173444;border:1px solid #7ef5f127;border-radius:1px;padding:10px}
   #guns button:hover,#guns button.on{background:#245e64;border-color:var(--ice,#74ffdc)}
@@ -369,7 +370,7 @@
   <button data-k="menu" style="right:402px;top:70px;width:52px;height:52px;font-size:12px">메뉴</button>
 </div>
 <section id="tut" aria-live="polite" hidden><small id="tutI"></small><h2 id="tutT"></h2><p id="tutP"></p><div class="row"><span id="tutN"></span><button id="tutSkip"></button><button id="tutQuit"></button></div></section>
-<div id="shop"><div id="credits"></div><div class="row" id="guns"></div></div>
+<div id="shop"><div id="credits"></div><button id="sell" hidden></button><div class="row" id="guns"></div></div>
 <div id="admin">
   <div id="akey" hidden><h3>관리자</h3><input id="apw" type="password" placeholder="관리자 암호" aria-label="관리자 암호"> <button id="ago">들어가기</button><div id="aerr"></div></div>
   <div id="actl" hidden>
@@ -4953,7 +4954,7 @@ $('modeBtn').textContent=local||gs?'조작 안내':'AI 연습전';
 $('modeBtn').onclick=()=>{if(local||gs)openView('guide');else $('tosolo').click();};
 if(!local)$('console').style.display='none';
 if(local)$('enter').firstChild.textContent='연습 플레이';
-for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift · Ctrl','사격 · 조준|좌클릭 · 우클릭','재장전 · 총 버리기|R · G','총 살펴보기|Y','떨어진 총 바꿔 들기|총 앞에서 F','총 · 근접 무기|1 2 · 3 (휠로도 전환)','위치 핑|Z · 휠 클릭','무기고 여닫기 · 큰 지도|B · M','스킬 · 필살기|Q E C · X','장치 설치 · 해체|4 또는 F 길게 · F 길게','점수판|Tab','메뉴 · 경기 나가기|Esc','팀 신호 · 항복 투표|. 누르고 1~4 · P','감도 조절 · 시점 회전|[ ] · ← →']){
+for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift · Ctrl','사격 · 조준|좌클릭 · 우클릭','재장전 · 총 버리기|R · G','총 살펴보기|Y','떨어진 총 바꿔 들기|총 앞에서 F','총 · 근접 무기|1 2 · 3 (휠로도 전환)','위치 핑|Z · 휠 클릭','무기고 여닫기 · 큰 지도|B · M','산 총 되팔기|무기고에서 G','스킬 · 필살기|Q E C · X','장치 설치 · 해체|4 또는 F 길게 · F 길게','점수판|Tab','메뉴 · 경기 나가기|Esc','팀 신호 · 항복 투표|. 누르고 1~4 · P','감도 조절 · 시점 회전|[ ] · ← →']){
   const [label,key]=pair.split('|');const row=document.createElement('div');row.innerHTML=label+'<b>'+key+'</b>';document.querySelector('.manual').append(row);
 }
 openView(!/[?&]room=/.test(location.search)?'home':local?'draft':'room');
@@ -5136,17 +5137,19 @@ Object.entries(SHOP).forEach(([id, w], i) => {
   b.onclick = () => send({ t: 'buy', w: id });
   $('guns').append(b);
 });
+$('sell').onclick = () => send({ t: 'sell' });
 let shopState = '', shopShut = false; // shopShut: 이번 준비 시간에 B로 닫았는지
 const shopOn = () => !!(S && S.ph === 'prep' && S.my && S.my.t != null && !shopShut && performance.now() > lineEnd);
 function shopUI() {
   if (S.ph !== 'prep') shopShut = false; // 다음 준비 시간에는 다시 저절로 열린다
   const open = shopOn();
-  const state = open ? [S.my.cr,S.my.w,S.my.ar,...S.sk].join('|') : '';
+  const state = open ? [S.my.cr,S.my.w,S.my.ar,S.sl,...S.sk].join('|') : '';
   if (state === shopState) return;
   shopState = state;
   $('shop').style.display = open ? 'block' : 'none';
   if (!open) return;
-  $('credits').textContent = '무기고　 /　 '+S.my.cr+' CR　　　 1–0 무기　 Y U 방탄복　 J K L 스킬　 Shift + 숫자 선물　 B 닫기　 Esc 메뉴';
+  $('credits').textContent = '무기고　 /　 '+S.my.cr+' CR　　　 1–0 무기　 Y U 방탄복　 J K L 스킬　 Shift + 숫자 선물　 G 되팔기　 B 닫기　 Esc 메뉴';
+  const [w, cr, was] = S.sl || []; $('sell').hidden = !w; if (w) $('sell').textContent = cr ? `G. ${WEAPONS[w].name} 되팔기　 +${cr} CR` : `G. ${WEAPONS[was].name} 다시 들기`;
   for (const b of document.querySelectorAll('[data-w]')) {
     const id = b.dataset.w, own = id === S.my.w || (ARMOR[id] && S.my.ar === ARMOR[id].ar);
     b.classList.toggle('on', !!own);
@@ -5540,7 +5543,7 @@ function worldSound(now) { // 서버에서 새 상태가 올 때마다: 새로 �
   had = cur;
   if (my) {
     if (wasAl && !my.al && playing()) play('death', 0.9); wasAl = my.al;
-    if (S.ph === 'prep' && phWas === 'prep' && my.cr < lastCr) play('buy', 0.9); lastCr = my.cr;
+    if (S.ph === 'prep' && phWas === 'prep' && my.cr !== lastCr) play('buy', 0.9); lastCr = my.cr;
   }
   if (phWas && phWas !== S.ph && !S.pz) {
     const won = !my || my.t == null ? null : (S.msg || '').startsWith(TEAMN[my.t]), boom = /폭발/.test(S.msg || '');
@@ -5767,7 +5770,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') bigMap = !bigMap;
   if (e.code === 'KeyB' && S) { if (S.ph === 'prep') { shopShut = !shopShut; shopUI(); } else note('무기고는 준비 시간에만 열 수 있습니다'); }
   if (e.code === 'KeyY' && !shopOn()) inspect();
-  if (e.code === 'KeyG') send({ t: 'drop', m: me.ammo }); // 총 버리기 (팀원에게 주기)
+  if (e.code === 'KeyG') send(shopOn() ? { t: 'sell' } : { t: 'drop', m: me.ammo }); // 무기고에서는 방금 산 총 되팔기, 경기 중에는 총 버리기 (팀원에게 주기)
   if (e.code === 'KeyR' && me.rl <= 0 && me.ammo < WEAPONS[me.w].mag) me.rl = WEAPONS[me.w].rl;
   if (e.code === 'Space' && me.rope) { me.rope = null; me.vz = 60; }
   else if (e.code === 'Space' && me.gnd && playing() && S.my && S.my.al && me.prog === 0 && !me.braced && !(myFl() & (FL.root | FL.hvy))) { me.vz = 150; play('jump', 0.6, 0, { rate: jit() }); } // 점프 (무게 추에 맞으면 못 뜀)
