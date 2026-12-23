@@ -212,5 +212,5 @@ window.sync = (THREE, H) => {
         const k = (i - 370) / 50, t0 = 6.68 + .3 * k, g = (T - t0) / (.3 + .15 * c); if (g <= 0 || g >= 1) continue; const q = place(t0); v.set((a - .5) * .4, (b - .5) * .4, mix(-6.2, -2.2, d)).applyQuaternion(q.q).add(q.p).addScaledVector(up, -.25 * g); D.put(inGun(v), .05 + .1 * e * e, 1 - g, .8 - .6 * g); } }
     D.end();
   }
-  return { own: 1, gun, extra, tune, swing, stage, hold: [0, 0, [...HOLD.slice(0, 3), he.x, he.y, he.z]], aim: 0 };
+  return { own: 1, ready: () => window.syncPic(THREE).every(t => t.image), gun, extra, tune, swing, stage, hold: [0, 0, [...HOLD.slice(0, 3), he.x, he.y, he.z]], aim: 0 };
 };
