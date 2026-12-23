@@ -559,7 +559,13 @@ console.log('규칙 점검 통과');
     park(); at('veil', 1000, 700); P('veil').inv = 0; P('veil').u = sb.ULT - 1; ev('veil', { t: 'st', k: 'cloak' }, { t: 'ult' }); assert(!(P('veil').inv > tt), '점수가 모자라면 투명해지지 않음');
     P('veil').u = sb.ULT; ev('veil', { t: 'st', k: 'cloak' }, { t: 'ult' }); assert.strictEqual(P('veil').inv, tt + 4000); assert.strictEqual(P('veil').u, 0); assert(!r.ev.some(e => e.t === 'dark'), '필살기는 이제 암전이 아님');
     at(enemy[0], 1300, 700); at(enemy[1], 1600, 700); at(mate, 1100, 700); P('veil').sk = [1, 0, 0]; ev('veil', { t: 'use', k: 0 });
-    assert.strictEqual(r.ev.filter(e => e.t === 'dark').map(e => e.v.join()).join('|'), ids[enemy[0]], '450 안의 적만'); P('veil').inv = 0; P('veil').c = 'lumi'; delete ids.veil; }
+    assert.strictEqual(r.ev.filter(e => e.t === 'dark').map(e => e.v.join()).join('|'), ids[enemy[0]], '450 안의 적만');
+    // 꼭두각시(C): 앞으로 800, 좌우 70 안의 적만. 다른 캐릭터나 남은 횟수가 없으면 안 걸린다
+    const flips = () => r.ev.filter(e => e.t === 'flip'), flp = c => P(c).flp > tt; at('veil', 1000, 700, 0); at(enemy[0], 1700, 750); at(enemy[1], 1300, 800); at(mate, 1200, 700); P('veil').sk = [0, 0, 1]; ev('veil', { t: 'use', k: 2 });
+    assert.strictEqual(flips().length, 1); assert.strictEqual(String(flips()[0].v), [1000, 700, 0, ids.veil, ids[enemy[0]]].join()); assert(flp(enemy[0]) && !flp(enemy[1]) && !flp(mate), '줄기 안의 적만 거꾸로 걸음');
+    ev('veil', { t: 'use', k: 2 }); assert.strictEqual(flips().length, 1, '횟수가 없으면 못 씀'); P('iron').sk = [1, 1, 1]; ev('iron', { t: 'use', k: 2 }); assert.strictEqual(flips().length, 1);
+    { const b = P(enemy[0]), [sx, sy] = sb.GEO.depot.atk, go = () => { at(enemy[0], sx, sy); const d = sb.GEO.depot.sites[0]; sb.botMove(r, b, d.x + d.w / 2, d.y + d.h / 2, 10, tt); return [b.x - sx, b.y - sy]; }, bad = go(); b.flp = 0; const ok = go(); assert(Math.hypot(...ok) > 5 && Math.hypot(ok[0] + bad[0], ok[1] + bad[1]) < .01, '봇도 거꾸로 걸음 ' + bad + ' / ' + ok); }
+    P('veil').inv = 0; P('veil').c = 'lumi'; delete ids.veil; }
   { // 봇은 투명한 적을 못 본다 (코앞 150 안에서만)
     const q = sb.newRoom(); q.map = 'depot'; q.ev = q.ev || [];
     const bot = { bot: 1, t: 0, x: 300, y: 700, a: 0, al: true, w: 'pistol', g: 0 }, foe = { t: 1, x: 600, y: 700, al: true, inv: 5000 }; q.pl = { b: bot, f: foe };
@@ -1240,10 +1246,10 @@ console.log('규칙 점검 통과');
     const [X, Y] = MAPS.depot.atk; sb.GEO = { depot: { ...MAPS.depot, walls: [] } }; Object.assign(p, { t: 0, al: true, hp: 100, x: X, y: Y }); Object.assign(q, { t: 1, al: true, hp: 100, c, x: X + D, y: Y, a: Math.PI, u: 4, sk: [3, 3, 3] });
     const o = { s, p, q, d: D, me: ids[0], at: (e, n = 0, ms = 0, w = 0) => ({ ...e, x: p.x + n, y: p.y + w, z: 0, in: ms }), shoot: ms => ({ t: 'pew', in: ms }) }, use = { t: k === 3 ? 'ult' : 'use', k, range: h.r === 'p' ? D - (h.off || 0) : h.r || 0 }, evs = [...h.ev ? h.ev(o) : [], use].filter(e => e.t !== 'pew'), got = {};
     if (h.go) q.x -= h.go[0] ? 0 : h.go[1];
-    for (let t = 1000; t < 9000; t += 100) { sb.step(s, ids[1], {}, evs.filter(e => Math.floor((e.in || 0) / 100) * 100 === t - 1000), t); p.seen = t; for (const f of ['sil', 'root', 'hvy', 'jammed', 'prism', 'stain', 'dazzle', 'tar', 'warp', 'fx', 'mkT']) if (f === 'fx' ? p.fx : p[f] > t) got[f] = 1; if (s.rv.some(r => r.team === 1 && sb.near(p, r.x, r.y, r.r))) got.rv = 1; }
+    for (let t = 1000; t < 9000; t += 100) { sb.step(s, ids[1], {}, evs.filter(e => Math.floor((e.in || 0) / 100) * 100 === t - 1000), t); p.seen = t; for (const f of ['sil', 'root', 'hvy', 'jammed', 'prism', 'stain', 'dazzle', 'tar', 'warp', 'flp', 'fx', 'mkT']) if (f === 'fx' ? p.fx : p[f] > t) got[f] = 1; if (s.rv.some(r => r.team === 1 && sb.near(p, r.x, r.y, r.r))) got.rv = 1; }
     got.dmg = 100 - p.hp; return got; };
   for (const [key, dmg] of Object.entries({ spark0: 40, spark3: 99, iron1: 20, ember0: 80, fuse0: 50, fuse1: 60, fuse3: 50, howser0: 70, howser3: 70, grav3: 60, frost0: 0 })) assert.strictEqual(run(key.slice(0, -1), +key.slice(-1)).dmg, dmg, key);
-  for (const [key, f] of Object.entries({ spark2: 'sil', frost2: 'root', grav0: 'fx', grav2: 'hvy', gard1: 'fx', blink3: 'root', sona0: 'rv', sona1: 'rv', hawk0: 'rv', warden1: 'rv', tally3: 'jammed', nacre2: 'warp', nacre3: 'prism', ink1: 'tar', ink3: 'stain', keel0: 'fx', keel3: 'fx', moth0: 'dazzle', moth3: 'dazzle', pleat1: 'mkT' })) assert(run(key.slice(0, -1), +key.slice(-1))[f], key + ' ' + f);
+  for (const [key, f] of Object.entries({ spark2: 'sil', frost2: 'root', grav0: 'fx', grav2: 'hvy', gard1: 'fx', blink3: 'root', sona0: 'rv', sona1: 'rv', hawk0: 'rv', warden1: 'rv', veil2: 'flp', tally3: 'jammed', nacre2: 'warp', nacre3: 'prism', ink1: 'tar', ink3: 'stain', keel0: 'fx', keel3: 'fx', moth0: 'dazzle', moth3: 'dazzle', pleat1: 'mkT' })) assert(run(key.slice(0, -1), +key.slice(-1))[f], key + ' ' + f);
   use(MAPS); console.log('스킬 맞아 보기 점검 통과');
   { // 엠버의 불길 벽: 양옆에 불장벽이 서서 시야를 가리고, 적만 태우고, 벽 속에는 안 서고, 걷어내기에 안 지워진다
     const mk = a => { const s = sb.newRoom(), [i, j] = [0, 1].map(() => sb.step(s, '', {}, [], 0).id), p = s.pl[i], q = s.pl[j], [x, y] = MAPS.depot.atk; s.ph = 'live'; s.end = 1e9; s.bk = Infinity; s.map = 'depot'; Object.assign(p, { t: 0, al: true, hp: 100, c: 'ember', x, y }); Object.assign(q, { t: 1, al: true, hp: 100, c: 'mist', x: x + 5000, y }); sb.step(s, i, {}, [{ t: 'fwall', x, y, a }], 1000); return { s, i, j, p, q, x, y }; };
