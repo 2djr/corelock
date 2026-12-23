@@ -12,6 +12,7 @@
   #h, #touch, #quick { transition: opacity .3s; } body.apex #h, body.apex #touch, body.apex #quick { opacity: 0; } /* 초월 마무리에는 글자를 얹지 않는다 */
   body.play:not(.shopping) #c { cursor: none; } /* 고정이 안 되는 환경에서도 경기 화면 위에서는 커서를 숨긴다 */
   #h { pointer-events: none; }
+  #gloom { position: fixed; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse 62% 74% at 50% 54%, #02050e22 0, #02050e8c 48%, #02050eea 100%); } #gloom.storm { background: radial-gradient(ellipse 70% 80% at 50% 50%, transparent 30%, var(--c) 130%); } /* 정전과 날씨: 3D 화면 위, 글자 아래 */
   /* 터치 조작: 왼쪽 아래 조이스틱, 오른쪽 아래 버튼, 나머지 화면은 끌어서 시점 */
   #touch { display: none; position: fixed; inset: 0; pointer-events: none; user-select: none; -webkit-user-select: none; }
   body.touch.play #touch { display: block; } body.touch #c { touch-action: none; }
@@ -390,7 +391,7 @@ body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labsho
 </style>
 </head>
 <body>
-<canvas id="c"></canvas><canvas id="h"></canvas>
+<canvas id="c"></canvas><div id="gloom"></div><canvas id="h"></canvas>
 <div id="pcards" aria-hidden="true"></div><div id="won" role="status"><small></small><b></b></div>
 <div id="fin"><i></i><div><b>마무리</b><p><span id="finName"></span><em id="finSkin"></em></p></div></div>
 <div id="feat" role="status"></div>
@@ -610,10 +611,28 @@ function carve(cols, rows, open) {
   }
   return out;
 }
+// 살아 있는 맵: BREAK = 라운드에 따라 뚫리는 벽 [칸 x, y, 가로, 세로, 이름]. 평소에는 막혀 있어 원래 맵과 같다.
+// FALLS = 경기 중 무너질 수 있는 구름다리 [x, y, 가로, 세로, 이름]. 무너지면 그 자리가 잔해로 막힌다. 어느 하나가 막혀도 모든 거점에 갈 수 있어야 한다(test.js가 확인)
+const BREAK = {
+  depot: [[17, 6, 2, 2, 'A 긴 길과 광장 사이'], [18, 19, 2, 2, 'B 샛길과 B 큰길 사이']],
+  cross: [[18, 5, 2, 3, 'A 골목과 광장 사이'], [16, 16, 2, 3, 'B 굴다리와 광장 사이']],
+  garden: [[13, 5, 2, 4, '수비 쪽 길과 A 샛길 사이'], [28, 11, 3, 2, 'B 샛길과 B 큰길 사이']],
+  harbor: [[21, 5, 2, 1, 'A 긴 길과 A 짧은 길 사이'], [27, 8, 2, 2, '거점 A와 거점 B 사이'], [21, 20, 2, 1, 'C 긴 길과 C 짧은 길 사이']],
+  summit: [[10, 17, 7, 2, 'A 큰길과 광장 사이'], [26, 7, 3, 2, '수비 쪽 광장 길과 B 길 사이']],
+  mill: [[8, 3, 2, 1, 'A 큰길과 직조동 서쪽 길 사이'], [7, 23, 2, 2, 'B 큰길과 염색동 서쪽 길 사이']]
+};
+const FALLS = {
+  depot: [[960, 240, 60, 120, 'A 긴 길'], [720, 1260, 60, 120, 'B 큰길'], [1680, 720, 60, 120, '수비 쪽 긴 복도']],
+  cross: [[660, 120, 60, 120, 'A 골목'], [660, 1140, 60, 120, 'B 굴다리'], [600, 660, 60, 120, '가운데 길'], [1740, 660, 60, 120, '수비 쪽 복도']],
+  garden: [[720, 1140, 60, 120, 'A 큰길'], [1560, 1200, 60, 120, 'B 큰길'], [1140, 990, 120, 60, '가운데 길']],
+  harbor: [[1080, 60, 60, 120, 'A 긴 길'], [2100, 180, 60, 120, '수비 쪽 A 뒷길'], [1080, 1380, 60, 120, 'C 긴 길'], [2100, 1260, 60, 120, '수비 쪽 C 뒷길']], // 가운데 길은 막지 않는다: 광장에서 걸어 나갈 다른 길이 없다
+  summit: [[660, 1440, 60, 120, 'A 큰길'], [1080, 1230, 120, 60, '가운데 길'], [1860, 1440, 60, 120, 'B 큰길']],
+  mill: [[900, 60, 60, 120, 'A 큰길'], [500, 780, 60, 120, '가운데 길'], [900, 1500, 60, 120, 'B 큰길']]
+};
 const MAPS = {
   depot: { name: '창고', W: 2400, H: 1440, atk: [240, 540], def: [2160, 540],
     sites: [{ n: 'A', x: 1440, y: 240, w: 300, h: 240 }, { n: 'B', x: 1380, y: 960, w: 300, h: 240 }],
-    walls: carve(40, 24, [
+    walls: carve(40, 24, [...BREAK.depot,
       [1, 8, 6, 8],                                         // 공격 진영
       [2, 2, 2, 6], [2, 2, 9, 2], [9, 2, 2, 4], [9, 4, 14, 2], // A 긴 길: 위로 올라가 한 번 꺾이고 A 서쪽 입구로
       [23, 2, 8, 7],                                        // 거점 A
@@ -639,7 +658,7 @@ const MAPS = {
     jp: [[900, 760, 2.2]] },                                 // 점프 패드: 광장에서 화물 더미 위로
   cross: { name: '교차로', W: 2400, H: 1440, atk: [180, 570], def: [2190, 570],
     sites: [{ n: 'A', x: 1290, y: 120, w: 300, h: 200 }, { n: 'B', x: 1300, y: 1120, w: 300, h: 220 }],
-    walls: carve(40, 24, [
+    walls: carve(40, 24, [...BREAK.cross,
       [1, 9, 5, 6],                                         // 공격 진영
       [3, 5, 2, 4], [3, 5, 6, 2], [7, 2, 2, 5], [7, 2, 7, 2], [12, 3, 9, 2], // A 골목: 세 번 꺾이는 길
       [21, 1, 8, 7],                                        // 거점 A
@@ -662,7 +681,7 @@ const MAPS = {
     jp: [[1300, 860, -2.4]] },                              // 점프 패드: 광장에서 가운데 건물 옥상으로
   garden: { name: '정원', W: 2400, H: 1440, atk: [1200, 1170], def: [1200, 90],
     sites: [{ n: 'A', x: 330, y: 340, w: 300, h: 240 }, { n: 'B', x: 1760, y: 300, w: 250, h: 240 }],
-    walls: carve(40, 24, [
+    walls: carve(40, 24, [...BREAK.garden,
       [17, 19, 6, 4],                                       // 공격 진영 (아래)
       [8, 19, 9, 2], [8, 14, 2, 6], [5, 14, 5, 2], [5, 11, 2, 4], // A 큰길: 서쪽으로 가다 두 번 꺾여 A 남쪽 입구로
       [3, 3, 8, 8],                                         // 거점 A
@@ -685,7 +704,7 @@ const MAPS = {
     jp: [[1200, 860, 3.0]] },                                         // 점프 패드: 정원에서 구석 2층 위로
   harbor: { name: '항구', W: 2640, H: 1560, atk: [240, 780], def: [2400, 780], // 거점 셋(A 북쪽 부두, B 가운데 창고, C 남쪽 부두), 공격 길 셋, 가운데 광장이 A·C 짧은 길을 잇는다
     sites: [{ n: 'A', x: 1500, y: 60, w: 480, h: 420 }, { n: 'B', x: 1380, y: 600, w: 420, h: 360 }, { n: 'C', x: 1500, y: 1080, w: 480, h: 420 }],
-    walls: carve(44, 26, [
+    walls: carve(44, 26, [...BREAK.harbor,
       [1, 9, 6, 8],                                         // 공격 진영
       [3, 3, 2, 6], [3, 3, 9, 2], [10, 1, 2, 4], [10, 1, 11, 2], [19, 1, 2, 4], [19, 3, 6, 2], // A 긴 길: 위 부둣가를 따라 두 번 꺾여 A 서쪽 위 입구로
       [25, 1, 8, 7],                                        // 거점 A (북쪽 부두)
@@ -714,7 +733,7 @@ const MAPS = {
     jp: [[1030, 760, -1.05]] },                                         // 점프 패드 [x, y, 날아가는 방향]: 광장에서 컨테이너 더미 위로                                    // 순간이동 통로: A 긴 길 ↔ C 긴 길
   summit: { name: '설산', W: 2640, H: 1680, atk: [1320, 1420], def: [1320, 100], // 거점마다 내려다보는 높은 난간 자리(헤븐)가 있다. 공격 아래, 수비 위
     sites: [{ n: 'A', x: 430, y: 640, w: 290, h: 240 }, { n: 'B', x: 1980, y: 720, w: 260, h: 260 }],
-    walls: carve(44, 28, [
+    walls: carve(44, 28, [...BREAK.summit,
       [17, 23, 10, 4],                                      // 공격 진영 (아래)
       [17, 1, 10, 4],                                       // 수비 진영 (위)
       [5, 24, 12, 2], [5, 18, 2, 8], [5, 18, 5, 2], [8, 16, 2, 3], // A 큰길: 서쪽으로 가다 올라가 A 남쪽 입구로
@@ -747,7 +766,7 @@ const MAPS = {
     jp: [[1325, 1060, -Math.PI / 2]] },                                  // 점프 패드: 광장에서 관측 탑 위로
   mill: { name: '방직소', W: 2640, H: 1680, wallH: 150, atk: [180, 740], def: [2460, 740], // 진짜 2층이 있는 맵: 2층 밑으로 걸어 다니고, 로프로 오르내린다. 공격 왼쪽, 수비 오른쪽
     sites: [{ n: 'A', x: 1600, y: 160, w: 300, h: 220 }, { n: 'B', x: 1580, y: 1320, w: 300, h: 230 }],
-    walls: carve(44, 28, [
+    walls: carve(44, 28, [...BREAK.mill,
       [1, 9, 6, 10],                                        // 공격 진영 (왼쪽)
       [37, 9, 6, 10],                                       // 수비 진영 (오른쪽)
       [3, 1, 2, 8], [5, 1, 19, 2], [5, 4, 7, 2],            // A 큰길(북쪽 담 아래)과 직조동 서문
@@ -881,6 +900,9 @@ for (const m of [...Object.values(MAPS), RANGE]) {
   if (m.cloths) m.cloths = m.cloths.map(([x, y, w, ...o]) => [big(x), big(y), big(w), ...o]);
   if (m.boxes) m.boxes = m.boxes.map(b => b.map((v, i) => i < 4 ? big(v) : v));
   for (const r of m.ropes || []) { r.p = r.p.map(p => [big(p[0]), big(p[1]), p[2]]); r.v = r.zip ? 250 : 140; r.len = r.p.reduce((n, p, i) => i ? n + Math.hypot(...p.map((v, k) => v - r.p[i - 1][k])) : 0, 0); }
+  const id = Object.keys(MAPS).find(k => MAPS[k] === m); // 연습장에는 없다
+  m.brk = (BREAK[id] || []).map(b => b.slice(0, 4).map(v => big(v * GRID))); m.walls.push(...m.brk); m.brkN = (BREAK[id] || []).map(b => b[4]);
+  m.fall = (FALLS[id] || []).map(b => b.slice(0, 4).map(big)); m.fallN = (FALLS[id] || []).map(b => b[4]);
   if (m.boards) m.boards = m.boards.map(([x, y, n]) => [big(x), big(y), n]); if (m.doors) m.doors = m.doors.map(r => r.map(big)); if (m.jp) m.jp = m.jp.map(([x, y, a]) => [big(x), big(y), a]);
 }
 // 높낮이. plats = [x, y, 가로, 세로, 높이, 방향]: 위에 올라설 수 있는 단. 방향(e/w/s/n)이 있으면 그쪽으로 갈수록 높아지는 계단.
@@ -947,7 +969,62 @@ for (const m of [...Object.values(MAPS), RANGE]) Object.assign(m, { rayBox, smok
 // MAPS-END
 let WALLH = 100; // 벽 높이. 층이 있는 맵은 더 높다
 let W = 2400, H = 1350, WALLS = [], SITES = [], curMap = null, M = null, doorKey = '';
-const applyDoors = () => { const dw = (S && S.dw) || []; doorKey = curMap + dw.join(''); WALLS = M.walls.concat((M.doors || []).filter((d, i) => dw[i])); }; // 닫힌 셔터는 벽과 똑같이 막는다
+const LIVESEE = { dark: 380, storm: 460 }; // 정전과 날씨 속에서 적이 보이는 거리 (rules.js의 LIVE_SEE와 같다)
+const lvFell = () => S?.lv && S.lv[1] === 'fall' && S.lv[3] === 2 ? S.lv[2] : -1; // 이번 라운드에 무너진 다리
+const wallKey = () => curMap + ((S && S.dw) || []).join('') + '|' + (S?.lv?.[0] ?? -1) + '|' + lvFell();
+// 화면이 본 사건: k 종류, ph 단계, at 이 단계를 본 시각(도중에 들어와 이미 일어난 뒤면 -1e9), name 이번에 뚫린 벽
+const LV = { k: '', i: 0, ph: 0, at: -1e9, op: -1, live: -1e9, dark: 0, storm: 0 };
+// 맵마다 다른 날씨: [이름, 안개 색, 입자 [모양, 1초에 몇 개, 색, 크기, 떨어지는 속도, 바람, 늘어남]]
+const WEATHER = {
+  summit: ['눈보라', [.86, .91, .97], ['glow', 420, ['#ffffff', '#f4f9ff'], 2.8, 110, 260, 0]], harbor: ['폭풍우', [.45, .53, .6], ['spark', 260, ['#d8f4ff', '#9fd8e8'], 2.6, 520, 130, 5]],
+  depot: ['먼지 폭풍', [.66, .6, .53], ['puff', 34, ['#a89a86', '#c4b59c'], 17, 6, 330, 0]], cross: ['모래 폭풍', [.83, .67, .45], ['puff', 34, ['#d9b27a', '#e8c894'], 17, 6, 350, 0]],
+  garden: ['꽃보라', [.93, .78, .84], ['petal', 170, ['#ffb7cf', '#ffd9e6', '#ff93b5'], 4, 60, 210, 0]], mill: ['솜먼지 바람', [.9, .82, .7], ['puff', 90, ['#fff8ea', '#ffeccb'], 4.6, 26, 170, 0]]
+};
+const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c % 28 ? a : b); }; // 받침에 맞는 조사
+const liveName = () => LV.k === 'fall' ? M.fallN[LV.i] : LV.k === 'dark' ? '정전' : WEATHER[curMap]?.[0] || '';
+function lvSee() { // 서버가 알린 사건의 단계가 바뀌었을 때 한 번: 소리와 글
+  const [op = -1, k = '', i = 0, ph = 0] = S.lv || [], now = performance.now(), on = S.ph === 'live' || S.ph === 'planted';
+  if (op !== LV.op || S.ph !== LV.sp) { if (op >= 0 && S.ph === 'prep' && (op !== LV.op || LV.sp !== 'prep')) note(`이번 라운드에는 ${M.brkN[op]} 벽이 뚫렸습니다`); if (S.ph === 'live' && LV.sp === 'prep') LV.live = now; LV.op = op; LV.sp = S.ph; }
+  if (k === LV.k && ph === LV.ph && i === LV.i) return;
+  const was = LV.ph; if (was === 2 && !ph && LV.k !== 'fall' && on) { play(LV.k === 'dark' ? 'powerup' : 'calm', .7); note(LV.k === 'dark' ? '불이 다시 들어왔습니다' : josa(liveName(), '이', '가') + ' 걷혔습니다'); }
+  Object.assign(LV, { k: k || LV.k, i, ph, at: ph === 1 || was === 1 && ph === 2 ? now : -1e9 }); if (LV.at < 0) return;
+  const f = M.fall[i], c = f && { x: f[0] + f[2] / 2, y: f[1] + f[3] / 2 };
+  if (k === 'fall') { if (ph === 1) at('creak', c, 2600); else at('collapse', c, 3400); } else if (k === 'dark') play(ph === 1 ? 'flicker' : 'powerdown', .8); else play(ph === 1 ? 'gust' : 'blizzard', .8);
+}
+function liveHud(now, CW, CH) { // 화면 위쪽 알림: 예고는 숫자와 함께, 일어난 뒤에는 짧게
+  const t = (now - LV.at) / 1000, y = Math.max(168, CH * .235), n = Math.max(1, Math.ceil(4 - t)), name = liveName();
+  const bar = (msg, size, col, warn) => { ctx.font = `600 ${size}px "Pretendard Variable", "Noto Sans KR", sans-serif`; const w = Math.min(CW - 24, ctx.measureText(msg).width + 56), h = size + 18, x = CW / 2 - w / 2, y0 = y - size - 7; ctx.fillStyle = warn ? 'rgba(38,9,5,.86)' : 'rgba(5,17,26,.74)'; ctx.fillRect(x, y0, w, h); if (warn) { ctx.fillStyle = '#ff7a4a'; ctx.fillRect(x, y0 + h, w * Math.max(0, Math.min(1, 1 - t / 4)), 3); } text(msg, CW / 2, y, size, col, 'center', w - 20); };
+  if (!playing()) return;
+  if (S.lv?.length > 3 && LV.ph) {
+    if (LV.ph === 1) bar(LV.k === 'fall' ? `${name} 다리가 곧 무너집니다! ${n}` : LV.k === 'dark' ? `곧 정전이 됩니다! ${n}` : `${josa(name, '이', '가')} 몰려옵니다! ${n}`, 21, '#ffd9b0', true);
+    else if (LV.k !== 'fall') bar(`${name}: 멀리 있는 적이 보이지 않습니다`, 15, '#dfe9ff');
+    else if (t < 4) bar(`${name} 다리가 무너져 길이 막혔습니다`, 18, '#ffd9b0');
+  } else if (S.ph === 'live' && LV.op >= 0 && now - LV.live < 5000) bar(`이번 라운드에 뚫린 벽: ${M.brkN[LV.op]}`, 17, '#7dffb0');
+}
+function liveSky(now, dt, fp) { // 안개와 하늘을 정전이나 날씨 쪽으로 물들인다. 그림자나 조명을 새로 계산하지 않아 비용이 거의 없다
+  const t = (now - LV.at) / 1000, on = playing() && S.lv?.length > 3, go = (k, v, sec) => { LV[k] += Math.sign(v - LV[k]) * Math.min(Math.abs(v - LV[k]), dt / sec); };
+  const flick = on && LV.k === 'dark' && (LV.ph === 1 ? t > 2.4 && Math.sin(now / 31) + Math.sin(now / 47) > 1.1 : t < .5 && Math.sin(now / 24) > .2); // 꺼지기 직전과 직후에 깜빡인다
+  go('dark', on && LV.k === 'dark' && LV.ph === 2 ? 1 : 0, .3); go('storm', on && LV.k === 'storm' ? LV.ph === 2 ? 1 : .35 : 0, 1.4);
+  const d = Math.max(0, Math.min(1, LV.dark + (flick ? LV.ph === 1 ? .55 : -.5 : 0))), w = LV.storm, k = fp ? Math.max(d, w) : 0, W3 = WEATHER[curMap], g = $('gloom');
+  if (!k && !LV.look) return; LV.look = k; const base = LV.fog.set(THEME[curMap].fog), to = d >= w ? [.012, .02, .045] : W3[1], e = Math.min(1, k * 1.4);
+  hazeM.material.color.setRGB(...to, THREE.SRGBColorSpace); scene.fog.color.copy(base).lerp(hazeM.material.color, e);
+  if (fp) { const m = Math.sqrt(k); scene.fog.near = 900 + ((d >= w ? -160 : 20) - 900) * m; scene.fog.far = 3200 + ((d >= w ? 640 : 560) - 3200) * m; }
+  hazeM.visible = k > 0; hazeM.position.copy(camera.position); hazeM.material.opacity = Math.min(1, k * 1.05);
+  g.style.opacity = d >= w ? d : w * .8; g.className = d >= w ? '' : 'storm'; if (d < w) g.style.setProperty('--c', `rgb(${W3[1].map(v => v * 255 | 0)})`);
+  if (w > .05 && k) { const [kind, n, c, s, down, wind, st] = W3[2]; for (let i = rate(n * w * (leanEffects ? .6 : 1), dt); i > 0; i--) { let x, y, q = 0; do { const a = yaw + (Math.random() - .5) * 2.4, r = 70 + 270 * Math.random(); x = camera.position.x + Math.cos(a) * r - wind * .3; y = camera.position.z + Math.sin(a) * r - wind * .08; } while (++q < 4 && WALLS.some(w => x > w[0] && x < w[0] + w[2] && y > w[1] && y < w[1] + w[3])); if (M.ceil && M.ceil(x, y, me.z) < 1e8) continue; emit(kind, 1, { x, y, h: st ? 150 : 12, hr: st ? 0 : 130, up: [-down * 1.1, -down * .8], vx: wind, vy: wind * .25, life: st ? [.26, .32] : [.7, 1.1], s: [s, s], c, st, w: st ? 0 : kind === 'glow' ? .25 : 1, a: kind === 'puff' && s > 9 ? .34 : .9, spin: kind === 'petal' ? 6 : 1, er: 0 }); } }
+}
+LV.fog = new THREE.Color();
+function liveMove(now) { // 뚫리는 벽과 구름다리
+  const L = mapGroup.userData.live; if (!L) return; const t = (now - LV.at) / 1000, open = S.lv?.[0] ?? -1, on = S.lv?.length > 3 && LV.k === 'fall';
+  L.brk.forEach(([shut, gone], i) => { shut.visible = i !== open; gone.visible = i === open; });
+  L.fall.forEach(([deck, heap, f, y], i) => { const ph = on && LV.i === i ? LV.ph : 0, u = ph === 2 ? Math.min(1, t / .42) : 0, x = f[0] + f[2] / 2, z = f[1] + f[3] / 2;
+    deck.visible = u < 1; heap.visible = u > .55; const j = ph === 1 ? .5 + t * .45 : 0; deck.position.set(x + Math.sin(now / 17) * j, y - u * u * y * .8 - (ph === 1 ? t * .7 : 0), z + Math.cos(now / 21) * j); deck.rotation.set(u * .16 + Math.sin(now / 27) * j * .004, 0, u * -.22 + Math.sin(now / 33) * j * .006);
+    heap.scale.y = u < 1 ? .3 + u * .7 : 1; if (ph && t > (L.at || 0) && t < 4) { L.at = t + (ph === 1 ? .22 : 9); const near = Math.max(0, 1 - Math.hypot(camera.position.x - x, camera.position.z - z) / 1300), r = Math.max(f[2], f[3]) * .5;
+      if (ph === 1) { emit('puff', 2, { x, y: z, h: y - 14, r, up: [-60, -25], life: [.6, 1], s: [4, 12], c: ['#a89c8a'], a: .5 }); emit('rock', 2, { x, y: z, h: y - 10, r, up: [-30, 0], life: [.5, .7], s: [2.4, 2.2], c: ['#6f675c'], g: 500, spin: 6 }); }
+      else { shake = Math.max(shake, near * 1.3); emit('puff', 34, { x, y: z, h: 6, hr: 60, r: r * .8, v: 170, up: [10, 60], life: [.9, 1.9], s: [22, 62], c: ['#b7aa96', '#8f8576', '#cfc4b0'], a: .62, dr: 2.2, dl: .3 }); emit('rock', 26, { x, y: z, h: 30, hr: 40, r: r * .7, v: 210, up: [60, 260], life: [.7, 1.1], s: [4.5, 3.6], c: ['#7a7064', '#4f4a44'], g: 700, spin: 9, dl: .3 }); } }
+    if (!on || LV.ph === 1 && t < .2) L.at = 0; if (ph === 2 && t < .1) L.at = 0; });
+}
+const applyDoors = () => { const dw = (S && S.dw) || [], open = M.brk[S?.lv?.[0]], fell = M.fall[lvFell()]; doorKey = wallKey(); WALLS = M.walls.filter(w => w !== open).concat((M.doors || []).filter((d, i) => dw[i]), fell ? [fell] : []); }; // 닫힌 셔터는 벽과 똑같이 막는다
 // 캐릭터: Q, E, C 스킬과 X 필살기. 각 항목은 [이름, 재사용 시간(초), 설명, 실행 함수]. 실행 함수가 false를 돌려주면 쓰지 않은 것으로 친다.
 // 필살기는 점수 ULT점이 차면 쓸 수 있다 (라운드마다 +1, 처치마다 +1, 맵의 보라색 구슬을 먹으면 +1. 값은 rules.js의 ULT와 같아야 한다).
 const ULT = 4;
@@ -1105,7 +1182,7 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     C: ['날갯짓', 18, '앞으로 뛰며 원래 위치에 섬광 잔상 생성', kitAim],
     X: ['등불', 0, '빛을 보면 눈부심, 외면하면 위치 노출', kitAim] } }
 };
-const SRC = { burn: '화염', boom: '폭발', knife: '칼' }; // 사망 요약에 나오는 스킬 피해 이름
+const SRC = { burn: '화염', boom: '폭발', knife: '칼', fall: '잔해' }; // 사망 요약에 나오는 스킬 피해 이름
 
 // 총 성능. 가격과 피해량은 rules.js의 WEAPONS와 같아야 한다 (실제 판정은 서버 값).
 // gap: 발사 간격(초), auto: 누르고 있으면 연사, n: 한 번에 나가는 탄알 수, len: 화면 속 총 길이
@@ -1251,6 +1328,7 @@ renderer.shadowMap.enabled = false; renderer.shadowMap.autoUpdate = false; rende
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog('#c9d6e6', 900, 3200);
 const camera = new THREE.PerspectiveCamera(75, 1, 2, 9000);
+const hazeM = new THREE.Mesh(new THREE.SphereGeometry(7900, 16, 10), new THREE.MeshBasicMaterial({ side: THREE.BackSide, transparent: true, opacity: 0, fog: false, depthWrite: false, toneMapped: false })); hazeM.renderOrder = 1001; hazeM.visible = false; scene.add(hazeM); // 정전과 날씨가 하늘을 덮는 막. 그때만 그린다
 scene.add(camera, new THREE.HemisphereLight('#bddfff', '#b4a69b', 1.58)); // 하늘빛과 땅에서 되비치는 빛
 const sun = new THREE.DirectionalLight('#ffebc9', 3.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0015; scene.add(sun, sun.target);
 { // 하늘: 위는 파랗고 지평선은 뿌옇게, 그 사이에 구름
@@ -2959,7 +3037,7 @@ const floorTex = id => id === 'summit' ? paintCanvas(512, 512, 128, 128, x => { 
 const lampsOf = () => (M.rooms || []).flatMap(([x, y, w, h]) => [.25, .75].flatMap(a => [.28, .72].map(b => [x + w * a, y + h * b]))); // 층이 있는 맵의 1층 등불 자리
 function groundLight(id) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * H / W); const x = c.getContext('2d'), k = 1024 / W, [sx, sy, sz] = THEME[id].sun;
-  const halls = (M.rooms || []).map(r => [...r, WALLH]), solid = M.walls.map(r => [...r, WALLH]).concat(M.plats.filter(p => !p[5] || M.boxes), (M.boxes || []).filter(b => !b[4]).map(b => [...b.slice(0, 4), b[5]])), rects = solid.concat(halls, (M.boxes || []).filter(b => b[6] === 'deck').map(b => [...b.slice(0, 4), 6]));
+  const halls = (M.rooms || []).map(r => [...r, WALLH]), solid = M.walls.filter(w => !M.brk.includes(w)).map(r => [...r, WALLH]).concat(M.plats.filter(p => !p[5] || M.boxes), (M.boxes || []).filter(b => !b[4]).map(b => [...b.slice(0, 4), b[5]])), rects = solid.concat(halls, (M.boxes || []).filter(b => b[6] === 'deck').map(b => [...b.slice(0, 4), 6]));
   const layer = (blur, alpha, col, draw) => { const l = document.createElement('canvas'); l.width = c.width; l.height = c.height; const y = l.getContext('2d'); y.scale(k, k); y.fillStyle = col; draw(y); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = alpha; x.filter = `blur(${blur}px)`; x.drawImage(l, 0, 0); x.restore(); };
   x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
   layer(26, .5, '#8b7f8f', y => { for (let i = 0; i < 90; i++) { const a = Math.sin(i * 91.7) * 9871.3, b = Math.sin(i * 47.1) * 6513.7; y.beginPath(); y.ellipse((a - Math.floor(a)) * W, (b - Math.floor(b)) * H, 60 + i % 5 * 26, 34 + i % 4 * 18, i, 0, 7); y.fill(); } });
@@ -3046,7 +3124,8 @@ function buildClassicMap(put) {
     }
   }
   const stained = i => ['#ffffff','#f3e6d8','#e6ecf4'][i%3], gable = th.house[3];
-  M.walls.forEach(([x,z,w,d],i)=>{
+  M.walls.forEach((wl,i)=>{
+    if (M.brk.includes(wl)) return; const [x,z,w,d] = wl; // 뚫리는 벽은 따로 그린다 (liveParts)
     const house = i>=4 && Math.min(w,d)>=75;
     if (house && Math.max(w,d)>120) {
       blocks.push({x,z,w,d,first:houses.points.length/3});
@@ -3105,6 +3184,28 @@ function buildClassicMap(put) {
     put2(long?w+8:w+10,16,long?h+10:h+8,cx,WALLH-8,cz);
     for (const sg of [-1,1]) put2(long?5:w+6,WALLH,long?h+6:5,long?cx+sg*(w/2+1):cx,WALLH/2,long?cz:cz+sg*(h/2+1));
   }
+  const wallMap = plainTex(curMap), none = () => ({points:[],colors:[],uv:[]}), own = (b,x,y,z) => { const m = drawBatch(b,wallMap); m.geometry.translate(-x,-y,-z); m.position.set(x,y,z); return m; };
+  const chunk = (b,x,y,z,w,h,d,rx,ry,rz,tint) => { // 기울어진 조각: 상자를 돌려서 담는다
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)), n = new THREE.Vector3(), v = new THREE.Vector3(), c = new THREE.Color(tint), idx = unitBox.index;
+    for (let i=0;i<idx.count;i++) { const j = idx.getX(i); n.fromBufferAttribute(unitBox.attributes.normal,j).applyQuaternion(q); const lit = .5+.3*Math.max(0,n.y)+.22*Math.max(0,n.x*sunny.x+n.z*sunny.y);
+      v.fromBufferAttribute(a.position,j).multiply({x:w,y:h,z:d}).applyQuaternion(q); b.points.push(x+v.x,y+v.y,z+v.z); b.colors.push(c.r*lit,c.g*lit,c.b*lit); b.uv.push(a.uv.getX(j)*.5+.2,a.uv.getY(j)*.3+.45); } };
+  const rnd = i => { const v = Math.sin(i*127.1+curMap.length*311.7)*43758.5453; return v-Math.floor(v); };
+  mapGroup.userData.live = { // 살아 있는 맵: 움직이는 것마다 한 덩어리(드로콜 하나). liveMove가 켜고 끈다
+    brk: M.brk.map(([x,z,w,d],i) => { const shut = none(), gone = none(), cx = x+w/2, cz = z+d/2; // 막힌 벽에는 널빤지를 덧대 뚫릴 수 있는 벽임을 알린다
+      box(x,z,w,d,WALLH,'#e9dccb',shut); for (const [y,h,o] of [[20,11,1.6],[46,11,2.4],[72,11,1.6]]) box(x-o,z-o,w+2*o,d+2*o,h,'#8f6238',shut,y,'#6f4a2a'); box(x-1,z-1,w+2,d+2,5,'#ffb52e',shut,WALLH-9,'#ffb52e');
+      box(x-1,z-1,w+2,d+2,15,'#7d8794',gone,WALLH-15,'#5a6678'); box(x-2.4,z-2.4,w+4.8,d+4.8,4,'#3fe08c',gone,WALLH-12,'#3fe08c'); // 뚫린 뒤: 위에 남은 들보와 초록 줄, 바닥에 부스러기
+      for (let k=0;k<12;k++) { const u = rnd(k+i*31), v = rnd(k*3+i*17+5), s = 3+rnd(k*7+i)*5, e = k%4, px = e===0?x+4:e===1?x+w-4:x+u*w, pz = e===2?z+4:e===3?z+d-4:z+v*d; chunk(gone,px,s*.3,pz,s*1.5,s*.7,s,u*2,v*6,u,k%3?'#b8ab9a':'#8f6238'); }
+      return [own(shut,cx,0,cz),own(gone,cx,0,cz)]; }),
+    fall: M.fall.map((f,i) => { const [x,z,w,d] = f, deck = none(), heap = none(), y = WALLH-12, wide = w<d, cx = x+w/2, cz = z+d/2; // 길을 가로질러 걸린 구름다리
+      box(x,z,w,d,7,'#aeb6bf',deck,y,'#7d8794'); for (const s of [0,1]) { const rx = wide?x+s*(w-4):x, rz = wide?z:z+s*(d-4), n = 10, L = wide?d:w;
+        box(rx,rz,wide?4:w,wide?d:4,3,'#7d8794',deck,y+20,'#7d8794'); for (let k=0;k<=5;k++) box(rx+(wide?0:(w-4)*k/5),rz+(wide?(d-4)*k/5:0),4,4,14,'#7d8794',deck,y+7);
+        for (let k=0;k<n;k++) box(wide?x+s*w-(s?0:1.2):x+w*k/n,wide?z+d*k/n:z+s*d-(s?0:1.2),wide?1.2:L/n,wide?L/n:1.2,9,k%2?'#23262b':'#ffc22e',deck,y-1,k%2?'#23262b':'#ffc22e'); }
+      for (const k of [.25,.5,.75]) box(wide?x:x+w*k-3,wide?z+d*k-3:z,wide?w:6,wide?6:d,5,'#5a6678',deck,y-5); // 밑면 들보
+      box(wide?x+w*.32:x,wide?z:z+d*.32,wide?w*.36:w,wide?d:d*.36,WALLH*.8,'#6f665b',heap,0,'#8d8375'); // 속은 꽉 막고
+      for (let k=0;k<76;k++) { const v = rnd(k*11+i*7+2), h = rnd(k*17+i*3+4), t = rnd(k*5+i*13+1), up = 5+h*WALLH*.86, thin = .5+(k%2?1:-1)*(.44-.24*h+.06*t), s = .75+rnd(k*23+i)*.75, col = k%9===0?'#ffc22e':['#a89d8d','#8d8375','#bdb3a2','#77808b','#9b9080'][k%5]; // 겉은 아래로 갈수록 퍼지는 판과 덩어리
+        chunk(heap,wide?x+w*thin:x+w*(.04+.92*v),up,wide?z+d*(.04+.92*v):z+d*thin,34*s,(k%3?14:7)*s,25*s,(t-.5)*1.5,t*6.3,(v-.5)*1.5,col); }
+      return [own(deck,cx,y,cz),own(heap,cx,0,cz),f,y]; })
+  };
   function drawBatch({points,colors,uv},map,side=THREE.FrontSide) {
     if (!points.length) return;
     const geo = new THREE.BufferGeometry();
@@ -3115,7 +3216,7 @@ function buildClassicMap(put) {
     geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
     return put(geo,mapSurface(map,true,side),0,0,0);
   }
-  drawBatch(planks,layered&&plankTex()); drawBatch(crates,crateTex(curMap)); drawBatch(walls,plainTex(curMap)).renderOrder = 1;
+  drawBatch(planks,layered&&plankTex()); drawBatch(crates,crateTex(curMap)); drawBatch(walls,wallMap).renderOrder = 1;
   mapGroup.add(buildSkyline(curMap));
   if (blocks.length) {
     const mesh = drawBatch(houses,facadeTex(curMap)); mesh.renderOrder = -1;
@@ -4335,7 +4436,7 @@ function apply(r) {
   if (r.nw != null && r.nw !== socN) { socN = r.nw; social(); loadQuest(); } // 친구 요청, 초대, 클랜 소식이 왔다
   if (r.won) setWon(r.won);
   S = r; myId = r.id; lastSeq = r.seq; leftAt = performance.now();
-  if (curMap + (r.dw || []).join('') !== doorKey) applyDoors();
+  if (wallKey() !== doorKey) applyDoors(); lvSee();
   const now = performance.now();
   // 서버에 반영된 방벽의 예측 복제본을 지워 중복 렌더링과 파괴 뒤 잔상을 막는다.
   for (let i=extra.length-1; i>=0; i--) {
@@ -4433,8 +4534,8 @@ function visible(q) {
   if (q.covered) return false;
   if (q.detected) return true;
   if (q.fl & FL.inv) return S.my.al && dist(me, q) < 150 && !blocked(me, q); // 투명한 베일은 코앞에서만 보인다
-  if (S.my.al && dist(me, q) < 1300 && !blocked(me, q)) return true;
-  for (const m of others.values()) if (m.t === S.my.t && dist(m, q) < 1300 && !blocked(m, q)) return true;
+  const far = S.lv?.[3] === 2 && LIVESEE[S.lv[1]] || 1300; if (S.my.al && dist(me, q) < far && !blocked(me, q)) return true; // 정전과 날씨 속에서는 가까이만 보인다
+  for (const m of others.values()) if (m.t === S.my.t && dist(m, q) < far && !blocked(m, q)) return true;
   return false;
 }
 
@@ -5545,6 +5646,14 @@ const SND = {
   ready: [1.3, 'hall', 0.25, 1.3, 0.24, k => { k.saw(0, 0.35, 0.3, 220, 440, 500, 3600, 0.15); k.bell(0.24, 0.6, [880, 1319, 1760], 0.8, 0.06); k.hit(0.24, 0.5, 80, 0.15); }],
   mark: [0.5, 'room', 0.15, 1, 0.2, k => { k.bell(0, 0.6, [1319, 1760], 0.25, 0.07); }],
   radio: [0.3, 'room', 0.03, 1.8, 0.16, k => { k.n(0, 0.05, 0.5, 'bandpass', 2400, undefined, 2); k.o(0.04, 0.06, 0.5, 1400); k.o(0.11, 0.07, 0.5, 1850); k.n(0.17, 0.05, 0.3, 'bandpass', 2000, undefined, 2); }],
+  creak: [3.2, 'hall', 0.35, 1.6, 0.3, k => { for (let i = 0; i < 6; i++) { const t = 0.05 + i * 0.5; k.saw(t, 0.4, 0.35, k.rr(70, 95), k.rr(110, 170), 500, 1300, 0.08); k.crk(t, 0.4, 0.5, 9, 500, 2600); } k.rum(0, 3, 0.7, 110, 0.6); for (const t of [0.7, 1.6, 2.3]) k.clk(t, 0.6, k.rr(500, 900)); }], // 다리가 삐걱댄다
+  collapse: [4.2, 'out', 0.4, 1.9, 0.42, k => { k.hit(0, 0.8, 60, 0.3); k.saw(0, 0.4, 0.5, 190, 60, 1600, 300, 0.01); k.boom(0.36, 1.1, 1.5); k.hit(0.36, 1.3, 46, 0.6); for (let i = 0; i < 12; i++) k.hit(0.5 + i * 0.13 + k.rr(0, 0.08), 0.6 * (1 - i / 14), k.rr(60, 130), 0.16); k.crk(0.4, 2.4, 0.45, 60, 300, 3200); k.rum(0.4, 3, 0.9, 170); }],
+  flicker: [3.6, 'room', 0.2, 1.3, 0.2, k => { k.o(0, 3.4, 0.25, 120, 120, 'square', 0.3); for (const t of [0.3, 1.1, 2.2, 2.5, 2.8, 3.1]) k.zap(t, 0.18, 0.5, 7); }], // 전등이 지직거린다
+  powerdown: [3, 'hall', 0.35, 1.6, 0.34, k => { k.clk(0, 1, 700); k.hit(0, 0.9, 60, 0.3); k.saw(0.05, 2, 0.7, 240, 26, 2400, 90, 0.01); k.o(0.05, 1.8, 0.5, 480, 40, 'triangle', 0.01); k.zap(0, 0.3, 0.5, 10); }],
+  powerup: [1.8, 'hall', 0.3, 1.5, 0.24, k => { k.clk(0, 0.8, 900); k.saw(0.05, 1, 0.5, 60, 240, 200, 2400, 0.2); k.o(0.7, 0.6, 0.3, 480, 480, 'triangle', 0.05); }],
+  gust: [4.2, 'out', 0.3, 1.2, 0.3, k => { k.wh(0, 2.6, 0.7, 260, 700, 1.4, -0.8, 0.5); k.wh(1.2, 2.8, 0.9, 300, 900, 1.6, 0.7, -0.6); }], // 바람이 몰려온다
+  blizzard: [5.8, 'out', 0.3, 1.2, 0.34, k => { k.wh(0, 3, 1, 340, 1000, 1.5, -0.8, 0.8); k.wh(1.4, 3, 0.9, 700, 300, 1.3, 0.8, -0.8); k.wh(2.8, 2.9, 0.8, 300, 800, 1.6, -0.5, 0.6); k.n(0, 5.4, 0.3, 'lowpass', 500, 380, 0.7, 0.8); }],
+  calm: [2.4, 'out', 0.3, 1.2, 0.2, k => { k.wh(0, 2.3, 0.7, 700, 180, 1.2, 0.4, -0.4); }],
   door: [1.1, 'room', 0.3, 1.8, 0.25, k => { k.clk(0, 0.6, 900); k.saw(0.03, 0.6, 0.3, 82, 96, 600, 900, 0.05); for (let i = 0; i < 14; i++) k.clk(0.05 + i * 0.043, 0.24, k.rr(900, 1500)); k.hit(0.68, 1, 70, 0.22); k.clk(0.68, 0.8, 700); }],
   pad: [0.9, 'room', 0.2, 1.4, 0.26, k => { k.hit(0, 0.9, 80, 0.15); k.saw(0, 0.5, 0.5, 130, 620, 700, 4500, 0.01); k.wh(0.02, 0.6, 0.9, 500, 3200, 0.9); }],
   // 라운드와 장치
@@ -7205,6 +7314,8 @@ function miniMap(ctx, ms, now, alive, at) { // 지도 하나: 경기 화면의 �
   const mark = (x, y) => { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 12; ctx.strokeRect(x - 42, y - 42, 84, 84); }; // 장치 표시: 노란 네모
   if (S.dd) mark(S.dd[0], S.dd[1]);
   (M.doors || []).forEach(([x, y, w, h], i) => { ctx.fillStyle = S.dw && S.dw[i] ? '#ff5a5a' : '#5fd38a'; ctx.fillRect(x - 6, y - 6, w + 12, h + 12); }); // 셔터: 빨강 닫힘, 초록 열림
+  { const b = M.brk[S.lv?.[0]], f = S.lv?.[1] === 'fall' && M.fall[S.lv[2]]; if (b) { ctx.fillStyle = '#3fe08c66'; ctx.fillRect(...b); ctx.strokeStyle = '#3fe08c'; ctx.lineWidth = 10; ctx.strokeRect(...b); } // 이번 라운드에 뚫린 벽
+    if (f && (S.lv[3] === 2 || Math.floor(now / 200) % 2)) { ctx.fillStyle = '#ff5a5a'; ctx.fillRect(...f); } } // 무너질(깜빡임), 무너진 다리
   ctx.fillStyle = '#5ff0ff'; for (const [x, y] of M.jp || []) { ctx.beginPath(); ctx.arc(x, y, 30, 0, 7); ctx.fill(); } // 점프 패드
   ctx.strokeStyle = '#b04dff'; ctx.lineWidth = 14; for (const [x, y] of S.tp || []) { ctx.beginPath(); ctx.arc(x, y, 40, 0, 7); ctx.stroke(); } // 순간이동 통로
   ctx.fillStyle = '#c77dff'; for (const [x, y] of S.orb || []) { ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.fill(); } // 필살기 구슬
@@ -7327,7 +7438,7 @@ function frame() {
     for (const p of ud.pads || []) p.material.opacity = 0.65 + Math.sin(now / 180) * 0.35;
     if (ud.water) { ud.water.offset.x = now / 90000; ud.water.offset.y = Math.sin(now / 4000) * 0.02; }
     for (const [o, b] of ud.sway || []) o.rotation.z = Math.sin(now / 1300 + b) * 0.06;
-    for (const [o, k] of ud.spin || []) o.rotation.z = now / 1000 * k; }
+    for (const [o, k] of ud.spin || []) o.rotation.z = now / 1000 * k; liveMove(now); }
   for (const [x, y] of S.tp || []) { const m = new THREE.Mesh(zoneGeo, padMat); m.scale.setScalar(30 + Math.sin(now / 250) * 3); m.position.set(x, 1.5, y); dyn.add(m); const c = addM(colGeo, scanTex, '#b04dff', 0.35); c.material.map.offset.y = -now / 1500; c.scale.set(26, 70, 26); c.position.set(x, M.floor(x, y, 0), y); dyn.add(c); } // 순간이동 통로: 바닥 원 + 보랏빛 기둥
   for (const [x, y] of S.orb || []) { const m = new THREE.Mesh(smokeGeo, orbMat); m.scale.setScalar(7 + Math.sin(now / 200)); m.position.set(x, M.floor(x, y, 0) + 18 + Math.sin(now / 400) * 3, y); dyn.add(m); if (leanEffects) continue; const h = addM(flatGeo, glowTex, '#c77dff', 0.8); h.scale.setScalar(16); h.position.copy(m.position); h.quaternion.copy(camera.quaternion); h.rotateX(Math.PI / 2); dyn.add(h); } // 필살기 구슬
   if (S.dd) device(S.dd[0], S.dd[1], devMat[1], S.dd[2]); // 바닥에 떨어진 장치
@@ -7416,7 +7527,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   } else { camera.position.set(W / 2, Math.max(H, W / camera.aspect) / 1.45, H / 2 + 1); camera.lookAt(W / 2, 0, H / 2); }
   const cine = !!finNow && (now - finNow.t > FIN_CUT && apexT(now) < (finNow.apex === 'requiem' ? 5.2 : 5.5) || !finNow.apex && !alive && !others.has(watch)); if (cine) alive = false; // 어디에 있든 모두 같은 장면으로 본다. 볼 눈이 없는 사람은 처음부터
   finFrame(now, !cine); const fp = alive || others.has(watch) || hold || !!finNow;
-  scene.fog.far = fp ? 3200 : 1e6; scene.fog.near = fp ? 900 : 1e6 - 1;
+  scene.fog.far = fp ? 3200 : 1e6; scene.fog.near = fp ? 900 : 1e6 - 1; liveSky(now, dt, fp && !cine);
   for (const o of mapGroup.children) if (o.name === 'site') o.visible = !cine && !finNow?.apex; // 거점 글자가 마무리를 가리지 않게
   if (mapGroup.userData.roofs) mapGroup.userData.roofs.visible = fp; // 위에서 내려다볼 때는 집 지붕을 걷어 안이 보이게 한다
   if (!alive && inEye && others.has(watch) && models.has(watch)) models.get(watch).visible = false;
@@ -7669,7 +7780,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   document.body.classList.toggle('play', !ADMIN && !spec && !lobbyOpen);
   if (!ADMIN && !lobbyOpen && !locked && !shopOn() && !pickMap && alive && !TOUCH) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(CW/2-149,70,298,30);text('클릭하여 조준　 /　 ESC 메뉴 · 나가기',CW/2,90,13,'#d5f6f0'); }
   if (S.pz) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, CH / 2 - 60, CW, 90); text('일시정지', CW / 2, CH / 2, 44, '#ffd166'); }
-  if (S.ph === 'prep' && !seeing()) text(`${role} 준비! ${tm}`, CW / 2, CH / 2 - 80, 44, '#ffd166');
+  if (S.ph === 'prep' && !seeing()) { text(`${role} 준비! ${tm}`, CW / 2, CH / 2 - 80, 44, '#ffd166'); if (LV.op >= 0) text(`이번 라운드에 뚫린 벽: ${M.brkN[LV.op]}`, CW / 2, CH / 2 - 44, 18, '#7dffb0'); } liveHud(now, CW, CH);
   if (S.msg !== msgWas) { msgWas = S.msg; msgT = now; }
   if (!finNow?.apex && (my?.al || others.has(watch))) for (const t of [FIN_CUT, finLife * 1000]) { const a = 1 - Math.abs(now - finT - t) / 170; if (a > 0) { ctx.fillStyle = `rgba(4,12,20,${a})`; ctx.fillRect(0, 0, CW, CH); } } // 보던 눈과 마무리 장면을 오갈 때 잠깐 어두워진다
   const stay = finNow && !finNow.apex ? Math.max(0, Math.min(1, (1500 - now + msgT) / 300)) : featNow ? Math.max(0, 1 - (now - featNow.t) / 200) : 1; // 마무리나 에이스가 피어나면 알림 띠가 비켜 준다
@@ -7714,7 +7825,7 @@ const TUT = [
     }, ok: () => local.s.ph === 'end' },
 ];
 function tutStart() {
-  const s = local.s, run = evs => step(s, '', { key: ADMIN_KEY }, evs, Date.now()), p = tutMe();
+  const s = local.s; s.calm = 1; const run = evs => step(s, '', { key: ADMIN_KEY }, evs, Date.now()), p = tutMe();
   run([{ t: 'stop' }, { t: 'nobot' }]); p.t = 0; p.c = 'bolt';
   run([...TUT_AT.doll.map(() => ({ t: 'bot', team: 1 })), { t: 'start', map: 'mill' }]);
   s.ph = 'live'; s.orb = []; p.dv = 0; s.bk = Infinity; // 봇이 생각할 차례가 오지 않는다
@@ -7963,6 +8074,7 @@ if (local) {
   if (/[?&]solo=1/.test(location.search)) { $('tomain').style.display = ''; $('tomain').href = '?room=' + encodeURIComponent(new URLSearchParams(location.search).get('room') || 'main'); }
   if (/[?&]tut=1/.test(location.search)) { tut = { i: -1 }; history.replaceState(null, '', location.search.replace('&tut=1', '')); } // 새로 고치면 연습 화면
   $('solo').onclick = () => {
+    local.s.calm = 0; // 튜토리얼에서 꺼 둔 살아 있는 맵을 켠다
     step(local.s, myId, {}, [{ t: 'pick', team: sel.team ?? S.my.t ?? 0, char:sel.char }], Date.now());
     const mine = local.s.pl[myId].t; // 우리 팀 봇 1명, 상대 봇 2명과 연습
     step(local.s, '', { key: ADMIN_KEY }, [{ t: 'nobot' }, { t: 'bot', team: mine }, { t: 'bot', team: 1 - mine }, { t: 'bot', team: 1 - mine }, { t: 'start' }], Date.now());
