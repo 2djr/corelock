@@ -133,6 +133,7 @@
   #chars .char{overflow:hidden;position:relative;background:#102f3d;clip-path:polygon(0 0,100% 0,100% 92%,90% 100%,0 100%);border:2px solid transparent}
   #chars i{background-repeat:no-repeat;aspect-ratio:1.21;display:block}
   #chars b{display:block;padding:4px 0;font-size:clamp(11px,.93vw,16px)}
+  #chars .char[data-v]::after{content:attr(data-v);position:absolute;left:4px;top:4px;padding:1px 7px;background:#c22836;color:#fff;font-size:12px;font-weight:800}#chars .char.vote{border-color:#ff6470}#chars .char.no i{filter:grayscale(1) brightness(.4)}#mmbar{flex:1;display:flex;align-items:center;gap:18px;min-width:0}#mmbar[hidden]{display:none}#mmbar>b{font-size:26px;color:#fff}#mmbar strong{font-size:52px;line-height:1;min-width:1.3em;font-variant-numeric:tabular-nums;color:#fff}#mmbar.hot strong{color:#ff6470}#mmB{display:flex;flex-wrap:wrap;gap:8px 18px}#mmB div{display:flex;align-items:center;gap:10px;font-weight:700}#mmB i{width:46px;height:46px;background:#102f3d no-repeat;filter:grayscale(1)}
   #chars .char.on{background:var(--red);border-color:var(--red);color:white}
   #chars button:hover:not(:disabled):not(.on){transform:translateY(-3px);border-color:var(--ice)}
   #chars button:disabled{filter:grayscale(1)}
@@ -237,7 +238,7 @@
   #rankBtn[hidden]{display:none}#rank{width:min(94%,980px)}#rank .row{align-items:center}#rank select{font:inherit;padding:10px 14px;background:#00121e;color:#fff;border:1px solid #8ccac566}
   #rankS{display:flex;gap:6px;flex-wrap:wrap}#panel #rankS button{padding:10px 16px;border:1px solid #8ccac544;font-weight:700}#panel #rankS button.on{background:var(--ice);color:#071927}
   .board{overflow-x:auto}.board table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:16px}.board th{font-size:13px;color:#a0beca;font-weight:600}.board th,.board td{padding:9px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid #ffffff1f}.board .l{text-align:left}.board td.s{color:#ffd984;font-weight:900}.board tr.me td{background:#7df4e526}
-  #chars .char{position:relative}#chars small{position:absolute;top:4px;right:4px;padding:1px 6px;background:#00121ed9;color:#ffd984;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}#chars small:empty{display:none}#chars .lock i{filter:grayscale(1) brightness(.55)}#chars .lock b{color:#a0beca}#chars .see{border-color:var(--ice)}#panel #skills .cta{gap:14px;margin:0 0 14px;padding:13px 22px}#skills .rec{margin:0 0 10px;color:#ffd984;font-weight:700;font-size:14px}
+  #chars .char{position:relative}#chars small{position:absolute;top:4px;right:4px;padding:1px 6px;background:#00121ed9;color:#ffd984;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}#chars small:empty{display:none}#chars .lock i{filter:grayscale(1) brightness(.55)}#chars .lock b{color:#a0beca}#chars.ban .lock i{filter:none}#chars.ban .lock b{color:inherit}#chars.ban small,#chars [data-v] small{display:none}#chars .see{border-color:var(--ice)}#panel #skills .cta{gap:14px;margin:0 0 14px;padding:13px 22px}#skills .rec{margin:0 0 10px;color:#ffd984;font-weight:700;font-size:14px}
   #questBtn[hidden],#socialBtn[hidden],nav i:empty{display:none}nav i{font-style:normal;font-size:12px;margin-left:5px;padding:1px 6px;background:var(--red);color:#fff;border-radius:9px}
   #social{padding:2.4vh var(--pad) 3vh;gap:14px}#panel #social h2{margin:4px 0 0}#socP{margin:0;min-height:22px;color:#cbd9df;font-size:15px;word-break:keep-all}.pals{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}.pals>div{min-width:0}
   #social h3{margin:18px 0 6px;font-size:14px;color:var(--ice)}#social .none{margin:0;padding:12px 0;color:#a0beca;font-size:14px;word-break:keep-all}#panel #social .btn{padding:8px 13px;border:1px solid #91cadd55;font-size:13px;font-weight:700;white-space:nowrap}#panel #social .btn.go{background:var(--ice);color:#071927}#panel #social .btn.sure{background:var(--red);color:#fff}#panel #social .btn:disabled{opacity:.5}
@@ -513,7 +514,7 @@ body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labsho
 <div class="head"><div><div class="eyeline"><em></em> WAITING ROOM</div><h2 id="roomT"></h2></div><button id="rcall" hidden>친구 초대</button><button id="rcopy">초대 주소 복사</button><p id="rstate" aria-live="polite"></p><button id="rleave">방 나가기</button></div>
 <div id="cup"></div>
 <div class="arena"><div class="squad red" id="r0"></div><div id="stage"></div><div class="squad blue" id="r1"></div></div>
-<div class="deck"><div id="rmaps" role="group" aria-label="맵"></div><button class="cta" id="rgo"></button></div>
+<div class="deck"><div id="rmaps" role="group" aria-label="맵"></div><div id="mmbar" hidden><b id="mmS"></b><strong id="mmN"></strong><div id="mmB"></div></div><button class="cta" id="rgo"></button></div>
 </section>
 <section id="armory" class="screen">
 <div class="vault"><div><div class="eyeline"><em></em> ARMORY</div><h2>무기고 <small id="ownN"></small></h2></div>
@@ -4542,7 +4543,7 @@ for (const id of rosterIds) {
   b.className = 'char'; b.dataset.char = id; b.title = c.name+' · '+c.role;
   b.innerHTML = '<i></i><b>'+c.name+'</b><small></small>';
   artwork(b.firstChild,id);
-  b.onclick = () => { if (previewing) return showBio(id); peek = owned(id) ? null : id; if (peek) return markSel(); sel.char = id; pick(); };
+  b.onclick = () => { if (banning()) { peek = id; send({ t: 'ban', char: id }); return markSel(); } if (previewing) return showBio(id); peek = owned(id) ? null : id; if (peek) return markSel(); sel.char = id; pick(); };
   $('chars').append(b);
 }
 let peek = null; // 아직 사지 않아 구경만 하는 캐릭터
@@ -4576,6 +4577,7 @@ const bag = { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 
 // 처음부터 쓰는 캐릭터: 직업마다 하나. rules.js CD_OK의 앞 여섯 명과 같아야 한다(같은 팀에서 겹치면 서버가 앞에서부터 빈 캐릭터를 준다)
 const FREE_CHARS = ['bolt', 'haze', 'lumi', 'sona', 'gard', 'ember'], CHAR_COST = 500, owned = id => FREE_CHARS.includes(id) || !!bag.ch[id];
 const taken = id => S?.my?.t != null && S.roster.some(o => o.t === S.my.t && o.id !== myId && o.c === id); // 같은 팀이 이미 고른 캐릭터
+const banning = () => S?.ph === 'lobby' && S.mm?.at === 1 && !S.mm.st && S.my?.t != null, banned = id => !!S?.mm?.ban?.includes(id); // 빠른 매칭의 밴 차례, 막힌 캐릭터
 function buyChar(id) {
   loadBag(); if (!owned(id) && bag.c >= CHAR_COST) { bag.c -= CHAR_COST; bag.ch[id] = 1; saveBag(); play('coins'); }
   if (owned(id)) { peek = null; if (taken(id)) lastSig = ''; else { sel.char = id; pick(); } }
@@ -5112,8 +5114,8 @@ function lobbyUI() {
     else if (S.free && !S.cup && S.ph === 'lobby' && !mine && seated !== myId) { seated = myId; const n = t => S.roster.filter(o => o.t === t).length; sel.team = n(1) < n(0) ? 1 : 0; pick(); } // 학생 방에 들어오면 사람이 적은 팀에 앉힌다
   }
   wasPlay = false;
-  const sig = JSON.stringify([S.roster.map(o => [o.id, o.n, o.t, o.c, o.ok, o.lg]), S.ph, S.host, S.pick, S.sc, S.mm && [S.mm.st, S.mm.me, S.mm.rt]]);
-  if (S.mm && $('rstate').textContent !== mmText()) $('rstate').textContent = mmText();
+  const sig = JSON.stringify([S.roster.map(o => [o.id, o.n, o.t, o.c, o.ok, o.lg]), S.ph, S.host, S.pick, S.sc, S.mm && [S.mm.st, S.mm.me, S.mm.rt, S.mm.at, S.mm.ban, S.mm.v]]);
+  if (S.mm) mmTurn();
   if (sig === lastSig) return; lastSig = sig;
   if (!local) roomUI();
   for (const t of [0, 1]) {
@@ -5125,10 +5127,12 @@ function lobbyUI() {
   }
   for(const b of document.querySelectorAll('[data-team]')) b.classList.toggle('on',mine&&Number(b.dataset.team)===S.my.t);
   if (mine) sel.char = S.my.c; // 서버가 정해 준 캐릭터 (같은 팀에서 겹치면 바뀔 수 있음)
-  if (!owned(sel.char)) { sel.char = FREE_CHARS[0]; pick(); } // 로그아웃하거나 다른 계정으로 바꿔 이제 내 것이 아니면 기본 캐릭터로
+  if (!owned(sel.char)) { const c = [...FREE_CHARS, ...rosterIds].find(c => owned(c) && !banned(c) && !taken(c)); if (c) { sel.char = c; pick(); } } // 로그아웃하거나 다른 계정으로 바꿔 이제 내 것이 아니면 기본 캐릭터로. 밴 때문에 내 캐릭터가 하나도 안 남으면 서버가 준 캐릭터를 이번 경기만 쓴다
+  $('chars').classList.toggle('ban', banning());
   for (const b of document.querySelectorAll('[data-char]')) {
     const id = b.dataset.char;
-    b.disabled = owned(id) && taken(id); // 잠긴 캐릭터는 팀원이 쓰고 있어도 구경하고 살 수 있다
+    const v = banning() ? Object.values(S.mm.v || {}).filter(c => c === id).length : 0, no = banned(id) && !S.mm.st; b.classList.toggle('no', no); b.classList.toggle('vote', !!v); if (v || no) b.dataset.v = no ? '밴' : v + '표'; else delete b.dataset.v;
+    b.disabled = no || !banning() && owned(id) && taken(id); // 잠긴 캐릭터는 팀원이 쓰고 있어도 구경하고 살 수 있다
   }
   markSel();
 }
@@ -5243,10 +5247,19 @@ function seekTick() { // 서버 답이 올 때마다
   quickUI();
 }
 $('quickB').onclick = () => seek(!seeking); $('seekX').onclick = () => seek(false); if (gs) $('quickW').style.display = 'none';
-function mmText() { // 매칭 방의 안내 한 줄. 남은 시간은 1초마다 바뀌어 여기만 새로 쓴다
+let turn = 0;
+function mmTurn() { // 매칭 방의 차례(들어오기, 밴, 픽)와 남은 시간. 1초마다 바뀌어 여기만 새로 쓴다
+  const M = S.mm, on = S.ph === 'lobby' && !M.st && M.me >= 0, set = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  set($('rstate'), mmText()); $('mmbar').hidden = !on; if (!on) return;
+  if (turn !== M.at) { turn = M.at; peek = null; markSel(); play('ready'); }
+  set($('mmS'), ['들어오는 중', '밴', '픽'][M.at]); set($('mmN'), String(M.left)); $('mmbar').classList.toggle('hot', M.at > 0 && M.left <= 5);
+  const key = M.at + M.ban.join(); if ($('mmB').dataset.k === key) return; $('mmB').dataset.k = key;
+  $('mmB').replaceChildren(...M.at < 2 ? [] : M.ban.map((c, t) => { const d = document.createElement('div'), i = document.createElement('i'), s = document.createElement('span'); if (c) artwork(i, c); s.textContent = `${teamName(t)} 밴 · ${c ? CHARS[c].name : '없음'}`; d.append(i, s); return d; }));
+}
+function mmText() { // 매칭 방의 안내 한 줄
   const M = S.mm, me = S.my, wait = M.n[0] + M.n[1] - S.roster.filter(o => o.t != null && o.cd >= 0).length; if (S.ph !== 'lobby') return '경기 진행 중입니다. 다음 라운드부터 출전합니다.';
   return M.st === 1 ? (S.rr ? rrText(S.rr) + '. ' : '경기가 끝났습니다. ') + '한 판 더 하려면 다시 찾기를 누르세요.' : M.st === 2 ? '상대가 들어오지 않아 취소되었습니다. 랭크 점수는 그대로입니다.' : M.me < 0 ? '이 경기에 뽑힌 사람만 들어올 수 있습니다.'
-    : `${M.left}초 뒤 저절로 시작합니다. ` + (wait > 0 ? `${wait}명이 들어오는 중입니다.` : me?.ok ? '모두 고르면 바로 시작합니다.' : '캐릭터를 고르고 선택 완료를 눌러 주세요.');
+    : !M.at ? `${wait > 0 ? wait + '명이 들어오는 중입니다. ' : ''}모두 들어오면 밴을 시작합니다.` : M.at === 1 ? '막고 싶은 캐릭터를 누르세요. 우리 팀에서 표가 가장 많은 한 명을 두 팀 모두 못 씁니다.' : me?.ok ? '모두 고르면 바로 시작합니다.' : '캐릭터를 고르고 선택 완료를 눌러 주세요.';
 }
 $('pnew').onclick = () => nav('?room=p-' + (1000 + Math.floor(Math.random() * 9000)));
 $('pform').onsubmit = e => { e.preventDefault(); const c = $('pcode').value.replace(/\D/g, ''); if (c.length === 4 || 'p-' + c === CUP) nav('?room=p-' + c); else $('pcode').focus(); };
@@ -5277,12 +5290,12 @@ function roomUI() { // 대기방: 두 팀의 자리, 맵, 시작
       return s;
     }), ...Array.from({ length: Math.max(0, (S.mm ? S.mm.st ? 0 : S.mm.n[t] : 5) - list.length) }, (_, i) => { const add = host && open && !S.war && !i, v = el(add ? 'button' : 'div', 'vacant', add ? '+ AI 넣기' : S.mm ? '들어오는 중' : '빈 자리'); if (add) v.onclick = () => send({ t: 'bot', team: t }); return v; }));
   }
-  document.querySelector('.deck').style.display = open ? '' : 'none'; $('rmaps').style.visibility = S.free && !C && !S.mm ? '' : 'hidden';
+  document.querySelector('.deck').style.display = open ? '' : 'none'; $('rmaps').style.visibility = S.free && !C ? '' : 'hidden'; $('rmaps').style.display = S.mm ? 'none' : '';
   for (const b of $('rmaps').children) { const on = b.dataset.map === S.pick; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = !host; }
   if (open && S.pick) new Image().src = mapArt(S.pick); // 시작할 때 바로 보이게 고른 맵만 미리 받는다
   const wait = !host && me?.ok; const alone = S.war && [0, 1].some(t => !people.some(o => o.t === t && o.cd >= 0)); $('rgo').disabled = me?.t == null || host && (left.length > 0 || alone); $('rgo').classList.toggle('wait', !!wait);
   $('rgo').textContent = host ? (left.length ? `${left.length}명이 고르는 중` : alone ? '상대를 기다리는 중' : '게임 시작') : wait ? '선택 완료 ✓' : '캐릭터 선택 완료';
-  if (S.mm) { const again = S.mm.st || S.mm.me < 0; if (again) { $('rgo').textContent = '다시 찾기'; $('rgo').disabled = false; $('rgo').classList.remove('wait'); } return $('rstate').textContent = mmText(); }
+  if (S.mm) { const again = S.mm.st || S.mm.me < 0; if (again) { $('rgo').textContent = '다시 찾기'; $('rgo').disabled = false; $('rgo').classList.remove('wait'); } else if (S.mm.at < 2) { const c = S.mm.v?.[myId]; $('rgo').disabled = true; $('rgo').textContent = !S.mm.at ? '기다리는 중' : c ? CHARS[c].name + '에 투표함' : '밴할 캐릭터 고르기'; } return mmTurn(); }
   if (wait1) return $('rstate').textContent = C.rounds.at(-1)?.[0] != null ? '대회가 끝났습니다.' : !C.now ? (C.teams.length ? '관리자가 다음 경기를 부르기를 기다리는 중입니다.' : '관리자가 팀을 나누기를 기다리는 중입니다.') : cupStage(C, C.now) + (open ? ' 준비 중입니다.' : ` 진행 중 · ${S.sc[0]} 대 ${S.sc[1]}`);
   $('rstate').textContent = !open ? '경기 진행 중입니다. 캐릭터를 고르고 팀에 들어가면 다음 라운드부터 출전합니다.'
     : (S.war && S.war.me < 0 ? '두 클랜의 사람만 뛸 수 있습니다.' : me?.t == null ? '들어갈 팀을 눌러 주세요.' : alone ? '상대 클랜이 들어오기를 기다리는 중입니다.' : host ? (left.length ? '모두 캐릭터를 고르면 시작할 수 있습니다.' : '맵을 정하고 게임 시작을 누르세요.') : wait ? (S.free && !C ? '방장이 시작하기를 기다리는 중입니다.' : '관리자가 시작하기를 기다리는 중입니다.') : '캐릭터를 고르고 선택 완료를 눌러 주세요.')
