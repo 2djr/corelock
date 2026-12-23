@@ -1070,10 +1070,10 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     C: ['잔향', 18, '다음 명중으로 적 총기를 1.3초간 잠금', kitAim],
     X: ['합주', 0, '아군이 총탄을 명중시킬 때마다 다른 팀원 체력 4 회복', kitAim] } },
   ink: { name: '잉크', role: '차단', ab: {
-    Q: ['먹구름', 12, '움직이는 적의 시야에 잉크가 묻음', kitAim],
+    Q: ['먹구름', 12, '움직이는 적의 화면 가운데를 먹물이 가림', kitAim],
     E: ['끈끈이', 16, '빠져나간 뒤에도 잠시 이동 속도 감소', kitAim],
     C: ['형광표식', 18, '다음에 맞힌 적의 이동 경로를 노출', kitAim],
-    X: ['잉크폭풍', 0, '적의 시야를 가리고 이동 경로에 형광 흔적 생성', kitAim] } },
+    X: ['잉크폭풍', 0, '적의 화면 가운데를 먹물로 가리고 이동 경로에 형광 흔적 생성', kitAim] } },
   keel: { name: '킬', role: '수호', ab: {
     Q: ['닻', 12, '구역 가장자리의 적을 중심으로 되감음', kitAim],
     E: ['방파제', 16, '조준 거리에 길고 얇은 방파제 설치', kitAim],
@@ -7266,12 +7266,15 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
     text(me.slowT > 0 ? `빙결! 이동 속도 절반 · ${me.slowT.toFixed(1)}초` : '둔화 지대 안: 이동 속도 절반', CW / 2, CH * 0.3, 24, '#bfe6ff');
   }
-  if(alive && (S.kit?.ink || S.kit?.prism)){
+  if (alive && S.kit?.ink) { // 잉크의 먹구름과 잉크폭풍: 먹물 얼룩이 화면 가운데를 가린다
+    ctx.fillStyle = '#200923'; ctx.beginPath(); const X = CW / 2, Y = CH / 2, blob = (x, y, r) => { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, Math.PI * 2); };
+    blob(X, Y, CH * .23); for (let n = 0; n < 13; n++) { const a = n * .4833 + Math.sin(now * .0006 + n) * .05, d = CH * (.22 + .05 * Math.sin(n * 7)), r = CH * (.075 + .035 * Math.sin(n * 5 + 1)); blob(X + Math.cos(a) * d * 1.15, Y + Math.sin(a) * d, r); if (n % 3 === 0) blob(X + Math.cos(a) * d * 1.75, Y + Math.sin(a) * d * 1.4, r * .4); }
+    for (const [x, l, r] of [[-.15, .37, .011], [-.03, .43, .015], [.12, .34, .009]]) { ctx.rect(X + (x - r) * CH, Y, r * 2 * CH, l * CH); blob(X + x * CH, Y + l * CH, r * 1.35 * CH); } ctx.fill(); // 흘러내리는 줄기
+  }
+  if(alive && S.kit?.prism){
     ctx.save();
-    ctx.fillStyle=S.kit.ink?'#200923ee':'#8654ccc9';
     for(let n=0;n<12;n++){
       const angle=n*Math.PI/6+now*.0004, rad=.43+.07*Math.sin(n*7+now*.003);
-      if(S.kit.ink){ctx.beginPath();ctx.arc(CW*(.5+Math.cos(angle)*rad),CH*(.5+Math.sin(angle)*rad),CH*.24,0,Math.PI*2);ctx.fill();continue;}
       ctx.save();ctx.translate(CW*(.5+Math.cos(angle)*rad),CH*(.5+Math.sin(angle)*rad));ctx.rotate(angle*2+Math.sin(n*5+now*.001)*.5); // 진주빛 유리 조각. 가리는 넓이는 예전 원과 같다
       const kite=(p,q,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(p*CH,0);ctx.lineTo(0,q*CH);ctx.lineTo(-p*CH,0);ctx.closePath();ctx.fill();},hue=[['#c7b2f5d8','#9a86dcd8'],['#a5e2efd8','#6fb4d6d8'],['#f6c3e6d8','#cf8fc6d8']][n%3];
       kite(.24,.17,hue[0]);kite(.24,-.17,hue[1]);ctx.strokeStyle='#ffffffcc';ctx.lineWidth=CH*.003;ctx.beginPath();ctx.moveTo(-.24*CH,0);ctx.lineTo(.24*CH,0);ctx.moveTo(.24*CH,0);ctx.lineTo(0,.17*CH);ctx.lineTo(-.24*CH,0);ctx.lineTo(0,-.17*CH);ctx.closePath();ctx.stroke();ctx.restore();
