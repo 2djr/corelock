@@ -1,21 +1,44 @@
-// 둘러보기에서 쓰는 왼손과 팔: 손가락 마디가 따로 굽는다. 평소의 손(makeHeldModel)은 그대로 두고, 손을 총에서 떼는 동안만 대신 보인다
-// 손의 좌표: 손목이 원점, 손가락은 -z, 손등은 +y, 엄지는 +x 쪽. pose({ p 손목, q 손의 방향(쿼터니언), elbow 팔꿈치의 자리, up 팔의 위쪽, curl [엄지, 검지, 나머지] 0 폄 ~ 1 쥠 })
+// 화면에 보이는 두 손과 팔. 손가락 마디가 따로 굽고, 손 하나를 뼈대 하나로 한 번에 그린다
+// 손의 좌표: 손목이 원점, 손가락은 -z, 손등은 +y, 엄지는 +x 쪽(왼손). 오른손은 왼손을 거울에 비춘 것이라 root.scale.x = -1이고 자세의 x도 뒤집어 넘긴다
+// pose({ p 손목, q 손의 방향(쿼터니언), elbow 팔꿈치의 자리, up 팔의 위쪽, curl })  curl은 [엄지, 검지, 나머지] 0 폄 ~ 1 쥠, 또는 마디 각도 17개(full)
 window.hands = (THREE, { pm, rbox, bake, mat }) => {
-  const V = (...a) => new THREE.Vector3(...a), Y = V(0, 1, 0), x = V(), y = V(), z = V(), M = new THREE.Matrix4();
-  return colors => {
-    const leather = pm('#17202b', .75, 0), guard = pm('#3b4b57', .48, .35), trim = pm(colors[2], .42, .2), cloth = pm(colors[0], .78, 0), root = new THREE.Group();
-    const piece = (fill, parent = root) => { const g = new THREE.Group(); fill((geo, m, a, b, c) => { const o = new THREE.Mesh(geo, m); o.position.set(a, b, c); g.add(o); return o; }); const o = new THREE.Mesh(bake(g), mat); o.renderOrder = -3; parent.add(o); return o; };
-    const box = (put, m, a, b, c, w, h, d) => put(rbox(w, h, d, .32), m, a, b, c), tube = (put, m, r1, r2, len, d) => put(new THREE.CylinderGeometry(r1, r2, len, 12), m, 0, d, 0);
-    // 소매: +y가 팔꿈치 쪽, +z가 위쪽
-    const arm = piece(p => { tube(p, cloth, .85, .56, 6.6, 3.9); tube(p, guard, .79, .76, .46, 2.75); tube(p, trim, .82, .82, .09, 3.02); tube(p, leather, .82, .84, .15, 3.78); tube(p, guard, .86, .81, .12, 4.1); for (let j = 0; j < 4; j++) box(p, j === 2 ? trim : guard, 0, 1.95 + j * .48, .6, .72, .36, .19); tube(p, leather, .62, .47, .95, .46); tube(p, trim, .72, .7, .18, 1); tube(p, guard, .73, .73, .23, 1.23); for (let i = 0; i < 3; i++) tube(p, leather, .76, .71, .17, 1.77 + .32 * i); p(new THREE.SphereGeometry(.46, 12, 8), leather, 0, 0, 0); });
-    const palm = piece(p => { box(p, leather, 0, 0, -.52, .98, .52, 1.12); box(p, guard, 0, .25, -.5, .82, .16, .74); box(p, trim, 0, .345, -.52, .5, .05, .1); box(p, leather, .3, -.12, -.36, .46, .46, .62); });
-    // 마디 하나: 관절이 원점이고 -z로 뻗는다
-    const bone = (xs, len, w, plate, parent, at) => { const o = piece(p => xs.forEach(a => { box(p, leather, a, 0, -len / 2, w, w * 1.05, len + .1); if (plate) box(p, guard, a, w * .5, -len / 2, w * .74, .08, len * .66); }), parent); o.position.set(...at); return o; };
-    const chain = (xs, k, at, w) => { const a = bone(xs, .46 * k, w, 1, palm, at), b = bone(xs, .35 * k, w * .94, 1, a, [0, 0, -.46 * k]), c = bone(xs, .27 * k, w * .86, 0, b, [0, 0, -.35 * k]); return [a, b, c]; };
-    const index = chain([0], 1.04, [.36, .04, -1.02], .245), rest = chain([-.24, 0, .24], 1, [-.13, .04, -1.04], .235), thumb = [bone([0], .5, .29, 1, palm, [.44, -.1, -.3]), null]; thumb[1] = bone([0], .4, .26, 0, thumb[0], [0, 0, -.5]);
-    const reach = V(.36, .02, -2.2); // 편 검지의 끝
-    return { root, reach, pose({ p, q, elbow, up = Y, curl }) { const [t, i, r] = curl; root.position.set(0, 0, 0); palm.position.copy(p); palm.quaternion.copy(q);
-      y.copy(elbow).sub(p).normalize(); x.crossVectors(y, up).normalize(); z.crossVectors(x, y); arm.quaternion.setFromRotationMatrix(M.makeBasis(x, y, z)); arm.position.copy(p);
-      for (const [f, c] of [[index, i], [rest, r]]) { f[0].rotation.x = .06 - 1.35 * c; f[1].rotation.x = -.1 - 1.5 * c; f[2].rotation.x = -.08 - 1.1 * c; } thumb[0].rotation.set(-.15 - .55 * t, -.75 + .95 * t, 0, 'YXZ'); thumb[1].rotation.set(-.1 - .5 * t, .15 + .5 * t, 0, 'YXZ'); } };
+  const V = (...a) => new THREE.Vector3(...a), Y = V(0, 1, 0), x = V(), y = V(), z = V(), M = new THREE.Matrix4(), E = new THREE.Euler(), suits = new Map(), still = new THREE.Matrix4();
+  const FX = [.36, .12, -.125, -.355], FZ = [-1.03, -1.07, -1.04, -.96], LEN = [[.5, .36, .29], [.55, .4, .3], [.51, .37, .29], [.4, .28, .25]], RAD = [.135, .14, .135, .12], TH = [.56, .5], TX = [.42, -.1, -.3]; // 검지, 중지, 약지, 새끼
+  const LIMIT = [1.55, 1.8, 1.35], REST = 12; // 마디가 굽는 한계, 엄지 다섯 값이 시작하는 자리
+  const full = c => { if (c.length > 3) return c; const [t, i, r] = c, o = []; for (const k of [i, r, r, r]) o.push(1.35 * k - .06, .1 + 1.5 * k, .08 + 1.1 * k); o.push(-.15 - .55 * t, -.75 + .95 * t, 0, -.1 - .5 * t, .15 + .5 * t); return o; };
+  const mixed = (a, b, u) => a.length === b.length ? a.map((v, i) => v + (b[i] - v) * u) : mixed(full(a), full(b), u);
+  const lathe = (r0, r1, len, seg = 9) => { const p = []; for (let i = 0; i <= 3; i++) p.push(new THREE.Vector2(Math.max(.001, Math.sin(i / 6 * Math.PI) * r0), -Math.cos(i / 6 * Math.PI) * r0)); for (let i = 0; i <= 3; i++) p.push(new THREE.Vector2(Math.max(.001, Math.cos(i / 6 * Math.PI) * r1), len + Math.sin(i / 6 * Math.PI) * r1)); return new THREE.LatheGeometry(p, seg).rotateX(-Math.PI / 2); };
+  // 한 벌을 굽는다. 뼈: 0 팔, 1 손바닥, 2~13 네 손가락의 마디 셋씩, 14 15 엄지
+  const suit = colors => { const key = colors.join(); if (suits.has(key)) return suits.get(key);
+    const glove = pm('#3b4959', .6, 0), grip = pm('#1d2632', .85, 0), guard = pm('#66798a', .42, .35), trim = pm(colors[2], .42, .2), cloth = pm(colors[0], .78, 0);
+    const root = new THREE.Group(), bones = Array.from({ length: 16 }, () => { const b = new THREE.Group(); root.add(b); return b; }), put = (i, geo, m, a = 0, b = 0, c = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(a, b, c); bones[i].add(o); return o; }, box = (i, m, a, b, c, w, h, d) => put(i, rbox(w, h, d, .32), m, a, b, c), tube = (m, r1, r2, len, d) => put(0, new THREE.CylinderGeometry(r1, r2, len, 14), m, 0, d, 0), ball = (i, m, r, a, b, c, sx, sy, sz) => { put(i, new THREE.SphereGeometry(r, 12, 9), m, a, b, c).scale.set(sx, sy, sz); };
+    // 팔: +y가 팔꿈치 쪽, +z가 위쪽. 손목은 가늘고 팔꿈치로 갈수록 굵다
+    tube(cloth, 1, .64, 9, 6); tube(guard, .76, .73, .3, 2.05); tube(trim, .77, .77, .08, 2.24); for (const [d, r] of [[3.6, .8], [5.4, .88]]) tube(guard, r, r - .02, .14, d); tube(cloth, .7, .62, 1, 1.45); box(0, guard, 0, 1.45, .56, .62, .8, .2); box(0, trim, 0, 1.45, .67, .26, .4, .06); tube(glove, .58, .44, .8, .5); for (const d of [.42, .72]) tube(grip, .5 + d * .1, .48 + d * .1, .1, d); tube(trim, .61, .6, .1, .94); ball(0, glove, .43, 0, 0, 0, 1, 1, 1);
+    // 손바닥: 손등은 둥글고 엄지 쪽이 두툼하다
+    ball(1, glove, .5, 0, .02, -.52, 1.02, .56, 1.24); box(1, glove, .01, 0, -.62, .96, .46, .92); box(1, grip, 0, -.2, -.6, .8, .12, .84); ball(1, glove, .3, .33, -.1, -.32, .95, .85, 1.35); box(1, guard, 0, .24, -.56, .66, .14, .6); box(1, trim, 0, .315, -.56, .36, .05, .12);
+    for (let f = 0; f < 4; f++) { const b = 2 + f * 3, r = RAD[f], [a, c, d] = LEN[f]; ball(1, glove, r * 1.14, FX[f], .03, FZ[f], 1, 1.06, 1); put(b, lathe(r, r * .95, a), glove); put(b + 1, lathe(r * .96, r * .88, c), glove); put(b + 2, lathe(r * .9, r * .74, d), grip); box(b, guard, 0, r * .8, -.03, r * 1.5, .1, .22); box(b, guard, 0, r * .86, -a * .56, r * 1.25, .07, a * .42); box(b + 1, guard, 0, r * .8, -c * .5, r * 1.15, .06, c * .42); }
+    put(14, lathe(.18, .155, TH[0]), glove); put(15, lathe(.158, .12, TH[1]), grip); box(14, guard, 0, .13, -.27, .2, .07, .24);
+    const o = { geo: bake(root, bones) }; suits.set(key, o); return o; };
+  const make = (colors, size = 1) => { const root = new THREE.Group(), bones = Array.from({ length: 16 }, () => new THREE.Group()), at = (up, i, ...p) => { bones[i].position.set(...p); up.add(bones[i]); }; at(root, 0, 0, 0, 0); at(root, 1, 0, 0, 0); bones[1].scale.setScalar(size); bones[0].scale.set(1, 1, 1);
+    for (let f = 0; f < 4; f++) { const b = 2 + f * 3; at(bones[1], b, FX[f], .03, FZ[f]); at(bones[b], b + 1, 0, 0, -LEN[f][0]); at(bones[b + 1], b + 2, 0, 0, -LEN[f][1]); } at(bones[1], 14, ...TX); at(bones[14], 15, 0, 0, -TH[0]);
+    const m = new THREE.SkinnedMesh(suit(colors).geo, mat); m.bind(new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())), still); m.boundingSphere = new THREE.Sphere(V(), 1e4); m.frustumCulled = false; m.renderOrder = -3; root.add(m);
+    return { root, bones, size, reach: V(.36, .02, -2.2).multiplyScalar(size), pose({ p, q, elbow, up = Y, curl }) { const c = full(curl); bones[1].position.copy(p); bones[1].quaternion.copy(q);
+      y.copy(elbow).sub(p).normalize(); x.crossVectors(y, up).normalize(); z.crossVectors(x, y); bones[0].quaternion.setFromRotationMatrix(M.makeBasis(x, y, z)); bones[0].position.copy(p);
+      for (let i = 0; i < 12; i++) bones[2 + i].rotation.x = -c[i]; bones[14].rotation.set(c[REST], c[REST + 1], c[REST + 2], 'YXZ'); bones[15].rotation.set(c[REST + 3], c[REST + 4], 0, 'YXZ'); } };
   };
+  // ---- 총에 맞춰 쥐기 ---- 손바닥을 총의 겉면에 붙이고, 손가락을 한 마디씩 닿을 때까지 굽힌다. 총마다, 스킨마다 저절로 맞는다. 총을 꺼낼 때 한 번만 센다
+  // tris: 총의 삼각형(아홉 수씩), 손과 같은 좌표. 손의 좌표로 옮긴 뒤 x = a인 평면으로 자른 선분 [y, z, y, z]를 돌려준다
+  const T = V(), slice = (P, a) => { const S = []; for (let i = 0; i < P.length; i += 9) { let n = 0, u0, v0, u1, v1; for (let j = 0; j < 3; j++) { const p = i + j * 3, q = i + (j + 1) % 3 * 3, d = P[p] - a, e = P[q] - a; if (d < 0 === e < 0) continue; const k = d / (d - e), u = P[p + 1] + (P[q + 1] - P[p + 1]) * k, v = P[p + 2] + (P[q + 2] - P[p + 2]) * k; if (n++) { u1 = u; v1 = v; } else { u0 = u; v0 = v; } } if (n > 1) S.push([u0, v0, u1, v1]); } return S; };
+  const local = (tris, p, q, size) => { const o = new Float32Array(tris.length), n = q.clone().invert(); let k = 0; for (let i = 0; i < tris.length; i += 9) { const s = k; for (let j = 0; j < 9; j += 3) { T.set(tris[i + j], tris[i + j + 1], tris[i + j + 2]).sub(p).applyQuaternion(n).divideScalar(size); o[k++] = T.x; o[k++] = T.y; o[k++] = T.z; } if (Math.min(o[s], o[s + 3], o[s + 6]) > .8 || Math.max(o[s], o[s + 3], o[s + 6]) < -.8 || Math.min(o[s + 2], o[s + 5], o[s + 8]) > .3 || Math.max(o[s + 2], o[s + 5], o[s + 8]) < -2.6) k = s; } return o.subarray(0, k); };
+  const near = (S, y0, z0, y1, z1, r) => { for (let i = 1; i < 5; i++) { const y = y0 + (y1 - y0) * i / 4, z = z0 + (z1 - z0) * i / 4; for (const [a, b, c, d] of S) { const e = c - a, f = d - b, k = Math.max(0, Math.min(1, ((y - a) * e + (z - b) * f) / (e * e + f * f + 1e-9))), g = a + e * k - y, h = b + f * k - z; if (g * g + h * h < r * r) return true; } } return false; };
+  function fit(tris, { p, q, elbow, curl, size, press = .02, lift = [-1.2, .5], keep = 0, wrap = 0 }) { // press: 손바닥이 겉면을 누르는 깊이, lift: 손바닥 쪽에서 겉면을 찾는 범위, keep: 그대로 두는 손가락 수(방아쇠에 거는 검지), wrap: 엄지도 반대쪽에서 감싼다
+    let P = local(tris, p, q, size); const top = [-.25, 0, .25].map(a => { let top = -9; for (const [y0, z0, y1, z1] of slice(P, a)) for (let i = 0; i <= 6; i++) { const y = y0 + (y1 - y0) * i / 6, z = z0 + (z1 - z0) * i / 6; if (z < -.2 && z > -.95 && y > lift[0] && y < lift[1]) top = Math.max(top, y); } return top; }).sort((a, b) => a - b)[1]; // 셋 중 가운데 값: 장식 하나가 튀어나와도 손이 뜨지 않는다
+    const n = V(0, 1, 0).applyQuaternion(q), move = top > -9 ? (top + .25 - press) * size : 0; p = p.clone().addScaledVector(n, move); for (let i = 1; i < P.length; i += 3) P[i] -= move / size;
+    const c = full(curl).slice(); for (let f = keep; f < 4; f++) { const S = slice(P, FX[f]), r = RAD[f] * .9; let a = -.25, y0 = .03, z0 = FZ[f]; for (let j = 0; j < 3; j++) { const from = a, L = LEN[f][j]; let y1, z1; a = from + (j ? .06 : 0); for (;; a += .05) { y1 = y0 - Math.sin(a) * L; z1 = z0 - Math.cos(a) * L; if (a - from >= LIMIT[j] || near(S, y0, z0, y1, z1, r)) break; } c[f * 3 + j] = a - (j ? from : 0); y0 = y1; z0 = z1; } }
+    if (wrap) { const S = slice(P, TX[0] + .02), hit = (y0, z0, a, L, r) => near(S, y0, z0, y0 + Math.sin(a) * L, z0 - Math.cos(a) * L, r); let a = -1.95, b = 1.75; while (a < -.35 && !hit(TX[1], TX[2], a, TH[0], .12)) a += .05; const y0 = TX[1] + Math.sin(a) * TH[0], z0 = TX[2] - Math.cos(a) * TH[0]; while (b > .1 && hit(y0, z0, a + b, TH[1], .07)) b -= .05; c.splice(REST, 5, a, c[REST + 1], 0, b, c[REST + 4]); }
+    return { p, q: q.clone(), elbow: elbow.clone().addScaledVector(n, move), curl: c };
+  }
+  // 굽은 손의 삼각형: 권총을 받치는 왼손이 오른손 위를 감싸게
+  const shell = hand => { hand.root.updateMatrixWorld(true); const g = hand.root.children.find(o => o.isSkinnedMesh).geometry, p = g.attributes.position, b = g.attributes.skinIndex, I = g.index.array, inv = hand.root.matrixWorld.clone().invert(), W = hand.bones.map(o => inv.clone().multiply(o.matrixWorld)), o = []; for (const i of I) if (b.getX(i)) { T.fromBufferAttribute(p, i).applyMatrix4(W[b.getX(i)]).applyMatrix4(hand.root.matrix); o.push(T.x, T.y, T.z); } return o; };
+  window.handMix = mixed; return Object.assign(make, { full, mixed, fit, shell });
 };

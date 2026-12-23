@@ -4,16 +4,15 @@ window.apexKit = THREE => {
   const C = new THREE.Matrix4(), B = new THREE.Matrix4(), HOME = new THREE.Matrix4().compose(V3(1.56, -1.53, -4.3), new THREE.Quaternion(), V3(.64, .64, .64)).multiply(new THREE.Matrix4().compose(V3(-.3, 1.6, -.9), new THREE.Quaternion().setFromEuler(new THREE.Euler(.07, 1.6, 0)), V3(1, 1, 1))).invert(); // 무기고에서는 경기 화면에서 총을 옆으로 든 자리에 손을 둔다
   const face = (f, up) => { const z = f.clone().normalize().negate(), x = up.clone().cross(z).normalize(); return new THREE.Quaternion().setFromRotationMatrix(B.makeBasis(x, z.clone().cross(x), z)); }; // 손가락(-z)을 f로, 손등(+y)을 up으로
   // 카메라 앞의 자리와 방향을 총을 든 묶음(held)의 좌표로
-  const view = (held, cam, booth) => { held.updateWorldMatrix(true, false); cam.updateWorldMatrix(true, false); if (booth) C.copy(HOME); else C.copy(held.matrixWorld).invert().multiply(cam.matrixWorld); const M = C.clone(); return { at: (x, y, z) => V3(x, y, z).applyMatrix4(M), to: (x, y, z) => V3(x, y, z).transformDirection(M) }; };
+  const view = (held, cam, booth) => { held.updateWorldMatrix(true, false); cam.updateWorldMatrix(true, false); if (booth) C.copy(HOME); else C.copy(held.matrixWorld).invert().multiply(cam.matrixWorld); const M = C.clone(); return { own: held.userData, at: (x, y, z) => V3(x, y, z).applyMatrix4(M), to: (x, y, z) => V3(x, y, z).transformDirection(M) }; };
   // 손 자세 [[초, { p 손목, q, e 팔꿈치, c 손가락 }], ...]를 부드럽게 잇는다
-  const blend = (T, ks) => { let i = 1; while (i < ks.length - 1 && ks[i][0] < T) i++; const [a, A] = ks[i - 1], [b, D] = ks[i], u = sm(T, a, b); return { p: A.p.clone().lerp(D.p, u), q: A.q.clone().slerp(D.q, u), elbow: A.e.clone().lerp(D.e, u), curl: A.c.map((v, j) => mix(v, D.c[j], u)) }; };
+  const blend = (T, ks) => { let i = 1; while (i < ks.length - 1 && ks[i][0] < T) i++; const [a, A] = ks[i - 1], [b, D] = ks[i], u = sm(T, a, b); return { p: A.p.clone().lerp(D.p, u), q: A.q.clone().slerp(D.q, u), elbow: A.e.clone().lerp(D.e, u), curl: window.handMix(A.c, D.c, u) }; };
   // 두 팔 한 벌. 오른팔은 왼팔을 거울에 비춘 것이라, 오른손 자세는 x를 뒤집어 넘긴다(hand가 알아서 한다)
-  const suits = new Map(), arms = (make, colors) => { let a = suits.get(colors); if (!a) { suits.set(colors, a = [make(colors), make(colors)]); a[1].root.scale.x = -1; } return a; };
+  const suits = new Map(), arms = (make, colors, size) => { const key = colors.join() + size; let a = suits.get(key); if (!a) { suits.set(key, a = [make(colors, size), make(colors, size)]); a[1].root.scale.x = -1; } return a; };
   // side -1 왼손, 1 오른손. 카메라 앞의 손목 자리, 손가락 방향, 손등 방향, 손가락. 왼손은 x를 뒤집어 적으므로 두 손에 같은 값을 쓸 수 있다
   const hand = ({ at, to }, side, x, y, z, f, b, c) => { const m = v => (side > 0 && (v.x *= -1), v), p = m(at(side * x, y, z)); return { p, q: face(m(to(side * f[0], f[1], f[2])), m(to(side * b[0], b[1], b[2]))), e: m(at(side * (x + 1.5), y - 3.4, z + 1.7)), c }; };
-  // 총을 쥔 자세: 왼손은 총열 밑을 받치고(긴 총), 오른손은 손잡이를 감싼다. bend 0 평소의 팔 ~ 1 총을 옆으로 들었을 때 화면 아래에서 올라오는 팔
-  const holdL = gz => { const b = V3(-.93, -.73, gz); return { p: b, q: face(V3(1, 0, 0), V3(0, -1, 0)), e: b.clone().add(V3(-1.85, -1.52, 4.6)), c: [.5, .8, .8] }; };
-  const holdR = ({ at }, bend, knife) => { const p = V3(-.52, knife ? -.62 : -1.02, knife ? .74 : .44), e = at(1.9, -4.2, -1.6); e.x *= -1; return { p, q: face(V3(.1, -.06, -1), V3(-1, .06, -.1)), e: p.clone().add(V3(-1.65, -1.52, 3.2)).lerp(e, bend), c: [.62, .62, .82] }; };
+  // 총을 쥔 자세: 경기 화면의 손(index.html의 gripGun)이 지금 쥐고 있는 그대로. view가 돌려준 것을 넘긴다
+  const holdL = ({ own }) => ({ ...own.hold(1) }), holdR = ({ own }) => { const h = own.hold(0); return { p: h.p.clone(), q: h.q.clone(), e: h.e.clone(), c: [...h.c] }; };
   const PMA = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, view4 = new THREE.Vector4();
   // 불티: 자리는 매 장면 여기서 정하고 한 번에 그린다. 뜨거울수록 희고, 식으며 a, b 빛깔로 간다
   const dots = (n, a, b) => { const g = new THREE.BufferGeometry(), P = new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage), D = new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', P); g.setAttribute('dot', D); let i = 0;
