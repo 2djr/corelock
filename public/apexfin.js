@@ -21,7 +21,7 @@ window.apexFin = (THREE, renderer) => {
 
   // 전장 위에서 벌어지는 두 마무리: solarfin.js, moonfin.js. 틀은 apexland.js
   let ground; const kit = window.apexKit(THREE), onLand = f => () => window[f](THREE, { TAU, V3, cl, sm, mix, rnd, mat, add, twin, PMA: kit.PMA, tubes: kit.tubes, land: ground ||= window.apexLand(THREE, renderer, { cl, sm, mix, U, M: 24, aim: (w, T, p, q) => { const fov = aim(w, T); p.copy(v1); q.copy(q0); return fov; } }) });
-  const worlds = {}, make = { moon: onLand('apexEclipse'), sun: onLand('apexDawn'), champion: onLand('apexPodium'), sync: onLand('apexSync'), requiem }, world = d => worlds[d] || (worlds[d] = make[d]());
+  const worlds = {}, make = { moon: onLand('apexEclipse'), sun: onLand('apexDawn'), champion: onLand('apexPodium'), sync: onLand('apexSync'), paradox: onLand('apexParadox'), requiem }, world = d => worlds[d] || (worlds[d] = make[d]());
   const mask = new THREE.Scene(), ball = add(mask, new THREE.SphereGeometry(1), new THREE.ShaderMaterial({ vertexShader: 'void main() { vec4 p = projectionMatrix * modelViewMatrix * vec4( position, 1. ); gl_Position = vec4( p.xy, p.w, p.w ); }', fragmentShader: 'void main() { gl_FragColor = vec4( 0. ); }', side: THREE.DoubleSide, colorWrite: false, depthFunc: THREE.AlwaysDepth, transparent: true })); // 새 세계가 보이는 곳
   const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), m4 = new THREE.Matrix4(), v0 = V3(), v1 = V3(), Y = V3(0, 1, 0), M = 24; // 1미터 = 게임 24칸
   const aim = (w, T) => { const row = path([[0, 0, 0, 0, 0, 0, 0, 0], ...w.CAM.slice(1)].slice(1), Math.max(T, w.CAM[1][0])); v1.set(row[0], row[1], row[2]); m4.lookAt(v1, V3(row[3], row[4], row[5]), Y); q0.setFromRotationMatrix(m4); return row[6]; };

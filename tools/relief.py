@@ -4,7 +4,7 @@
     python3 tools/relief.py <그림 폴더> [fox orrery ...]
 
 그림 폴더: 이름.png (기준 사진에서 한 자루씩 잘라 낸 1186폭 그림), 이름4.png (그것을 네 배로 키운 것)
-결과: public/art/gun-이름.webp (색), public/art/gun-이름-n.webp (요철과 금속), public/relief.js (모양)
+결과: public/art/gun-이름.webp (색), public/art/gun-이름-n.webp (요철과 금속), public/relief.js, relief16.js (모양)
 좌표는 모두 1186폭 그림의 픽셀. 83픽셀이 게임 총의 길이 1이다.
 """
 import base64, json, os, sys
@@ -27,7 +27,13 @@ def prep(big, g):  # 그림 틀에 잘린 총을 잇는다. top: 위로 비춰 �
     Y, X = np.mgrid[t:H2, :w].astype(np.float32); ys = t + (Y - t) * (h - 2 - t) / (H2 - 1 - t); xs = X - sl * (Y - ys); st = cv2.remap(big, xs, ys, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
     y1 = H2 / 4 - TOP; g['gz'] = [(xl, y0), (xr, y0), (xr + sl * (y1 - y0), y1), (xl + sl * (y1 - y0), y1)]; m = poly(out.shape[:2], g['gz'], 4)[t:]; out[t:][m] = st[m]; return out
 
-def cutout(big, g):  # 배경은 가로로 고르다: 줄마다 양 끝의 색과 얼마나 다른가
+def cutout(big, g, name=''):  # 가림판(이름m.png)이 있으면 그것을 쓰고, 없으면: 배경은 가로로 고르다: 줄마다 양 끝의 색과 얼마나 다른가
+    if os.path.exists(f'{SRC}/{name}m.png'):
+        m = cv2.imread(f'{SRC}/{name}m.png', 0)[:big.shape[0] // 2]; solid = (cv2.GaussianBlur(m, (0, 0), 1) > 120)
+        for p in g.get('drop', []) + g.get('void', []): solid &= ~poly(solid.shape, p, 2)
+        for p in g.get('keep', []): solid |= poly(solid.shape, p, 2)
+        solid = cv2.morphologyEx(solid.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); n, lb, st, _ = cv2.connectedComponentsWithStats(solid)
+        return np.isin(lb, [i for i in range(1, n) if st[i, 4] > g.get('blob', 900)])
     im = cv2.resize(big, (1186 * 2, big.shape[0] // 2), interpolation=cv2.INTER_AREA); lab = cv2.cvtColor(im, cv2.COLOR_BGR2LAB).astype(np.float32)
     bg = np.median(np.concatenate([lab[:, 8:70], lab[:, -70:-8]], 1), 1)[:, None]; bg = cv2.GaussianBlur(np.repeat(bg, 3, 1), (1, 61), 0)[:, :1]
     d = np.sqrt((((lab - bg) * np.array([1, 1.4, 1.4])) ** 2).sum(2)); hv = cv2.cvtColor(im, cv2.COLOR_BGR2HSV); haze = (hv[..., 0] > 96) & (hv[..., 0] < 128) & (hv[..., 1] > 105) & (hv[..., 2] < g.get('haze', 118))  # 빛이 번진 둘레는 총이 아니다
@@ -46,6 +52,18 @@ def cutout(big, g):  # 배경은 가로로 고르다: 줄마다 양 끝의 색�
     solid = (solid | fill) & ~(open_ & ((d < g.get('th', 26)) | haze))
     for p in g.get('void', []): solid &= ~poly(solid.shape, p, 2)
     return cv2.GaussianBlur(solid.astype(np.float32), (0, 0), 1.1) > .5
+
+def patch(big, g):  # fill: 떼어 낸 부품의 뒤를 메운다. c가 있으면 그 색(BGR), 없으면 둘레에서 번져 온다. pick이면 그 안의 뼈나 빛나는 선만
+    for f in g.get('fill', []):
+        h, w = big.shape[:2]; s = cv2.resize(big, (w // 2, h // 2), interpolation=cv2.INTER_AREA); m = poly(s.shape[:2], f['at'], 2)
+        if f.get('pick'): m &= picked(s, f['pick'], 5)
+        m = cv2.dilate(m.astype(np.uint8), np.ones((5, 5), np.uint8)); r = np.random.default_rng(1).normal(0, 1, s.shape[:2]).astype(np.float32); r = cv2.GaussianBlur(r, (0, 0), 3) * 60 + cv2.GaussianBlur(r, (0, 0), 12) * 160
+        if 'c' in f: o = np.clip(np.array(f['c'], np.float32) * (1 + r[..., None] * .025), 0, 255).astype(np.uint8); o = np.broadcast_to(o, s.shape)
+        else: o = np.clip(cv2.inpaint(s, m, 6, cv2.INPAINT_TELEA) * (1 + r[..., None] * f.get('n', .012)), 0, 255).astype(np.uint8)
+        a = cv2.GaussianBlur(cv2.resize(m * 255, (w, h)), (0, 0), 2)[..., None] / 255.; big = (cv2.resize(o, (w, h), interpolation=cv2.INTER_CUBIC) * a + big * (1 - a)).astype(np.uint8)
+    return big
+def picked(im, kind, k=3):
+    v = cv2.cvtColor(im, cv2.COLOR_BGR2HSV).astype(int); m = (v[..., 1] < 150) & (v[..., 2] > 88) if kind == 'bone' else (v[..., 1] < 205) & (v[..., 2] > 118); return cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((k, k), np.uint8)) > 0
 
 def puff(mask):  # 테두리에서 0이고 안으로 갈수록 둥글게 부푸는 높이. 폭이 w인 띠는 지름 w인 원통이 된다
     ys, xs = np.nonzero(mask); idx = -np.ones(mask.shape, np.int64); idx[ys, xs] = np.arange(len(ys)); I, J = [], []
@@ -91,17 +109,24 @@ def mesh(mask, H, edge, budget, eps):  # 윤곽을 지키며, 오차가 큰 곳�
         if not cand or room < 4: return V, F, h
         P = np.concatenate([V, np.array([[x, y] for _, x, y in cand[:max(8, min(room, len(cand) // 2 + 1))]], float)])
 
-def enc(V, F, h, off=0):  # 앞면만 적는다. 뒷면과 옆면은 게임이 만든다 (index.html의 castGeo). off: 가운데에서 떨어진 거리
-    v = np.c_[V * 8, h / 2 / PX * 4096].round().astype('<i2'); d = dict(v=base64.b64encode(v.tobytes()).decode(), f=base64.b64encode(F.astype('<u2').tobytes()).decode()); return dict(d, o=off) if off else d
+def enc(V, F, h, off=0, uv=None):  # 앞면만 적는다. 뒷면과 옆면은 게임이 만든다 (index.html의 castGeo). off: 가운데에서 떨어진 거리
+    v = np.c_[V * 8, h / 2 / PX * 4096].round().astype('<i2'); d = dict(v=base64.b64encode(v.tobytes()).decode(), f=base64.b64encode(F.astype('<u2').tobytes()).decode()); 
+    if uv: d['s'] = list(uv)  # 그림의 다른 자리에 옮겨 둔 원래 색
+    return dict(d, o=off) if off else d
 
 def build(name, g, art):
-    big = prep(cv2.imread(f'{SRC}/{name}4.png'), g); TW = g.get('tw', 2048); alpha = cutout(big, g); shape = alpha.shape; cut = np.zeros(shape, bool); parts = []
+    big = prep(cv2.imread(f'{SRC}/{name}4.png'), g); TW = g.get('tw', 2048); alpha = cutout(big, g, name); orig = big.copy(); big = patch(big, g); shape = alpha.shape; base2 = cv2.resize(orig, (shape[1], shape[0]), interpolation=cv2.INTER_AREA); cut = np.zeros(shape, bool); parts = []
     for p in g['parts']:
-        m = alpha & poly(shape, p['at'], 2); p['mask'] = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
+        m = poly(shape, p['at'], 2); m = m if p.get('raw') else m & alpha; m = m & picked(base2, p['pick'], 7) if p.get('pick') else m; p['mask'] = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
         if p.get('cut', 1): cut |= poly(shape, p.get('hole', p['at']), 2)
     for c in g.get('cut', []): cut |= poly(shape, c, 2)
+    for p in g['parts']:
+        if p.get('pick'): n, lb, st, _ = cv2.connectedComponentsWithStats(p['mask'].astype(np.uint8)); p['mask'] = lb == 1 + st[1:, 4].argmax()
     body = alpha & ~cut; band = cv2.dilate(cut.astype(np.uint8), np.ones((19, 19), np.uint8)) > 0; body &= ~(band & (cv2.morphologyEx(body.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)) == 0))  # 잘린 자리에 남은 실오라기
     n, lb, st, _ = cv2.connectedComponentsWithStats(body.astype(np.uint8)); body = np.isin(lb, [i for i in range(1, n) if st[i, 4] > min(600, g.get('blob', 900))])
+    if g.get('tidy'):  # 탄창을 떼어 낸 자리의 테두리: 탄창이 없는 총에서 떠 보인다
+        rim = cv2.dilate(poly(shape, g['parts'][0]['at'], 2).astype(np.uint8), np.ones((29, 29), np.uint8)) > 0; rim[:np.nonzero(rim)[0].min() + 60] = 0
+        body &= ~(rim & (cv2.morphologyEx(body.astype(np.uint8), cv2.MORPH_OPEN, np.ones((9, 9), np.uint8)) == 0)); n, lb, st, _ = cv2.connectedComponentsWithStats(body.astype(np.uint8)); body &= np.bincount(lb[rim], minlength=n)[lb] < .5 * st[:, 4][lb]
     half = lambda a: cv2.resize(a.astype(np.uint8), (1186, shape[0] // 2), interpolation=cv2.INTER_AREA) > 0
     def height(m, lim):
         h = cv2.resize(puff(half(m)), (shape[1], shape[0]), interpolation=cv2.INTER_LINEAR) * 2; L = np.full(shape, lim * PX * 2, np.float32); return h, L
@@ -127,8 +152,13 @@ def build(name, g, art):
         V, F, h = mesh(body, H, edge, bud, eps); dst.append(dict(n='body', **enc(V, F, h))); print(name, 'body', len(V), len(F) * 2)
         for p in g['parts']:
             h0, l0 = height(p['mask'], p.get('m', .2)); h0 = l0 * np.tanh(h0 / l0); z = np.zeros(shape, np.float32)
-            if p.get('slab'): z = np.where(p['mask'], h0 * 0 + p['slab'] * PX * 2, 0).astype(np.float32); h0 = np.maximum(h0, z); 
-            V, F, h = mesh(p['mask'], h0, cv2.dilate(z, np.ones((3, 3), np.uint8)), p.get('budget', 260) if dst is out else 60, eps); dst.append(dict(n=p['n'], **enc(V, F, h, p.get('off', 0)))); print(name, p['n'], len(V), len(F) * 2)
+            if p.get('slab'): z = np.where(p['mask'], h0 * 0 + p['slab'] * PX * 2, 0).astype(np.float32); h0 = np.maximum(h0, z)
+            if p.get('round'):  # v: 세운 원통, h: 눕힌 원통(yc가 축), b: 공
+                Y, X = np.mgrid[:shape[0], :shape[1]].astype(np.float32); ys, xs = np.nonzero(p['mask']); cx, cy, r = (xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2, (xs.max() - xs.min() + 1) / 2
+                if p['round'] == 'h': cy = p['yc'] * 2; r = np.array([max(1, np.abs(np.nonzero(c)[0] - cy).max()) if c.any() else 1 for c in p['mask'].T], np.float32)[None]
+                q = np.abs(X - cx) if p['round'] == 'v' else np.abs(Y - cy) if p['round'] == 'h' else np.hypot(X - cx, Y - cy); h0 = np.sqrt(np.maximum(r * r - q * q, 0)) * p['mask'] * p.get('k', 1); z = h0 if p['round'] != 'b' else z
+            # 끝
+            V, F, h = mesh(p['mask'], h0, cv2.dilate(z, np.ones((3, 3), np.uint8)), p.get('budget', 260) if dst is out else min(60, p.get('budget', 60)), eps); dst.append(dict(n=p['n'], **enc(V, F, h, p.get('off', 0), p.get('uv')))); print(name, p['n'], len(V), len(F) * 2)
     mk = g.get('mark')  # 글씨: 그림의 빈 곳으로 옮겨 두고 몸통에서는 지운 뒤, 얇은 판을 양옆에 덧대어 오른쪽에서도 뒤집히지 않게 읽힌다. at=[왼쪽, 위, 오른쪽, 아래], to=[옮길 왼쪽, 위], tilt 글줄의 기울기
     if mk:
         ax, ay, bx, by = mk['at']; tl, tr, br, bl = np.array(mk['quad'], float); q = np.array([(1 - b) * ((1 - a) * tl + a * tr) + b * ((1 - a) * bl + a * br) for b in np.linspace(0, 1, 5) for a in np.linspace(0, 1, 15)]); HS = cv2.GaussianBlur(H, (0, 0), 1.2); h = HS[(q[:, 1] * 2).astype(int), (q[:, 0] * 2).astype(int)] + .012 * PX * 2
@@ -140,6 +170,7 @@ def build(name, g, art):
         clean = cv2.GaussianBlur(cv2.resize(cv2.inpaint(small4(big[ay * 4:by * 4, ax * 4:bx * 4]), cv2.dilate(small4(out4), np.ones((3, 3), np.uint8)), 4, cv2.INPAINT_TELEA), (c4.shape[1], c4.shape[0]), interpolation=cv2.INTER_CUBIC), (0, 0), 6); m2 = cv2.GaussianBlur(cv2.dilate(m0[ay * 4:by * 4, ax * 4:bx * 4] * 255, np.ones((9, 9), np.uint8)), (0, 0), 2)[..., None] / 255.; tx, ty = mk['to']; MARK = (c4 * m2 + clean * (1 - m2)).astype(np.uint8)
     # 색 그림: 총 바깥은 가장자리 색을 번지게 해서 멀리서 배경색이 비치지 않게 한다
     TH = int(np.ceil(big.shape[0] / 4 * TW / 1186 / 4) * 4); col = big.copy()
+    for p in g['parts']: alpha = alpha | p['mask'] if not p.get('uv') else alpha
     a4 = cv2.resize(alpha.astype(np.uint8), (big.shape[1], big.shape[0]), interpolation=cv2.INTER_NEAREST); a4 = cv2.erode(a4, np.ones((5, 5), np.uint8))
     small = cv2.resize(col, (TW, TH), interpolation=cv2.INTER_AREA); am = cv2.resize(a4, (TW, TH), interpolation=cv2.INTER_NEAREST)
     k = TW / 1186
@@ -151,6 +182,10 @@ def build(name, g, art):
     for f, w in pyr[-2::-1]: up = cv2.resize(fill, (w.shape[1], w.shape[0]), interpolation=cv2.INTER_LINEAR); k = np.minimum(w * 4, 1)[..., None]; fill = f / np.maximum(w, 1e-4)[..., None] * k + up * (1 - k)
     soft = am[..., None].astype(np.float32); tex = np.clip(small * soft + fill * (1 - soft), 0, 255).astype(np.uint8); 
     if mk: kk = TW / 1186; cw, ch = round((bx - ax) * kk), round((by - ay) * kk); X, Y = round(tx * kk), round(ty * kk); pad = cv2.copyMakeBorder(cv2.resize(MARK, (cw, ch), interpolation=cv2.INTER_AREA), 8, 8, 8, 8, cv2.BORDER_REPLICATE); tex[Y - 8:Y + ch + 8, X - 8:X + cw + 8] = pad
+    for c in g.get('copy', []):  # 떼어 낸 부품의 원래 색을 빈 자리로 옮긴다
+        kk = TW / 1186; x0, y0, x1, y1, X, Y = c[:6]; o = cv2.resize(orig, (TW, TH), interpolation=cv2.INTER_AREA)
+        if len(c) > 6: cx, cy, q = c[6]; bad = cv2.dilate(poly((TH, TW), q, kk).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0; yy, xx = np.nonzero(bad); o[yy, xx] = o[np.clip((2 * cy * kk - yy).astype(int), 0, TH - 1), np.clip((2 * cx * kk - xx).astype(int), 0, TW - 1)]  # 가려진 곳은 반 바퀴 돌린 자리에서
+        a, b, e, f = [round(v * kk) for v in (x0, y0, x1, y1)]; U, V = round(X * kk), round(Y * kk); tex[V:V + f - b, U:U + e - a] = o[b:f, a:e]
     cv2.imwrite(f'{art}/gun-{name}.webp', tex, [cv2.IMWRITE_WEBP_QUALITY, 86])
     # 요철: 그림의 밝기를 높이로 본다. 파랑은 .5보다 크면 금속, 작으면 스스로 빛나는 곳
     t2 = cv2.resize(tex, (TW // 2, TH // 2), interpolation=cv2.INTER_AREA); lum = cv2.cvtColor(t2, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255; b = lum - cv2.GaussianBlur(lum, (0, 0), 7); b = cv2.GaussianBlur(b, (0, 0), .8)
@@ -170,6 +205,8 @@ def build(name, g, art):
     return dict(ex, w=1186, h=TH * 1186 / TW, a=g['a'], y=g['lathe'][2] + TOP, hi=out, lo=lo)
 
 if __name__ == '__main__':
-    art = f'{ROOT}/public/art'; js = f'{ROOT}/public/relief.js'; db = json.loads(open(js).read().split('=', 1)[1].rstrip(';\n')) if os.path.exists(js) else {}
-    for n in sys.argv[2:] or GUNS: db[n] = build(n, GUNS[n], art)
-    open(js, 'w').write('var RELIEF=' + json.dumps(db, separators=(',', ':')) + ';\n'); print({k: len(json.dumps(v)) for k, v in db.items()})
+    art = f'{ROOT}/public/art'; read = lambda js, a, b: json.loads(open(js).read().split(a, 1)[1].rsplit(b, 1)[0])
+    FILES = [(f'{ROOT}/public/relief.js', 'var RELIEF=', ';'), (f'{ROOT}/public/relief16.js', 'Object.assign(RELIEF, ', ');')]; dbs = [read(*f) for f in FILES]
+    for n in sys.argv[2:] or GUNS: dbs[n not in dbs[0]][n] = build(n, GUNS[n], art)  # 컨셉아트 16장과 그 뒤의 총은 relief16.js
+    for (js, a, b), db in zip(FILES, dbs): open(js, 'w').write(a + json.dumps(db, separators=(',', ':')) + b + '\n')
+    print({k: len(json.dumps(v)) for db in dbs for k, v in db.items()})
