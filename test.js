@@ -1164,10 +1164,11 @@ console.log('규칙 점검 통과');
       const js = [...html.matchAll(/<script defer src="([^"]+)"/g)].map(m => m[1]), ls = d => fs.readdirSync(path.join(__dirname, 'public', d), { withFileTypes: true }).filter(f => f.isFile()).map(f => d + '/' + f.name), pics = [...ls('art'), ...ls('art/intro')];
       assert(js.length >= 6);
       for (const f of [...js, ...pics]) assert(Buffer.from(await (await fetch(`http://localhost:${port}/${f}`)).arrayBuffer()).equals(fs.readFileSync(path.join(__dirname, 'public', f))), '서버가 안 내려 주는 파일: ' + f);
+      for (const f of ['', 'rules.js', 'art/6.jpg', js[0]]) { const a = await fetch(`http://localhost:${port}/${f}`), tag = a.headers.get('etag'); await a.arrayBuffer(); assert(tag && (await fetch(`http://localhost:${port}/${f}`, { headers: { 'if-none-match': 'W/' + tag } })).status === 304, '받은 파일을 또 보냄: /' + f); } // Render가 한 달에 보내 주는 양이 5GB
       const { WebSocket } = require('ws'), ask = msg => new Promise((ok, no) => { const w = new WebSocket('ws://localhost:' + port); w.on('open', () => w.send(JSON.stringify(msg))); w.on('message', d => { ok(JSON.parse(d)); w.close(); }); w.on('error', no); });
       assert((await ask(['p-602', '', { key: '1234', boss: 1, tok: 'x' }, []])).shut, '관리자 계정이 아니면 대회 방을 열 수 없음'); assert.strictEqual((await ask(['main', '', { key: '1234' }, []])).host, '', '암호로는 관리자가 될 수 없음'); assert((await ask(['main', '', { key: '1234' }, []])).id);
       const get = async f => (await fetch(`http://localhost:${port}${f}`)).text(), ver = await get('/ver'), ws = new (require('ws'))(`ws://localhost:${port}`), say = () => new Promise(ok => { ws.once('message', d => ok(JSON.parse(d))); ws.send('["main","",{},[]]'); });
-      assert(/^[0-9a-f]{8}$/.test(ver) && (await get('/')).includes(`const VER = '${ver}'`)); await new Promise(ok => ws.once('open', ok)); assert.strictEqual((await say()).v, ver); assert.strictEqual((await say()).v, undefined); ws.close(); // 화면, 주소, 연결이 같은 버전을 말해야 새로고침이 되풀이되지 않는다
+      assert(/^[0-9a-f]{8}$/.test(ver) && (await get('/')).includes(`const VER = '${ver}'`)); if (ws.readyState !== 1) await new Promise(ok => ws.once('open', ok)); assert.strictEqual((await say()).v, ver); assert.strictEqual((await say()).v, undefined); ws.close(); // 화면, 주소, 연결이 같은 버전을 말해야 새로고침이 되풀이되지 않는다
       console.log('서버 파일 점검 통과');
     } catch (e) { console.error(e); process.exitCode = 1; } finally { sv.kill(); }
   });
