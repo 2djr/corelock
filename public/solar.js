@@ -119,7 +119,7 @@ window.solar = (THREE, H) => {
   const SEED = (() => { const R = dice(91); return Array.from({ length: 230 }, () => { const a = R() * TAU, y = R() * 2 - 1, r = Math.sqrt(1 - y * y); return [Math.cos(a) * r, y, Math.sin(a) * r, R(), R()]; }); })();
   function stage(held, w, T, cam, booth, colors) {
     const own = held.userData; if (!(T > 0)) { if (own.arm) { own.arm.root.removeFromParent(); own.arm = null; H.lamp.value.w = 0; held.rotation.y = 0; } return; } if (!last?.st.heart) return;
-    if (!own.arm) { let a = arms.get(colors); if (!a) arms.set(colors, a = H.arm(colors)); held.add((own.arm = a).root); } if (booth) held.rotation.y = -1.45 * (hump(T, 1, 1.5, 2.05, 2.7) + hump(T, 5.55, 6.05, 6.5, 7)); // 무기고에서는 총이 돌아서며 두 날개를 보여 준다
+    if (!own.arm) { let a = arms.get(colors); if (!a) arms.set(colors, a = H.arm(colors)); held.add((own.arm = a).root); H.lampCol.value.setRGB(1, .58, .22); } if (booth) held.rotation.y = -1.45 * (hump(T, 1, 1.5, 2.05, 2.7) + hump(T, 5.55, 6.05, 6.5, 7)); // 무기고에서는 총이 돌아서며 두 날개를 보여 준다
     const st = last.st, gun = own.gun, { at, to } = view(held, cam, booth), G = parts(w), dock = V3(...G.c), rad = w === 'knife' ? .27 : RAD * (FIT[w] ? FIT[w][1] : 1), up = to(0, 1, 0), gz = H.grip(w), long = gz < -2, big = .5 / rad, kid = Object.fromEntries(gun.children.filter(m => m.userData.role).map(m => [m.userData.role, m]));
     // 왼손: 총 밑 → 손바닥을 위로 편다 → 쥔다 → 편다 → 총 밑
     const breath = .035 * Math.sin(T * 1.9), shake = .014 * hump(T, 3.7, 4.2, 4.5, 4.56), P = (x, y, z, c, tilt = 0) => ({ p: at(x + shake * Math.sin(T * 71), y + breath + shake * Math.sin(T * 83), z), q: face(to(.8, .1 + tilt, -.55), to(.02, -.84 + tilt * .4, -.54)), e: at(x - 2.4, y - 3.2, z + 1.4), c });
