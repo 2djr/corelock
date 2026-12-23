@@ -1181,6 +1181,10 @@ console.log('규칙 점검 통과');
   for (const q of dolls.slice(0, 3)) sb.hurt(s, p, q, 200, 'pistol', 'head', t); tick(); assert.strictEqual(s.ph, 'live');
   p.dv = 1; tick([{ t: 'plant' }]); assert.strictEqual(s.ph, 'planted'); s.end = 1e9; s.rd = 5; tick([{ t: 'defuse' }]); assert.strictEqual(s.ph, 'end');
 }
+{ // 캐릭터 연습장: 서는 자리와 걸어가는 길이 모두 창고 맵의 빈 땅이다
+  use(MAPS); const g = MAPS.depot, AT = new Function('return ' + html.match(/const LAB_AT = (\{.*\});/)[1])(), s = sb.newRoom(); s.map = 'depot';
+  for (const [a, b = a] of [[AT.start], ...[...AT.pals, ...AT.foes].map(o => o.slice(1))]) for (let i = 0; i <= 10; i++) { const [x, y] = [0, 1].map(k => (a[k] + (b[k] - a[k]) * i / 10) * 1.3); assert(!sb.inWall(s, x, y, 14, 0) && g.floor(x, y, 0) === 0, '연습장 자리가 막힘 ' + [x, y]); }
+}
 { // 클랜전 방: 자기 클랜 자리에만 앉고, 두 클랜이 다 있어야 시작하고, 모자란 자리는 AI가 채운다. 방장도 남을 빼거나 경기를 멈출 수 없다
   const s = sb.newRoom(), join = cl => { const id = sb.step(s, '', {}, [], 0).id; s.pl[id].cl = cl; return id; }, ev = (id, ...e) => sb.step(s, id, {}, e, 0), pick = (id, team) => ev(id, { t: 'pick', team, char: 'bolt' });
   s.free = true; s.war = { no: [3, 7], n: ['가', '나'] }; const x = join(0), a = join(3), a2 = join(3), b = join(7); assert.strictEqual(ev(a).host, a); assert.strictEqual(ev(x).war.me, -1); assert.strictEqual(ev(b).war.me, 1);

@@ -146,7 +146,7 @@
   #panel[data-view=armory]:before{background-image:url(data:image/webp;base64,UklGRoYCAABXRUJQVlA4IHoCAACwDQCdASpAACQAPmkoj0WkIiEb+q1UQAaEswBOmYuopz6D9P+u6t27b0HWcvBXylhJjet71Yzu9vbRiMVRYjmztLPh2rniYNN8JUa1INmrYdhxi7yvpy/xQwon0qWEzpjy51HSVrAUH7VEBgv6YU3+Z3/iG3EAAP7+9/5VXruBta5b/roUjPwvsJoWqY6xoHx/nfUuYKD5S35Y5q5+J/uFZgpoLON8l/xDOSahnPm60fILbsRu3qhzWmDLE8PVTnafpi82ZMUTPSxY8Fj84YJTO++UBcJvxalyk5D24Tduv8NnPBFt3ZLWsAesHhD7+qIYZn36iuaxS8nnlqvnlvp8Al+8gScjPfTMZrClRGyQwv0FDkTOhYaPl8smNSp58eQLsdShrfBc0UAchfoRD+TXtGyPLXeFIIaPlFqS/UsyqQ44yvwccD6DXh4n+GBCxLx3ajqqKEQGTqTva5cO2zcwuD/omibIZliW9RJJnArvYOLTvoyOKOPXqlMtI59ZUmlzCqzvTOyPoakgTYIQImLmuqQ7dmTPRqJF4BxhiPDlWGmisauhEFZqvbX7djfsVNP6jcUfyJPO4CPPpN6a51Wp8k75s/qYMfbanLmKbQho+KZUOxeQl/ze/c1HK3PH24lHw6pboMi1opdwYW5kl96njng2TwJ3U317DLMKTmCvPYwc1Zw6Mc25wZNK8qNWuq+KZxQNTt85q1kC9hZfbZH0QU+FjBHOHbIVoNWSNB3AOTRi4lmW3DO6+rtStH6UKNRW3RbCaY0jajkNXEgBk5wg9hkukdSI2DiC9+7Y+3lfAofAQOaAXCwvFuqLvvybyKsDIW+f3zW3aAAA)}#panel[data-view=armory]:after{backdrop-filter:none}
   #panel:is([data-view=room],[data-view=play]):before{background:url(art/intro/lobby.webp) center/cover}#panel:is([data-view=room],[data-view=play]):after{backdrop-filter:none;background:#03101b59}
   /* 방 참여와 대기방. 대기방은 캐릭터 화면의 .selection을 가운데로 옮겨 와 함께 쓴다 */
-  .ways{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}.way{grid-column:span 3;padding:22px;background:#0b2a38c9;border:1px solid #8ccac544}.way:first-child{grid-column:1/-1;border-left:4px solid var(--red)}
+  .ways{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}.way{grid-column:span 2;padding:22px;background:#0b2a38c9;border:1px solid #8ccac544}.way:first-child{grid-column:1/-1;border-left:4px solid var(--red)}
   #panel .way h3{margin:0;font-size:20px}.way p{margin:4px 0 16px}#panel .way .cta{color:#fff}#panel .way .cta:hover{color:#101f2b}.way .row{margin:0;align-items:stretch}#pform{display:flex}#panel #pform button{padding:0 22px;border:1px solid #91cadd55;border-left:0;font-weight:700}
   [data-view=room] footer{display:none}
   #room{padding:14px var(--pad) 16px;gap:12px}
@@ -342,6 +342,16 @@
 #tut .row{display:flex;align-items:center;gap:8px;margin:9px 0 0;flex-wrap:wrap}#tut #tutN{margin-right:auto;font-size:15px;font-weight:700;color:#ffd166}#tut .row button{font-size:13px;padding:5px 10px}
 #tut.end{left:50%;top:calc(50% - 40px);transform:translateX(-50%);width:min(560px,calc(100vw - 28px));padding:24px 28px}#tut.end h2{font-size:28px}#tut.end .row button{font-size:16px;padding:10px 16px}
 @media (max-height:680px){body.touch #tut:not(.end){top:52px}}@media (max-height:480px){#tut:not(.end){top:52px}#tut.end{top:52px}}
+/* 연습장: 캐릭터 고르는 화면(#lab)과 경기 화면 왼쪽의 스킬 설명 칸(#labinfo) */
+#lab{position:fixed;inset:0;z-index:90;overflow:auto;box-sizing:border-box;padding:26px clamp(14px,4vw,56px) 40px;background:#051720;color:#e8edf5;user-select:none;-webkit-user-select:none}
+#lab[hidden],#labinfo[hidden],#lab button[hidden]{display:none}#lab header{display:flex;align-items:flex-start;gap:16px;justify-content:space-between}#lab h2{margin:0 0 6px;font-size:clamp(26px,3.6vw,40px);line-height:1.1}#lab p{margin:0 0 16px;font-size:16px;line-height:1.55;color:#bdd2dd;max-width:62ch;word-break:keep-all}
+#lab button,#labinfo button{border:1px solid #8ccac544;border-radius:0;background:#0b2a38;color:#fff;cursor:pointer}#lab button:hover,#labinfo button:hover{border-color:#82ebda}#lab button:focus-visible{outline:2px solid #82ebda;outline-offset:2px}
+#labOut{flex:none;min-height:44px;padding:0 16px;font-size:15px}#labRoles{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}#labRoles button{min-height:44px;padding:0 16px;font-size:15px}#labRoles button[aria-pressed=true]{background:#82ebda;color:#06201c;font-weight:700}
+#labGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}#labGrid button{padding:0 0 9px;border-width:2px;text-align:left;overflow:hidden}#labGrid button.on{border-color:#ffd166}
+#labGrid i{display:block;aspect-ratio:1/.92;background-color:#22363c;background-repeat:no-repeat}#labGrid b,#labGrid small{display:block;padding:0 10px}#labGrid b{font-size:16px;margin-top:7px}#labGrid small{font-size:13px;color:#a5bac4}
+#labinfo{position:fixed;left:14px;top:200px;z-index:5;width:min(272px,38vw);box-sizing:border-box;padding:11px 13px 12px;background:#051720d9;border-top:3px solid #ffd166;color:#e8edf5;font-size:13px;line-height:1.42;user-select:none;-webkit-user-select:none}
+#labinfo h2{margin:0 0 6px;font-size:18px}#labinfo p{margin:0 0 5px;color:#c3d3da;word-break:keep-all}#labinfo p b{color:#fff}#labinfo div{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}#labinfo button{padding:4px 9px;font-size:13px;text-align:left}#labinfo .w{grid-column:1/-1}#labinfo.small p,body.touch #labinfo p{display:none}
+@media (max-height:680px){body.touch #labinfo{top:52px}}@media (max-height:560px){body.touch #labinfo{left:184px;top:62px;width:190px;padding:7px 9px}body.touch #labinfo .x{display:none}}@media (max-height:760px){body:not(.touch) #labinfo p{font-size:12px;margin-bottom:3px}}
 #panel #quick .new{color:#ffd984;font-weight:900}
 /* 에이스와 클러치: 문장(feat.js)은 화면 위쪽 32% 자리에, 글자와 그 사람의 카드는 그 아래에 */
 #feat{position:fixed;inset:0;pointer-events:none;display:none;z-index:4;color:#fff;text-align:center;--c:#ffd166;--g:linear-gradient(180deg,#fffbe6 18%,#ffd977 46%,#c9780f 54%,#ffe9a6 86%)}#feat.on{display:block;animation:ftOut .35s calc(var(--life) - .35s) both}
@@ -381,6 +391,8 @@
   <button data-k="menu" style="right:402px;top:70px;width:52px;height:52px;font-size:12px">메뉴</button>
 </div>
 <section id="tut" aria-live="polite" hidden><small id="tutI"></small><h2 id="tutT"></h2><p id="tutP"></p><div class="row"><span id="tutN"></span><button id="tutSkip"></button><button id="tutQuit"></button></div></section>
+<section id="labinfo" hidden></section>
+<section id="lab" role="dialog" aria-modal="true" aria-labelledby="labT" hidden><header><h2 id="labT">연습할 캐릭터를 고르세요</h2><button id="labOut">첫 화면으로</button></header><p>아직 사지 않은 캐릭터까지 모두 쓸 수 있습니다. 누르면 바로 연습장에 들어가고, 언제든 다른 캐릭터로 바꿀 수 있습니다. 스킬과 필살기는 끝없이 쓸 수 있습니다.</p><div id="labRoles" role="group" aria-label="역할"></div><div id="labGrid"></div></section>
 <div id="shop"><div id="credits"></div><button id="sell" hidden></button><button id="ask"></button><span id="asks"></span><div class="row" id="guns"></div></div>
 <div id="admin">
   <div id="akey" hidden><h3>관리자</h3><input id="apw" type="password" placeholder="관리자 암호" aria-label="관리자 암호"> <button id="ago">들어가기</button><div id="aerr"></div></div>
@@ -431,7 +443,7 @@
 <h1 aria-label="CORELOCK"><svg viewBox="0 0 641 100" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><g transform="translate(17 0) skewX(-10)"><path transform="translate(0 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(78 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(156 0)" d="M0 0H58L72 14V52L58 65L76 100H48L31 65H24V100H0ZM24 21V44H48V21Z"/><path transform="translate(234 0)" d="M0 0H66V21H24V39H60V60H24V79H66V100H0Z"/><path transform="translate(312 0)" d="M0 0H24V78H63V100H0Z"/><path transform="translate(390 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(468 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(546 0)" d="M0 0H24V39L46 0H74L44 48L75 100H46L24 61V100H0Z"/></g></svg></h1>
 <div class="subhead">코어록 <i></i> 5 대 5 팀 전술 슈팅</div>
 <button class="cta" id="enter"><span>플레이</span><svg viewBox="0 0 40 24"><path d="M1 12h35M25 2l11 10-11 10"/></svg></button>
-<div id="quick"><button data-tut></button><button id="modeBtn"></button><button data-go="armory" id="armBtn">총 스킨 뽑기</button><button data-go="options">설정</button></div>
+<div id="quick"><button data-tut></button><a data-lab href="?solo=1&lab=1">캐릭터 연습장</a><button id="modeBtn"></button><button data-go="armory" id="armBtn">총 스킨 뽑기</button><button data-go="options">설정</button></div>
 <button data-go="quest" id="questHome" hidden></button>
 </div>
 <div class="featured"><span>01　/　20</span><button id="featureBolt">BOLT <small>볼트　·　돌격</small> ↗</button></div>
@@ -462,6 +474,7 @@
 <div class="row"><button class="cta" id="pnew">방 만들기</button><form id="pform"><input id="pcode" aria-label="방 코드" placeholder="방 코드" maxlength="4" inputmode="numeric" autocomplete="off"><button id="pjoin">참여</button></form></div></div>
 <div class="way"><h3>대회</h3><p>참가 코드는 602입니다. 관리자가 대회를 열면 들어갈 수 있습니다.</p><button class="cta" id="pmain">대회방 들어가기</button></div>
 <div class="way" id="solohint"><h3>AI 연습전</h3><p>혼자서 AI와 2 대 2로 연습합니다.</p><a id="tosolo" class="cta" href="?solo=1">연습하기</a></div>
+<div class="way"><h3>캐릭터 연습장</h3><p>모든 캐릭터를 바꿔 가며 스킬을 마음껏 써 봅니다.</p><a class="cta" data-lab href="?solo=1&lab=1">연습장 가기</a></div>
 </div></section>
 <section id="room" class="screen">
 <div class="head"><div><div class="eyeline"><em></em> WAITING ROOM</div><h2 id="roomT"></h2></div><button id="rcall" hidden>친구 초대</button><button id="rcopy">초대 주소 복사</button><p id="rstate" aria-live="polite"></p><button id="rleave">방 나가기</button></div>
@@ -4160,6 +4173,7 @@ function dieAnim(g, t) { // 무릎이 꺾이며 주저앉다가 뒤로 쓰러진
 let sock, pend;
 // 연습판: 규칙(rules.js)이 페이지 안에 들어 있으면 서버 없이 이 브라우저에서 혼자 돌린다
 const local = typeof step === 'function' && { s: newRoom() };
+const LAB = local && /[?&]lab=1/.test(location.search); // 캐릭터 연습장 (파일 끝쪽의 labTick)
 // 구글 Apps Script 버전: 웹 앱 안에서 열리면 WebSocket 대신 google.script.run으로 Code.gs의 sync()를 부른다 (훨씬 느림)
 const gs = typeof google !== 'undefined' && google.script, GASURL = '__GAS_URL__';
 const nav = q => { if (gs) window.open(GASURL + q, '_top'); else location.search = q; }; // 주소 뒤 ?값을 바꿔 다시 열기
@@ -4183,7 +4197,7 @@ const CUP = 'p-602'; // 대회 방. 관리자 계정으로 들어온 사람에�
 let fails = 0, ADMIN = false, adminKey = null, follow = null, cupV = null, spec = false; // spec: 대회에서 다른 팀의 경기를 관전하는 중
 let ping = 0; // 서버에 보내고 답을 받기까지 걸린 시간(ms), 최근 값들의 평균
 function loop() {
-  if (tut) tutTick();
+  if (tut) tutTick(); if (LAB) labTick();
   const evs = outbox.splice(0), t0 = performance.now();
   call(room, myId, ADMIN ? { key: adminKey, q: lastSeq, tok: acct?.tok, cv: cupV?.v } : { ...(room === CUP && { tok: acct?.tok, cv: cupV?.v }), x: Math.round(me.x), y: Math.round(me.y), a: +yaw.toFixed(2), z: Math.round(me.z), sp: me.sp, q: lastSeq, pg: Math.round(ping), c: me.cr ? 1 : 0 }, evs)
     .then(r => { const dt = performance.now() - t0; ping = ping ? ping * 0.8 + dt * 0.2 : dt; fails = 0; if (evs.some(e => e.t === 'bye')) return goOut(); if (r.shut) { cupShut(); return setTimeout(loop, 3000); } apply(r); setTimeout(loop, gs ? 250 : 40); }) // Apps Script는 하루 사용량 제한이 있어 천천히 부른다
@@ -4780,7 +4794,7 @@ function addCount(key, d) { // 늘어난 만큼 더하고, 이번에 목표를 �
   GOALS[key]?.forEach((o, i) => { if (!was[i] && o.now(st) >= o.goal) wonQ.push(o); });
 }
 function countTick(r, now) {
-  if (r.ct && !tut) {
+  if (r.ct && !tut && !LAB) { // 튜토리얼과 연습장에서 한 일은 세지 않는다
     const id = r.ct.id + myId; if (seenCt.id !== id) seenCt = { id, n: {} };
     for (const k in r.ct) { const d = r.ct[k] - (seenCt.n[k] || 0); if (k === 'id' || !(d > 0)) continue; seenCt.n[k] = r.ct[k]; addCount(k, d);
       if (k === 'g') { // 경기가 끝났다: 연승과 날짜는 화면이 센다. sw: 지금 연승, dd: 마지막으로 경기한 날
@@ -5822,13 +5836,13 @@ const cv = $('c');
 let locked = false;
 let lockAt = 0, freed = false; // freed: 무기고 때문에 게임이 스스로 고정을 풀었다. Esc로 푼 것이 아니니 메뉴를 열지 않는다
 function freeMouse() { freed = true; document.exitPointerLock(); }
-document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; lockAt = performance.now(); if (locked) { mouse.nx = 0; if (shopOn()) freeMouse(); } else if (freed) { freed = false; if (!shopOn()) grab({ target: cv }); } else if (!tut && document.hasFocus()) openMenu(); }); // 고정된 동안의 Esc는 브라우저가 가져가서, 고정이 풀린 것으로 안다. 튜토리얼은 카드에 그만하기가 있다
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; lockAt = performance.now(); if (locked) { mouse.nx = 0; if (shopOn()) freeMouse(); } else if (freed) { freed = false; if (!shopOn()) grab({ target: cv }); } else if (!tut && $('lab').hidden && document.hasFocus()) openMenu(); }); // 고정된 동안의 Esc는 브라우저가 가져가서, 고정이 풀린 것으로 안다. 튜토리얼은 카드에 그만하기가 있다
 // ---- 경기 중 메뉴: 계속하기와 나가기. 온라인 경기는 멈추지 않는다 ----
 function openMenu() {
   if (spec) { spec = false; return lobbyUI(); }
   if (ADMIN || lobbyOpen || $('menu').open) return;
   keys.clear(); mouse.down = mouse.right = false; mouse.nx = 0;
-  $('menuP').textContent = tut ? '튜토리얼을 그만하고 나갈 수 있습니다.' : (local ? '' : '메뉴를 열어도 경기는 계속됩니다. ') + '지금 나가면 이번 경기의 승리 보상을 받지 못합니다.';
+  $('menuP').textContent = tut ? '튜토리얼을 그만하고 나갈 수 있습니다.' : LAB ? '캐릭터는 메뉴를 닫고 ' + (TOUCH ? '왼쪽 칸에서' : 'T를 눌러') + ' 바꿀 수 있습니다.' : (local ? '' : '메뉴를 열어도 경기는 계속됩니다. ') + '지금 나가면 이번 경기의 승리 보상을 받지 못합니다.';
   $('menu').showModal();
 }
 function goOut() { // 경기 밖으로: 온라인은 첫 화면, AI 연습전과 튜토리얼은 들어오기 전 화면
@@ -7260,7 +7274,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
         : S.ph === 'planted' ? (atDev() ? '[F] 길게 눌러 장치 해체' : '장치가 설치됐습니다! 미니맵의 깜빡이는 곳으로 가서 해체하세요')
         : '거점 방어　/　장치 설치 저지';
       const di = nearDoor(), fg = nearGun(); let tip2 = tip[0] === '[' ? tip : fg ? `[F] ${WEAPONS[fg[2]].name} ${me.w === 'pistol' ? '줍기' : '바꿔 들기'}` : di >= 0 ? `[F] 셔터 ${S.dw && S.dw[di] ? '열기' : '닫기'}` : me.rope ? (M.ropes[me.rope.i].zip ? '[W] 바라보는 쪽으로 이동　[Space] 놓기' : '[W] 오르기　[S] 내려가기　[Space] 놓기') : nearRope() ? '[F] 로프 타기' : tip;
-      if (tut && tip2[0] !== '[') tip2 = ''; // 튜토리얼에서는 할 일을 카드가 알려 준다
+      if ((tut || LAB) && tip2[0] !== '[') tip2 = ''; // 튜토리얼에서는 할 일을 카드가 알려 준다
       const active=tip2[0]==='[',y=active?CH*.63:locked||TOUCH?80:123;
       const width=Math.min(CW-24,tip2.length*13+25);
       ctx.fillStyle='#041621c7';if(tip2)ctx.fillRect((CW-width)/2,y-19,width,29);
@@ -7357,6 +7371,86 @@ tutBtns();
 for (const b of document.querySelectorAll('[data-tut]')) b.onclick = () => { if (local) tut = { i: -1 }; else location.href = (room === 'main' ? '?' : '?room=' + encodeURIComponent(room) + '&') + 'solo=1&tut=1'; };
 $('tutSkip').onclick = () => { $('tutSkip').blur(); tut.end ? tutStop('draft') : tutGo(); };
 $('tutQuit').onclick = goOut;
+
+// ---- 캐릭터 연습장(?solo=1&lab=1): 서버 없이 혼자 창고 맵 광장에서 캐릭터를 바꿔 가며 스킬을 써 본다. 규칙은 진짜 경기와 같고, 라운드가 끝나지 않으며 스킬이 끝없이 찬다 ----
+// 자리는 맵처럼 원래 크기로 적는다 (test.js가 벽 속이 아닌지 확인). foes: [캐릭터, 서는 자리, 걸어갔다 오는 자리]. 앞의 셋은 눈앞, 뒤의 둘은 벽 뒤. pals: 첫째는 다친 우리 편, 둘째는 쓰러진 우리 편(부활 연습용)
+const LAB_AT = { start: [760, 720], pals: [['bolt', [880, 665]], ['haze', [760, 790]]], foes: [['gard', [1040, 690], [1040, 775]], ['ember', [1160, 690], [1160, 775]], ['frost', [920, 560], [1060, 560]], ['hawk', [820, 300], [1000, 300]], ['iron', [1040, 1080], [1240, 1080]]] };
+for (const a of document.querySelectorAll('[data-lab]')) a.hidden = gs || local && !/[?&]solo=1/.test(location.search); // 규칙(rules.js)을 따로 받을 수 있을 때만
+if (LAB) {
+  const LAB_MODE = ['걸어 다님', '가만히 있음', '나를 공격함'], ids = Object.keys(CHARS), X = big(LAB_AT.start[0]), Y = big(LAB_AT.start[1]);
+  const CLEAN = ['jammed', 'reflect', 'prism', 'shell', 'glaze', 'gear', 'plate', 'echo', 'chorus', 'paint', 'hull', 'stain', 'trail', 'tar', 'dazzle', 'freeRun', 'ride', 'lift', 'report', 'moving', 'reshell', 'inv', 'shd', 'und', 'sil', 'root', 'brn', 'hsh', 'mkT', 'hop', 'rg', 'hvy', 'tst', 'arm', 'ar', 'fs', 'rt', 'tpT', 'dv']; // startRound가 지우는 상태들
+  let cur = null, dolls = [], mode = 0, wait = false, brief = false, warmTill = 0, last = 0, gunT = 0, hp0 = 100, hpT = 0;
+  const mine = () => local.s.pl[myId];
+  window.endRound = window.finish = window.botMove = () => {}; // 규칙에서 라운드 끝과 봇의 걸음만 뺀다: 인형은 labWalk가 걷게 한다
+  const put = (q, x, y, o) => { for (const k of CLEAN) q[k] = 0; q.lk = q.bm = q.anc = q.fx = q.tr = q.mb = q.rp = null; q.cq = []; q.kitCD = []; Object.assign(q, { x, y, ox: x, oy: y, z: 0, gz: 0, al: true, rs: (q.rs || 0) + 1 }, o); };
+  const putMe = () => { put(mine(), X, Y, { c: cur, a: 0, hp: 100, w: 'rifle', wk: null }); hp0 = 100; hpT = 0; };
+  const putDoll = d => { put(d.q, d.x, d.y, { a: d.foe ? Math.PI : 0, hp: d.hp, w: d.foe ? 'pistol' : 'rifle' }); d.back = 0; d.was = d.hp; };
+  const begin = () => {
+    const s = local.s, run = evs => step(s, '', { key: ADMIN_KEY }, evs, Date.now()), all = [...LAB_AT.pals, ...LAB_AT.foes], n = LAB_AT.pals.length;
+    mine().t = 0; mine().c = cur; run([...all.map((_, i) => ({ t: 'bot', team: i < n ? 0 : 1 })), { t: 'start', map: 'depot' }]);
+    const bots = Object.values(s.pl).filter(q => q.bot);
+    dolls = all.map(([c, [x, y], [ex, ey] = [x, y]], i) => ({ q: bots[i], x: big(x), y: big(y), ex: big(ex), ey: big(ey), foe: i >= n, dead: i === 1, hp: i < n ? 50 : 100 }));
+    dolls.forEach((d, i) => { d.q.c = all[i][0]; d.q.n = d.dead ? '쓰러진 우리 편' : d.foe ? '상대 ' + (i - n + 1) : '다친 우리 편'; putDoll(d); d.q.al = !d.dead; }); s.ph = 'live';
+  };
+  const props = (s, p) => { // 혼자서는 써 볼 수 없는 스킬에 필요한 것을 놓아 둔다: 태울 총과 상대 장치, 무너뜨릴 벽
+    if (p.c === 'tally') {
+      if (!s.dr.length) ['smg', 'shotgun'].forEach((w, i) => s.dr.push({ x: X + 90, y: Y - 60 + i * 120, z: 0, w, k: 0, t: 0 }));
+      if (!s.ob.length) s.ob.push({ id: ++s.seq, k: 'sensor', x: X + 150, y: Y + 30, z: 0, x2: 0, y2: 0, team: 1, by: '', at: 0 });
+    }
+    if (p.c === 'kiln' && !s.br.length) s.br.push({ id: ++s.seq, hp: 80, r: [X + 110, Y - 130, 16, 90], z: 0, end: Date.now() + 9000, fake: 0 });
+  };
+  const labWalk = (s, d, dt, now) => {
+    const q = d.q; if (q.root > now || q.tst > now) return;
+    const far = d.go && mode === 0, dx = (far ? d.ex : d.x) - q.x, dy = (far ? d.ey : d.y) - q.y, L = Math.hypot(dx, dy);
+    if (L < 6) { d.go = !d.go; d.stuck = 0; if (mode || !d.foe) q.a = Math.atan2(mine().y - q.y, mine().x - q.x); return; }
+    const m = Math.min(L, 85 * dt * (q.hvy > now || q.tar > now || s.zn.some(z => z.kind === 'slow' && z.team !== q.t && on(s, q, z, z.r)) ? .45 : 1)), nx = q.x + dx / L * m, ny = q.y + dy / L * m;
+    if (inWall(s, nx, ny, 10, 0) || s.br.some(b => !b.fake && inRect(nx, ny, 14, b.r))) { d.go = !d.go; if ((d.stuck = (d.stuck || 0) + dt) > 4) { q.x = d.x; q.y = d.y; d.stuck = 0; } return; }
+    q.x = nx; q.y = ny; q.moving = now + 550; if (mode !== 2) q.a = Math.atan2(dy, dx);
+  };
+  window.labTick = () => { // 규칙을 돌리기 직전마다
+    const s = local.s, p = mine(); if (!cur || !p) return;
+    const now = Date.now(), dt = Math.min(.25, (now - (last || now)) / 1000); last = now;
+    s.ph = 'live'; s.end = now + 90000; s.rd = 0; s.dd = null; s.dr = s.dr.slice(-5);
+    if (mode !== 2) s.bk = Infinity; else if (s.bk === Infinity) s.bk = now; // 봇이 생각할 차례는 공격할 때만 온다
+    p.sk = [3, 3, 3]; p.u = ULT; p.cr = 9000; p.dv = 0; if (!wait) { p.kitCD = []; for (const k in me.cds) me.cds[k] = Math.min(me.cds[k], .3); }
+    if (!p.al) putMe();
+    if (p.c === 'hawk' && p.w === 'sniper') { if (!gunT) gunT = now + 10000; else if (now > gunT) p.w = 'rifle'; } else gunT = 0; // 명사수의 총은 10초 뒤 돌려받아 다시 써 볼 수 있게 한다
+    const full = p.c === 'iron' ? 60 : 100; // 아이언은 다친 채로 두어야 응급 주사를 쓸 수 있다
+    if (p.hp !== hp0) { hp0 = p.hp; hpT = now; } else if (now - hpT > 3000 && (p.hp < full || p.c === 'iron' && p.hp > full)) p.hp = hp0 = full;
+    for (const d of dolls) {
+      const q = d.q; q.cr = q.dv = 0;
+      if (d.dead) { if (!q.al) d.back = 0; else if (!d.back) d.back = now + 6000; else if (now > d.back) q.al = false; continue; } // 되살려도 6초 뒤 다시 쓰러진다
+      if (!q.al) { if (!d.back) d.back = now + 2000; else if (now > d.back) putDoll(d); continue; }
+      if (q.hp !== d.was) { d.was = q.hp; d.hurtT = now; } else if (q.hp !== d.hp && now - d.hurtT > 4000) q.hp = d.was = d.hp;
+      labWalk(s, d, dt, now);
+    }
+    props(s, p); if (performance.now() < warmTill && S?.ph === 'live') warmModels();
+  };
+  const el = (t, o, ...kids) => { const e = Object.assign(document.createElement(t), o); e.append(...kids); return e; };
+  const open = () => { $('lab').hidden = false; keys.clear(); mouse.down = mouse.right = false; mouse.nx = 0; if (document.pointerLockElement) document.exitPointerLock(); for (const b of $('labGrid').children) b.classList.toggle('on', b.dataset.id === cur); };
+  const choose = id => {
+    if (!S || !mine()) return; const first = !cur, s = local.s; cur = id; if (first) begin();
+    for (const k of ['tools', 'sm', 'br', 'rv', 'zn', 'dr', 'ob', 'dl', 'orb']) s[k] = []; extra.length = 0; putMe(); warmTill = performance.now() + 6000;
+    $('lab').hidden = true; draw(); audio(); grab({ target: cv });
+  };
+  const next = d => choose(ids[(ids.indexOf(cur) + d + ids.length) % ids.length]);
+  const ACT = { KeyT: open, KeyU: () => next(-1), KeyO: () => next(1), KeyJ: () => { mode = (mode + 1) % 3; draw(); }, KeyK: () => { wait = !wait; draw(); }, KeyH: () => choose(cur), KeyL: () => { brief = !brief; draw(); } };
+  const draw = () => {
+    const c = CHARS[cur], btn = (k, t, w) => el('button', { className: w || '', textContent: (TOUCH ? '' : k.slice(3) + '　') + t, onclick: e => { e.currentTarget.blur(); ACT[k](); } });
+    $('labinfo').hidden = false; $('labinfo').classList.toggle('small', brief);
+    $('labinfo').replaceChildren(el('h2', { textContent: c.name + ' · ' + c.role }), ...Object.entries(c.ab).map(([k, a]) => el('p', {}, el('b', { textContent: k + ' ' + a[0] + (k !== 'X' && wait ? ' (' + a[1] + '초)' : '') }), ' ' + a[2])),
+      el('div', {}, btn('KeyT', '캐릭터 고르기', 'w'), btn('KeyU', '이전'), btn('KeyO', '다음'), btn('KeyJ', '상대: ' + LAB_MODE[mode], 'w x'), btn('KeyK', '재사용 시간: ' + (wait ? '경기처럼' : '없음'), 'w x'), btn('KeyH', '처음 자리', 'x'), ...TOUCH ? [] : [btn('KeyL', brief ? '설명 펴기' : '설명 접기')]));
+  };
+  for (const id of ids) { const f = el('i'); artwork(f, id); const b = el('button', { onclick: () => choose(id) }, f, el('b', { textContent: CHARS[id].name }), el('small', { textContent: CHARS[id].role })); b.dataset.id = id; $('labGrid').append(b); }
+  for (const r of ['전체', ...new Set(ids.map(id => CHARS[id].role))]) $('labRoles').append(el('button', { textContent: r, ariaPressed: r === '전체', onclick: e => { for (const b of $('labRoles').children) b.ariaPressed = b === e.target; for (const b of $('labGrid').children) b.hidden = r !== '전체' && CHARS[b.dataset.id].role !== r; } }));
+  $('labOut').onclick = goOut;
+  for (const t of ['mousedown', 'mousemove', 'wheel', 'pointerdown']) for (const e of [$('lab'), $('labinfo')]) e.addEventListener(t, ev => ev.stopPropagation());
+  addEventListener('keydown', e => { // 게임보다 먼저 받는다
+    if (!$('lab').hidden) { e.stopImmediatePropagation(); if (e.code === 'Escape' && cur) $('lab').hidden = true; return; }
+    if (e.repeat || !cur || $('menu').open || e.ctrlKey && !keys.has('ControlLeft') || !ACT[e.code]) return; e.preventDefault(); e.stopImmediatePropagation(); ACT[e.code]();
+  }, true);
+  open();
+}
 
 // 방 이름: 웹 앱 주소 뒤에 ?room=이름, 관리자 화면: ?admin=1
 function boot(q) {
