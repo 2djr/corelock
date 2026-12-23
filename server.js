@@ -21,12 +21,12 @@ const members = process.env.DATABASE_URL ? accounts(pgStore(process.env.DATABASE
 
 const rules = vm.createContext({ Math, JSON, Date, String, isFinite });
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), rules);
-if (process.env.ADMIN_KEY) rules.ADMIN_KEY = process.env.ADMIN_KEY;
 
 // 벽 모양은 화면 파일에 한 번만 적혀 있다. 그 구간을 읽어 규칙에 넘겨 주면 서버가 이동과 사격을 검사하고 봇이 길을 찾는다.
 const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
 rules.GEO = new Function(page.slice(page.indexOf('// MAPS-BEGIN'), page.indexOf('// MAPS-END')) + '; return MAPS;')();
 
+const CUP = 'p-602', BOSS = 'asasa6878'; // 대회 방의 코드와, 그 방을 열고 진행할 수 있는 단 하나의 계정
 const newRoom = () => { const s = rules.newRoom(); s.nid = crypto.randomInt(4000000) * 1000; return s; }; // 번호를 아무 데서나 시작한다: 1부터면 서버가 다시 켜진 뒤 옛 번호를 대는 사람이 남의 자리에 앉는다
 const rooms = new Map(); // 방 이름 -> { s: 방 상태, at: 마지막으로 쓴 시각 }
 setInterval(() => { for (const [k, r] of rooms) if (Date.now() - r.at > 600000) rooms.delete(k); }, 60000); // 10분간 빈 방은 지움
@@ -52,11 +52,19 @@ const server = http.createServer((req, res) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'no-cache');
   res.end(html);
 });
-new WebSocketServer({ server, maxPayload: 16384 }).on('connection', ws => {
-  ws.on('message', data => {
+// 압축: 26명이 1시간이면 1GB를 넘는데, Render가 한 달에 보내 주는 양이 5GB라서. CPU는 조금 더 쓴다
+new WebSocketServer({ server, maxPayload: 16384, perMessageDeflate: true }).on('connection', ws => {
+  ws.on('message', async data => {
     try {
-      const [room, id, me, evs] = JSON.parse(data);
+      let [room, id, me, evs] = JSON.parse(data);
       const key = String(room || 'main').slice(0, 20);
+      me = { ...me, key: undefined }; // 관리자 암호는 받지 않는다. 관리자는 대회 방에 로그인해 들어온 BOSS뿐이다
+      if (key === CUP) {
+        const tok = String(me.tok || '');
+        if (ws.tok !== tok) { ws.boss = false; ws.tok = tok; ws.boss = !!(members && tok) && await members.whois(tok) === BOSS; } // 연결마다 한 번 확인한다. 번호(id)는 남이 흉내 낼 수 있어 믿지 않는다
+        if (!rooms.has(CUP)) { if (!ws.boss) return ws.send('{"shut":1}'); const s = newRoom(); s.free = true; s.cup = rules.newCup(Date.now()); rooms.set(CUP, { s }); }
+        if (ws.boss) { me = { key: rules.ADMIN_KEY, q: me.q, cv: me.cv }; id = ''; }
+      }
       if (!rooms.has(key)) { if (rooms.size >= 200) return ws.close(); rooms.set(key, { s: newRoom() }); rooms.get(key).s.free = key.startsWith('p-'); } // p-로 시작하는 방은 학생끼리 여는 팀 연습방
       const r = rooms.get(key); r.at = Date.now();
       const was = r.s.ph, out = rules.step(r.s, id, me || {}, Array.isArray(evs) ? evs.slice(0, 50) : [], r.at);
@@ -67,6 +75,7 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', ws => {
         if (was !== 'over' && r.s.ph === 'over') { const rows = rules.tally(r.s), w = r.s.war; members.record(rows); members.earn(rows, w && { no: w.no, n: w.n, h: w.h, win: r.s.win }); members.addDaily(rules.daily(r.s)); }
       }
       const mine = r.s.pl[out.id]; if (mine && mine.acct) out.nw = news.get(mine.acct) || 0;
+      if (key === CUP && ws.boss) out.boss = 1;
       if (!ws.told) ws.told = out.v = VER; // 연결마다 한 번. 업데이트되면 서버가 새로 켜져 모두 다시 연결한다
       ws.send(JSON.stringify(out));
     } catch (e) { ws.close(); } // 잘못된 메시지를 보내는 연결은 끊는다

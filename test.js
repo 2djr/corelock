@@ -1129,6 +1129,33 @@ console.log('규칙 점검 통과');
   pick(b, 0); assert.strictEqual(s.pl[b].t, 1); ev(b, { t: 'ok', on: 1 }); ev(a, { t: 'out', id: b }, { t: 'bot', team: 0 }); assert.strictEqual(s.pl[b].t, 1); ev(a, { t: 'start' }); assert.strictEqual(s.ph, 'prep'); assert.deepStrictEqual([...s.war.h], [2, 1]); assert.strictEqual(sb.teamOf(s, 1).filter(m => m.bot).length, 1);
   ev(a, { t: 'stop' }); assert.strictEqual(s.ph, 'prep'); console.log('클랜전 방 점검 통과');
 }
+{ // 대회 방: 관리자만 진행하고, 자리는 대진표가 정하고, 이긴 팀이 저절로 올라간다
+  const K = { key: sb.ADMIN_KEY }, s = sb.newRoom(); s.free = true; s.cup = sb.newCup(0); let t = 1000; const id = {};
+  const adm = (...e) => sb.step(s, '', K, e, t += 500), cup = (op, o) => adm({ t: 'cup', op, ...o }).cup, all = () => { for (const k in id) sb.step(s, id[k], {}, [], t); }, C = () => sb.cupView(s.cup), T = k => s.pl[id[k]].t;
+  const enter = k => id[k] = sb.step(s, '', {}, [{ t: 'join', name: k }, { t: 'acct', dev: k }], t += 500).id;
+  for (const k of 'abcdef') enter(k); all();
+  sb.step(s, id.a, {}, [{ t: 'cup', op: 'split', size: 2 }, { t: 'pick', team: 0, char: 'bolt' }, { t: 'start' }, { t: 'map', map: 'depot' }], t += 500); assert(!C().teams.length && T('a') == null && s.ph === 'lobby' && !s.pick, '참가자는 진행할 수 없음');
+  assert.strictEqual(sb.step(s, id.a, {}, [], t).host, '', '대회 방에는 방장이 없음');
+  cup('split', { size: 2 }); assert.strictEqual(C().teams.length, 3); for (const i of [0, 1, 2]) assert.strictEqual(C().men.filter(m => m[3] === i).length, 2, '고르게 나눔');
+  cup('teams', { list: ['가', '나', '다'] }); assert.strictEqual(JSON.stringify(C().rounds), '[[0,2,1,-1],[null,1],[null]]');
+  const team = (k, tm) => sb.step(s, id[k], {}, [{ t: 'team', tm }], t += 500); team('a', 0); team('b', 0); team('c', 2); team('d', 1); team('e', 1); team('f', 9); adm();
+  assert.strictEqual(C().men.map(m => m[3]).join(), '0,0,2,1,1,-1');
+  cup('call', { m: '1-0' }); assert.strictEqual(C().now, null, '상대가 안 정해진 경기는 못 부름');
+  adm({ t: 'start', map: 'depot' }); assert.strictEqual(s.ph, 'lobby', '부르기 전에는 시작 못 함');
+  cup('call', { m: '0-0' }); all(); assert.deepStrictEqual(['a', 'b', 'c', 'd', 'f'].map(T), [0, 0, 1, null, null]);
+  team('c', 0); assert.strictEqual(C().men[2][3], 2, '첫 경기를 부른 뒤로는 팀을 못 바꿈');
+  adm({ t: 'start', map: 'depot' }); assert.strictEqual(s.ph, 'prep'); assert.strictEqual(sb.teamOf(s, 1).length, 2, '모자란 자리는 AI');
+  const old = id.c; s.pl[old].seen = -1e9; delete id.c; adm(); assert(!s.pl[old]); enter('c'); adm(); all(); adm(); assert.strictEqual(T('c'), 1, '새로 고쳐도 자기 팀으로 돌아옴');
+  sb.startRound(s, t); assert.strictEqual(sb.teamOf(s, 1).length, 2, '돌아오면 AI가 빠짐'); assert.strictEqual(sb.teamOf(s, 1).filter(m => m.bot).length, 1);
+  s.sc = [2, 6]; sb.finish(s, 1, '', t); assert(s.msg.startsWith('다 최종 승리')); assert.strictEqual(C().win['0-0'], 1); assert.strictEqual(C().sc['0-0'].join(), '2,6'); assert.strictEqual(JSON.stringify(C().rounds[1]), '[2,1]');
+  for (let i = 0; i < 20; i++) { adm(); all(); } adm(); assert(s.ph === 'lobby' && C().now === null && !sb.teamOf(s, 0).length && !sb.teamOf(s, 1).length);
+  cup('win', { m: '1-0', k: 0 }); assert.strictEqual(C().rounds[2][0], 2, '우승');
+  const keep = C(), s2 = sb.newRoom(); s2.free = true; s2.cup = sb.newCup(0); sb.step(s2, '', K, [{ t: 'cup', op: 'load', n: '반 대회', teams: keep.teams, seed: keep.rounds[0], win: keep.win, sc: keep.sc, fill: 1, men: [['a', 0]] }], 1);
+  assert.strictEqual(JSON.stringify(sb.cupView(s2.cup).rounds), JSON.stringify(keep.rounds), '서버가 다시 켜져도 되살림'); sb.step(s2, '', {}, [{ t: 'join', name: 'a' }, { t: 'acct', dev: 'z' }], 900); sb.step(s2, '', K, [], 1800); assert.strictEqual(sb.cupView(s2.cup).men[0][3], 0);
+  sb.step(s2, '', K, [{ t: 'cup', op: 'load', teams: ['x', 'y'], seed: [0, 0] }, { t: 'cup', op: 'win', m: '9-99', k: 0 }, { t: 'cup', op: 'put', no: 'x' }, { t: 'cup' }], 2400);
+  cup('win', { m: '0-0', k: 0 }); assert.strictEqual(C().rounds[2][0], null, '앞 경기 결과를 바꾸면 뒤 경기는 다시'); cup('new'); assert(!C().teams.length && C().men.every(m => m[3] === -1));
+  console.log('대회 방 점검 통과');
+}
 { // 서버가 화면이 부르는 파일을 모두 내려 주는지: 빠진 파일은 화면(html)이 대신 나가서 실제 게임에서만 깨진다
   const { spawn } = require('child_process'), port = 20000 + process.pid % 20000, sv = spawn(process.execPath, [path.join(__dirname, 'server.js')], { env: { ...process.env, PORT: port, DATABASE_URL: '' }, stdio: ['ignore', 'pipe', 'inherit'] });
   sv.on('exit', c => { assert(!c, '서버가 켜지지 않아 파일 점검을 못 함 (npm ci를 먼저)'); });
@@ -1137,6 +1164,8 @@ console.log('규칙 점검 통과');
       const js = [...html.matchAll(/<script defer src="([^"]+)"/g)].map(m => m[1]), ls = d => fs.readdirSync(path.join(__dirname, 'public', d), { withFileTypes: true }).filter(f => f.isFile()).map(f => d + '/' + f.name), pics = [...ls('art'), ...ls('art/intro')];
       assert(js.length >= 6);
       for (const f of [...js, ...pics]) assert(Buffer.from(await (await fetch(`http://localhost:${port}/${f}`)).arrayBuffer()).equals(fs.readFileSync(path.join(__dirname, 'public', f))), '서버가 안 내려 주는 파일: ' + f);
+      const { WebSocket } = require('ws'), ask = msg => new Promise((ok, no) => { const w = new WebSocket('ws://localhost:' + port); w.on('open', () => w.send(JSON.stringify(msg))); w.on('message', d => { ok(JSON.parse(d)); w.close(); }); w.on('error', no); });
+      assert((await ask(['p-602', '', { key: '1234', boss: 1, tok: 'x' }, []])).shut, '관리자 계정이 아니면 대회 방을 열 수 없음'); assert.strictEqual((await ask(['main', '', { key: '1234' }, []])).host, '', '암호로는 관리자가 될 수 없음'); assert((await ask(['main', '', { key: '1234' }, []])).id);
       const get = async f => (await fetch(`http://localhost:${port}${f}`)).text(), ver = await get('/ver'), ws = new (require('ws'))(`ws://localhost:${port}`), say = () => new Promise(ok => { ws.once('message', d => ok(JSON.parse(d))); ws.send('["main","",{},[]]'); });
       assert(/^[0-9a-f]{8}$/.test(ver) && (await get('/')).includes(`const VER = '${ver}'`)); await new Promise(ok => ws.once('open', ok)); assert.strictEqual((await say()).v, ver); assert.strictEqual((await say()).v, undefined); ws.close(); // 화면, 주소, 연결이 같은 버전을 말해야 새로고침이 되풀이되지 않는다
       console.log('서버 파일 점검 통과');
