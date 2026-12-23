@@ -381,7 +381,7 @@ window.apexFin = (THREE, renderer) => {
     // 준비 시간에 한 번: 모양을 만들고 그림을 받고 셰이더를 굽는다. 다 되면 true
     warm(d, scene, camera) { const had = worlds[d], w = world(d);
       if (!had) { w.root.traverse(o => { o.wasVis = o.visible; o.visible = true; }); for (const q of [veils, mask, rim, w.scene, w.air]) if (q) renderer.compile(q, w.cam); w.root.traverse(o => { o.visible = o.wasVis; }); }
-      else if (scene && !w.drawn) { w.drawn = 1; renderer.setScissor(0, 0, 2, 2); renderer.setScissorTest(true); for (const T of [.5, 1.1, 2.4, 3.2, 3.6, 5.3, 5.7]) api.draw({ apex: d, gun: w.air && api.hero && 'rifle', at: camera.position.clone().add(V3(0, -20, -200)) }, T, scene, camera.clone(false)); renderer.setScissorTest(false); return false; } // 그래픽 카드는 처음 그릴 때 한 번 더 준비하므로 구석 두 칸에 미리 그려 본다. 곧바로 게임 화면이 덮는다
+      else if (scene && !w.drawn) { w.drawn = 1; renderer.setScissor(0, 0, 2, 2); renderer.setScissorTest(true); const c = new THREE.PerspectiveCamera(); for (const T of [.5, 1.1, 2.4, 3.2, 3.6, 5.3, 5.7]) { c.fov = camera.fov; c.aspect = camera.aspect; c.near = camera.near; c.far = camera.far; c.position.copy(camera.position); c.quaternion.copy(camera.quaternion); c.updateProjectionMatrix(); api.draw({ apex: d, gun: w.air && api.hero && 'rifle', at: camera.position.clone().add(V3(0, -20, -200)) }, T, scene, c); } renderer.setScissorTest(false); return false; } // 그래픽 카드는 처음 그릴 때 한 번 더 준비하므로 구석 두 칸에 미리 그려 본다. camera.clone()은 userData의 하늘 그림까지 글자로 바꿔 베끼느라 0.5초를 멈추므로 쓰지 않는다. 곧바로 게임 화면이 덮는다
       return !!had; },
     // n = { apex: 스킨의 deco, at: 원의 자리(게임 좌표) }. 게임 카메라가 정해진 뒤에 부르고, 게임 장면 대신 이 함수가 화면을 그린다
     draw(n, T, scene, camera) {
