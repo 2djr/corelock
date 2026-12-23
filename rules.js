@@ -253,7 +253,7 @@ function cupFill(s) { // 라운드마다 두 팀의 수를 맞춘다: 사람이 
 function cupReady(s, now) { cupSync(s, now); var n = cupHumans(s); return s.cup.now && n[0] && n[1]; }
 function cupDo(s, e, now) { // 관리자가 하는 일
   var c = s.cup, op = e.op, txt = function (v, n) { return String(v == null ? '' : v).trim().slice(0, n); }, names = function (a) { return (Array.isArray(a) ? a : []).map(function (v) { return txt(v, 12); }).filter(Boolean).slice(0, 32); };
-  if (op === 'name') c.n = txt(e.n, 24);
+  if (op === 'name') c.n = txt(e.n, 40);
   else if (op === 'fill') c.fill = e.on ? 1 : 0;
   else if (op === 'put') { var m = c.men.filter(function (o) { return o.no === e.no; })[0]; if (m) cupTeam(c, m, e.tm); }
   else if (op === 'cam') { var cam = c.cam; if (CAMV.indexOf(e.v) >= 0) cam.v = e.v; if (e.auto != null) { cam.auto = e.auto ? 1 : 0; cam.at = 0; } if (typeof e.id === 'string' && s.pl[e.id] && s.pl[e.id].t != null && s.pl[e.id].al) { cam.id = e.id; cam.at = now; cam.dead = 0; cam.auto = 0; } }
@@ -271,7 +271,7 @@ function cupDo(s, e, now) { // 관리자가 하는 일
   else if (op === 'load' && !c.teams.length) { // 서버가 다시 켜졌을 때 관리자 화면이 갖고 있던 대진표를 되살린다
     var t = names(e.teams), seed = Array.isArray(e.seed) ? e.seed : [], n = seed.length; if (t.length < 2 || n < 2 || n > 32 || n & (n - 1)) return;
     if (seed.filter(function (v) { return v !== -1; }).slice().sort(function (a, b) { return a - b; }).join() !== t.map(function (x, i) { return i; }).join()) return;
-    c.teams = t; c.seed = seed; c.n = txt(e.n, 24); c.fill = e.fill ? 1 : 0; if (num(e.id) && e.id > 0) c.id = Math.floor(e.id);
+    c.teams = t; c.seed = seed; c.n = txt(e.n, 40); c.fill = e.fill ? 1 : 0; if (num(e.id) && e.id > 0) c.id = Math.floor(e.id);
     for (var r = 0; r < 5; r++) for (i = 0; i < 16; i++) { var key = r + '-' + i, w = e.win && e.win[key], z = e.sc && e.sc[key]; if ((w === 0 || w === 1) && cupPair(c, key)) cupWin(c, key, w, Array.isArray(z) && num(z[0]) && num(z[1]) ? [z[0], z[1]] : null); }
     (Array.isArray(e.men) ? e.men.slice(0, 200) : []).forEach(function (q) { if (Array.isArray(q) && t[q[1]] != null) c.old[txt(q[0], 12)] = q[1]; });
     c.men.forEach(function (o) { if (c.old[o.n] != null) { cupTeam(c, o, c.old[o.n]); delete c.old[o.n]; } });
