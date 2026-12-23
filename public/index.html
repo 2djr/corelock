@@ -4247,7 +4247,7 @@ function apply(r) {
   worldSound(now);
   phWas = S.ph; devWas = S.dev || devWas;
   if (r.rw) { earn(...r.rw); if (recGid !== r.rw[0]) { recGid = r.rw[0]; setTimeout(loadRec, 2000); } } // 경기가 끝나면 쌓인 전적을 다시 받는다
-  cardTick(now); countTick(r, now); shopUI();
+  cardTick(now); countTick(r, now); shopUI(); askUI();
   if (S.my && S.my.hp < lastHp) { hurt = 1; play(S.my.ar < lastAr ? 'armor' : 'hurt', 0.95, 0, { rate: jit() }); if (lastShot && now - lastShot.t < 500) hitDir = { a: Math.atan2(lastShot.y - me.y, lastShot.x - me.x), t: now }; } // 맞으면 둔탁한 소리와 쏜 방향 표시
   if (S.my && S.my.al && lastHp > 0 && S.my.hp >= lastHp + 15 && playing()) healed = 1; // 치유를 받음
   lastHp = S.my ? S.my.hp : 100; lastAr = S.my ? S.my.ar : 0;
@@ -5083,18 +5083,7 @@ Object.entries(SHOP).forEach(([id, w], i) => {
 $('sell').onclick = () => send({ t: 'sell' });
 let shopState = '', shopShut = false; // shopShut: 이번 준비 시간에 B로 닫았는지
 const shopOn = () => !!(S && S.ph === 'prep' && S.my && S.my.t != null && !shopShut && performance.now() > lineEnd);
-let askKey = '', thanks = '', thanksT = 0; // thanks: 총을 받은 사람에게 잠깐 보이는 말 (왼쪽 줄은 무기고에 가린다)
-const askNow = () => { const q = S?.ph === 'prep' && S.my?.al && performance.now() > lineEnd ? (S.ak || []).filter(a => a[0] !== myId) : []; return q.find(a => WEAPONS[a[1]].price <= S.my.cr) || q[0]; }; // 내가 사 줄 수 있는 요청부터
-function askUI() { // 팀원의 총 요청 알림. T나 누르기로 사 준다
-  const a = askNow(), can = a && WEAPONS[a[1]].price <= S.my.cr, got = !a && performance.now() < thanksT && S.ph === 'prep' ? thanks : '', key = a ? a.join() + can : got; if (key === askKey) return;
-  const b = $('askBar'); if (a && !askKey.startsWith(a.join())) play('radio', 0.9); askKey = key; b.hidden = !key; if (!a) { b.disabled = true; return b.textContent = got; }
-  const k = document.createElement('b'); k.textContent = can ? `${TOUCH ? '눌러서' : 'T 키로'} 사 주기 (${WEAPONS[a[1]].price} CR)` : '내 크레딧이 모자랍니다'; b.disabled = !can;
-  b.replaceChildren(`${S.roster.find(o => o.id === a[0])?.n || '팀원'} 님이 ${WEAPONS[a[1]].name} 요청　`, k);
-}
-function grant() { const a = askNow(); if (a && WEAPONS[a[1]].price <= S.my.cr) send({ t: 'grant', id: a[0], w: a[1] }); }
-$('askBar').onclick = grant;
 function shopUI() {
-  askUI();
   if (S.ph !== 'prep') shopShut = false; // 다음 준비 시간에는 다시 저절로 열린다
   const open = shopOn();
   const state = open ? [S.my.cr,S.my.w,S.my.ar,S.sl,...S.sk,S.ak].join('|') : '';
@@ -5113,6 +5102,17 @@ function shopUI() {
     b.disabled = !own && !ask && (SHOP[id].price > S.my.cr || (ARMOR[id] && S.my.ar >= ARMOR[id].ar) || (SKBUY[id] && S.sk['QEC'.indexOf(id[2])] >= 3));
   }
 }
+
+let askKey = '', thanks = '', thanksT = 0; // thanks: 총을 받은 사람에게 잠깐 보이는 말 (왼쪽 줄은 무기고에 가린다)
+const askNow = () => { const q = S?.ph === 'prep' && S.my?.al && performance.now() > lineEnd ? (S.ak || []).filter(a => a[0] !== myId) : []; return q.find(a => WEAPONS[a[1]].price <= S.my.cr) || q[0]; }; // 내가 사 줄 수 있는 요청부터
+function askUI() { // 팀원의 총 요청 알림. T나 누르기로 사 준다
+  const a = askNow(), can = a && WEAPONS[a[1]].price <= S.my.cr, got = !a && performance.now() < thanksT && S.ph === 'prep' ? thanks : '', key = a ? a.join() + can : got; if (key === askKey) return;
+  const b = $('askBar'); if (a && !askKey.startsWith(a.join())) play('radio', 0.9); askKey = key; b.hidden = !key; if (!a) { b.disabled = true; return b.textContent = got; }
+  const k = document.createElement('b'); k.textContent = can ? `${TOUCH ? '눌러서' : 'T 키로'} 사 주기 (${WEAPONS[a[1]].price} CR)` : '내 크레딧이 모자랍니다'; b.disabled = !can;
+  b.replaceChildren(`${S.roster.find(o => o.id === a[0])?.n || '팀원'} 님이 ${WEAPONS[a[1]].name} 요청　`, k);
+}
+function grant() { const a = askNow(); if (a && WEAPONS[a[1]].price <= S.my.cr) send({ t: 'grant', id: a[0], w: a[1] }); }
+$('askBar').onclick = grant;
 
 // ---- 소리: 파일 없이 만든다. 처음 클릭한 뒤 SND의 소리를 뒤에서 한 번씩 구워(OfflineAudioContext) 두고, 경기 중에는 구운 것을 틀기만 해서 가볍다 ----
 // SND-BEGIN
