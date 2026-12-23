@@ -125,7 +125,7 @@ put(a, 1500, 450); sb.step(s, a, { sp: sp(a), x: 1500, y: 450, a: 0 }, [{ t: 'hi
 assert.strictEqual(s.pl[b].hp, 15 - 13, '철갑: 다리 피해 26 → 절반 13');
 put(b, 1510, 450); sb.step(s, b, { sp: sp(b), x: 1510, y: 450, a: 0 }, [{ t: 'defuse' }], t += 500);
 assert.strictEqual(String(s.sc), '1,1');
-sb.step(s, b, {}, [], t += 9000);
+sb.step(s, b, {}, [], t += 16000);
 assert(!s.pl[a], '응답 없는 사람은 방에서 빠져야 함');
 
 // 같은 팀에서 캐릭터 중복 금지
@@ -779,11 +779,12 @@ console.log('규칙 점검 통과');
   console.log('그래픽 메뉴 제거 및 3D 화면·HUD 해상도 유지 점검 통과');
 }
 { // 매 장면 만드는 효과가 재질을 새로 만들거나 버리면 셰이더를 다시 컴파일해서 프레임이 크게 떨어진다
-  const vm2 = require('vm'), ctx = vm2.createContext({ THREE: { MeshBasicMaterial: class { constructor(o) { Object.assign(this, o); this.color = { set: c => (this.c = c) }; } }, Mesh: class { constructor(g, m) { this.material = m; } }, DoubleSide: 2 } });
+  const vm2 = require('vm'), ctx = vm2.createContext({ THREE: { MeshBasicMaterial: class { constructor(o) { Object.assign(this, o); this.color = { set: c => (this.c = c) }; } }, Mesh: class { constructor() { this.position = this.rotation = this.scale = { set() {} }; this.children = []; } }, DoubleSide: 2 } });
   const s0 = html.indexOf('const POOL = {}'); vm2.runInContext(html.slice(s0, html.indexOf('\n', html.indexOf('const addM', s0))).replace(/const /g, 'var '), ctx);
   const a = vm2.runInContext('[addM(1, null, "#fff", .5), addM(1, null, "#f00", .2)]', ctx); vm2.runInContext('for (const k in poolN) poolN[k] = 0', ctx);
   const b = vm2.runInContext('addM(1, null, "#0f0", .3)', ctx);
   assert(b.material === a[0].material && a[0].material !== a[1].material && b.material.opacity === 0.3);
+  assert(b === a[0], '물체도 돌려 쓴다');
   const f0 = html.indexOf('function frame()'), fr = html.slice(f0, html.indexOf('renderer.render(scene, camera)', f0));
   assert(!/material\.dispose\(\)|Mat\.clone\(\)\)[^)]|new THREE\.Mesh\w*Material/.test(fr.replace(/pooled\([^;]*?\)\)/g, "")), 'frame()가 매 장면 재질을 만들거나 버림');
   console.log('효과 재질 돌려 쓰기 점검 통과');
@@ -1062,7 +1063,7 @@ console.log('규칙 점검 통과');
   const row = o => JSON.parse(JSON.stringify(o)); assert.deepStrictEqual(row(sb.tally(s)), [{ id: 'kim', nm: P[a].n, ch: 'bolt', pt: 100, g: 1, w: 1, k: 1, d: 0, a: 0, sn: 2, hn: 1 }]);
   assert(!JSON.stringify(sb.step(s, b, {}, [], 3000)).includes('kim'), '아이디는 다른 사람 화면에 보내지 않는다');
   s.vs = 0; assert.deepStrictEqual(row(sb.tally(s)).map(r => [r.pt, r.g, r.k, r.sn]), [[30, 0, 0, 0]], '봇하고만 한 경기'); s.vs = 1;
-  s.ph = 'live'; P[b].acct = 'lee'; P[b].seen = 0; sb.step(s, a, {}, [], 9000); assert(!P[b]); sb.finish(s, 0, '', 9000);
+  s.ph = 'live'; P[b].acct = 'lee'; P[b].seen = -7000; sb.step(s, a, {}, [], 9000); assert(!P[b]); sb.finish(s, 0, '', 9000);
   assert.deepStrictEqual(row(sb.tally(s)).filter(r => r.id === 'lee').map(r => [r.pt, r.g, r.d]), [[0, 1, 1]], '지다가 나가도 전적에 남는다');
   s.gone.push({ ...row(sb.tally(s)).find(r => r.id === 'kim'), pt: 0, w: 0, k: 2 }); assert.deepStrictEqual(row(sb.tally(s)).filter(r => r.id === 'kim').map(r => [r.pt, r.g, r.w, r.k]), [[100, 1, 1, 3]], '나갔다 다시 온 사람은 한 경기로 합친다');
   s.ph = 'live'; s.pz = 1; const c = sb.step(s, '', {}, [], 9000).id; P[c].t = 1; P[c].acct = 'park'; P[c].dv = 1; sb.step(s, c, {}, [{ t: 'bye' }], 9000); s.pz = 0; sb.step(s, a, {}, [], 9040);
@@ -1388,6 +1389,11 @@ console.log('규칙 점검 통과');
   sb.step(s2, '', K, [{ t: 'cup', op: 'load', teams: ['x', 'y'], seed: [0, 0] }, { t: 'cup', op: 'win', m: '9-99', k: 0 }, { t: 'cup', op: 'put', no: 'x' }, { t: 'cup' }], 2400);
   cup('win', { m: '0-0', k: 0 }); assert.strictEqual(C().rounds[2][0], null, '앞 경기 결과를 바꾸면 뒤 경기는 다시'); cup('new'); assert(!C().teams.length && C().men.every(m => m[3] === -1 && !m[5]) && C().paid === null);
   console.log('대회 방 점검 통과');
+}
+{ // 경기 중에 새로고침: 15초 안에 같은 번호로 오면 자리와 기록이 그대로, 나가기를 누르면 바로 비운다
+  use(MAPS); const s = sb.newRoom(), [a, b] = [0, 1].map(t => { const id = sb.step(s, null, {}, [], 0).id; s.pl[id].t = t; return id; }); sb.begin(s, 'depot', 0); s.pl[b].k = 3;
+  const go = (id, t, e = []) => { s.pl[a].seen = t; return sb.step(s, id, {}, e, t); };
+  go(a, 14000); assert.strictEqual(go(b, 14500).id, b); assert.strictEqual(s.pl[b].k, 3); go(b, 15000, [{ t: 'bye' }]); go(a, 15100); assert(!s.pl[b], '나가면 바로 빈다');
 }
 { // 관전: 위아래 시선은 모두에게, 탄약과 손의 상태는 같은 편과 관전자에게만 간다
   use(MAPS); const c = sb, s = c.newRoom(), join = (n, t) => { const id = c.step(s, null, {}, [], 0).id; s.pl[id].t = t; return id; }, A = join('a', 0), B = join('b', 0), C = join('c', 1), V = join('v', null);
