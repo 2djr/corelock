@@ -908,6 +908,16 @@ function rayBox(x, y, z, dx, dy, dz, b) {
   }
   return near;
 }
+// 광선이 단이나 계단에 닿는 거리 (dx, dy는 수평 길이 1, slope는 1칸에 오르는 높이). 모서리만 스쳐도 정확히 잰다. p = [x, y, 가로, 세로, 높이, 오르는 방향]
+function rayPlat(x, y, z, dx, dy, slope, [px, py, w, h, top, dir]) {
+  let near = 0, far = Infinity;
+  for (const [o, d, lo, hi] of [[x, dx, px, px + w], [y, dy, py, py + h]]) {
+    if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) return Infinity; }
+    else { const a = (lo - o) / d, c = (hi - o) / d; near = Math.max(near, Math.min(a, c)); far = Math.min(far, Math.max(a, c)); if (near > far) return Infinity; }
+  }
+  const at = t => z + slope * t - top * (!dir ? 1 : dir === 'e' ? (x + dx * t - px) / w : dir === 'w' ? 1 - (x + dx * t - px) / w : dir === 's' ? (y + dy * t - py) / h : 1 - (y + dy * t - py) / h); // 단 위로 뜬 높이
+  const a = at(near), b = at(far); return a <= 0 ? near : b < 0 ? near + (far - near) * a / (a - b) : Infinity;
+}
 const barBox = b => [b[0], b[1], b[2], b[3], b[8] || 0, (b[8] || 0) + 66]; // 스킬로 세운 벽: 층이 있는 맵에서는 한 층 높이만 막는다
 const barCut = (x, y, z, dx, dy, dz, b) => rayBox(x, y, z, dx, dy, dz, barBox(b));
 // 연막은 공 모양이다. 천장 밑에서는 납작해진다. 직선이 그 안을 지나는가
@@ -1193,6 +1203,13 @@ const nearDoor = () => { let best = -1, bd = 110; (M.doors || []).forEach(([x, y
 // 층이 있는 맵의 바닥판과 난간도 같다: 이미 닿아 있으면(난간에서 떨어지는 중) 더 파고들지만 않으면 된다.
 const gap = (x, y, r) => Math.hypot(x - Math.max(r[0], Math.min(x, r[0] + r[2])), y - Math.max(r[1], Math.min(y, r[1] + r[3])));
 const free = (x, y) => { const z = me.z, bx = M.boxes ? M.at(z) : []; if (solids().some(r => circRect(x, y, R, r) && !(bx.includes(r) && gap(x, y, r) >= gap(me.x, me.y, r)))) return false; const t = M.top(x, y, z), lim = z + STEP; return t <= lim || (M.floor(x, y, z) <= lim && t <= M.top(me.x, me.y, z)); };
+// 화면에 보이는 맵 구조물(처마, 난간, 계단 턱, 장식까지)에 탄이 닿는 수평 거리. 비치는 것은 지나간다
+const mapRay = new THREE.Raycaster();
+function mapHit(x, y, z, dx, dy, slope, far) {
+  const k = Math.hypot(1, slope); mapRay.set(new THREE.Vector3(x, z, y), new THREE.Vector3(dx / k, slope / k, dy / k)); mapRay.far = far * k;
+  const ms = []; mapGroup.traverseVisible(m => { if (m.isMesh && ![m.material].flat()[0].transparent) ms.push(m); });
+  const h = mapRay.intersectObjects(ms, false)[0]; return h ? h.distance / k : Infinity;
+}
 function blocked(a, b) {
   const len = dist(a, b); if (len < 1) return false;
   const dx = (b.x - a.x) / len, dy = (b.y - a.y) / len;
@@ -3651,7 +3668,7 @@ function richModel(o, fine = true) {
   const tm = pm(COL[o.t], .5, .1), skin = pm(skinC, .6, 0), hair = pm(hairC, .55, .05), blk = pm('#1b1f28', .7, .1), gold = pm('#d99f45', .28, .63), ivory = pm('#efe2c8', .7, 0), steel = pm('#8098af', .32, .6), gun = pm('#4d4c52', .35, .5);
   // 뼈대: body(통째로 내려앉고 넘어짐) 안에 골반, 두 다리(엉덩이 > 무릎), ub(허리 위 상체). 조각 좌표는 서 있을 때 기준으로 적고 상체 조각은 허리 높이 20만큼 빼서 붙인다. 머리(he)는 상체에 붙고 얼굴 가운데가 0이다
   const body = new THREE.Group(), ub = new THREE.Group(), hd = new THREE.Group(), he = new THREE.Group();
-  ub.position.y = 20; body.add(ub); g.add(body); g.scale.setScalar(tall); ub.add(hd); hd.position.set(-.35, 14.1, 0); hd.rotation.set(f.tilt[1], 0, f.tilt[0]); hd.add(he); he.position.set(.35, 2.9, 0); hd.scale.setScalar(.9); u.legs = []; u.arms = [];
+  ub.position.y = 20; body.add(ub); g.add(body); g.scale.setScalar(tall); ub.add(hd); hd.position.set(-.35, 14.1, 0); hd.rotation.set(f.tilt[1], 0, f.tilt[0]); hd.add(he); he.position.set(.35, 2.9, 0); hd.scale.setScalar(.84); u.legs = []; u.arms = [];
   const wx = b.wa * .84 + (b.belly || 0) * .4, cd = b.ch, sw = b.sh, bust = b.bust || 0, slim = K.fit === 'slim', baggy = K.fit === 'baggy';
   const put = (geo, m, x, y, z, parent = ub) => { const q = new THREE.Mesh(geo, m); q.position.set(x, parent === ub ? y - 20 : y, z); parent.add(q); return q; };
   const box = (w, h, d, m, x, y, z, parent = ub, k = .3) => { const q = put(rbox(w, h, d, fine && Math.min(w, h, d) > .7 ? k : 0), m, x, y, z, parent); if (!fine && Math.max(w, h, d) <= 1.6) parent.remove(q); return q; };
@@ -6831,6 +6848,9 @@ function cast(k) {
   }
 }
 const RECOIL = [[0, 0], [0, 0.010], [0, 0.018], [0.004, 0.024], [-0.006, 0.024], [-0.014, 0.020], [-0.012, 0.016], [0.008, 0.016], [0.018, 0.014], [0.014, 0.012]]; // 연사 n번째 탄의 [좌우, 위] 반동
+// 머리 판정: 화면에 보이는 머리를 감싸는 공. 크기는 모든 캐릭터가 같고, 자리는 모형의 상체 뼈를 따라가서 앉거나 뛰어도 보이는 머리와 맞는다. 안 보이는 적은 어림한 자리
+const HEADR = 3.6, HEADUP = 16.9, BODYR = 8; // BODYR: 몸통과 다리의 반지름
+const headOf = (id, q) => { const g = models.get(id), e = g?.visible && g.userData.ub.matrixWorld.elements; return e ? [e[4] * HEADUP + e[12], e[6] * HEADUP + e[14], e[5] * HEADUP + e[13]] : [q.x, q.y, q.z + (q.cz ? 32 : 36)]; };
 const stationary = () => me.gnd && Math.hypot(me.pvx, me.pvy) < 0.01;
 function shoot() {
   const wp = WEAPONS[me.w], y0 = yaw, p0 = pitch;
@@ -6845,18 +6865,26 @@ function shoot() {
     for (const r of WALLS) t = Math.min(t, rayRect(me.x, me.y, dx, dy, r));
     for (const r of barriers()) { const tb = M.boxes ? barCut(me.x, me.y, eye(), dx, dy, slope, r) : rayRect(me.x, me.y, dx, dy, r); if (tb < t) { t = tb; wallId = r[4] || null; } } // 방벽은 맞으면 닳는다
     for (const b of M.boxes || []) { const tb = rayBox(me.x, me.y, eye(), dx, dy, slope, b); if (tb < t) { t = tb; wallId = null; } } // 2층 바닥, 난간, 1층 벽
-    const under = d => M.ground(me.x + dx * d, me.y + dy * d) > eye() + slope * d;
-    let end = 1e9; // 보이는 끝: 바닥이나 상자에 닿은 바로 그 자리 (판정 t는 12칸씩 잰다)
-    for (let d = 12; d < t; d += 12) if (under(d)) { t = end = d; while (end > 1 && under(end - 1)) end--; wallId = null; break; } // 바닥, 상자, 건물에 맞음
+    let end = slope < 0 ? -eye() / slope : 1e9; // 보이는 끝: 바닥, 단, 계단에 닿은 바로 그 자리
+    for (const p of M.plats) end = Math.min(end, rayPlat(me.x, me.y, eye(), dx, dy, slope, p));
+    if (end < t) { t = end; wallId = null; }
     const block = Math.min(t, end); // 벽이나 바닥에 막히는 자리
     for (const [id, q] of others) {
       if (q.t === S.my.t) continue;
-      const te = rayCircle(me.x, me.y, dx, dy, q.x, q.y, R), tc = (q.x - me.x) * dx + (q.y - me.y) * dy; // 둘레에 닿는 거리와 몸 한가운데를 지나는 거리
-      const at = d => (eye() + slope * d - q.z) / (q.cz ? 0.7 : 1); // 캐릭터 모델: 다리 0~9, 몸통 9~24, 머리 24~37 (앉으면 0.7배)
+      const tc = (q.x - me.x) * dx + (q.y - me.y) * dy; // 몸 한가운데를 지나는 거리
+      const at = d => eye() + slope * d - q.z, [hx, hy, hz] = headOf(id, q), rise = hz - eye(), th = ((hx - me.x) * dx + (hy - me.y) * dy + rise * slope) / (1 + slope * slope); // th: 머리 한가운데에 가장 가까운 거리
+      const head = th > 0 && block >= th && Math.hypot(me.x + dx * th - hx, me.y + dy * th - hy, slope * th - rise) <= HEADR;
+      const te = head ? th : rayCircle(me.x, me.y, dx, dy, q.x, q.y, BODYR);
       const hgt = Math.max(at(tc), Math.min(0, at(te))); // 높이는 몸 한가운데에서 잰다: 둘레에서 재면 내려다볼 때 머리가 빗나간다. 발 앞 바닥에 닿은 탄은 다리
-      if (te < t && !(at(tc) >= 0 && block < tc) && hgt >= 0 && hgt <= 37) { t = te; hit = id; wallId = null; part = hgt >= 24 ? 'head' : hgt < 9 ? 'legs' : 'body'; }
+      if (te < t && (head || !(at(tc) >= 0 && block < tc) && hgt >= 0 && hgt <= hz - q.z - 3)) { t = te; hit = id; wallId = null; part = head ? 'head' : hgt < (q.cz ? 6.3 : 9) ? 'legs' : 'body'; } // 다리, 그 위로 턱까지 몸통
     }
-    for (const o of S.ob || []) if (o[4] !== S.my.t && (rayCircle(me.x, me.y, dx, dy, o[2], o[3], 10) < t || (o[1] === 'wire' && rayCircle(me.x, me.y, dx, dy, o[5], o[6], 10) < t))) send({ t: 'ohit', id: o[0] }); // 적의 설치물을 맞히면 부서진다
+    if (hit || !i) { const c = mapHit(me.x, me.y, eye(), dx, dy, slope, Math.min(t, end)); if (c < Math.min(t, end) - 1) { t = end = c; hit = wallId = null; } } // 산탄은 첫 알과 사람에게 닿을 알만 잰다
+    let broke = null; // 적의 설치물: 맞으면 부서지고 탄은 거기서 멈춘다. 위로 넘어간 탄은 맞지 않는다
+    for (const [id, k, x1, y1, team, x2, y2, , z] of S.ob || []) if (team !== S.my.t) for (const [x, y] of k === 'wire' ? [[x1, y1], [x2, y2]] : [[x1, y1]]) {
+      const d = rayCircle(me.x, me.y, dx, dy, x, y, 7), h = eye() + slope * d - M.floor(x, y, z);
+      if (d < Math.min(t, end) + 7 && h > -8 && h < (k === 'sensor' ? 26 : 12) && !(hit && t < d)) { t = end = d; hit = wallId = null; broke = id; }
+    }
+    if (broke) send({ t: 'ohit', id: broke });
     end = Math.min(t, end); const v = [Math.round(me.x), Math.round(me.y), Math.round(me.x + dx * end), Math.round(me.y + dy * end), Math.round(eye() - 6), +Math.max(1, eye() + slope * end).toFixed(1)]; // 끝 둘은 탄이 지나간 높이: 탄흔이 조준점 자리에 남는다
     fx.push({ v: ['shot', ...v], t: performance.now(), k: S.my?.sk, own: 1 });
     send({ t: 'shot', x1: v[0], y1: v[1], x2: v[2], y2: v[3], z1: v[4], z2: v[5], i });
@@ -7182,17 +7210,17 @@ function frame() {
     if (v[0] === 'shot') {
       const k = Math.min(1, age / (fly || 1e-3)), sk = SKINS[fx[i].k - 1], T = sk ? sk.t : 0, hot = T > 1 && k >= 1, m = new THREE.Mesh(hot ? flareGeo(fx[i].k) : unitBox, hot ? heldMaterial : sk ? gmat(sk.c[3]) : k < 1 ? tracerMat : sparkMat); // 영웅부터는 맞은 자리에 스킨 빛깔 별이 터진다
       if (k < 1) { // 날아가는 빛줄기
-        const sl = Math.min(90 + T * 22, len * k), c = k - sl / 2 / (len || 1); // 앞 끝이 총알 자리라서 맞은 벽 너머로 안 나온다
-        m.scale.set(sl, 1.6 + T * .3, 1.6 + T * .3); m.rotation.y = -Math.atan2(v[4] - v[2], v[3] - v[1]);
+        const sl = Math.min(60 + T * 15, len * k), c = k - sl / 2 / (len || 1); // 앞 끝이 총알 자리라서 맞은 벽 너머로 안 나온다
+        m.scale.set(sl, .6 + T * .12, .6 + T * .12); m.rotation.y = -Math.atan2(v[4] - v[2], v[3] - v[1]);
         m.position.set(v[1] + (v[3] - v[1]) * c, h1 + (h2 - h1) * c, v[2] + (v[4] - v[2]) * c); m.rotation.z = Math.atan2(h2 - h1, len);
-        if (T > 1) { const w = new THREE.Mesh(unitBox, gmat('#fffef4')); w.scale.set(sl * .6, 1 + T * .12, 3.2 + T * .3); w.position.copy(m.position); w.rotation.copy(m.rotation); dyn.add(w); } // 흰 심지
-        if (T > 4) for (let j = 0; j < 10; j++) { const d = c - (j / 10 - .5) * sl / (len || 1), a = d * len * .09 + (j % 2) * Math.PI, o = new THREE.Mesh(octGeo, gmat(sk.c[j % 2 ? 2 : 3])); o.scale.set(9, .9, .9); o.rotation.copy(m.rotation); o.position.set(v[1] + (v[3] - v[1]) * d - Math.sin(m.rotation.y) * -Math.cos(a) * 5, h1 + (h2 - h1) * d + Math.sin(a) * 5, v[2] + (v[4] - v[2]) * d + Math.cos(m.rotation.y) * Math.cos(a) * 5); dyn.add(o); } // 쌍룡처럼 감아 나가는 두 줄기
-      } else { if (T > 2 && !fx[i].own) { const w = addM(unitBox, null, sk.c[3], .5 * (1 - (age - fly) / .25)); w.scale.set(len, 1.1, 1.1); w.rotation.set(0, -Math.atan2(v[4] - v[2], v[3] - v[1]), Math.atan2(h2 - h1, len)); w.position.set((v[1] + v[3]) / 2, (h1 + h2) / 2, (v[2] + v[4]) / 2); dyn.add(w); } // 남이 쏜 길에 남는 빛
+        if (T > 1) { const w = new THREE.Mesh(unitBox, gmat('#fffef4')); w.scale.set(sl * .6, .4 + T * .05, 1.2 + T * .12); w.position.copy(m.position); w.rotation.copy(m.rotation); dyn.add(w); } // 흰 심지
+        if (T > 4) for (let j = 0; j < 10; j++) { const d = c - (j / 10 - .5) * sl / (len || 1), a = d * len * .09 + (j % 2) * Math.PI, o = new THREE.Mesh(octGeo, gmat(sk.c[j % 2 ? 2 : 3])); o.scale.set(6, .5, .5); o.rotation.copy(m.rotation); o.position.set(v[1] + (v[3] - v[1]) * d - Math.sin(m.rotation.y) * -Math.cos(a) * 2.5, h1 + (h2 - h1) * d + Math.sin(a) * 2.5, v[2] + (v[4] - v[2]) * d + Math.cos(m.rotation.y) * Math.cos(a) * 2.5); dyn.add(o); } // 쌍룡처럼 감아 나가는 두 줄기
+      } else { if (T > 2 && !fx[i].own) { const w = addM(unitBox, null, sk.c[3], .5 * (1 - (age - fly) / .25)); w.scale.set(len, .5, .5); w.rotation.set(0, -Math.atan2(v[4] - v[2], v[3] - v[1]), Math.atan2(h2 - h1, len)); w.position.set((v[1] + v[3]) / 2, (h1 + h2) / 2, (v[2] + v[4]) / 2); dyn.add(w); } // 남이 쏜 길에 남는 빛
         if (h2 > WALLH) continue; // 담 위 하늘로 나간 탄은 맞은 자리가 없다
-        m.scale.setScalar((hot ? 3 + T * .5 : 7) * (1 - (age - fly) / 0.25)); m.position.set(v[3], h2, v[4]); m.rotation.y = now / 50; // 맞은 자리의 불꽃
-        if (!fx[i].hole) { fx[i].hole = 1; const wl = WALLS.some(r => circRect(v[3], v[4], 4, r)) || (M.boxes || []).some(b => circRect(v[3], v[4], 4, b) && h2 > b[4] - 3 && h2 < b[5] + 3); { const at = { x: v[3], y: v[4], h: h2 - fl0(v[3], v[4]) }; emit('spark', 5, { ...at, v: 170, up: [20, 180], life: [.12, .3], s: [1.4, .7], c: ['#ffd27a', '#ffffff'], g: 500, st: 1 }); if (wl) emit('puff', 1.5, { ...at, v: 30, up: [5, 25], life: [.4, .8], s: [4, 11], c: ['#a59f94'], a: .5 }); } if (wl) { const h = holes.children.length >= 40 ? holes.children[0] : new THREE.Mesh(unitBox, holeMat); h.scale.setScalar(2.4); h.position.set(v[3], h2, v[4]); holes.add(h); } } } // 벽에 맞았으면 탄흔을 남긴다
+        m.scale.setScalar((hot ? 2 + T * .35 : 3.5) * (1 - (age - fly) / 0.25)); m.position.set(v[3], h2, v[4]); m.rotation.y = now / 50; // 맞은 자리의 불꽃
+        if (!fx[i].hole) { fx[i].hole = 1; const wl = WALLS.some(r => circRect(v[3], v[4], 4, r)) || (M.boxes || []).some(b => circRect(v[3], v[4], 4, b) && h2 > b[4] - 3 && h2 < b[5] + 3); { const at = { x: v[3], y: v[4], h: h2 - fl0(v[3], v[4]) }; emit('spark', 5, { ...at, v: 170, up: [20, 180], life: [.12, .3], s: [1.4, .7], c: ['#ffd27a', '#ffffff'], g: 500, st: 1 }); if (wl) emit('puff', 1.5, { ...at, v: 30, up: [5, 25], life: [.4, .8], s: [4, 11], c: ['#a59f94'], a: .5 }); } if (wl) { const h = holes.children.length >= 40 ? holes.children[0] : new THREE.Mesh(unitBox, holeMat); h.scale.setScalar(1.3); h.position.set(v[3], h2, v[4]); holes.add(h); } } } // 벽에 맞았으면 탄흔을 남긴다
       dyn.add(m);
-      if (!leanEffects && age < 0.05 && len > 1) { const f = new THREE.Mesh(smokeGeo, tracerMat); f.scale.setScalar(5); f.position.set(v[1] + (v[3] - v[1]) / len * 18, h1, v[2] + (v[4] - v[2]) / len * 18); dyn.add(f); } // 총구 섬광
+      if (!leanEffects && age < 0.05 && len > 1) { const f = new THREE.Mesh(smokeGeo, tracerMat); f.scale.setScalar(3); f.position.set(v[1] + (v[3] - v[1]) / len * 18, h1, v[2] + (v[4] - v[2]) / len * 18); dyn.add(f); } // 총구 섬광
     } else if (v[0] === 'kfx') skinKill(v[1], v[2], v[3], age, life, fx[i]);
     else if (v[0] === 'mark') { // 위치 핑: 벽 너머로도 보이는 노란 표시 (멀수록 크게 그려 같은 크기로 보인다)
       const k = Math.max(1, Math.hypot(v[1] - me.x, v[2] - me.y) / 300), f = M.floor(v[1], v[2]);

@@ -613,8 +613,8 @@ console.log('규칙 점검 통과');
   const shots = [], noop = () => {};
   const ctx = vm.createContext({
     performance, gunSound: noop, send: noop, steady: () => false, aiming: () => false,
-    inZone: () => false, barriers: () => [], WALLS: [], others: [], S: {}, fx: [], shotN: 0, insT: 0,
-    M: { floor: () => -10000, ground: () => -10000 }, eye: () => 30,
+    inZone: () => false, barriers: () => [], WALLS: [], others: [], models: new Map(), S: {}, fx: [], shotN: 0, insT: 0,
+    M: { floor: () => 0, plats: [] }, mapHit: () => Infinity, eye: () => 30,
     me: { x: 0, y: 0, pvx: 0, pvy: 0, gnd: true, heat: 8, burst: 4 },
     LAB: false, yaw: 0.31, pitch: 0.12, Math: Object.assign(Object.create(Math), {
       random: () => 0.9, tan: angle => { shots.push(angle); return Math.tan(angle); }
@@ -651,16 +651,31 @@ console.log('규칙 점검 통과');
     assert.notEqual(shots.at(-1), pitch);
   }
   // 위에서 내려다보거나 아래에서 올려다봐도 조준점이 놓인 부위에 맞는다 (높이를 둘레에서 재면 머리가 빗나간다)
-  vm.runInContext('const R = 14;' + html.slice(html.indexOf('function rayCircle('), html.indexOf('\n}', html.indexOf('function rayCircle(')) + 2), ctx);
+  for (const f of ['function rayCircle(', 'function rayPlat(']) vm.runInContext(html.slice(html.indexOf(f), html.indexOf('\n}', html.indexOf(f)) + 2), ctx);
   const sent = [];
   Object.assign(ctx, { yaw: 0, steady: () => true, hitSound: noop, send: e => sent.push(e), S: { my: { t: 0 } } });
   Object.assign(ctx.me, { w: 'rifle', gnd: true, pvx: 0, mov: false });
-  for (const z of [-76, -40, 0, 40, 76]) for (const x of [80, 200, 400]) for (const cz of [0, 1]) for (const [h, part] of [[4, 'legs'], [16, 'body'], [22, 'body'], [26, 'head'], [35, 'head']]) {
-    ctx.others = [['e', { t: 1, x, y: 0, z, cz }]];
-    ctx.pitch = Math.atan2(z + h * (cz ? 0.7 : 1) - 30, x);
+  ctx.eye = () => 130; // 아래층 사람까지 내려다볼 수 있게 땅에서 100 높이에 서서 쏜다
+  for (const z of [-76, -40, 0, 40, 76]) for (const x of [80, 200, 400]) for (const cz of [0, 1]) for (const [h, part] of [[4, 'legs'], [16, 'body'], [cz ? 25 : 30, 'body'], [cz ? 32 : 36, 'head'], [cz ? 35 : 39, 'head'], [45, undefined]]) {
+    ctx.others = [['e', { t: 1, x, y: 0, z: z + 100, cz }]];
+    ctx.pitch = Math.atan2(z + h - 30, x);
     sent.length = 0; ctx.shoot();
     assert.equal(sent.find(e => e.t === 'hit')?.part, part, `높이 차 ${z}, 거리 ${x}, 앉음 ${cz}, 조준 ${h}`);
   }
+  ctx.eye = () => 30;
+  // 머리 옆 빈 곳은 빗나가고, 어깨는 몸통이다. 보이는 모형이 있으면 머리 판정은 그 머리를 따라간다
+  const aim = (side, h) => { ctx.yaw = Math.atan2(side, 200); ctx.pitch = Math.atan2(h - 30, Math.hypot(200, side)); sent.length = 0; ctx.shoot(); return sent.find(e => e.t === 'hit')?.part; };
+  ctx.others = [['e', { t: 1, x: 200, y: 0, z: 0, cz: 0 }]];
+  assert.equal(aim(0, 36), 'head'); assert.equal(aim(3, 36), 'head'); assert.equal(aim(6, 36), undefined); assert.equal(aim(6, 28), 'body'); assert.equal(aim(11, 20), undefined, '몸 옆을 스친 탄은 맞지 않는다');
+  ctx.models.set('e', { visible: true, userData: { ub: { matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 200, 12, 5, 1] } } } }); // 상체가 12로 내려앉고 옆으로 5 옮긴 모형: 머리는 29
+  assert.equal(aim(5, 29), 'head'); assert.equal(aim(0, 36), undefined); ctx.models.clear();
+  // 구조물과 설치물은 탄을 막는다
+  const wallOff = (key, v) => { const o = ctx.M[key]; ctx.M[key] = v; const out = aim(0, 20); ctx.M[key] = o; return out; };
+  assert.equal(aim(0, 20), 'body'); assert.equal(wallOff('plats', [[100, -40, 60, 80, 48]]), undefined, '단'); assert.equal(wallOff('plats', [[100, -40, 60, 80, 48, 'w']]), undefined, '계단');
+  assert.equal(wallOff('plats', [[100, -40, 3, 80, 48]]), undefined, '얇은 단'); assert.equal(wallOff('plats', [[100, -40, 60, 80, 10]]), 'body', '낮은 단 위로는 지나간다');
+  ctx.mapHit = () => 120; assert.equal(aim(0, 20), undefined, '보이는 구조물'); ctx.mapHit = () => Infinity;
+  ctx.S.ob = [['o', 'sensor', 100, 0, 1, 0, 0, '', 0]]; assert.equal(aim(0, 20), undefined, '적의 설치물이 막는다'); assert(sent.some(e => e.t === 'ohit')); assert.equal(aim(0, 36), 'head', '설치물 위로 넘어간 탄'); assert(!sent.some(e => e.t === 'ohit'));
+  ctx.S.ob[0][4] = 0; assert.equal(aim(0, 20), 'body', '우리 편 설치물은 지나간다'); delete ctx.S.ob;
   console.log('높낮이가 다른 곳에서 조준한 부위 점검 통과');
   console.log('정지 사격 및 이동·공중 탄 퍼짐 점검 통과');
 }
