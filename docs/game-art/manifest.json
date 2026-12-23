@@ -29,6 +29,11 @@
       "id": "mill",
       "name": "방직소",
       "path": "public/art/intro/mill.webp"
+    },
+    {
+      "id": "park",
+      "name": "놀이공원",
+      "path": "public/art/intro/park.webp"
     }
   ],
   "lobby": "public/art/intro/lobby.webp",
