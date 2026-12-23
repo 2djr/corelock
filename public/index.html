@@ -486,6 +486,8 @@
 <script defer src="fin3d.js"></script>
 <script defer src="finacts.js"></script>
 <script defer src="apex.js"></script>
+<script defer src="apexland.js"></script>
+<script defer src="solarfin.js"></script>
 <script defer src="apexfin.js"></script>
 <script defer src="apexshow.js"></script>
 <script defer src="hands.js"></script>
@@ -5580,10 +5582,12 @@ function pupFrame(n, T, own, L) { // own: 아직 보던 눈 그대로
   const o = eo(T, 0, .5); f.f.u.open.value = Math.min(shut, R * eo(T, .05, .8) * 1.1); f.f.u.ring.value = Math.min(shut, R * .8 * o); f.f.u.lit.value = (T < .5 ? 1 : .55 + .45 * sm(T, L - .5, L - .3)) * sm(T, 0, .08); f.f.u.R.value = R;
   if (!own) { const a = n.view + c.yaw, d = p.F * .6516 * n.s * c.d; camera.position.set(n.x + Math.cos(a) * d, h + c.h * n.s, n.y + Math.sin(a) * d); camera.lookAt(n.x, h + c.look * n.s, n.y); }
 }
+// 전장 위의 초월 마무리(apexland.js)가 보는 쪽. near: 내 눈에서 그 자리가 바로 보이면 눈에서 이어서 날아가고, 아니면 가장 트인 쪽에서 본다
+const apexView = (x, y) => { const X = camera.position.x - x, Z = camera.position.z - y, d = Math.hypot(X, Z); if (d > 30 && d < 1000 && openWay(x, y, Math.atan2(Z, X), d) >= d) return { near: true, yaw: Math.atan2(X, Z) }; let best = -1, v = 0; for (let i = 0; i < 24; i++) { const a = i * TAU / 24, o = Math.min(openWay(x, y, a - .13, 480), openWay(x, y, a, 480), openWay(x, y, a + .13, 480)); if (o > best) { best = o; v = a; } } return { near: false, yaw: Math.atan2(Math.cos(v), Math.sin(v)) }; };
 const heroGun = by => { const o = by === myId ? me : others.get(by), w = o?.knife ? 'knife' : o?.w; return SKIN_GUNS.includes(w) ? w : 'rifle'; };
 function startFin([x, y, k, by]) {
   const now = finT = performance.now(), sk = SKINS[k - 1], T = sk.t; finLife = lifeOf(k); if (PUPS[sk.n]) { startPup([x, y, k, by]); finNow.life = finLife; finShow(k, by, { x, y }); return; }
-  if (T > 4) { finGroup.clear(); finNow = { life: finLife, t: now, x, y, k, T, apex: sk.deco, by, gun: castOf(k).requiem ? heroGun(by) : null, at: new THREE.Vector3(x, M.floor(x, y), y) }; $('fin').className = ''; document.body.classList.add('apex'); return apexSound(sk.deco); }
+  if (T > 4) { finGroup.clear(); finNow = { life: finLife, t: now, x, y, k, T, apex: sk.deco, by, gun: castOf(k).requiem ? heroGun(by) : null, at: new THREE.Vector3(x, M.floor(x, y), y), ...apexView(x, y) }; $('fin').className = ''; document.body.classList.add('apex'); return apexSound(sk.deco); }
   const who = by === myId ? me : others.get(by), far = FIN_S[T] * 5; let ox = 0, oy = 0; const spot = { x, y };
   for (let i = 0; i < 12; i++) { const a = i * TAU / 12, c = 1 - openWay(x, y, a, far) / far; ox -= Math.cos(a) * c; oy -= Math.sin(a) * c; }
   const l = Math.hypot(ox, oy), go = l ? Math.min(far * .7, l * far * .3, openWay(x, y, Math.atan2(oy, ox), far) * .6) : 0; if (go) { x += ox / l * go; y += oy / l * go; }
@@ -6863,7 +6867,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   const near = finNow?.f?.q && cine ? 55 * finNow.s : insT && kitOf(+vmKey.slice(-2)) ? .7 : 2; /* 초월을 둘러볼 때 손과 까마귀가 눈앞에서 잘리지 않게 */ // 마무리를 찍는 카메라 코앞에 걸리는 등이나 난간은 건너뛴다
   if (camera.fov !== fov || camera.near !== near) { camera.fov = fov; camera.near = near; camera.updateProjectionMatrix(); }
   const gkey = me.knife ? 'knife' : me.w, gsk = my ? (me.knife ? bag.eq.knife : my.sk) || 0 : 0, gk = SKINS[gsk - 1] ? gsk : 0; if (my && gkey + my.t + my.c + gk !== vmKey) viewGun(gkey, my.t, gk);
-  vm.visible = !!alive && !zoom && !(finNow?.apex === 'requiem' && apexT(now) > 1 && apexT(now) < 5.86); /* 레퀴엠의 마무리에서는 크게 보이던 총이 내려가 손에 들린다 */ kick *= 0.8;
+  vm.visible = !!alive && !zoom && !(finNow?.apex && apexT(now) > 1 && apexT(now) < 5.86); /* 초월의 마무리가 도는 동안 총을 내린다 */ kick *= 0.8;
   const bob = me.mov && me.gnd ? Math.sin(now / 110) * 0.08 : 0; // 걸을 때 총이 살짝 흔들린다
   vm.position.x += ((ads ? 0 : 1.56) - vm.position.x) * 0.3; if (me.gnd && !wasGnd) landT = now; wasGnd = me.gnd;
   const land = Math.max(0, 1 - (now - landT) / 180), tier = gk ? SKINS[gk - 1].t : 0, busy = ads || kick > .3; // 조준하거나 쏘면 꺼내기와 살펴보기를 바로 멈춘다
