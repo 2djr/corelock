@@ -1,4 +1,5 @@
 # CORELOCK 총기 콘셉트
+[CORELOCK 16 · 원화 16장과 초월·신화·전설 9종 모션 프롬프트](corelock-16/README.md)
 
 게임에 적용하기 전의 디자인 시안입니다.
 
