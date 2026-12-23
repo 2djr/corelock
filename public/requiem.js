@@ -31,8 +31,8 @@ window.requiem = (THREE, H) => {
     drift(M, () => hourglass(M, 1), tumble);
 
     // 까마귀: 총에 앉아 있고, 발을 디딘 자리(nest)를 기준으로 통째로 옮겨 다닌다(st.crow)
-    const S = N.s, rise = (o, t, st) => { const u = Math.sin(t * 1.5) * .5 + .5; o.scale.set(1 + .012 * u, 1 + .014 * u, 1); };
-    const perch = fn => (o, t, st) => { fn(o, t, st); ride(o, st, N); }, spread = sx => ([x, y, z]) => [x + sg(x) * .015, y, z];
+    const S = N.s, rise = (o, t, st) => { const u = Math.sin(t * 1.5) * .5 + .5; o.quaternion.identity(); o.scale.set(1 + .012 * u, 1 + .014 * u, 1); };
+    const perch = fn => Object.assign((o, t, st) => { fn(o, t, st); ride(o, st, N); }, { crow: 1 }), spread = sx => ([x, y, z]) => [x + sg(x) * .015, y, z];
     const nod = (o, t, st) => { const h = Math.floor(t * .7), f = sm(t * .7 - h, 0, .16), at = n => Math.sin(n * 12.9898) * .5, s = st.crow ? 0 : 1 - (st.tame || 0); q4.setFromEuler(E.set((st.nod || 0) + .03 * Math.sin(t * 1.5) + s * .12 * mix(at(h), at(h + 1), f), (st.look || 0) + s * .3 * mix(at(h * 1.7 + 3), at(h * 1.7 + 4.7), f), (st.tilt || 0) + s * .14 * mix(at(h * 2.3), at(h * 2.3 + 2.3), f))); o.quaternion.copy(q4); }; // 새답게 뚝뚝 끊어 고개를 돌린다
     drift(NECK, () => put('head'), perch(nod));
     if (!lo) { const eyeX = (() => { const p = R.hi.find(p => p.n === 'head'), v = p.V || (p.V = H.unpack(p.v, Int16Array)); let x = 0, d = 9; for (let i = 0; i < v.length; i += 5) { const e = Math.hypot(v[i + 1] / 3000 - EYE[1], v[i + 2] / 3000 - EYE[0]); if (e < d) d = e, x = v[i] / 3000; } return x; })();
@@ -45,6 +45,24 @@ window.requiem = (THREE, H) => {
       const crest = z => { const q = cl(z * 10, 0, 24.99), i = Math.floor(q); return mix(top[i], top[i + 1], q - i); };
       drift(FEET, () => { for (let i = 0; i < 24; i++) { const n = ['q2', 'q3', 'q1', 'q4'][i % 4], p = all.find(p => p.n === n), [ry, rz] = p.r, v = p.V || (p.V = H.unpack(p.v, Int16Array)), z0 = .14 + i * .09, e = [0, 1, -1][i % 3] * .13 * (i < 3 ? .5 : 1), k = .4; let cy = 0, cz = 0; for (let q = 0; q < v.length; q += 5) { cy += v[q + 1] / 3000 - ry; cz += v[q + 2] / 3000 - rz; } const m = Math.hypot(cy, cz), a = cz / m, b = cy / m; // 뿌리에서 가운데로 가는 쪽을 등의 앞뒤에 맞춘다
         plume(n, ([x, y, z]) => { const l = ((z - rz) * a + (y - ry) * b) * k, d = ((y - ry) * a - (z - rz) * b) * k * 1.2 + e * (1 + l), u = z0 + l; return [d, crest(Math.max(.2, u)) + .02 + .01 * (i % 3) + Math.abs(x) * .15 - d * d * .9, u]; }, .05, 2.5); } }, perch(rise)); }
+
+    // 옆구리의 깃: 날개를 펴면 드러나는 자리
+    if (!lo) drift(FEET, () => { for (let i = 0; i < 12; i++) { const n = ['q2', 'q3', 'q1', 'q4'][i % 4], p = all.find(p => p.n === n), v = p.V || (p.V = H.unpack(p.v, Int16Array)), [ry, rz] = p.r, row = i % 3, u = Math.floor(i / 3) / 3; let cy = 0, cz = 0; for (let q = 0; q < v.length; q += 5) { cy += v[q + 1] / 3000 - ry; cz += v[q + 2] / 3000 - rz; } const m = Math.hypot(cy, cz), a = Math.atan2(cy, cz) - (-.5 - .1 * row), c = Math.cos(a) * .72, d = Math.sin(a) * .72; plume(n, ([x, y, z]) => { const Y = (y - ry) * c - (z - rz) * d, Z = (z - rz) * c + (y - ry) * d; return [x * .5 + sg(x) * (.3 - .02 * row - .05 * u + .05 * (1 - row * .5)), 1.22 - row * .2 - u * .42 + Y, .12 + u * .95 + Z]; }, 0, 2.5); } }, perch((o, t, st) => { rise(o, t, st); o.visible = st.span > .02; }));
+
+    // 까마귀가 앉은 자리 밑에 숨은 은장식과 보랏빛 통로: 까마귀가 날아가면 솟아오른다(st.reveal)
+    if (!lo) drift([0, .5, 1.1], () => { const line = z => .6 - .1 * (z - .3) - .035 * (z - .3) ** 2; const path = new THREE.CatmullRomCurve3([.15, .6, 1.1, 1.6, 2.1].map(z => V3(0, line(z) + .1, z))); part(new THREE.TubeGeometry(path, 20, .05, 8), lit, 0, 0, 0); part(new THREE.TubeGeometry(path, 20, .024, 6), white, 0, .034, 0);
+      for (const e of [-1, 1]) { part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([.05, .5, 1.1, 1.7, 2.2].map((z, i) => V3(e * [.03, .15, .17, .14, .02][i], line(z) + [.12, .06, .05, .05, .06][i], z))), 24, .034, 6), silver, 0, 0, 0); for (let i = 0; i < 5; i++) { const z = .42 + i * .34, h = .3 - .035 * i, o = part(H.octGeo, silver, e * .13, line(z) + .1 + h * .5, z); o.scale.set(.03, h, .085); o.rotation.set(.5, 0, -e * .3); const j = part(H.octGeo, gem, e * .165, line(z + .17) + .1, z + .17); j.scale.set(.035, .055, .07); } } const o = part(H.octGeo, silver, 0, line(.1) + .2, .12); o.scale.set(.07, .3, .1); o.rotation.x = .35; },
+      (o, t, st) => { const u = st.reveal || 0; o.visible = u > .01; o.scale.set(1, Math.max(.01, u), 1); o.position.y -= .16 * (1 - u) * S; });
+
+    // 펼친 날개: 어깨와 손목에서 꺾이는 두 마디. 까마귀가 날 때만 보이고, 앉으면 몸에 붙은 날개(fold)로 바뀐다
+    if (!lo) for (const e of [-1, 1]) for (const tip of [0, 1]) { const L1 = .92 * S, base = N.feet.clone().add(V3(e * .2, .56, .02).multiplyScalar(S));
+      moving('mag', base.toArray(), () => { const fly = (n, rx, rz, a, len, wide, y) => { const p = all.find(p => p.n === n); if (!p) return; const v = p.V || (p.V = H.unpack(p.v, Int16Array)), [ry, rz0] = p.r; let cy = 0, cz = 0, far = 0; for (let q = 0; q < v.length; q += 5) { cy += v[q + 1] / 3000 - ry; cz += v[q + 2] / 3000 - rz0; } const m = Math.hypot(cy, cz), A = cz / m, B = cy / m; for (let q = 0; q < v.length; q += 5) far = Math.max(far, (v[q + 2] / 3000 - rz0) * A + (v[q + 1] / 3000 - ry) * B);
+          const k = len / far, sa = Math.sin(a), ca = Math.cos(a); H.apexGeo(R, n, lo, ([x, yy, z]) => { const l = ((z - rz0) * A + (yy - ry) * B) * k, d = ((yy - ry) * A - (z - rz0) * B) * k * wide; return [base.x + S * e * (rx + sa * l + ca * d), base.y + S * (y - e * x * .3 - .05 * l * l), base.z + S * (rz + ca * l - sa * d)]; }).slice(0, 2).forEach((geo, i) => raw(part(geo, mats[i], 0, 0, 0))); };
+        const P = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'], Q = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6'];
+        if (tip) { for (let i = 0; i < 8; i++) { const u = i / 7; fly(P[i % 7], .04 + .5 * u, .02 - .1 * u, .3 + 1.02 * u, 1.35 + .5 * Math.sin(u * 2.3), 1.5, -.012 * i); } for (let i = 0; i < 6; i++) { const u = i / 5; fly(Q[i], .02 + .46 * u, -.06 - .08 * u, .35 + .95 * u, .72, 1.25, .05 - .006 * i); } }
+        else { for (let i = 0; i < 7; i++) { const u = i / 6; fly(['r1', 'r2', 'r3', 'r4'][i % 4], .02 + .92 * u, .03, .02 + .3 * u, 1.2 + .1 * u, 1.35, -.01 * i); } for (let i = 0; i < 7; i++) { const u = i / 6; fly(Q[i % 6], .02 + .9 * u, -.06, .05 + .32 * u, .74, 1.3, .045 - .005 * i); } for (let i = 0; i < 6; i++) { const u = i / 5; fly(Q[(i + 2) % 6], .04 + .88 * u, -.12, .1 + .3 * u, .42, 1.2, .08); } }
+        const c = raw(part(new THREE.CapsuleGeometry(.06 * S, (tip ? .5 : .84) * S, 3, 6).rotateZ(P2), H.pm('#15121c', .5, .1), base.x + e * (tip ? .28 : .46) * S, base.y + .02 * S, base.z - .1 * S)); c.scale.set(1, .8, 1.3); });
+      const o = own(g.userData.movers.at(-1)); o.userData.anim = perch((o, t, st) => { const u = st.span || 0; o.visible = u > .02; if (!o.visible) return; const f = st.flap || 0; Q1.setFromEuler(E.set(0, -e * 1.3 * (1 - u), e * f)); if (tip) { o.position.add(v3.set(e * L1, 0, 0).applyQuaternion(Q1)); Q1.multiply(q4.setFromEuler(E.set(0, -e * (1.15 * (1 - u) + .12), e * (st.flap2 || 0)))); } o.quaternion.copy(Q1); o.scale.setScalar(mix(.5, 1, u)); }); }
 
     // 은빛 틀, 손잡이, 아래 깃
     put('body'); if (!knife) { put('grip'); put('tail'); } else { raw(part(H.wrapped(R, wrap, .22, 1.7, 2, lo ? 10 : 22), iron, 0, .04, .55)).scale.y = 1.25; for (const [r, z] of [[.27, -.2], [.27, 1.24], [.31, 1.38]]) raw(part(new THREE.TorusGeometry(r, .045, 6, lo ? 12 : 24), silver, 0, .04, z)).scale.y = 1.2; if (!lo) for (let i = 0; i < 5; i++) raw(part(new THREE.TorusGeometry(.24, .018, 4, 20), silver, 0, .04, .02 + i * .26)).scale.y = 1.25; raw(part(H.octGeo, silver, 0, .04, 1.62)).scale.set(.16, .2, .34); } // 칼은 같은 틀에 곧은 자루
@@ -105,8 +123,37 @@ window.requiem = (THREE, H) => {
   const flash = t => pulse(t - hitAt), pulse = a => { return a > 0 && a < 2 ? Math.min(1, a * 12) * Math.exp(-a * 2.6) : 0; };
   const badge = w => { const m = new THREE.Mesh(plateOf(w), faceMat()); return Object.assign(m, { set(n) { const b = theirs(n || 0); m.material.uniforms.map.value = b.t; } }); }; // 남이 든 총의 숫자판
 
+  // ---- 둘러보기 "금지된 기록": 손과 까마귀는 화면의 자리를 따라 움직이므로, 총의 자세가 정해진 뒤에 놓는다 ----
+  const C1 = new THREE.Matrix4(), C2 = new THREE.Matrix4(), HOME = new THREE.Matrix4().compose(V3(1.56, -1.53, -4.3), new THREE.Quaternion().setFromEuler(new THREE.Euler(.05, 1.588, -.03)), V3(1, 1, 1)).multiply(new THREE.Matrix4().makeTranslation(.1, .85, -.4)).invert(); let last = null;
+  const face = (f, up) => { const z = f.clone().normalize().negate(), x = up.clone().cross(z).normalize(); return new THREE.Quaternion().setFromRotationMatrix(C2.makeBasis(x, z.clone().cross(x), z)); }; // -z를 f로
+  const BEAK = 1.28; // 고개를 숙여 쫄 때 발에서 부리까지
+  function stage(held, w, T, cam, booth, colors) {
+    let arm = held.userData.arm; if (!(T > 0)) { if (arm) { arm.root.removeFromParent(); held.userData.arm = null; } return; } if (!last) return;
+    if (!arm) { arm = held.userData.arm = H.arm(colors); held.add(arm.root); }
+    const gun = held.userData.gun, N = nest(w), S = N.s, st = last.st, F = FIT[w], long = H.grip(w) < -2; if (booth) C1.copy(HOME); else C1.copy(gun.matrixWorld).invert().multiply(cam.matrixWorld);
+    const at = (x, y, z) => V3(x, y, z).applyMatrix4(C1), to = (x, y, z) => V3(x, y, z).transformDirection(C1), up = to(0, 1, 0), body = (x, y, z) => N.feet.clone().add(V3(x, y - FEET[1], z - FEET[2]).multiplyScalar(S));
+    // 까마귀가 내려앉는 손목과 숫자판을 쪼는 자리
+    const near = sm(T, 4.05, 4.5) * (1 - sm(T, 4.84, 5.25)), panel = V3(-.29 * (F ? F[0] : 1), .2 * (F ? F[1] : 1), F ? H.joined(F[2])(1.05) : 1.05), look0 = to(.78, 0, .3), look1 = to(.88, -.05, -.46), close = hump(T, 4.9, 5.2, 5.6, 5.95), feet = at(-1.75 - .5 * close, -.62 - .28 * close, -3.3 + .7 * close).lerp(panel.clone().addScaledVector(look1, -BEAK * S).addScaledVector(up, .3 * S), near).addScaledVector(up, -.12 * (T > 3.05 ? Math.exp(-(T - 3.05) * 5) * Math.sin((T - 3.05) * 13) : 0) - .1 * hop(T, 5.55, .22) + .012 * Math.sin(T * 2.2)), on = face(look0, up).slerp(face(look1, up), near);
+    const elbow = feet.clone().add(to(-.72, -.5, .42).multiplyScalar(4.2)), dir = elbow.clone().sub(feet).normalize(), wrist = feet.clone().addScaledVector(dir, -.62).addScaledVector(up, -.66), elbow2 = wrist.clone().addScaledVector(dir, 5);
+    // 까마귀
+    const rest = N.feet, pitch = a => q4.setFromAxisAngle(X, a); let c = null, span = sm(T, 1.95, 2.3), flap = .5 * Math.sin(T * 9) * sm(T, 2.05, 2.3), beat = 11, fast = 1;
+    if (T > 2.25 && T < 3.05) { const u = sm(T, 2.2, 3.1), a = rest, b = rest.clone().add(V3(-.5, 1.7, .4)), d = feet.clone().addScaledVector(up, 1.1), k = 1 - u, p = a.clone().multiplyScalar(k * k * k).addScaledVector(b, 3 * k * k * u).addScaledVector(d, 3 * k * u * u).addScaledVector(feet, u * u * u); c = { p, q: new THREE.Quaternion().slerp(on, sm(T, 2.3, 2.9)).multiply(pitch(-.35 * hop(T, 2.25, .8))) }; }
+    else if (T >= 3.05 && T < 5.72) { span = 1 - sm(T, 3.1, 3.5) + .55 * hop(T, 5.05, .5) + sm(T, 5.5, 5.72); c = { p: feet, q: on.clone().multiply(pitch(-.78 * peck(T) + .22 * hop(T, 5.02, .5))) }; }
+    else if (T >= 5.72) { const C = V3(M[0], M[1], M[2]); if (F) C.set(0, M[1] * F[1], H.joined(F[2])(M[2])); const o = (x, y, z) => C.clone().add(V3(x, y, z).multiplyScalar(S)), P = [feet, o(-1.75, 1.35, .9), o(-1.55, 1.6, -1.5), o(.2, 1.75, -2.1), o(1.75, 1.8, -.4), o(1.35, 1.7, 1.5), rest.clone().add(V3(.15, .75, .55).multiplyScalar(S)), rest], R = new THREE.CatmullRomCurve3(P, false, 'centripetal'), u = cl((T - 5.72) / .92); span = 1 - sm(T, 6.62, 6.95);
+      if (u < 1) { const e = u * u * (3 - 2 * u) * .4 + u * .6, p = R.getPoint(e), f = R.getTangent(e), i = C.clone().sub(p).setY(0).normalize(), bank = hop(T, 5.8, .74); f.y *= .5; c = { p, q: on.clone().slerp(face(f, V3(0, 1, 0).addScaledVector(i, 1.15 * bank)), sm(T, 5.72, 5.86)).slerp(new THREE.Quaternion(), sm(T, 6.42, 6.64)) }; c.q.multiply(pitch(-.45 * bank)); } }
+    const air = hump(T, 2.1, 2.3, 2.95, 3.15) + hump(T, 5.6, 5.75, 6.5, 6.7); st.crow = c; st.span = span; const w0 = Math.sin(T * 21), w1 = Math.sin(T * 21 - .9); st.flap = .12 + air * (.1 + .62 * w0); st.flap2 = -.1 + air * .5 * w1; st.tame = 1; if (T > 3.05 && T < 5.7) { st.look = -.5 * (1 - near) * hump(T, 3.3, 3.6, 4, 4.3); st.nod = -.3 * peck(T) + .34 * hop(T, 5.02, .5); st.tilt = .2 * hump(T, 3.4, 3.7, 4, 4.2); }
+    for (const m of gun.children) if (m.userData.anim && m.userData.anim.crow) { const u = m.userData; m.position.copy(u.base); m.scale.set(1, 1, 1); u.anim(m, last.t, st); }
+    // 왼손: 총을 받치던 손 → 검지로 쓰다듬기 → 손목에 까마귀 → 다시 총
+    const gz = H.grip(w), hold = long ? (() => { const b = V3(-.38 - .55, -.73, gz); return { p: b, q: face(V3(1, 0, 0), V3(0, -1, 0)), e: b.clone().add(V3(-1.85, -1.52, 4.6)), c: [.5, .8, .8] }; })() : (() => { const p = at(-3.4, -4.6, -3.4); return { p, q: face(to(.6, .5, -.6), up), e: at(-4.4, -7, -1.6), c: [.4, .4, .5] }; })();
+    const touch = (tip, k) => { const q = face(V3(.5, .5, .5), V3(-.8, .5, .1)); return { p: tip.clone().sub(arm.reach.clone().multiplyScalar(k).applyQuaternion(q)), q, e: at(-2.2, -4.8, -2.4), c: [.55, .1, .92] }; }, tap = .03 * Math.sin(T * 7);
+    const poses = [[.5, hold], [1.12, touch(body(-.6, 1.2, -.7), 1)], [1.42, touch(body(-.27, 1.42, -.32), 1)], [1.86, touch(body(-.3, 1.36, .14), 1)], [2.16, touch(body(-.95, 1.1, .1), 1)], [2.72, { p: wrist, q: face(dir.clone().negate().add(up.clone().multiplyScalar(-.1)), up), e: elbow2, c: [.6, .62 + tap, .7 + tap] }], [5.86, 0], [6.72, hold]]; poses[6][1] = poses[5][1];
+    let i = 1; while (i < 7 && poses[i][0] < T) i++; const [ta, A] = poses[i - 1], [tb, B] = poses[i], u = sm(T, ta, tb), on1 = !long || T > .5 && T < 6.72; arm.root.visible = on1 && !(T < .5 || T > 6.8);
+    if (arm.root.visible) arm.pose({ p: A.p.clone().lerp(B.p, u), q: A.q.clone().slerp(B.q, u), elbow: A.e.clone().lerp(B.e, u), up, curl: A.c.map((v, j) => mix(v, B.c[j], u)) });
+  }
+  const hop = (T, a, d) => T > a && T < a + d ? Math.sin((T - a) / d * Math.PI) : 0, hump = (T, a, b, c, d) => sm(T, a, b) * (1 - sm(T, c, d)), peck = T => sm(T, 4.55, 4.72) * (1 - sm(T, 4.76, 5));
+
   // ---- 총의 빛: 모든 처치에 모래시계가 짧게 빛난다. 매 장면 moveGun이 부른다 ----
-  const tune = (u, st, t) => { const k = flash(t); u.quill.value.set(st.quill || 0, Math.max(st.ruffle || 0, k * .8)); u.soul.value = Math.max(st.soul || 0, k * 1.2); st.flare = Math.max(st.flare || 0, k); };
+  const tune = (u, st, t) => { last = { st, t }; const k = flash(t); u.quill.value.set(st.quill || 0, Math.max(st.ruffle || 0, k * .8)); u.soul.value = Math.max(st.soul || 0, k * 1.2); st.flare = Math.max(st.flare || 0, k); };
   const tally = (n, now) => { n = cl(Math.floor(n) || 0, 0, 999999); if (n > count && count >= 0 && now != null && tally.ready) hitAt = now; count = n; tally.ready = 1; };
 
   // 셰이더: 초월의 겉면에서 갈라져 나온다. 금 대신 은이 되비치고, 깃털은 보는 각도에 따라 보라와 푸른빛으로 바뀐다
@@ -116,5 +163,6 @@ window.requiem = (THREE, H) => {
     .replace('vec3 nx = dFdx( n )', `float plume = vPat > 0.5 ? smoothstep( 0.004, 0.05, base.b - base.g * 0.4 ) * ( 1.0 - metal ) * ( 1.0 - lamp ) : 0.0; { float a = dot( n, v ), h = 0.5 + 0.5 * sin( a * 6.0 + vMapUv.x * 17.0 + vMapUv.y * 9.0 + vZ * 0.8 ); base = mix( base * 0.92, base * 0.7 + ( dot( base, vec3( 0.3 ) ) + 0.012 ) * mix( vec3( 0.75, 0.2, 1.7 ), vec3( 0.1, 0.75, 1.6 ), h ), plume * 0.62 ); coat = max( coat, plume * 0.6 ); } vec3 nx = dFdx( n )`);
 
   skull.onload = () => { skullOk = 1; }; skull.src = 'art/gun-requiem-skull.webp';
-  return { hold: [[.95, .16, -.5, .02, .3, 0], [.45, .2, -.4, .03, .42, 0]], gun, panel, vial, nest, solo, badge, tune, tally, vertex, fragment, uniforms: () => ({ quill: { value: new THREE.Vector2() }, soul: { value: 0 } }), corona: [M, 1.7, 'flare', .03, '#e9d8ff', '#7a3cff', .42], get count() { return count; } };
+  const marks = w => { const F = FIT[w]; return { face: [-.3 * (F ? F[0] : 1), .145 * (F ? F[1] : 1), F ? H.joined(F[2])(1.413) : 1.413], big: F ? F[1] : 1, lift: last?.st.lift?.[1] || 0 }; };
+  return { stage, marks, hold: [[.95, .16, -.5, .02, .3, 0], [.45, .2, -.4, .03, .42, 0]], gun, panel, vial, nest, solo, badge, tune, tally, vertex, fragment, uniforms: () => ({ quill: { value: new THREE.Vector2() }, soul: { value: 0 } }), corona: [M, 1.7, 'flare', .03, '#e9d8ff', '#7a3cff', .42], get count() { return count; } };
 };
