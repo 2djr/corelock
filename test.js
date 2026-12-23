@@ -823,11 +823,11 @@ console.log('규칙 점검 통과');
 }
 
 { // 총 스킨: 뽑기 확률과 중복, 규칙(번호 나르기, 주운 총, 처치 효과, 이긴 경기 보상)
-  const g = vm.createContext({ Math }); vm.runInContext(html.slice(html.indexOf('// SKINS-BEGIN'), html.indexOf('// SKINS-END')) + ';Object.assign(globalThis, { TIERS, SKINS, SKIN_GUNS, drawSkin, giftOf, skinTotal, skinLive })', g);
+  const g = vm.createContext({ Math }); vm.runInContext(html.slice(html.indexOf('// SKINS-BEGIN'), html.indexOf('// SKINS-END')) + ';Object.assign(globalThis, { TIERS, SKINS, SKIN_GUNS, drawSkin, giftOf, giftSoon, skinTotal, skinLive })', g);
   const { TIERS, SKINS, SKIN_GUNS, drawSkin, giftOf, skinTotal } = g, total = skinTotal({}), xm = SKINS.findIndex(s => s.gift) + 1;
   assert.strictEqual(total, SKINS.filter(s => !s.gift && s.t >= 0).length * SKIN_GUNS.length); assert.strictEqual(skinTotal({ [xm + 'rifle']: 1 }), total + 1);
   { const end = Date.parse(SKINS[xm - 1].gift + 'T23:59:59+09:00'); assert.strictEqual(giftOf(end), xm, '마지막 날 밤까지 받을 수 있다'); assert.notStrictEqual(giftOf(end + 1000), xm, '기간이 지나면 받을 수 없다'); }
-  { const k = SKINS.findIndex(s => s.pick) + 1, at = d => Date.parse(d + '+09:00'); assert.strictEqual(giftOf(at('2026-12-26T00:00:00')), k, '붉은 양은 26일 0시부터'); assert.strictEqual(giftOf(at('2027-01-01T23:59:59')), k); assert.strictEqual(giftOf(at('2027-01-02T00:00:00')), 0);
+  { const k = SKINS.findIndex(s => s.pick) + 1, at = d => Date.parse(d + '+09:00'); assert.strictEqual(giftOf(at('2026-12-26T00:00:00')), k, '붉은 양은 26일 0시부터'); assert(g.giftSoon(SKINS[k - 1], at('2026-12-25T23:59:59')) && !g.giftSoon(SKINS[k - 1], at('2026-12-26T00:00:00')) && !g.giftSoon(SKINS[xm - 1], 0), '시작 전에만 예고'); assert.strictEqual(giftOf(at('2027-01-01T23:59:59')), k); assert.strictEqual(giftOf(at('2027-01-02T00:00:00')), 0);
     const left = vm.runInContext('((bag, giftOf) => { ' + html.match(/^const giftDone = .*?\};/m)[0] + ' return giftLeft(); })', g); assert.strictEqual(left({ own: {} }, () => k), k); assert.strictEqual(left({ own: { [k + 'knife']: 1 } }, () => k), 0, '하나를 받으면 더 받을 수 없다'); assert.strictEqual(left({ own: { [xm + 'knife']: 1 } }, () => xm), xm, '크리스마스는 11종을 다 받을 때까지'); }
   assert.strictEqual(TIERS.reduce((a, t) => a + t.p, 0), 100); assert(TIERS.every((_, t) => SKINS.some(s => s.t === t))); assert.strictEqual(new Set(SKINS.map(s => s.n)).size, SKINS.length);
   const casts = vm.runInContext('(' + html.match(/const CAST_ART = (\{.*?\});/)[1] + ')', g), read = f => fs.readFileSync(__dirname + '/public/' + f, 'utf8'), relief = vm.runInContext(read('relief.js') + read('apex.js') + ';RELIEF', vm.createContext({})), worlds = read('apexfin.js'), acts = read('finacts.js');
