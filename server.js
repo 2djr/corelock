@@ -52,7 +52,8 @@ const server = http.createServer((req, res) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'no-cache');
   res.end(html);
 });
-new WebSocketServer({ server, maxPayload: 16384 }).on('connection', ws => {
+// 압축: 26명이 1시간이면 1GB를 넘는데, Render가 한 달에 보내 주는 양이 5GB라서. CPU는 조금 더 쓴다
+new WebSocketServer({ server, maxPayload: 16384, perMessageDeflate: true }).on('connection', ws => {
   ws.on('message', async data => {
     try {
       let [room, id, me, evs] = JSON.parse(data);
