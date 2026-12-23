@@ -13,6 +13,8 @@ window.apexKit = THREE => {
   const hand = ({ at, to }, side, x, y, z, f, b, c) => { const m = v => (side > 0 && (v.x *= -1), v), p = m(at(side * x, y, z)); return { p, q: face(m(to(side * f[0], f[1], f[2])), m(to(side * b[0], b[1], b[2]))), e: m(at(side * (x + 1.5), y - 3.4, z + 1.7)), c }; };
   // 총을 쥔 자세: 경기 화면의 손(index.html의 gripGun)이 지금 쥐고 있는 그대로. view가 돌려준 것을 넘긴다
   const holdL = ({ own }) => ({ ...own.hold(1) }), holdR = ({ own }) => { const h = own.hold(0); return { p: h.p.clone(), q: h.q.clone(), e: h.e.clone(), c: [...h.c] }; };
+  // 묶음 안에서 총이 따로 움직일 때(gun): 처음 쥔 오른손을 총에 붙여 함께 옮긴다. 오른손이라 x를 뒤집는다
+  const holdOn = (own, gun, e) => { const h = own.hold(0, 1), a = gun.quaternion, q = new THREE.Quaternion(a.x, -a.y, -a.z, a.w); return { p: h.p.clone().applyQuaternion(q).add(V3(-gun.position.x, gun.position.y, gun.position.z)), q: q.multiply(h.q), e, c: [...h.curl] }; };
   const PMA = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, view4 = new THREE.Vector4();
   // 불티: 자리는 매 장면 여기서 정하고 한 번에 그린다. 뜨거울수록 희고, 식으며 a, b 빛깔로 간다
   const dots = (n, a, b) => { const g = new THREE.BufferGeometry(), P = new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage), D = new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', P); g.setAttribute('dot', D); let i = 0;
@@ -24,5 +26,5 @@ window.apexKit = THREE => {
   const tubes = (list, n = 7, m = 6) => { const g = new THREE.BufferGeometry(), P = [], I = [], A = {}; for (const k in list[0]) A[k] = []; list.forEach(t => { const s = P.length / 3; for (let i = 0; i <= n; i++) for (let j = 0; j < m; j++) { P.push(i / n, (j + i * .5) / m * Math.PI * 2, 0); for (const k in A) A[k].push(...t[k]); if (i < n) { const a = s + i * m + j, b = s + i * m + (j + 1) % m; I.push(a, a + m, b, b, a + m, b + m); } } }); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); for (const k in A) g.setAttribute(k, new THREE.Float32BufferAttribute(A[k], list[0][k].length)); g.setIndex(I); return g; };
   // 셰이더를 처음 쓸 때 멈칫하지 않게, 총을 꺼낼 때 빈 그림으로 한 번 준비해 둔다
   const ready = (o, on) => { const u = o.userData; if (on) { if (u.full) { o.geometry.setDrawRange(...u.full); u.full = null; } o.visible = true; } else { if (!u.once) { u.once = 1; const r = o.geometry.drawRange; u.full = [r.start, r.count]; o.geometry.setDrawRange(0, 0); o.visible = true; } else o.visible = false; } };
-  return { V3, cl, sm, mix, hump, thud, face, view, blend, arms, hand, holdL, holdR, dots, tubes, ready, PMA };
+  return { V3, cl, sm, mix, hump, thud, face, view, blend, arms, hand, holdL, holdR, holdOn, dots, tubes, ready, PMA };
 };
