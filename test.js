@@ -45,6 +45,17 @@ use(MAPS1);
   lens.pl.b.a=Math.PI;
   sb.kitTick(lens,11000);
   assert(lens.pl.b.warp>11500 && !lens.pl.b.prism && !lens.pl.c.warp, '렌즈를 보는 적만 화면이 일그러진다');
+  // 미스트: 장막은 우리 팀이 맞는 총알만, 가로지를 때만 약하게 한다. 폭우는 먼 총알만
+  const wet=fixture('mist'), {a:mi,b:en}=wet.pl; mi.pg=0;
+  const shot=(by,q)=>{q.hp=100;sb.hurt(wet,by,q,30,'rifle','body',10100);return 100-q.hp;};
+  assert.deepStrictEqual([shot(en,mi),shot(mi,en)],[30,30]);
+  sb.kitCast(wet,'a',mi,0,10000,60);
+  assert.deepStrictEqual([shot(en,mi),shot(mi,en)],[18,30],'장막은 적의 총알만 약하게');
+  mi.x=600; assert.strictEqual(shot(en,mi),30,'장막을 지나지 않은 총알'); mi.x=500; mi.y=en.y=900; assert.strictEqual(shot(en,mi),30,'장막 옆으로 지난 총알'); mi.y=en.y=500;
+  wet.tools=[]; sb.kitCast(wet,'a',mi,3,10000); assert.strictEqual(shot(en,mi),30,'가까우면 그대로'); en.x=1100; assert.deepStrictEqual([shot(en,mi),shot(mi,en)],[15,30],'먼 적의 총알만 절반'); en.x=650;
+  sb.kitCast(wet,'a',mi,1,10000,200); mi.x=650; en.x=600; sb.kitTick(wet,10500); assert(mi.flow>10500 && !en.flow,'물길은 아군만'); mi.x=500; mi.y=600; mi.flow=0; sb.kitTick(wet,11000); assert(!mi.flow,'물길 밖'); mi.y=500;
+  wet.sm=[{x:650,y:500,r:90},{x:1000,y:500,r:90},{x:610,y:500,r:38,f:0,team:0},{x:620,y:500,r:38,f:0,team:1}]; wet.zn=[0,1].map(team=>({kind:'burn',team,x:600,y:500,r:100})).concat({kind:'ice',team:1,x:600,y:500,r:100});
+  sb.kitCast(wet,'a',mi,2,10000,100); assert.strictEqual(wet.sm.map(o=>o.x).join(),'1000,610','연막과 적의 불장벽만 지운다'); assert.strictEqual(wet.zn.map(z=>z.kind+z.team).join(),'burn0,ice1','적의 불만 끈다');
   const bell=fixture('chime');
   sb.kitCast(bell,'a',bell.pl.a,0,10000,100);
   sb.kitTick(bell,10500);
@@ -53,7 +64,7 @@ use(MAPS1);
   sb.kitTick(bell,11000);
   assert(bell.pl.b.mkT>11000);
   sb.GEO=saved;
-  console.log('신규 40개 스킬과 등불·반향 조건 점검 통과');
+  console.log('서버가 처리하는 44개 스킬과 미스트·등불·반향 조건 점검 통과');
 }
 
 // 규칙 점검
@@ -470,7 +481,7 @@ console.log('규칙 점검 통과');
 // 2026-12-22 기존 요원 20명: 스킬을 쓰면 남에게 한 번 알리고(쓴 사람에게는 아님), 화면의 표가 실제 스킬과 맞는지
 { use(MAPS1); const r = sb.newRoom(); let tt = 1000; const join = (team, char) => sb.step(r, '', {}, [{ t: 'pick', team, char }], tt).id, me = join(0, 'bolt'), foe = join(1, 'bolt');
   sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], tt); while (r.ph !== 'live') { tt += 500; for (const i of [me, foe]) sb.step(r, i, {}, [], tt); }
-  const P = r.pl[me], old = Object.keys(sb.CD_OK).filter(c => !sb.NEW_KITS.includes(c)); assert.strictEqual(old.length, 20);
+  const P = r.pl[me], old = Object.keys(sb.CD_OK).filter(c => !sb.NEW_KITS.includes(c)); assert.strictEqual(old.length, 19);
   for (const c of old) for (let k = 0; k < 4; k++) { P.c = c; P.sk = [2, 2, 2]; P.u = 99; const q0 = r.seq, heard = i => sb.step(r, i, { q: q0 }, [], tt).ev.filter(v => v.t === 'kit');
     sb.step(r, me, {}, [k < 3 ? { t: 'use', k } : { t: 'ult' }], tt); const h = heard(foe); assert.strictEqual(h.length, 1, c + k); assert.deepStrictEqual([h[0].v[0], h[0].v[1]], [me, k]); assert(h[0].v.every(v => v != null)); assert.strictEqual(heard(me).length, 0, c + k + ': 내게 되돌아오지 않음'); }
   P.sk = [0, 0, 0]; P.u = 0; const q0 = r.seq; sb.step(r, me, {}, [{ t: 'use', k: 0 }, { t: 'ult' }], tt); assert(!sb.step(r, foe, { q: q0 }, [], tt).ev.some(v => v.t === 'kit'), '못 쓰면 알리지 않음');
