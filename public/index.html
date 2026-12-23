@@ -373,6 +373,7 @@
 #labhit{position:fixed;right:14px;top:200px;z-index:5;width:250px;box-sizing:border-box;padding:11px 13px 12px;background:#051720e6;border-top:3px solid #ff8a7a;color:#fff;font-size:14px;line-height:1.45;word-break:keep-all;pointer-events:none}#labhit h2{margin:0 0 5px;font-size:18px;line-height:1.25}#labhit p{margin:0 0 6px;color:#c3d3da}#labhit ul{list-style:none;margin:0;padding:0}#labhit li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid #8ccac52e;font-weight:700}#labhit .tip{color:#ffd166}
 body.touch #labhit{right:auto;left:184px;top:214px;width:190px;padding:5px 9px;font-size:12px}body.touch #labhit h2{font-size:14px;margin:0}body.touch #labhit p{margin:0}body.touch #labhit p:not(.tip){display:none}body.touch #labhit li{padding:0;border:0}
 #labSk{position:sticky;top:-26px;z-index:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:0 0 16px;padding:12px 0;background:#051720}#labSk button{padding:10px 13px;text-align:left;font-size:13.5px;line-height:1.4;color:#c3d3da;border-color:#ff8a7a88;word-break:keep-all}#labSk b{display:block;font-size:17px;color:#fff}@media (max-height:560px){#labSk{grid-template-columns:repeat(4,1fr)}#labSk small{display:none}#labSk button{min-height:48px;padding:6px 10px}}
+#touch .bend{width:72px;height:72px;background:#ffd166;color:#1c1500;font-weight:700;z-index:6}body:not(.bend) #touch .bend{display:none}
 body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labshot{right:auto;left:184px;top:214px;width:190px;padding:5px 9px}body.touch #labshot b{font-size:15px}
 #panel #quick .new{color:#ffd984;font-weight:900}
 /* 에이스와 클러치: 문장(feat.js)은 화면 위쪽 32% 자리에, 글자와 그 사람의 카드는 그 아래에 */
@@ -400,6 +401,8 @@ body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labsho
   <button data-k="KeyR" style="right:30px;bottom:260px">장전</button>
   <button data-k="zoom" data-toggle style="right:106px;bottom:302px">조준</button>
   <button data-k="KeyF" style="right:216px;bottom:150px;font-size:12px">설치 해체<br>총 바꾸기</button>
+  <button class="bend" data-k="bendL" style="left:calc(50% - 150px);top:calc(50% - 36px)">◀ 왼쪽</button>
+  <button class="bend" data-k="bendR" style="left:calc(50% + 78px);top:calc(50% - 36px)">오른쪽 ▶</button>
   <button data-k="KeyQ" style="right:30px;bottom:360px">Q</button>
   <button data-k="KeyE" style="right:106px;bottom:378px">E</button>
   <button data-k="KeyC" style="right:182px;bottom:378px">C</button>
@@ -971,10 +974,10 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     C: ['발자국 추적', 20, '10초간 적이 방금 지나간 발자국이 바닥에 보임', () => { me.trackT = 10; }],
     X: ['전체 탐지', 0, '8초간 모든 적의 위치를 팀에 공개', () => { send({ t: 'rv', r: 9999, d: 8 }); ring('ping', me, 600); }] } },
   arc: { name: '아크', role: '선도', ab: {
-    Q: ['휘는 섬광', 18, '앞으로 날아가다 옆으로 휘어 모퉁이 뒤에서 터지는 섬광탄. 왼쪽 이동 키(A)를 누른 채 쓰면 왼쪽, 아니면 오른쪽', () => curveFlash(keys.has('KeyA') ? -1 : 1)],
-    E: ['튕기는 섬광', 18, '벽에 한 번 튕긴 뒤 터지는 섬광탄', bounceFlash],
+    Q: ['휘는 섬광', 18, '앞으로 날아가다 옆으로 휘어 모퉁이 뒤에서 터지는 섬광탄. 누른 뒤 왼쪽 클릭이면 왼쪽, 오른쪽 클릭이면 오른쪽으로 휨. 나는 눈이 안 멂', () => { if (!me.side) { me.bend = !me.bend; return false; } curveFlash(me.side); }],
+    E: ['튕기는 섬광', 18, '벽에 한 번 튕긴 뒤 터지는 섬광탄. 나는 눈이 안 멂', bounceFlash],
     C: ['벽 투시', 22, '3초간 바라보는 방향 좁은 범위의 먼 적까지 벽 너머로 보임 (나에게만)', () => { me.xrayT = 3; }],
-    X: ['섬광 폭풍', 0, '앞쪽 세 곳에 섬광탄을 한꺼번에 던짐', () => { for (const p of spread([200, 400, 600].map(ahead))) flash(p); }] } },
+    X: ['섬광 폭풍', 0, '앞쪽 세 곳에 섬광탄을 한꺼번에 던짐. 나는 눈이 안 멂', () => { for (const p of spread([200, 400, 600].map(ahead))) flash(p); }] } },
   veil: { name: '베일', role: '선도', ab: {
     Q: ['암전', 20, '내 주변의 적 화면이 2초간 깜깜해져 아무것도 안 보임', () => {}],
     E: ['가짜 발소리', 14, '바라보는 곳에서 뛰는 발소리가 2초간 남', () => { const p = aimPt(600); send({ t: 'fstep', ...p }); fakeSteps(p); }],
@@ -1182,7 +1185,7 @@ const cameBack = (() => { try { const b = JSON.parse(sessionStorage.getItem('bac
 let S = null, myId = cameBack && Date.now() - cameBack.at < 7000 ? cameBack.id : '', room = 'main', sel = { team: null, char: cameBack ? cameBack.char : 'bolt' }; // 서버는 8초 동안 자리를 남겨 둔다
 let yaw = 0, pitch = 0, lastT = 0, kick = 0, hurt = 0, healed = 0, lastHp = 100, lastSeq, leftAt = 0;
 const me = { x: 0, y: 0, sp: -1, w: 'pistol', held: false, ammo: 12, rl: 0, fire: 0, cds: { Q: 0, E: 0, C: 0 }, dashT: 0, speedT: 0, rapidT: 0, aimT: 0, slowT: 0, blindT: 0, armT: 0, z: 0, vz: 0, gnd: true, prog: 0, done: false, heat: 0, burst: 0, run: false, slideT: 0, overT: 0, shieldT: 0, trackT: 0, xrayT: 0, senseT: 0, darkT: 0, fireT: 0, markT: 0, launchT: 0, ramT: 0, freeQ: 0, braced: false, anchor: null, pvx: 0, pvy: 0, drone: null, blinkN: 0, blinkUntil: 0, hist: [], histT: 0 };
-const NEWROUND = { invT: 0, slideT: 0, overT: 0, shieldT: 0, trackT: 0, xrayT: 0, senseT: 0, darkT: 0, fireT: 0, markT: 0, launchT: 0, ramT: 0, freeQ: 0, braced: false, anchor: null, drone: null, blinkN: 0, hist: null, histT: 0, rope: null }; // 라운드가 바뀌면 지우는 스킬 상태
+const NEWROUND = { invT: 0, slideT: 0, overT: 0, shieldT: 0, trackT: 0, xrayT: 0, senseT: 0, darkT: 0, fireT: 0, markT: 0, launchT: 0, ramT: 0, freeQ: 0, braced: false, anchor: null, drone: null, blinkN: 0, hist: null, histT: 0, rope: null, bend: false, side: 0 }; // 라운드가 바뀌면 지우는 스킬 상태
 const FL = { inv: 1, shd: 2, und: 4, sil: 8, root: 16, brn: 32, hsh: 64, mk: 128, hvy: 256, tst: 512 }, myFl = () => S && S.my ? S.my.fl || 0 : 0; // 서버가 알려 주는 상태(rules.js의 flags)
 const KIT_ST = ['reflect', 'shell', 'gear', 'plate', 'echo', 'chorus', 'paint', 'hull', 'freeRun', 'jammed', 'prism', 'stain', 'dazzle', 'tar', 'warp']; KIT_ST.forEach((k, i) => FL[k] = 1024 << i); // 신규 요원의 상태. 순서는 rules.js의 KIT_ST와 같아야 한다
 const links = []; // 두 사람을 잇는 줄: 수호 고리, 치유 광선
@@ -6092,6 +6095,7 @@ document.addEventListener('mousemove', e => {
   pitch = Math.max(-1.3, Math.min(1.3, pitch - lim(e.movementY) * 0.0025 * OPT.sens));
 });
 cv.addEventListener('mousedown', e => {
+  if (bending() && e.button !== 1) return bendGo(e.button ? 1 : -1);
   if (e.button === 1) { e.preventDefault(); mark(); } // 휠 클릭: 바라보는 곳에 위치 핑
   if (pickOn() && e.button !== 1) { if (e.button === 0) { audio(); cast(pickMap.k); } else pickMap = null; return; } // 지도에서 왼쪽 클릭은 쓰기, 오른쪽 클릭은 닫기
   if (e.button === 2) mouse.right = true; // 오른쪽 버튼을 누르고 있는 동안 저격총 줌
@@ -6181,6 +6185,7 @@ const press = (k, down) => {
   else if (k === 'knife') { if (down) me.knife = !me.knife; }
   else if (k === 'help') { if (down) say(1); }
   else if (k === 'inspect') { if (down) inspect(); }
+  else if (k === 'bendL' || k === 'bendR') { if (down) bendGo(k === 'bendL' ? -1 : 1); }
   else if (k === 'menu') { if (down) openMenu(); }
   else dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code: k, key: '' }));
 };
@@ -6812,12 +6817,25 @@ function toss(p, fn) { // 멀리 던지는 스킬은 0.3초 날아간 뒤에 터
 }
 const blindIf = (x, y, z) => { const off = Math.atan2(y - me.y, x - me.x) - yaw, half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect); // 터지는 순간 가깝고, 안 가려지고, 화면 안에 보이면 눈이 먼다
   if (S && S.my && S.my.al && dist(me, { x, y }) < 500 && !blocked(me, { x, y, z }) && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < half) { me.blindT = 2; play('blind'); } };
-const flash = (p, c) => { if (!c) p = land(p); else if (M.boxes) p.z = Math.round(M.floor(p.x, p.y, me.z)); const t = performance.now(), who = S.my?.c; fx.push({ z: p.z, z0: me.z, v: ['toss', me.x, me.y, p.x, p.y, c && c.x, c && c.y], t, c: who }, { z: p.z, v: ['fuse', p.x, p.y], t, c: who }); setTimeout(() => { fx.push({ z: p.z, v: ['flash', p.x, p.y, 500], t: performance.now(), c: who }); blindIf(p.x, p.y, p.z); }, 1000); send({ t: 'flash', ...p, cx: c && Math.round(c.x), cy: c && Math.round(c.y) }); }; // 섬광탄: 바로 알리고, 모두의 화면에서 1초 뒤에 터진다
-function curveFlash(side) { // 휘는 섬광: 앞으로 가다가 옆(side 1 = 오른쪽)으로 휘어 떨어진다. 가는 길에 벽이 있으면 그 앞에 떨어진다
-  const c = ahead(260), e = { x: c.x - Math.sin(yaw) * 240 * side, y: c.y + Math.cos(yaw) * 240 * side };
+const flash = (p, c) => { if (!c) p = land(p); else if (M.boxes) p.z = Math.round(M.floor(p.x, p.y, me.z)); const t = performance.now(), who = S.my?.c; fx.push({ z: p.z, z0: me.z, v: ['toss', me.x, me.y, p.x, p.y, c && c.x, c && c.y], t, c: who }, { z: p.z, v: ['fuse', p.x, p.y], t, c: who }); setTimeout(() => { fx.push({ z: p.z, v: ['flash', p.x, p.y, 500], t: performance.now(), c: who }); if (who !== 'arc') blindIf(p.x, p.y, p.z); }, 1000); send({ t: 'flash', ...p, cx: c && Math.round(c.x), cy: c && Math.round(c.y) }); }; // 섬광탄: 바로 알리고, 모두의 화면에서 1초 뒤에 터진다. 아크만 자기 섬광에 눈이 안 먼다
+function curvePath(side) { // 휘는 섬광: 앞으로 가다가 옆(side 1 = 오른쪽)으로 휘어 떨어진다. 가는 길에 벽이 있으면 그 앞에 떨어진다
+  const c = ahead(260), e = { x: c.x - Math.sin(yaw) * 240 * side, y: c.y + Math.cos(yaw) * 240 * side }, at = [];
   let p = { x: Math.round(me.x), y: Math.round(me.y) }, end = 0;
-  for (let i = 1; i <= 20; i++) { const k = i / 20, x = (1 - k) * (1 - k) * me.x + 2 * k * (1 - k) * c.x + k * k * e.x, y = (1 - k) * (1 - k) * me.y + 2 * k * (1 - k) * c.y + k * k * e.y; if (!free(x, y)) break; p = { x: Math.round(x), y: Math.round(y) }; end = k; }
-  flash(p, { x: me.x + (c.x - me.x) * end, y: me.y + (c.y - me.y) * end }); // 끊긴 데까지만 그리게 가운데 점도 줄인다
+  for (let i = 1; i <= 20; i++) { const k = i / 20, x = (1 - k) * (1 - k) * me.x + 2 * k * (1 - k) * c.x + k * k * e.x, y = (1 - k) * (1 - k) * me.y + 2 * k * (1 - k) * c.y + k * k * e.y; if (!free(x, y)) break; at.push(p = { x: Math.round(x), y: Math.round(y) }); end = k; }
+  return { p, at, c: { x: me.x + (c.x - me.x) * end, y: me.y + (c.y - me.y) * end } }; // 끊긴 데까지만 그리게 가운데 점도 줄인다
+}
+const curveFlash = side => { const { p, c } = curvePath(side); flash(p, c); };
+// 휘는 섬광의 방향 고르기: Q를 누르면 두 길이 보이고, 왼쪽이나 오른쪽을 눌러 던진다. Q를 다시 누르면 그만둔다
+const bending = () => me.bend && playing() && S.my && S.my.al && S.my.c === 'arc';
+function bendGo(side) { me.side = side; cast('Q'); me.side = 0; me.bend = false; }
+function drawBend(CW, CH) {
+  const on = bending(); document.body.classList.toggle('bend', !!on); if (!on) return;
+  for (const side of [-1, 1]) {
+    const col = side < 0 ? '#ffd166' : '#82ebda', pts = curvePath(side).at.map((q, i) => new THREE.Vector3(q.x, me.z + 26 - i, q.y).project(camera)).filter(v => v.z < 1).map(v => [(v.x + 1) / 2 * CW, (1 - v.y) / 2 * CH]);
+    ctx.fillStyle = col; pts.forEach(([x, y], i) => { ctx.beginPath(); ctx.arc(x, y, i === pts.length - 1 ? 9 : 3.5, 0, 7); ctx.fill(); });
+    if (!TOUCH) text(side < 0 ? '◀ 왼쪽 클릭' : '오른쪽 클릭 ▶', CW / 2 + side * 110, CH * .62, 20, col);
+  }
+  text(TOUCH ? '던질 방향을 누르세요' : 'Q를 다시 누르면 취소', CW / 2, CH * (TOUCH ? .4 : .66), 15, '#ffffff');
 }
 function curtain(len, d) { // 장막: 앞으로 일직선으로 이어지는 연막. 벽을 만나면 거기서 끝난다
   let t = len; for (const r of hard()) t = Math.min(t, rayRect(me.x, me.y, Math.cos(yaw), Math.sin(yaw), r));
@@ -7435,6 +7453,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   ctx.save(); if (big) ctx.translate((CW - W * ms) / 2, (CH - H * ms) / 2); else ctx.translate(14, 14); ctx.scale(ms, ms);
   if (ms) miniMap(ctx, ms, now, alive, seeing() ? watch : null);
   ctx.restore();
+  drawBend(CW, CH);
   if (pickMap) { // 자리 고르기: 커서 둘레에 효과가 미치는 만큼 원. 쓸 수 없는 자리면 빨강
     const boom = pickMap.k === 'X', what = CHARS[pickMap.c].ab[pickMap.k][0]; ctx.save(); ctx.strokeStyle = pickPt().ok ? '#fff' : '#ff5a5a'; ctx.fillStyle = boom ? 'rgba(255,122,47,.28)' : 'rgba(200,208,220,.35)'; ctx.lineWidth = 2;
     for (const [dx, dy] of boom ? SHELLS : [[0, 0]]) { ctx.beginPath(); ctx.arc(pickMap.x + dx * ms, pickMap.y + dy * ms, (boom ? 150 : 90) * ms, 0, 7); ctx.fill(); ctx.stroke(); }
