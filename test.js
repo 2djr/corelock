@@ -425,7 +425,8 @@ console.log('규칙 점검 통과');
   assert((fl('bolt') & 528) === 528, '시간 정지'); assert(!(fl('gard') & 16), '멀면 안 걸림'); tick(2500); assert(!(fl('bolt') & 16), '2초 뒤 풀림');
   // 스카우트: 감지 말뚝(설치물 sensor), 드론의 훑기는 탐지 + 드론 표시
   park(); at('scout', 1000, 700); ev('scout', { t: 'put', k: 'sensor', x: 1300, y: 700 }); assert(r.ob.some(o => o.k === 'sensor' && o.by === ids.scout), '감지 말뚝');
-  const s1 = r.seq; ev('scout', { t: 'rv', x: 1200, y: 700, r: 200, d: 1.5, dr: 1 }); const pe = r.ev.find(e => e.q > s1 && e.t === 'ping'); assert(pe && pe.v[3] === 1, '드론 표시'); assert(r.rv.some(v => v.team === 0 && v.x === 1200));
+  for (const [x, seen] of [[1300 - 330, true], [1300 - 370, false]]) { const foe = Object.values(r.pl).find(q => q.t === 1); Object.assign(foe, { x, y: 700, al: true }); r.rv = []; tick(600); assert.strictEqual(r.rv.some(v => v.team === 0 && v.x === foe.x), seen, '감지 말뚝 거리 ' + x); park(); }
+  const s1 = r.seq; ev('scout', { t: 'rv', x: 1200, y: 700, r: 300, d: 1.5, dr: 1 }); const pe = r.ev.find(e => e.q > s1 && e.t === 'ping'); assert(pe && pe.v[3] === 1, '드론 표시'); assert(r.rv.some(v => v.team === 0 && v.x === 1200));
   console.log('새 캐릭터 셋(그래비, 블링크, 스카우트) 점검 통과');
 }
 // 2026-12-22 신규 요원 10명: 스킬을 쓴 순간과 걸린 상태가 상대 화면에도 가는지
@@ -786,6 +787,14 @@ console.log('규칙 점검 통과');
   console.log('캐릭터 모형 거리 조절 점검 통과');
 }
 
+{ // 뛰는 사람에게는 어느 팀이든 우리 편이 파랑(1), 상대가 빨강(0). 관전자에게는 팀 색 그대로
+  const ctx = vm.createContext({ S: null, TEAMN: ['레드', '블루'] });
+  vm.runInContext(html.match(/^const hue = .*/m)[0].replace('const', 'var') + '\n' + html.match(/^const sideName = .*/m)[0].replace('const', 'var'), ctx);
+  const see = t => [0, 1].map(q => (ctx.S = { my: { t } }, ctx.hue(q) + ctx.sideName(q))).join();
+  assert.equal(see(0), '1우리 팀,0상대 팀'); assert.equal(see(1), '0상대 팀,1우리 팀'); assert.equal(see(null), '0레드 팀,1블루 팀');
+  console.log('편 색 점검 통과');
+}
+
 { // 캐릭터 20명 모두 체형·옷 표에 있어야 모형이 만들어진다
   const table = n => { const a = html.indexOf(`const ${n} = {`); assert(a >= 0, n); return vm.runInNewContext(`(${html.slice(html.indexOf('{', a), html.indexOf('\n};', a) + 2)})`); };
   const ids = Object.keys(table('SUIT')).sort();
@@ -833,11 +842,11 @@ console.log('규칙 점검 통과');
 }
 
 { // 총 스킨: 뽑기 확률과 중복, 규칙(번호 나르기, 주운 총, 처치 효과, 이긴 경기 보상)
-  const g = vm.createContext({ Math }); vm.runInContext(html.slice(html.indexOf('// SKINS-BEGIN'), html.indexOf('// SKINS-END')) + ';Object.assign(globalThis, { TIERS, SKINS, SKIN_GUNS, drawSkin, giftOf, skinTotal, skinLive })', g);
+  const g = vm.createContext({ Math }); vm.runInContext(html.slice(html.indexOf('// SKINS-BEGIN'), html.indexOf('// SKINS-END')) + ';Object.assign(globalThis, { TIERS, SKINS, SKIN_GUNS, drawSkin, giftOf, giftSoon, skinTotal, skinLive })', g);
   const { TIERS, SKINS, SKIN_GUNS, drawSkin, giftOf, skinTotal } = g, total = skinTotal({}), xm = SKINS.findIndex(s => s.gift) + 1;
   assert.strictEqual(total, SKINS.filter(s => !s.gift && !s.cup && s.t >= 0).length * SKIN_GUNS.length); assert.strictEqual(skinTotal({ [xm + 'rifle']: 1 }), total + 1);
   { const end = Date.parse(SKINS[xm - 1].gift + 'T23:59:59+09:00'); assert.strictEqual(giftOf(end), xm, '마지막 날 밤까지 받을 수 있다'); assert.notStrictEqual(giftOf(end + 1000), xm, '기간이 지나면 받을 수 없다'); }
-  { const k = SKINS.findIndex(s => s.pick) + 1, at = d => Date.parse(d + '+09:00'); assert.strictEqual(giftOf(at('2026-12-26T00:00:00')), k, '붉은 양은 26일 0시부터'); assert.strictEqual(giftOf(at('2027-01-01T23:59:59')), k); assert.strictEqual(giftOf(at('2027-01-02T00:00:00')), 0);
+  { const k = SKINS.findIndex(s => s.pick) + 1, at = d => Date.parse(d + '+09:00'); assert.strictEqual(giftOf(at('2026-12-26T00:00:00')), k, '붉은 양은 26일 0시부터'); assert(g.giftSoon(SKINS[k - 1], at('2026-12-25T23:59:59')) && !g.giftSoon(SKINS[k - 1], at('2026-12-26T00:00:00')) && !g.giftSoon(SKINS[xm - 1], 0), '시작 전에만 예고'); assert.strictEqual(giftOf(at('2027-01-01T23:59:59')), k); assert.strictEqual(giftOf(at('2027-01-02T00:00:00')), 0);
     const left = vm.runInContext('((bag, giftOf) => { ' + html.match(/^const giftDone = .*?\};/m)[0] + ' return giftLeft(); })', g); assert.strictEqual(left({ own: {} }, () => k), k); assert.strictEqual(left({ own: { [k + 'knife']: 1 } }, () => k), 0, '하나를 받으면 더 받을 수 없다'); assert.strictEqual(left({ own: { [xm + 'knife']: 1 } }, () => xm), xm, '크리스마스는 11종을 다 받을 때까지'); }
   assert.strictEqual(TIERS.reduce((a, t) => a + t.p, 0), 100); assert(TIERS.every((_, t) => SKINS.some(s => s.t === t))); assert.strictEqual(new Set(SKINS.map(s => s.n)).size, SKINS.length);
   const casts = vm.runInContext('(' + html.match(/const CAST_ART = (\{.*?\});/)[1] + ')', g), read = f => fs.readFileSync(__dirname + '/public/' + f, 'utf8'), relief = vm.runInContext(read('relief.js') + read('apex.js') + ';RELIEF', vm.createContext({})), worlds = read('apexfin.js'), acts = read('finacts.js');
@@ -858,6 +867,9 @@ console.log('규칙 점검 통과');
   let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647, hit = TIERS.map(() => 0), N = 40000;
   for (let i = 0; i < N; i++) hit[SKINS[drawSkin({}, rnd).k - 1].t]++;
   TIERS.forEach((t, i) => assert(Math.abs(hit[i] / N * 100 - t.p) < 1, `${t.n} 확률 ${hit[i] / N * 100}`));
+  { // 기간 한정은 뽑기로 못 얻는다: 붉은 양과 화이트 크리스마스, 그리고 앞으로 gift를 적을 어떤 스킨도(구미호에 잠깐 적어 본다)
+    for (const n of ['붉은 양', '화이트 크리스마스']) assert(SKINS.find(s => s.n === n).gift, n); assert(SKINS.every(s => s.gift || !s.from && !s.pick), '기간 한정이면 gift를 적는다');
+    const fox = SKINS.find(s => s.n === '구미호'), all = {}; fox.gift = '2099-01-01'; for (let d; d = drawSkin(all, rnd);) { assert(!SKINS[d.k - 1].gift, SKINS[d.k - 1].n + '이(가) 뽑기에서 나옴'); all[d.k + d.w] = 1; } delete fox.gift; assert.strictEqual(Object.keys(all).length, total - SKIN_GUNS.length); }
   const own = {}; for (let i = 0; i < total; i++) { const d = drawSkin(own, rnd); assert(d && !own[d.k + d.w], '가진 스킨이 또 나옴'); assert(!SKINS[d.k - 1].gift && !SKINS[d.k - 1].cup, '선물과 대회 스킨은 뽑기에서 나오지 않는다'); own[d.k + d.w] = 1; } assert.strictEqual(drawSkin(own, rnd), null);
 
   const K = { key: sb.ADMIN_KEY };
@@ -1122,6 +1134,20 @@ console.log('규칙 점검 통과');
   if (process.env.TEST_DATABASE_URL) { const pool = new (require('pg').Pool)({ connectionString: process.env.TEST_DATABASE_URL }); await pool.query('DROP TABLE IF EXISTS daily; ' + TABLE); await run(dailyStore((q, v) => pool.query(q, v)), 'Postgres'); await pool.end(); }
 })().catch(e => { console.error(e); process.exit(1); });
 
+{ // 에이스와 클러치: 누구에게, 1대 몇으로, 언제 나오고 다음 라운드를 얼마나 미루는가
+  const K = { key: sb.ADMIN_KEY }, room = (a, b) => { const s = sb.newRoom(), T = [[], []]; [a, b].forEach((n, t) => { for (let i = 0; i < n; i++) T[t].push(sb.step(s, '', {}, [{ t: 'pick', team: t, char: ['bolt', 'iron', 'haze', 'sona', 'gard'][i] }], 1000).id); }); sb.step(s, '', K, [{ t: 'start', map: 'depot' }], 1000); s.ph = 'live'; s.end = 1e9;
+    const go = (at = 2000) => { const n = s.ev.length; sb.step(s, '', {}, [], at); return s.ev.slice(n).filter(e => e.t === 'feat').map(e => e.v.join()).join(' '); }, kill = (by, q, at = 2000) => { sb.hurt(s, s.pl[by], s.pl[q], 999, 'rifle', 'body', at); return go(at); }; go(); return { s, A: T[0], B: T[1], go, kill }; };
+  { const { s, A, B, kill } = room(3, 3); assert.strictEqual(kill(A[0], B[0]) + kill(A[0], B[1]), ''); assert.strictEqual(kill(A[0], B[2]), [A[0], 1, 3, 0].join(), '에이스'); assert.strictEqual(s.end - 2000, 4700); }
+  { const { s, A, B, kill } = room(3, 3); s.pl[A[0]].eq = { pistol: 19 }; kill(A[0], B[0]); kill(A[0], B[1]); assert(kill(A[0], B[2])); assert.strictEqual(s.end - 2000, 4500 + 4700, '스킨 마무리 다음에 이어서'); }
+  { const { s, A, B, kill } = room(3, 3); kill(A[0], B[0]); kill(A[1], B[1]); assert.strictEqual(kill(A[0], B[2]), '', '나눠 잡으면 에이스가 아니다'); assert.strictEqual(s.end - 2000, 4000); }
+  { const { A, B, kill } = room(3, 3); kill(B[0], A[1]); kill(A[0], B[0]); kill(B[1], A[2]); kill(A[0], B[1]); assert.strictEqual(kill(A[0], B[2]), [A[0], 3, 3, 2].join(), '에이스 클러치: 혼자 남았을 때 둘'); }
+  { const { s, A, B, kill, go } = room(2, 3); kill(B[0], A[1]); s.ph = 'planted'; s.end = 5000; assert.strictEqual(go(6000), sb.atkTeam(s) === 0 ? [A[0], 2, 3, 3].join() : '', '장치로 이겨도 클러치'); }
+  { const { s, A, B, kill } = room(2, 2); kill(B[0], A[1]); Object.assign(s.pl[A[1]], { al: true, hp: 40 }); kill(A[1], B[0]); assert.strictEqual(kill(A[0], B[1]), '', '되살아난 팀원이 있으면 클러치가 아니다'); }
+  { const { A, B, kill } = room(1, 1); assert.strictEqual(kill(A[0], B[0]), '', '1대1 경기에는 없다'); }
+  { const { s, A, B, kill } = room(2, 2); kill(A[0], B[0]); const late = sb.step(s, '', {}, [{ t: 'pick', team: 1, char: 'haze' }], 2000).id; s.pl[late].al = false; assert.strictEqual(kill(A[0], B[1]), [A[0], 1, 2, 0].join(), '도중에 들어온 사람은 빼고 센다'); }
+  { const { s, A, B, kill } = room(3, 2); kill(A[0], B[0]); s.ph = 'planted'; const d = kill(A[0], B[1]); if (sb.atkTeam(s) === 0) assert.strictEqual(d, [A[0], 1, 2, 0].join()); else { assert.strictEqual(d, ''); s.end = 2500; } }
+  console.log('에이스와 클러치 점검 통과');
+}
 // 소리: 코드가 트는 이름이 모두 있는지, 캐릭터마다 시전 소리가 넷인지, 설치·해체 소리 신호가 규칙대로 나가는지
 {
   const g = vm.createContext({ Math, Float32Array, OPT: { vol: 1 } }); vm.runInContext(html.slice(html.indexOf('// SND-BEGIN'), html.indexOf('// SND-END')) + ';Object.assign(globalThis, { SND, CASTS, ROOM, sndKind })', g);
@@ -1131,7 +1157,7 @@ console.log('규칙 점검 통과');
   for (const [n, s] of Object.entries(g.SND)) assert(g.ROOM[s[1]] && s[0] < (n.startsWith('x_') ? 8 : 6) && (s.length === 6 || s.length === 7 && s[6].every(([a, b]) => a < b && b < s[0])), n); // x_: 초월 총의 긴 소리. 일곱째 칸은 정적
   // 소리 설정: 갈래마다 맞게 나뉘고, '장치·알림'에는 아래 것만 남는다(새 소리를 넣고 갈래를 빠뜨리면 여기서 걸린다)
   for (const [n, k] of [['g_rifle', 'gun'], ['bolt', 'gun'], ['step1', 'step'], ['c_boltX', 'skill'], ['boom', 'skill'], ['x_moonfin', 'skin']]) assert(g.SND[n] && g.sndKind(n) === k, n);
-  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'beep beep2 blast buy coins defused defusing door lose mark pad planted planting radio ready round ui win');
+  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'ace beep beep2 blast buy clutch coins defused defusing door lose mark pad planted planting radio ready round shard ui win');
   console.log('소리 점검 통과');
 }
 { // 조준점: 어떤 값이든 80칸 그림 안에 들어가고, 십자의 틈이 가운데를 사이에 두고 똑같다. T자는 위 줄이 없다
