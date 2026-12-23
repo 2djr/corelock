@@ -970,7 +970,7 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     C: ['벽 투시', 22, '3초간 바라보는 방향 좁은 범위의 먼 적까지 벽 너머로 보임 (나에게만)', () => { me.xrayT = 3; }],
     X: ['섬광 폭풍', 0, '앞쪽 세 곳에 섬광탄을 한꺼번에 던짐', () => { for (const p of spread([200, 400, 600].map(ahead))) flash(p); }] } },
   veil: { name: '베일', role: '선도', ab: {
-    Q: ['암전', 20, '내 주변의 적 화면이 2초간 어두워져 가까운 곳만 보이고 미니맵이 가려짐', () => {}],
+    Q: ['암전', 20, '내 주변의 적 화면이 2초간 깜깜해져 아무것도 안 보임', () => {}],
     E: ['가짜 발소리', 14, '바라보는 곳에서 뛰는 발소리가 2초간 남', () => { const p = aimPt(600); send({ t: 'fstep', ...p }); fakeSteps(p); }],
     C: ['시선 감지', 18, '6초간 나를 조준하고 있는 적이 있으면 경고가 뜸', () => { me.senseT = 6; }],
     X: ['투명화', 0, '4초간 적에게 안 보임. 총을 쏘면 풀리고, 아주 가까이 온 적에게는 보임', () => { me.invT = performance.now() + 4000; send({ t: 'st', k: 'cloak' }); }] } },
@@ -4422,9 +4422,8 @@ function visible(q) {
   if (q.covered) return false;
   if (q.detected) return true;
   if (q.fl & FL.inv) return S.my.al && dist(me, q) < 150 && !blocked(me, q); // 투명한 베일은 코앞에서만 보인다
-  const rng = me.darkT > 0 ? 350 : 1300; // 암전에 걸리면 가까운 곳만 보인다
-  if (S.my.al && dist(me, q) < rng && !blocked(me, q)) return true;
-  for (const m of others.values()) if (m.t === S.my.t && dist(m, q) < rng && !blocked(m, q)) return true;
+  if (S.my.al && dist(me, q) < 1300 && !blocked(me, q)) return true;
+  for (const m of others.values()) if (m.t === S.my.t && dist(m, q) < 1300 && !blocked(m, q)) return true;
   return false;
 }
 
@@ -7357,6 +7356,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   ctx.save(); if (big) ctx.translate((CW - W * ms) / 2, (CH - H * ms) / 2); else ctx.translate(14, 14); ctx.scale(ms, ms);
   if (ms) miniMap(ctx, ms, now, alive, seeing() ? watch : null);
   ctx.restore();
+  if (me.darkT > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, me.darkT / .4)})`; ctx.fillRect(0, 0, CW, CH); text(`암전! ${me.darkT.toFixed(1)}초`, CW / 2, CH * 0.36, 24, '#c9b6ff'); } // 베일의 암전: 섬광과 같은 방식으로 완전히 깜깜하다
   if (me.blindT > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, me.blindT / .4)})`; ctx.fillRect(0, 0, CW, CH); text(`섬광! ${me.blindT.toFixed(1)}초`, CW / 2, CH * 0.36, 24, '#555'); } // 섬광과 눈부심: 조준점과 미니맵까지 완전히 하얗고, 끝나기 0.4초 전부터 돌아온다
 
   const role = my && my.t != null ? (my.t === S.atk ? '공격' : '수비') : '';
@@ -7444,7 +7444,6 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     text(my.cr+' CR   /   '+Math.round(ping)+' ms',CW-pad,baseline+8,12,'#9ff3de','right'); }
     if (my.u >= ULT && (me.lastU ?? ULT) < ULT) { ultReadyT = now; play('ready'); } me.lastU = my.u; // 필살기가 막 준비됨
     if (now - ultReadyT < 2000) text(`필살기 준비 완료: [X] ${c.ab.X[0]}`, CW / 2, sy - 18, 22, gc);
-    if (me.darkT > 0) { const g = ctx.createRadialGradient(CW / 2, CH / 2, CH * 0.12, CW / 2, CH / 2, CH * 0.55); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.97)'); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); text(`암전! ${me.darkT.toFixed(1)}초`, CW / 2, CH * 0.3, 24, '#c9b6ff'); } // 베일의 암전: 가운데만 보이고 미니맵도 가려진다
     if (me.invT > performance.now()) { ctx.fillStyle = 'rgba(150,120,255,.16)'; ctx.fillRect(0, 0, CW, CH); text(`투명 ${((me.invT - performance.now()) / 1000).toFixed(1)}초: 적에게 안 보임 (총을 쏘면 풀림, 코앞에서는 보임)`, CW / 2, CH * 0.3, 22, '#d9ccff'); } // 내가 투명한지 내 화면에서 알 수 있게. me.invT = 끝나는 실제 시각(서버의 4초와 맞추려고 화면 프레임 시간을 안 씀)
     if (me.shieldT > 0) { ctx.fillStyle = 'rgba(127,176,255,.28)'; ctx.fillRect(CW * 0.3, CH * 0.45, CW * 0.4, CH * 0.55); text(`방패 ${me.shieldT.toFixed(1)}초: 앞 총알을 막음, 총 못 쏨 (Q로 내리기)`, CW / 2, CH * 0.62, 20, '#dbe8ff'); }
     if (me.senseT > 0) { const aimed = [...others.values()].some(q => { const off = Math.atan2(me.y - q.y, me.x - q.x) - q.a; return q.t !== my.t && dist(me, q) < 1300 && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.15 && !blocked(me, q); }); text(aimed ? '⚠ 누군가 나를 조준하고 있습니다' : '시선 감지 중: 조준하는 적 없음', CW / 2, CH * 0.4, 22, aimed ? '#ff6b6b' : '#9ad0ff'); }
@@ -7696,7 +7695,7 @@ if (LAB) {
   // ---- 스킬 맞아 보기: 상대 하나가 고른 캐릭터로 바뀌어 내 앞에서 그 스킬을 쓰고, 나에게 실제로 걸린 것을 재서 적는다 ----
   let hit = null, who = null, last4 = null;
   const FX = [ // [이름, 걸려 있는가]. 시간은 걸려 있던 동안을 잰 값
-    ['섬광: 화면이 하얘짐', (s, p, now) => me.blindT > 0 && !hit.res.has('눈부심') && !(p.dazzle > now)], ['눈부심', (s, p, now) => p.dazzle > now], ['암전: 화면이 어두워짐', () => me.darkT > 0], ['시간 정지: 못 움직임', (s, p, now) => p.tst > now], ['얼어붙음: 못 움직임', (s, p, now) => p.root > now && !(p.tst > now)],
+    ['섬광: 화면이 하얘짐', (s, p, now) => me.blindT > 0 && !hit.res.has('눈부심') && !(p.dazzle > now)], ['눈부심', (s, p, now) => p.dazzle > now], ['암전: 화면이 깜깜해짐', () => me.darkT > 0], ['시간 정지: 못 움직임', (s, p, now) => p.tst > now], ['얼어붙음: 못 움직임', (s, p, now) => p.root > now && !(p.tst > now)],
     ['느려짐', (s, p, now) => isSlowed() || p.hvy > now || p.tar > now], ['점프 못 함', (s, p, now) => p.hvy > now], ['스킬 봉인', (s, p, now) => p.sil > now], ['총 잠김', (s, p, now) => p.jammed > now], ['불붙음', (s, p, now) => p.brn > now], ['시야에 잉크', (s, p, now) => p.stain > now], ['시야가 갈라짐', (s, p, now) => p.prism > now], ['화면이 일그러짐', (s, p, now) => p.warp > now],
     ['지나간 길이 드러남', (s, p, now) => p.trail > now], ['위치 드러남', (s, p, now) => p.mkT > now || s.rv.some(r => r.team === 1 && r.end > now && near(p, r.x, r.y, r.r))], ['연막 속', (s, p) => s.sm.some(o => near(p, o.x, o.y, o.r))], ['미끄러운 바닥', (s, p) => s.zn.some(z => z.kind === 'ice' && on(s, p, z, z.r))], ['무중력', (s, p) => s.zn.some(z => z.kind === 'grav' && on(s, p, z, z.r))]];
   const hitDone = () => { if (!hit) return; for (const d of [hit.d, hit.m]) if (d) putDoll(d); hit = null; };
