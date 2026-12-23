@@ -4198,8 +4198,12 @@ const nav = q => { if (gs) window.open(GASURL + q, '_top'); else location.search
 if (gs) addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="?"]'); if (a) { e.preventDefault(); nav(a.getAttribute('href')); } });
 const call = (...args) => local ? Promise.resolve(JSON.parse(JSON.stringify(step(local.s, args[1], args[2], args[3], Date.now())))) : gs ? new Promise((ok, fail) => google.script.run.withSuccessHandler(ok).withFailureHandler(fail).sync(...args)) : new Promise((ok, fail) => {
   if (!sock || sock.readyState > 1) { // 끊겼으면 새로 연결
-    sock = new WebSocket(location.origin.replace(/^http/, 'ws'));
-    sock.onmessage = e => pend && pend[0](JSON.parse(e.data));
+    const zip = self.DecompressionStream, s = sock = new WebSocket(location.origin.replace(/^http/, 'ws') + (zip ? '/?z' : '')), got = t => s === sock && pend && pend[0](JSON.parse(t));
+    if (zip) { // 서버가 압축해 보낸 답을 푼다. 답 하나가 한 줄
+      const d = new DecompressionStream('deflate'), w = d.writable.getWriter(), r = d.readable.getReader(), td = new TextDecoder(); let buf = ''; s.binaryType = 'arraybuffer';
+      s.onmessage = e => w.write(e.data).catch(() => s.close());
+      (async () => { for (;;) { const { value, done } = await r.read(); if (done) return; buf += td.decode(value, { stream: true }); const rows = buf.split('\n'); buf = rows.pop(); rows.forEach(got); } })().catch(() => s.close());
+    } else s.onmessage = e => got(e.data);
     sock.onclose = sock.onerror = () => pend && pend[1]();
   }
   pend = [ok, fail];
