@@ -209,6 +209,8 @@
   #login form,#login label{display:flex;flex-direction:column;gap:14px}#login label{gap:6px;font-size:14px;color:#bdd2dd}#login h2{margin:0;font-size:28px}#login p{margin:0;font-size:14px;line-height:1.6;color:#bdd2dd;word-break:keep-all}
   #login input{box-sizing:border-box;width:100%;font:inherit;font-size:17px;padding:12px;border:1px solid #8ccac566;border-radius:0;background:#00121e;color:#fff}#login :focus-visible{outline:2px solid #7df4e5;outline-offset:2px}
   #login button{font:inherit;font-size:15px;padding:10px;border:0;border-radius:0;background:none;color:#7df4e5;cursor:pointer}#login #lgo{background:#c9291c;color:#fff;font-size:17px;font-weight:900;padding:14px}#login button:disabled{opacity:.6}#lerr{color:#ff9a8f;font-size:14px;word-break:keep-all}#lerr:empty{display:none}
+  #menu{box-sizing:border-box;width:min(400px,94vw);padding:28px 30px 30px;border:1px solid #8ccac544;border-top:3px solid #ff5345;border-radius:0;background:#061c28;color:#fff9ec;user-select:none;-webkit-user-select:none}#menu::backdrop{background:#020d17b3}
+  #menu h2{margin:0 0 6px;font-size:28px}#menu p{margin:0 0 20px;font-size:14px;line-height:1.6;color:#bdd2dd;word-break:keep-all}#menu button{display:block;box-sizing:border-box;width:100%;margin-top:10px;padding:14px;border:1px solid #8ccac566;border-radius:0;background:none;color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer}#menu #mquit{border-color:#c9291c;background:#c9291c}#menu button:disabled{opacity:.6}#menu :focus-visible{outline:2px solid #7df4e5;outline-offset:2px}
   #reveal{display:none;position:fixed;inset:0;background:#020d17f2;z-index:5;flex-direction:column;align-items:center;justify-content:center;gap:26px;overflow:auto;padding:20px}
   #reveal.open{display:flex}#cards{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:12px;width:min(92vw,calc(var(--n)*230px))}#cards.wide{width:min(94vw,max(480px,calc(var(--n)*290px)))}#cards.wide small{padding-top:8px}
   #pullName.wide{bottom:auto;top:50%;transform:translateY(-50%)}#pullName .pc{width:min(76vw,150vh);margin:0 auto 3vh;box-shadow:0 0 60px var(--c);animation:finWord .5s both}
@@ -299,7 +301,7 @@
 #fin b{display:block;font-size:46px;line-height:1.05;letter-spacing:.2em;margin-right:-.2em;font-weight:900;color:#fff;text-shadow:0 0 18px var(--c),0 2px 0 rgba(0,0,0,.5);animation:finWord .5s both}
 #fin p{margin:5px 0 0;font-size:17px;font-weight:700;white-space:nowrap}#fin em{font-style:normal;color:var(--t);margin-left:10px}
 #fin.t3 b{font-size:56px}#fin.t4 b{font-size:64px}
-#fin.pup i{display:none}#fin.pup.cine div{bottom:18px}#fin.pup div{padding:7px 60px 9px;animation-duration:var(--life)}#fin.pup b{font-size:30px}#fin.pup p{margin-top:3px;font-size:15px}
+#fin.pup i{display:none}#fin.cine div{bottom:18px}#fin.pup div{padding:7px 60px 9px;animation-duration:var(--life)}#fin.pup b{font-size:30px}#fin.pup p{margin-top:3px;font-size:15px}
 #fin.t5 b{font-size:78px;background:var(--aur) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 14px #5fd8ffb0) drop-shadow(0 2px 0 #0008);animation:finWord .5s both,aur 4s linear infinite}
 #fin.t5 i{background:radial-gradient(ellipse at 50% 45%,transparent 48%,#7df4ff55 88%,#a070ffb0 112%,#ff8ae2 140%)}#fin.t5 div::before,#fin.t5 div::after{background:var(--aur);height:3px}
 @keyframes finEdge{0%{opacity:0}6%{opacity:.85}30%{opacity:.42}80%{opacity:.36}100%{opacity:0}}
@@ -338,6 +340,7 @@
   <button data-k="help" style="right:278px;top:70px;width:52px;height:52px;font-size:12px">도와줘</button>
   <button data-k="mark" style="right:154px;top:70px;width:52px;height:52px;font-size:12px">핑</button>
   <button data-k="Tab" style="right:92px;top:70px;width:52px;height:52px;font-size:12px">점수</button>
+  <button data-k="menu" style="right:402px;top:70px;width:52px;height:52px;font-size:12px">메뉴</button>
 </div>
 <section id="tut" aria-live="polite" hidden><small id="tutI"></small><h2 id="tutT"></h2><p id="tutP"></p><div class="row"><span id="tutN"></span><button id="tutSkip"></button><button id="tutQuit"></button></div></section>
 <div id="shop"><div id="credits"></div><div class="row" id="guns"></div></div>
@@ -359,6 +362,7 @@
     <div id="bview"></div>
   </div>
 </div>
+<dialog id="menu" aria-labelledby="menuT" aria-describedby="menuP"><h2 id="menuT">메뉴</h2><p id="menuP"></p><button id="mback">계속하기</button><button id="mquit">경기 나가기</button></dialog>
 <dialog id="login" aria-labelledby="loginT"><form method="dialog">
 <h2 id="loginT">들어가기</h2><p>처음이면 쓰고 싶은 아이디와 비밀번호를 그냥 넣으세요. 다음에도 똑같이 넣으면 내 코어, 캐릭터, 스킨이 그대로 있습니다.</p>
 <label>아이디<input id="lid" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="2" maxlength="12" pattern="[A-Za-z0-9_가-힣]+" title="한글, 영어, 숫자로 2~12자"></label>
@@ -2483,7 +2487,7 @@ const dustMat = (sk, kind, rise) => new THREE.ShaderMaterial({ defines: { KIND: 
   fragmentShader: DOT_FRAG });
 // ---- 막킬 연출: 영웅 등급부터, 상대 팀의 마지막 한 명을 쓰러뜨리면 그 자리에서 총 스킨의 컨셉이 4초 동안 펼쳐진다. 등급이 오를수록 크고 오래 움직인다 ----
 // 1칸은 등급에 따라 11~21. y 위, -z가 쏜 사람 쪽. q.rig(자리, 움직임(o, T 초), 만들기)는 통째로 움직이는 묶음. 조각은 한 번만 구워 두고 움직이기만 한다
-const FIN_S = [11, 13, 15, 18, 21, 24], FIN_LIFE = [3.9, 3.9, 3.9, 3, 4.5, 6], lifeOf = k => FIN_LIFE[SKINS[k - 1].t], sm = (T, a, b) => { const u = Math.max(0, Math.min(1, (T - a) / (b - a))); return u * u * (3 - 2 * u); }, pop = (T, a, d = .4) => { const u = Math.max(0, Math.min(1, (T - a) / d)) - 1; return u <= -1 ? .001 : 1 + 2.7 * u * u * u + 1.7 * u * u; }, sizeTo = (o, v) => o.scale.setScalar(Math.max(.001, v)), hop = (T, a, d) => T > a && T < a + d ? Math.sin((T - a) / d * Math.PI) : 0;
+const FIN_S = [11, 13, 15, 18, 21, 24], FIN_LIFE = [3.9, 3.9, 3.9, 4, 4.5, 6], lifeOf = k => FIN_LIFE[SKINS[k - 1].t], sm = (T, a, b) => { const u = Math.max(0, Math.min(1, (T - a) / (b - a))); return u * u * (3 - 2 * u); }, pop = (T, a, d = .4) => { const u = Math.max(0, Math.min(1, (T - a) / d)) - 1; return u <= -1 ? .001 : 1 + 2.7 * u * u * u + 1.7 * u * u; }, sizeTo = (o, v) => o.scale.setScalar(Math.max(.001, v)), hop = (T, a, d) => T > a && T < a + d ? Math.sin((T - a) / d * Math.PI) : 0;
 const ringOf = (n, r, fn, a0 = 0) => { for (let i = 0; i < n; i++) { const a = a0 + i * TAU / n; fn(Math.sin(a) * r, -Math.cos(a) * r, a, i); } }; // 둥글게 늘어놓기. a = 0이 쏜 사람 쪽
 const crystalAt = (q, m, x, z, tx, tz, r, l, y = -.2) => { const c = q.put(crystalGeo, m, x, y, z); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(tx, 1, tz).normalize()); c.scale.set(r, l, r); return c; };
 const orb = (q, m, x, y, z, a, b, c, rz = 0) => { const w = Math.max(a, b, c), o = q.put(Sp(1, w > .5 ? 22 : w > .2 ? 14 : 8, w > .5 ? 14 : w > .2 ? 9 : 6), m, x, y, z); o.scale.set(a, b, c); o.rotation.z = rz; return o; };
@@ -2996,7 +3000,7 @@ function buildClassicMap(put) {
     const x = s.x+s.w/2, z = s.y+s.h/2;
     put(new THREE.PlaneGeometry(s.w,s.h).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:siteTex(s.n),transparent:true,depthWrite:false}),x,.5,z);
     const tag = label('거점 '+s.n,'#ffd166',4);
-    tag.position.set(x,WALLH+30,z); mapGroup.add(tag);
+    tag.position.set(x,WALLH+30,z); tag.name='site'; mapGroup.add(tag);
   }
 }
 function buildMap(id) {
@@ -4138,7 +4142,7 @@ function loop() {
   if (tut) tutTick();
   const evs = outbox.splice(0), t0 = performance.now();
   call(room, myId, ADMIN ? { key: adminKey, q: lastSeq } : { x: Math.round(me.x), y: Math.round(me.y), a: +yaw.toFixed(2), z: Math.round(me.z), sp: me.sp, q: lastSeq, pg: Math.round(ping), c: me.cr ? 1 : 0 }, evs)
-    .then(r => { const dt = performance.now() - t0; ping = ping ? ping * 0.8 + dt * 0.2 : dt; fails = 0; apply(r); setTimeout(loop, gs ? 250 : 40); }) // Apps Script는 하루 사용량 제한이 있어 천천히 부른다
+    .then(r => { const dt = performance.now() - t0; ping = ping ? ping * 0.8 + dt * 0.2 : dt; fails = 0; if (evs.some(e => e.t === 'bye')) return goOut(); apply(r); setTimeout(loop, gs ? 250 : 40); }) // Apps Script는 하루 사용량 제한이 있어 천천히 부른다
     .catch(() => { if (ADMIN && !adminKey) return; if (++fails > 3) $('status').textContent = '서버 응답이 없습니다. 잠시 뒤 다시 시도합니다…'; outbox.unshift(...evs.filter(e => e.t !== 'shot' && e.t !== 'hit')); setTimeout(loop, 1000); });
 }
 function apply(r) {
@@ -4831,7 +4835,7 @@ $('modeBtn').textContent=local||gs?'조작 안내':'AI 연습전';
 $('modeBtn').onclick=()=>{if(local||gs)openView('guide');else $('tosolo').click();};
 if(!local)$('console').style.display='none';
 if(local)$('enter').firstChild.textContent='연습 플레이';
-for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift · Ctrl','사격 · 조준|좌클릭 · 우클릭','재장전 · 총 버리기|R · G','총 살펴보기|Y','떨어진 총 바꿔 들기|총 앞에서 F','총 · 근접 무기|1 2 · 3 (휠로도 전환)','위치 핑|Z · 휠 클릭','무기고 여닫기 · 큰 지도|B · M','스킬 · 필살기|Q E C · X','장치 설치 · 해체|4 또는 F 길게 · F 길게','점수판 · 마우스 해제|Tab · Esc','팀 신호 · 항복 투표|. 누르고 1~4 · P','감도 조절 · 시점 회전|[ ] · ← →']){
+for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift · Ctrl','사격 · 조준|좌클릭 · 우클릭','재장전 · 총 버리기|R · G','총 살펴보기|Y','떨어진 총 바꿔 들기|총 앞에서 F','총 · 근접 무기|1 2 · 3 (휠로도 전환)','위치 핑|Z · 휠 클릭','무기고 여닫기 · 큰 지도|B · M','스킬 · 필살기|Q E C · X','장치 설치 · 해체|4 또는 F 길게 · F 길게','점수판|Tab','메뉴 · 경기 나가기|Esc','팀 신호 · 항복 투표|. 누르고 1~4 · P','감도 조절 · 시점 회전|[ ] · ← →']){
   const [label,key]=pair.split('|');const row=document.createElement('div');row.innerHTML=label+'<b>'+key+'</b>';document.querySelector('.manual').append(row);
 }
 openView(!new URLSearchParams(location.search).has('room')?'home':local?'draft':'room');
@@ -4840,7 +4844,7 @@ for (const b of document.querySelectorAll('[data-team]')) b.onclick = () => { se
 let lastSig = '', lobbyOpen = true, wasPlay = false, seated = null; // seated: 자동으로 팀에 앉힌 적이 있는 내 번호. 방장이 뺀 사람을 다시 앉히지 않는다
 function lobbyUI() {
   if (ADMIN) { lobbyOpen = false; $('lobby').style.display = 'none'; return adminUI(); }
-  lobbyOpen = S.ph === 'lobby' || !S.my || S.my.t == null;
+  lobbyOpen = S.ph === 'lobby' || !S.my || S.my.t == null; if (lobbyOpen && $('menu').open) $('menu').close();
   $('lobby').style.display = lobbyOpen ? 'flex' : 'none';
   if (!lobbyOpen) { wasPlay = true; if ($('login').open) $('login').close(); return; }
   if (document.pointerLockElement) document.exitPointerLock();
@@ -5002,7 +5006,7 @@ function shopUI() {
   shopState = state;
   $('shop').style.display = open ? 'block' : 'none';
   if (!open) return;
-  $('credits').textContent = '무기고　 /　 '+S.my.cr+' CR　　　 1–0 무기　 Y U 방탄복　 J K L 스킬　 Shift + 숫자 선물　 B 닫기　 Esc 마우스 해제';
+  $('credits').textContent = '무기고　 /　 '+S.my.cr+' CR　　　 1–0 무기　 Y U 방탄복　 J K L 스킬　 Shift + 숫자 선물　 B 닫기　 Esc 메뉴';
   for (const b of document.querySelectorAll('[data-w]')) {
     const id = b.dataset.w, own = id === S.my.w || (ARMOR[id] && S.my.ar === ARMOR[id].ar);
     b.classList.toggle('on', !!own);
@@ -5398,8 +5402,7 @@ addEventListener('click', e => { if (e.target.closest?.('button')) { audio(); pl
 let lastHitSnd = 0, dmgNum = null, killT = 0, lastShot = null, hitDir = null, rlOn = false; // 타격감: 명중음, 피해 숫자, 처치 표시, 맞은 방향
 const hitSound = part => { const t = performance.now(); if (t - lastHitSnd < 40) return; lastHitSnd = t; play(part === 'head' ? 'head' : 'hit', part === 'head' ? 0.9 : 0.8, 0, { rate: jit(0.03) }); };
 let lastGun = 0, myStep = 0;
-// 마무리 한 번: 처치한 자리에 세우고, 저마다 보던 눈 그대로 본다. 볼 눈이 없는 사람(죽었고 따라 볼 팀원도 없음)만 둘레를 도는 화면으로 본다
-const finEye = () => S.my?.al ? { x: me.x, y: me.y, a: yaw } : others.get(follow);
+// 마무리 한 번: 자리를 벽에서 조금 떼고, 쏜 사람 쪽을 보게 세운다. FIN_CUT 뒤에는 어디에 있든, 죽었든 살았든 모두 그 둘레를 도는 화면으로 함께 본다
 const FIN_CUT = 850; let finNow = null, finT = -1e9, finLife = 4; const finGroup = new THREE.Group(); scene.add(finGroup);
 const openWay = (x, y, a, far, walls = hard()) => { for (let d = 14; d < far; d += 14) if (walls.some(r => circRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 3, r))) return d - 14; return far; }; // 그쪽으로 벽까지의 거리
 // 초월의 마무리는 맵 대신 새 세계를 그린다(apexfin.js). 걸린 초를 돌려주고, 아니면 0. 닫히는 원(5.6초부터) 너머로는 다시 내 눈이 보인다
@@ -5409,30 +5412,24 @@ function finStage(x, y, who, F, wide, arc = [-1, 1]) { // arc: 카메라가 도�
   let best = null; const N = 24, reach = Math.max(F * .75, wide) + 14, near = hard().filter(r => circRect(x, y, reach + 110, r)), home = Math.atan2((who?.y ?? y) - y, (who?.x ?? x + 1) - x);
   for (let c = 0; c < 17; c++) { const d = c ? c % 2 ? 45 : 95 : 0, a = (c >> 1) * TAU / 8; if (d && openWay(x, y, a, d + 14, near) < d) continue; const X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d; if (d && Math.abs(M.floor(X, Y) - M.floor(x, y)) > 2) continue;
     const ray = [...Array(N).keys()].map(i => openWay(X, Y, i * TAU / N, reach, near)), at = i => ray[(i + N) % N];
-    for (let i = 0; i < N; i++) { let open = 1e9; for (let j = arc[0]; j <= arc[1]; j++) open = Math.min(open, at(i + j)); const u = Math.min(1, open / (F * .72), at(i - 6) / wide, at(i + 6) / wide, (at(i + 12) + 20) / 60), v = u * (1 + .08 * Math.cos(i * TAU / N - home)) - d * .0012; if (!best || v > best.v) best = { v, u, x: X, y: Y, view: i * TAU / N }; } }
+    for (let i = 0; i < N; i++) { let open = 1e9; for (let j = arc[0]; j <= arc[1]; j++) open = Math.min(open, at(i + j)); const u = Math.min(1, open / (F * .72), at(i - 6) / wide, at(i + 6) / wide, (at(i + 12) + 20) / 60); let see = 1; for (const e of arc) for (let j = -6; j <= 6; j++) see = Math.min(see, at(i + e + j) * (Math.cos(j * TAU / N) / F / .72 + Math.abs(Math.sin(j * TAU / N)) / wide)); // 카메라와 장면 사이에 비스듬히 끼는 상자까지 본다
+      const v = Math.min(u, see) * (1 + .08 * Math.cos(i * TAU / N - home)) - d * .0012; if (!best || v > best.v) best = { v, u, x: X, y: Y, view: i * TAU / N }; } }
   return best;
 }
 const lowRoof = (x, y) => { const f = M.floor(x, y); return M.boxes ? Math.min(1, Math.max(.45, (M.ceil(x, y, f) - f) / 150)) : 1; }; // 천장이 낮은 1층에서는 마무리도 작게
-// 보던 눈 그대로 볼 때의 자리: 눈에서 벽에 가리지 않고, 양옆이 트이고, 코앞이 아닌 곳
-function eyeStage(x, y, eye, F, wide) {
-  let best = null; const near = hard().filter(r => circRect(x, y, wide + 180, r));
-  for (let c = 0; c < 25; c++) { const d = c && [45, 95, 160][(c - 1) >> 3], a = c * TAU / 8; if (d && openWay(x, y, a, d + 14, near) < d) continue; const X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d; if (d && Math.abs(M.floor(X, Y) - M.floor(x, y)) > 2) continue;
-    const view = Math.atan2(eye.y - Y, eye.x - X), D = Math.hypot(eye.x - X, eye.y - Y), way = (e, far) => openWay(X, Y, view + e, far, near), u = Math.min(1, way(TAU / 4, wide) / wide, way(-TAU / 4, wide) / wide, (way(Math.PI, 40) + 20) / 60);
-    const v = Math.min(u, D / F) + (openWay(X, Y, view, D) >= D ? 1 : 0) - .2 * Math.cos(view - eye.a) - d * .0012; if (!best || v > best.v) best = { v, u, x: X, y: Y, view }; }
-  return best;
-}
 function startPup([x, y, k, by]) {
-  const now = performance.now(), sk = SKINS[k - 1], f = finModel(k), eye = finEye(), g = eye ? eyeStage(x, y, eye, f.p.F * (f.p.up || 1), f.p.wide) : finStage(x, y, by === myId ? me : others.get(by), f.p.F, f.p.wide, f.p.arc), s = Math.max(.4, g.u) * (sk.t > 3 ? 1 : 1.15) * lowRoof(g.x, g.y);
-  if (eye) g.view -= f.p.cam(lifeOf(k) * .6).yaw; // 장면이 가장 멋진 쪽이 눈을 향하게
+  const now = performance.now(), sk = SKINS[k - 1], f = finModel(k), g = finStage(x, y, by === myId ? me : others.get(by), f.p.F, f.p.wide, f.p.arc), s = Math.max(.4, g.u) * (sk.t > 3 ? 1 : 1.15) * lowRoof(g.x, g.y);
   finGroup.clear(); finGroup.add(f.root); f.root.position.set(g.x, M.floor(g.x, g.y), g.y); f.root.rotation.y = Math.atan2(Math.cos(g.view), Math.sin(g.view));
   f.q.mirror.visible = slowWindows < 2; // 정말 느린 기기에서는 바닥에 비친 모습만 뺀다
   finNow = { t: now, x: g.x, y: g.y, k, T: sk.t, f, view: g.view, s, s0: s, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }; f.p.sound?.(Math.max(.35, 1 - dist(me, { x, y }) / 1800), panOf({ x, y }) * .6);
 }
 const finSeen = n => { const a = Math.atan2(camera.position.z - n.y, camera.position.x - n.x), d = Math.hypot(camera.position.x - n.x, camera.position.z - n.y); return openWay(n.x, n.y, a, d) >= d; }; // 벽 너머에서 보면 벽 위로 솟은 만큼만 보인다
-function pupFrame(n, T, own, L) { // own: 보던 눈 그대로
-  const { f } = n, { p, q } = f, h = M.floor(n.x, n.y), c = p.cam(n.calm ? L / 2 : T); // calm: 카메라를 세워 둔다
-  n.s = own ? Math.max(n.s0 * .3, Math.min(n.s, Math.hypot(camera.position.x - n.x, camera.position.z - n.y) / p.F / (p.up || 1))) : n.s0; f.root.scale.setScalar(n.s);
-  const shut = T > L - .4 ? lerp(p.wide * 1.25, 0, sm(T, L - .4, L - .03)) : 999, R = p.R; q.u.cut.value = shut / q.mesh.scale.x; n.pull = lerp(n.pull ?? 1, !own || finSeen(n) ? 1 : 0, .2); q.u.pull.value = (p.pull || 110) * n.pull; q.reset(); p.pose(f, T); q.pose(); q.u.time.value = f.f.u.T.value = T; q.u.fy.value = h + 1.4 * n.s; q.u.disc.value = R; for (const o of f.x) { o.u.T.value = T; o.u.cut.value = shut; }
+// 전설의 장면은 3초로 짜여 있다. 남는 1초는 주인공이 보이는 가운데(slow)를 느린 화면으로 늘려 채우고, 처음과 끝은 제 빠르기 그대로다
+const pupTime = (p, T, L) => { const [a, b, len] = p.slow || [0, 1, L]; let lo = 0, hi = T; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (m + (L - len) * sm(m, a, b) < T) lo = m; else hi = m; } return hi; };
+function pupFrame(n, T, own, L) { // own: 아직 보던 눈 그대로
+  const { f } = n, { p, q } = f, h = M.floor(n.x, n.y), t = pupTime(p, T, L), c = p.cam(n.calm ? pupTime(p, L / 2, L) : t); // calm: 카메라를 세워 둔다
+  n.s = own ? Math.max(n.s0 * .3, Math.min(n.s, Math.hypot(camera.position.x - n.x, camera.position.z - n.y) / p.F * 1.15)) : n.s0; f.root.scale.setScalar(n.s);
+  const shut = T > L - .4 ? lerp(p.wide * 1.25, 0, sm(T, L - .4, L - .03)) : 999, R = p.R; q.u.cut.value = shut / q.mesh.scale.x; n.pull = own ? lerp(n.pull ?? 1, finSeen(n) ? 1 : 0, .2) : 1; q.u.pull.value = (p.pull || 110) * n.pull; q.reset(); p.pose(f, t); q.pose(); q.u.time.value = f.f.u.T.value = t; q.u.fy.value = h + 1.4 * n.s; q.u.disc.value = R; for (const o of f.x) { o.u.T.value = t; o.u.cut.value = shut; }
   const o = eo(T, 0, .5); f.f.u.open.value = Math.min(shut, R * eo(T, .05, .8) * 1.1); f.f.u.ring.value = Math.min(shut, R * .8 * o); f.f.u.lit.value = (T < .5 ? 1 : .55 + .45 * sm(T, L - .5, L - .3)) * sm(T, 0, .08); f.f.u.R.value = R;
   if (!own) { const a = n.view + c.yaw, d = p.F * .6516 * n.s * c.d; camera.position.set(n.x + Math.cos(a) * d, h + c.h * n.s, n.y + Math.sin(a) * d); camera.lookAt(n.x, h + c.look * n.s, n.y); }
 }
@@ -5443,16 +5440,16 @@ function startFin([x, y, k, by]) {
   for (let i = 0; i < 12; i++) { const a = i * TAU / 12, c = 1 - openWay(x, y, a, far) / far; ox -= Math.cos(a) * c; oy -= Math.sin(a) * c; }
   const l = Math.hypot(ox, oy), go = l ? Math.min(far * .7, l * far * .3, openWay(x, y, Math.atan2(oy, ox), far) * .6) : 0; if (go) { x += ox / l * go; y += oy / l * go; }
   let view = 0, best = -1; for (let i = 0; i < 12; i++) { const a = i * TAU / 12, d = Math.min(...[-.34, 0, .34].map(e => openWay(x, y, a + e, FIN_S[T] * 17))) * (1 + .15 * Math.cos(a - Math.atan2((who?.y ?? y) - y, (who?.x ?? x + 1) - x))); if (d > best) { best = d; view = a; } }
-  let room = 1; for (let i = 0; i < 6; i++) { const a = i * TAU / 12; room = Math.min(room, (openWay(x, y, a, far) + openWay(x, y, a + Math.PI, far)) / (FIN_S[T] * 8)); } const eye = finEye(), size = FIN_S[T] * Math.max(.55, room) * lowRoof(x, y) * (eye && room === 1 ? Math.max(1, Math.min(1.5, Math.hypot(eye.x - x, eye.y - y) / FIN_S[T] / 14)) : 1); // 좁은 골목에서는 작게, 멀리서 보면 조금 크게
-  if (eye) view = Math.atan2(eye.y - y, eye.x - x); finGroup.clear(); const f = finModel(k); { f.root.scale.setScalar(size); finGroup.add(f.root); f.root.position.set(x, M.floor(x, y), y); f.root.rotation.y = Math.atan2(-Math.cos(view), -Math.sin(view)); } // 정면은 보는 눈 쪽
-  finNow = { life: finLife, t: now, x, y, k, T, f, view, s: size, s0: size, dist: Math.min(best / 1.15, size * 14), calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
+  let room = 1; for (let i = 0; i < 6; i++) { const a = i * TAU / 12; room = Math.min(room, (openWay(x, y, a, far) + openWay(x, y, a + Math.PI, far)) / (FIN_S[T] * 8)); } const size = FIN_S[T] * Math.max(.55, room) * lowRoof(x, y); // 좁은 골목에서는 작게
+  finGroup.clear(); const f = finModel(k); { f.root.scale.setScalar(size); finGroup.add(f.root); f.root.position.set(x, M.floor(x, y), y); f.root.rotation.y = Math.atan2(-Math.cos(view), -Math.sin(view)); } // 정면은 모두가 함께 보는 카메라 쪽
+  finNow = { life: finLife, t: now, x, y, k, T, f, view, s: size, s0: size, dist: Math.min(best / 1.15, size * 11), calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
   finShow(k, by, spot);
 }
 function finShow(k, by, spot) { const sk = SKINS[k - 1], T = sk.t;
   const name = S.roster.find(o => o.id === by)?.n || '', el = $('fin'); $('finName').textContent = name; $('finSkin').textContent = sk.n; el.style.setProperty('--c', sk.c[3]); el.style.setProperty('--t', TIERS[sk.t].c); el.className = ''; void el.offsetWidth; el.className = 'on t' + T + (PUPS[sk.n] ? ' pup' : ''); el.style.setProperty('--life', finLife + 's'); finSound(k, spot);
 }
 function finFrame(now, own) { // 고리와 빛기둥은 매 장면, 조각들은 finPose가 움직인다
-  const n = finNow; if (!n) return; const T = (now - n.t) / 1000; if (T > n.life || S.ph === 'prep') { finNow = null; finGroup.clear(); $('fin').className = ''; document.body.classList.remove('apex'); return; }
+  const n = finNow; if (!n) return; const T = (now - n.t) / 1000; if (T > n.life || S.ph === 'prep') { finNow = null; finT = n.apex ? -1e9 : now - finLife * 1000; finGroup.clear(); $('fin').className = ''; document.body.classList.remove('apex'); return; }
   if (n.apex) return void document.body.classList.toggle('apex', T < 5.7);
   M.ref = n.z ??= M.ref; onLv(n.z, () => finDraw(n, T, own));
 }
@@ -5515,8 +5512,21 @@ const cv = $('c');
 // 고정이 안 되는 환경에서는 커서가 화면 좌우 끝에 닿거나 밖으로 나가면 그 방향으로 계속 돈다.
 let locked = false;
 let lockAt = 0;
-document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; lockAt = performance.now(); if (locked) mouse.nx = 0; });
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; lockAt = performance.now(); if (locked) mouse.nx = 0; else if (!tut && document.hasFocus()) openMenu(); }); // 고정된 동안의 Esc는 브라우저가 가져가서, 고정이 풀린 것으로 안다. 튜토리얼은 카드에 그만하기가 있다
+// ---- 경기 중 메뉴: 계속하기와 나가기. 온라인 경기는 멈추지 않는다 ----
+function openMenu() {
+  if (ADMIN || lobbyOpen || $('menu').open) return;
+  keys.clear(); mouse.down = mouse.right = false; mouse.nx = 0;
+  $('menuP').textContent = tut ? '튜토리얼을 그만하고 나갈 수 있습니다.' : (local ? '' : '메뉴를 열어도 경기는 계속됩니다. ') + '지금 나가면 이번 경기의 승리 보상을 받지 못합니다.';
+  $('menu').showModal();
+}
+function goOut() { // 경기 밖으로: 온라인은 첫 화면, AI 연습전과 튜토리얼은 들어오기 전 화면
+  if (!local) nav('?'); else if (/[?&]solo=1/.test(location.search)) location.href = room === 'main' ? '?' : '?room=' + encodeURIComponent(room); else tutStop('home');
+}
+$('mback').onclick = () => { $('menu').close(); grab({ target: cv }); };
+$('mquit').onclick = () => { if (local) { $('menu').close(); return goOut(); } $('mquit').disabled = true; send({ t: 'bye' }); setTimeout(goOut, 1500); }; // 서버에 알리고 나간다. 답이 없어도 1.5초 뒤에는 나간다
 document.addEventListener('mousemove', e => {
+  if ($('menu').open) return;
   if (!locked) mouse.nx = e.clientX / innerWidth * 2 - 1;
   if (performance.now() - lockAt < 120) return; // 고정이 걸리거나 풀리는 순간 브라우저가 보내는 튀는 값은 버린다
   const lim = v => Math.max(-250, Math.min(250, v)) * (aiming() ? AIMFOV[me.w] / 75 : 1); // 조준 중에는 확대한 만큼 천천히 돈다
@@ -5536,14 +5546,14 @@ cv.addEventListener('mousedown', e => {
 // 마우스 고정: 경기 화면에서 아무 곳이나 클릭하거나 조작 키를 누르면 걸린다 (브라우저 규칙상 클릭이나 키 입력 순간에만 가능).
 // ESC로 풀었거나 다른 창에 다녀온 뒤에도 다음 클릭/키 입력에 다시 걸린다.
 function grab(e) {
-  if (TOUCH || locked || ADMIN || lobbyOpen || tut?.end || !S || e.code === 'Escape' || e.target.closest('button, input, select, a')) return;
+  if (TOUCH || locked || ADMIN || lobbyOpen || $('menu').open || tut?.end || !S || e.code === 'Escape' || e.target.closest('button, input, select, a')) return;
   try { Promise.resolve(cv.requestPointerLock()).catch(() => {}); } catch {}
   // 앉기(Ctrl)와 W를 함께 누르면 브라우저가 탭을 닫는다. 전체 화면에서만 그 키를 게임이 받을 수 있다 (안 되는 브라우저는 아래 beforeunload가 막는다)
   if (!document.fullscreenElement) try { document.documentElement.requestFullscreen().then(() => navigator.keyboard?.lock(['ControlLeft', 'KeyW', 'KeyT', 'KeyN'])).catch(() => {}); } catch {}
 }
 addEventListener('beforeunload', e => { if (keys.has('ControlLeft')) e.preventDefault(); }); // 앉은 채 탭이 닫히려 하면 한 번 물어본다
 document.addEventListener('mousedown', grab); document.addEventListener('keydown', grab);
-document.addEventListener('mouseleave', e => { if (e.clientX <= 0) mouse.nx = -1; else if (e.clientX >= innerWidth - 1) mouse.nx = 1; }); // 밖으로 나간 쪽으로 계속 회전
+document.addEventListener('mouseleave', e => { if ($('menu').open) return; if (e.clientX <= 0) mouse.nx = -1; else if (e.clientX >= innerWidth - 1) mouse.nx = 1; }); // 밖으로 나간 쪽으로 계속 회전
 addEventListener('mouseup', e => { if (e.button === 2) mouse.right = false; else mouse.down = false; });
 // 조준(오른쪽 버튼, 터치는 줌 버튼): 모든 총에서 된다. 화면이 확대되고 탄이 덜 퍼지는 대신 느리게 걷는다. 저격총만 조준경이 뜬다.
 const AIMFOV = { pistol: 62, burst: 62, magnum: 56, smg: 58, shotgun: 64, carbine: 50, rifle: 46, dmr: 32, lmg: 54, sniper: 22 }; // 총마다 다른 확대 (기본 시야각 75)
@@ -5558,7 +5568,8 @@ const TURN = { ArrowLeft: -1, ArrowRight: 1 }; // 트랙패드로 돌리기 불�
 function inspect() { insT = me.rl > 0 ? 0 : performance.now(); const n = SKINS[((me.knife ? bag.eq.knife : S?.my?.sk) || 0) - 1]; if (n?.snd) setTimeout(() => insT && tone(.14, .5, n.snd[0], n.snd[1], n.snd[2]), 900); if (n && insT && SB['x_' + n.deco + 'show']) { showing?.stop(); showing = play('x_' + n.deco + 'show', 1.1); } else if (n?.deco === 'dragon') setTimeout(() => insT && play('roar', 1.1), 3300); } // 총 살펴보기 (Y)
 addEventListener('keydown', e => {
   if(lobbyOpen && !ADMIN){ if(e.code==='Escape'){if(pull)pullNext(true);else openView('home');}return; }
-  if (e.target.tagName === 'INPUT') return;
+  if ($('menu').open || e.target.tagName === 'INPUT') return;
+  if (e.code === 'Escape') { e.preventDefault(); return openMenu(); } // 막지 않으면 같은 Esc가 방금 연 메뉴를 닫는다
   audio();
   if (e.ctrlKey && !ADMIN) e.preventDefault(); // 앉은 채 누른 키가 새로 고침, 저장, 찾기가 되지 않게
   if (MOVE[e.code] || TURN[e.code] || e.code === 'Space' || e.code === 'KeyF' || e.code === 'Tab' || e.code === 'KeyV' || e.code === 'ControlLeft' || e.code === 'Digit4' || e.code.startsWith('Shift')) { keys.add(e.code); e.preventDefault(); }
@@ -5605,6 +5616,7 @@ const press = (k, down) => {
   else if (k === 'knife') { if (down) me.knife = !me.knife; }
   else if (k === 'help') { if (down) say(1); }
   else if (k === 'inspect') { if (down) inspect(); }
+  else if (k === 'menu') { if (down) openMenu(); }
   else dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code: k, key: '' }));
 };
 for (const b of document.querySelectorAll('#touch button')) {
@@ -6687,9 +6699,10 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     const q = others.get(watch), qe = EYE - (q.cz ? 10 : 0) + q.z;
     camera.position.set(q.x, qe, q.y); camera.lookAt(q.x + Math.cos(q.a), qe, q.y + Math.sin(q.a));
   } else { camera.position.set(W / 2, Math.max(H, W / camera.aspect) / 1.45, H / 2 + 1); camera.lookAt(W / 2, 0, H / 2); }
-  const cine = !!finNow && (finNow.apex ? now - finNow.t > FIN_CUT && apexT(now) < 5.5 : !alive && !others.has(watch)); if (cine) alive = false; // 초월만 모두 새 세계로 넘어가고, 나머지는 보던 눈 그대로
+  const cine = !!finNow && (now - finNow.t > FIN_CUT && apexT(now) < 5.5 || !finNow.apex && !alive && !others.has(watch)); if (cine) alive = false; // 어디에 있든 모두 같은 장면으로 본다. 볼 눈이 없는 사람은 처음부터
   finFrame(now, !cine); const fp = alive || others.has(watch) || !!finNow;
   scene.fog.far = fp ? 3200 : 1e6; scene.fog.near = fp ? 900 : 1e6 - 1;
+  for (const o of mapGroup.children) if (o.name === 'site') o.visible = !cine; // 거점 글자가 마무리를 가리지 않게
   if (mapGroup.userData.roofs) mapGroup.userData.roofs.visible = fp; // 위에서 내려다볼 때는 집 지붕을 걷어 안이 보이게 한다
   if (!alive && others.has(watch) && models.has(watch)) models.get(watch).visible = false;
   const zoom = scoped(), ads = alive && aiming(), rush = alive && (me.dashT > 0 || me.launchT > 0) ? 8 : 0, fov = ads ? AIMFOV[me.w] : 75 + rush; // 돌진할 때 시야가 살짝 넓어져 빨라 보인다
@@ -6870,7 +6883,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       });
       ctx.restore();
     }
-    if (!cine || !finNow?.f?.q) { ctx.drawImage(statusStrip,0,CH-height);
+    if (!cine) { ctx.drawImage(statusStrip,0,CH-height);
     text(my.cr+' CR   /   '+Math.round(ping)+' ms',CW-pad,baseline+8,12,'#9ff3de','right'); }
     if (my.u >= ULT && (me.lastU ?? ULT) < ULT) { ultReadyT = now; play('ready'); } me.lastU = my.u; // 필살기가 막 준비됨
     if (now - ultReadyT < 2000) text(`필살기 준비 완료: [X] ${c.ab.X[0]}`, CW / 2, sy - 18, 22, gc);
@@ -6936,12 +6949,13 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       text(tip2,CW/2,y+1,active?17:14,active?'#ffd166':'#e8edf5','center',width-14);
     }
   }
-  if (!alive && others.has(watch)) text('관전 중: ' + others.get(watch).n + (ADMIN ? '' : ' (클릭하면 다음 팀원)'), CW / 2, 84, 20, '#ffd166');
+  if (!alive && !cine && others.has(watch)) text('관전 중: ' + others.get(watch).n + (ADMIN ? '' : ' (클릭하면 다음 팀원)'), CW / 2, 84, 20, '#ffd166');
   document.body.classList.toggle('play', !ADMIN && !lobbyOpen);
-  if (!ADMIN && !lobbyOpen && !locked && alive && !TOUCH) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(CW/2-149,70,298,30);text('클릭하여 조준　 /　 ESC 마우스 해제',CW/2,90,13,'#d5f6f0'); }
+  if (!ADMIN && !lobbyOpen && !locked && alive && !TOUCH) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(CW/2-149,70,298,30);text('클릭하여 조준　 /　 ESC 메뉴 · 나가기',CW/2,90,13,'#d5f6f0'); }
   if (S.pz) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, CH / 2 - 60, CW, 90); text('일시정지', CW / 2, CH / 2, 44, '#ffd166'); }
   if (S.ph === 'prep') text(`${role} 준비! ${tm}`, CW / 2, CH / 2 - 80, 44, '#ffd166');
   if (S.msg !== msgWas) { msgWas = S.msg; msgT = now; }
+  if (!finNow?.apex && (my?.al || others.has(watch))) for (const t of [FIN_CUT, finLife * 1000]) { const a = 1 - Math.abs(now - finT - t) / 170; if (a > 0) { ctx.fillStyle = `rgba(4,12,20,${a})`; ctx.fillRect(0, 0, CW, CH); } } // 보던 눈과 마무리 장면을 오갈 때 잠깐 어두워진다
   const stay = finNow && !finNow.apex ? Math.max(0, Math.min(1, (1500 - now + msgT) / 300)) : 1; // 마무리가 피어나면 알림 띠가 비켜 준다
   if (S.msg && stay) { ctx.globalAlpha = stay; const CH = finNow ? 392 : hud.height, k = Math.min(1, (now - msgT) / 250), bw2 = CW * (0.3 + 0.7 * k); const g = ctx.createLinearGradient(CW / 2 - bw2 / 2, 0, CW / 2 + bw2 / 2, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(10,14,24,.78)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(CW / 2 - bw2 / 2, CH / 2 - 128, bw2, 76); ctx.fillStyle = 'rgba(255,209,102,.8)'; ctx.fillRect(CW / 2 - bw2 * 0.3, CH / 2 - 128, bw2 * 0.6, 2); ctx.fillRect(CW / 2 - bw2 * 0.3, CH / 2 - 54, bw2 * 0.6, 2); ctx.globalAlpha = k * stay; text(S.msg, CW / 2, CH / 2 - 76, 40 + (1 - k) * 16, '#ffd166', 'center', CW * 0.9); ctx.globalAlpha = 1; } // 라운드 알림: 가운데 띠가 펼쳐지며 글자가 들어온다
   if (tut) tutMark();
@@ -7024,7 +7038,7 @@ const tutBtns = () => { for (const b of document.querySelectorAll('[data-tut]'))
 tutBtns();
 for (const b of document.querySelectorAll('[data-tut]')) b.onclick = () => { if (local) tut = { i: -1 }; else location.href = (room === 'main' ? '?' : '?room=' + encodeURIComponent(room) + '&') + 'solo=1&tut=1'; };
 $('tutSkip').onclick = () => { $('tutSkip').blur(); tut.end ? tutStop('draft') : tutGo(); };
-$('tutQuit').onclick = () => { if (/[?&]solo=1/.test(location.search)) location.href = room === 'main' ? '?' : '?room=' + encodeURIComponent(room); else tutStop('home'); };
+$('tutQuit').onclick = goOut;
 
 // 방 이름: 웹 앱 주소 뒤에 ?room=이름, 관리자 화면: ?admin=1
 function boot(q) {
