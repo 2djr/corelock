@@ -926,7 +926,8 @@ const barBox = b => [b[0], b[1], b[2], b[3], b[8] || 0, (b[8] || 0) + 66]; // �
 const barCut = (x, y, z, dx, dy, dz, b) => rayBox(x, y, z, dx, dy, dz, barBox(b));
 // 연막은 공 모양이다. 천장 밑에서는 납작해진다. 직선이 그 안을 지나는가
 const smokeH = (m, x, y, r, z) => Math.min(r, ...[[0, 0], [.7, 0], [-.7, 0], [0, .7], [0, -.7]].map(([a, b]) => m.ceil(x + a * r, y + b * r, z) - z));
-function smokeCut(m, [x, y, r, z = 0], a, b, k = 1) { // a, b = [x, y, 높이]
+function smokeCut(m, [x, y, r, z = 0, f], a, b, k = 1) { // a, b = [x, y, 높이]. f가 있으면 엠버의 불장벽 한 칸(그 방향으로 선 얇은 판)
+  if (f != null && m.boxes) { const c = Math.cos(f), s = Math.sin(f), dx = b[0] - a[0], dy = b[1] - a[1]; return rayBox((a[0] - x) * c + (a[1] - y) * s, (a[1] - y) * c - (a[0] - x) * s, a[2], dx * c + dy * s, dy * c - dx * s, b[2] - a[2], [-30, -4, 60, 8, z, z + 60]) < 1; }
   if (!m.boxes) z = 0; const q = m.boxes ? r / smokeH(m, x, y, r, z) : 0, p = [a[0] - x, a[1] - y, (a[2] - z) * q], d = [b[0] - a[0], b[1] - a[1], (b[2] - a[2]) * q];
   const t = Math.max(0, Math.min(1, -(p[0] * d[0] + p[1] * d[1] + p[2] * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2 || 1)));
   return Math.hypot(p[0] + d[0] * t, p[1] + d[1] * t, p[2] + d[2] * t) < r * k;
@@ -1010,7 +1011,7 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     X: ['명사수의 총', 0, '전용 저격총을 공짜로 받음 (들고 있던 총은 바닥에 떨어짐)', () => S.my.w !== 'sniper' && undefined] } },
   ember: { name: '엠버', role: '화력', ab: {
     Q: ['화염병', 18, '5초간 그 위의 적이 계속 피해를 입는 불', () => zone(aimPt(450), 'burn', 100, 5)],
-    E: ['불길 벽', 20, '앞으로 길게 뻗는 불을 5초간 깔아 길을 막음', () => { for (const p of spread([90, 180, 270, 360, 450, 540].map(ahead), 60)) zone(p, 'burn', 48, 5); }],
+    E: ['불길 벽', 20, '앞으로 길게 뻗는 불길을 5초간 깔고, 그 양옆에 시야를 가리는 불장벽을 세움. 불에 닿은 적은 계속 피해를 입음', () => { const w = { t: 'fwall', x: Math.round(me.x), y: Math.round(me.y), z: here().z, a: +yaw.toFixed(2) }; setTimeout(() => send(w), 300); for (const p of spread([90, 180, 270, 360, 450, 540].map(ahead), 60)) zone(p, 'burn', 48, 5); }],
     C: ['불타는 탄환', 20, '4초간 내 총에 맞은 적에게 불이 붙어 3초간 추가 피해', () => { me.fireT = 4; }],
     X: ['불바다', 0, '아주 넓은 불을 7초간 깔아 둠', () => zone(aimPt(500), 'burn', 220, 7)] } },
   fuse: { name: '퓨즈', role: '화력', ab: {
@@ -1189,7 +1190,7 @@ const leveled = a => { a.push = (...o) => { for (const e of o) e.z ??= M ? M.ref
 leveled(fx);
 const playing = () => S && (S.ph === 'live' || S.ph === 'planted');
 const barriers = () => !extra.length && !S.br.length ? S.br : S.br.filter(b => !b[6]).concat(extra.filter(o => o.r).map(o => o.r)); // 미러의 가짜 벽(7번째 값)은 아무것도 막지 않는다
-const hushed = (q, fl) => fl & FL.hsh && smokes().some(([x, y, r]) => Math.hypot(q.x - x, q.y - y) < r); // 헤이즈의 연막 은신: 연막 안에서는 소리도 탐지도 없다
+const hushed = (q, fl) => fl & FL.hsh && smokes().some(([x, y, r, , f]) => f == null && Math.hypot(q.x - x, q.y - y) < r); // 헤이즈의 연막 은신: 연막 안에서는 소리도 탐지도 없다
 const steady = () => me.aimT > 0 || me.slideT > 0 || me.braced; // 총알이 퍼지지 않는 상태
 const smokes = () => !extra.length ? S.sm : S.sm.concat(extra.filter(o => o.s).map(o => o.s));
 const eye = () => EYE - (me.cr ? 10 : 0) + me.z; // 내 눈높이
@@ -5876,7 +5877,7 @@ function worldSound(now) { // 서버에서 새 상태가 올 때마다: 새로 �
   if (my && ac && my.c !== castsOf) bakeCasts(castsOf = my.c); bakeKits();
   if (had && had.sp === S.sp && playing()) {
     const fresh = (now2, old, same, name, far) => { const n = now2.filter(o => !old.some(q => same(o, q))).map(o => [o, name(o)]).filter(o => o[1]).sort((a, b) => dist(me, a[1][1]) - dist(me, b[1][1]))[0]; if (n) at(n[1][0], n[1][1], far); }; // 한꺼번에 여럿 생기면 가장 가까운 하나만
-    fresh(cur.sm, had.sm, (a, b) => a[2] === b[2] && Math.hypot(a[0] - b[0], a[1] - b[1]) < 40, o => ['smoke', { x: o[0], y: o[1] }], 1100);
+    fresh(cur.sm, had.sm, (a, b) => a[2] === b[2] && Math.hypot(a[0] - b[0], a[1] - b[1]) < 40, o => o[4] == null && ['smoke', { x: o[0], y: o[1] }], 1100); // 불장벽은 함께 깔리는 불 장판 소리가 난다
     fresh(cur.zn, had.zn, (a, b) => a[0] === b[0] && a[1] === b[1] && a[3] === b[3], o => [ZNS[o[3]] || 'trap', { x: o[0], y: o[1] }], 1100);
     fresh(cur.br, had.br, (a, b) => a[4] === b[4], o => ['wall', { x: o[0] + o[2] / 2, y: o[1] + o[3] / 2 }], 1100);
     fresh(had.br.filter(o => o[5] < 70), cur.br, (a, b) => a[4] === b[4], o => ['crash', { x: o[0] + o[2] / 2, y: o[1] + o[3] / 2 }], 1100);
@@ -6348,6 +6349,8 @@ const newVol = fxMat(`varying vec3 vN, vV, vP; varying float vD; uniform float k
 const SOLIDM = { side: THREE.DoubleSide };
 const newWal = fxMat('varying vec3 w; varying vec3 o; uniform vec3 sz; void main() { o = position; w = position * sz; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }', FXHEAD + `varying vec3 w, o;
   void main() { vec2 p = vec2( sz.x > sz.z ? w.x : w.z, w.y ); vec2 e = vec2( .5 * max( sz.x, sz.z ) - abs( p.x ), .5 * sz.y - abs( p.y ) ); float ed = min( e.x, e.y ), n = texture2D( nz, p * .012 ).r; vec3 c;
+    if ( kind > 3.5 ) { vec2 q = vec2( p.x + k, p.y ); float hy = o.y + .5, v = texture2D( nz, q * vec2( .011, .005 ) - vec2( 0., time * .5 ) ).r * .6 + texture2D( nz, q * vec2( .026, .011 ) - vec2( time * .05, time * .85 ) ).g * .5; if ( hy > .62 + v * .55 ) discard;
+      float t = v + ( 1. - hy ) * .55; c = mix( vec3( .34, .04, .01 ), c1, smoothstep( .45, .8, t ) ); c = mix( c, c2, smoothstep( .8, 1.15, t ) ); gl_FragColor = vec4( c, 1. ); return; }
     if ( kind < .5 ) { float h = texture2D( map, p * .022 ).g, s = smoothstep( .85, 1., sin( p.y * .06 - time * 2.2 ) ), m = texture2D( nz, p * .008 + vec2( 0., - time * .12 ) ).g; c = mix( c1 * ( .42 + m * .35 ), c2, smoothstep( .4, .75, h ) * ( .45 + s * .55 ) ); c = mix( c, c2, smoothstep( 5., 0., ed ) ); }
     else if ( kind > 1.5 ) { vec3 nn = abs( normalize( cross( dFdx( w ), dFdy( w ) ) ) ); p = nn.y > .7 ? w.xz : vec2( nn.x > nn.z ? w.z : w.x, w.y ); vec2 hs = nn.y > .7 ? sz.xz : vec2( nn.x > nn.z ? sz.z : sz.x, sz.y ); e = .5 * hs - abs( p ); ed = min( e.x, e.y ); float lit = nn.y > .7 ? 1.06 : nn.x > nn.z ? .84 : 1.;
       if ( kind < 2.5 ) { vec2 g = ( p + .5 * hs ) / ( hs / max( vec2( 1. ), floor( hs / 25. + .5 ) ) ), ce = floor( g ), f = fract( g ); bool odd = mod( ce.x + ce.y, 2. ) > .5; float dg = odd ? f.x - f.y : f.x + f.y - 1., t = fract( sin( dot( ce + step( 0., dg ) * .37, vec2( 12.98, 78.23 ) ) ) * 437.58 ), cr = min( min( abs( dg ) * .7, min( f.x, 1. - f.x ) ), min( f.y, 1. - f.y ) ) * 25.;
@@ -6482,7 +6485,7 @@ const KITDRAW = {
   moth2(o) { const k = Math.max(0, 1 - o.t / 1.8); decal('moth2', o.x, o.y, o.r * o.g, o.a, .5 + .5 * k); const m = decal('moth2', o.x, o.y, 1, 0, k * .95, 36); m.geometry = faceGeo; m.rotation.set(0, P2 - o.a, P2, 'YXZ'); m.scale.set(38, 40 * (.45 + .55 * Math.abs(Math.cos(o.t * 10))), 1); m.renderOrder = 4; emit('star', o.n(16), { x: o.x, y: o.y, h: 30, hr: 12, r: 6, life: [.12, .2], s: [80, 30], c: ['#fbffb0'] }); o.P('petal', 30, { h: 8, hr: 50, r: 26, up: [6, 30], life: [.6, 1], s: [3, 1.6], c: ['#eaf53b', '#583765', '#fff5df'], w: .3, er: 0, v: 40, spin: 4 }); },
   moth3(o) { decal('moth3', o.x, o.y, o.r * o.g, .25, .62 + .06 * Math.sin(o.t * 7)); const m = prop('lamp', o.x, o.f, o.y, .6, 1.1 * o.g); m.rotation.x = Math.sin(o.t * 2) * .03; vol('col', o.x, o.y, 0, 40, 130, '#eaf53b', '#fff8cf', .2, 0, .8); emit('glow', 1, { x: o.x, y: o.y, h: 53, life: [.05, .06], s: [92, 92], c: ['#fff3a0'], a: .55 }); for (let i = 0; i < 2; i++) { const t = o.t * 2.4 + i * Math.PI; emit('petal', o.n(16), { x: o.x + Math.cos(t) * 34, y: o.y + Math.sin(t) * 34, h: 44 + 10 * Math.sin(t * 2.3), life: [.4, .7], s: [3.4, 1.2], c: ['#583765', '#eaf53b'], w: .7, er: 0, spin: 6 }); } o.P('petal', 9, { h: 4, hr: 60, r: o.r * .85, up: [2, 14], life: [1, 1.6], s: [2.4, 1.4], c: ['#eaf53b', '#fff8cf'], w: .2, er: 0, v: 10, spin: 3 }); }
 };
-const WALK = { pleat2: [2, '#e2cd9a', '#fff6de', 130], pleat3: [2, '#e2cd9a', '#fff6de', 145], keel1: [3, '#2b3563', '#ffe9c8', 80] }, wallAt = {}; // 요원의 벽: [모양, 색, 밝은 색, 처음 튼튼함], 벽이 처음 보인 때(솟아오르는 움직임)
+const WALK = { pleat2: [2, '#e2cd9a', '#fff6de', 130], pleat3: [2, '#e2cd9a', '#fff6de', 145], keel1: [3, '#2b3563', '#ffe9c8', 80] }, wallAt = {}, fireAt = {}; // fireAt = 불장벽 칸마다 [처음, 마지막]으로 그린 때. 요원의 벽: [모양, 색, 밝은 색, 처음 튼튼함], 벽이 처음 보인 때(솟아오르는 움직임)
 const rimGeo = new THREE.RingGeometry(.972, 1, 64).rotateX(-P2), rimMat = [tm('#6de38b', .95), tm('#ff4657', .95)]; // 테두리: 우리 편은 초록, 적은 빨강 (설치물과 같은 약속)
 function kitFields(dt, my) { // 신규 요원의 장판
   for (const [x0, y0, r, key, team, age, to, a, step, z] of S.tools || []) { M.ref = z || 0;
@@ -6717,7 +6720,8 @@ function fxPersist(dt, now, my) { // 계속 있는 것들의 입자: 장판, 연
     else if (kind === 'ward') { P('spark', 7, { h: 2, edge: 1, r, up: [70, 170], life: [.5, 1], s: [2.2, 1], c: ['#ffd257', '#fff6d2'], st: 1.8 }); P('hex', 2, { h: 6, up: [14, 34], life: [1, 1.6], s: [4, 7], c: ['#ffd257', '#ffe9a0'], rot: 0 }); }
     else { P('star', 5, { h: 3, hr: kind === 'slow' ? 60 : 8, up: kind === 'slow' ? [-26, -8] : [0, 6], life: [.6, 1.3], s: [kind === 'slow' ? 3.4 : 5, 1], c: ['#ffffff', '#bfe8ff'], v: 16, spin: 2 }); P('puff', 1.5, { h: 5, up: [2, 9], life: [1.4, 2.2], s: [14, 30], c: ['#d6f0ff'], a: .26, v: 10 }); }
   }
-  for (const [x, y, r, z] of smokes()) { M.ref = z || 0; const n = leanEffects ? 0 : rate(5, dt); if (n && Math.hypot(x - me.x, y - me.y) < 1500) emit('puff', n, { x, y, h: M.boxes ? 6 : 10 - fl0(x, y) + r * .1, hr: M.boxes ? 34 : r * .4, r: r * .86, edge: 1, up: [4, 12], life: [1.4, 2.2], s: [r * .2, r * .34], c: ['#c3ccd8', '#dbe2ea'], a: .5, v: 5, spin: .3 }); } // 연막 가장자리가 뭉게뭉게 풀린다
+  for (const [x, y, r, z, a] of smokes()) { M.ref = z || 0; if (a != null) { if (Math.hypot(x - me.x, y - me.y) < 1500) { const at = { x, y, r: 24 }, n = rate(5, dt), s = rate(3, dt); if (n) emit('flame', n, { ...at, h: 6, hr: 50, up: [40, 90], life: [.35, .7], s: [15, 6], c: ['#ff7a1f', '#ffa02e', '#ff5414'], v: 6, w: .5 }); if (s) emit('spark', s, { ...at, h: 50, up: [60, 150], life: [.5, 1], s: [1.6, .8], c: ['#ffd27a'], v: 24, st: .8 }); } continue; } // 불장벽에서 튀는 불꽃
+    const n = leanEffects ? 0 : rate(5, dt); if (n && Math.hypot(x - me.x, y - me.y) < 1500) emit('puff', n, { x, y, h: M.boxes ? 6 : 10 - fl0(x, y) + r * .1, hr: M.boxes ? 34 : r * .4, r: r * .86, edge: 1, up: [4, 12], life: [1.4, 2.2], s: [r * .2, r * .34], c: ['#c3ccd8', '#dbe2ea'], a: .5, v: 5, spin: .3 }); } // 연막 가장자리가 뭉게뭉게 풀린다
   M.ref = me.z;
   for (const q of others.values()) { if (!q.vis || q.covered) continue; const at = { x: q.x, y: q.y, h: q.z - fl0(q.x, q.y) + 3 };
     if (q.spd > 300) { const n = rate(50, dt); if (n) emit('spark', n, { ...at, hr: 34, r: 8, vx: -Math.cos(q.a) * 40, vy: -Math.sin(q.a) * 40, life: [.2, .4], s: [3, 1], c: HUE[q.c] || ['#ffffff'], st: 2 }); } // 돌진하는 사람 뒤의 빛
@@ -7102,7 +7106,8 @@ function minimapBase(ms) {
 function miniMap(ctx, ms, now, alive, at) { // 지도 하나: 경기 화면의 미니맵과 조종 창의 큰 지도
   ctx.drawImage(minimapBase(ms),0,0,mini.width/ms,mini.height/ms);
   ctx.fillStyle = '#7fd6c2'; for (const [x, y, w, h] of barriers()) ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = 'rgba(200,208,220,.8)'; for (const [x, y, r] of smokes()) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+  ctx.fillStyle = 'rgba(200,208,220,.8)'; for (const [x, y, r, , f] of smokes()) { ctx.beginPath(); if (f == null) ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = '#ff7a1f'; ctx.lineWidth = 14; for (const [x, y, , , f] of smokes()) if (f != null) { const c = Math.cos(f) * 30, s = Math.sin(f) * 30; ctx.beginPath(); ctx.moveTo(x - c, y - s); ctx.lineTo(x + c, y + s); ctx.stroke(); }
   if (S.dev) { ctx.fillStyle = Math.floor(now / 250) % 2 ? '#ff4444' : '#ffd166'; ctx.fillRect(S.dev.x - 22, S.dev.y - 22, 44, 44); }
   const mark = (x, y) => { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 12; ctx.strokeRect(x - 42, y - 42, 84, 84); }; // 장치 표시: 노란 네모
   if (S.dd) mark(S.dd[0], S.dd[1]);
@@ -7192,7 +7197,12 @@ function frame() {
 
   for (const k in poolN) poolN[k] = 0; // 임시 재질을 처음부터 다시 돌려 쓴다
   dyn.clear(); fxFrame(dt, now, my); energyTex.offset.y = now / 4000;
-  for (const [x, y, r, z] of smokes()) { const m = fxMesh(M.boxes ? puffCap : puffGeo, 'smk', newSmk, 0, '#8d98a8', '#e9eef5', 1, 0, 0); if (M.boxes) { m.scale.set(r, smokeH(M, x, y, r, z || 0), r); m.position.set(x, z || 0, y); } else { m.scale.setScalar(r); m.position.set(x, 10, y); } m.material.uniforms.sz.value.set(r % 7, r % 5, 0); } // 연막: 빈틈없이 가리는 공 겉면에서 구름이 천천히 흐른다
+  for (const [x, y, , z = 0, a] of smokes()) if (a != null) { // 불장벽: 한 칸씩 이어 선 불의 판이 바닥에서 솟는다
+    const at = fireAt[x + ',' + y] ||= [now, 0]; if (now - at[1] > 500) at[0] = now; at[1] = now;
+    const h = (M.boxes ? 64 : 100) * (1 - (1 - Math.min(1, (now - at[0]) / 350 + .1)) ** 3), m = fxMesh(unitBox, 'wal', newWal, 4, '#ff5a12', '#ffd45e', 1, x * Math.cos(a) + y * Math.sin(a), -10);
+    m.scale.set(60, h, 6); m.position.set(x, M.floor(x, y, z) + h / 2, y); m.rotation.y = -a; m.material.uniforms.sz.value.set(60, h, 6);
+  }
+  for (const [x, y, r, z, fa] of smokes()) { if (fa != null) continue; const m = fxMesh(M.boxes ? puffCap : puffGeo, 'smk', newSmk, 0, '#8d98a8', '#e9eef5', 1, 0, 0); if (M.boxes) { m.scale.set(r, smokeH(M, x, y, r, z || 0), r); m.position.set(x, z || 0, y); } else { m.scale.setScalar(r); m.position.set(x, 10, y); } m.material.uniforms.sz.value.set(r % 7, r % 5, 0); } // 연막: 빈틈없이 가리는 공 겉면에서 구름이 천천히 흐른다
   kitFields(dt, my); kitStates(now, dt);
   for (const [x, y, r, kind, , z] of S.zn) { M.ref = z || 0; const [a, b] = ZONEHUE[kind]; disc(kind, x, y, r, a, b, 1, 0, 1); // 장판: 종류마다 다른 바닥 무늬
     if (kind === 'grav') vol('dome', x, y, 0, r, r * .55, a, b, .6, 0).rotation.y = now / 4000; else if (kind === 'ward') vol('col', x, y, 0, r, 34, a, b, .5, 0, .6); }
@@ -7661,7 +7671,7 @@ const LAB_HITS = (() => {
     gard: [{ ev: walls(130, 6) }, { d: 110, ev: me({ t: 'aoe', k: 'push' }) }, { ev: ev({ t: 'armor' }), tip: SHOOT + '. 피해가 절반입니다' }, { ev: o => [[-70, -70, 140, 16], [-70, 54, 140, 16], [-70, -70, 16, 140], [54, -70, 16, 140]].map(([x, y, w, h]) => ({ t: 'wall', r: [Math.round(o.q.x) + x, Math.round(o.q.y) + y, w, h], d: 8 })) }],
     warden: [{ mate: 1, ev: o => [{ t: 'link', id: o.mid }], tip: '이어진 상대 편을 쏴 보세요. 피해를 나눠 받습니다' }, { ev: o => { const b = o.at({}, 0, 0, -120); return [o.at({ t: 'put', k: 'wire', x2: b.x, y2: b.y }, 0, 0, 120)]; }, tip: '줄을 밟고 있으면 1초 뒤에 걸립니다' }, { pre: o => { o.q.hp = 60; }, ev: me({ t: 'zone', kind: 'heal', r: 90, d: 4 }) }, { ev: me({ t: 'zone', kind: 'ward', r: 150, d: 8 }), tip: SHOOT + '. 피해가 절반입니다' }],
     hawk: [{ ev: o => [o.at({ t: 'zone', kind: 'slow', r: 90, d: 8 }), o.at({ t: 'rv', r: 90, d: 8 })], tip: '걸어 보세요. 덫 안에서는 느려집니다' }, { ev: o => [o.shoot(400, { mk: 1 })] }, run(Math.PI, 150, .15), { ev: shoot(900) }],
-    ember: [{ ev: at({ t: 'zone', kind: 'burn', r: 100, d: 5 }, 0, 300), tip: '불에서 나오면 피해가 멈춥니다' }, { ev: row({ t: 'zone', kind: 'burn', r: 48, d: 5 }, [180, 90, 0, -90]), tip: '옆으로 비키면 피해가 멈춥니다' }, { ev: o => [o.shoot(400, { fb: 1 })] }, { ev: at({ t: 'zone', kind: 'burn', r: 220, d: 7 }, 0, 300), tip: '불에서 나오면 피해가 멈춥니다' }],
+    ember: [{ ev: at({ t: 'zone', kind: 'burn', r: 100, d: 5 }, 0, 300), tip: '불에서 나오면 피해가 멈춥니다' }, { ev: o => [...row({ t: 'zone', kind: 'burn', r: 48, d: 5 }, [180, 90, 0, -90])(o), { ...o.at({ t: 'fwall' }, o.d, 300), a: o.q.a }], tip: '양옆이 불장벽입니다. 뚫고 나가면 피해가 멈춥니다' }, { ev: o => [o.shoot(400, { fb: 1 })] }, { ev: at({ t: 'zone', kind: 'burn', r: 220, d: 7 }, 0, 300), tip: '불에서 나오면 피해가 멈춥니다' }],
     fuse: [{ ev: o => [o.at({ t: 'put', k: 'bomb' }, 0, 300), { t: 'det', in: 2000 }], tip: '2초 뒤에 터집니다. 그 전에 쏘면 부서집니다' }, { ev: at({ t: 'put', k: 'mine' }), tip: '밟고 있으면 1초 뒤에 터집니다' }, { d: 420, ...run(0, 370, .92, 53), ev: ev({ t: 'blast' }) }, { ev: row({ t: 'boom' }, [130, 0, -130], 300) }],
     howser: [{ ev: at({ t: 'boom', c: 1 }, 0, 500) }, { ev: at({ t: 'rv', r: 550, d: 4 }, 0, 300) }, {}, { ev: row({ t: 'boom', c: 1 }, [0, 200, -200, 0, 0], 500, [0, 0, 0, 200, -200]), tip: '가만히 있으면 첫 발에 맞습니다. 피해 보세요' }],
     lumi: [{ mate: 1, ev: o => [{ t: 'beam', id: o.mid }] }, { mate: 1, ev: o => [{ t: 'give', id: o.mid }] }, { ev: ev({ t: 'heal', amt: 20, over: true }) }, { mate: 1, pre: o => { o.m.al = false; }, ev: ev({ t: 'revive', in: 900 }) }],
@@ -7737,7 +7747,7 @@ if (LAB) {
   const FX = [ // [이름, 걸려 있는가]. 시간은 걸려 있던 동안을 잰 값
     ['섬광: 화면이 하얘짐', (s, p, now) => me.blindT > 0 && !hit.res.has('눈부심') && !(p.dazzle > now)], ['눈부심', (s, p, now) => p.dazzle > now], ['암전: 화면이 깜깜해짐', () => me.darkT > 0], ['시간 정지: 못 움직임', (s, p, now) => p.tst > now], ['얼어붙음: 못 움직임', (s, p, now) => p.root > now && !(p.tst > now)],
     ['느려짐', (s, p, now) => isSlowed() || p.hvy > now || p.tar > now], ['점프 못 함', (s, p, now) => p.hvy > now], ['스킬 봉인', (s, p, now) => p.sil > now], ['총 잠김', (s, p, now) => p.jammed > now], ['불붙음', (s, p, now) => p.brn > now], ['시야에 잉크', (s, p, now) => p.stain > now], ['시야가 갈라짐', (s, p, now) => p.prism > now], ['화면이 일그러짐', (s, p, now) => p.warp > now],
-    ['지나간 길이 드러남', (s, p, now) => p.trail > now], ['위치 드러남', (s, p, now) => p.mkT > now || s.rv.some(r => r.team === 1 && r.end > now && near(p, r.x, r.y, r.r))], ['연막 속', (s, p) => s.sm.some(o => near(p, o.x, o.y, o.r))], ['미끄러운 바닥', (s, p) => s.zn.some(z => z.kind === 'ice' && on(s, p, z, z.r))], ['무중력', (s, p) => s.zn.some(z => z.kind === 'grav' && on(s, p, z, z.r))]];
+    ['지나간 길이 드러남', (s, p, now) => p.trail > now], ['위치 드러남', (s, p, now) => p.mkT > now || s.rv.some(r => r.team === 1 && r.end > now && near(p, r.x, r.y, r.r))], ['연막 속', (s, p) => s.sm.some(o => o.f == null && near(p, o.x, o.y, o.r))], ['미끄러운 바닥', (s, p) => s.zn.some(z => z.kind === 'ice' && on(s, p, z, z.r))], ['무중력', (s, p) => s.zn.some(z => z.kind === 'grav' && on(s, p, z, z.r))]];
   const hitDone = () => { if (!hit) return; for (const d of [hit.d, hit.m]) if (d) putDoll(d); hit = null; };
   const wipe = s => { for (const k of ['tools', 'sm', 'br', 'rv', 'zn', 'dr', 'ob', 'dl', 'orb']) s[k] = []; };
   const hitBy = (c, k) => {
