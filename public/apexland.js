@@ -3,7 +3,7 @@
 window.apexLand = (THREE, renderer, { cl, sm, mix, aim, U, M }) => {
   const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), VS = 'varying vec2 q; void main() { q = position.xy * .5 + .5; gl_Position = vec4( position.xy, 0., 1. ); }', quad = new THREE.PlaneGeometry(2, 2);
   // 이어 붙는 무늬 한 장: r 금(가까운 두 칸의 경계까지 거리), g·b 구름, a 결. 그림 파일 없이 그래픽 카드로 한 번 그린다
-  let noi; const noise = () => { if (noi) return noi.texture; noi = new THREE.WebGLRenderTarget(512, 512, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace, anisotropy: 4 });
+  let noi; const noise = () => { if (noi) return noi.texture; noi = new THREE.WebGLRenderTarget(512, 512, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace });
     const s = new THREE.Scene(), m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: VS, fragmentShader: `varying vec2 q; vec2 h2( vec2 p, float n ) { p = mod( p, n ); vec3 a = fract( p.xyx * vec3( .1031, .1030, .0973 ) + n * .137 ); a += dot( a, a.yzx + 33.33 ); return fract( ( a.xx + a.yz ) * a.zy ); }
       float vn( vec2 p, float n ) { vec2 i = floor( p ), f = p - i; f = f * f * f * ( f * ( f * 6. - 15. ) + 10. ); return mix( mix( h2( i, n ).x, h2( i + vec2( 1., 0. ), n ).x, f.x ), mix( h2( i + vec2( 0., 1. ), n ).x, h2( i + 1., n ).x, f.x ), f.y ); }
       float fbm( vec2 p, float n ) { float s = 0., a = .5; for ( int i = 0; i < 6; i ++ ) { s += a * vn( p * n, n ); n *= 2.; a *= .5; } return s; }
