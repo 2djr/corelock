@@ -1,6 +1,7 @@
 // 대회 상품: 챔피언 권총은 우승팀, 싱크 검은 팀에 든 참가자 모두. 관리자가 대회방에서 "상품 주기"를 눌러야 나가므로 연습 대회에서는 나가지 않는다
 // 누가 받았는지는 화면이 덮어쓸 수 있는 bag이 아니라 prizes 표에만 적는다. 표에 없는 사람은 화면을 고쳐도 끼울 수 없다(rules.js wears)
 const CHAMP = '65pistol', ALL = '66knife', KEYS = [CHAMP, ALL];
+const OPEN = '2026-12-28'; // 대회 날. 한국 시간으로 이날 0시부터 저절로 줄 수 있다. 화면의 SKINS from과 같아야 한다(test.js)
 const TABLE = 'CREATE TABLE IF NOT EXISTS prizes (id text NOT NULL, k text NOT NULL, cup bigint NOT NULL DEFAULT 0, at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, k))';
 const prizeStore = q => ({
   prizesOf: async id => (await q('SELECT k FROM prizes WHERE id = $1 ORDER BY k', [id])).rows.map(r => r.k),
@@ -16,10 +17,11 @@ function withPrizes(bag, won) {
 }
 const due = (c, m) => m.tm < 0 || !m.acct ? [] : m.tm === c.paid ? [ALL, CHAMP] : [ALL];
 
-function prizes(store, whois, live, refuse) {
+function prizes(store, whois, live, refuse, now = Date.now) {
+  const soon = () => now() < Date.parse(OPEN + 'T00:00:00+09:00');
   const tell = async id => live.won(id, await store.prizesOf(id));
   async function settle(q = live.cup()) { // 상품을 준 뒤에 로그인한 참가자도 받는다. 서버가 몇 초마다 부른다
-    if (!q || q.c.paid == null || q.c.paid !== q.champ) return;
+    if (soon() || !q || q.c.paid == null || q.c.paid !== q.champ) return;
     for (const m of q.c.men) { const ks = due(q.c, m), had = m.got || 0; if (ks.length <= had) continue;
       m.got = ks.length; try { for (const k of ks) await store.addPrize(m.acct, k, q.c.id); await tell(m.acct); } catch (e) { m.got = had; throw e; } }
   }
@@ -28,6 +30,7 @@ function prizes(store, whois, live, refuse) {
     settle, wonOf: id => store.prizesOf(id),
     async prize(d) {
       if (await whois(d.tok) !== live.boss) throw refuse(403, '대회 관리자만 할 수 있습니다.');
+      if (soon() && (d.op === 'pay' || d.op === 'give')) throw refuse(400, '대회 상품은 12월 28일부터 줄 수 있습니다.');
       const q = live.cup();
       if (d.op === 'pay') {
         if (!q || q.champ == null) throw refuse(400, '우승팀이 정해진 뒤에 줄 수 있습니다.');
@@ -47,4 +50,4 @@ function prizes(store, whois, live, refuse) {
     },
   };
 }
-module.exports = { prizes, prizeStore, withPrizes, TABLE, KEYS };
+module.exports = { prizes, prizeStore, withPrizes, TABLE, KEYS, OPEN };

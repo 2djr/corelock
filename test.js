@@ -983,7 +983,7 @@ console.log('규칙 점검 통과');
   for (let i = 0; i < N; i++) hit[SKINS[drawSkin({}, rnd).k - 1].t]++;
   TIERS.forEach((t, i) => assert(Math.abs(hit[i] / N * 100 - t.p) < 1, `${t.n} 확률 ${hit[i] / N * 100}`));
   { // 기간 한정은 뽑기로 못 얻는다: 붉은 양과 화이트 크리스마스, 그리고 앞으로 gift를 적을 어떤 스킨도(구미호에 잠깐 적어 본다)
-    for (const n of ['붉은 양', '화이트 크리스마스']) assert(SKINS.find(s => s.n === n).gift, n); assert(SKINS.every(s => s.gift || !s.from && !s.pick), '기간 한정이면 gift를 적는다');
+    for (const n of ['붉은 양', '화이트 크리스마스']) assert(SKINS.find(s => s.n === n).gift, n); assert(SKINS.every(s => s.gift || s.cup || !s.from && !s.pick), '기간 한정이면 gift를 적는다'); assert(SKINS.every(s => !s.cup || s.from === require('./prize').OPEN), '대회 상품이 열리는 날은 서버와 화면이 같다');
     const fox = SKINS.find(s => s.n === '구미호'), all = {}; fox.gift = '2099-01-01'; for (let d; d = drawSkin(all, rnd);) { assert(!SKINS[d.k - 1].gift, SKINS[d.k - 1].n + '이(가) 뽑기에서 나옴'); all[d.k + d.w] = 1; } delete fox.gift; assert.strictEqual(Object.keys(all).length, total - SKIN_GUNS.length); }
   const own = {}; for (let i = 0; i < total; i++) { const d = drawSkin(own, rnd); assert(d && !own[d.k + d.w], '가진 스킨이 또 나옴'); assert(!SKINS[d.k - 1].gift && !SKINS[d.k - 1].cup, '선물과 대회 스킨은 뽑기에서 나오지 않는다'); own[d.k + d.w] = 1; } assert.strictEqual(drawSkin(own, rnd), null);
 
@@ -1122,10 +1122,11 @@ console.log('규칙 점검 통과');
   console.log('걸음 점검 통과');
 }
 
-(async () => { // 대회 상품: 관리자가 눌러야 나가고, 우승팀은 둘, 참가자는 검, 나중에 로그인한 사람도 받고, 되돌릴 수 있다
-  const P = require('./prize'), db = [], ids = ['w1', 'w2', 'l1', 'x'], pl = {}, c = { id: 7, paid: null, men: [{ acct: 'w1', tm: 0 }, { acct: '', tm: 0 }, { acct: 'l1', tm: 1 }, { acct: 'x', tm: -1 }] }, q = { c, champ: null };
+(async () => { // 대회 상품: 대회 날부터, 관리자가 눌러야 나가고, 우승팀은 둘, 참가자는 검, 나중에 로그인한 사람도 받고, 되돌릴 수 있다
+  const P = require('./prize'); let t = Date.parse('2026-12-27T23:59:59.999+09:00'); const db = [], ids = ['w1', 'w2', 'l1', 'x'], pl = {}, c = { id: 7, paid: null, men: [{ acct: 'w1', tm: 0 }, { acct: '', tm: 0 }, { acct: 'l1', tm: 1 }, { acct: 'x', tm: -1 }] }, q = { c, champ: null };
   const store = { prizesOf: async id => db.filter(r => r.id === id).map(r => r.k).sort(), prizes: async () => db.map(r => ({ ...r })), addPrize: async (id, k, cup) => { if (!db.some(r => r.id === id && r.k === k)) db.push({ id, k, cup }); }, dropPrize: async (id, k) => { const i = db.findIndex(r => r.id === id && r.k === k); if (i >= 0) db.splice(i, 1); }, byId: async id => ids.includes(id) && { id } };
-  const api = P.prizes(store, async t => t, { boss: 'boss', cup: () => q, won: (id, ks) => pl[id] = ks }, (code, msg) => Object.assign(new Error(msg), { code, msg })), no = (d, code) => assert.rejects(api.prize(d), e => e.code === code), B = { tok: 'boss' };
+  const api = P.prizes(store, async t => t, { boss: 'boss', cup: () => q, won: (id, ks) => pl[id] = ks }, (code, msg) => Object.assign(new Error(msg), { code, msg }), () => t), no = (d, code) => assert.rejects(api.prize(d), e => e.code === code), B = { tok: 'boss' };
+  q.champ = c.paid = 0; await no({ ...B, op: 'pay' }, 400); await no({ ...B, op: 'give', id: 'x', k: P.KEYS[1] }, 400); await api.settle(); assert.strictEqual(db.length, 0, '대회 날 전에는 아무도 못 받는다'); q.champ = c.paid = null; t++;
   await no({ tok: 'w1', op: 'give', id: 'w1', k: P.KEYS[0] }, 403); await no({ op: 'list' }, 403); await no({ ...B, op: 'pay' }, 400); q.champ = 0; await api.settle(); assert.strictEqual(db.length, 0, '누르기 전에는 나가지 않는다');
   await api.prize({ ...B, op: 'pay' }); assert.deepStrictEqual(pl, { w1: ['65pistol', '66knife'], l1: ['66knife'] }); c.men[1].acct = 'w2'; await api.settle(); assert.strictEqual(pl.w2.length, 2, '뒤늦게 로그인한 우승자');
   q.champ = 1; await api.settle(); assert.strictEqual(pl.l1.length, 1); await api.prize({ ...B, op: 'pay' }); assert.deepStrictEqual([pl.w1.length, pl.w2.length, pl.l1.length], [1, 1, 2], '결과를 고쳐 다시 주면 앞의 우승팀 권총은 거둔다');

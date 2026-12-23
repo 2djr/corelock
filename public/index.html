@@ -1594,7 +1594,7 @@ const glossy = (c, rough, metal) => { const k = c + rough + metal; if (!matCache
 const pmCache = {}, pm = (c, rough = 0.6, metal = 0.15) => GFX !== 'high' ? glossy(c, rough, metal) : pmCache[c + rough + metal] || (pmCache[c + rough + metal] = new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal }));
 // SKINS-BEGIN (test.js도 이 구간을 읽는다)
 // 총 스킨: 컨셉 하나가 무기 11종 전부에 있다. 번호 = 배열 순서 + 1이고 저장되므로 새 컨셉은 맨 뒤에만 붙인다.
-// gift(마지막 날)가 있으면 기간 한정 스킨: 받는 기간과 그 뒤에도 뽑기에서 늘 빠진다. 기간 한정은 꼭 gift를 적는다. cup이면 대회 상품(뽑기에서 빠지고 서버의 prize.js가 준다), guns 있는 무기가 정해진 스킨, t 등급, c [쇠, 어두운 부분, 장식, 빛(예광탄, 총구 불꽃)], pat 무늬(PATTERN), deco 덧붙이는 모양(DECO), snd 총소리에 얹는 음 [처음, 끝, 종류, 길이], flow 무늬가 흐르는 빠르기
+// gift(마지막 날)가 있으면 기간 한정 스킨: 받는 기간과 그 뒤에도 뽑기에서 늘 빠진다. 기간 한정은 꼭 gift를 적는다. cup이면 대회 상품(뽑기에서 빠지고 서버의 prize.js가 from부터 준다), guns 있는 무기가 정해진 스킨, t 등급, c [쇠, 어두운 부분, 장식, 빛(예광탄, 총구 불꽃)], pat 무늬(PATTERN), deco 덧붙이는 모양(DECO), snd 총소리에 얹는 음 [처음, 끝, 종류, 길이], flow 무늬가 흐르는 빠르기
 // p 뽑기 확률, cost 골라서 바로 사는 값(없으면 뽑기로만). 그 등급 아무거나 하나를 뽑는 데 드는 평균(210, 330, 670, 1820)보다 비싸게 둔다
 const TIERS = [{ n: '일반', c: '#9db2c0', p: 47.5, cost: 250 }, { n: '희귀', c: '#45a6ff', p: 30, cost: 500 }, { n: '영웅', c: '#b16cff', p: 15, cost: 1000 }, { n: '전설', c: '#ffb52e', p: 5.5, cost: 2500 }, { n: '신화', c: '#ff4a70', p: 1.5 }, { n: '초월', c: '#7df4ff', p: .5 }];
 const SKINS = [
@@ -1663,8 +1663,8 @@ const SKINS = [
   { n: '서리맥', t: 3, c: ['#a9b8dc', '#141a3a', '#cdbcff', '#b9a4ff'], d: '얼어붙은 쇠 속에서 자수정 맥이 심장처럼 뛴다', deco: 'frost', snd: [1800, 900, 'sine', .24] },
   { n: '레퀴엠', t: 5, c: ['#a9a4b4', '#15121f', '#7a3cff', '#b684ff'], d: '쓰러뜨린 수를 모래시계에 새기는 흑요석 까마귀. 옆면에 누적 킬수가 뜬다', deco: 'requiem', snd: [147, 1175, 'sine', .32], dots: ['#8a5cff', '#4a3488'] },
   { n: '붉은 양', t: 4, gift: '2027-01-01', from: '2026-12-26', pick: 1, c: ['#efe8df', '#23252b', '#d3142c', '#ff2f45'], d: '상아빛 장갑을 두른 붉은 기계 양이 2027년의 출발선에 섰다', deco: 'ram', snd: [220, 880, 'sawtooth', .2], dots: ['#ff5a66', '#fff1ea'] },
-  { n: '챔피언', t: 5, cup: 1, guns: ['pistol'], how: '신재혁배 e스포츠 대회에서 우승한 팀이 모두 받습니다', c: ['#e2ad45', '#0b1a52', '#f6d27a', '#4f8dff'], d: '6-2 사파이어 위에 왕관이 떠 있는 우승자의 권총', deco: 'champion', snd: [392, 1568, 'triangle', .3], dots: ['#ffd36a', '#5a9bff'] },
-  { n: '싱크', t: 5, cup: 1, guns: ['knife'], how: '신재혁배 e스포츠 대회에 참가한 모두가 받습니다', c: ['#c9cbe6', '#101a4a', '#8a5cff', '#6fe3ff'], d: '함께한 순간이 은하수로 흐르는 유리 검. 여섯 수정과 두 줄기 빛이 6학년 2반을 잇는다', deco: 'sync', snd: [659, 1318, 'sine', .3], dots: ['#7deaff', '#b07cff'] },
+  { n: '챔피언', t: 5, cup: 1, from: '2026-12-28', guns: ['pistol'], how: '신재혁배 e스포츠 대회에서 우승한 팀이 모두 받습니다', c: ['#e2ad45', '#0b1a52', '#f6d27a', '#4f8dff'], d: '6-2 사파이어 위에 왕관이 떠 있는 우승자의 권총', deco: 'champion', snd: [392, 1568, 'triangle', .3], dots: ['#ffd36a', '#5a9bff'] },
+  { n: '싱크', t: 5, cup: 1, from: '2026-12-28', guns: ['knife'], how: '신재혁배 e스포츠 대회에 참가한 모두가 받습니다', c: ['#c9cbe6', '#101a4a', '#8a5cff', '#6fe3ff'], d: '함께한 순간이 은하수로 흐르는 유리 검. 여섯 수정과 두 줄기 빛이 6학년 2반을 잇는다', deco: 'sync', snd: [659, 1318, 'sine', .3], dots: ['#7deaff', '#b07cff'] },
   { n: '패러독스', t: 5, c: ['#e8e6ee', '#1c1a26', '#ff4fc0', '#4fe8e0'], d: '청록 문으로 들어간 계단이 분홍 문에서 다시 시작되는 총', deco: 'paradox', snd: [440, 880, 'sine', .3], dots: ['#5ff0e6', '#ff6ad0'] },
   { n: '리바이어던의 척추', t: 4, c: ['#d6bd92', '#2a1c12', '#ff9d2e', '#4ff0dc'], d: '호박 속에 잠든 바다 괴물의 뼈가 총신을 감쌌다', deco: 'leviathan', snd: [73, 220, 'triangle', .4], dots: ['#54eedb', '#ffb04a'] },
   { n: '매드 하우스', t: 4, c: ['#4a1f5c', '#160c1e', '#e9dfc9', '#b45cff'], d: '검은 해가 웃는 상자에서 카드가 끝없이 나오는 유랑 극장', deco: 'madhouse', snd: [311, 1245, 'triangle', .24], dots: ['#c07aff', '#f3e6c8'] },
@@ -5007,7 +5007,7 @@ function armoryUI() {
   }
   const G = TIERS[T.t]; $('gunView').style.setProperty('--c', G.c); $('gunName').textContent = sname(look.k, look.w); $('gunName').className = $('gunView').className = 't' + T.t; $('gunDesc').textContent = `${G.n} · ${T.d}` + (T.cup ? `. 받는 방법: ${T.how}. 뽑기에서는 나오지 않습니다.` : '');
   const cost = has ? 0 : skinCost(look.k, look.w), short = cost - bag.c; if (!cost || short > 0 || skinSure !== look.k + look.w) skinSure = '';
-  $('wear').textContent = cost ? short > 0 ? `코어 ${cost} · ${short} 부족` : skinSure ? `한 번 더 누르면 구매 · ${cost}` : `코어 ${cost}으로 사기` : !has ? T.cup ? '대회 상품' : giftSoon(T) ? `${+T.from.slice(5, 7)}월 ${+T.from.slice(8)}일부터 획득 가능` : T.gift ? '아직 없음' : '뽑기로만 획득' : worn ? '장착 해제' : '장착'; $('wear').disabled = !has && (!cost || short > 0); $('wear').classList.toggle('on', !!worn || !!skinSure);
+  $('wear').textContent = cost ? short > 0 ? `코어 ${cost} · ${short} 부족` : skinSure ? `한 번 더 누르면 구매 · ${cost}` : `코어 ${cost}으로 사기` : !has ? giftSoon(T) ? `${+T.from.slice(5, 7)}월 ${+T.from.slice(8)}일부터 획득 가능` : T.cup ? '대회 상품' : T.gift ? '아직 없음' : '뽑기로만 획득' : worn ? '장착 해제' : '장착'; $('wear').disabled = !has && (!cost || short > 0); $('wear').classList.toggle('on', !!worn || !!skinSure);
   $('gunRow').textContent = '';
   for (const w of gunsOf(T)) { const b = document.createElement('button'); b.append(photo(look.k, w, true), wname(w)); b.title = sname(look.k, w); b.className = (bag.own[look.k + w] ? '' : 'lock ') + (w === look.w ? 'on ' : '') + (bag.eq[w] === look.k ? 'worn' : ''); b.onclick = () => { look.w = w; photoJobs.length = 0; armoryUI(); }; $('gunRow').append(b); }
 }
@@ -5573,11 +5573,11 @@ function pzList() {
   if (pzRows && !cups.length) $('pzList').append(tag('p', 'hint', '아직 받은 사람이 없습니다.'));
 }
 function prizeAdmin(C) {
-  const men = C.men.filter(m => m[3] >= 0), champ = C.rounds.at(-1)?.[0], win = men.filter(m => m[3] === champ), out = men.filter(m => !m[4]), paid = champ != null && C.paid === champ;
-  $('pzSay').textContent = paid ? `상품을 주었습니다. 권총 ${win.filter(m => m[5] > 1).length} / ${win.length}명, 검 ${men.filter(m => m[5]).length} / ${men.length}명` : champ != null ? `우승팀 ${C.teams[champ]}에게 권총, 참가자 모두에게 검을 줍니다. 연습 대회라면 누르지 마세요.` : '우승팀은 권총과 검, 나머지 참가자는 검을 받습니다. 우승팀이 정해지면 여기에 단추가 나옵니다.';
+  const men = C.men.filter(m => m[3] >= 0), champ = C.rounds.at(-1)?.[0], win = men.filter(m => m[3] === champ), out = men.filter(m => !m[4]), paid = champ != null && C.paid === champ, soon = giftSoon(SKINS.find(s => s.cup));
+  $('pzSay').textContent = soon ? '대회 상품은 12월 28일부터 줄 수 있습니다. 그날이 되면 여기에 단추가 나옵니다.' : paid ? `상품을 주었습니다. 권총 ${win.filter(m => m[5] > 1).length} / ${win.length}명, 검 ${men.filter(m => m[5]).length} / ${men.length}명` : champ != null ? `우승팀 ${C.teams[champ]}에게 권총, 참가자 모두에게 검을 줍니다. 연습 대회라면 누르지 마세요.` : '우승팀은 권총과 검, 나머지 참가자는 검을 받습니다. 우승팀이 정해지면 여기에 단추가 나옵니다.';
   $('pzNo').textContent = out.length ? `아이디로 들어오지 않은 사람 ${out.length}명: ${out.map(m => m[2]).join(', ')}. 이 방에서 로그인하면 ${paid ? '저절로 받습니다' : '받을 수 있습니다'}.` : '';
   const n = C.men.map(m => m[5]).join(); if ($('pzMore').open && pzRows && n !== pzSeen) { pzSeen = n; pz('list'); }
-  $('pzPay').hidden = champ == null || paid; if (!$('pzPay').dataset.t) $('pzPay').textContent = `상품 주기 (권총 ${win.length}명, 검 ${men.length}명)`;
+  $('pzPay').hidden = soon || champ == null || paid; if (!$('pzPay').dataset.t) $('pzPay').textContent = `상품 주기 (권총 ${win.length}명, 검 ${men.length}명)`;
 }
 $('pzPay').onclick = () => sure($('pzPay'), () => pz('pay'), true, '진짜 대회가 맞나요? 한 번 더'); $('pzMore').ontoggle = () => { if ($('pzMore').open && !pzRows) pz('list'); };
 for (const b of document.querySelectorAll('[data-pz]')) b.onclick = () => { if ($('pzId').value.trim()) pz('give', { id: $('pzId').value, k: b.dataset.pz }); else $('pzId').focus(); };
