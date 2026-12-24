@@ -85,7 +85,7 @@ window.duskFin = (THREE, renderer) => {
     P.set(Math.cos(v) * far, h + k * Math.sin(T * 71), Math.sin(v) * far); L.set(k * Math.sin(T * 53), up + k * Math.cos(T * 61), 0); n.lens = lens;
     if (T >= BELL) for (const o of [P, L]) o.setY(o.y - CY).divideScalar(MINI); // 여기서부터는 작아진 맵의 자로 잰다
     const u = cl((T - DIVE) / (BACK - DIVE)); if (u) { // 거리를 같은 비율로 줄여 가며 빨려 들어가고, 위에서 제 머리로 내려앉는다
-      const go = P.clone().sub(own.p), l0 = go.length(), e = u ** 1.6, l = l0 ** (1 - e) * (1 - sm(u, .75, 1)); go.divideScalar(l0).lerp(V(go.x * .3, 1, go.z * .3).normalize(), sm(u, .12, .5)).normalize(); L.lerp(own.p, sm(u, 0, .3)); P.copy(own.p).addScaledVector(go, l); if (l < 2) L.copy(own.p).addScaledVector(go, l - 2); n.lens = mix(lens, 75, sm(u, 0, 1)) + 16 * hump(u, .1, .5, .6, 1); }
+      const go = P.clone().sub(own.p), l0 = go.length(), e = u ** 1.6, l = l0 ** (1 - e) * (1 - sm(u, .75, 1)); go.divideScalar(l0).lerp(V(go.x * .1, 1, go.z * .1).normalize(), sm(u, .12, .5)).normalize(); L.lerp(own.p, sm(u, 0, .3)); P.copy(own.p).addScaledVector(go, l); if (l < 2) L.copy(own.p).addScaledVector(go, l - 2); n.lens = mix(lens, 75, sm(u, 0, 1)) + 16 * hump(u, .1, .5, .6, 1); }
     camera.position.copy(P).multiplyScalar(M).add(at); camera.lookAt(L.multiplyScalar(M).add(at)); if (u) camera.quaternion.slerp(own.q, sm(u, .5, 1)); return true;
   }
   // n = { at 처치한 자리, M 1미터의 길이, five 5단계인지, view 카메라가 서는 쪽 }, map() 맵과 하늘만 그리기, folk() 사람과 총만 덧그리기
