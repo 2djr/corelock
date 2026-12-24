@@ -1,5 +1,5 @@
-# 시즌 2 샷건 "인버스"의 거꾸로 선 도시를 진짜 입체 고딕 탑으로 짓는다: python3 tools/inverse_city.py town|atlas  (Blender의 bpy 필요, 벽 한 칸은 inverse_wall.py와 같은 것)
-# town: 하늘에 매달린 도시 한 줄(노을 사진 빛, 투명 배경). atlas: 마무리에 서는 탑 넷과 시계탑의 앞모습(법선 xy, 그늘과 불빛, 윤곽)
+# 시즌 2 샷건 "인버스"의 거꾸로 선 도시를 진짜 입체 고딕 탑으로 짓는다: python3 tools/inverse_city.py town|atlas|church|wing  (Blender의 bpy 필요, 벽 한 칸은 inverse_wall.py와 같은 것)
+# town: 하늘에 매달린 도시 한 줄(노을 사진 빛, 투명 배경). atlas: 마무리에 서는 탑 넷과 시계탑의 앞모습(법선 xy, 그늘과 불빛, 윤곽). church: 훑어보기에 매달리는 성당의 앞모습
 import bpy, math, os, sys, random
 from mathutils import Matrix, Vector
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'inverse_wall.py')).read().split('for j in (0, 1):')[0])
@@ -70,14 +70,41 @@ KINDS = [  # 마무리에 서는 탑 넷: [너비, [층들], 지붕 키, 팔각 
     [2.4, [[2.4, 1, 3, 2, [1, 2]], [1.8, .8, 2, 1, [0]]], 3.6, True],
     [1.6, [[4, 1, 2, 4, [1, 2, 1, 3]], [2, .8, 1, 1, [2]]], 2.4, False],
     [2.6, [[2, 1, 3, 2, [3, 1]], [1.6, .72, 2, 1, [2]], [1.3, .5, 1, 1, [1]], [.9, .36, 1, 1, [0]]], 2.2, True]]
-if MODE == 'atlas':
-    ROOT = Matrix(); cam = scene(); W, H = 5 * 4, 14
-    for i, (w, t, top, e) in enumerate(KINDS): k = 13.4 / (sum(x[0] for x in t) + top * 1.1); tower(L(i * 4 + 2, .1, 0) @ S(k * .82, k, k * .82), w, t, top, e)
-    CLOCKTOWER(L(18, .1, 0), 3.0, 12.2)
-    cam.location = (W / 2, H / 2, 60); cam.data.ortho_scale = W; sc.render.resolution_x = 256 * 5 * 2; sc.render.resolution_y = int(256 * 5 * 2 * H / W); sc.view_settings.view_transform = 'Raw'; sc.cycles.max_bounces = 0
+def rose():  # 지름 1의 장미창: 꽃잎 열둘과 둘레의 작은 원
+    for r, t, z in ((.5, .022, .1), (.47, .012, .13), (.385, .009, .06), (.13, .012, .07)): tube([(x, y, z) for x, y in circle(0, 0, r, 72)], t, closed=True)
+    for i in range(12):
+        a = i / 12 * math.tau; C, S_ = math.cos(a), math.sin(a); tube([(C * u - S_ * v, S_ * u + C * v, .05) for v, u in arch(0, .13, .19, .285, 8)], .008); tube([(x, y, .05) for x, y in circle(math.cos(a + .2618) * .425, math.sin(a + .2618) * .425, .04, 14)], .006, closed=True, res=2)
+        for k in range(3): b = a + .2618 * (k - 1) * .5; crocket(math.cos(b) * .5, math.sin(b) * .5, .13, .012)
+    tube([(x, y, .06) for x, y in circle(0, 0, .06, 16)], .008, closed=True); plate(circle(0, 0, .5, 64), -.02, 0, lamp)
+def church(X, Z=0):  # 성당 정면: 가운데 장미창과 박공, 쌍둥이 탑, 벽날개, 뒤의 가운데 첨탑. 너비 24, 키 20. 게임에서는 뒤집혀 매달린다
+    t = lambda x, z, w, tiers, top, e=False, d=None: [tower(L(X + q * x, 0, z), w, tiers, top, e, d) for q in ((1, -1) if x else (1,))]
+    t(0, -7, 3.0, [[9, 1, 3, 5, [2, 1]], [3, .8, 2, 2, [3]], [1.8, .62, 1, 1, [0]]], 6.0, True); t(2.1, -6, 1.3, [[11.4, 1, 1, 8, [2, 1]]], 3.0); t(6.4, -4, 1.5, [[9.8, 1, 1, 6, [1, 2]]], 3.0, True)
+    t(4.15, 0, 2.9, [[3.2, 1, 2, 1, [0]], [3.0, .96, 2, 1, [1]], [3.8, .9, 2, 1, [0]], [2.2, .74, 1, 1, [0]]], 4.6, True)
+    M = L(X, 0, .4); block(M, 5.2, 5.2, 3, 1, [0]); block(M @ L(0, 5.2, 0), 5.2, 5.4, 3, 3, [1, 0], rails=True); put(piece('rose', rose), M @ L(0, 7.75, 3.3) @ S(4.4, 4.4, 1.6))
+    put(piece('gable', lambda: (plate([(-.5, 0), (.5, 0), (0, 1)], -.1, 0, steel), [tube([(e * .53, -.03, .04), (0, 1.05, .04)], .022) for e in (-1, 1)], [tube([(e * .42, .05, .03), (0, .84, .03)], .01) for e in (-1, 1)], [crocket(e * .5 * (1 - i / 9) * 1.07, i / 9 + .03, .05, .022) for e in (-1, 1) for i in range(1, 9)], tube([(x, y, .04) for x, y in circle(0, .3, .13)], .014, closed=True), plate(circle(0, .3, .13), 0, .01, lamp), lathe(0, 0, [[1.0, .02], [1.05, .05], [1.1, .02], [1.16, .045], [1.3, .004]], 8))), M @ L(0, 10.7, 2.5) @ S(5.0, 3.0, 2))
+    t(7.35, .5, 2.6, [[3.4, 1, 2, 1, [0]], [3, .9, 1, 1, [0]]], 3.4, True); t(9.35, 1.2, 1.25, [[4.2, 1, 1, 2, [1, 0]], [3.0, .86, 1, 1, [0]], [1.5, .7, 1, 1, [0]]], 2.9, True); t(11.15, .6, 1.45, [[3.0, 1, 1, 1, [0]], [2.2, .84, 1, 1, [1]]], 2.6, True)
+    for q in (1, -1):  # 벽날개: 바깥 탑에서 안쪽 벽으로 건너는 아치
+        for x0, y0, x1, y1 in ((9.2, 6.6, 5.7, 9.6), (9.2, 4.6, 5.7, 7.2), (11.0, 4.4, 9.5, 6.0)): [tube([(X + q * (x0 + (x1 - x0) * u), y0 + (y1 - y0) * u + dy - .7 * k * math.sin(math.pi * u), 2.2) for u in [i / 12 for i in range(13)]], r) for k, dy, r in ((0, .22, .09), (1, 0, .07))]
+def pane():  # 날개 깃 한 장: 너비 1, 키 4의 뾰족한 스테인드글라스 창. 납줄과 색 조각은 inverse_pack.py가 그린다
+    for w, r, z in ((.955, .022, .1), (.9, .016, .05), (.86, .011, 0)): tube([(x, y, z) for x, y in arch(.5, -.1, w, 3.12 - (.955 - w) * .5)], r)
+    for e in (0, 1): x = .035 + .93 * e; lathe(x, .1, [[-.1, .03]] + [q for k in range(4) for y in [k * .78] for q in ([y + .02, .02], [y + .7, .02], [y + .71, .034], [y + .75, .034], [y + .77, .02])] + [[3.1, .02]], 14)
+    for q in (.28, .72): [tube([(x, y, z) for x, y in arch(q, -.1, w, 2.62)], r) for w, r, z in ((.4, .017, .03), (.355, .009, -.04))]
+    tube([(x, y, .04) for x, y in circle(.5, 3.2, .225, 48)], .02, closed=True); tube([(x, y, -.02) for x, y in circle(.5, 3.2, .185, 48)], .009, closed=True); [tube([(x, y, -.02) for x, y in circle(.5 + math.cos(a) * .1, 3.2 + math.sin(a) * .1, .083, 20)], .008, closed=True) for a in [i / 6 * math.tau + math.pi / 6 for i in range(6)]]
+    tube([(x, y, .02) for x, y in circle(.5, 3.62, .075, 24)], .012, closed=True)
+    for y in (.72, 1.5, 2.28): box(.05, .95, y - .035, y + .035, -.05, .05, .012); [crocket(.09 + .82 * i / 11, y, .055, .013) for i in range(12)]
+    for i in range(1, 12): t = i / 12; P = arch(.5, -.1, 1.0, 3.12); n = len(P) // 2; [crocket(P[k][0], P[k][1], .1, .026) for k in (2 + round(t * (n - 2)), len(P) - 3 - round(t * (n - 2)))]
+    plate(arch(.5, -.1, .9, 3.1), -.2, -.18, lamp)
+if MODE in ('atlas', 'church', 'wing'):
+    ROOT = Matrix(); cam = scene(); NAME, W, H = {'atlas': ('t', 20, 14), 'church': ('c', 24, 20), 'wing': ('g', 1, 4)}[MODE]
+    if MODE == 'church': church(12)
+    elif MODE == 'wing': put(piece('pane', pane), Matrix())
+    else:
+        for i, (w, t, top, e) in enumerate(KINDS): k = 13.4 / (sum(x[0] for x in t) + top * 1.1); tower(L(i * 4 + 2, .1, 0) @ S(k * .82, k, k * .82), w, t, top, e)
+        CLOCKTOWER(L(18, .1, 0), 3.0, 12.2)
+    cam.location = (W / 2, H / 2, 60); cam.data.ortho_scale = max(W, H); sc.render.resolution_x = int(os.environ.get('N', 2560)); sc.render.resolution_y = int(sc.render.resolution_x * H / W); sc.view_settings.view_transform = 'Raw'; sc.cycles.max_bounces = 0
     def nrm(t, e): g = t.nodes.new('ShaderNodeNewGeometry'); a = t.nodes.new('ShaderNodeVectorMath'); a.operation = 'MULTIPLY_ADD'; a.inputs[1].default_value = (.5, .5, .5); a.inputs[2].default_value = (.5, .5, .5); t.links.new(g.outputs['Normal'], a.inputs[0]); t.links.new(a.outputs[0], e.inputs[0])
-    def ao(t, e): a = t.nodes.new('ShaderNodeAmbientOcclusion'); a.samples = 16; a.inputs['Distance'].default_value = .6; t.links.new(a.outputs['AO'], e.inputs[0])
-    for n, f, l in (('t-n', nrm, (.5, .5, 1)), ('t-ao', ao, (1, 1, 1)), ('t-lamp', flat((0, 0, 0)), (1, 1, 1))): paint(steel, f); paint(lamp, flat(l)); sc.render.filepath = f'{OUT}/{n}.png'; bpy.ops.render.render(write_still=True)
+    def ao(t, e): a = t.nodes.new('ShaderNodeAmbientOcclusion'); a.samples = 16; a.inputs['Distance'].default_value = .15 if MODE == 'wing' else .6; t.links.new(a.outputs['AO'], e.inputs[0])
+    for n, f, l in ((NAME + '-n', nrm, (.5, .5, 1)), (NAME + '-ao', ao, (1, 1, 1)), (NAME + '-lamp', flat((0, 0, 0)), (1, 1, 1))): paint(steel, f); paint(lamp, flat(l)); sc.render.filepath = f'{OUT}/{n}.png'; bpy.ops.render.render(write_still=True)
 else:
     W, H = 64, 32; ROOT = L(W / 2, 0, 0) @ Matrix.Rotation(math.pi, 4, 'Z'); cam = scene()  # 뒤집힌 세상: 뿌리가 위(y 0), 끝이 아래
     R = random.random; CLOCKTOWER(L(0, -.5, 6), 5.2, 29.5)
