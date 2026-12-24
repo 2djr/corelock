@@ -36,9 +36,9 @@ save(pic(r * v), 'room', 74)
 
 for n, f in ('newyear', '새해-3초'), ('carousel', '회전목마'), ('sea', '내려오는-하늘'), ('dinner', '멈춘-저녁'), ('door', '하늘의-문'), ('window', '켜진-창문'): save(Image.open(f'{sys.argv[1]}/{f}.png').convert('RGB').resize((1280, 720), Image.LANCZOS), n, 74)
 
-# 맵 하늘의 도시: 노을을 받아 붉은 돌, 불 켜진 창문과 시계판은 노랗게. 위와 옆은 구름 속으로
+# 맵 하늘의 도시: 밝은 노을 앞에서 또렷하게 짙은 자줏빛 돌로, 불 켜진 창문과 시계판은 노랗게. 위와 옆은 구름 속으로
 c = arr(city); c[..., 1] = np.minimum(c[..., 1], np.maximum(c[..., 0], c[..., 2])); lum = c.mean(-1, keepdims=True); lit = np.clip((c[..., :1] - c[..., 2:] - .22) * 4, 0, 1)
-c = (lum * np.array([1.25, .72, .82], np.float32) * .95 + np.array([.06, .025, .05], np.float32)) * (1 - lit) + np.clip(c * np.array([1.5, 1.25, .95], np.float32), 0, 1) * lit
+c = (lum * np.array([.78, .5, .74], np.float32) * .8 + np.array([.05, .03, .075], np.float32)) * (1 - lit) + np.clip(c * np.array([1.5, 1.25, .95], np.float32), 0, 1) * lit
 yy, xx = np.mgrid[:H, :W].astype(np.float32); halo = np.exp(-(np.hypot(xx - 785, yy - 305) / 60) ** 2)
 c += halo[..., None] * np.array([1, .72, .42], np.float32) * .55; m = np.maximum(m, halo * .5)
 n = ndi.gaussian_filter(np.random.default_rng(2).standard_normal((H, W)), 34); n /= np.abs(n).max(); m *= np.clip((yy + n * 90) / 90, 0, 1) * np.clip(np.minimum(xx, W - xx) / 170 + n * .5, 0, 1)
