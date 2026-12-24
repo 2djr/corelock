@@ -10,7 +10,7 @@
   html, body { margin: 0; height: 100%; background: #0b0f17; color: #e8edf5; font-family: "Pretendard Variable", "Noto Sans KR", sans-serif; overflow: hidden; }
   #boot { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; background: #0b0f17; text-align: center; } #boot b { font-size: 34px; } #boot p { margin: 0; color: #a9c0cc; } #boot i { width: min(320px, 70vw); height: 6px; background: #1b2a38; } #boot s { display: block; width: 0; height: 100%; background: #78ffdb; transition: width .2s; } #boot button { padding: 12px 26px; border: 0; background: #78ffdb; color: #06202a; font: inherit; font-weight: 700; cursor: pointer; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-  #h, #touch, #quick { transition: opacity .3s; } body.apex #h, body.apex #touch, body.apex #quick { opacity: 0; } body.mono canvas { filter: grayscale(1) contrast(1.12); } /* 초월 마무리에는 글자를 얹지 않는다 */
+  #h, #touch, #quick { transition: opacity .3s; } body.apex #h, body.apex #touch, body.apex #quick { opacity: 0; } /* 초월 마무리에는 글자를 얹지 않는다 */
   body.play:not(.shopping) #c { cursor: none; } /* 고정이 안 되는 환경에서도 경기 화면 위에서는 커서를 숨긴다 */
   #h { pointer-events: none; }
   #gloom { position: fixed; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse 62% 74% at 50% 54%, #02050e22 0, #02050e8c 48%, #02050eea 100%); } #gloom.storm { background: radial-gradient(ellipse 70% 80% at 50% 50%, transparent 30%, var(--c) 130%); } /* 정전과 날씨: 3D 화면 위, 글자 아래 */
@@ -4000,7 +4000,7 @@ function warmGuns() { // 느린 기기는 총 하나를 처음 굽는 데 0.1초
   for (const [w, k, c] of [['knife', bag.eq.knife || 0, my.c], ...all.filter(o => o.t === my.t && GUNX[o.w]).map(o => [o.w, k0(o), o.c])]) if (!heldCache.has(c + w + k)) { prime(heldGun(w, k, c)); gunAt = performance.now() + 120; return true; }
   return false;
 }
-function warmModels() { if (!warpTex && S.roster.some(o => o.c === 'nacre')) drawWarp(0, 0); warmKit(); if (S.ph === 'prep') FEAT.warm(renderer.domElement.width, renderer.domElement.height); if (primes.length && performance.now() > primeAt) return drawPrimes(); const fks = [...[...others.values(), S.my || {}].map(q => q.sk), ...S.kn || []].filter(k => SKINS[k - 1]?.t > 1), zf = fks.includes(ZERO) && !zeroSky().warm, ap = fks.find(k => SKINS[k - 1].t === 5 && !APEX.warm(SKINS[k - 1].deco, scene, camera)), low = fks.filter(k => SKINS[k - 1].t < 5), fk = low.find(k => !finCache.has(k)); for (const k of low) { const p = PUPS[SKINS[k - 1].n]; if (p?.form && S.ph !== 'lobby') formTex(p.form); const x = 'x_' + SKINS[k - 1].deco; if (SND[x] && !(x in SB)) bakeApex(SKINS[k - 1].deco, 0); } if (S.ph !== 'lobby' && zf) { const z = zeroSky(); z.warm = 1; bakeApex('zero'); for (const m of z.root.children) m.visible = true; z.frame({ T: 3.2, K: new THREE.Vector3(), C: new THREE.Vector3(0, 9, 0), S: 1, five: 1, cam: camera, gun: new THREE.Vector3() }); return prime(z.root); } if (S.ph !== 'lobby' && ap) { bakeApex(SKINS[ap - 1].deco); return; } if (S.ph !== 'lobby' && fk && low.filter(k => finCache.has(k)).length < FINS_KEPT) { flareGeo(fk); return prime(finModel(fk).root, ...finModel(fk).q?.warm || [], killDust(fk, 0), ...PET[SKINS[fk - 1].deco] ? [spiritOf(fk)] : []); } const sk = [bag.eq.knife, S.my?.sk].find(k => SHOWS[SKINS[k - 1]?.n] && !shows.has(k)); if (S.ph !== 'lobby' && sk) return prime(showOf(sk).root, ...showOf(sk).q.warm || []); if (warmGuns()) return; const o = S.roster && S.roster.find(o => o.t != null && SUIT[o.c] && !bakedModels[o.c + hue(o.t)]); if (o) bakedModel(o.c, hue(o.t)); else if (!compiled && models.size) { compiled = true; fxWarm(); renderer.render(scene, camera); } } // 셰이더도 미리 준비한다
+function warmModels() { if (!warpTex && S.roster.some(o => o.c === 'nacre')) drawWarp(0, 0); warmKit(); if (S.ph === 'prep') FEAT.warm(renderer.domElement.width, renderer.domElement.height); if (primes.length && performance.now() > primeAt) return drawPrimes(); const fks = [...[...others.values(), S.my || {}].map(q => q.sk), ...S.kn || []].filter(k => SKINS[k - 1]?.t > 1), zf = fks.includes(ZERO) && !zeroSky().warm, ap = fks.find(k => SKINS[k - 1].t === 5 && !APEX.warm(SKINS[k - 1].deco, scene, camera)), low = fks.filter(k => SKINS[k - 1].t < 5), fk = low.find(k => !finCache.has(k)); for (const k of low) { const p = PUPS[SKINS[k - 1].n]; if (p?.form && S.ph !== 'lobby') formTex(p.form); const x = 'x_' + SKINS[k - 1].deco; if (SND[x] && !(x in SB)) bakeApex(SKINS[k - 1].deco, 0); } if (S.ph !== 'lobby' && zf) { const z = zeroSky(); z.warm = 1; bakeApex('zero'); return warmHour(); } if (S.ph !== 'lobby' && ap) { bakeApex(SKINS[ap - 1].deco); return; } if (S.ph !== 'lobby' && fk && low.filter(k => finCache.has(k)).length < FINS_KEPT) { flareGeo(fk); return prime(finModel(fk).root, ...finModel(fk).q?.warm || [], killDust(fk, 0), ...PET[SKINS[fk - 1].deco] ? [spiritOf(fk)] : []); } const sk = [bag.eq.knife, S.my?.sk].find(k => SHOWS[SKINS[k - 1]?.n] && !shows.has(k)); if (S.ph !== 'lobby' && sk) return prime(showOf(sk).root, ...showOf(sk).q.warm || []); if (warmGuns()) return; const o = S.roster && S.roster.find(o => o.t != null && SUIT[o.c] && !bakedModels[o.c + hue(o.t)]); if (o) bakedModel(o.c, hue(o.t)); else if (!compiled && models.size) { compiled = true; fxWarm(); renderer.render(scene, camera); } } // 셰이더도 미리 준비한다
 const G = (d, s) => Math.exp(-(d * d) / (s * s)), mixN = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const lin3s = {}, lin3 = c => lin3s[c] || (lin3s[c] = new THREE.Color(c)); // 정점 색은 선형 값으로 섞는다
 const curve = pts => new THREE.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : new THREE.Vector3(...p)));
@@ -4980,13 +4980,17 @@ let apexRT; const apexLive = (d, t, W, H) => { const k = Math.min(1, 1280 / W), 
 const STAND = { width: 960, height: 420 }, seatHome = renderer.domElement.parentNode;
 function seat(host = seatHome) { const el = renderer.domElement; if (el.parentNode !== host) { host.prepend(el); fitView(); } }
 function fitView() { if (renderer.domElement.parentNode.id === 'gunView') renderer.setDrawingBufferSize(STAND.width, STAND.height, 1); else renderer.setDrawingBufferSize(innerWidth, innerHeight, 1); }
+let lookHour = null; function hourPreview(spin) { // 무기고의 "마무리 보기": 뒤의 배경이 맵 대신 조각난다. 총은 그 위에 그대로
+  if (lookHour?.t !== look.fin) lookHour = { t: look.fin, five: look.n > 4, at: new THREE.Vector3(8, -2, 0).add(boothCam.position), M: 1, fov: 75 }; const bg = booth.background;
+  zeroSky().draw(lookHour, Math.max(.001, performance.now() / 1000 - look.fin), boothCam, { map: () => { spin.visible = false; renderer.render(booth, boothCam); spin.visible = true; }, folk: () => { booth.background = null; renderer.clearDepth(); renderer.render(booth, boothCam); booth.background = bg; }, few: slowWindows > 1 || leanEffects });
+}
 function shootGun(held, w, k, cv, turn, show = 0) { // show: 둘러보기를 시작한 뒤 초
   const W = cv.width, H = cv.height, [spin, len] = onStand(held, turn);
-  booth.clear(); booth.add(spin); if (look.fin && cv === STAND) { const T = performance.now() / 1000 - look.fin; zeroSky().frame({ T, K: new THREE.Vector3(2, -2.2, 3.6), C: new THREE.Vector3(9, 1.9, 1.2), S: 3.3, W: .055, five: look.n > 4, cam: boothCam }); booth.add(zeroSky().root); document.body.classList.toggle('mono', look.n > 4 && T >= 3 && T < 3.5); } const sk = SKINS[k - 1]; booth.backgroundIntensity = sk.t > 4 ? .7 : 1; booth.background = sk.t > 4 && apexBack(sk.deco) || (sk.t === 4 ? skyReady(sk.deco) : boothBg.set(TIERS[sk.t].c).multiplyScalar(.13).lerp(new THREE.Color('#0a1c27'), .6));
+  booth.clear(); booth.add(spin); const sk = SKINS[k - 1]; booth.backgroundIntensity = sk.t > 4 ? .7 : 1; booth.background = sk.t > 4 && apexBack(sk.deco) || (sk.t === 4 ? skyReady(sk.deco) : boothBg.set(TIERS[sk.t].c).multiplyScalar(.13).lerp(new THREE.Color('#0a1c27'), .6));
   const wide = sk.t > 4 ? sm(show, .1, .9) * (1 - sm(show, 6.2, 7.2)) : 0; // 초월은 둘러보는 동안 물러나 문과 불사조를 다 담는다
   boothCam.aspect = W / H; boothCam.position.set(-Math.max(len / 2 / (Math.tan(.209) * W / H), 3.1 / Math.tan(.209) / 2 * 1.25) * (sk.t > 4 ? 1.12 + .56 * wide : 1), 1.2, 0); boothCam.lookAt(0, -.2 + 1.2 * wide, 0); boothCam.updateProjectionMatrix(); if (show || onShow?.root.parent === held || held.userData.kit) showFrame(held, k, w, show, boothCam);
   const el = renderer.domElement, f = Math.min(1, el.width / W, el.height / H), w1 = Math.floor(W * f), h1 = Math.floor(H * f); // 창이 그림보다 작으면 줄여서 그린다
-  renderer.setViewport(0, 0, w1, h1); renderer.setScissor(0, 0, w1, h1); renderer.setScissorTest(true); renderer.render(booth, boothCam);
+  renderer.setViewport(0, 0, w1, h1); renderer.setScissor(0, 0, w1, h1); renderer.setScissorTest(true); if (look.fin && cv === STAND) hourPreview(spin); else renderer.render(booth, boothCam);
   if (cv.getContext) cv.getContext('2d').drawImage(el, 0, el.height - h1, w1, h1, 0, 0, W, H);
   renderer.setScissorTest(false); renderer.setViewport(0, 0, el.width, el.height);
 }
@@ -5008,7 +5012,7 @@ function armoryFrame() {
   if (job) { const held = (job.key.endsWith('-') ? plainGun : bakeGun)(job.w, job.k); moveGun(held, job.k, 4.5, job.w, gunMotion(job.w, SKINS[job.k - 1].t, {})); shootGun(held, job.w, job.k, job.cv, .35); photos[job.key] = job.cv; freeGun(held); }
   if ($('reveal').classList.contains('open')) return seat();
   seat($('gunView')); const key = look.k + look.w; if (key !== shownKey) { if (shown) freeGun(shown); shown = bakeGun(look.w, look.k); shownKey = key; lookT = t; lookI = 0; }
-  const T = SKINS[look.k - 1].t, Z = look.k === ZERO, len = insOf(T, look.n), ins = lookI && t - lookI < len ? t - lookI : 0, hour = Z && look.fin && t - look.fin < 6.5 ? t - look.fin : 0, mo = gunMotion(look.w, T, { k: look.k, eq: Math.min(1, (t - lookT) / EQ[T]), ins: ins / len, sk: SKINS[look.k - 1].deco, ...Z && { ev: { from: look.n0, to: look.n, t: t - look.up }, zh: hour ? { t: hour } : undefined } }); if (look.fin && !hour) { look.fin = 0; document.body.classList.remove('mono'); } moveGun(shown, look.k, t, look.w, mo); shootGun(shown, look.w, look.k, STAND, matchMedia('(prefers-reduced-motion:reduce)').matches ? .35 : Math.sin(t * .6) * .75, ins);
+  const T = SKINS[look.k - 1].t, Z = look.k === ZERO, len = insOf(T, look.n), ins = lookI && t - lookI < len ? t - lookI : 0, hour = Z && look.fin && t - look.fin < 6.5 ? t - look.fin : 0, mo = gunMotion(look.w, T, { k: look.k, eq: Math.min(1, (t - lookT) / EQ[T]), ins: ins / len, sk: SKINS[look.k - 1].deco, ...Z && { ev: { from: look.n0, to: look.n, t: t - look.up }, zh: hour ? { t: hour } : undefined } }); if (look.fin && !hour) look.fin = 0; moveGun(shown, look.k, t, look.w, mo); shootGun(shown, look.w, look.k, STAND, matchMedia('(prefers-reduced-motion:reduce)').matches ? .35 : Math.sin(t * .6) * .75, ins);
 }
 let skinSure = ''; // 사기를 한 번 누른 스킨: 한 번 더 눌러야 산다
 function armoryUI() {
@@ -6371,19 +6375,22 @@ function zeroOf(id, sk, n = 0, now, hold) { // { from, to, t } 또는 이 총이
   if (sk !== ZERO) return void zeros.delete(id); n = Math.max(0, Math.min(5, n || 0)); let e = zeros.get(id); if (!e || n < e.to) zeros.set(id, e = { from: n, to: n, at: -1e9 });
   if (n > e.to) Object.assign(e, { from: e.to, to: n, at: now, up: 1 }); if (hold && now - e.at < KIT.zero.EVO(e.from, e.to) * 1000 + 60) e.at = Math.min(now, e.at + now - (e.seen || now)); e.seen = now; return { from: e.from, to: e.to, t: (now - e.at) / 1000 };
 }
-const zeroHour = id => finNow?.sky && finNow.by === id ? { t: (performance.now() - finNow.t) / 1000 } : undefined; let zeroFx = null; const zeroSky = () => zeroFx || (zeroFx = window.zeroFin(THREE));
-// 「제로 아워」의 자리: 내 화면에서 처치한 쪽의 먼 하늘, 화면 높이의 40%. 하늘이 막혀 있으면 처치한 자리 위에 3미터 고리
-function startHour(x, y, n) {
-  const f = M.floor(x, y), K = new THREE.Vector3(x, f, y), cam = camera.clone(); if (!S.my?.al && !eyeId && cam.position.y > f + 300) { cam.position.set(x, f + 52, y + 240); cam.lookAt(x, f + 100, y); } // 볼 눈이 없어 지도를 내려다보던 사람만 처치한 자리 앞에 세워 둔다
-  const eyeAt = cam.position, dir = K.clone().sub(eyeAt).setY(0), D = 6200; if (dir.length() < 30) cam.getWorldDirection(dir).setY(0); dir.normalize();
-  const off = dir.clone().multiplyScalar(D).setY(D * .39), S0 = Math.tan(75 * Math.PI / 360) * .4 * off.length(), side = new THREE.Vector3(-dir.z, 0, dir.x), ray = new THREE.Raycaster(); ray.camera = cam; ray.far = D; let shut = 0; const quiet = []; mapGroup.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.visible && Object.hasOwn(o, 'raycast')) quiet.push(o); }); // 천막처럼 총알 계산에서 뺀 것도 하늘은 가린다
-  for (const [a, b] of [[0, 1], [0, 0], [0, -.6], [-.5, 0], [.5, 0]]) { ray.set(eyeAt, off.clone().addScaledVector(side, a * S0).add(new THREE.Vector3(0, b * S0, 0)).normalize()); const hit = ray.intersectObject(mapGroup); for (const m of quiet) THREE.Mesh.prototype.raycast.call(m, ray, hit); if (hit.some(o => o.object.isMesh && o.object.visible && o.object.material.depthWrite !== false)) shut++; }
-  const top = Math.min(M.boxes ? 150 * lowRoof(x, y) : WALLH, 150), R = Math.min(36, top * .32), far = Math.min(R * 4.4, Math.max(90, Math.hypot(x - eyeAt.x, y - eyeAt.z))); finGroup.clear(); finGroup.add(zeroSky().root);
-  return { sky: 1, five: n > 4, K, off, S: S0, eye: cam, room: shut > 2 && { C: eyeAt.clone().addScaledVector(dir, far).setY(Math.max(f, M.floor(eyeAt.x, eyeAt.z)) + top - R - 3), S: R } }; // 실내: 지름 3미터(낮은 천장에서는 그만큼 작게), 천장 바로 밑이라 총에 가리지 않는다. 멀리서 처치했으면 당겨 보인다
+const zeroHour = id => finNow?.sky && finNow.by === id ? { t: (performance.now() - finNow.t) / 1000 } : undefined; let zeroFx = null; const zeroSky = () => zeroFx || (zeroFx = window.zeroFin(THREE, renderer));
+function startHour(x, y, n) { // 「제로 아워」(zerofin.js): 보던 눈 그대로 둔다. 볼 눈이 없어 지도를 내려다보던 사람만 처치한 자리 앞에 세워 둔다
+  const f = M.floor(x, y), e = { p: camera.position.clone(), q: camera.quaternion.clone() }; if (!S.my?.al && !eyeId && e.p.y > f + 300) { const c = new THREE.PerspectiveCamera(); c.position.set(x, f + 52, y + 240); c.lookAt(x, f + 100, y); e.p.copy(c.position); e.q.copy(c.quaternion); }
+  return { sky: 1, five: n > 4, at: new THREE.Vector3(x, f, y), eye: e };
 }
-function hourFrame(n, T) {
-  const own = n.by === (S.my?.al ? myId : eyeId), q = others.get(n.by), gun = !n.five || T < 3 || T > 4.7 ? null : own ? vm.visible && vm.children[0] && +vmKey.slice(-2) === ZERO ? heldMuzzle('sniper').clone() : null : q && q.vis ? new THREE.Vector3(q.x + Math.cos(q.a) * 30, (q.z || 0) + 34, q.y + Math.sin(q.a) * 30) : null;
-  zeroSky().frame({ T, K: n.K, C: n.room ? n.room.C : n.off.clone().add(camera.position), S: n.room ? n.room.S : n.S, five: n.five, cam: camera, few: slowWindows > 1 || leanEffects, gun }); document.body.classList.toggle('mono', n.five && T >= 3 && T < 3.5); // 5단계: 0.5초만 흑백
+function hourPart(folk, gone) { // 맵과 하늘만, 또는 사람과 손에 든 총만 그린다. 빛은 늘 켜 둔다(끄면 셰이더를 새로 굽는다)
+  const us = new Set(models.values()), was = scene.children.map(o => o.visible), hand = vm.visible; for (const o of scene.children) if (!o.isLight && o !== camera && us.has(o) !== folk) o.visible = false; vm.visible = hand && folk;
+  if (gone) for (const o of us) if (o.userData.dieT) o.visible = false; // 쓰러진 사람도 조각이 되어 사라진다
+  renderer.render(scene, camera); scene.children.forEach((o, i) => { o.visible = was[i]; }); vm.visible = hand;
+}
+function warmHour() { // 준비 시간에 구석 두 칸에 미리 그려 본다: 처음 나올 때의 멈칫이 여기서 끝난다
+  const n = { five: 1, at: camera.position.clone().add(new THREE.Vector3(0, -48, -200)) }; renderer.setScissor(0, 0, 2, 2); renderer.setScissorTest(true); for (const T of [.6, 2.9, 3.5, 4.8]) zeroSky().draw(n, T, camera, { map: () => hourPart(false), folk: () => {}, gun: camera.position }); renderer.setScissorTest(false);
+}
+function hourDraw(n, T) {
+  const own = n.by === (S.my?.al ? myId : eyeId), q = others.get(n.by), gun = !n.five || T < 2.6 || T > 3.3 ? null : own ? vm.visible && vm.children[0] && +vmKey.slice(-2) === ZERO ? heldMuzzle('sniper').clone() : null : q && q.vis ? new THREE.Vector3(q.x + Math.cos(q.a) * 30, (q.z || 0) + 34, q.y + Math.sin(q.a) * 30) : null;
+  zeroSky().draw(n, T, camera, { map: () => hourPart(false), folk: () => hourPart(true, T > .95), gun, few: slowWindows > 1 || leanEffects });
 }
 const FIN_CUT = 850; let finNow = null, finT = -1e9, finLife = 4; const finGroup = new THREE.Group(); scene.add(finGroup);
 const openWay = (x, y, a, far, walls = hard()) => { for (let d = 14; d < far; d += 14) if (walls.some(r => circRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 3, r))) return d - 14; return far; }; // 그쪽으로 벽까지의 거리
@@ -6449,9 +6456,8 @@ function finShow(k, by, spot) { const sk = SKINS[k - 1], T = sk.t;
   const name = S.roster.find(o => o.id === by)?.n || '', el = $('fin'); $('finName').textContent = name; $('finSkin').textContent = sk.n; el.style.setProperty('--c', sk.c[3]); el.style.setProperty('--t', TIERS[sk.t].c); el.className = ''; void el.offsetWidth; el.className = 'on t' + T + (PUPS[sk.n] ? ' pup' : ''); el.style.setProperty('--life', finLife + 's'); finSound(k, spot);
 }
 function finFrame(now, own) { // 고리와 빛기둥은 매 장면, 조각들은 finPose가 움직인다
-  const n = finNow; if (!n) return; const T = (now - n.t) / 1000; if (T > n.life || S.ph === 'prep') { finNow = null; finT = n.apex || n.sky ? -1e9 : now - finLife * 1000; finGroup.clear(); $('fin').className = ''; document.body.classList.remove('apex', 'mono'); return; }
-  if (n.sky) return hourFrame(n, T);
-  if (n.apex) return void document.body.classList.toggle('apex', T < 5.7);
+  const n = finNow; if (!n) return; const T = (now - n.t) / 1000; if (T > n.life || S.ph === 'prep') { finNow = null; finT = n.apex || n.sky ? -1e9 : now - finLife * 1000; finGroup.clear(); $('fin').className = ''; document.body.classList.remove('apex'); return; }
+  if (n.apex || n.sky) return void document.body.classList.toggle('apex', T < 5.7);
   M.ref = n.z ??= M.ref; onLv(n.z, () => finDraw(n, T, own));
 }
 function finDraw(n, T, own) {
@@ -6513,7 +6519,7 @@ const skies = {}, skyReady = kind => skies[kind] || (skies[kind] = skyTex(kind))
 const cry = (k, v, pan) => { const d = SKINS[k - 1].deco; if (d === 'dragon') play('roar', 1.6 * v, pan); else if (SB['x_' + d]) play('x_' + d, 1.6 * v, pan); }; // 스킨의 목소리: 용의 울부짖음, 달의 종, 불사조의 날갯짓
 const chime = (f, v, pan = 0, at = 0) => play('chime', v, pan, { rate: Math.min(6, f / 523), at }); // 높이를 바꿔 치는 종
 // 초월 마무리 동안 게임의 소리: [몇 초부터, 크기, 그보다 높은 소리는 깎는다(Hz)]. 끝이 늘 제 소리라서 도중에 끊겨도 저절로 돌아온다
-const FIELD = { zero: [[0, .12, 700], [2.6, .3, 3000], [4.4, .5, 9000], [5.7, 1]], paradox: [[0, .4, 2500], [.9, .2, 1200], [2, .12], [5.3, .5, 6000], [5.75, 1]], sync: [[0, .35, 1200], [.8, .2, 900], [5.3, .3, 2500], [5.75, 1]], champion: [[0, .4, 2500], [.7, .12], [5.4, 1]], requiem: [[0, .06], [1, .25], [5.2, 1]], sun: [[0, .5], [3.5, 0], [3.88, .3], [5.5, 1]], moon: [[0, .7, 380], [.8, .3, 900], [3.9, 0], [4.22, .2, 900], [4.86, 0], [5.02, .4, 2500], [5.6, 1]] };
+const FIELD = { zero: [[0, .4, 1200], [.5, .2, 700], [1.8, .02], [4.35, .2, 2500], [5.86, 1]], paradox: [[0, .4, 2500], [.9, .2, 1200], [2, .12], [5.3, .5, 6000], [5.75, 1]], sync: [[0, .35, 1200], [.8, .2, 900], [5.3, .3, 2500], [5.75, 1]], champion: [[0, .4, 2500], [.7, .12], [5.4, 1]], requiem: [[0, .06], [1, .25], [5.2, 1]], sun: [[0, .5], [3.5, 0], [3.88, .3], [5.5, 1]], moon: [[0, .7, 380], [.8, .3, 900], [3.9, 0], [4.22, .2, 900], [4.86, 0], [5.02, .4, 2500], [5.6, 1]] };
 const apexSound = deco => { bakeApex(deco); if (field) { const t = ac.currentTime; field.gain.cancelScheduledValues(t); veil.frequency.cancelScheduledValues(t); for (const [at, v, f = 16000] of FIELD[deco]) { field.gain.setTargetAtTime(v, t + at, .03); veil.frequency.setTargetAtTime(f, t + at, .06); } } if (SB['x_' + deco + 'fin']) play('x_' + deco + 'fin', 1.6); else play('finhit', 1); }; // 6초를 통째로 구운 소리 하나
 const finSound = (k, p) => { // 쿵 하는 울림 뒤에 스킨마다 다른 가락
   const sk = SKINS[k - 1], T = sk.t, v = Math.max(.35, 1 - dist(me, p) / 1800), pan = panOf(p) * .6, base = 220 * 2 ** ((k * 5 % 12) / 12), sc = [[0, 4, 7, 12, 16], [0, 3, 7, 10, 12], [0, 2, 7, 9, 14], [0, 5, 7, 12, 17]][k % 4], n = 3 + T * 2;
@@ -6591,7 +6597,7 @@ document.addEventListener('mouseleave', e => { if ($('menu').open || shopOn() ||
 addEventListener('mouseup', e => { if (e.button === 2) mouse.right = false; else mouse.down = false; });
 // 조준(오른쪽 버튼, 터치는 줌 버튼): 모든 총에서 된다. 화면이 확대되고 탄이 덜 퍼지는 대신 느리게 걷는다. 저격총만 조준경이 뜬다.
 const AIMFOV = { pistol: 62, burst: 62, magnum: 56, smg: 58, shotgun: 64, carbine: 50, rifle: 46, dmr: 32, lmg: 54, sniper: 22 }; // 총마다 다른 확대 (기본 시야각 75)
-const aiming = () => mouse.right && !me.knife && me.rl <= 0 && S && S.my && S.my.al && playing();
+const aiming = () => mouse.right && !finNow?.sky && !me.knife && me.rl <= 0 && S && S.my && S.my.al && playing();
 const scoped = () => aiming() && (me.w === 'sniper' || me.w === 'dmr'); // 조준경 달린 총
 cv.addEventListener('contextmenu', e => e.preventDefault());
 let radio = false, bigMap = false; // 팀 신호 목록, 큰 지도가 열려 있는지
@@ -7914,7 +7920,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     const q = others.get(watch), qe = EYE - (q.cz ? 10 : 0) + q.z;
     camera.position.set(q.x, qe, q.y); camera.lookAt(q.x + Math.cos(q.va), qe + Math.tan(q.pi), q.y + Math.sin(q.va));
   } else { camera.position.set(W / 2, Math.max(H, W / camera.aspect) / 1.45, H / 2 + 1); camera.lookAt(W / 2, 0, H / 2); }
-  if (finNow?.sky && !alive && !others.has(watch)) { camera.position.copy(finNow.eye.position); camera.quaternion.copy(finNow.eye.quaternion); }
+  if (finNow?.sky && !alive && !others.has(watch)) { camera.position.copy(finNow.eye.p); camera.quaternion.copy(finNow.eye.q); }
   const cine = !!finNow && !finNow.sky && (now - finNow.t > FIN_CUT && apexT(now) < (finNow.apex === 'requiem' ? 5.2 : 5.5) || !finNow.apex && !alive && !others.has(watch)); if (cine) alive = false; // 어디에 있든 모두 같은 장면으로 본다. 볼 눈이 없는 사람은 처음부터
   finFrame(now, !cine); const fp = alive || others.has(watch) || hold || !!finNow;
   scene.fog.far = fp ? 3200 : 1e6; scene.fog.near = fp ? 900 : 1e6 - 1; liveSky(now, dt, fp && !cine); seasonMove(now);
@@ -7952,7 +7958,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   for (const [f, age, h1, h2] of shots) drawShot(f, age, h1, h2, now, grip); M.ref = me.z;
   camera.userData.sky.position.copy(camera.position);
   mapGroup.userData.sortWalls?.(camera.position); VX.flush();
-  if (apexT(now)) APEX.lean = leanEffects, APEX.draw(finNow, apexT(now), scene, camera); else renderer.render(scene, camera);
+  if (apexT(now)) APEX.lean = leanEffects, APEX.draw(finNow, apexT(now), scene, camera); else if (finNow?.sky) hourDraw(finNow, Math.max(.001, (now - finNow.t) / 1000)); else renderer.render(scene, camera);
   warpK += ((alive && S.kit?.warp ? 1 : 0) - warpK) * (1 - Math.exp(-dt * 7)); if (warpK > .02) drawWarp(warpK, now / 1000);
   featShow(now); if (featNow) FEAT.draw(featNow.kind, featNow.n, (now - featNow.t) / 1000, renderer.domElement.width, renderer.domElement.height);
 
