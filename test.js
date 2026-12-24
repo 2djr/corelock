@@ -1700,6 +1700,20 @@ console.log('규칙 점검 통과');
   const o = step(n, id, {}, [], t + 5000), me = o.pl.find(r => r[0] === id); assert.strictEqual(o.id, id); assert.deepStrictEqual([...o.sc], [2, 1]); assert.strictEqual(o.ph, 'live'); assert.strictEqual(me[11], 'rifle'); assert.strictEqual(me[12], 1234);
   console.log('경기 넘기기 점검 통과');
 }
+{ // 서버가 여러 대 켜져도 한 대만 경기를 맡는지. TEST_DATABASE_URL이 있으면 실제 Postgres로 당번 표도 본다
+  const { turn, handStore, TABLE } = require('./handoff');
+  assert.deepStrictEqual([turn(false, undefined, { ok: true }), turn(false, undefined, { at: '1' }), turn(false, '1', { at: '1' }), turn(false, '1', { at: '2' }), turn(false, '1', {}), turn(true, undefined, { ok: true }), turn(true, undefined, { at: '1' })], ['mine', 'wait', 'wait', 'quit', 'wait', 'mine', 'quit']);
+  if (process.env.TEST_DATABASE_URL) (async () => {
+    const pool = new (require('pg').Pool)({ connectionString: process.env.TEST_DATABASE_URL }), S = handStore((q, v) => pool.query(q, v)), old = (f, sec) => pool.query(`UPDATE lead SET ${f} = now() - interval '${sec} seconds'`); await pool.query('DROP TABLE IF EXISTS lead; ' + TABLE);
+    const me = async (id, met = false) => { const r = await S.lead(id, met); assert(r.ok || r.at); return !!r.ok; };
+    assert(await me('a')); assert(!await me('b')); assert(await me('a')); // 먼저 온 쪽이 당번
+    await old('at', 5); assert(!await me('b')); await old('at', 7); assert((await S.lead('b', false)).took); assert(!await me('a')); // 6초 소식이 없으면 넘어간다
+    await S.sentBack(); await old('want', 25); await S.sentBack(); assert(await me('b', true)); assert(!await me('a')); // 돌려보낸 사람이 당번에게 갔다
+    await S.sentBack(); await old('want', 10); assert(await me('b')); assert(!await me('a')); await old('want', 25); assert(await me('a')); assert(!await me('b')); // 20초 동안 못 갔다
+    await S.unlead('b'); assert(!await me('b')); await S.unlead('a'); assert.strictEqual((await S.lead('b', false)).took, false); await pool.end(); console.log('당번 표 점검 통과');
+  })().catch(e => { console.error(e); process.exit(1); });
+  console.log('당번 점검 통과');
+}
 { // 서버가 화면이 부르는 파일을 모두 내려 주는지: 빠진 파일은 화면(html)이 대신 나가서 실제 게임에서만 깨진다
   const { spawn } = require('child_process'), port = 20000 + process.pid % 20000, sv = spawn(process.execPath, [path.join(__dirname, 'server.js')], { env: { ...process.env, PORT: port, DATABASE_URL: '' }, stdio: ['ignore', 'pipe', 'inherit'] });
   sv.on('exit', c => { assert(!c, '서버가 켜지지 않아 파일 점검을 못 함 (npm ci를 먼저)'); });
