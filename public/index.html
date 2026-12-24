@@ -4825,7 +4825,10 @@ const CUP = 'p-602'; // 대회 방. 관리자 계정으로 들어온 사람에�
 let fails = 0, ADMIN = false, adminKey = null, follow = null, cupV = null, spec = false, TV = false; // spec: 대회에서 다른 팀의 경기를 관전하는 중. TV: 이 창은 큰 화면용 중계 창(?tv=1)
 const tvOn = () => TV && ADMIN, ctlOn = () => ADMIN && room === CUP && !TV, seeing = () => spec || ADMIN && room === CUP; // 중계 창, 조종 창(3D를 그리지 않는다), 대회 관전 화면
 let ping = 0; // 서버에 보내고 답을 받기까지 걸린 시간(ms), 최근 값들의 평균
+// 켜 두고 자리를 비운 창: 대기 화면에서 15분 동안 손을 안 대면 서버와 끊고 쉬다가, 손을 대면 다시 잇는다. 창 하나만 켜져 있어도 서버가 못 꺼져서 한 달 무료 시간(400시간)이 준다
+let restT = 0, asleep = false; // restT: 이때까지는 손대는 중으로 본다
 function loop() {
+  if (!local && S?.ph === 'lobby' && room !== CUP && !seeking && performance.now() - restT > 900000) { hangUp(); asleep = true; return; }
   if (tut) tutTick(); if (LAB) labTick(); saga?.tick();
   const evs = outbox.splice(0), t0 = performance.now();
   call(room, myId, ADMIN ? { key: adminKey, q: lastSeq, tok: acct?.tok, cv: cupV?.v, tv: TV ? 1 : undefined } : { ...(room === CUP && { tok: acct?.tok, cv: cupV?.v }), x: Math.round(me.x), y: Math.round(me.y), a: +yaw.toFixed(2), z: Math.round(me.z), sp: me.sp, q: lastSeq, pg: Math.round(ping), c: me.cr ? 1 : 0, pi: Math.round(pitch * 50), hs: me.ammo * 16 + (aiming() ? 1 : 0) + (me.rl > 0 ? 2 : 0) + (me.knife ? 4 : 0) + (insT ? 8 : 0), w: me.w, gv: me.gn ?? 0 }, evs)
@@ -8933,8 +8936,7 @@ if (local) {
 if (gs) { $('solohint').style.display = 'none'; google.script.url.getLocation(l => boot(l.parameter)); } // Apps Script: 주소의 ?값은 구글이 따로 알려 준다
 else boot(Object.fromEntries(new URLSearchParams(location.search)));
 // ---- 업데이트되면 저절로 새로고침: 대기 화면에서 손을 멈췄을 때만. 경기, 뽑기, 글자 입력 중에는 기다린다 ----
-let restT = 0; // 이때까지는 손대는 중으로 본다
-const busy = s => () => { restT = Math.max(restT, performance.now() + s * 1000); };
+const busy = s => () => { restT = Math.max(restT, performance.now() + s * 1000); if (asleep) { asleep = false; loop(); } };
 for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, busy(3), true);
 addEventListener('input', busy(30), true);
 if (VER[0] !== '_' && !ADMIN) {
