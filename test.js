@@ -1091,14 +1091,15 @@ console.log('규칙 점검 통과');
   }
   { // 제로: 이 총으로 확정한 처치만 센다. 5에서 멈추고, 새 경기에 0으로 돌아가고, 마무리와 처치 효과가 단계를 함께 보낸다
     const a2 = enter(s, [{ t: 'pick', team: 0, char: 'iron' }]), P = s.pl, Z = sb.GROW[0], row = who => sb.step(s, a, {}, [], 2200).pl.find(r => r[0] === who)[26], kill = (by, q, src) => { const n = s.ev.length; P[q].al = true; P[q].hp = 100; P[q].und = 0; sb.hurt(s, by && P[by], P[q], 500, src, 0, 2200); return s.ev.slice(n).filter(e => e.t === 'kfx' || e.t === 'fin').map(e => [e.t, ...e.v.slice(2)].join()).join(' '); };
-    const old = [P[b].wk, P[b].w, P[b].zk]; P[a].al = P[a2].al = true; P[b].zk = 0; P[b].w = 'sniper'; P[b].wk = ['sniper', Z]; assert.strictEqual(sb.skinOf(P[b]), Z);
+    const old = [P[b].wk, P[b].w, P[b].zk]; P[a].al = P[a2].al = true; P[b].zk = {}; P[b].w = 'sniper'; P[b].wk = ['sniper', Z]; assert.strictEqual(sb.skinOf(P[b]), Z);
     kill(b, a2, 'boom'); kill(b, b, 'sniper'); kill(null, a2, 'fall'); P[b].al = true; P[b].hp = 100; P[b].w = 'sniper'; P[b].wk = ['sniper', Z]; assert.strictEqual(row(b), 0, '스킬, 자신, 낙하는 세지 않는다'); kill(b, a2, 'knife'); assert.strictEqual(row(b), 0, '칼로 쓰러뜨린 것도 세지 않는다');
     { const t = P[a2].t; P[a2].t = P[b].t; kill(b, a2, 'sniper'); P[a2].t = t; assert.strictEqual(row(b), 0, '우리 편은 세지 않는다'); }
     for (let i = 1; i < 7; i++) { P[a].al = true; assert.strictEqual(kill(b, a2, 'sniper'), `kfx,${Z},${i > 5 ? 1 : 0}`); assert.strictEqual(row(b), Math.min(5, i), '한 번에 한 단계, 5에서 멈춘다'); }
-    P[a].al = P[a2].al = false; P[b].zk = 2; s.fin = 0; s.ph = 'live'; s.end = 1e6; assert.strictEqual(kill(b, a2, 'sniper'), `fin,${Z},${b},3`, '마지막 처치로 오른 단계를 먼저 적용한다'); assert.strictEqual(s.fsec, sb.FIN_SEC[Z]);
-    P[a].zk = 1; P[a].t = 0; P[a].al = true; P[a].w = 'sniper'; P[a].wk = ['sniper', Z]; { const t = P[b].t, c = [P[b].w, P[b].wk]; kill(a, b, 'sniper'); assert.deepStrictEqual([P[a].zk, P[b].zk], [2, 3], '주운 총으로 쓰러뜨리면 주운 사람의 수가 는다'); P[b].t = t; [P[b].w, P[b].wk] = c; P[b].al = true; P[b].hp = 100; }
-    { const n = JSON.parse(JSON.stringify(s)); sb.begin(n, 'depot', 9e6); assert(Object.values(n.pl).every(p => p.zk === 0), '새 경기에 0단계'); }
-    assert(!/zk/.test(String(sb.shotDmg || '')), '단계는 피해에 쓰지 않는다'); [P[b].wk, P[b].w, P[b].zk] = old; P[a].zk = 0; P[a].w = 'rifle'; P[a].wk = null; s.fin = 0; delete P[a2]; }
+    P[a].al = P[a2].al = false; P[b].zk = { [Z]: 2 }; s.fin = 0; s.ph = 'live'; s.end = 1e6; assert.strictEqual(kill(b, a2, 'sniper'), `fin,${Z},${b},3`, '마지막 처치로 오른 단계를 먼저 적용한다'); assert.strictEqual(s.fsec, sb.FIN_SEC[Z]);
+    P[a].zk = { [Z]: 1 }; P[a].t = 0; P[a].al = true; P[a].w = 'sniper'; P[a].wk = ['sniper', Z]; { const t = P[b].t, c = [P[b].w, P[b].wk]; kill(a, b, 'sniper'); assert.deepStrictEqual([P[a].zk[Z], P[b].zk[Z]], [2, 3], '주운 총으로 쓰러뜨리면 주운 사람의 수가 는다'); P[b].t = t; [P[b].w, P[b].wk] = c; P[b].al = true; P[b].hp = 100; }
+    { const t = P[b].t, I = sb.GROW[1]; P[a2].al = P[a].al = true; P[b].zk = 3; P[b].w = 'shotgun'; P[b].wk = ['shotgun', I]; assert.strictEqual(row(b), 0, '옛 서버가 넘긴 수는 버린다'); kill(b, a2, 'shotgun'); assert.strictEqual(row(b), 1); P[b].w = 'sniper'; P[b].wk = ['sniper', Z]; assert.strictEqual(row(b), 0, '인버스로 한 킬은 제로의 단계에 들어가지 않는다'); kill(b, a2, 'sniper'); assert.deepStrictEqual({ ...P[b].zk }, { [I]: 1, [Z]: 1 }, '총마다 따로 센다'); P[b].t = t; }
+    { const n = JSON.parse(JSON.stringify(s)); sb.begin(n, 'depot', 9e6); assert(Object.values(n.pl).every(p => !Object.keys(p.zk).length), '새 경기에 0단계'); }
+    assert(!/zk/.test(String(sb.shotDmg || '')), '단계는 피해에 쓰지 않는다'); [P[b].wk, P[b].w, P[b].zk] = old; P[a].zk = {}; P[a].w = 'rifle'; P[a].wk = null; s.fin = 0; delete P[a2]; }
   s.pl[a].sn = s.pl[b].sn = 9; sb.finish(s, 1, '', 3000); assert.strictEqual(String(sb.step(s, b, {}, [], 3000).rw), s.gid + ',100,0'); assert.strictEqual(String(sb.step(s, a, {}, [], 3000).rw), s.gid + ',0,0');
   s.ph = 'end'; assert.strictEqual(sb.step(s, b, {}, [], 3000).rw, null, '라운드를 이긴 것으로는 코어를 주지 않는다');
   const v = sb.newRoom(), me = enter(v, [{ t: 'pick', team: 0, char: 'bolt' }]); sb.step(v, '', K, [{ t: 'bot', team: 1 }, { t: 'start', map: 'depot' }], 1000); sb.finish(v, 0, '', 2000); assert.strictEqual(sb.step(v, me, {}, [], 2000).rw[1], 20, '봇하고만 한 경기');
@@ -1661,7 +1662,7 @@ console.log('규칙 점검 통과');
     { const old = p.o, gn = p.gn; delete p.o; delete p.gn; p.clip = { b: 4000, t: 1, k: 'x', n: 3 }; const o = S(a, [{ t: 'sw', w: 'pistol', v: 0 }, shot]); assert.strictEqual(p.w, 'pistol', '옛 서버가 넘긴 방: 두 번째 칸이 없으면 기본 권총'); assert.strictEqual(o.g2[0], 'sniper'); S(a, [{ t: 'sw', w: 'sniper', v: 0 }]); assert.strictEqual(p.w, 'sniper'); p.o = old; p.gn = gn; }
     q.cr = 9000; Object.assign(q, { w: 'pistol', wk: null, o: ['lmg', null], hp: 1, x: p.x + 100, al: true, a: Math.PI }); s.dr = []; g.go(2100); S(a, hit); assert.strictEqual(q.al, false); assert.deepStrictEqual(s.dr.map(d => d.w), ['lmg'], '권총을 든 채 쓰러져도 주무기가 떨어진다'); assert.deepStrictEqual([q.w, q.o], ['pistol', null]);
     S(a, [sw('burst')]); s.pl[mate].al = false; for (let i = 0; i < 200 && s.ph !== 'prep'; i++) { if (s.ph === 'live') s.end = 0; g.go(500); } assert.strictEqual(s.ph, 'prep'); assert.strictEqual(slots(), 'sniper,burst', '다음 라운드는 주무기를 들고 시작');
-    p.eq = { sniper: 83 }; p.wk = null; p.zk = 3; assert.deepStrictEqual([...S(a, [sw('burst')]).g2], ['sniper', 83, 3], '넣어 둔 제로의 단계를 화면에 알려 준다'); assert.strictEqual(S(a, [sw('sniper')]).pl.find(r => r[0] === a)[26], 3);
+    p.eq = { sniper: 83 }; p.wk = null; p.zk = { 83: 3 }; assert.deepStrictEqual([...S(a, [sw('burst')]).g2], ['sniper', 83, 3], '넣어 둔 제로의 단계를 화면에 알려 준다'); assert.strictEqual(S(a, [sw('sniper')]).pl.find(r => r[0] === a)[26], 3);
     sb.STRICT = 0; use(MAPS1); console.log('두 자루 들기와 장치 버리기 점검 통과'); }
 }
 { // 시즌 글: 캐릭터나 맵을 더하고 시즌을 안 고치면 빈칸이 생긴다
