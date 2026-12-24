@@ -2857,10 +2857,10 @@ const APEX_SHOW = {
     light.surge = T > 6.5 ? sweep((T - 6.5) * 1.4) : T < 1 ? sweep(T) : 99;
   },
 };
-function gunMotion(w, T, { k = 0, eq = 1, ins = 0, rl = 0, since = 9, shots = 0, kick = 0, ads = 0, pow = 5, sk = '', kill = 9, ev, zh, show }) {
+function gunMotion(w, T, { k = 0, eq = 1, ins = 0, rl = 0, since = 9, shots = 0, kick = 0, ads = 0, pow = 5, sk = '', kill = 9, ammo, ev, zh, show }) {
   const long = !!GUNX[w][1], knife = w === 'knife', end = knife ? -5.3 : GUNX[w][0], grip = GUNX[w][1] || -1, st = { ...REST, mag: [0, 0, 0, 0, 0, 0, 1], kick, ads, pow, eq, rl, since, shots, kill, sec: ins * INS[T] }, pose = [0, 0, 0, 0, 0, 0], body = [0, 0, 0, 0, 0, 0], left = [0, 0, 0, 0], right = [0, 0, 0], light = { surge: 99, cut: -99 }, add = (a, b) => b.forEach((v, i) => { a[i] += v; }), sweep = t => 3.5 + (end - 4.5) * t; // body [돌림 셋, 옮김 셋]
   let showLeft = !knife;
-  if (T > 5) return kitOf(k).motion({ w, st, keyAt, bump, eq, ins, rl, since, shots, kick, ads, kill, ev, zh, show, end, M: [-.4, -.8, -2.2 - grip], B: [-.5, 1.1, -1.2 - grip] }); // 시즌 총은 단계마다 제 움직임이 있다(zero.js, inverse.js)
+  if (T > 5) return kitOf(k).motion({ w, st, keyAt, bump, eq, ins, rl, since, shots, kick, ads, kill, ammo, ev, zh, show, end, M: [-.4, -.8, -2.2 - grip], B: [-.5, 1.1, -1.2 - grip] }); // 시즌 총은 단계마다 제 움직임이 있다(zero.js, inverse.js)
   st.drum = shots * TAU / 6 - Math.max(0, 1 - since / .18) * TAU / 6;
   if (eq < 1) {
     if (T < 2) add(pose, keyAt(eq, T ? [[0, .6, -1.9, .2, -.7, 0, 1.1], [.6, 0, .12, 0, .12, 0, -.14], [1, 0, 0, 0, 0, 0, 0]] : [[0, 0, -1.8, 0, -.6, 0, .2], [.75, 0, .08, 0, .06, 0, 0], [1, 0, 0, 0, 0, 0, 0]]));
@@ -7977,7 +7977,7 @@ function miniMap(ctx, ms, now, alive, at) { // 지도 하나: 경기 화면의 �
 // ---- 총알의 빛줄기 ---- 판정은 눈에서 바로 하고, 보이는 빛줄기는 총구에서 맞은 자리까지 날아간다
 const tracerGeo = new THREE.CylinderGeometry(.5, .06, 1, 4).rotateZ(-P2), MUZ = new THREE.Vector3(); // 앞(+x)이 굵고 총구 쪽은 가늘다
 // 손에 든 총의 총구 (세상 좌표). 총구는 모든 총과 스킨에서 GUNX의 끝, 높이 .15
-const heldMuzzle = key => { const gun = vm.children[0].userData.gun; gun.updateWorldMatrix(true, false); return MUZ.set(0, .15, GUNX[key][0]).applyMatrix4(gun.matrixWorld); };
+const heldMuzzle = key => { const gun = vm.children[0].userData.gun; gun.updateWorldMatrix(true, false); return MUZ.set(0, .15, held1P?.st?.tip || GUNX[key][0]).applyMatrix4(gun.matrixWorld); };
 function muzzleAt(f, h1, key) { // key: 지금 손에 든 총. 쏜 사람의 총구 [x, 높이, y]. 모습이 없으면 서버가 준 자리
   const v = f.v, m = models.get(f.by);
   if (key && (eyeId ? f.by === eyeId : f.own)) return heldMuzzle(key).toArray();
@@ -8203,7 +8203,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   vm.position.y += ((ads ? (GUNX[gkey][1]?-.87:-.53) - (!hand.knife && kitOf(gk)?.aim || 0) * (GUNX[gkey][1] ? 1 : .6) : hourT && hourT < HOUR_OUT ? -10 : -1.53) + bob - land * 0.25 - vm.position.y) * ez(.3);
   const zev = zeroOf(hand.id, hand.knife ? 0 : gk, hand.rq, now, ads); if (zev && zeros.get(hand.id).up && !ads) { zeros.get(hand.id).up = 0; insT = 0; zeroUp(zev, 1, 0); } // 둘러보는 중에 단계가 오르면 진화가 먼저다
   if (vm.visible && vm.children[0]) {
-    const mo = gunMotion(gkey, tier, { ev: zev, zh: zev && zeroHour(hand.id), k: gk, eq: Math.min(1, (now - drawT) / 1000 / EQ[tier]), ins: insT ? (now - insT) / 1000 / insOf(tier, zev?.to, gk) : 0, rl: hand.rl > 0 && !hand.knife ? 1 - hand.rl : 0, since: (now - shotAt) / 1000, shots: shotN, kick, ads: ads ? 1 : 0, pow: hand.k || 0, sk: SKINS[gk - 1]?.deco, kill: (now - killT) / 1000 });
+    const mo = gunMotion(gkey, tier, { ev: zev, zh: zev && zeroHour(hand.id), k: gk, eq: Math.min(1, (now - drawT) / 1000 / EQ[tier]), ins: insT ? (now - insT) / 1000 / insOf(tier, zev?.to, gk) : 0, rl: hand.rl > 0 && !hand.knife ? 1 - hand.rl : 0, since: (now - shotAt) / 1000, shots: shotN, kick, ads: ads ? 1 : 0, pow: hand.k || 0, sk: SKINS[gk - 1]?.deco, kill: (now - killT) / 1000, ammo: seen || hand.knife ? undefined : me.ammo / WEAPONS[me.w].mag });
     if (finNow?.apex === 'sync' && finNow.by === myId && kitOf(gk)?.own) { const T = apexT(now), e = Math.min(1, Math.max(0, (T - 5.5) / .3)), g = e * e * (3 - 2 * e) * Math.min(1, Math.max(0, (6 - T) / .2)); mo.st.glow = 1.2 * g; mo.st.whirl = (mo.st.whirl || 0) + e * 2; } // 별빛이 돌아와 검 속 은하가 한 번 세게 빛난다
     held1P = mo; { const e = ez(.45); gunPose = gunPose.map((v, i) => v + (mo.pose[i] - v) * e); } moveGun(vm.children[0], gk, now / 1000, gkey, mo);
   } else skinTime.value = now / 1000;
