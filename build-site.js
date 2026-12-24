@@ -6,5 +6,5 @@ const rules = fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), { outpu
 const h = crypto.createHash('sha1').update(rules).update(js.text); for (const f of fs.readdirSync(out, { recursive: true }).sort()) if (fs.statSync(path.join(out, f)).isFile()) h.update(f).update(fs.readFileSync(path.join(out, f)));
 const VER = h.digest('hex').slice(0, 8), page = fs.readFileSync(path.join(out, 'index.html'), 'utf8').replace('__VER__', VER);
 fs.writeFileSync(path.join(out, 'index.html'), page); fs.writeFileSync(path.join(out, 'rules.js'), rules); fs.writeFileSync(path.join(out, 'ver'), VER);
-fs.writeFileSync(path.join(out, 'server.json'), JSON.stringify({ 'server.js': js.text, 'rules.js': rules, 'public/index.html': page }));
+fs.writeFileSync(path.join(out, 'server.json'), JSON.stringify({ 'server.js': js.text, 'rules.js': rules, 'public/index.html': page, 'public/cards.js': fs.readFileSync(path.join(out, 'cards.js'), 'utf8') }));
 console.log(VER);
