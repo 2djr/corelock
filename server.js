@@ -43,8 +43,8 @@ setInterval(() => {
 }, 1000);
 
 const rulesJs = fs.readFileSync(path.join(__dirname, 'rules.js')); // AI와 연습(?solo=1)은 규칙을 브라우저에서 돌린다
-// 화면 버전: 화면이 받는 파일이 하나라도 바뀌면 달라진다. 켜 둔 화면은 자기 버전과 다르면 새로고침한다
-const VER = (h => { const pub = path.join(__dirname, 'public'); for (const f of fs.readdirSync(pub, { recursive: true }).sort()) if (fs.statSync(path.join(pub, f)).isFile()) h.update(f).update(fs.readFileSync(path.join(pub, f))); return h.digest('hex').slice(0, 8); })(crypto.createHash('sha1').update(rulesJs));
+// 화면 버전: 화면이 받는 파일이 하나라도 바뀌면 달라진다. 켜 둔 화면은 자기 버전과 다르면 새로고침한다. build-site.js가 만든 화면에는 이미 적혀 있다
+const VER = /const VER = '([0-9a-f]{8})'/.exec(page)?.[1] || (h => { const pub = path.join(__dirname, 'public'); for (const f of fs.readdirSync(pub, { recursive: true }).sort()) if (fs.statSync(path.join(pub, f)).isFile()) h.update(f).update(fs.readFileSync(path.join(pub, f))); return h.digest('hex').slice(0, 8); })(crypto.createHash('sha1').update(rulesJs));
 const html = page.replace('__VER__', VER);
 // 화면(html), 규칙, 총 모양(relief.js, apex.js), 마무리(forms.js, fin3d.js, finacts.js, apexfin.js), 에이스와 클러치(feat.js), 초월 둘러보기(apexshow.js)와 그림: 한 번 받은 브라우저에는 바뀌지 않았다고만 알려 준다(304)
 const pack = (file, b) => ({ body: /\.(js|html)$/.test(file) ? zlib.gzipSync(b) : b, tag: '"' + crypto.createHash('sha1').update(b).digest('hex') + '"' });
@@ -142,3 +142,4 @@ function gather(r, ws, out) { // 새 서버: 준비 시간이 되면 옛 화면�
 }
 process.on('SIGTERM', () => store ? move() : process.exit(0));
 server.listen(process.env.PORT || 3000, () => console.log('http://localhost:' + (process.env.PORT || 3000)));
+module.exports = { server, VER }; // neon.js가 쓴다
