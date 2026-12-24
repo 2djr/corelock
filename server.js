@@ -24,7 +24,7 @@ const live = { // 친구와 클랜(social.js)이 지금 누가 어느 방에 있
 const store = process.env.DATABASE_URL ? pgStore(process.env.DATABASE_URL) : null, members = store && accounts(store, live), account = handler(members);
 
 const rules = vm.createContext({ Math, JSON, Date, String, isFinite });
-vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), rules); rules.LOCK_PRIZE = rules.STRICT = 1;
+vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), rules); rules.LOCK_PRIZE = rules.STRICT = 1; rules.ZERO_AT = Date.parse(require('./prize').END + 'T00:00:00+09:00');
 
 // 벽 모양은 화면 파일에 한 번만 적혀 있다. 그 구간을 읽어 규칙에 넘겨 주면 서버가 이동과 사격을 검사하고 봇이 길을 찾는다.
 const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
@@ -59,7 +59,7 @@ const server = http.createServer((req, res) => {
   const file = req.url.split("?")[0];
   if (file === '/ver') { res.setHeader('Cache-Control', 'no-store'); return res.end(VER); }
   if (file.startsWith('/api/')) return account(req, res);
-  if (/^\/((cards|feat|season|bios|news|champfin|champion|relief|relief16|relief8|hero8|skins16|acts16|snd16|forms|fin3d|finacts|apex|apexfin|apexkit|apexland|apexshow|hands|moonfall|moonfin|paradox|park|paradoxfin|reaper|requiem|solar|solarfin|sync|syncfin|zero|zerofin|inverse|inversefin)\.js|season2\.css|art\/(gun|fin|form|card|full|thumb|season2?)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|10)\.webp|art\/intro\/[a-z]+\.webp|rules\.js)$/.test(file)) return sendCast(req, res, file);
+  if (/^\/((cards|feat|season|story|bios|news|champfin|champion|relief|relief16|relief8|hero8|skins16|acts16|snd16|forms|fin3d|finacts|apex|apexfin|apexkit|apexland|apexshow|hands|moonfall|moonfin|paradox|park|paradoxfin|reaper|requiem|solar|solarfin|sync|syncfin|zero|zerofin|inverse|inversefin)\.js|season2\.css|art\/(gun|fin|form|card|full|thumb|season2?)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|1[01])\.webp|art\/intro\/[a-z]+\.webp|rules\.js)$/.test(file)) return sendCast(req, res, file);
   sendCast(req, res, '/index.html');
 });
 // 압축: 26명이 1시간이면 1GB를 넘는데, Render가 한 달에 보내 주는 양이 5GB라서. WebSocket에 원래 있는 압축은 Render 앞단이 꺼 버려서 직접 한다
