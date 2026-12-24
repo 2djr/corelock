@@ -4044,7 +4044,7 @@ function dropModel(g) {
 const sigOf = o => (classic() ? "classic" : GFX) + o.n + hue(o.t) + o.c + (o.w || '') + (o.sk || '');
 const mixC = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
 const classicGlow = shadeMat('#000', 0, { color: '#ffe14d', vertexColors: false, transparent: true, opacity: .8, depthTest: false, depthWrite: false }, true);
-const bodyMat = COL.map(c => shadeMat(c, .5)), ghostBody = shadeMat('#46e6ff', 1.6, { color: '#7cc4dc' }), paleMat = COL.map(c => shadeMat(c, .2)), pale = { zero: 1, ordo: 1 }; // ghostBody: 스토리 모드의 잔상. pale: 거의 흰 옷은 편 색이 옷 색을 덮어 버려서 물들임과 가장자리 빛을 줄인다. 편은 완장으로 알아본다
+const bodyMat = COL.map(c => shadeMat(c, .5)), ghostBody = shadeMat('#46e6ff', 1.6, { color: '#7cc4dc' }), paleMat = COL.map(c => shadeMat(c, .2)), pale = { zero: 1 }; // ghostBody: 스토리 모드의 잔상. pale: 거의 흰 옷은 편 색이 옷 색을 덮어 버려서 물들임과 가장자리 빛을 줄인다. 편은 완장으로 알아본다
 // 편을 알리는 색감: 옷과 장비를 밝기는 그대로 두고 편 색 쪽으로 물들인다. 살과 머리카락은 그대로. 원래 색이 반대편 색일수록 더 물들인다(파란 옷 상대, 빨간 옷 우리 편). 구울 때 정점 색에 한 번만 섞는다
 const DYE = .27, PALE = .05, dyes = ['#ff3a30', '#2a86ff'].map(c => { const k = new THREE.Color(c), l = k.r * .3 + k.g * .6 + k.b * .1; return [k.r / l, k.g / l, k.b / l]; });
 const dyed = (g, t, dye = DYE) => { const c = g.attributes.color, b = g.attributes.bare; for (let i = 0; i < c.count; i++) if (!b.getX(i)) { const v = [c.getX(i), c.getY(i), c.getZ(i)], l = v[0] * .3 + v[1] * .6 + v[2] * .1, w = (v[0] - v[2]) / Math.max(...v, .001) * (t ? 1 : -1), k = dye * (1 + .5 * Math.max(0, w)); c.setXYZ(i, ...v.map((x, n) => mixN(x, Math.min(1, dyes[t][n] * l), k))); } g.deleteAttribute('bare'); return g; };
@@ -4675,7 +4675,7 @@ function richModel(o, fine = true) {
       both((s, e, up, leg) => { form([[-1, .7, .7], [.2, 1.72, 1.6], [2.4, 1.45, 1.4], [4.6, 1.4, 1.35], [5.8, 1.05, 1.05]], si, { parent: limb(up), n: 6, div: 1, paint: (a, y) => tint[Math.floor(Math.abs(Math.sin(a * 5 + y * 3)) * 6) % 6] }); form([[-.4, 1.15, 1.1], [1.4, 1.35, 1.25], [3.4, 1.02, 1], [4.2, 1.25, 1.2]], si, { parent: limb(e), n: 6, div: 1, paint: (a, y) => tint[Math.floor(Math.abs(Math.sin(a * 7 + y * 2)) * 6) % 6] }); drape([[1.2, 1.6, 1.6], [-2.6, 2.2, 2.4], [-6, 2.7, 3]], s > 0 ? .9 : TAU - 2.4, s > 0 ? 2.4 : TAU - .9, mag, mag, { parent: ub2(up), hem: 2.6, hk: 2, fold: .05 }); form([[-6.4, .3, .4, .9], [-3.6, .9, 1.1, .7], [-.4, 1, 1.2, .6], [1.4, .3, .5, .8]], si, { parent: leg.userData.kn, n: 5, div: 1 }); const g2 = put(Oc(.42), pm('#4a4858', .2, .6), -.05, -1.4, s * 2.1 * W, he); g2.scale.set(.4, 1.7, .8); });
       for (let j = 0; j < 5; j++) { const a = 1.7 + j * .72, q = put(Oc(1.5), pm(tint[j], .02, 1), -2 + 7 * Math.cos(a), 30 + Math.sin(j * 2.4) * 6, 7.6 * Math.sin(a)); q.scale.set(.14, 1.4 - (j % 2) * .5, .75); q.rotation.set(j * .5, -a, .2); } break; }
     case 'ordo': { // 짧은 흰 야전 재킷과 금빛 어깨띠, 커다란 대리석 왼팔, 등에 접어 멘 왕좌(흰 석판 셋), 짙은 전투 바지. 무늬는 직각 계단 선뿐이다
-      const st = pm('#efece5', .36, .04), lt = pm('#d8d1c2', .8, .02), gr = pm('#8f8a82', .7, .05), dk = pm('#33322f', .6, .1), mt = pm('#5a5753', .4, .5), gd = pm('#d9a233', .38, .55), cloth = pm('#d79b2c', .75, .05);
+      const st = pm('#efece5', .36, .04), lt = pm('#d8d1c2', .8, .02), gr = pm('#8f8a82', .7, .05), dk = pm('#33322f', .6, .1), mt = pm('#5a5753', .4, .5), gd = pm('#d9a233', .38, .55), cloth = pm('#d79b2c', .75, .05); u.bare = [gd, cloth]; // 금빛은 편 색을 섞으면 회색이 되니 그대로 둔다
       const seam = (parent, rows, pts, r = .07, m = gd) => { if (fine) pts.forEach((p, i) => { if (!i) return; const q = pts[i - 1], n = Math.max(1, Math.ceil(Math.abs(p[0] - q[0]) / .35)), at = t => { const a = mixN(q[0], p[0], t), h = mixN(q[1], p[1], t), k = along(rows, h); return [(k(3) || 0) + (k(1) + .03) * Math.cos(a), h, (k(2) + .03) * Math.sin(a)]; }; for (let j = 0; j < n; j++) bar(at(j / n), at((j + 1) / n), r, m, parent); }); }; // 겉면을 타고 꺾이는 금선 [각도, 높이]
       const J = jRows(21, .5); drape(J.slice(2), .5, TAU + .62, lt, gr, { edge: gd, ew: .012, fold: .075, k: 9, res: 5, div: 2 }); drape(J.slice(0, 3).concat([[28.7, cd + .5, sw * .98 + .32]]).map(q => [q[0], q[1] + .2, q[2] + .2, q[3]]), .5, TAU + .62, st, gr, { trim: gd, tw: .1, edge: gd, ew: .012, res: 4, div: 1 }); // 밝은 어깨 덧천과 금줄
       skirt(3.5, lt, gr, { trim: gd, tw: .11, edge: gd, ew: .012, fold: .05, k: 8, res: 3, div: 1 }, 1.05, .78); // 허리띠 아래 짧은 자락
@@ -4732,7 +4732,7 @@ function richModel(o, fine = true) {
         if (s > 0) { form([[-5.2, 1.5, 1.4], [-5.18, 2.06, 1.94], [-4.3, 2.12, 1.98], [-4.28, 1.5, 1.4]], pm('#9c8b79', .6, .1), { parent: leg, n: 14, div: 1 }); box(.3, 1.1, 1, st, 2.05, -4.75, .3, leg, .2); }
         const ft = kn.children.find(q => q.isGroup); box(.7, 1.2, 1.5, dk, -1, -1.35, 0, ft, .2); }); break; }
   }
-  u.body = body; u.ub = ub; u.bare = [skin, hair]; return g; // 뼈대와 조각만 필요하다: bakedModel이 구워서 쓴다
+  u.body = body; u.ub = ub; u.bare = [skin, hair, ...u.bare || []]; return g; // 뼈대와 조각만 필요하다: bakedModel이 구워서 쓴다
 }
 // 움직임: 서버에서 받은 것(속도, 방향, 높이, 앉기, 쏨, 체력 줄어듦, 스킬 사용)으로 자세를 만든다. 위치를 미리 짐작하지는 않는다
 const LEG1 = 8.6, LEG2 = 10.45, ease = t => t * t * (3 - 2 * t), win = (now, t0, ms) => t0 && now >= t0 && now - t0 < ms ? (now - t0) / ms : -1;
