@@ -1637,7 +1637,7 @@ console.log('규칙 점검 통과');
     sb.STRICT = 0; use(MAPS1); console.log('두 자루 들기와 장치 버리기 점검 통과'); }
 }
 { // 시즌 글: 캐릭터나 맵을 더하고 시즌을 안 고치면 빈칸이 생긴다
-  const w = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', 'season.js'), 'utf8'), { window: w });
+  const w = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', 'season.js'), 'utf8'), { window: w, location: { search: '' } });
   { const S = w.season, end = { pad: a => a[0], heart: () => .6, pluck: () => 1, tick: () => .1, drum: () => .8, wind: a => a[0] }; let n = 0; // 로비 음악: 되풀이하는 길이 안에서 시작하고, 울림(2.4초)까지 겹치는 구간 안에서 끝난다
     S.lay(new Proxy({}, { get: (_, f) => (t, ...a) => { n++; assert(t >= 0 && t < S.LOOP && a.every(Number.isFinite) && t + end[f](a) + 2.4 <= S.LOOP + S.TAIL, `로비 음악 ${f} ${t}`); } })); assert(n > 100); }
   const S = w.season, chars = [...html.slice(html.indexOf('const CHARS = {'), html.indexOf('\n};', html.indexOf('const CHARS = {'))).matchAll(/^  (\w+): \{ name/gm)].map(m => m[1]), maps = Object.keys(S.map), pic = k => assert(fs.existsSync(path.join(__dirname, 'public/art', `season-${k}.webp`)), '시즌 그림이 없음: ' + k);
@@ -1646,7 +1646,7 @@ console.log('규칙 점검 통과');
   assert.strictEqual(S.eps.length, 6); for (const [m, t, say] of S.eps) { assert(maps.includes(m), t); for (const l of say) assert(!l[0] || chars.includes(l[0]), t + ': ' + l[0]); }
   { // 시즌 3: season3.js가 season.js에 끼워진다
     for (const n of [1, 2, 3]) { const o = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public/news.js'), 'utf8'), { window: o, SN: n }); assert.strictEqual(['2027-01-06', '2026-12-30'].filter(d => o.news.some(x => x.d === d)).length, n - 1, '시즌 소식은 그 시즌부터'); assert(o.news.every((x, i) => !i || x.d < o.news[i - 1].d), '시즌 소식 순서'); }
-    const w3 = {}; for (const f of ['season3', 'season']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', f + '.js'), 'utf8'), { window: w3 }); const T = w3.season, has = k => T.pics.includes(k) ? assert(fs.existsSync(path.join(__dirname, 'public/art', `season3-${k}.webp`)), k) : pic(k);
+    const w3 = {}; for (const f of ['season3', 'season']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', f + '.js'), 'utf8'), { window: w3, location: { search: '' } }); { const o = { seasonNext: w3.seasonNext }; vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public/season.js'), 'utf8'), { window: o, location: { search: '?solo=1&story=2' } }); assert.strictEqual(o.season.eps[0][1], S.eps[0][1], '스토리 모드는 시즌 3에도 시즌 1 이야기'); } const T = w3.season, has = k => T.pics.includes(k) ? assert(fs.existsSync(path.join(__dirname, 'public/art', `season3-${k}.webp`)), k) : pic(k);
     for (const c of chars) assert(T.says[c]?.trim(), '시즌 3 한마디가 없는 캐릭터 ' + c); assert.deepStrictEqual(Object.keys(T.map).sort(), [...maps].sort()); assert.strictEqual(T.eps.length, 6); assert.notStrictEqual(T.name, S.name);
     for (const k of [...T.scenes, ...T.cast, ...T.pics]) has(k); for (const [m, t, say] of T.eps) { has(m); for (const [who, line, act, to] of say) { assert(line.trim() && (!who || chars.includes(who) || T.names[who]) && (!act || ['dark', 'light', 'shake', 'knock', 'tick'].includes(act)), t + ': ' + line); if (who) has(who); if (to) has(to); } }
     const end = { pad: a => a[0], pluck: () => 1, tick: () => .1, wind: a => a[0] }; let n = 0; T.lay(new Proxy({}, { get: (_, f) => (t, ...a) => { n++; assert(t >= 0 && t < T.LOOP && a.every(Number.isFinite) && t + end[f](a) + 2.4 <= T.LOOP + T.TAIL, `시즌 3 로비 음악 ${f} ${t}`); } })); assert(n > 100);
