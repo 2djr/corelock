@@ -1006,7 +1006,7 @@ console.log('규칙 점검 통과');
   for (let i = 0; i < N; i++) hit[SKINS[drawSkin({}, rnd).k - 1].t]++;
   TIERS.forEach((t, i) => assert(Math.abs(hit[i] / N * 100 - t.p) < 1, `${t.n} 확률 ${hit[i] / N * 100}`));
   { // 기간 한정은 뽑기로 못 얻는다: 붉은 양과 화이트 크리스마스, 그리고 앞으로 gift를 적을 어떤 스킨도(구미호에 잠깐 적어 본다)
-    for (const n of ['붉은 양', '화이트 크리스마스']) assert(SKINS.find(s => s.n === n).gift, n); assert(SKINS.every(s => s.gift || s.cup || !s.from && !s.pick), '기간 한정이면 gift를 적는다'); assert(SKINS.every(s => !s.cup || s.win === (s.from ? undefined : require('./prize').WINS) && (s.win || s.from === require('./prize').OPEN)), '대회 상품이 열리는 날과 시즌 보상의 승리 수는 서버와 화면이 같다');
+    for (const n of ['붉은 양', '화이트 크리스마스']) assert(SKINS.find(s => s.n === n).gift, n); assert(SKINS.every(s => s.gift || s.cup || !s.from && !s.pick), '기간 한정이면 gift를 적는다'); assert(SKINS.every(s => !s.cup || s.win === (s.from ? undefined : require('./prize').WINS) && (s.win ? Date.parse(s.till + 'T24:00:00+09:00') === Date.parse(require('./prize').END + 'T00:00:00+09:00') : s.from === require('./prize').OPEN)), '대회 상품이 열리는 날, 시즌 보상의 승리 수와 기한은 서버와 화면이 같다');
     const fox = SKINS.find(s => s.n === '구미호'), all = {}; fox.gift = '2099-01-01'; for (let d; d = drawSkin(all, rnd);) { assert(!SKINS[d.k - 1].gift, SKINS[d.k - 1].n + '이(가) 뽑기에서 나옴'); all[d.k + d.w] = 1; } delete fox.gift; assert.strictEqual(Object.keys(all).length, total - SKIN_GUNS.length); }
   const own = {}; for (let i = 0; i < total; i++) { const d = drawSkin(own, rnd); assert(d && !own[d.k + d.w], '가진 스킨이 또 나옴'); assert(!SKINS[d.k - 1].gift && !SKINS[d.k - 1].cup, '선물과 대회 스킨은 뽑기에서 나오지 않는다'); own[d.k + d.w] = 1; } assert.strictEqual(drawSkin(own, rnd), null);
 
@@ -1566,7 +1566,6 @@ console.log('규칙 점검 통과');
   { const S = w.season, end = { pad: a => a[0], heart: () => .6, pluck: () => 1, tick: () => .1, drum: () => .8, wind: a => a[0] }; let n = 0; // 로비 음악: 되풀이하는 길이 안에서 시작하고, 울림(2.4초)까지 겹치는 구간 안에서 끝난다
     S.lay(new Proxy({}, { get: (_, f) => (t, ...a) => { n++; assert(t >= 0 && t < S.LOOP && a.every(Number.isFinite) && t + end[f](a) + 2.4 <= S.LOOP + S.TAIL, `로비 음악 ${f} ${t}`); } })); assert(n > 100); }
   const S = w.season, chars = [...html.slice(html.indexOf('const CHARS = {'), html.indexOf('\n};', html.indexOf('const CHARS = {'))).matchAll(/^  (\w+): \{ name/gm)].map(m => m[1]), maps = Object.keys(S.map), pic = k => assert(fs.existsSync(path.join(__dirname, 'public/art', `season-${k}.webp`)), '시즌 그림이 없음: ' + k);
-  assert.strictEqual(Date.parse(S.end + 'T24:00:00+09:00'), Date.parse(require('./prize').END + 'T00:00:00+09:00'), '시즌이 끝나는 때는 서버와 화면이 같다');
   assert.deepStrictEqual(Object.keys(S.says).sort(), chars.sort(), '한마디가 없는 캐릭터'); for (const m of maps) assert(html.includes(`  ${m}: `) || html.includes(`${m}: {`), m);
   for (const k of [...chars, ...maps, 'key', 'core', 'cliff', 'beam']) pic(k);
   assert.strictEqual(S.eps.length, 6); for (const [m, t, say] of S.eps) { assert(maps.includes(m), t); for (const l of say) assert(!l[0] || chars.includes(l[0]), t + ': ' + l[0]); }

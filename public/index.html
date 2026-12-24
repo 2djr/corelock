@@ -1160,7 +1160,7 @@ const applyDoors = () => { const dw = (S && S.dw) || [], open = M.brk[S?.lv?.[0]
 const ULT = 4;
 function kitAim(){ return true; }
 function kitRange(skill){ return skill[3]===kitAim ? Math.round(dist(me,aimPt(420))) : undefined; }
-const SEASON = window.season, BIOS = window.bios, NEWS = window.news, seasonOn = () => Date.now() < Date.parse(SEASON.end + 'T24:00:00+09:00'), SEASON_DAY = `${+SEASON.end.slice(5, 7)}월 ${+SEASON.end.slice(8)}일`; // 시즌 이야기와 예고 영상(season.js), 캐릭터 설정(bios.js), 업데이트 내역(news.js)
+const SEASON = window.season, BIOS = window.bios, NEWS = window.news, until = day => Date.now() < Date.parse(day + 'T24:00:00+09:00') ? `${+day.slice(5, 7)}월 ${+day.slice(8)}일까지` : ''; // until: 한국 시간으로 그날이 지나면 빈 글 // 시즌 이야기와 예고 영상(season.js), 캐릭터 설정(bios.js), 업데이트 내역(news.js)
 const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·기만). 캐릭터마다 혼자만 가진 기술이 있다. 다섯 번째 값은 "다시 누르면 이어지는 스킬"이 지금 이어질 차례인지
   bolt: { name: '볼트', role: '돌격', ab: {
     Q: ['돌진', 8, '바라보는 방향으로 순식간에 돌진', () => { me.dashT = 0.15; }],
@@ -1710,7 +1710,7 @@ const SKINS = [
   { n: '클로 머신', t: 2, c: ['#ff9ec8', '#33304a', '#a6ead6', '#ffc2ea'], d: '집게가 토끼 인형을 집어 올리는 뽑기 기계', deco: 'claw', snd: [784, 1568, 'sine', .2] },
   { n: '킥플립', t: 2, c: ['#ff6a1c', '#26222b', '#b7dd2a', '#c8f03a'], d: '총구에서 바퀴가 돌고 옆구리에서 보드가 튀어 오른다', deco: 'kickflip', snd: [165, 330, 'sawtooth', .14] },
   { n: '제네시스 랩', t: 2, c: ['#dfe6e2', '#123a36', '#b9a06a', '#6ff0b4'], d: '배양관 속 아기 외계인이 새근새근 잠들어 있다', deco: 'genesis', snd: [587, 1175, 'sine', .24] },
-  { n: '제로', t: 6, cup: 1, win: 15, guns: ['sniper'], how: '시즌 1이 끝나는 12월 31일까지 15번 이기면 받습니다. 승리 수는 순위표에 나오는 그대로이고, 받은 총은 시즌이 끝나도 계속 가집니다', c: ['#dedcd8', '#141416', '#f4f4f2', '#ffffff'], d: '무에서 태어나는 총. 빛줄 윤곽뿐이던 총이 처치할 때마다 한 부분씩 진짜가 된다', deco: 'zero', snd: [196, 1568, 'sine', .34], dots: ['#ffffff', '#c9cdd2'] },
+  { n: '제로', t: 6, cup: 1, win: 15, till: '2026-12-31', guns: ['sniper'], how: '시즌 1이 끝나는 12월 31일까지 15번 이기면 받습니다. 승리 수는 순위표에 나오는 그대로이고, 받은 총은 시즌이 끝나도 계속 가집니다', c: ['#dedcd8', '#141416', '#f4f4f2', '#ffffff'], d: '무에서 태어나는 총. 빛줄 윤곽뿐이던 총이 처치할 때마다 한 부분씩 진짜가 된다', deco: 'zero', snd: [196, 1568, 'sine', .34], dots: ['#ffffff', '#c9cdd2'] },
 ];
 const gunsOf = s => s.guns || SKIN_GUNS, DRAW_COST = 100, DRAW10_COST = 900, FREE_DRAWS = 10, freeLeft = b => FREE_DRAWS - (b.fu || 0), SKIN_GUNS = ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper', 'knife'];
 // 한 번 뽑기: 등급을 확률대로 정하고 그 등급에서 아직 없는 것을 준다. 다 모은 등급은 빼고 나머지로 확률을 나눈다. own = { '번호+무기': 1 }
@@ -5027,7 +5027,7 @@ function armoryUI() {
   }
   const G = TIERS[T.t]; $('gunView').style.setProperty('--c', G.c); $('gunName').textContent = sname(look.k, look.w); $('gunName').className = $('gunView').className = 't' + T.t; $('gunDesc').textContent = `${G.n} · ${T.d}` + (T.cup ? `. 받는 방법: ${T.how}. 뽑기에서는 나오지 않습니다.` : '');
   const cost = has ? 0 : skinCost(look.k, look.w), short = cost - bag.c; if (!cost || short > 0 || skinSure !== look.k + look.w) skinSure = '';
-  $('wear').textContent = cost ? short > 0 ? `코어 ${cost} · ${short} 부족` : skinSure ? `한 번 더 누르면 구매 · ${cost}` : `코어 ${cost}으로 사기` : !has ? giftSoon(T) ? `${+T.from.slice(5, 7)}월 ${+T.from.slice(8)}일부터 획득 가능` : T.win ? seasonOn() ? `${SEASON_DAY}까지 ${T.win}승` : `${SEASON.n} 종료` : T.cup ? '대회 상품' : T.gift ? '아직 없음' : '뽑기로만 획득' : worn ? '장착 해제' : '장착'; $('wear').disabled = !has && (!cost || short > 0); $('wear').classList.toggle('on', !!worn || !!skinSure);
+  $('wear').textContent = cost ? short > 0 ? `코어 ${cost} · ${short} 부족` : skinSure ? `한 번 더 누르면 구매 · ${cost}` : `코어 ${cost}으로 사기` : !has ? giftSoon(T) ? `${+T.from.slice(5, 7)}월 ${+T.from.slice(8)}일부터 획득 가능` : T.win ? until(T.till) ? `${until(T.till)} ${T.win}승` : '시즌 1 종료' : T.cup ? '대회 상품' : T.gift ? '아직 없음' : '뽑기로만 획득' : worn ? '장착 해제' : '장착'; $('wear').disabled = !has && (!cost || short > 0); $('wear').classList.toggle('on', !!worn || !!skinSure);
   $('gunRow').textContent = ''; $('steps').hidden = look.k !== ZERO; [...$('steps').children].forEach((b, i) => b.setAttribute('aria-pressed', i === look.n));
   for (const w of gunsOf(T)) { const b = document.createElement('button'); b.append(photo(look.k, w, true), wname(w)); b.title = sname(look.k, w); b.className = (bag.own[look.k + w] ? '' : 'lock ') + (w === look.w ? 'on ' : '') + (bag.eq[w] === look.k ? 'worn' : ''); b.onclick = () => { look.w = w; photoJobs.length = 0; armoryUI(); }; $('gunRow').append(b); }
 }
@@ -5482,7 +5482,7 @@ function openView(name){
 }
 for(const b of lobbyPanel.querySelectorAll('[data-go]')) b.onclick=()=>openView(b.dataset.go);
 // 시즌: 이야기와 예고 영상은 season.js
-$('seasonEye').append(`${SEASON.n}　${SEASON.name}`);$('seasonN').textContent=$('loginN').textContent=SEASON.n+(seasonOn()?` · ${SEASON_DAY}까지`:'');$('loginT').textContent=$('seasonT').textContent=$('storyT').textContent=SEASON.name;$('storyP').textContent=SEASON.about;
+$('seasonEye').append(`${SEASON.n}　${SEASON.name}`);$('seasonN').textContent=$('loginN').textContent=[SEASON.n,until(SEASON.end)].filter(Boolean).join(' · ');$('loginT').textContent=$('seasonT').textContent=$('storyT').textContent=SEASON.name;$('storyP').textContent=SEASON.about;
 SEASON.hook({name:id=>CHARS[id].name,sound:()=>{audio();return ac&&[ac,bus,OPT.vol*OPT.info];}});
 $('seasonPlay').onclick=$('storyPlay').onclick=SEASON.trailer;
 $('enter').onclick=()=>openView(local?'draft':S&&inRoom()?'room':'play');

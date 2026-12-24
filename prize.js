@@ -2,7 +2,7 @@
 // 우승 배너와 칭호는 권총, 참가 배너와 칭호는 검을 받으면 저절로 열린다(cards.js의 prize)
 // 누가 받았는지는 화면이 덮어쓸 수 있는 bag이 아니라 prizes 표에만 적는다. 표에 없는 사람은 화면을 고쳐도 끼울 수 없다(rules.js wears)
 const CHAMP = '65pistol', ALL = '66knife', KEYS = [CHAMP, ALL];
-const ZERO = '83sniper', WINS = 15, END = '2027-01-01'; // 시즌 보상 제로: 시즌이 끝나기 전(한국 시간 END 0시 전)에 순위표의 승리 수(stats의 w 합)가 15면 prizes 표에 저절로 적힌다. 끝난 뒤에는 새로 적지 않고, 적힌 사람은 계속 가진다. END는 season.js의 end 다음 날이다(test.js)
+const ZERO = '83sniper', WINS = 15, END = '2027-01-01'; // 시즌 보상 제로: 시즌이 끝나기 전(한국 시간 END 0시 전)에 순위표의 승리 수(stats의 w 합)가 15면 prizes 표에 저절로 적힌다. 끝난 뒤에는 새로 적지 않고, 적힌 사람은 계속 가진다. END는 화면의 SKINS till 다음 날이다(test.js)
 const earn = who => `INSERT INTO prizes (id, k) SELECT id, '${ZERO}' FROM stats WHERE ${who} AND now() < '${END}T00:00:00+09:00' GROUP BY id HAVING sum(w) >= ${WINS} ON CONFLICT DO NOTHING`, SEAL = earn('true'); // SEAL: 서버가 켜질 때 이미 15승인 사람을 모두 적는다
 const OPEN = '2026-12-28'; // 대회 날. 한국 시간으로 이날 0시부터 저절로 줄 수 있다. 화면의 SKINS from과 같아야 한다(test.js)
 const TABLE = 'CREATE TABLE IF NOT EXISTS prizes (id text NOT NULL, k text NOT NULL, cup bigint NOT NULL DEFAULT 0, at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, k))';
