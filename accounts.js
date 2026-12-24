@@ -15,7 +15,7 @@ function pgStore(url) {
   pool.on('error', e => console.error('계정 저장소 연결 끊김:', e.message)); // 쉬던 연결이 끊겨도 게임 서버는 죽지 않는다
   let ready;
   const q = async (sql, v) => {
-    ready = ready || pool.query("CREATE TABLE IF NOT EXISTS accounts (id text PRIMARY KEY, pw text NOT NULL, tok text UNIQUE, bag jsonb NOT NULL DEFAULT '{}', at timestamptz NOT NULL DEFAULT now()); CREATE TABLE IF NOT EXISTS stats (id text, ch text, nm text NOT NULL, " + COLS.map(c => c + ' integer NOT NULL DEFAULT 0').join(', ') + ", at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, ch)); " + D.TABLE + "; " + P.TABLE + "; " + M.TABLE + "; " + H.TABLE + "; " + TABLES);
+    ready = ready || pool.query("CREATE TABLE IF NOT EXISTS accounts (id text PRIMARY KEY, pw text NOT NULL, tok text UNIQUE, bag jsonb NOT NULL DEFAULT '{}', at timestamptz NOT NULL DEFAULT now()); CREATE TABLE IF NOT EXISTS stats (id text, ch text, nm text NOT NULL, " + COLS.map(c => c + ' integer NOT NULL DEFAULT 0').join(', ') + ", at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, ch)); " + D.TABLE + "; " + P.TABLE + "; " + P.SEAL + "; " + M.TABLE + "; " + H.TABLE + "; " + TABLES);
     try { await ready; } catch (e) { ready = null; throw e; }
     return pool.query(sql, v);
   };
@@ -107,7 +107,7 @@ function accounts(store, live) {
       const { c, own, ch, cs, fu, tk } = P.withPrizes(b, await store.prizesOf(id)); return { got, bag: { c, own, ch, cs, fu, tk } };
     },
     async rateOf(id) { return (await store.rankOf(id))?.rt ?? M.START; },
-    async record(rows) { for (const r of rows) await again(() => store.addStat(r), '전적'); },
+    async record(rows) { for (const r of rows) await again(() => store.addStat(r), '전적'); for (const r of rows) if (r.w && live) await again(async () => live.won(r.id, await store.prizesOf(r.id)), '시즌 보상'); },
     async addRanked(rows, done) { for (const r of rows) { const rt = await again(() => store.addRank(r.id, r.nm, r.d, r.win), '랭크'); if (rt != null) done(r, rt); } }, // rows: rules.js ranked()
     async enter(d) { // 처음 쓰는 아이디면 그 자리에서 만들고, 있는 아이디면 비밀번호를 확인한다
       const [id, pw] = creds(d), now = Date.now();
