@@ -527,7 +527,7 @@ function haruTick(s, now) {
     var c = -Math.sin(o.a) * o.r, n = Math.cos(o.a) * o.r, was = o.was || {}; o.was = {};
     for (var k in s.pl) { var m = s.pl[k], b = was[k]; if (!m.al || m.t == null || m.t === o.t || m.fly || k === o.who || !on(s, m, o, 1e4) || (m.z || 0) - (o.z || 0) > 12) continue; // 뛰어넘으면 안 걸린다
       o.was[k] = [m.x, m.y]; var side = function (x, y) { return (x - o.x) * n - (y - o.y) * c; };
-      var hit = segDist(m.x, m.y, o.x - c, o.y - n, o.x + c, o.y + n) < 11 || b && Math.hypot(b[0] - m.x, b[1] - m.y) < 120 && side(b[0], b[1]) * side(m.x, m.y) < 0 && segCross(b[0], b[1], m.x, m.y, o.x - c, o.y - n, o.x + c, o.y + n);
+      var hit = segDist(m.x, m.y, o.x - c, o.y - n, o.x + c, o.y + n) < 11 || b && Math.hypot(b[0] - m.x, b[1] - m.y) < 160 && side(b[0], b[1]) * side(m.x, m.y) < 0 && segCross(b[0], b[1], m.x, m.y, o.x - c, o.y - n, o.x + c, o.y + n);
       if (!hit || (s.tie || []).some(function (q) { return q.a === k || q.b === k; })) continue;
       var f = o.who && s.pl[o.who]; if (f && f.al && near(f, m.x, m.y, TIE_FAR)) { (s.tie = s.tie || []).push({ a: o.who, b: k, end: now + TIE_MS }); o.end = now; haruNews(s, 'lace', o.z, [1, Math.round(m.x), Math.round(m.y), o.who, k]); return; }
       if (!o.who) { o.who = k; o.end = Math.min(o.end, now + LACE_MS); m.root = Math.max(m.root || 0, now + 1200); haruNews(s, 'lace', o.z, [0, Math.round(m.x), Math.round(m.y), k]); } } });
