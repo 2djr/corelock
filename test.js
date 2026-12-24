@@ -1604,6 +1604,15 @@ console.log('규칙 점검 통과');
   for (const k of [...chars, ...maps, 'key', 'core', 'cliff', 'beam']) pic(k);
   assert.strictEqual(S.eps.length, 6); for (const [m, t, say] of S.eps) { assert(maps.includes(m), t); for (const l of say) assert(!l[0] || chars.includes(l[0]), t + ': ' + l[0]); }
   console.log('시즌 점검 통과');
+  { // 스토리 모드: 자리는 모두 벽 밖이고 시작한 곳에서 걸어갈 수 있다. 사람, 총, 종류의 이름이 맞고 대사가 앞뒤로 나뉜다
+    const v = { window: {}, document: {} }; vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', 'story.js'), 'utf8'), v); const { EPS, KIND, opened } = v.window.saga, s = sb.newRoom(), who = (l, n) => { for (const [c, t] of l || []) assert(chars.includes(c) && t, n + ' 대사'); };
+    use(MAPS); s.lv = { op: -1, k: 'dark', i: 0, ph: 3, at: 0 }; assert.strictEqual(EPS.length, S.eps.length); assert(opened({}, 0) && !opened({}, 1) && opened({ st1: 1 }, 1));
+    EPS.forEach((E, i) => {
+      assert.strictEqual(E.map, S.eps[i][0]); assert(E.cut > 0 && E.cut < S.eps[i][2].length); s.map = E.map; for (const c of [E.hero, ...E.pals, ...E.cast, ...(E.sides || []).flatMap(d => d.c)]) assert(chars.includes(c), i + 1 + '화 캐릭터 ' + c); assert(sb.WEAPONS[E.gun]);
+      const f = sb.field(s, Math.floor(E.start[0] / sb.CELL), Math.floor(E.start[1] / sb.CELL), 0), can = ([x, y], n) => { const c = sb.cellAt(f, [x, y, 0]); assert(!sb.inWall(s, x, y, 16, 0) && f.open[c] && f.d[c] < 1e6 && f.d[c] >= 0, `${i + 1}화 ${n} 자리 ${x},${y}`); };
+      can(E.start, '시작'); E.steps.forEach((q, k) => { const n = k + 1 + '단계'; for (const o of [q.at, q.from, ...q.orbs || [], ...q.path || []]) if (o) can(o, n); for (const o of (q.waves || []).flat().concat((q.boss || []).flatMap(b => b.with || []))) { assert(KIND[o[0]], n); can([o[1], o[2]], n + ' 잔상'); } for (const b of q.boss || []) { can(b.at, n); assert(chars.includes(b.c)); } who(q.say, n); Object.values(q.mid || {}).forEach(l => who(l, n)); });
+    });
+  }
   { // 시즌 2: 1월 1일 0시(한국)에 켜지고, 그 전에는 색이 하나도 안 바뀐다. 편 색은 언제나 그대로
     const code = html.slice(html.indexOf('// 시즌 2: 한국 시각'), html.indexOf('if (S2) { document')), at = (now, host = 'corelock-6yy7.onrender.com') => vm.runInNewContext(code + ';[S2, dusk("#7df4e5 #0a1c2788 #58acff #fff")]', { Date: { now: () => Date.parse(now), parse: Date.parse }, location: { hostname: host, search: '?season=2' } });
     assert.deepStrictEqual([...at('2026-12-31T23:59:59+09:00')], [false, '#7df4e5 #0a1c2788 #58acff #fff'], '시즌 2가 일찍 켜짐');
