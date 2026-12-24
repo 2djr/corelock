@@ -87,5 +87,6 @@ window.breathFin = (THREE, renderer) => {
   }
   const gone = (r, T) => T > 1.2 && T < 4.9; // 사람은 물에 잠길 때 사라졌다가 숨과 함께 돌아온다
   const clear = T => 1 + 5 * hump(T, .8, 1.2, 5.6, 6.1); // 안개를 이만큼 멀리 민다
-  return { LEN, clear, draw, shoot, gone, back, world, cam, HIT: BLOW, LAND: BACK };
+  const bare = T => T > BLOW - .02 && T < BACK; // 위에서 내려다볼 때 담 밖의 나무가 바다 위에 떠 보이지 않게 걷는다
+  return { LEN, clear, draw, shoot, gone, bare, back, world, cam, HIT: BLOW, LAND: BACK };
 };
