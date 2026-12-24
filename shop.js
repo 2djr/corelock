@@ -5,7 +5,7 @@ const { trade, SKINS, SKIN_GUNS, CHAR_COST, FREE_DRAWS, takeBack } = new Functio
 const ids = [...page.match(/const SUIT = \{([\s\S]*?)\n\};/)[1].matchAll(/^  (\w+):/gm)].map(m => m[1]); // 캐릭터 차례 = 배너 번호
 new Function('window', read('cards.js'))(w); const BOOK = w.cardBook(ids, id => id);
 const stat = rows => { const pt = Object.fromEntries(rows.map(r => [r.ch, r.pt])); return { pt: id => pt[id] || 0 }; }; // 코어로 사는 배너 가운데 기록으로도 얻는 것은 캐릭터 숙련도뿐이다
-const forSale = ['c', 't'].flatMap(tab => Object.entries(tab === 'c' ? BOOK.CARDS : BOOK.TITLES).filter(([, o]) => o.cost).map(([k, o]) => [tab + k, o]));
+const forSale = ['c', 't'].flatMap(tab => Object.entries(tab === 'c' ? BOOK.CARDS : BOOK.TITLES).filter(([, o]) => o.cost || o.pass).map(([k, o]) => [tab + k, o]));
 module.exports = { FREE_DRAWS, takeBack,
   trade: (bag, d, st) => trade(bag, d, BOOK, st, ids),
   stat, lack: (bag, st) => Object.fromEntries(forSale.filter(([key, o]) => !BOOK.has(o, key, st, bag.cs)).map(([key]) => [key, 1])), // 아직 안 산 배너와 칭호
