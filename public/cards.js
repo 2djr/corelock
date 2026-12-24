@@ -93,6 +93,9 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
   TITLES[925] = { n: '3초를 되찾은 사람', t: 3, how: '시즌 1 스토리 모드 6화까지 깨기', now: st => [1, 2, 3, 4, 5, 6].filter(i => st.n?.['st' + i]).length, goal: 6, gr: 'win' }; // 스토리 모드(story.js)가 bag.n에 st1~st6을 적는다
   CARDS[313] = { n: '켜진 창문', a: 'window', t: 4, p: 'spark', b: 'on', pass: 1, from, how: '시즌 2 패스 8승' };
   [['문 앞에 선 사람', 2, 3], ['거꾸로 걷는 사람', 3, 7]].forEach(([n, t, w], i) => { TITLES[923 + i] = { n, t, pass: 1, from, how: `시즌 2 패스 ${w}승`, gr: 'pass' }; });
+  const from3 = '2027-01-06T00:00:00+09:00';
+  [['끝나지 않는 저녁', 'dusk', 3, 'snow', 5], ['백 년 만의 아침', 'dawn', 4, 'spark', 8]].forEach(([n, a, t, p, w], i) => { CARDS[314 + i] = { n, a, t, p, b: 'on', pass: 1, from: from3, how: `시즌 3 패스 ${w}승` }; });
+  [['저녁을 걷는 사람', 2, 3], ['바늘을 이은 사람', 3, 7]].forEach(([n, t, w], i) => { TITLES[926 + i] = { n, t, pass: 1, from: from3, how: `시즌 3 패스 ${w}승`, gr: 'pass' }; });
   // 칭호의 배지: art/card-badges.webp에서 몇 번째 칸인지(docs/game-art의 연결 목록과 같다). 상점 칭호는 도전 과제가 아니라 배지가 없다
   const BADGES = 'a cards cb char cl collection d df dm dr dy far fb fin g gf gh gun hs jp k k_knife ks low m2 m3 m4 m5 map mastery mk mv nd ob ot pf pl pw r rv sk speed sv tk tp ul w ws'.split(' '), KIND = { k: 'gun', wm: 'map', wc: 'char' },
     ONE = { 18: 'mv', 25: 'hs', 26: 'hs', 27: 'sv', 28: 'char', 29: 'char', 30: 'char', 31: 'collection', 32: 'collection', 33: 'collection', 34: 'collection', 35: 'gf', 36: 'cards', 37: 'cards', 38: 'cards', 202: 'speed', 911: 'r', 912: 'w', 925: 'sv' };

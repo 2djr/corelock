@@ -2,8 +2,8 @@
 // 시즌 2부터는 그 시즌의 글과 영상만 다른 파일(season2.js, season3.js)에 두고 window.seasonNext로 넘긴다. 보여 주는 화면과 악기는 여기 것을 함께 쓴다.
 // seasonNext: SEASON과 같은 글 + { key 읽은 화를 적는 이름, own 'art/season3-'처럼 이 시즌에만 있는 그림 앞말, pics 그 그림들, names 이야기에만 나오는 사람, last 마지막 말, scenes, draw(x, t, 그리는 도구), score, lay, LOOP }
 {
-const ONE = {
-  n: '시즌 1', name: '깨어난 코어', end: '2026-12-29', last: '시즌 1 끝. 서른한 번째는 누구일까요?', // 이날 밤 12시(한국 시간)까지
+const NEXT = /[?&]story=/.test(location.search) ? null : window.seasonNext, ONE = {
+  n: '시즌 1', name: '깨어난 코어', end: '2026-12-29', // 이날 밤 12시(한국 시간)까지
   about: '코어는 땅속에 잠든 푸른 수정입니다. 여섯 곳에 하나씩 있고, 도시의 불은 모두 코어에서 나옵니다. 코어록 요원들은 오랫동안 그 코어를 잠가 지켜 왔습니다. 12월의 어느 밤, 여섯 코어가 한꺼번에 꺼지기 전까지는요.',
   map: { depot: '정전이 시작된 곳', cross: '3초가 사라진 거리', garden: '두 편으로 갈라선 곳', harbor: '폭풍과 함께 열 명이 내린 곳', mill: '발소리가 끊긴 곳', park: '3초가 지나도 음악이 멈추지 않은 곳', summit: '서른한 번째 신호가 잡힌 곳' },
   says: {
@@ -90,30 +90,28 @@ const ONE = {
       ['', '그리고 불이 꺼졌다. 이번에도 딱 3초였다.', 'dark'],
     ]],
   ],
-};
-const NEXT = window.seasonNext, SEASON = NEXT || ONE, art = n => (NEXT?.pics.includes(n) ? NEXT.own : 'art/season-') + n + '.webp', nameOf = id => NEXT?.names[id] || H.name(id);
+}, SEASON = NEXT || ONE; // 스토리 모드는 시즌 1 이야기라 시즌이 바뀌어도 시즌 1 글로 돌아간다
+const art = n => (NEXT?.pics.includes(n) ? NEXT.own : 'art/season-') + n + '.webp', nameOf = id => NEXT?.names[id] || H.name(id);
 let H = { name: id => id, sound: () => null }; // 화면(index.html)이 넘겨 주는 것: 캐릭터 이름, 소리 [ac, 내보낼 곳, 크기]
 const $$ = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
 
 // ---- 이야기 ----
-const reads = {}, readOf = k => reads[k] ||= (() => { try { return JSON.parse(localStorage[k] || '{}'); } catch { return {}; } })(), keyOf = T => T === ONE ? 'season1' : T.key;
-function story(el) { // 이야기 목록: 이번 시즌의 화, 그 아래에 혼자 플레이할 수 있는 시즌 1의 여섯 화
-  el.replaceChildren(...eps(SEASON, el)); if (NEXT) el.append($$('h3', '', `${ONE.n} 「${ONE.name}」, 혼자 플레이할 수 있습니다`), ...eps(ONE, el));
+const seenIn = B => { try { return JSON.parse(localStorage[B.key || 'season1'] || '{}'); } catch { return {}; } };
+function story(el) { // 이야기 목록: 화마다 플레이(story.js)와 읽기. 플레이할 임무는 시즌 1에만 있어서, 다음 시즌에는 시즌 1 목록을 아래에 남긴다
+  const n = H.stars?.(), row = (B, [id, title, lines], i) => {
+    const b = $$('div', 'ep' + (seenIn(B)[i] ? ' seen' : '')), who = [...new Set(lines.map(l => l[0]).filter(Boolean))], row = $$('div'), rd = $$('button', '', '이야기 읽기'), can = n && B === ONE, open = can && window.saga.opened(n, i), v = can && n[window.saga.key(i)];
+    b.style.backgroundImage = 'url(' + (NEXT?.pics.includes(id) ? art(id) : 'art/thumb-'+id+'.webp') + ')'; b.append($$('small', '', i + 1 + '화' + (v ? ' · ' + window.saga.stars(v) : '')), $$('b', '', title), $$('span', '', who.map(nameOf).join(', ')), row); rd.onclick = () => scene(i, el, 0, 99, null, B);
+    if (can) { const go = $$('button', 'go', open ? v ? '다시 플레이' : '플레이' : `${i}화를 깨면 열립니다`); go.disabled = !open; go.onclick = () => H.play(i + 1); row.append(go); } row.append(rd); return b;
+  };
+  el.replaceChildren(...SEASON.eps.map((e, i) => row(SEASON, e, i)), ...NEXT ? [$$('h3', '', '시즌 1 「' + ONE.name + '」'), ...ONE.eps.map((e, i) => row(ONE, e, i))] : []);
 }
-function eps(T, el) { // 화마다 읽기, 시즌 1은 플레이(story.js)도
-  const n = T === ONE && H.stars?.(), read = readOf(keyOf(T)); return T.eps.map(([id, title, lines], i) => {
-    const b = $$('div', 'ep' + (read[i] ? ' seen' : '')), who = [...new Set(lines.map(l => l[0]).filter(Boolean))], row = $$('div'), rd = $$('button', '', '이야기 읽기'), open = n && window.saga.opened(n, i), v = n?.[window.saga.key(i)];
-    b.style.backgroundImage = 'url(' + (NEXT?.pics.includes(id) ? art(id) : 'art/thumb-'+id+'.webp') + ')'; b.append($$('small', '', i + 1 + '화' + (v ? ' · ' + window.saga.stars(v) : '')), $$('b', '', title), $$('span', '', who.map(nameOf).join(', ')), row); rd.onclick = () => scene(i, el, 0, 99, null, T);
-    if (n) { const go = $$('button', 'go', open ? v ? '다시 플레이' : '플레이' : `${i}화를 깨면 열립니다`); go.disabled = !open; go.onclick = () => H.play(i + 1); row.append(go); } row.append(rd); return b;
-  });
-}
-function scene(i, list, from = 0, to = 99, done, T = SEASON) { // from부터 to 앞까지의 대사. 스토리 모드에서는 임무 앞뒤로 나누어 보여 주고, 닫히면 done을 부른다
-  const [m, title, all] = T.eps[i], lines = all.slice(from, to), d = $$('dialog', 'scene'), bg = $$('div', 'bg'), men = $$('div', 'men'), box = $$('button', 'say'), nm = $$('b'), tx = $$('p'), pg = $$('small'), shut = $$('button', 'shut', done ? '건너뛰기' : '닫기'), head = $$('h2', '', `${i + 1}화 · ${title}`);
+function scene(i, list, from = 0, to = 99, done, B = SEASON) { // from부터 to 앞까지의 대사. 스토리 모드에서는 임무 앞뒤로 나누어 보여 주고, 닫히면 done을 부른다
+  const [m, title, all] = B.eps[i], lines = all.slice(from, to), d = $$('dialog', 'scene'), bg = $$('div', 'bg'), men = $$('div', 'men'), box = $$('button', 'say'), nm = $$('b'), tx = $$('p'), pg = $$('small'), shut = $$('button', 'shut', done ? '건너뛰기' : '닫기'), head = $$('h2', '', `${i + 1}화 · ${title}`);
   bg.style.backgroundImage = `url(${art(m)})`; box.append(nm, tx, pg); d.append(bg, men, head, shut, box); d.setAttribute('aria-label', head.textContent); box.setAttribute('aria-live', 'polite'); d.onkeydown = e => e.stopPropagation(); document.body.append(d); // Esc가 첫 화면으로 돌아가는 키로도 읽히지 않게
   const cast = [...new Set(lines.map(l => l[0]).filter(Boolean))].map((id, k) => { const g = new Image(); g.src = art(id); g.alt = ''; g.className = k % 2 ? 'r' : 'l'; men.append(g); return [id, g]; });
-  const seen = () => { const read = readOf(keyOf(T)); read[i] = 1; try { localStorage[keyOf(T)] = JSON.stringify(read); } catch {} };
+  const seen = () => { try { localStorage[B.key || 'season1'] = JSON.stringify({ ...seenIn(B), [i]: 1 }); } catch {} };
   let k = -1, ended = false; const next = () => {
-    if (ended) return d.close(); if (++k >= lines.length) { if (from + k >= all.length) seen(); if (done) return d.close(); ended = true; const more = T.eps[i + 1]; nm.textContent = ''; tx.textContent = more ? `${i + 1}화 끝. 다음 이야기는 「${more[1]}」입니다.` : T.last; pg.textContent = '눌러서 닫기'; return; }
+    if (ended) return d.close(); if (++k >= lines.length) { if (from + k >= all.length) seen(); if (done) return d.close(); ended = true; const more = B.eps[i + 1]; nm.textContent = ''; tx.textContent = more ? `${i + 1}화 끝. 다음 이야기는 「${more[1]}」입니다.` : B.last || '시즌 1 끝. 서른한 번째는 누구일까요?'; pg.textContent = '눌러서 닫기'; return; }
     const [who, say, act, to] = lines[k]; if (to) bg.style.backgroundImage = `url(${art(to)})`; nm.textContent = who ? nameOf(who) : ''; tx.textContent = say; pg.textContent = `${k + 1} / ${lines.length}`; box.classList.toggle('tale', !who);
     if (who) { const side = cast.find(c => c[0] === who)[1].className[0]; for (const [id, g] of cast) if (g.className[0] === side) g.classList.toggle('on', id === who); }
     for (const [id, g] of cast) g.classList.toggle('dim', id !== who);
@@ -267,5 +265,5 @@ async function trailer() {
   const t0 = performance.now() + 50; const tick = () => { const t = (performance.now() - t0) / 1000; if (t >= LEN) return d.close(); x.setTransform(k, 0, 0, k, 0, 0); draw(x, Math.max(0, t)); raf = requestAnimationFrame(tick); }; tick();
 }
 const shut = () => { for (const d of document.querySelectorAll('dialog.scene, dialog.trailer')) d.close(); }; // 경기가 시작되면 화면이 부른다
-window.season = { ...SEASON, story, scene, saga: { eps: ONE.eps, scene: (i, list, from, to, done) => scene(i, list, from, to, done, ONE) }, trailer, shut, draw, score, load, LEN, tune, lay, LOOP, TAIL, hook: o => { H = o; } };
+window.season = { ...SEASON, story, scene, trailer, shut, draw, score, load, LEN, tune, lay, LOOP, TAIL, hook: o => { H = o; } };
 }
