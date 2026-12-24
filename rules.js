@@ -75,11 +75,11 @@ function loseGun(p, w) { // 그 칸을 비운다
 }
 function holdGun(p, w, v) { var o = stow(p); if (v === gunVer(p) && o && o[0] === w) swapGun(p); } // v: 화면이 마지막으로 들은 번호. 그 사이 서버가 총을 바꿨으면 무시하고, 화면이 서버를 따른다
 function layGun(s, p, g, o) { o.w = g[0]; o.k = gunSkin(p, g); (s.dr = s.dr || []).push(o); } // 바닥에 놓는다
-var PRIZES = [65, 66, 83, 84, 85], LOCK_PRIZE = 0; // 대회 상품(챔피언 권총, 싱크 검)과 시즌 보상(제로, 인버스, 저녁의 바늘). 진짜 서버는 LOCK_PRIZE를 켜고, 받은 계정(p.won)만 끼울 수 있다
+var PRIZES = [65, 66, 83, 84, 85], LOCK_PRIZE = 0; // 대회 상품(챔피언 권총, 싱크 검)과 시즌 보상(제로, 인버스, 돌아가는 시계). 진짜 서버는 LOCK_PRIZE를 켜고, 받은 계정(p.won)만 끼울 수 있다
 function wears(p, w) { var k = (p.eq && p.eq[w]) || 0; return LOCK_PRIZE && PRIZES.indexOf(k) >= 0 && (p.won || []).indexOf(k + w) < 0 || p.own && PRIZES.indexOf(k) < 0 && !p.own[k + w] ? 0 : k; } // p.own: 로그인한 사람이 가진 스킨(server.js가 적는다). 화면이 끼웠다고 해도 없으면 기본 총이다
 var CUP_PAPER = { c301: '65pistol', c302: '66knife', t911: '66knife', t912: '65pistol' }; // 대회 배너와 칭호(cards.js의 prize): 그 상품을 받은 계정만 낄 수 있다
 function paper(p, f, key) { var n = p[f] || 1, z = CUP_PAPER[key + n]; return p.no && p.no[key + n] || LOCK_PRIZE && z && (p.won || []).indexOf(z) < 0 ? 1 : n; } // 끼운 배너와 칭호. p.no: 코어로 사는 것 가운데 아직 안 산 것
-var GROW = [83, 84, 85], ZERO_RESET = 'match'; // 시즌 총(제로, 인버스, 저녁의 바늘): 이 총으로 쓰러뜨린 수(p.zk)만큼 총의 모습이 자란다. 성능에는 쓰지 않는다. ZERO_RESET: 'match' 경기, 'round' 라운드, 'death' 쓰러질 때 처음으로
+var GROW = [83, 84, 85], ZERO_RESET = 'match'; // 시즌 총(제로, 인버스, 돌아가는 시계): 이 총으로 쓰러뜨린 수(p.zk)만큼 총의 모습이 자란다. 성능에는 쓰지 않는다. ZERO_RESET: 'match' 경기, 'round' 라운드, 'death' 쓰러질 때 처음으로
 function tallyOf(p, k) { return k === REQUIEM ? p.rq || 0 : GROW.indexOf(k) >= 0 ? p.zk || 0 : 0; } // 이 스킨에 뜨는 킬수나 단계
 var REQUIEM = 63; // 옆면에 누적 킬수가 뜨는 총. 이 총으로 쓰러뜨린 수만 센다
 var WIN_CORE = 100, WIN_CORE_BOT = 20; // 경기(라운드가 아니라)를 이기면 받는 코어. 봇하고만 한 경기는 적게

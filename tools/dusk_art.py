@@ -1,4 +1,4 @@
-# 시즌 3 기관총 「저녁의 바늘」의 하늘 그림: 위 절반 저녁, 아래 절반 아침. 좌우를 이어 붙이고 수평선을 가운데에 맞춘다. python3 tools/dusk_art.py 저녁.png 아침.png 컨셉.png
+# 시즌 3 기관총 「돌아가는 시계」의 하늘 그림: 위 절반 저녁, 아래 절반 아침. 좌우를 이어 붙이고 수평선을 가운데에 맞춘다. python3 tools/dusk_art.py 저녁.png 아침.png 컨셉.png
 import sys, numpy as np
 from PIL import Image
 A = 'public/art/'
