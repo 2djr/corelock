@@ -1,5 +1,5 @@
 // 시즌: 이야기(6화), 캐릭터마다 한마디, 맵마다 한 줄, 예고 영상. 그림은 art/season-*.webp(tools/season_art.py)이고, 누가 볼 때만 받는다.
-// 시즌 2부터는 그 시즌의 글과 영상만 다른 파일(season2.js, season3.js)에 두고 window.seasonNext로 넘긴다. 보여 주는 화면과 악기는 여기 것을 함께 쓴다.
+// 시즌 2부터는 그 시즌의 글과 영상만 다른 파일(season2.js~season4.js)에 두고 window.seasonNext로 넘긴다. 보여 주는 화면과 악기는 여기 것을 함께 쓴다.
 // seasonNext: SEASON과 같은 글 + { key 읽은 화를 적는 이름, own 'art/season3-'처럼 이 시즌에만 있는 그림 앞말, pics 그 그림들, names 이야기에만 나오는 사람, last 마지막 말, scenes, draw(x, t, 그리는 도구), score, lay, LOOP }
 window.seasonOf = NEXT => { // NEXT가 없으면 시즌 1
 const ONE = {
@@ -14,7 +14,7 @@ const ONE = {
     ember: '모르니까 열어 봐야죠. 겁난다고 덮어 둘 수는 없잖아요.', fuse: '진짜로, 이번엔 나 아니라니까!', howser: '그날 조명탄을 쐈다. 그림자가 하나 더 있었지.', mirror: '내 분신은 넷이야. 그런데 어제는 다섯이 달렸어.',
     pleat: '종이배를 접어 띄웠더니, 물길을 거슬러 코어 쪽으로 가더라.', tally: '장부가 안 맞아. 총 서른 자루를 빌려줬는데 서른한 자루가 돌아왔어.', nacre: '잠망경으로 바다 밑을 봤어. 거기도 푸른빛이 있던데.', kiln: '깨진 자리는 금으로 이으면 됩니다. 코어도 그럴까요?',
     spindle: '줄 하나로 다 이어져 있어. 한쪽을 당기면 여섯 곳이 흔들려.', ratchet: '기계는 이유 없이 안 멈춰. 누가 멈춘 거야.', chime: '종이 저절로 울렸어요. 똑, 똑, 똑, 세 번.', ink: '벽에 그린 적 없는 그림이 생겼어. 문 그림이야.',
-    keel: '40년 배를 탔지만, 땅 밑에서 부는 폭풍은 처음이군.', moth: '등불은 거짓말을 못 해요. 숨어 있어도 그림자는 남거든요.', zero: '잠깐 문을 잡고 있었을 뿐이야. 3초쯤.', haru: '거기 누구 있어? 여기는 아직 저녁이야.',
+    keel: '40년 배를 탔지만, 땅 밑에서 부는 폭풍은 처음이군.', moth: '등불은 거짓말을 못 해요. 숨어 있어도 그림자는 남거든요.', zero: '잠깐 문을 잡고 있었을 뿐이야. 3초쯤.', haru: '거기 누구 있어? 여기는 아직 저녁이야.', sumbi: '똑, 똑, 똑. 배 밑이 시끄럽지? 미안, 나야.',
   },
   // 화마다: [맵, 제목, [말하는 사람('' = 이야기), 말, 일어나는 일, 바뀌는 배경]...]. 일: dark 불이 꺼짐, light 다시 켜짐, shake 흔들림, knock 두드림, tick 째깍
   eps: [
@@ -142,11 +142,11 @@ function band(c, dest) {
     tick(t, v, h) { const e = env(t, .001, .004, .05, v); osc(t, 'square', h, h, e, .06); e.connect(dry); },
   }; return I;
 }
-function cue(act) { const s = H.sound(); if (!s) return; const [c, to, v] = s, g = c.createGain(); g.gain.value = v; g.connect(to); const I = band(c, g), t = c.currentTime + .02; if (act === 'dark') I.fall(t, .5); if (act === 'light') I.rise(t, .5, .3); if (act === 'shake') I.boom(t, .6); if (act === 'knock') for (const d of [0, .42, .84]) I.knock(t + d, .8); if (act === 'tick') { I.tick(t, .3, 900); I.tick(t + .16, .2, 620); } setTimeout(() => g.disconnect(), 5000); }
+function cue(act) { const s = H.sound(); if (!s) return; const [c, to, v] = s, g = c.createGain(); g.gain.value = v; g.connect(to); const I = band(c, g), t = c.currentTime + .02; if (act === 'dark') I.fall(t, .5); if (act === 'light') I.rise(t, .5, .3); if (act === 'shake') I.boom(t, .6); if (act === 'knock') for (const d of [0, .42, .84]) I.knock(t + d, .8); if (act === 'breath') { I.wind(t, 1.8, .3, 2800); [[0, 1568], [.18, 1865], [.42, 2489]].forEach(([d, h]) => I.pluck(t + d, .3, h)); } if (act === 'tick') { I.tick(t, .3, 900); I.tick(t + .16, .2, 620); } setTimeout(() => g.disconnect(), 5000); }
 
 // ---- 예고 영상: 시각 t(초)만 넣으면 그 장면을 그린다. 1280x720 칸 기준 ----
 const LEN = 50, W = 1280, HH = 720, FONT = '"Pretendard Variable", "Noto Sans KR", sans-serif', ICE = '#7df4e5', RED = '#ff5345', BLUE = '#58acff';
-const SCENES = NEXT?.scenes || ['core', 'cross', 'garden', 'harbor', 'depot', 'summit', 'mill', 'cliff', 'beam', 'key'], CAST = NEXT?.cast || Object.keys(SEASON.says).filter(id => id !== 'zero' && id !== 'haru'), pics = {}, dim = {};
+const SCENES = NEXT?.scenes || ['core', 'cross', 'garden', 'harbor', 'depot', 'summit', 'mill', 'cliff', 'beam', 'key'], CAST = NEXT?.cast || Object.keys(SEASON.says).filter(id => !['zero', 'haru', 'sumbi'].includes(id)), pics = {}, dim = {};
 const load = () => Promise.all([...SCENES, ...CAST].map(n => pics[n] ||= new Promise(r => { const g = new Image(); g.onload = () => r(pics[n] = g); g.onerror = () => r(pics[n] = null); g.src = art(n); })));
 const cl = v => v < 0 ? 0 : v > 1 ? 1 : v, S = (t, a, b) => { t = cl((t - a) / (b - a)); return t * t * (3 - 2 * t); }, OUT = (t, a, d) => 1 - (1 - cl((t - a) / d)) ** 3, H1 = i => { const v = Math.sin(i * 127.1) * 43758.5453; return v - Math.floor(v); };
 const tint = (n, col, a) => dim[n + col + a] ||= (() => { const g = pics[n], c = document.createElement('canvas'); c.width = g.width; c.height = g.height; const x = c.getContext('2d'); x.drawImage(g, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = a; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); return c; })(); // 사람 그림에 색을 입혀 둔다
