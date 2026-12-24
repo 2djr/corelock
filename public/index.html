@@ -6457,7 +6457,7 @@ function warmHour(k) { // 준비 시간에 구석 두 칸에 미리 그려 본�
 }
 function hourDraw(n, T) {
   const own = n.by === (S.my?.al ? myId : eyeId), q = others.get(n.by), gun = !n.five || T < 2.6 || T > 3.3 ? null : own ? vm.visible && vm.children[0] && +vmKey.slice(-2) === n.k ? heldMuzzle(SKINS[n.k - 1].guns[0]).clone() : null : q && q.vis ? new THREE.Vector3(q.x + Math.cos(q.a) * 30, (q.z || 0) + 34, q.y + Math.sin(q.a) * 30) : null;
-  zeroSky(n.k).draw(n, T, camera, { map: () => hourPart(false), folk: () => hourPart(true, T > .95), gun, few: slowWindows > 1 || leanEffects });
+  zeroSky(n.k).draw(n, T, camera, { map: () => hourPart(false), folk: () => hourPart(true, T > (SKINS[n.k - 1].deco === 'zero' ? .95 : 3.2)), gun, few: slowWindows > 1 || leanEffects });
 }
 const FIN_CUT = 850; let finNow = null, finT = -1e9, finLife = 4; const finGroup = new THREE.Group(); scene.add(finGroup);
 const openWay = (x, y, a, far, walls = hard()) => { for (let d = 14; d < far; d += 14) if (walls.some(r => circRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 3, r))) return d - 14; return far; }; // 그쪽으로 벽까지의 거리
