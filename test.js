@@ -307,7 +307,7 @@ use(MAPS1);
   assert.strictEqual(String(cr), '1900,2400,2900');
 }
 use(MAPS);
-for (const bm of ['cross', 'harbor', 'summit', 'mill', 'park']) for (let tries = 0, ok = false; !ok; tries++) { // 거점 2개 맵과 3개 맵(항구). 무작위 싸움이라 설치 없이 끝나는 경기가 가끔 있어 세 번까지 다시 해 본다
+for (const bm of ['cross', 'harbor', 'summit', 'mill', 'park', 'isle']) for (let tries = 0, ok = false; !ok; tries++) { // 거점 2개 맵과 3개 맵(항구). 무작위 싸움이라 설치 없이 끝나는 경기가 가끔 있어 세 번까지 다시 해 본다
   // 봇끼리 한 경기: 길을 찾아 움직이고, 싸우거나 장치를 설치해 라운드가 끝나야 한다
   const s = sb.newRoom(), K = { key: sb.ADMIN_KEY }; let t = 1000, planted = 0, n = 0;
   sb.step(s, '', K, [{ t: 'bot', team: 0 }, { t: 'bot', team: 0 }, { t: 'bot', team: 1 }, { t: 'bot', team: 1 }, { t: 'start', map: bm }], t);
@@ -751,6 +751,18 @@ console.log('규칙 점검 통과');
   // 일시정지: 열차 시계가 멈춘다
   s.tn = { at: t - 1000, hit: {}, r: null }; const ms = go().tn; sb.step(s, '', K, [{ t: 'pause' }], t); go([], 4000); sb.step(s, '', K, [{ t: 'pause' }], t); assert(Math.abs(go().tn - ms) < 200, '멈춘 동안 열차가 감');
   console.log('놀이공원 점검 통과');
+}
+{ // 고래섬: 고래의 숨에 맞춘 밀물, 거꾸로 흐르는 물살, 물속에서 멈추는 총알, 숨구멍, 바다유리
+  use(MAPS); const g = MAPS.isle, K = { key: sb.ADMIN_KEY }, s = sb.newRoom(); let t = 1000, a = sb.step(s, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }], t).id, b = sb.step(s, '', {}, [{ t: 'pick', team: 1, char: 'sona' }], t).id;
+  sb.step(s, '', K, [{ t: 'start', map: 'isle' }], t); s.ph = 'live'; s.end = 1e12; const p = s.pl[a], q = s.pl[b], [cx, cy, R] = g.sea;
+  const put = (o, x, y) => { Object.assign(o, { x, y, ox: x, oy: y, z: 0, gz: 0, fx: null, mb: null, tr: null }); }, go = (evs = [], ms = 50) => { sb.step(s, b, { x: q.x, y: q.y, z: q.z }, [], t += ms); return sb.step(s, a, { x: p.x, y: p.y, z: p.z }, evs, t); };
+  put(p, ...g.atk); put(q, ...g.def); assert(s.sea.at > t, '첫 밀물이 예약되지 않음'); s.sea.at = t + 1000; assert(Math.abs(go().sea - 950) < 5, '화면에 남은 시간을 안 보냄');
+  const cut = (z = 40) => sb.tideCut(s, p, cx - R - 200, cy + 120, z, cx + R + 200, cy + 120, z, t); assert(!cut(), '썰물에 총알이 멈춤'); t = s.sea.at; go(); assert(sb.seaHigh(s, t)); const c = cut(); assert(c && cut(40) && !cut(200), '밀물에 총알이 안 멈추거나 물 위에서 멈춤');
+  const [bx, by, bw, bh, ba] = g.belts[0], drift = () => { put(p, bx + bw / 2, by + bh / 2); const x0 = p.x; sb.beltPush(s, p, 200, t); return (p.x - x0) * Math.cos(ba); }; const back = drift(); s.sea.at = t + 1e6; const fwd = drift(); assert(back < -5 && fwd > 5, '물살이 안 뒤집힘 ' + [back, fwd]);
+  s.sea.at = t - 14000 - 1; go(); assert(s.sea.at > t + 20000, '다음 밀물이 없음');
+  for (const [i, G] of g.guns.entries()) { put(p, G[0] + 40, G[1]); go([{ t: 'gun', i }]); assert(p.fly, '숨구멍이 안 뿜음'); for (let k = 0; k < 45; k++) go(); assert(Math.hypot(p.x - G[2], p.y - G[3]) < 5 && !sb.inWall(s, p.x, p.y, 14), '다른 곳에 내림'); }
+  const ms = go().sea; sb.step(s, '', K, [{ t: 'pause' }], t); go([], 4000); sb.step(s, '', K, [{ t: 'pause' }], t); assert(Math.abs(go().sea - ms) < 200, '멈춘 동안 물이 참');
+  assert(s.br.some(o => o.mir === 1), '바다유리가 없음'); console.log('고래섬 점검 통과');
 }
 { // 설산의 헤븐: 수비 봇이 계단으로 올라가 지키고, 거점을 내려다보며, 난간은 넘어 뛰어내릴 수만 있다
   use(MAPS); const g = MAPS.summit, K = { key: sb.ADMIN_KEY }, s = sb.newRoom(); let t = 1000;
@@ -1506,7 +1518,7 @@ console.log('규칙 점검 통과');
   for (const [n, s] of Object.entries(g.SND)) assert(g.ROOM[s[1]] && s[0] < (n.startsWith('x_') ? 8 : 6) && (s.length === 6 || s.length === 7 && s[6].every(([a, b]) => a < b && b < s[0])), n); // x_: 초월 총의 긴 소리. 일곱째 칸은 정적
   // 소리 설정: 갈래마다 맞게 나뉘고, '장치·알림'에는 아래 것만 남는다(새 소리를 넣고 갈래를 빠뜨리면 여기서 걸린다)
   for (const [n, k] of [['g_rifle', 'gun'], ['bolt', 'gun'], ['step1', 'step'], ['c_boltX', 'skill'], ['boom', 'skill'], ['x_moonfin', 'skin']]) assert(g.SND[n] && g.sndKind(n) === k, n);
-  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'ace beep beep2 blast blizzard buy calm cannon carousel clutch coins collapse creak defused defusing door flicker gust lose mark mirror pad planted planting powerdown powerup radio ready round shard train trainbell ui win');
+  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'ace beep beep2 blast blizzard buy calm cannon carousel clutch coins collapse creak defused defusing door flicker gust inhale lose mark mirror pad planted planting powerdown powerup radio ready round shard spout train trainbell ui win');
   console.log('소리 점검 통과');
 }
 { // 조준점: 어떤 값이든 80칸 그림 안에 들어가고, 십자의 틈이 가운데를 사이에 두고 똑같다. T자는 위 줄이 없다

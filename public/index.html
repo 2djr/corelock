@@ -192,7 +192,7 @@
   #stage .selection{grid-template-columns:1fr clamp(168px,14vw,300px) clamp(180px,13vw,260px);gap:20px;align-items:start}#stage .roster>.eyeline,#stage .roster>h2,#stage #preview,#stage #chosen,#stage #skills p:not(.rec){display:none}
   #stage #chars{max-height:max(260px,calc(100dvh - 340px));grid-template-columns:repeat(auto-fill,minmax(clamp(68px,5vw,120px),1fr))}#stage #filters{margin-bottom:8px;gap:4px 12px}#stage #chars small{padding:0 4px;font-size:11px}#stage .artboard{width:100%}
   #stage .callsign{font-size:26px}#panel #stage #bio h2{font-size:18px;margin:0 0 10px}#stage #skills article{padding:8px 0;gap:10px;align-items:center}#stage #skills kbd{width:26px;height:26px;font-size:14px}#stage #skills b{font-size:14px}#stage #skills small{margin-left:6px}#panel #stage #skills .cta{padding:10px 12px;font-size:13px}#panel #skills .or{margin:8px 0;padding:8px 14px;border:1px solid #7df4e566}#panel #skills .or:disabled{opacity:.6}
-  .deck{display:flex;gap:18px;align-items:stretch;border-top:1px solid #d3f9ff38;padding-top:12px}#rmaps{flex:1;display:grid;grid-template-columns:repeat(8,1fr);gap:8px;min-width:0}
+  .deck{display:flex;gap:18px;align-items:stretch;border-top:1px solid #d3f9ff38;padding-top:12px}#rmaps{flex:1;display:grid;grid-template-columns:repeat(var(--n,8),1fr);gap:8px;min-width:0}
   #panel .map{position:relative;height:84px;background:#0b2a38 center/cover;border:2px solid #8ccac52e;overflow:hidden;font-weight:800;font-size:14px}.map span{position:absolute;inset:auto 0 0;padding:3px 8px;background:#02121ecc;text-align:left}
   #panel .map.on{border-color:var(--ice)}.map.on span{background:var(--ice);color:#071927}#panel .map:disabled{opacity:1;cursor:default}#panel .map:disabled:not(.on){opacity:.35}#panel #rgo{width:250px;justify-content:center;font-size:19px;padding:10px 18px;word-break:keep-all}#panel #rgo.wait,#panel #rgo.wait:hover{background:#24505a;color:#fff}
   #panel input:not(#name),#panel select{border-radius:2px;background:#00121ebb;accent-color:var(--red)}
@@ -978,7 +978,7 @@ const MAPS = {
     guns: [[400, 1200, 1710, 520], [2520, 360, 2010, 1370]], // 인간 대포 [자리 x, y, 떨어지는 곳 x, y]
     glass: [[1640, 960, 16, 120, 'e'], [1380, 430, 120, 16, 'n']], // 요술 거울 [x, y, 가로, 세로, 비쳐 보이는 쪽]: 그쪽에서는 유리창, 반대쪽에서는 거울
     belts: [[1350, 240, 220, 120, 0], [640, 1440, 200, 120, 0], [2340, 1100, 120, 160, Math.PI / 2]] }, // 무빙워크 [x, y, 가로, 세로, 가는 방향]
-  isle: { name: '고래섬', W: 2760, H: 1680, atk: [180, 740], def: [2540, 740], // 하늘 바다를 헤엄치는 고래의 등: 숨에 맞춰 차는 밀물, 방향이 바뀌는 물살, 사람을 쏘아 올리는 숨구멍, 바다유리 벽. 공격 왼쪽(꼬리), 수비 오른쪽(머리)
+  isle: { name: '고래섬', from: Date.parse('2027-01-13T00:00:00+09:00'), W: 2760, H: 1680, atk: [180, 740], def: [2540, 740], // 하늘 바다를 헤엄치는 고래의 등: 숨에 맞춰 차는 밀물, 방향이 바뀌는 물살, 사람을 쏘아 올리는 숨구멍, 바다유리 벽. 공격 왼쪽(꼬리), 수비 오른쪽(머리)
     sites: [{ n: 'A', x: 1680, y: 260, w: 270, h: 220 }, { n: 'B', x: 1750, y: 1220, w: 270, h: 210 }],
     walls: carve(46, 28, [...BREAK.isle,
       [1, 10, 6, 8],                                        // 공격 진영 (꼬리)
@@ -996,10 +996,10 @@ const MAPS = {
       [41, 5, 2, 5], [36, 5, 7, 2], [41, 18, 2, 5], [37, 21, 6, 2], // 수비 진영에서 A, B로
       [8, 15, 2, 2], [35, 10, 2, 2],                        // 숨구멍 자리 둘
     ]).concat([
-      [1740, 230, 70, 70], [1840, 390, 60, 60], [1620, 440, 60, 60], // A 엄폐물
+      [1740, 230, 70, 70], [1840, 384, 60, 60], [1620, 440, 60, 60], // A 엄폐물
       [1860, 1300, 60, 60], [1690, 1190, 50, 60], [2070, 1190, 60, 60], // B 엄폐물
       [970, 620, 60, 60], [1370, 640, 60, 60], [960, 1000, 60, 60], [1460, 900, 60, 60], // 웅덩이 엄폐물
-      [300, 640, 60, 60], [2400, 960, 60, 60], [2090, 720, 60, 50], // 양 진영과 수비 쪽 길 엄폐물
+      [300, 640, 60, 60], [2400, 960, 60, 60], [2250, 722, 60, 50], // 양 진영과 수비 쪽 길 엄폐물
     ]),
     plats: [[1620, 60, 300, 90, 48], [1620, 150, 300, 16, 62], [1920, 60, 120, 90, 48, 'w'],     // A 헤븐(등대 난간)과 계단
       [1740, 1470, 240, 90, 48], [1740, 1454, 240, 16, 62], [1980, 1470, 120, 90, 48, 'w'],      // B 헤븐(뱃머리)과 계단
@@ -1093,6 +1093,8 @@ mkRoom(MAPS.summit, 1020, 660, 220, 150, [['s', 70, 80], ['e', 40, 70]], [['s', 
 mkRoom(MAPS.summit, 180, 790, 200, 170, [['e', 50, 70], ['n', 60, 80]], [['e', 5, 30]]);                      // 거점 A 구석의 산장
 mkRoom(MAPS.park, 1970, 430, 190, 170, [['w', 50, 80], ['n', 60, 80]], [['w', 135, 30]]);                     // 거점 A 구석의 매표소
 mkRoom(MAPS.park, 1680, 900, 240, 240, [['n', 70, 100], ['s', 70, 100], ['w', 60, 120], ['e', 60, 120]], []); // 거울의 집
+mkRoom(MAPS.isle, 1985, 420, 170, 120, [['w', 20, 80]], [['n', 70, 40]]);                                     // 거점 A 구석의 등대지기 집
+mkRoom(MAPS.isle, 1800, 850, 180, 200, [['n', 40, 100], ['s', 40, 100]], []);                               // 수비 쪽 길에서 거점 B로 지나가는 어부의 집
 // 연습장 전용 맵: 경기 맵 목록(MAPS)에 넣지 않아서 방, 랜덤, 카드에는 나오지 않고 연습장에서만 붙인다. 위쪽은 사격장(과녁까지 10, 20, 30, 40m), 아래쪽은 스킬 마당
 const RANGE = { name: '연습장', W: 1500, H: 1260, atk: [200, 300], def: [1100, 900], tp: [[110, 1150], [1405, 940]],
   sites: [{ n: 'A', x: 440, y: 900, w: 60, h: 60 }, { n: 'B', x: 640, y: 1100, w: 60, h: 60 }], // 규칙이 거점 둘을 찾으므로 빈 땅에 적어 둔다 (화면에는 안 그린다)
@@ -1208,7 +1210,7 @@ function ropeNear(m, x, y, z, far = 45) { // 가장 가까운 로프 [번호, �
 }
 for (const m of [...Object.values(MAPS), RANGE]) Object.assign(m, { rayBox, smokeCut, cutWalls, knockAt, ropeAt, ropeNear, trainAt, trainRun, flyAt, FLY, GUN_CD, TRAIN_V, TRAIN_WARN });
 // MAPS-END
-for (const m of Object.values(MAPS)) if (m.from <= [0, 0, S2AT, S3AT][SN]) m.from = 0; // 미리 보기(?season=2)에서는 그 시즌의 맵도 연다
+for (const m of Object.values(MAPS)) if (m.from <= [0, 0, S2AT, S3AT, S4AT][SN]) m.from = 0; // 미리 보기(?season=2)에서는 그 시즌의 맵도 연다
 const openMaps = () => Object.entries(MAPS).filter(([, m]) => !(m.from > Date.now())); // 시즌 맵은 from(여는 때) 전에는 화면에도 서버(rules.js mapIds)에도 없다
 let WALLH = 100; // 벽 높이. 층이 있는 맵은 더 높다
 let W = 2400, H = 1350, WALLS = [], BOXES = null, SITES = [], curMap = null, M = null, doorKey = '';
@@ -5021,7 +5023,7 @@ function apply(r) {
     if (e.t === 'gave') { note(`${e.v[0]} 님이 ${e.v[1]} 님에게 ${WEAPONS[e.v[2]].name} 사 줌`); play('radio', 0.9); continue; }
     if (e.t === 'say') { note(e.v[0] + ': ' + SAYS[e.v[1]]); play('radio', 0.9); continue; }
     if (e.t === 'gun') { const g = M.guns?.[e.v[0]]; if (!g) continue; ride.gun[e.v[0]] = now; if (e.v[1] === myId) { me.fly = { u: 0, a: [e.v[2], e.v[3], g[2], g[3]] }; me.rope = null; me.vz = 0; kick = 2; } // 인간 대포가 사람을 쏘았다
-      at('cannon', { x: g[0], y: g[1] }, 1500); const c = Math.atan2(g[3] - g[1], g[2] - g[0]); emit('puff', 18, { x: g[0] + Math.cos(c) * 50, y: g[1] + Math.sin(c) * 50, h: 70, hr: 14, r: 14, v: 90, up: [20, 90], life: [.6, 1.3], s: [10, 34], c: ['#f4ece2', '#d9cfc8'], a: .6 }); emit('shard', 26, { x: g[0] + Math.cos(c) * 50, y: g[1] + Math.sin(c) * 50, h: 76, r: 10, v: 170, up: [80, 240], life: [.8, 1.4], s: [3.4, 2.6], c: ['#e2677a', '#f0c65c', '#4fb0b0', '#fff1d6'], g: 320, spin: 9 }); continue; }
+      at(M.sea ? 'spout' : 'cannon', { x: g[0], y: g[1] }, 1500); if (M.sea) { emit('puff', 26, { x: g[0], y: g[1], h: 30, hr: 60, r: 16, v: 60, up: [160, 420], life: [.7, 1.5], s: [10, 40], c: ['#f2fffa', '#b8f2e0'], a: .55 }); emit('glow', 30, { x: g[0], y: g[1], h: 40, r: 14, v: 130, up: [240, 520], life: [.8, 1.5], s: [4, 2], c: ['#d8fff0', '#a8ffe0'], g: 520 }); continue; } const c = Math.atan2(g[3] - g[1], g[2] - g[0]); emit('puff', 18, { x: g[0] + Math.cos(c) * 50, y: g[1] + Math.sin(c) * 50, h: 70, hr: 14, r: 14, v: 90, up: [20, 90], life: [.6, 1.3], s: [10, 34], c: ['#f4ece2', '#d9cfc8'], a: .6 }); emit('shard', 26, { x: g[0] + Math.cos(c) * 50, y: g[1] + Math.sin(c) * 50, h: 76, r: 10, v: 170, up: [80, 240], life: [.8, 1.4], s: [3.4, 2.6], c: ['#e2677a', '#f0c65c', '#4fb0b0', '#fff1d6'], g: 320, spin: 9 }); continue; }
     if (e.t === 'door' && e.v[2]) { const [x, y, w, h] = M.hub[0]; at('carousel', { x: x + w / 2, y: y + h / 2 }, 1200); continue; } // 회전목마가 돌았다
     if (e.t === 'door') { const d = M.doors && M.doors[e.v[0]]; if (d) { at('door', { x: d[0], y: d[1] }, 1200, 1, { rate: e.v[1] ? 0.94 : 1.06 }); } continue; }
     if (e.t === 'tp') { for (const k of [0, 2]) { fx.push({ v: ['ping', e.v[k], e.v[k + 1], 70], t: now, c: others.get(e.by)?.c || 'veil' }); } continue; } // 통로를 쓰면 양쪽에서 소리가 난다
@@ -5530,7 +5532,7 @@ function mineUI() { // 개인 페이지: 내 코어, 등급별로 모은 스킨,
   $('mineW').replaceChildren(...worn.map(([w, k]) => cell(wname(w), SKINS[k - 1].n, TIERS[SKINS[k - 1].t].c))); if (!worn.length) $('mineW').textContent = '아직 없습니다. 무기고에서 뽑아 끼워 보세요.';
 }
 // ---- 프로필 카드와 칭호: 목록은 cards.js. 기록으로 얻는 것은 저장하지 않고 볼 때마다 전적에서 센다 ----
-const BOOK = window.cardBook(rosterIds, id => CHARS[id].name, ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper'].map(w => [w, WEAPONS[w].name]), ['depot', 'cross', 'garden', 'harbor', 'summit', 'mill', 'park'].map(m => [m, MAPS[m].name, MAPS[m].from])), { CARDS, TITLES } = BOOK, prof = { tab: 'c', c: 1, t: 1, gr: 'near' };
+const BOOK = window.cardBook(rosterIds, id => CHARS[id].name, ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper'].map(w => [w, WEAPONS[w].name]), ['depot', 'cross', 'garden', 'harbor', 'summit', 'mill', 'park', 'isle'].map(m => [m, MAPS[m].name, MAPS[m].from])), { CARDS, TITLES } = BOOK, prof = { tab: 'c', c: 1, t: 1, gr: 'near' };
 const cardSum = () => { const st = { ...NOREC, n: bag.n }; for (const o of Object.values(rec || {})) for (const k in NOREC) st[k] += o[k]; return st; };
 const cardStat = () => {
   const own = ownList(), rows = Object.values(rec || {}), st = cardSum();
@@ -6014,6 +6016,7 @@ $('pmain').onclick = () => nav('?room=' + CUP);
 $('rleave').onclick = () => nav('?');
 $('rcopy').onclick = () => navigator.clipboard.writeText(location.href).then(() => '복사했습니다', () => '코드 ' + room.slice(2)).then(t => { $('rcopy').textContent = t; setTimeout(() => $('rcopy').textContent = '초대 주소 복사', 2000); });
 $('rgo').onclick = () => { if (S.mm && (S.mm.st || S.mm.me < 0)) nav('?q=1'); else if (S.host === myId) send({ t: 'start' }); else send({ t: 'ok', on: S.my.ok ? 0 : 1 }); };
+$('rmaps').style.setProperty('--n', openMaps().length + 1);
 for (const [id, name] of [['', '랜덤'], ...openMaps().map(([k, m]) => [k, m.name])]) {
   const b = document.createElement('button'), n = document.createElement('span');
   b.className = 'map'; b.dataset.map = id; b.style.backgroundImage = `url(${mapThumb(id || 'random')})`; n.textContent = name; b.append(n); b.onclick = () => send({ t: 'map', map: id }); $('rmaps').append(b);
@@ -6263,6 +6266,10 @@ const SND = {
   sdive: [1, 'hall', .24, 1.4, .3, k => { k.n(0, .3, 1.1, 'bandpass', 2400, 350, .7, .004); k.hit(0, 1, 82, .22); k.rum(.05, .8, .6, 240, .05); for (let i = 0; i < 8; i++) k.o(.12 + i * .07, .07, .4, k.rr(260, 520), k.rr(620, 1100), 'sine', .004); }], // 물에 듦
   sbreath: [1.9, 'hall', .4, 1.7, .34, k => { k.n(0, .22, 1.1, 'bandpass', 500, 2600, .7, .01); k.o(.14, 1.3, .8, 1480, 1960, 'sine', .08); k.o(.14, 1.3, .35, 2960, 3920, 'sine', .1); k.n(.12, 1.4, .5, 'bandpass', 2100, 3400, 7, .1); k.o(1.2, .5, .3, 1960, 1300, 'sine', .05); }], // 숨비소리: 참았던 숨을 휘파람처럼 내쉰다
   stide: [3.2, 'hall', .3, 1.6, .4, k => { k.rum(0, 2.8, 1.3, 170, .5); k.n(.1, 2.4, 1, 'bandpass', 240, 1500, .5, 1, -.4); k.n(.1, 2.4, 1, 'bandpass', 300, 1800, .5, 1.1, .4); k.o(.2, 2.6, .8, 98, 65, 'sine', .5); k.o(.6, 2, .4, 196, 147, 'sine', .4); }],
+  inhale: [4.2, 'hall', .42, 1.5, .5, k => { k.n(0, 3.7, 1.1, 'bandpass', 140, 900, .7, 2.6); k.n(.3, 3.4, .5, 'bandpass', 420, 2200, 1.4, 2.8, .4); k.o(0, 3.8, .7, 46, 78, 'sine', 1.6); k.o(.6, 3, .3, 164, 262, 'sine', 1.4); k.hit(.2, .8, 48, .4); k.hit(.62, .55, 44, .3); }], // 고래섬: 고래가 숨을 들이쉰다(두 번 뛰는 심장)
+  spout: [2.6, 'hall', .4, 1.8, .42, k => { k.hit(0, 1.1, 58, .3); k.n(.02, 1.9, 1.5, 'bandpass', 3200, 500, .5, .05); k.n(.02, 1.2, .9, 'highpass', 2600); k.wh(.1, 1.6, .8, 400, 2800, .9); k.o(.1, 1.6, .4, 98, 247, 'sine', .3); for (let i = 0; i < 16; i++) k.o(.5 + i * .11, .07, .3, k.rr(500, 1100), k.rr(900, 1700), 'sine', .005); }],
+  puddle1: [.4, 'room', .12, 1.3, .2, k => { k.n(0, .16, .9, 'bandpass', 900, 380, .8, .01); k.hit(0, .3, 90, .05); for (let i = 0; i < 4; i++) k.o(.03 + i * .04, .05, .3, k.rr(420, 800), k.rr(800, 1300), 'sine', .004); }],
+  puddle2: [.4, 'room', .12, 1.3, .2, k => { k.n(0, .16, .9, 'bandpass', 760, 300, .8, .01); k.hit(0, .3, 78, .05); for (let i = 0; i < 4; i++) k.o(.03 + i * .04, .05, .3, k.rr(420, 800), k.rr(800, 1300), 'sine', .004); }],
   sdrain: [1.5, 'hall', .24, 1.3, .3, k => { k.n(0, 1.2, 1, 'bandpass', 1600, 240, .6, .05); for (let i = 0; i < 10; i++) k.o(i * .1, .08, .35, k.rr(240, 480), k.rr(500, 900), 'sine', .005); }],
   hknock: [1.1, 'hall', .22, 1.5, .34, k => { for (const t of [0, .26, .52]) { k.hit(t, 1.3, 170, .08); k.n(t, .05, .9, 'bandpass', 900, 420, 1.2); k.f(t, .12, .5, 310, 1.6, 1.4); } }], // 똑똑똑, 문이 열림
   hdoor: [.9, 'hall', .24, 1.4, .3, k => { k.saw(0, .35, .22, 180, 320, 900, 1500, .05); k.wh(.05, .4, .9, 500, 2600, 1); k.bell(.18, .5, [784, 1175], .5, .05); k.hit(.3, .8, 90, .15); }],
@@ -6644,7 +6651,7 @@ const bakeCasts = async c => { for (const k of 'QECX') { const n = 'c_' + c + k;
 let baking = Promise.resolve(); // 한 번에 하나씩: 여러 스킨이 모여도 준비 시간이 버벅이지 않는다
 const bakeApex = (deco, all = 1) => { for (const n in SND) if (ac && n.startsWith('x_' + deco) && (all || !/show\d?$/.test(n)) && !(n in SB)) { SB[n] = null; baking = baking.then(() => bake(n)).catch(() => {}); } return baking; }; // all 0: 남의 스킨은 둘러보기 소리를 굽지 않는다
 let voices = 0, showing, hushT = 0; // hushT: 이때까지 로비 음악을 줄인다
-const sndKind = n => /^[ghf]_|^(whiz|rico|hit|head|kill|hurt|armor|death|heart|knife|stab|draw|blade|magout|magin|slide|shell|pump|bolt|pickup)$/.test(n) ? 'gun' : /^((step|snow|grass|metal)\d|jump|land)$/.test(n) ? 'step' : /^x_|^(chime|reveal|roar|finhit)$/.test(n) ? 'skin'
+const sndKind = n => /^[ghf]_|^(whiz|rico|hit|head|kill|hurt|armor|death|heart|knife|stab|draw|blade|magout|magin|slide|shell|pump|bolt|pickup)$/.test(n) ? 'gun' : /^((step|snow|grass|metal|puddle)\d|jump|land)$/.test(n) ? 'step' : /^x_|^(chime|reveal|roar|finhit)$/.test(n) ? 'skin'
   : /^c_|^(boom|flash|blind|heal|ping|slowp|root|sil|push|block|warn|pull|crush|hvy|stop|scan|chain|tele|smoke|burn|ice|wall|crash|grav|ward|trap|place|s(buoy|pop|dive|breath|tide|drain)|h(lace|snip|knock|door|hold|tick|song|turn|seen)|z(hang|thaw|owe|pay|free|last|shut|link|swap|cut))$/.test(n) ? 'skill' : 'info'; // 소리 설정의 갈래. 새 소리는 여기에도 넣는다(없으면 장치·알림)
 const loud = kind => OPT.vol * OPT[kind];
 function play(name, v = 1, pan = 0, o = {}) { // o: rate 빠르기, lp 먹먹함, at 몇 초 뒤, from 몇 초 자리부터. 돌려주는 stop()으로 끊는다
@@ -6694,7 +6701,7 @@ const gunSound = (d, w, pan, k, rq = 0) => { if (!GUNS[w]) w = 'pistol'; const v
   if (!d && w === 'shotgun') play('pump', 0.7, 0, { at: 0.36 }); if (!d && w === 'sniper') play('bolt', 0.8, 0, { at: 0.65 });
   const x = 'x_' + SKINS[k - 1]?.deco + 'shot' + (grows(k) ? rq : ''); if (SB[x]) play(x, .55 * near, pan, { rate: x === 'x_organshot' ? [1, 1.26, 1.5, 2, 1.5, 1.26][gunN % 6] : jit(.05) }); else if (s) tone(0.16 * v, s[3], s[0], s[1], s[2], pan); };
 let stepN = 0;
-const stepSound = (d, pan = 0, p = me) => { const v = Math.max(0, 1 - d / 500), k = M && M.floor(p.x, p.y, p.z) > 10 ? curMap === 'mill' ? 'step' : 'metal' : curMap === 'summit' ? 'snow' : curMap === 'garden' ? 'grass' : 'step'; play(k + (1 + stepN++ % (k === 'step' ? 3 : 2)), 1.1 * v, pan, { rate: jit(0.07), lp: d > 260 ? 4000 : 0 }); }; // 바닥에 따라 다른 발소리: 콘크리트, 눈, 풀, 2층 철판
+const stepSound = (d, pan = 0, p = me) => { const v = Math.max(0, 1 - d / 500), k = M && M.floor(p.x, p.y, p.z) > 10 ? curMap === 'mill' ? 'step' : 'metal' : curMap === 'summit' ? 'snow' : seaIn() > 0 && Math.hypot(p.x - M.sea[0], p.y - M.sea[1]) < M.sea[2] ? 'puddle' : curMap === 'garden' ? 'grass' : 'step'; play(k + (1 + stepN++ % (k === 'step' ? 3 : 2)), 1.1 * v, pan, { rate: jit(0.07), lp: d > 260 ? 4000 : 0 }); }; // 바닥에 따라 다른 발소리: 콘크리트, 눈, 풀, 2층 철판
 const at = (name, p, far = 1400, vol = 1, o) => play(name, vol * Math.max(0, 1 - dist(me, p) / far), panOf(p), { lp: 16000 * (1 - dist(me, p) / far / 1.15), ...o }); // 그 자리에서 나는 소리
 const FXS = { heal: 'heal', ping: 'ping', flash: 'flash', slowp: 'slowp', sil: 'sil', root: 'root', push: 'push', warn: 'warn', block: 'block', pull: 'pull', hvy: 'hvy', crush: 'crush', stop: 'stop', scan: 'scan' };
 function fxSound([type, x, y, r = 100, sec]) { // 스킬이 터지는 소리: 그 자리에서 모두에게 들린다
@@ -8229,6 +8236,7 @@ function minimapBase(ms) {
 function miniMap(ctx, ms, now, alive, at) { // 지도 하나: 경기 화면의 미니맵과 조종 창의 큰 지도
   ctx.drawImage(minimapBase(ms),0,0,mini.width/ms,mini.height/ms);
   for (const [x, y, r, key, , , , a] of S.tools || []) if (key === 'haru0') { ctx.strokeStyle = '#ff4d4d'; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(x + Math.sin(a) * r, y - Math.cos(a) * r); ctx.lineTo(x - Math.sin(a) * r, y + Math.cos(a) * r); ctx.stroke(); } // 하루의 신발 끈
+  if (M.sea) { const u = seaIn(), [x, y, q] = M.sea; ctx.fillStyle = u > 0 ? 'rgba(95,224,184,.42)' : 'rgba(95,224,184,.12)'; ctx.beginPath(); ctx.arc(x, y, q, 0, TAU); ctx.fill(); if (u < 0 && u > -4000) { ctx.strokeStyle = '#ffb36b'; ctx.lineWidth = 12; ctx.stroke(); } } // 고래섬의 밀물
   if (S.tide) { ctx.fillStyle = 'rgba(95,224,184,.38)'; ctx.beginPath(); ctx.arc(S.tide[0], S.tide[1], S.tide[2], 0, TAU); ctx.fill(); }
   for (const [id, t] of S.flo || []) { const q = manOf(id); if (q && (S.my?.t == null || t === S.my.t)) { ctx.fillStyle = '#ff7a1f'; ctx.beginPath(); ctx.arc(q.x, q.y, 30, 0, TAU); ctx.fill(); } } // 숨비의 만조와 테왁
   if (S.open) { const [a, b, c, d, on] = S.open; ctx.strokeStyle = '#fff0d4'; ctx.lineWidth = 12; ctx.globalAlpha = on || Math.floor(now / 120) % 2 ? 1 : .3; ctx.strokeRect(a, b, c - a, d - b); ctx.globalAlpha = 1; } // 제로의 모두 열림
@@ -8678,6 +8686,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     if (my.al && (S.tie || []).some(o => o[0] === myId || o[1] === myId)) { const o = S.tie.find(o => o[0] === myId || o[1] === myId), sec = Math.max(0, o[2] - (now - leftAt)) / 1000, tug = now - (me.tug || 0) < 250; ctx.fillStyle = 'rgba(30,12,16,.78)'; ctx.fillRect(CW / 2 - 210, CH * .41 - 30, 420, 48); ctx.fillStyle = '#ff5a4c'; ctx.fillRect(CW / 2 - 210, CH * .41 + 18, 420 * sec / 5, 4); text(tug ? `끈이 팽팽합니다! ${sec.toFixed(1)}초` : `우리 편과 묶임 ${sec.toFixed(1)}초`, CW / 2, CH * .41, 22, tug ? '#ffffff' : '#ffb3a1'); }
     if (me.sub) { const g = ctx.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, `rgba(168,255,224,${.3 * me.sub})`); g.addColorStop(.3, `rgba(8,74,64,${.55 * me.sub})`); g.addColorStop(1, `rgba(2,26,24,${.86 * me.sub})`); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); if (myFl() & FL.dive) text('잠수 중: 맞지 않고 쏠 수 없음', CW / 2, CH * .3, 22, '#d8fff0'); }
     else if (tideIn(me.x, me.y, me.z)) { ctx.fillStyle = 'rgba(10,96,80,.2)'; ctx.fillRect(0, 0, CW, CH); }
+    if (!S.tide && M.sea) { const u = seaIn(); if (u > -4000) text(u < 0 ? `고래가 숨을 들이쉽니다 ${Math.ceil(-u / 1000)}` : `밀물 ${((SEA_LEN - u) / 1000).toFixed(0)}초: 웅덩이 속에서는 총알이 10m까지만 날아감`, CW / 2, CH * .165, 20, u < 0 ? '#ffd0a0' : '#a8ffe0'); }
     if (S.tide) { const foe = S.tide[3] !== my.t, wait = Math.max(0, S.tide[4] - now0()) / 1000, left = Math.max(0, S.tide[5] - now0()) / 1000; text(wait ? '물이 차오릅니다' : foe ? `만조 ${left.toFixed(1)}초: 물속에서 내 총알은 10m까지만 날아감` : `만조 ${left.toFixed(1)}초: 물속에서 적 총알은 10m까지만 날아옴`, CW / 2, CH * .165, 20, foe ? '#ffb3a1' : '#a8ffe0'); }
     { const o = my.al && (S.flo || []).find(o => o[0] === myId); if (o) { const sec = Math.max(0, o[2] - now0()) / 1000; ctx.fillStyle = 'rgba(30,16,6,.78)'; ctx.fillRect(CW / 2 - 210, CH * .41 - 30, 420, 48); ctx.fillStyle = '#ff7a1f'; ctx.fillRect(CW / 2 - 210, CH * .41 + 18, 420 * sec / 5, 4); text(`머리 위 테왁 ${sec.toFixed(1)}초: 쏘면 터집니다`, CW / 2, CH * .41, 22, '#ffd0a0'); } }
     if (S.hold) text(`바늘이 멈췄습니다 ${(Math.max(0, S.hold[1] - (now - leftAt)) / 1000).toFixed(1)}초`, CW / 2, S.song ? CH * .3 + 66 : CH * .3, 22, HGOLD);
@@ -8745,7 +8754,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
         : atk ? '장치가 터질 때까지 지키세요'
         : S.ph === 'planted' ? (atDev() ? '[F] 길게 눌러 장치 해체' : nearDev() ? '[F] 장치에 더 다가가서 길게 눌러 해체' : '장치가 설치됐습니다! 미니맵의 깜빡이는 곳으로 가서 해체하세요')
         : '거점 방어　/　장치 설치 저지';
-      const di = nearDoor(), gi = nearCannon(), fg = nearGun(); let tip2 = tip[0] === '[' ? tip : fg ? `[F] ${WEAPONS[fg[2]].name} ${[undefined, 'pistol'].includes(gunIn(isSide(fg[2]) ? 2 : 1)) ? '줍기' : '바꿔 들기'}` : me.fly ? '날아가는 중　/　내리면 바로 싸울 수 있습니다' : gi >= 0 ? S.gt?.[gi] ? `대포 준비 중　${Math.ceil(S.gt[gi] / 1000)}초` : `[F] 인간 대포 타기 (${M.gunN[gi]})` : M.turn?.includes(di) && !S.dw[di] && circRect(me.x, me.y, R, M.doors[di]) ? '문턱에서 비키면 회전목마를 돌릴 수 있습니다' : M.turn?.includes(di) ? '[F] 회전목마 돌리기 (열린 문과 닫힌 문이 바뀝니다)' : di >= 0 ? `[F] 셔터 ${S.dw && S.dw[di] ? '열기' : '닫기'}` : me.rope ? (M.ropes[me.rope.i].zip ? '[W] 바라보는 쪽으로 이동　[Space] 놓기' : '[W] 오르기　[S] 내려가기　[Space] 놓기') : nearRope() ? '[F] 로프 타기' : S.br.some(b => b[11] && Math.hypot(b[0] + b[2] / 2 - me.x, b[1] + b[3] / 2 - me.y) < 130) ? '요술 거울　/　총으로 깨면 길이 열립니다' : tip;
+      const di = nearDoor(), gi = nearCannon(), fg = nearGun(); let tip2 = tip[0] === '[' ? tip : fg ? `[F] ${WEAPONS[fg[2]].name} ${[undefined, 'pistol'].includes(gunIn(isSide(fg[2]) ? 2 : 1)) ? '줍기' : '바꿔 들기'}` : me.fly ? '날아가는 중　/　내리면 바로 싸울 수 있습니다' : gi >= 0 ? S.gt?.[gi] ? `${M.sea ? '숨구멍이 물을 모으는 중' : '대포 준비 중'}　${Math.ceil(S.gt[gi] / 1000)}초` : `[F] ${M.sea ? '숨구멍 타기' : '인간 대포 타기'} (${M.gunN[gi]})` : M.turn?.includes(di) && !S.dw[di] && circRect(me.x, me.y, R, M.doors[di]) ? '문턱에서 비키면 회전목마를 돌릴 수 있습니다' : M.turn?.includes(di) ? '[F] 회전목마 돌리기 (열린 문과 닫힌 문이 바뀝니다)' : di >= 0 ? `[F] 셔터 ${S.dw && S.dw[di] ? '열기' : '닫기'}` : me.rope ? (M.ropes[me.rope.i].zip ? '[W] 바라보는 쪽으로 이동　[Space] 놓기' : '[W] 오르기　[S] 내려가기　[Space] 놓기') : nearRope() ? '[F] 로프 타기' : S.br.some(b => b[11] && Math.hypot(b[0] + b[2] / 2 - me.x, b[1] + b[3] / 2 - me.y) < 130) ? '요술 거울　/　총으로 깨면 길이 열립니다' : tip;
       if ((tut || LAB || SAGA && !saga?.duel) && tip2[0] !== '[') tip2 = ''; // 튜토리얼에서는 할 일을 카드가 알려 준다
       const active=tip2[0]==='[',y=active?CH*.63:locked||TOUCH?80:123;
       const width=Math.min(CW-24,tip2.length*13+25);
