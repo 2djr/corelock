@@ -6,7 +6,8 @@ const ids = [...page.match(/const SUIT = \{([\s\S]*?)\n\};/)[1].matchAll(/^  (\w
 new Function('window', read('cards.js'))(w); const BOOK = w.cardBook(ids, id => id);
 const stat = rows => { const pt = Object.fromEntries(rows.map(r => [r.ch, r.pt])); return { pt: id => pt[id] || 0 }; }; // 코어로 사는 배너 가운데 기록으로도 얻는 것은 캐릭터 숙련도뿐이다
 const forSale = ['c', 't'].flatMap(tab => Object.entries(tab === 'c' ? BOOK.CARDS : BOOK.TITLES).filter(([, o]) => o.cost || o.pass).map(([k, o]) => [tab + k, o]));
-module.exports = { FREE_DRAWS, takeBack,
+module.exports = { FREE_DRAWS, takeBack, SKINS, CHARS: ids,
+  earned: (b, had) => { for (const [key, o] of forSale) if (o.pass && !had.cs[key]) delete b.cs[key]; if (!had.ch.zero) delete b.ch.zero; }, // 시즌 패스의 것은 화면이 가졌다고 해도 받지 않는다
   trade: (bag, d, st) => trade(bag, d, BOOK, st, ids),
   stat, lack: (bag, st) => Object.fromEntries(forSale.filter(([key, o]) => !BOOK.has(o, key, st, bag.cs)).map(([key]) => [key, 1])), // 아직 안 산 배너와 칭호
   // 모으는 데 적어도 든 코어. 거저 받는 선물과 무료 뽑기(fu)는 빼고, 스킨과 배너는 10번 뽑기 값으로 친다
