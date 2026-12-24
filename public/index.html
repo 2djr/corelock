@@ -1079,15 +1079,21 @@ for (const m of [...Object.values(MAPS), RANGE]) {
     return f;
   };
   m.top = (x, y, z) => Math.max(m.floor(x, y, z), m.floor(x - 10, y, z), m.floor(x + 10, y, z), m.floor(x, y - 10, z), m.floor(x, y + 10, z)); // 몸 둘레에서 가장 높은 바닥
-  m.over = (x1, y1, z1, x2, y2, z2) => { // 두 점을 잇는 직선이 바닥(단, 계단, 2층)에 막히지 않는가
+  m.over = (x1, y1, z1, x2, y2, z2, boxes) => { // 두 점을 잇는 직선이 바닥(단, 계단, 2층)에 막히지 않는가
     const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 12);
     for (let i = 1; i < n; i++) if (m.ground(x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n) > z1 + (z2 - z1) * i / n + 1) return false;
-    return !m.boxes || !m.boxes.some(b => rayBox(x1, y1, z1, x2 - x1, y2 - y1, z2 - z1, b) < 1);
+    return !m.boxes || !(boxes || m.boxes).some(b => rayBox(x1, y1, z1, x2 - x1, y2 - y1, z2 - z1, b) < 1);
   };
-  const lv = {}; m.at = z => !m.boxes ? [] : lv[z = Math.round(z)] || (lv[z] = m.boxes.filter(b => b[5] > z + 12.5 && b[4] < z + 36)); // 높이 z에 선 사람의 몸을 막는 것들
+  let lv = {}, lvOf = m.boxes; const at = (z, bx) => bx.filter(b => b[5] > z + 12.5 && b[4] < z + 36); m.at = (z, boxes) => { if (!m.boxes) return []; if (boxes) return at(z, boxes); if (lvOf !== m.boxes) { lv = {}; lvOf = m.boxes; } return lv[z = Math.round(z)] || (lv[z] = at(z, m.boxes)); }; // 높이 z에 선 사람의 몸을 막는 것들
   m.ceil = (x, y, z) => (m.boxes || []).reduce((c, b) => b[4] > z + 20 && b[4] < c && x > b[0] - 8 && x < b[0] + b[2] + 8 && y > b[1] - 8 && y < b[1] + b[3] + 8 ? b[4] : c, 1e9);
   m.same = (z, at) => !m.boxes || (z - (at || 0) > -40 && z - (at || 0) < 62); // 같은 층인가 (바닥 효과가 위층까지 닿지 않게)
 }
+// 제로의 모두 열림: 네모 [왼쪽, 위, 오른쪽, 아래] 안에 든 벽을 도려내고 남은 조각을 돌려준다. 맵 둘레(앞의 넷)와, 층이 있는 맵의 바닥·들보·난간은 그대로다
+const cutWalls = (m, list, [a, b, c, d]) => list.flatMap(r => {
+  const [x, y, w, h] = r, l = Math.max(x, a), t = Math.max(y, b), R = Math.min(x + w, c), B = Math.min(y + h, d);
+  if (l >= R || t >= B || (r.length > 4 ? r[6] !== 'wall' : m.walls.indexOf(r) >= 0 && m.walls.indexOf(r) < 4)) return [r];
+  return [[x, y, w, t - y], [x, B, w, y + h - B], [x, t, l - x, B - t], [R, t, x + w - R, B - t]].filter(q => q[2] > 0 && q[3] > 0).map(q => q.concat(r.slice(4)));
+});
 // 광선이 상자에 닿는 비율 t (안 닿으면 무한대). b = [x, y, 가로, 세로, 아래, 위]
 function rayBox(x, y, z, dx, dy, dz, b) {
   let near = 0, far = Infinity;
@@ -1123,7 +1129,7 @@ function ropeAt(r, k) { // 로프를 따라 k만큼 간 자리
 function ropeNear(m, x, y, z, far = 45) { // 가장 가까운 로프 [번호, 로프 위의 위치, 거리]. 공중에 걸린 부분만 본다
   let best = null; (m.ropes || []).forEach((r, i) => { if (!r.drop) for (let k = 0; k <= r.len; k += 8) { const q = ropeAt(r, k), d = Math.hypot(q[0] - x, q[1] - y, (q[2] - z) * .8); if (d < (best ? best[2] : far)) best = [i, k, d]; } }); return best;
 }
-for (const m of [...Object.values(MAPS), RANGE]) Object.assign(m, { rayBox, smokeCut, ropeAt, ropeNear, trainAt, trainRun, flyAt, FLY, GUN_CD, TRAIN_V, TRAIN_WARN });
+for (const m of [...Object.values(MAPS), RANGE]) Object.assign(m, { rayBox, smokeCut, cutWalls, ropeAt, ropeNear, trainAt, trainRun, flyAt, FLY, GUN_CD, TRAIN_V, TRAIN_WARN });
 // MAPS-END
 let WALLH = 100; // 벽 높이. 층이 있는 맵은 더 높다
 let W = 2400, H = 1350, WALLS = [], SITES = [], curMap = null, M = null, doorKey = '';
