@@ -712,7 +712,7 @@ console.log('규칙 점검 통과');
   for (const side of ['atk', 'def']) for (const [x, y] of g.hold) { const f = sb.field({ map: 'summit' }, Math.floor(x / 30), Math.floor(y / 30)); assert(f.d[Math.floor(g[side][0] / 30) + Math.floor(g[side][1] / 30) * f.W] < 1e9, side + '에서 헤븐까지 길이 없음'); }
   sb.step(s, '', K, [{ t: 'bot', team: 0 }, ...Array(5).fill({ t: 'bot', team: 1 }), { t: 'start', map: 'summit' }], t);
   const atk = Object.values(s.pl).find(p => p.t === 0), up = new Set(), last = new Map();
-  const swap = Object.values(s.pl).some(p => p.c === 'zero'); // 제로의 C는 두 사람의 자리를 바꿔서 층도 한 번에 바뀐다
+  const swap = Object.values(s.pl).some(p => p.c === 'zero' || p.c === 'spindle'); // 제로의 C는 두 사람의 자리를 바꾸고 스핀들의 짚라인은 한 번에 끌어다 줘서, 층도 한 번에 바뀐다
   for (let n = 0; n < 600; n++) { sb.step(s, '', K, [], t += 100); if (s.ph !== 'live') continue; atk.root = 1e9;
     for (const p of Object.values(s.pl)) { if (p.t !== 1) continue; if (last.has(p)) assert(Math.abs((p.z || 0) - last.get(p)) <= 12 || swap, '봇이 2층 벽을 뚫고 오름 ' + [p.x, p.y, p.z, last.get(p)]); last.set(p, p.z || 0); if (g.hold.some(h => Math.hypot(h[0] - p.x, h[1] - p.y) < 45) && p.z === 48) up.add(p); } }
   assert.strictEqual(up.size, 2, '헤븐마다 봇이 한 명씩 올라가야 함: ' + up.size);
