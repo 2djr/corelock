@@ -1596,7 +1596,7 @@ function step(s, id, me, evs, now) {
     // 봇은 0.1초마다 움직인다
     if (playing() && GEO && GEO[s.map] && now - (s.bk || 0) >= 100) {
       var bdt = Math.min(250, now - (s.bk || now)); s.bk = now;
-      for (var bi in s.pl) if (s.pl[bi].bot && s.pl[bi].al && !s.pl[bi].fly && playing()) { beltPush(s, s.pl[bi], bdt); botThink(s, bi, s.pl[bi], bdt, now); if (!s.pl[bi].fly) botFloat(s, s.pl[bi], bdt, now); }
+      for (var bi in s.pl) if (s.pl[bi].bot && s.pl[bi].al && !s.pl[bi].fly && playing()) { s.pl[bi].cz = s.pl[bi].knl > now ? 1 : 0; beltPush(s, s.pl[bi], bdt); botThink(s, bi, s.pl[bi], bdt, now); if (!s.pl[bi].fly) botFloat(s, s.pl[bi], bdt, now); }
     }
 
     // 시간에 따른 진행과 승패 판정. 상대 팀이 비어 있으면(혼자 연습) 전멸 판정은 하지 않는다.

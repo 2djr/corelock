@@ -117,6 +117,7 @@ use(MAPS1);
     const r = room(), P = r.add(0, 500, 500), up = r.add(1, 700, 500), low = r.add(1, 720, 500), out = r.add(1, 740, 500), pal = r.add(0, 690, 500); low.cz = 1;
     sb.kitCast(r, P.id, P, 0, T0, 200); go(r, P, T0 + 700); assert(!up.knl); out.x = 900; go(r, P, T0 + 810); assert(up.knl > T0 + 2800 && !low.knl && !out.knl && !pal.knl, '서 있던 적만 무릎을 꿇는다');
     sb.step(r, up.id, { sp: sb.tok(r, up), x: up.x, y: up.y, a: 0, c: 0 }, [], T0 + 900); assert.strictEqual(up.cz, 1, '일어나려 해도 못 일어난다'); sb.step(r, up.id, { sp: sb.tok(r, up), x: up.x, y: up.y, a: 0, c: 0 }, [], T0 + 2900); assert.strictEqual(up.cz, 0);
+    const think = sb.botThink; sb.botThink = () => {}; up.bot = 1; up.knl = T0 + 5000; r.bk = 0; go(r, P, T0 + 3100); assert.strictEqual(up.cz, 1, '봇도 무릎을 꿇는다'); r.bk = 0; go(r, P, T0 + 5100); assert.strictEqual(up.cz, 0); sb.botThink = think;
   }
   { // E: 막 밖에서 쏜 총알만 막고, 안의 우리 편도 지킨다. 총을 쏘면 꺼진다
     const r = room(), P = r.add(0, 500, 500), pal = r.add(0, 560, 500), far = r.add(1, 800, 500), near = r.add(1, 580, 500);
