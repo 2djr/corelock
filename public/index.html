@@ -4055,9 +4055,9 @@ function dropModel(g) {
 const sigOf = o => (classic() ? "classic" : GFX) + o.n + hue(o.t) + o.c + (o.w || '') + (o.sk || '');
 const mixC = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
 const classicGlow = shadeMat('#000', 0, { color: '#ffe14d', vertexColors: false, transparent: true, opacity: .8, depthTest: false, depthWrite: false }, true);
-const bodyMat = COL.map(c => shadeMat(c, .5)), ghostBody = shadeMat('#46e6ff', 1.6, { color: '#7cc4dc' }), paleMat = COL.map(c => shadeMat(c, .2)), pale = { zero: 1, haru: 1 }; // ghostBody: 스토리 모드의 잔상. pale: 거의 흰 옷은 편 색이 옷 색을 덮어 버려서 물들임과 가장자리 빛을 줄인다. 편은 완장으로 알아본다
+const bodyMat = COL.map(c => shadeMat(c, .5)), ghostBody = shadeMat('#46e6ff', 1.6, { color: '#7cc4dc' }), paleMat = COL.map(c => shadeMat(c, .5)), pale = { zero: 1 }; // ghostBody: 스토리 모드의 잔상. pale: 거의 흰 옷은 편 색이 옷 색을 덮어 버려서 물들임과 가장자리 빛을 줄인다. 편은 완장으로 알아본다
 // 편을 알리는 색감: 옷과 장비를 밝기는 그대로 두고 편 색 쪽으로 물들인다. 살과 머리카락은 그대로. 원래 색이 반대편 색일수록 더 물들인다(파란 옷 상대, 빨간 옷 우리 편). 구울 때 정점 색에 한 번만 섞는다
-const DYE = .27, PALE = .05, dyes = ['#ff3a30', '#2a86ff'].map(c => { const k = new THREE.Color(c), l = k.r * .3 + k.g * .6 + k.b * .1; return [k.r / l, k.g / l, k.b / l]; });
+const DYE = .27, PALE = .2, dyes = ['#ff3a30', '#2a86ff'].map(c => { const k = new THREE.Color(c), l = k.r * .3 + k.g * .6 + k.b * .1; return [k.r / l, k.g / l, k.b / l]; });
 const dyed = (g, t, dye = DYE) => { const c = g.attributes.color, b = g.attributes.bare; for (let i = 0; i < c.count; i++) if (!b.getX(i)) { const v = [c.getX(i), c.getY(i), c.getZ(i)], l = v[0] * .3 + v[1] * .6 + v[2] * .1, w = (v[0] - v[2]) / Math.max(...v, .001) * (t ? 1 : -1), k = dye * (1 + .5 * Math.max(0, w)); c.setXYZ(i, ...v.map((x, n) => mixN(x, Math.min(1, dyes[t][n] * l), k))); } g.deleteAttribute('bare'); return g; };
 const bakedModels = {};
 // 캐릭터와 팀마다 한 번만 만들어 굽고, 같은 캐릭터는 도형을 나눠 쓴다. 뼈대가 움직여도 몸 전체를 한 번에 그린다.
