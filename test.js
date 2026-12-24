@@ -1637,13 +1637,20 @@ console.log('규칙 점검 통과');
     sb.STRICT = 0; use(MAPS1); console.log('두 자루 들기와 장치 버리기 점검 통과'); }
 }
 { // 시즌 글: 캐릭터나 맵을 더하고 시즌을 안 고치면 빈칸이 생긴다
-  const w = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', 'season.js'), 'utf8'), { window: w });
+  const w = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', 'season.js'), 'utf8'), { window: w, location: { search: '' } });
   { const S = w.season, end = { pad: a => a[0], heart: () => .6, pluck: () => 1, tick: () => .1, drum: () => .8, wind: a => a[0] }; let n = 0; // 로비 음악: 되풀이하는 길이 안에서 시작하고, 울림(2.4초)까지 겹치는 구간 안에서 끝난다
     S.lay(new Proxy({}, { get: (_, f) => (t, ...a) => { n++; assert(t >= 0 && t < S.LOOP && a.every(Number.isFinite) && t + end[f](a) + 2.4 <= S.LOOP + S.TAIL, `로비 음악 ${f} ${t}`); } })); assert(n > 100); }
   const S = w.season, chars = [...html.slice(html.indexOf('const CHARS = {'), html.indexOf('\n};', html.indexOf('const CHARS = {'))).matchAll(/^  (\w+): \{ name/gm)].map(m => m[1]), maps = Object.keys(S.map), pic = k => assert(fs.existsSync(path.join(__dirname, 'public/art', `season-${k}.webp`)), '시즌 그림이 없음: ' + k);
   assert.deepStrictEqual(Object.keys(S.says).sort(), chars.sort(), '한마디가 없는 캐릭터'); for (const m of maps) assert(html.includes(`  ${m}: `) || html.includes(`${m}: {`), m);
   for (const k of [...chars, ...maps, 'key', 'core', 'cliff', 'beam']) pic(k);
   assert.strictEqual(S.eps.length, 6); for (const [m, t, say] of S.eps) { assert(maps.includes(m), t); for (const l of say) assert(!l[0] || chars.includes(l[0]), t + ': ' + l[0]); }
+  { // 시즌 3: season3.js가 season.js에 끼워진다
+    for (const n of [1, 2, 3]) { const o = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public/news.js'), 'utf8'), { window: o, SN: n }); assert.strictEqual(['2027-01-06', '2026-12-30'].filter(d => o.news.some(x => x.d === d)).length, n - 1, '시즌 소식은 그 시즌부터'); assert(o.news.every((x, i) => !i || x.d < o.news[i - 1].d), '시즌 소식 순서'); }
+    const w3 = {}; for (const f of ['season3', 'season']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', f + '.js'), 'utf8'), { window: w3, location: { search: '' } }); { const o = { seasonNext: w3.seasonNext }; vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public/season.js'), 'utf8'), { window: o, location: { search: '?solo=1&story=2' } }); assert.strictEqual(o.season.eps[0][1], S.eps[0][1], '스토리 모드는 시즌 3에도 시즌 1 이야기'); } const T = w3.season, has = k => T.pics.includes(k) ? assert(fs.existsSync(path.join(__dirname, 'public/art', `season3-${k}.webp`)), k) : pic(k);
+    for (const c of chars) assert(T.says[c]?.trim(), '시즌 3 한마디가 없는 캐릭터 ' + c); assert.deepStrictEqual(Object.keys(T.map).sort(), [...maps].sort()); assert.strictEqual(T.eps.length, 6); assert.notStrictEqual(T.name, S.name);
+    for (const k of [...T.scenes, ...T.cast, ...T.pics]) has(k); for (const [m, t, say] of T.eps) { has(m); for (const [who, line, act, to] of say) { assert(line.trim() && (!who || chars.includes(who) || T.names[who]) && (!act || ['dark', 'light', 'shake', 'knock', 'tick'].includes(act)), t + ': ' + line); if (who) has(who); if (to) has(to); } }
+    const end = { pad: a => a[0], pluck: () => 1, tick: () => .1, wind: a => a[0] }; let n = 0; T.lay(new Proxy({}, { get: (_, f) => (t, ...a) => { n++; assert(t >= 0 && t < T.LOOP && a.every(Number.isFinite) && t + end[f](a) + 2.4 <= T.LOOP + T.TAIL, `시즌 3 로비 음악 ${f} ${t}`); } })); assert(n > 100);
+  }
   console.log('시즌 점검 통과');
   { // 스토리 모드: 자리는 모두 벽 밖이고 시작한 곳에서 걸어갈 수 있다. 사람, 총, 종류의 이름이 맞고 대사가 앞뒤로 나뉜다
     const v = { window: {}, document: {} }; vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', 'story.js'), 'utf8'), v); const { EPS, KIND, opened } = v.window.saga, s = sb.newRoom(), who = (l, n) => { for (const [c, t] of l || []) assert(chars.includes(c) && t, n + ' 대사'); };
@@ -1656,10 +1663,12 @@ console.log('규칙 점검 통과');
   }
   { const Q = require('./pass'), next = d => new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10), s2 = html.match(/name: '거꾸로 선 도시', end: '([^']+)'/)[1]; assert.deepStrictEqual([next(S.end), next(s2)], [Q.S1.end, Q.S2.end], '시즌이 끝나는 날'); assert(fs.readFileSync(path.join(__dirname, 'public', 'news.js'), 'utf8').includes(`d: '${Q.S2.from}'`), '시즌 2 소식'); for (const f of ['index.html', 'cards.js']) assert(fs.readFileSync(path.join(__dirname, 'public', f), 'utf8').includes(`'${Q.S2.from}T00:00:00+09:00'`), '시즌 2가 시작하는 날: ' + f); }
   { // 시즌 2: 12월 30일 0시(한국)에 켜지고, 그 전에는 색이 하나도 안 바뀐다. 편 색은 언제나 그대로
-    const code = html.slice(html.indexOf('// 시즌 2: 한국 시각'), html.indexOf('if (S2) { document')), at = (now, host = 'corelock-6yy7.onrender.com') => vm.runInNewContext(code + ';[S2, dusk("#7df4e5 #0a1c2788 #58acff #fff")]', { Date: { now: () => Date.parse(now), parse: Date.parse }, location: { hostname: host, search: '?season=2' } });
+    const code = html.slice(html.indexOf('// 시즌 2: 한국 시각'), html.indexOf('if (S3) document')), at = (now, host = 'corelock-6yy7.onrender.com', search = '?season=2') => vm.runInNewContext(code + ';[S2, dusk("#7df4e5 #0a1c2788 #58acff #fff")]', { Date: { now: () => Date.parse(now), parse: Date.parse }, location: { hostname: host, search } });
     assert.deepStrictEqual([...at('2026-12-29T23:59:59+09:00')], [false, '#7df4e5 #0a1c2788 #58acff #fff'], '시즌 2가 일찍 켜짐');
     const [on, css] = at('2026-12-30T00:00:00+09:00'); assert(on && /^#[0-9a-f]{6} #[0-9a-f]{6}88 #58acff #fff$/.test(css) && !css.includes('7df4e5') && !css.includes('0a1c27'), '시즌 2 색 ' + css);
     assert(at('2026-12-25T00:00:00+09:00', 'localhost')[0], '시즌 2 미리 보기');
+    const css3 = at('2027-01-06T00:00:00+09:00')[1]; assert.strictEqual(at('2027-01-05T23:59:59+09:00')[1], css, '시즌 3이 일찍 켜짐'); assert(/^#[0-9a-f]{6} #[0-9a-f]{6}88 #58acff #fff$/.test(css3) && css3 !== css && !css3.includes('7df4e5'), '시즌 3 색 ' + css3);
+    assert.strictEqual(at('2026-12-25T00:00:00+09:00', 'localhost', '?season=3')[1], css3); assert(!at('2026-12-25T00:00:00+09:00', undefined, '?season=3')[0] && at('2026-12-25T00:00:00+09:00', undefined, '?season=3')[1].startsWith('#7df4e5'), '실제 게임에서는 미리 보기가 안 된다');
   }
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', 'news.js'), 'utf8'), { window: w }); // 업데이트 내역: 새 날짜가 위, 빈칸 없음
   w.news.forEach(({ d, in: groups }, i) => { assert(/^\d{4}-\d\d-\d\d$/.test(d) && (!i || d < w.news[i - 1].d), '업데이트 내역 날짜 ' + d); for (const row of Object.values(groups).flat()) assert(row.length === 2 && row.every(t => typeof t === 'string' && t.trim()), '업데이트 내역 ' + d + ' ' + row); });
