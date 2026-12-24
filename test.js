@@ -29,7 +29,7 @@ use(MAPS1);
     sb.kitCast(room,'a',room.pl.a,i,10000,100);
     sb.kitTick(room,10500);
     assert(Number.isFinite(room.pl.a.x) && Number.isFinite(room.pl.b.hp));
-    sb.kitTick(room,20000);
+    sb.kitTick(room,31000);
     assert(!room.tools?.length);
   }
   const room=fixture('moth'), enemy=room.pl.b;

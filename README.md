@@ -149,7 +149,7 @@ npm start    # http://localhost:3000
 - `public/finacts.js`: 전설과 신화의 마무리와 총 둘러보기 장면. 입체를 빚고 뼈로 움직이는 틀은 `public/fin3d.js`
 - `public/forms.js`, `public/art/form-*.webp`: 여우, 불새, 순록, 용, 문어, 호랑이의 모양과 무늬. `tools/sculpt.py`와 `tools/sculpt_이름.py`가 만들고, 비취궁 봉황의 무늬는 `tools/gild.py`가 불새 무늬를 다시 칠해 만듦
 - `public/season.js`, `public/art/season-*.webp`: 시즌 이야기, 예고 영상(캔버스에 그리고 음악도 코드로 만듦). 그림은 `tools/season_art.py`가 만들고 이야기나 영상을 볼 때만 받음
-- `public/bios.js`: 캐릭터 31명의 설정 글
+- `public/bios.js`: 캐릭터 32명의 설정 글
 - `public/news.js`: 업데이트 내역 글. 게임을 업데이트할 때 여기에 한 줄을 더하면 들어온 사람에게 팝업이 한 번 뜬다
 - `test.js`: 규칙 점검
 - `render.yaml`: Render 배포 설정
