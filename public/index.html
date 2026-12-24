@@ -2898,11 +2898,11 @@ function dustOf(sk, k, n, wait) { // 터지는 입자. 다섯 중 wait개는 뒤
   const g = new THREE.BufferGeometry(); for (const [name, v, w] of [['position', P, 3], ['dir', A, 4], ['seed', B, 4]]) g.setAttribute(name, new THREE.Float32BufferAttribute(v, w));
   const dust = new THREE.Points(g, dustMat(sk, kind, rise)); dust.frustumCulled = false; dust.onBeforeRender = rd => { dust.material.uniforms.px.value = rd.getCurrentViewport(view4).w / 2; dust.material.uniformsNeedUpdate = true; }; return dust;
 }
-const finCache = new Map(); // 세 개까지만 들고 있는다
+const finCache = new Map(), FINS_KEPT = 8; // 한 방에서 쓰는 만큼 들고 있는다. 적게 두면 막킬 순간에 새로 만드느라 멈칫한다
 function finModel(k) {
   const was = finCache.get(k); if (was) { finCache.delete(k); finCache.set(k, was); return was; }
   const f = PUPS[SKINS[k - 1].n] ? pupModel(k) : oldFin(k); finCache.set(k, f);
-  if (finCache.size > 3) { const [old, v] = finCache.entries().next().value; finCache.delete(old); v.root.traverse(m => { m.geometry?.dispose(); if (m.material && m.material !== v.mat) m.material.dispose(); m.userData.M?.forEach(q => q.dispose()); }); v.mat?.dispose(); v.q?.tex.dispose(); }
+  if (finCache.size > FINS_KEPT) { const [old, v] = finCache.entries().next().value; finCache.delete(old); v.root.traverse(m => { m.geometry?.dispose(); if (m.material && m.material !== v.mat) m.material.dispose(); m.userData.M?.forEach(q => q.dispose()); }); v.mat?.dispose(); v.q?.tex.dispose(); }
   return f;
 }
 function pupModel(k) { const p = PUPS[SKINS[k - 1].n], f = p.make(), root = new THREE.Group(); root.add(f.f.m, f.q.mirror, f.q.mesh, ...f.x.map(o => o.m)); return Object.assign(f, { root, p }); }
@@ -2962,12 +2962,13 @@ const flareGeos = {}, flareGeo = k => flareGeos[k] || (flareGeos[k] = (() => { /
   const g = new THREE.Group(), T = SKINS[k - 1].t, n = 4 + T * 2, put = (m, r, l, a, e) => { const o = new THREE.Mesh(Co(r, l, 4), m); o.rotation.set(0, 0, a); o.rotateX(e); o.translateY(l * .5); g.add(o); };
   for (const [m, s] of [[gmat(SKINS[k - 1].c[3]), 1], [gmat('#fffdf0'), .55]]) { for (let i = 0; i < n; i++) put(i % 2 && s === 1 && SKINS[k - 1].cup ? gmat('#ffb43c') : m, .34 * s, (i % 2 ? 1.5 : 2.5) * s * (1 + T * .12), i * TAU / n, -.5); put(m, .5 * s, (2.6 + T * .5) * s, 0, -P2); g.add(new THREE.Mesh(Sp(.7 * s, 8, 6), m)); }
   return bakeParts(g); })());
+function heldGun(key, k, id) { // 관전 대상을 오갈 때 다시 만들지 않게 스무 자루까지 들고 있고, 넘치면 가장 오래 안 쓴 것부터 버린다
+  const held = id + key + k, was = heldCache.get(held) || makeHeldModel(key, SUIT[id] || SUIT.bolt, k); heldCache.delete(held); heldCache.set(held, was);
+  if (heldCache.size > 20) { const [old, mesh] = [...heldCache].find(([, m]) => !m.parent && m !== was); heldCache.delete(old); freeGun(mesh); } return was; // 지금 손에 든 것은 두고
+}
 function viewGun(key,team,k=0,id=S?.my?.c||'bolt'){
   const held=id+key+k; heldCharacter = id;
-  if (!heldCache.has(held)) {
-    if (heldCache.size > 15) { for (const mesh of heldCache.values()) freeGun(mesh); heldCache.clear(); } // 관전 대상을 오갈 때 다시 만들지 않게 몇 사람 몫을 들고 있는다
-    heldCache.set(held, makeHeldModel(key,SUIT[id]||SUIT.bolt,k));
-  }
+  heldGun(key, k, id);
   vm.clear();vmKey=key+team+id+k;drawT=performance.now();
   vm.add(heldCache.get(held),flashM);flashM.material=k?heldMaterial:tracerMat;flashM.geometry=k?flareGeo(k):smokeGeo;
   insT=0;if(k){const id=vmKey;if(SND['x_'+SKINS[k-1].deco])bakeApex(SKINS[k-1].deco);setTimeout(()=>vmKey===id&&drawT>0&&cry(k,.45,0),1350);}if(k&&SKINS[k-1].t>2)(SKINS[k-1].t>3?[0,120,260,420,640]:[0,140,300]).forEach((ms,i)=>setTimeout(()=>tone(.12,.25,SKINS[k-1].snd[0]*(1+i*.25),SKINS[k-1].snd[1]*(1+i*.25)),ms)); // 전설과 신화: 꺼낼 때 울리는 소리
@@ -3969,7 +3970,15 @@ void main() { // 휘는 계산은 촘촘한 그물의 꼭짓점에서만 한다.
   if (!warpTex || warpTex.image.width !== w || warpTex.image.height !== h) { warpTex?.dispose(); warpTex = new THREE.FramebufferTexture(w, h); warpTex.minFilter = warpTex.magFilter = THREE.LinearFilter; warpTex.wrapS = warpTex.wrapT = THREE.MirroredRepeatWrapping; warpTex.generateMipmaps = false; warpMat.uniforms.map.value = warpTex; }
   renderer.copyFramebufferToTexture(warpTex); const u = warpMat.uniforms; u.k.value = k; u.T.value = t; u.asp.value = w / h; renderer.render(warpScene, camera);
 }
-function warmModels() { if (!warpTex && S.roster.some(o => o.c === 'nacre')) drawWarp(0, 0); warmKit(); if (S.ph === 'prep') FEAT.warm(renderer.domElement.width, renderer.domElement.height); if (primes.length && performance.now() > primeAt) return drawPrimes(); const fks = [...[...others.values(), S.my || {}].map(q => q.sk), ...S.kn || []].filter(k => SKINS[k - 1]?.t > 1), ap = fks.find(k => SKINS[k - 1].t > 4 && !APEX.warm(SKINS[k - 1].deco, scene, camera)), low = fks.filter(k => SKINS[k - 1].t < 5), fk = low.find(k => !finCache.has(k)); for (const k of low) { const p = PUPS[SKINS[k - 1].n]; if (p?.form && S.ph !== 'lobby') formTex(p.form); const x = 'x_' + SKINS[k - 1].deco; if (SND[x] && !(x in SB)) bakeApex(SKINS[k - 1].deco, 0); } if (S.ph !== 'lobby' && ap) { bakeApex(SKINS[ap - 1].deco); return; } if (S.ph !== 'lobby' && fk && low.filter(k => finCache.has(k)).length < 3) { flareGeo(fk); return prime(finModel(fk).root, ...finModel(fk).q?.warm || [], killDust(fk, 0), ...PET[SKINS[fk - 1].deco] ? [spiritOf(fk)] : []); } const sk = [bag.eq.knife, S.my?.sk].find(k => SHOWS[SKINS[k - 1]?.n] && !shows.has(k)); if (S.ph !== 'lobby' && sk) return prime(showOf(sk).root, ...showOf(sk).q.warm || []); const o = S.roster && S.roster.find(o => o.t != null && SUIT[o.c] && !bakedModels[o.c + hue(o.t)]); if (o) bakedModel(o.c, hue(o.t)); else if (!compiled && models.size) { compiled = true; fxWarm(); renderer.render(scene, camera); } } // 셰이더도 미리 준비한다
+let gunAt = 0;
+function warmGuns() { // 느린 기기는 총 하나를 처음 굽는 데 0.1초 넘게 걸린다. 경기 중에 처음 보거나 관전을 바꿀 때 멈칫하지 않게 준비 시간에 한 자루씩 구워 둔다
+  if (S.ph !== 'prep' || performance.now() < gunAt) return false; const my = S.my, k0 = o => SKINS[o.sk - 1] ? o.sk : 0;
+  for (const o of S.roster) if (o.t != null && GUNX[o.w]) for (const far of [true, false]) if (!gunGeos[o.w + far + k0(o)]) { prime(new THREE.Mesh(gunGeo(o.w, far, k0(o)), gunMat(k0(o)))); gunAt = performance.now() + 120; return true; }
+  if (S.left > 7000 || my?.t == null) return false; // 총을 다 고를 때쯤부터: 내 칼과 우리 편이 든 총(쓰러지면 그 사람의 눈으로 본다)
+  for (const [w, k, c] of [['knife', bag.eq.knife || 0, my.c], ...S.roster.filter(o => o.t === my.t && GUNX[o.w]).map(o => [o.w, k0(o), o.c])]) if (!heldCache.has(c + w + k)) { prime(heldGun(w, k, c)); gunAt = performance.now() + 120; return true; }
+  return false;
+}
+function warmModels() { if (!warpTex && S.roster.some(o => o.c === 'nacre')) drawWarp(0, 0); warmKit(); if (S.ph === 'prep') FEAT.warm(renderer.domElement.width, renderer.domElement.height); if (primes.length && performance.now() > primeAt) return drawPrimes(); const fks = [...[...others.values(), S.my || {}].map(q => q.sk), ...S.kn || []].filter(k => SKINS[k - 1]?.t > 1), ap = fks.find(k => SKINS[k - 1].t > 4 && !APEX.warm(SKINS[k - 1].deco, scene, camera)), low = fks.filter(k => SKINS[k - 1].t < 5), fk = low.find(k => !finCache.has(k)); for (const k of low) { const p = PUPS[SKINS[k - 1].n]; if (p?.form && S.ph !== 'lobby') formTex(p.form); const x = 'x_' + SKINS[k - 1].deco; if (SND[x] && !(x in SB)) bakeApex(SKINS[k - 1].deco, 0); } if (S.ph !== 'lobby' && ap) { bakeApex(SKINS[ap - 1].deco); return; } if (S.ph !== 'lobby' && fk && low.filter(k => finCache.has(k)).length < FINS_KEPT) { flareGeo(fk); return prime(finModel(fk).root, ...finModel(fk).q?.warm || [], killDust(fk, 0), ...PET[SKINS[fk - 1].deco] ? [spiritOf(fk)] : []); } const sk = [bag.eq.knife, S.my?.sk].find(k => SHOWS[SKINS[k - 1]?.n] && !shows.has(k)); if (S.ph !== 'lobby' && sk) return prime(showOf(sk).root, ...showOf(sk).q.warm || []); if (warmGuns()) return; const o = S.roster && S.roster.find(o => o.t != null && SUIT[o.c] && !bakedModels[o.c + hue(o.t)]); if (o) bakedModel(o.c, hue(o.t)); else if (!compiled && models.size) { compiled = true; fxWarm(); renderer.render(scene, camera); } } // 셰이더도 미리 준비한다
 const G = (d, s) => Math.exp(-(d * d) / (s * s)), mixN = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const lin3s = {}, lin3 = c => lin3s[c] || (lin3s[c] = new THREE.Color(c)); // 정점 색은 선형 값으로 섞는다
 const curve = pts => new THREE.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : new THREE.Vector3(...p)));
