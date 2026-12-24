@@ -56,5 +56,7 @@ class Pirate(Theme):
             tube([(-w, y - .03, 0), (0, y + .02, 0), (w, y - .03, 0)], [.02, .035, .02], s.oak(), 10); prism(spl([(-w * .9, y - .02), (-w * .5, y - .12), (0, y - .15), (w * .5, y - .12), (w * .9, y - .02), (0, y + .02)], 4), .07, s.canvas(), .05); [tube([(w * f, y + .02, .06), (w * f, y - .14, .07)], .012, s.rope(), 6) for f in (-.6, -.2, .2, .6)]
         [tube([(d * .4, .0, .0), (d * .2, .75, .0), (0, 1.45, .0)], .014, s.rope(), 6) for d in (-1, -.55, .55, 1)]; [tube([(-.4 * (1 - y / 1.5), y, 0), (.4 * (1 - y / 1.5), y, 0)], .009, s.rope(), 5) for y in (.16, .32, .48)]
     def flag(s): tube([(0, 0, 0), (0, .36, 0)], .018, s.oak(), 8); prism([(.02, .34), (.16, .37), (.3, .33), (.42, .35), (.42, .13), (.3, .1), (.16, .14), (.02, .12)], .025, s.canvas(), .01)
-    def extra(s): return dict(helm=s.helm, mast=s.mast, flag=s.flag)
+    def stay(s): tube([(.0, 1.96, 0), (-.25, 1.78, 0), (-.55, 1.64, 0), (-.85, 1.58, 0), (-1.15, 1.6, 0)], .016, s.rope(), 6); tube([(-1.15, 1.45, 0), (-1.82, .1, 0)], .014, s.rope(), 6)  # 두 돛대를 잇는 밧줄
+    def extra(s): return dict(stay=s.stay, helm=s.helm, mast=s.mast, flag=s.flag)
+EXPO = 1.3
 PARTS = Pirate().parts()
