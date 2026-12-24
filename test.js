@@ -1595,6 +1595,12 @@ console.log('규칙 점검 통과');
   for (const k of [...chars, ...maps, 'key', 'core', 'cliff', 'beam']) pic(k);
   assert.strictEqual(S.eps.length, 6); for (const [m, t, say] of S.eps) { assert(maps.includes(m), t); for (const l of say) assert(!l[0] || chars.includes(l[0]), t + ': ' + l[0]); }
   console.log('시즌 점검 통과');
+  { // 시즌 2: 1월 1일 0시(한국)에 켜지고, 그 전에는 색이 하나도 안 바뀐다. 편 색은 언제나 그대로
+    const code = html.slice(html.indexOf('// 시즌 2: 한국 시각'), html.indexOf('if (S2) { document')), at = (now, host = 'corelock-6yy7.onrender.com') => vm.runInNewContext(code + ';[S2, dusk("#7df4e5 #0a1c2788 #58acff #fff")]', { Date: { now: () => Date.parse(now), parse: Date.parse }, location: { hostname: host, search: '?season=2' } });
+    assert.deepStrictEqual([...at('2026-12-31T23:59:59+09:00')], [false, '#7df4e5 #0a1c2788 #58acff #fff'], '시즌 2가 일찍 켜짐');
+    const [on, css] = at('2027-01-01T00:00:00+09:00'); assert(on && /^#[0-9a-f]{6} #[0-9a-f]{6}88 #58acff #fff$/.test(css) && !css.includes('7df4e5') && !css.includes('0a1c27'), '시즌 2 색 ' + css);
+    assert(at('2026-12-25T00:00:00+09:00', 'localhost')[0], '시즌 2 미리 보기');
+  }
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', 'news.js'), 'utf8'), { window: w }); // 업데이트 내역: 새 날짜가 위, 빈칸 없음
   w.news.forEach(({ d, in: groups }, i) => { assert(/^\d{4}-\d\d-\d\d$/.test(d) && (!i || d < w.news[i - 1].d), '업데이트 내역 날짜 ' + d); for (const row of Object.values(groups).flat()) assert(row.length === 2 && row.every(t => typeof t === 'string' && t.trim()), '업데이트 내역 ' + d + ' ' + row); });
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', 'bios.js'), 'utf8'), { window: w }); const { rows, ...bios } = w.bios; // 캐릭터 소개: 빠진 사람, 빈칸, 겹치는 글, 이름이 바뀐 스킬

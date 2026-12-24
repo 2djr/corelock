@@ -6,6 +6,7 @@
 #panel:not([data-view=home]):after{backdrop-filter:none;background:none}
 #panel:is([data-view=room],[data-view=play]):before{background:url(art/season2-room.webp) 50% 40%/cover}
 #panel:is([data-view=room],[data-view=play]):after{background:#10121e73}
+#pass{background:linear-gradient(90deg,#10121ef2,#10121eb0 34%,#10121e22 60%,#10121e66),linear-gradient(0deg,#10121e 8%,#10121ed9 38%,transparent 62%),url(art/season2-key.webp) 50% 20%/cover}
 #admin.board,#tvB{background:url(art/season2-in.webp) 50% 0/cover}
 
 /* 수정 조각: 제목 앞 빗금과 지금 메뉴 표시. 메뉴 표시는 도시처럼 아래로 매달린다 */

@@ -442,8 +442,8 @@ dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max
 <script>
 // 시즌 2: 한국 시각 2027년 1월 1일 0시부터 <html data-season="2">. 그 전에는 내 컴퓨터(localhost)에서 ?season=2로만 미리 본다
 // dusk: 시즌 1의 청록과 남색을 노을빛과 잿빛 남색으로 옮긴다. 화면 색은 모두 위의 style에 적으면 두 시즌에 함께 들어간다. 편 색과 등급 색(KEEP)은 그대로
-const S2 = Date.now() >= Date.parse('2027-01-01T00:00:00+09:00') || location.hostname === 'localhost' && /[?&]season=2/.test(location.search);
-const KEEP = /^#(58acff|5aa9ff|4da3ff|9ad0ff|8fd0ff|5fd8ff|74f0ff|7df4ff|b6f8ff|2399b4|dcfdff)/i;
+const S2AT = Date.parse('2027-01-01T00:00:00+09:00'), S2 = Date.now() >= S2AT || location.hostname === 'localhost' && /[?&]season=2/.test(location.search);
+const KEEP = /^#(58acff|5aa9ff|4da3ff|9ad0ff|8fd0ff|9be7ff|bfe6ff|5fd8ff|74f0ff|7df4ff|b6f8ff|2399b4|dcfdff)/i;
 const dusk = s => !S2 ? s : s.replace(/#([0-9a-f]{6})([0-9a-f]{2})?\b/gi, (all, hex, alpha = '') => {
   const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.substr(i, 2), 16) / 255), hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, l = (hi + lo) / 2, s = d && d / (1 - Math.abs(2 * l - 1));
   const h = !d ? 0 : 60 * (hi === g ? 2 + (b - r) / d : hi === b ? 4 + (r - g) / d : (g - b) / d + 6);
@@ -1189,6 +1189,7 @@ const ULT = 4;
 function kitAim(){ return true; }
 function kitRange(skill){ return skill[3]===kitAim ? Math.round(dist(me,aimPt(420))) : undefined; }
 const SEASON = window.season, BIOS = window.bios, NEWS = window.news, until = day => Date.now() < Date.parse(day + 'T24:00:00+09:00') ? `${+day.slice(5, 7)}월 ${+day.slice(8)}일까지` : ''; // until: 한국 시간으로 그날이 지나면 빈 글 // 시즌 이야기와 예고 영상(season.js), 캐릭터 설정(bios.js), 업데이트 내역(news.js)
+if (S2 && SEASON.n === '시즌 1') Object.assign(SEASON, { n: '시즌 2', name: '거꾸로 선 도시', end: '' }); // shortcut: 이름만 바꾼다, 시즌 2 글(season2.js)이 들어오면 지운다
 const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·기만). 캐릭터마다 혼자만 가진 기술이 있다. 다섯 번째 값은 "다시 누르면 이어지는 스킬"이 지금 이어질 차례인지
   bolt: { name: '볼트', role: '돌격', ab: {
     Q: ['돌진', 8, '바라보는 방향으로 순식간에 돌진', () => { me.dashT = 0.15; }],
@@ -8558,9 +8559,10 @@ if (VER[0] !== '_' && !ADMIN) {
   try { if (sessionStorage.getItem('upd')) { sessionStorage.removeItem('upd'); updDone(seatBack ? '화면을 누르면 이어서 할 수 있습니다.' : '새 버전으로 바뀌었습니다.'); } } catch {}
   if (local) setInterval(() => fetch('/ver').then(r => r.text()).then(v => { if (/^[0-9a-f]{8}$/.test(v)) newVer = v; }).catch(() => {}), 60000); // AI 연습은 서버와 이어져 있지 않아 따로 묻는다
   setInterval(() => {
-    if (newVer === VER || !S || !lobbyOpen || seeking || tut || performance.now() < restT || $('pick').open || $('news').open || document.querySelector('.scene, .trailer') || $('reveal').classList.contains('open')) return;
+    const turn = !S2 && Date.now() >= S2AT; // 켜 둔 화면도 시즌이 바뀌는 0시를 지나면, 업데이트 때처럼 로비에서 쉬는 사이에 바꾼다
+    if (newVer === VER && !turn || !S || !lobbyOpen || seeking || tut || performance.now() < restT || $('pick').open || $('news').open || document.querySelector('.scene, .trailer') || $('reveal').classList.contains('open')) return;
     try {
-      if (JSON.parse(sessionStorage.getItem('back'))?.v === newVer) return; // 이 버전으로는 이미 해 봤다: 되풀이하지 않는다
+      if (!turn && JSON.parse(sessionStorage.getItem('back'))?.v === newVer) return; // 이 버전으로는 이미 해 봤다: 되풀이하지 않는다
       sessionStorage.setItem('upd', '1'); sessionStorage.setItem('back', JSON.stringify({ v: newVer, at: Date.now(), id: myId, char: sel.char, view: lobbyPanel.dataset.view }));
       location.reload();
     } catch {} // 적어 둘 수 없으면 되풀이를 막을 수 없으니 하지 않는다
