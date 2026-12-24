@@ -24,7 +24,7 @@ const live = { // 친구와 클랜(social.js)이 지금 누가 어느 방에 있
 const store = process.env.DATABASE_URL ? pgStore(process.env.DATABASE_URL) : null, members = store && accounts(store, live), account = handler(members);
 
 const rules = vm.createContext({ Math, JSON, Date, String, isFinite });
-vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), rules); rules.LOCK_PRIZE = rules.STRICT = 1; rules.ZERO_AT = Date.parse(require('./prize').END + 'T00:00:00+09:00');
+vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), rules); rules.LOCK_PRIZE = rules.STRICT = 1; rules.ZERO_AT = Date.parse(require('./prize').END + 'T00:00:00+09:00'); rules.HARU_AT = Date.parse('2027-01-06T00:00:00+09:00');
 
 // 벽 모양은 화면 파일에 한 번만 적혀 있다. 그 구간을 읽어 규칙에 넘겨 주면 서버가 이동과 사격을 검사하고 봇이 길을 찾는다.
 const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');

@@ -1111,6 +1111,17 @@ const cutWalls = (m, list, [a, b, c, d]) => list.flatMap(r => {
   if (l >= R || t >= B || (r.length > 4 ? r[6] !== 'wall' : m.walls.indexOf(r) >= 0 && m.walls.indexOf(r) < 4)) return [r];
   return [[x, y, w, t - y], [x, B, w, y + h - B], [x, t, l - x, B - t], [R, t, x + w - R, B - t]].filter(q => q[2] > 0 && q[3] > 0).map(q => q.concat(r.slice(4)));
 });
+// 하루의 똑똑똑: 바로 앞(40)의 맵 벽을 잰다. { x, y 두드린 자리, nx, ny 벽 안쪽, th 두께, to 나올 자리 [x, y, 높이] 또는 null, why } 바깥 담과 문은 null
+const KNOCK_FAR = 40, KNOCK_TH = 100;
+function knockAt(m, walls, boxes, x, y, z, a) {
+  const solid = walls.concat(m.at(z, boxes)), dx = Math.cos(a), dy = Math.sin(a), stuck = (px, py, r) => solid.some(q => px > q[0] - r && px < q[0] + q[2] + r && py > q[1] - r && py < q[1] + q[3] + r);
+  let w = null, t = KNOCK_FAR; for (const q of solid) { const k = rayBox(x, y, 0, dx, dy, 0, [q[0], q[1], q[2], q[3], -1, 1]); if (k < t) { t = k; w = q; } }
+  if (!w || (w.length > 4 ? w[6] !== 'wall' : m.walls.indexOf(w) < 4)) return null;
+  const hx = x + dx * t, hy = y + dy * t, side = Math.min(Math.abs(hx - w[0]), Math.abs(hx - w[0] - w[2])) < Math.min(Math.abs(hy - w[1]), Math.abs(hy - w[1] - w[3])), nx = side ? Math.sign(dx) : 0, ny = side ? 0 : Math.sign(dy), o = { x: hx, y: hy, nx, ny, th: 0, to: null, why: 'thick' };
+  let d = 2; while (d <= KNOCK_TH && stuck(hx + nx * d, hy + ny * d, 0)) d += 2; if (d > KNOCK_TH) return o;
+  o.th = d; o.why = 'room'; for (let e = d + 14; e <= d + 34; e += 4) { const ex = Math.round(hx + nx * e), ey = Math.round(hy + ny * e), f = m.floor(ex, ey, z); if (ex < 0 || ey < 0 || ex > m.W || ey > m.H || stuck(ex, ey, 14) || Math.abs(f - z) > 12 || m.top(ex, ey, z) - z > 12) continue; o.to = [ex, ey, f]; o.why = ''; break; }
+  return o;
+}
 // 광선이 상자에 닿는 비율 t (안 닿으면 무한대). b = [x, y, 가로, 세로, 아래, 위]
 function rayBox(x, y, z, dx, dy, dz, b) {
   let near = 0, far = Infinity;
@@ -1146,7 +1157,7 @@ function ropeAt(r, k) { // 로프를 따라 k만큼 간 자리
 function ropeNear(m, x, y, z, far = 45) { // 가장 가까운 로프 [번호, 로프 위의 위치, 거리]. 공중에 걸린 부분만 본다
   let best = null; (m.ropes || []).forEach((r, i) => { if (!r.drop) for (let k = 0; k <= r.len; k += 8) { const q = ropeAt(r, k), d = Math.hypot(q[0] - x, q[1] - y, (q[2] - z) * .8); if (d < (best ? best[2] : far)) best = [i, k, d]; } }); return best;
 }
-for (const m of [...Object.values(MAPS), RANGE]) Object.assign(m, { rayBox, smokeCut, cutWalls, ropeAt, ropeNear, trainAt, trainRun, flyAt, FLY, GUN_CD, TRAIN_V, TRAIN_WARN });
+for (const m of [...Object.values(MAPS), RANGE]) Object.assign(m, { rayBox, smokeCut, cutWalls, knockAt, ropeAt, ropeNear, trainAt, trainRun, flyAt, FLY, GUN_CD, TRAIN_V, TRAIN_WARN });
 // MAPS-END
 let WALLH = 100; // 벽 높이. 층이 있는 맵은 더 높다
 let W = 2400, H = 1350, WALLS = [], BOXES = null, SITES = [], curMap = null, M = null, doorKey = '';
@@ -1371,12 +1382,12 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     C: ['자리 맞바꾸기', 18, '조준점 가까이 있는 40m 안의 적과 1초 뒤 자리를 맞바꿈. 그 사이 적이 벽 뒤로 숨거나 누가 쓰러지면 끊김', () => swapAim()],
     X: ['모두 열림', 0, '1초 뒤 내 둘레 22m 네모 안의 벽이 3초간 모두 사라짐. 서로 보이고, 지나가고, 쏠 수 있음', kitAim] } },
   haru: { name: '하루', role: '기만', ab: { // 시즌 3에서 5승을 하면 받는다(시즌 패스)
-    Q: ['신발 끈', 14, '겨눈 바닥에 6m 길이의 끈을 20초간 놓음. 밟은 적은 1.2초 묶이고, 둘이 밟으면 5초간 서로 8m 넘게 떨어질 수 없음. 끈을 쏘면 끊김', kitAim],
+    Q: ['신발 끈', 14, '겨눈 바닥에 6m 길이의 끈을 20초간 놓음. 밟은 적은 1.2초 묶이고, 2.5초 안에 또 한 명이 밟으면 둘이 5초간 서로 8m 넘게 떨어질 수 없음. 끈을 쏘면 끊기고, 뛰어넘을 수 있음', kitAim],
     E: ['똑똑똑', 18, '앞의 벽을 세 번 두드리고 1초 뒤 반대편으로 나옴. 소리는 반대편에서도 들림. 노란 문이 보이는 벽(두께 5m까지)에서만 쓸 수 있음', () => knockAim()],
-    C: ['바늘 붙잡기', 0, '3초간 스파이크의 시간을 멈춤. 스파이크가 없으면 라운드 시간을 멈춤. 붙잡는 동안 쏠 수 없음. 라운드에 한 번', kitAim],
-    X: ['무궁화 꽃이 피었습니다', 0, '3초간 모두에게 노래가 들린 뒤, 2초 동안 움직이거나 쏜 적은 위치가 드러나고 1.5초간 멈춤. 가만히 서 있으면 안전', kitAim] } }
+    C: ['바늘 붙잡기', 0, '3초간 스파이크의 시간을 멈춤. 스파이크가 없으면 라운드 시간을 멈춤. 붙잡는 동안 쏠 수 없고, 쓰러지면 바로 풀림. 라운드에 한 번', kitAim],
+    X: ['무궁화 꽃이 피었습니다', 0, '3초간 모두에게 노래가 들린 뒤, 2초 동안 움직이거나 쏜 적은 위치가 드러나고 1.5초간 멈춤. 가만히 서 있으면 안전. 노래하는 동안 하루가 쓰러지면 끊김', kitAim] } }
 };
-const inSeason = id => (SN > 1 || id !== 'zero') && (SN > 2 || id !== 'haru'); // 다음 시즌의 캐릭터는 고르는 화면마다 숨긴다. 서버도 그때까지 받지 않는다(rules.js OPEN_AT)
+const inSeason = id => (SN > 1 || id !== 'zero') && (SN > 2 || id !== 'haru'); // 다음 시즌의 캐릭터는 고르는 화면마다 숨긴다. 서버도 그때까지 받지 않는다(rules.js HARU_AT)
 const SRC = { burn: '화염', boom: '폭발', knife: '칼', fall: '잔해' }; // 사망 요약에 나오는 스킬 피해 이름
 
 // 총 성능. 가격과 피해량은 rules.js의 WEAPONS와 같아야 한다 (실제 판정은 서버 값).
