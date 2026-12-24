@@ -145,9 +145,13 @@ function band(c, dest) {
 function cue(act) { const s = H.sound(); if (!s) return; const [c, to, v] = s, g = c.createGain(); g.gain.value = v; g.connect(to); const I = band(c, g), t = c.currentTime + .02; if (act === 'dark') I.fall(t, .5); if (act === 'light') I.rise(t, .5, .3); if (act === 'shake') I.boom(t, .6); if (act === 'knock') for (const d of [0, .42, .84]) I.knock(t + d, .8); if (act === 'tick') { I.tick(t, .3, 900); I.tick(t + .16, .2, 620); } setTimeout(() => g.disconnect(), 5000); }
 
 // ---- 예고 영상: 시각 t(초)만 넣으면 그 장면을 그린다. 1280x720 칸 기준 ----
-const LEN = 50, W = 1280, HH = 720, FONT = '"Pretendard Variable", "Noto Sans KR", sans-serif', ICE = '#7df4e5', RED = '#ff5345', BLUE = '#58acff';
+const LEN = NEXT?.len || 50, W = 1280, HH = 720, FONT = '"Pretendard Variable", "Noto Sans KR", sans-serif', ICE = '#7df4e5', RED = '#ff5345', BLUE = '#58acff';
 const SCENES = NEXT?.scenes || ['core', 'cross', 'garden', 'harbor', 'depot', 'summit', 'mill', 'cliff', 'beam', 'key'], CAST = NEXT?.cast || Object.keys(SEASON.says).filter(id => id !== 'zero' && id !== 'haru'), pics = {}, dim = {};
-const load = () => Promise.all([...SCENES, ...CAST].map(n => pics[n] ||= new Promise(r => { const g = new Image(); g.onload = () => r(pics[n] = g); g.onerror = () => r(pics[n] = null); g.src = art(n); })));
+const load = () => Promise.all([...SCENES, ...CAST].map(n => pics[n] ||= new Promise(r => { const g = new Image(); g.onload = () => r(pics[n] = g); g.onerror = () => r(pics[n] = null); g.src = art(n); })).concat(NEXT?.film ? pics.film ||= reel(NEXT.film) : []));
+// 게임 안에서 찍은 필름(소리 없음). 통째로 받아 두고, 예고편의 시각에 맞춰 돌린다. 못 받거나 못 트는 브라우저에서는 null이고 그 장면은 그림으로 나온다
+const reel = async url => { try { const r = await fetch(url); if (!r.ok) throw 0; const v = document.createElement('video'); v.muted = v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(await r.blob()); await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; }); return pics.film = v; } catch { return pics.film = null; } };
+const frameAt = t => { const c = NEXT?.cuts?.find(c => t < c[1]); return c && [c[2] + Math.max(0, t - c[0]), t >= c[0]]; }; // [필름의 초, 지금 도는 중인지]. 쉬는 동안에는 다음 장면 앞에서 기다린다
+const roll = t => { const v = pics.film, f = frameAt(t); if (!v?.play) return; if (!f) return v.pause(); if (Math.abs(v.currentTime - f[0]) > (f[1] ? .25 : .04) && !v.seeking) v.currentTime = f[0]; if (f[1] && v.paused) v.play().catch(() => {}); else if (!f[1] && !v.paused) v.pause(); };
 const cl = v => v < 0 ? 0 : v > 1 ? 1 : v, S = (t, a, b) => { t = cl((t - a) / (b - a)); return t * t * (3 - 2 * t); }, OUT = (t, a, d) => 1 - (1 - cl((t - a) / d)) ** 3, H1 = i => { const v = Math.sin(i * 127.1) * 43758.5453; return v - Math.floor(v); };
 const tint = (n, col, a) => dim[n + col + a] ||= (() => { const g = pics[n], c = document.createElement('canvas'); c.width = g.width; c.height = g.height; const x = c.getContext('2d'); x.drawImage(g, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = a; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); return c; })(); // 사람 그림에 색을 입혀 둔다
 const WHO = [[0, -436], [22, -434], [36, -414], [36, -384], [26, -356], [17, -344], [20, -328], [58, -316], [86, -304], [98, -270], [106, -200], [116, -130], [120, -84], [108, -62], [96, -76], [94, -130], [80, -204], [70, -246], [62, -190], [66, -120], [84, -30], [100, 60], [60, 70]]; // 서른한 번째의 오른쪽 윤곽. 서른 명 누구도 닮지 않게 그렸다
@@ -164,7 +168,8 @@ function kit(x, t) { // 그 순간의 그리는 도구
   const flash = (at, d, col = '#e8fffb', k = 1) => { const u = t - at; if (u >= 0 && u < d) fill(col, k * (1 - u / d) ** 2); };
   const shade = () => { const g = x.createLinearGradient(0, 470, 0, HH); g.addColorStop(0, 'rgba(2,8,15,0)'); g.addColorStop(.7, 'rgba(2,8,15,.78)'); x.fillStyle = g; x.fillRect(-60, 470, W + 120, 310); }; // 밝은 그림 위의 글자가 읽히게
   const low = (s, a, b, o) => say(s, 610, 40, { in: a, out: b, ...o });
-  return { fill, bg, night, glow, man, say, bits, embers, jolt, flash, shade, low, pics, cl, S, OUT, H1, tint, CAST, W, HH, FONT };
+  const film = () => { const v = pics.film; if (!v?.play) return false; x.drawImage(v, 0, 0, W, HH); return true; };
+  return { fill, bg, night, glow, man, say, bits, embers, jolt, flash, shade, low, film, pics, cl, S, OUT, H1, tint, CAST, W, HH, FONT };
 }
 function draw(x, t) {
   const K = kit(x, t), { fill, bg, night, glow, man, say, bits, embers, jolt, flash, shade, low } = K;
@@ -259,7 +264,7 @@ async function tune() { // 앞 TAIL초를 끝의 여운에 겹쳐 두어, TAIL�
 async function trailer(_, once) { // once: 건너뛸 수 없는 첫 공개. 틀어도 되면 true가 되는 약속을 넘기면, 끝까지 봤을 때 true를 돌려준다
   const d = $$('dialog', 'trailer'), cv = $$('canvas'), shut = $$('button', 'shut', '닫기'), wait = $$('p', '', '예고 영상을 불러오는 중'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `${SEASON.n} ${SEASON.name} 예고 영상`); cv.hidden = true; d.append(cv, wait); d.onkeydown = e => { e.stopPropagation(); if (once && e.key === 'Escape') e.preventDefault(); }; document.body.append(d);
   if (once) { d.setAttribute('closedby', 'none'); d.oncancel = e => e.preventDefault(); once.then(ok => ok || d.close()); } else d.append(shut);
-  const snd = H.sound(); let g, raf = 0, off = false, done = false; shut.onclick = () => d.close(); d.onclose = () => { off = true; cancelAnimationFrame(raf); g?.disconnect(); d.remove(); for (const k in dim) delete dim[k]; }; d.showModal(); if (!once) shut.focus();
+  const snd = H.sound(); let g, raf = 0, off = false, done = false; shut.onclick = () => d.close(); d.onclose = () => { off = true; cancelAnimationFrame(raf); g?.disconnect(); pics.film?.pause?.(); d.remove(); for (const k in dim) delete dim[k]; }; d.showModal(); if (!once) shut.focus();
   const late = once && setTimeout(() => d.close(), 40000); // 그림을 못 받으면 가두지 않고 첫 화면을 보여 준다
   await Promise.all([load(), document.fonts?.load(`900 40px ${FONT}`, '코어가 깨어났다' + SEASON.name).catch(() => {}), once]); clearTimeout(late); if (!d.open) return;
   if (once && snd && snd[0].state !== 'running') { // 브라우저는 한 번 눌러야 소리를 내 준다
@@ -268,10 +273,10 @@ async function trailer(_, once) { // once: 건너뛸 수 없는 첫 공개. 틀�
   }
   const k = Math.min(1.5, Math.max(.75, innerWidth * Math.min(devicePixelRatio, 1.5) / W)); cv.width = W * k; cv.height = HH * k; const x = cv.getContext('2d', { alpha: false }); x.imageSmoothingQuality = 'medium'; wait.remove(); cv.hidden = false;
   if (snd) { g = snd[0].createGain(); g.gain.value = snd[2] * .5; g.connect(snd[1]); score(snd[0], g); }
-  const t0 = performance.now() + 50; const tick = () => { const t = (performance.now() - t0) / 1000; if (t >= LEN) { done = true; return d.close(); } x.setTransform(k, 0, 0, k, 0, 0); draw(x, Math.max(0, t)); raf = requestAnimationFrame(tick); }; tick();
+  const t0 = performance.now() + 50; const tick = () => { const t = (performance.now() - t0) / 1000; if (t >= LEN) { done = true; return d.close(); } x.setTransform(k, 0, 0, k, 0, 0); roll(t); draw(x, Math.max(0, t)); raf = requestAnimationFrame(tick); }; tick();
   if (once) return new Promise(r => d.addEventListener('close', () => r(done)));
 }
 const shut = () => { for (const d of document.querySelectorAll('dialog.scene, dialog.trailer')) d.close(); }; // 경기가 시작되면 화면이 부른다
-return { ...SEASON, story, scene, trailer, shut, draw, score, load, LEN, tune, lay, LOOP, TAIL, hook: o => { H = o; } };
+return { ...SEASON, story, scene, trailer, shut, draw, score, load, frameAt, reelOf: () => pics.film, LEN, tune, lay, LOOP, TAIL, hook: o => { H = o; } };
 };
 window.season = window.seasonOf(/[?&]story=/.test(location.search) ? null : window.seasonNext);
