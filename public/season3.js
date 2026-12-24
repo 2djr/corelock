@@ -171,9 +171,9 @@ const LOOP = 72, BARS = [47, 43, 50, 45, 47, 43, 40, 42, 43, 45, 50, 47, 43, 45,
 const AIR = [[0, 78], [2, 76], [3, 74], [5, 71], [6, 69], [8, 74], [9, 73], [12, 78], [14, 81], [15, 79], [17, 74], [18, 76], [20, 79], [21, 78], [22, 73]]; // [박, 음] 여덟 마디 가락
 function lay(I) {
   BARS.forEach((r, i) => { const t = i * 2, th = MAJ.includes(r) ? 4 : 3;
-    if (i % 2 === 0) I.pad(t, 3.2, .035, n(r), n(r + 7), n(r + 12)); I.pluck(t, .1, n(r)); for (const b of [1, 2]) for (const k of [r + 12 + th, r + 19]) I.pluck(t + b * 2 / 3, .04, n(k));
+    if (i % 2 === 0) I.pad(t, 3.2, .06, n(r), n(r + 7), n(r + 12)); I.pluck(t, .17, n(r)); for (const b of [1, 2]) for (const k of [r + 12 + th, r + 19]) I.pluck(t + b * 2 / 3, .07, n(k));
     if (i >= 12) I.tick(t, .012, 900), I.tick(t + 1, .009, 620); if (i % 12 === 11) I.wind(t - 1, 3, .04, 1200); });
-  for (const s of [0, 16, 48]) for (const [b, k] of AIR) I.pluck(s + b * 2 / 3, s ? .12 : .09, n(k + (s === 48 ? 12 : 0)));
+  for (const s of [0, 16, 48]) for (const [b, k] of AIR) I.pluck(s + b * 2 / 3, s ? .2 : .15, n(k + (s === 48 ? 12 : 0)));
 }
 window.seasonNext = {
   n: '시즌 3', name: '끝나지 않는 저녁', end: '2027-01-12', key: 'season3', own: 'art/season3-', pics: ['key', 'street', 'tower', 'morning', 'rope', 'haru', 'dawn'], names: { haru: '하루', dawn: '0번' }, ink: INK, last: '시즌 3 끝. 일곱 번째 코어는 누가 만들었을까요?',
