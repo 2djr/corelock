@@ -2,6 +2,8 @@
 // 실행: npm install && npm start  (http://localhost:3000)
 const fs = require('fs'), vm = require('vm'), http = require('http'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
+// 게임은 GitHub Pages와 Neon으로 옮겼다(neon.js). 옛 주소(Render)로 온 사람은 새 주소로 보내기만 한다. 서버 둘이 같은 저장소를 쓰면 하던 경기를 서로 가져간다
+if (process.env.RENDER) return http.createServer((req, res) => res.writeHead(302, { Location: 'https://2djr.github.io/corelock/' + (/\?.*/.exec(req.url)?.[0] || '') }).end()).listen(process.env.PORT);
 const { accounts, handler, pgStore } = require('./accounts'), { pair, START } = require('./match'), { pack: packRoom, unpack } = require('./handoff');
 const news = new Map(); // 아이디 -> 친구·클랜 소식 번호. 바뀌면 그 사람의 화면이 새로 받아 간다
 const CUP = 'p-602', BOSS = 'asasa6878'; // 대회 방의 코드와, 그 방을 열고 진행할 수 있는 단 하나의 계정
