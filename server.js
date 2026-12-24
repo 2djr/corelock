@@ -122,17 +122,20 @@ function away(key, id) { // 이 서버가 답하면 안 되는 방인가
   if (moving) return '{"mv":1}'; if (!mine) return '{"wait":1}';
   return store && key !== 'main' && id && !rooms.has(key) && Date.now() - first < YOUNG ? '{"wait":1}' : null; // 켜진 직후에 번호를 대며 온 사람: 옛 서버가 방을 적을 때까지 기다린다. 여기서 새 방을 열면 자리를 잃는다
 }
-async function pull() { // 새 서버: 옛 서버가 적어 둔 방을 가져온다
-  for (const { k, s } of await store.takeRooms()) {
+async function pull(all) { // 새 서버: 옛 서버가 적어 둔 방을 가져온다. all: 막 당번이 됐을 때는 '!'로 시작하는 대회 방 사본도 본다. 옛 서버가 방을 적고 꺼졌으면 사본은 버린다
+  const rows = await store.takeRooms(all);
+  for (const { k: name, s } of rows) {
+    const k = name.replace('!', ''); if (k !== name && rows.some(r => r.k === k)) continue;
     try { const now = Date.now(); rules.step(unpack(s, now), '', {}, [], now); rooms.set(k, { s: unpack(s, now), at: now, old: true }); console.log('이어받은 방:', k); } // 옛 규칙이 만든 방이 새 규칙에서 도는지 사본으로 먼저 본다
     catch (e) { console.error('방을 이어받지 못함:', k, e.message); }
   }
 }
-let seen; async function beat() { // 당번을 맡거나 이어 가고, 당번이면 넘어온 방을 가져온다
+let seen, saved = 0; async function beat() { // 당번을 맡거나 이어 가고, 당번이면 넘어온 방을 가져온다
   try {
     const m = met; met = false; const l = await store.lead(ME, m), t = turn(mine, seen, l); seen = l.at;
     if (t === 'quit') { if (!mine && first) await store.sentBack(); console.log(mine ? '다른 서버가 당번이 됨' : '당번이 이미 있어 꺼짐'); move(); }
-    if (t === 'mine') { if (l.took && !mine) await new Promise(ok => setTimeout(ok, 3000)); await pull(); mine = true; } // 앞 당번이 살아 있으면 뺏긴 것을 알고 방을 적을 틈을 준다
+    if (t === 'mine') { if (l.took && !mine) await new Promise(ok => setTimeout(ok, 3000)); await pull(!mine); mine = true; } // 앞 당번이 살아 있으면 뺏긴 것을 알고 방을 적을 틈을 준다
+    const c = mine && rooms.get(CUP); if (c && Date.now() - saved > 10000) { saved = Date.now(); await store.putRoom('!' + CUP, packRoom(c.s, saved)); } // 서버가 신호 없이 죽어도 대회는 10초 전부터 이어진다
   } catch (e) { console.error('당번 확인 실패:', e.message); if (Date.now() - born > YOUNG) mine = true; } // 저장소가 안 되면 혼자라고 보고 게임은 계속한다
 }
 if (store) (function again() { if (!moving) pulling = beat().then(() => { setTimeout(again, mine && Date.now() - born > PULL ? 2000 : 700); }); })();
