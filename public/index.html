@@ -4872,7 +4872,7 @@ function apply(r) {
     const q = others.get(o.id) || { x: o.x, y: o.y, a: o.a };
     if (q.lt && now - q.lt > 30) { const mx = o.x - q.tx, my = o.y - q.ty, md = Math.hypot(mx, my); q.spd = (q.spd || 0) * 0.5 + md / (now - q.lt) * 500; if (md > 1) q.fwd = (mx * Math.cos(o.a) + my * Math.sin(o.a)) / md, q.side = (my * Math.cos(o.a) - mx * Math.sin(o.a)) / md; } // 초당 이동 거리(뛰는지 걷는지), 앞으로 가는지 뒤로 가는지
     if (o.hp < (q.hp0 ?? o.hp)) q.hitT = now; q.hp0 = o.hp; if (q.w !== o.w) q.n2 = 0; // 맞으면 움찔, 총이 바뀌면 탄 수 처음부터
-    if (q.fl >= 1024) kitBreak(q, o.fl || 0);
+    if (q.fl >>> 0 >= 1024) kitBreak(q, o.fl || 0);
     if (o.hs & 2 && !(q.hs & 2)) { q.rlT = now; q.rlMs = WEAPONS[o.w].rl * 1000; } else if (o.hs != null && !(o.hs & 2) && q.hs & 2) q.rlT = 0; // 같은 편과 관전자는 장전을 어림하지 않고 받은 대로 본다
     if (o.id === eyeId && o.hs & 8 && !(q.hs & 8)) insT = now;
     if (Math.hypot(o.x - q.x, o.y - q.y) > 260) { q.x = o.x; q.y = o.y; } // 순간이동과 새 라운드는 미끄러지지 않고 바로 옮긴다
@@ -7272,7 +7272,7 @@ function kitFields(dt, my) { // 신규 요원의 장판
 }
 function kitStates(now, dt) { // 다른 사람에게 걸린 신규 요원의 상태: 적에게도 똑같이 보인다
   let n = Math.floor(now / 40);
-  for (const q of others.values()) { if (!q.vis || q.covered || !(q.fl >= 1024)) continue;
+  for (const q of others.values()) { if (!q.vis || q.covered || !(q.fl >>> 0 >= 1024)) continue;
     const { x, y, z, fl, a } = q, t = now / 1000, low = q.cz ? -8 : 0, c = Math.cos(a), s = Math.sin(a), f = z - fl0(x, y), P = (k, n, o) => { const m = rate(n, dt); if (m) emit(k, m, { x, y, out: false, ...o, h: f + (o.h || 0) }); };
     if (fl & FL.debt) { const n = Math.floor(t * 4), m = prop('octa', x, z + 25 + low, y, (n + sstep(0, .3, t * 4 - n)) * .26); m.rotation.x = .16; P('shard', 7, { h: 6, hr: 36, r: 20, edge: 1, life: [.7, 1.1], s: [3, 2.6], c: [IVORY, CORAL], spin: 0, w: .5 }); } // 밀린 3초: 끊긴 고리가 초침처럼 끊어지며 돈다
     if (fl & FL.knl) { prop('yoke', x, z + 36, y, t * 1.4); P('shard', 12, { h: 34, r: 11, edge: 1, up: [-90, -50], life: [.3, .5], s: [3, 1.2], c: ['#fffaf0', '#ffc83d'] }); } // 굴복: 머리 위의 돌 고리가 누른다
