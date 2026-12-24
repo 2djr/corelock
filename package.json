@@ -4,7 +4,7 @@
   "private": true,
   "description": "코어록 (CORELOCK): 브라우저에서 하는 5대5 라운드제 팀 슈팅 게임",
   "scripts": {
-    "start": "node server.js",
+    "start": "exec node server.js",
     "test": "node test.js"
   },
   "engines": {

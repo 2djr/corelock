@@ -1513,6 +1513,14 @@ console.log('규칙 점검 통과');
   for (const id of chars) { const at = html.indexOf(`\n  ${id}: { name: '`), skill = bios[id][4].split('.')[0]; assert(bios[id].length === rows.length && bios[id].every(t => t.trim()), id); assert(html.slice(at, html.indexOf('\n  ', html.indexOf('\n    X: [', at) + 1)).includes(`: ['${skill}', `), id + '에게 없는 스킬: ' + skill); }
   console.log('캐릭터 소개 점검 통과');
 }
+{ // 업데이트할 때 경기 넘기기: 5초 뒤에 이어받아도 남은 시간, 점수, 자리, 총이 그대로고 로그인 열쇠는 적지 않는다
+  const { pack, unpack } = require('./handoff'), { step } = sb, s = sb.newRoom(); s.free = true; let t = Date.now(); const id = step(s, '', {}, [], t).id;
+  step(s, id, {}, [{ t: 'pick', team: 0, char: 'bolt' }, { t: 'bot', team: 1 }], t); step(s, id, {}, [{ t: 'start', map: 'depot' }], t); assert.strictEqual(s.ph, 'prep'); t = s.end; step(s, id, {}, [], t); assert.strictEqual(s.ph, 'live');
+  Object.assign(s.pl[id], { tok: 'secret', w: 'rifle', cr: 1234 }); s.sc = [2, 1]; s.lv = { ...s.lv, at: Infinity }; const b = pack(s, t), n = unpack(b, t + 5000);
+  assert(!b.includes('secret') && s.pl[id].tok === 'secret'); assert.strictEqual(n.end - (t + 5000), s.end - t); assert.strictEqual(n.gid, s.gid); assert.strictEqual(n.lv.at, Infinity); assert.strictEqual(n.pl[id].seen, t + 5000);
+  const o = step(n, id, {}, [], t + 5000), me = o.pl.find(r => r[0] === id); assert.strictEqual(o.id, id); assert.deepStrictEqual([...o.sc], [2, 1]); assert.strictEqual(o.ph, 'live'); assert.strictEqual(me[11], 'rifle'); assert.strictEqual(me[12], 1234);
+  console.log('경기 넘기기 점검 통과');
+}
 { // 서버가 화면이 부르는 파일을 모두 내려 주는지: 빠진 파일은 화면(html)이 대신 나가서 실제 게임에서만 깨진다
   const { spawn } = require('child_process'), port = 20000 + process.pid % 20000, sv = spawn(process.execPath, [path.join(__dirname, 'server.js')], { env: { ...process.env, PORT: port, DATABASE_URL: '' }, stdio: ['ignore', 'pipe', 'inherit'] });
   sv.on('exit', c => { assert(!c, '서버가 켜지지 않아 파일 점검을 못 함 (npm ci를 먼저)'); });

@@ -258,6 +258,7 @@
   .goal{display:grid;grid-template-columns:1fr auto;gap:5px 12px;align-items:center;padding:9px 0 9px 4px;border-bottom:1px solid #ffffff1f;font-size:14px;font-weight:700}.goal small{color:#a0beca;font-weight:600;margin-left:8px}.goal .clvl{grid-column:1/-1}
   #quest{width:min(90%,640px)}#quest h2,#quest>p{margin:0 0 8px}#quest .goal{font-size:17px;padding:16px 0;gap:9px 16px}#quest .goal small{font-size:14px}#quest .cta{margin-top:20px}#panel .goal .btn{min-width:128px;padding:10px 14px;background:var(--ice);color:#071927;font-size:14px;font-weight:800;white-space:nowrap}#panel .goal .btn:disabled{background:#ffffff14;color:#c1d4dc;opacity:1}#panel #questHome{margin-top:20px;padding:9px 14px;background:#051a26c9;border-left:3px solid var(--ice);font-size:15px;font-weight:700}#panel #questHome[hidden]{display:none}#panel #questHome.free{border-color:#ffd984;color:#ffd984}
   .slab.war{border-color:var(--red);margin-top:10px}.slab.war b{font-size:17px;letter-spacing:0}.palrow em{font-style:normal;font-weight:900;font-size:15px;color:#ffd984;min-width:30px;text-align:center}.palrow.we{background:#7df4e51f}.win{color:#7df4a8}.lose{color:#ff9a8f}
+  #upd{position:fixed;right:14px;top:14px;z-index:60;display:grid;gap:3px;max-width:92vw;padding:13px 22px;background:#0a1c27f5;border:1px solid #8ccac566;border-left:5px solid #7df4e5;color:#fff9ec;text-align:left;word-break:keep-all;pointer-events:none}#upd[hidden]{display:none}#upd b{font-size:20px;color:#7df4e5}#upd span{font-size:15px;font-weight:700}
   #call{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:14px;max-width:92vw;padding:12px 18px;background:#0a1c27f5;border:1px solid #8ccac566;border-left:5px solid var(--ice);font-weight:700;word-break:keep-all}#call[hidden]{display:none}#panel #call button{padding:8px 14px;border:1px solid #91cadd55;white-space:nowrap}#panel #call .go{background:var(--ice);color:#071927}
   #panel .squad .seat .pal{position:absolute;right:6px;bottom:4px;width:24px;height:24px;display:grid;place-items:center;color:var(--ice)}#panel .seat .pal:hover{color:#fff}.pal svg{width:17px;fill:none;stroke:currentColor;stroke-width:2}
   #acct[hidden]{display:none}#mine dl{display:flex;flex-wrap:wrap;gap:12px;margin:0}#mine dl div{background:#00121ebb;border-left:3px solid var(--ice);padding:14px 18px;min-width:66px}#mine dt{font-size:13px;color:#bdd2dd}#mine dd{margin:4px 0 0;font-size:24px;font-weight:900}#mine .row{gap:14px;align-items:center}#acct{font-size:14px;white-space:nowrap;color:#bdd2dd}
@@ -634,6 +635,7 @@ dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max
 <script defer src="sync.js"></script>
 <script defer src="champion.js"></script>
 <script defer src="champfin.js"></script>
+<div id="upd" role="status" hidden></div>
 <div id="boot" role="status"><b>코어록</b><p>게임을 불러오는 중</p><i><s></s></i><button hidden onclick="location.reload()">다시 시도</button></div>
 <script>
 { // 켜지기 전의 화면: 받은 파일 수만큼 막대가 차고, 못 받으면 알린다. 게임이 켜지면 마지막 줄에서 bootEnd()로 지운다
@@ -1380,7 +1382,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 let hitMark = null;
 const VER = '__VER__'; let newVer = VER; // 이 화면의 버전(server.js가 적는다)과 서버가 알려 준 버전
 const cameBack = (() => { try { const b = JSON.parse(sessionStorage.getItem('back')); return b && b.v === VER && Date.now() - b.at < 60000 ? b : null; } catch { return null; } })(); // 저절로 새로고침하기 직전에 있던 자리
-const seatBack = (() => { try { const b = JSON.parse(sessionStorage.getItem('seat')); sessionStorage.removeItem('seat'); return b && b.q === location.search && Date.now() - b.at < 15000 ? b : null; } catch { return null; } })(); // 경기 중에 새로고침했으면 앉아 있던 자리
+const seatBack = (() => { try { const b = JSON.parse(sessionStorage.getItem('seat')); sessionStorage.removeItem('seat'); return b && b.q === location.search && Date.now() - b.at < 40000 ? b : null; } catch { return null; } })(); // 경기 중에 새로고침했으면 앉아 있던 자리
 addEventListener('pagehide', () => { try { if (!local && !ADMIN && S?.my?.t != null && !left) sessionStorage.setItem('seat', JSON.stringify({ q: location.search, at: Date.now(), id: myId, char: S.my.c })); } catch {} });
 let left = false, S = null, myId = cameBack && Date.now() - cameBack.at < 7000 ? cameBack.id : seatBack?.id || '', room = 'main', sel = { team: null, char: (cameBack || seatBack)?.char || 'bolt' }; // 서버는 8초 동안 자리를 남겨 둔다
 let yaw = 0, pitch = 0, lastT = 0, kick = 0, hurt = 0, healed = 0, lastHp = 100, lastSeq, leftAt = 0;
@@ -4645,7 +4647,7 @@ const nav = q => { if (gs) window.open(GASURL + q, '_top'); else location.search
 if (gs) addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="?"]'); if (a) { e.preventDefault(); nav(a.getAttribute('href')); } });
 const call = (...args) => local ? Promise.resolve(JSON.parse(JSON.stringify(step(local.s, args[1], args[2], args[3], Date.now())))) : gs ? new Promise((ok, fail) => google.script.run.withSuccessHandler(ok).withFailureHandler(fail).sync(...args)) : new Promise((ok, fail) => {
   if (!sock || sock.readyState > 1) { // 끊겼으면 새로 연결
-    const zip = self.DecompressionStream, s = sock = new WebSocket(location.origin.replace(/^http/, 'ws') + (zip ? '/?z' : '')), got = t => s === sock && pend && pend[0](JSON.parse(t));
+    const zip = self.DecompressionStream, s = sock = new WebSocket(location.origin.replace(/^http/, 'ws') + (zip ? '/?z&v=' : '/?v=') + VER), got = t => s === sock && pend && pend[0](JSON.parse(t));
     if (zip) { // 서버가 압축해 보낸 답을 푼다. 답 하나가 한 줄
       const d = new DecompressionStream('deflate'), w = d.writable.getWriter(), r = d.readable.getReader(), td = new TextDecoder(); let buf = ''; s.binaryType = 'arraybuffer';
       s.onmessage = e => w.write(e.data).catch(() => s.close());
@@ -4653,10 +4655,12 @@ const call = (...args) => local ? Promise.resolve(JSON.parse(JSON.stringify(step
     } else s.onmessage = e => got(e.data);
     sock.onclose = sock.onerror = () => pend && pend[1]();
   }
-  pend = [ok, fail];
-  const go = () => sock.send(JSON.stringify(args));
+  let slow;
+  pend = [r => { clearTimeout(slow); ok(r); }, () => { clearTimeout(slow); fail(); }];
+  const go = () => { sock.send(JSON.stringify(args)); slow = setTimeout(() => { hangUp(); fail(); }, 3000); }; // 답이 없으면 새로 잇는다: 서버가 바뀔 때 옛 연결이 10초 넘게 먹통으로 남기도 한다
   sock.readyState === 1 ? go() : sock.addEventListener('open', go, { once: true });
 });
+function hangUp() { if (!sock) return; sock.onclose = sock.onerror = null; sock.close(); sock = null; }
 const send = o => outbox.push(o);
 const CUP = 'p-602'; // 대회 방. 관리자 계정으로 들어온 사람에게만 서버가 boss를 준다
 let fails = 0, ADMIN = false, adminKey = null, follow = null, cupV = null, spec = false, TV = false; // spec: 대회에서 다른 팀의 경기를 관전하는 중. TV: 이 창은 큰 화면용 중계 창(?tv=1)
@@ -4666,8 +4670,21 @@ function loop() {
   if (tut) tutTick(); if (LAB) labTick();
   const evs = outbox.splice(0), t0 = performance.now();
   call(room, myId, ADMIN ? { key: adminKey, q: lastSeq, tok: acct?.tok, cv: cupV?.v, tv: TV ? 1 : undefined } : { ...(room === CUP && { tok: acct?.tok, cv: cupV?.v }), x: Math.round(me.x), y: Math.round(me.y), a: +yaw.toFixed(2), z: Math.round(me.z), sp: me.sp, q: lastSeq, pg: Math.round(ping), c: me.cr ? 1 : 0, pi: Math.round(pitch * 50), hs: me.ammo * 16 + (aiming() ? 1 : 0) + (me.rl > 0 ? 2 : 0) + (me.knife ? 4 : 0) + (insT ? 8 : 0) }, evs)
-    .then(r => { const dt = performance.now() - t0; ping = ping ? ping * 0.8 + dt * 0.2 : dt; fails = 0; if (evs.some(e => e.t === 'bye')) return goOut(); if (r.gone) return nav('?q=0'); if (r.shut) { cupShut(); return setTimeout(loop, 3000); } apply(r); setTimeout(loop, gs ? 250 : 40); }) // Apps Script는 하루 사용량 제한이 있어 천천히 부른다
+    .then(r => { const dt = performance.now() - t0; ping = ping ? ping * 0.8 + dt * 0.2 : dt; fails = 0; if (evs.some(e => e.t === 'bye')) return goOut(); if (r.gone) return nav('?q=0'); if (r.mv || r.wait) { outbox.unshift(...evs); if (r.mv) hangUp(); if (room !== 'main') updMove(); return setTimeout(loop, r.mv ? 200 : 500); } if (r.shut) { cupShut(); return setTimeout(loop, 3000); } apply(r); updTick(r); setTimeout(loop, gs ? 250 : 40); }) // Apps Script는 하루 사용량 제한이 있어 천천히 부른다
     .catch(() => { if (gs && ADMIN && !adminKey) return; if (++fails > 3) $('status').textContent = '서버 응답이 없습니다. 잠시 뒤 다시 시도합니다…'; outbox.unshift(...evs.filter(e => e.t !== 'shot' && e.t !== 'hit')); setTimeout(loop, 1000); });
+}
+// 업데이트 알림: 서버가 바뀌는 동안(updMove), 라운드가 끝나 새 화면으로 바꿀 때와 남을 기다릴 때(updTick), 다 바뀐 뒤 한 번(updDone)
+let updOff = 0, moved = false;
+function updSay(big, small, ms) { $('upd').replaceChildren(tag('b', '', big), tag('span', '', small)); $('upd').hidden = false; clearTimeout(updOff); if (ms) updOff = setTimeout(() => { $('upd').hidden = true; }, ms); }
+function updMove() { moved = true; updSay('업데이트하는 중', '경기를 새 서버로 옮기고 있습니다. 점수와 총은 그대로입니다.'); }
+const updDone = small => updSay('업데이트됐습니다', small, 6000);
+function updTick(r) { // 서버 답이 올 때마다
+  if (r.v && r.v !== VER && room !== 'main') moved = true; // 옛 서버의 인사 없이 끊겼다가 새 서버에 이어졌다
+  if (r.up) { // 서버가 준비 시간을 멈춰 두고 옛 화면이 바뀌기를 기다린다. up: 아직 안 돌아온 사람 수
+    moved = true; if (newVer !== VER && !ADMIN && !TV) try { if (sessionStorage.getItem('upv') !== newVer) { sessionStorage.setItem('upv', newVer); sessionStorage.setItem('upd', '1'); return location.reload(); } } catch {}
+    return updSay('업데이트하는 중', `다른 사람 ${r.up}명이 돌아오면 라운드를 시작합니다.`);
+  }
+  if (moved) { moved = false; updDone(newVer === VER || r.ph === 'lobby' ? '하던 경기를 이어서 합니다.' : '이 라운드가 끝나면 새 화면으로 바뀝니다.'); }
 }
 function apply(r) {
   if (r.err) { adminKey = null; $('akey').hidden = false; $('actl').hidden = true; $('aerr').textContent = r.err; throw 0; } // 암호가 틀리면 다시 입력
@@ -8430,12 +8447,13 @@ for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, busy(3)
 addEventListener('input', busy(30), true);
 if (VER[0] !== '_' && !ADMIN) {
   if (cameBack) openView(cameBack.view);
+  try { if (sessionStorage.getItem('upd')) { sessionStorage.removeItem('upd'); updDone(seatBack ? '화면을 누르면 이어서 할 수 있습니다.' : '새 버전으로 바뀌었습니다.'); } } catch {}
   if (local) setInterval(() => fetch('/ver').then(r => r.text()).then(v => { if (/^[0-9a-f]{8}$/.test(v)) newVer = v; }).catch(() => {}), 60000); // AI 연습은 서버와 이어져 있지 않아 따로 묻는다
   setInterval(() => {
     if (newVer === VER || !S || !lobbyOpen || seeking || tut || performance.now() < restT || $('pick').open || document.querySelector('.scene, .trailer') || $('reveal').classList.contains('open')) return;
     try {
       if (JSON.parse(sessionStorage.getItem('back'))?.v === newVer) return; // 이 버전으로는 이미 해 봤다: 되풀이하지 않는다
-      sessionStorage.setItem('back', JSON.stringify({ v: newVer, at: Date.now(), id: myId, char: sel.char, view: lobbyPanel.dataset.view }));
+      sessionStorage.setItem('upd', '1'); sessionStorage.setItem('back', JSON.stringify({ v: newVer, at: Date.now(), id: myId, char: sel.char, view: lobbyPanel.dataset.view }));
       location.reload();
     } catch {} // 적어 둘 수 없으면 되풀이를 막을 수 없으니 하지 않는다
   }, 1000);
