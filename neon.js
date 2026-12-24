@@ -4,6 +4,8 @@ const { upgradeWebSocket } = require('@neon/functions'), { server, VER } = requi
 const SITE = 'https://2djr.github.io', PAGE = SITE + '/corelock/';
 const up = new Promise(ok => server.listening ? ok() : server.once('listening', ok));
 process.on('SIGINT', () => process.emit('SIGTERM')); // Neon은 끌 때 SIGINT를 보내고 5초를 준다. server.js가 하던 경기를 저장소에 적는다
+// 무료 한도(계산 10시간, 대기 400시간)를 Neon이 무료 요금제에는 보여 주지 않아서, 1분마다 쓴 양을 기록에 남긴다
+let cpu = process.cpuUsage(); setInterval(() => { const c = process.cpuUsage(cpu); cpu = process.cpuUsage(); server.getConnections((e, n) => console.log(`사용량: 연결 ${n}, 1분에 CPU ${((c.user + c.system) / 1e6).toFixed(1)}초, 켜진 지 ${(process.uptime() / 60).toFixed(0)}분`)); }, 60000);
 // 새 버전이 올라오면 하던 경기를 적고 꺼진다. 다음에 온 연결이 새 서버를 켜고 이어받는다
 setInterval(async () => { const v = await fetch(PAGE + 'ver?' + Date.now()).then(r => r.text()).catch(() => ''); if (/^[0-9a-f]{8}$/.test(v) && v !== VER) process.emit('SIGTERM'); }, 60000);
 module.exports = async req => {
