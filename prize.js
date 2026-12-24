@@ -1,4 +1,4 @@
-// 대회 상품: 챔피언 권총은 우승팀, 싱크 검은 팀에 든 참가자 모두. 관리자가 대회방에서 "상품 주기"를 눌러야 나가므로 연습 대회에서는 나가지 않는다
+// 대회 상품: 챔피언 권총과 우승 배너(권총을 받으면 저절로 열린다, cards.js 301번)는 우승팀, 싱크 검은 팀에 든 참가자 모두. 관리자가 대회방에서 "상품 주기"를 눌러야 나가므로 연습 대회에서는 나가지 않는다
 // 누가 받았는지는 화면이 덮어쓸 수 있는 bag이 아니라 prizes 표에만 적는다. 표에 없는 사람은 화면을 고쳐도 끼울 수 없다(rules.js wears)
 const CHAMP = '65pistol', ALL = '66knife', KEYS = [CHAMP, ALL];
 const OPEN = '2026-12-28'; // 대회 날. 한국 시간으로 이날 0시부터 저절로 줄 수 있다. 화면의 SKINS from과 같아야 한다(test.js)
@@ -13,6 +13,7 @@ const prizeStore = q => ({
 function withPrizes(bag, won) {
   for (const k of won) bag.own[k] = 1;
   for (const w in bag.eq) if (KEYS.includes(bag.eq[w] + w) && !won.includes(bag.eq[w] + w)) delete bag.eq[w];
+  if (bag.cd === 301 && !won.includes(CHAMP)) bag.cd = 1;
   return bag;
 }
 const due = (c, m) => m.tm < 0 || !m.acct ? [] : m.tm === c.paid ? [ALL, CHAMP] : [ALL];
