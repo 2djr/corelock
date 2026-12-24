@@ -970,10 +970,11 @@ console.log('규칙 점검 통과');
   { const k = SKINS.findIndex(s => s.pick) + 1, at = d => Date.parse(d + '+09:00'); assert.strictEqual(giftOf(at('2026-12-26T00:00:00')), k, '붉은 양은 26일 0시부터'); assert(g.giftSoon(SKINS[k - 1], at('2026-12-25T23:59:59')) && !g.giftSoon(SKINS[k - 1], at('2026-12-26T00:00:00')) && !g.giftSoon(SKINS[xm - 1], 0), '시작 전에만 예고'); assert.strictEqual(giftOf(at('2027-01-01T23:59:59')), k); assert.strictEqual(giftOf(at('2027-01-02T00:00:00')), 0);
     const left = vm.runInContext('((bag, giftOf) => { ' + html.match(/^const giftDone = .*?\};/m)[0] + ' return giftLeft(); })', g); assert.strictEqual(left({ own: {} }, () => k), k); assert.strictEqual(left({ own: { [k + 'knife']: 1 } }, () => k), 0, '하나를 받으면 더 받을 수 없다'); assert.strictEqual(left({ own: { [xm + 'knife']: 1 } }, () => xm), xm, '크리스마스는 11종을 다 받을 때까지'); }
   assert.strictEqual(TIERS.reduce((a, t) => a + t.p, 0), 100); assert(TIERS.every((_, t) => SKINS.some(s => s.t === t))); assert.strictEqual(new Set(SKINS.map(s => s.n)).size, SKINS.length);
-  const casts = vm.runInContext('{ ' + html.match(/const CAST_ART = \{.*?\};\nCAST_ART\.paradox.*/)[0] + ' CAST_ART }', g), read = f => fs.readFileSync(__dirname + '/public/' + f, 'utf8'), relief = vm.runInContext(read('relief.js') + read('relief16.js') + read('apex.js') + read('paradox.js').match(/^RELIEF\.paradox = .*$/m)[0] + ';RELIEF', vm.createContext({})), worlds = read('apexfin.js'), acts = read('finacts.js') + read('acts16.js');
-  for (const s of SKINS) if (casts[s.deco]) { assert(relief[s.deco], s.n + ' 사진 총 자료 없음'); for (const f of casts[s.deco]) assert(fs.existsSync(__dirname + '/public/' + f), f); assert(s.t > 4 ? relief[s.deco].apex : new RegExp(`[ \\n]${s.deco}: \\{[^\\n]*?wrap:`).test(html.slice(html.indexOf('const CAST = {'))), s.n + ' CAST 없음'); }
+  const casts = vm.runInContext('{ ' + html.match(/const CAST_ART = \{.*?\};\nCAST_ART\.paradox.*/)[0] + ' CAST_ART }', g), read = f => fs.readFileSync(__dirname + '/public/' + f, 'utf8'), relief = vm.runInContext(read('relief.js') + read('relief16.js') + read('relief8.js') + read('apex.js') + read('paradox.js').match(/^RELIEF\.paradox = .*$/m)[0] + ';RELIEF', vm.createContext({})), worlds = read('apexfin.js'), acts = read('finacts.js') + read('acts16.js');
+  for (const s of SKINS) if (casts[s.deco]) { assert(relief[s.deco], s.n + ' 사진 총 자료 없음'); for (const f of casts[s.deco]) assert(fs.existsSync(__dirname + '/public/' + f), f); assert(s.t > 4 ? relief[s.deco].apex : relief[s.deco].mods ? read('hero8.js').includes(`\n    ${s.deco}(`) && 'core well foreL foreS stock mag pframe pslide mframe cyl knife'.split(' ').every(n => relief[s.deco].hi.some(p => p.n === n)) : new RegExp(`[ \\n]${s.deco}: \\{[^\\n]*?wrap:`).test(html.slice(html.indexOf('const CAST = {'))), s.n + ' CAST 없음'); }
     else if (s.t >= 0) { assert(html.includes(`${s.n}: ()`) || html.includes(`'${s.n}': ()`), s.n + ' 무늬 없음'); assert(!s.deco || html.includes(`\n  ${s.deco}(q)`) || s.t > 4 && html.includes(`${s.deco}: window.${s.deco}(THREE, KITH)`), s.n + ' 모양 없음'); }
   for (const f of [...worlds.matchAll(/art\/fin-[a-z]+\.webp/g)].map(m => m[0]).concat([...acts.matchAll(/\(art\('([a-z]+)'\)|form: '([a-z]+)'/g)].map(m => html.match(new RegExp(`art/form-${m[1] || m[2]}\\.webp`))[0]))) assert(fs.existsSync(__dirname + '/public/' + f), f);
+  { const i = html.indexOf('function patternTex('), pat = html.slice(i, html.indexOf('SKINS[k - 1].n]();', i)); for (const m of html.slice(html.indexOf('const FINS = {'), html.indexOf('\n};', html.indexOf('const FINS = {'))).matchAll(/^  '?([^'(\n]+?)'?\(q\) \{/gm)) assert(new RegExp(`^ +'?${m[1]}'?: `, 'm').test(pat), m[1] + ' 무늬 없음(마무리 재질)'); }
   const FIN_LIFE = JSON.parse(/FIN_LIFE = (\[[^\]]+\])/.exec(html)[1]); const names = (from, re) => { const i = html.indexOf(from); assert(i > 0, from); return [...html.slice(i, html.indexOf('\n};', i)).matchAll(re)].map(m => m[1]); }, scenes = [...names('const FINS = {', /^  '?([^'(\n]+?)'?\(q\) \{/gm), ...[...acts.matchAll(/^ {2}(?: {2}|PUPS\.|PUPS\[')([가-힣][가-힣 ]*)(?:'\] =|'?:| =) \{ (?:form: '[a-z]+', )?(?:pull: \d+, )?F: /gm)].map(m => m[1])], dust = Object.keys(vm.runInContext('(' + html.match(/const FIN_DUST = (\{.*?\});/)[1] + ')', g));
   for (const s of SKINS) { assert.strictEqual(scenes.includes(s.n), s.t > 1 && s.t < 5, s.n + ' 막킬 연출은 영웅부터'); assert(s.t < 5 || new RegExp(`make = \\{[^}]*\\b${s.deco}\\b`).test(worlds), s.n + ' 마무리의 새 세계 없음'); assert(s.t < 1 || dust.includes(s.n), s.n + ' 입자 없음'); assert(s.t !== 4 || html.slice(html.indexOf('const SKY = {'), html.indexOf('const skyTex')).includes(`\n  ${s.deco}: [`), s.n + ' 무기고 하늘 없음'); }
   for (const f of ['requiem', 'moonfall', 'solar', 'champion']) for (const [, q] of fs.readFileSync(__dirname + `/public/${f}.js`, 'utf8').matchAll(/\.replace\('((?:[^'\\]|\\.)*)'/g)) assert(q.startsWith('#include') || html.includes(q), f + '가 바꾸려는 셰이더 글이 index.html에 없음: ' + q);
@@ -1186,7 +1187,7 @@ console.log('규칙 점검 통과');
       now(9000); const twice = await Promise.allSettled([1, 2, 3].map(() => buy({ op: 'skin', k: 15, w: 'rifle' }))); assert.strictEqual(twice.filter(r => r.value).length, 1); assert.strictEqual(row.bag.c, 6500, '여러 번 눌러도 한 번만'); row.bag = keep;
     }
     await buy({ op: 'solo' }); await no(buy({ op: 'solo' }), 400); assert.strictEqual(row.bag.c, 220); row.bag = { ...row.bag, so: [row.bag.so[0], 30, 0] }; await no(buy({ op: 'solo' }), 400);
-    await api.payWins({ hong1: 100 }); assert.strictEqual(row.bag.c, 320); const g = await api.gearOf('hong1'); assert(g.co === 320 && g.own['19rifle'] && g.no.c21 && !g.no.t2 && !g.no.c102);
+    await api.payWins({ hong1: 100 }); assert.strictEqual(row.bag.c, 320); const g = await api.gearOf('hong1'); assert(g.co === 320 && g.own['19rifle'] && (g.no.c21 || row.bag.cs.c21) && !g.no.t2 && !g.no.c102);
     { // 뽑기권: 계정마다 신화와 초월 하나씩. 그 등급의 없는 것만 나오고, 기간 한정과 대회 스킨은 안 나온다. 쓴 표시는 화면이 지우지 못한다
       const keep = row.bag, { SKINS, SKIN_GUNS } = new Function(html.slice(html.indexOf('// SKINS-BEGIN'), html.indexOf('// SKINS-END')) + '; return { SKINS, SKIN_GUNS };')(), of = t => SKINS.flatMap((s, i) => s.t === t && !s.gift && !s.cup ? SKIN_GUNS.map(w => i + 1 + w) : []);
       for (const t of [undefined, 0, 3, 6, '5', 37]) await no(buy({ op: 'ticket', t }), 400);
@@ -1466,6 +1467,12 @@ console.log('규칙 점검 통과');
   c.step(s, A, { sp: my.sp, x: at.x, y: at.y, a: 0, pi: 999, hs: 12 * 16 + 5 }, [], 60);
   assert.deepStrictEqual([...see(B, A)], [65, 197, 0], '같은 편은 다 본다'); assert.deepStrictEqual([...see(V, A)], [65, 197, 0], '관전자도 다 본다'); assert.deepStrictEqual([...see(C, A)], [65], '적은 탄약을 못 본다');
 }
+{ // 장치 위에 떨어진 총: 손이 닿는 거리(75) 어디서든 수비팀의 F는 해체에만 쓰이고, 공격팀은 그대로 바꿔 든다
+  const c = vm.createContext({ me: { x: 0, y: 0, z: 0 }, S: { ph: 'planted', atk: 0, my: { t: 1 }, dev: { x: 0, y: 0, z: 0 } }, onIt: (x, y, r) => Math.hypot(x - c.me.x, y - c.me.y) < r });
+  vm.runInContext(['atDev', 'nearDev'].map(n => html.match(new RegExp(`^const ${n} = .*`, 'm'))[0].replace('const', 'var')).join('\n'), c);
+  c.me.x = 54; assert(c.atDev() && c.nearDev()); c.me.x = 75; assert(!c.atDev() && c.nearDev()); c.S.my.t = 0; assert(!c.nearDev()); c.S.my.t = 1; c.S.ph = 'live'; assert(!c.nearDev());
+  assert(/!acting && !nearDev\(\)\) \{/.test(html), 'F가 해체보다 총을 먼저 집음');
+}
 { // 서버 검사(STRICT): 조작한 신호는 막고, 제대로 한 것은 늦게 몰려 와도 받아 준다
   use(MAPS); sb.STRICT = 1;
   const chars = html.slice(html.indexOf('const CHARS = {'), html.indexOf('\n};', html.indexOf('const CHARS = {'))), guns = html.slice(html.indexOf('const WEAPONS = { // 상점'));
@@ -1486,7 +1493,7 @@ console.log('규칙 점검 통과');
     S(a, [on]); g.go(1000, a, [off]); g.go(2500, a, [{ t: 'plant' }]); assert.strictEqual(s.ph, 'live', '중간에 멈추면 처음부터');
     S(a, [on]); g.go(2000, a, [{ t: 'plant' }, off]); assert.strictEqual(s.ph, 'live'); g.go(900); assert.strictEqual(s.ph, 'planted', '인터넷이 흔들려 일찍 온 설치는 시간이 차면 된다');
     S(b, [on, { t: 'defuse' }]); g.go(5000, b, [{ t: 'defuse' }]); assert.strictEqual(s.ph, 'planted', '멀리서는 해체할 수 없음');
-    q.x = s.dev.x + 20; q.y = s.dev.y; S(b, [on, { t: 'dhalf' }]); assert(!s.dev.half, '바로 절반이 되지 않음'); g.go(2600, b, [off]); assert.strictEqual(s.dev.half, 1); S(b, [{ t: 'defuse' }]); assert.strictEqual(s.ph, 'planted');
+    q.x = s.dev.x + 54; q.y = s.dev.y; S(b, [on, { t: 'dhalf' }]); assert(!s.dev.half, '바로 절반이 되지 않음'); g.go(2600, b, [off]); assert.strictEqual(s.dev.half, 1); S(b, [{ t: 'defuse' }]); assert.strictEqual(s.ph, 'planted');
     g.go(300, b, [on]); g.go(2400, b, [{ t: 'defuse' }, off]); assert.strictEqual(s.ph, 'end', '절반부터 이어서 해체'); }
   { const g = game('ember'), { s, S, p, q, a } = g, z = { t: 'zone', kind: 'burn', x: p.x + 200, y: p.y, r: 320, d: 9 };
     S(a, [z, z, { t: 'boom', x: q.x, y: q.y }, { t: 'rv', r: 9999 }, { t: 'use', k: 0 }, z]); assert.strictEqual(s.zn.length, 1, '한 번 쓰면 하나만'); assert.strictEqual(s.zn[0].r, 100); assert.strictEqual(s.rv.length, 0); assert.strictEqual(p.sk[0], 0);
@@ -1512,6 +1519,14 @@ console.log('규칙 점검 통과');
   assert.deepStrictEqual(Object.keys(bios).sort(), chars.sort(), '소개가 없는 캐릭터'); assert.strictEqual(new Set(Object.values(bios).flatMap(b => b.slice(1))).size, chars.length * (rows.length - 1), '소개 글이 서로 겹침');
   for (const id of chars) { const at = html.indexOf(`\n  ${id}: { name: '`), skill = bios[id][4].split('.')[0]; assert(bios[id].length === rows.length && bios[id].every(t => t.trim()), id); assert(html.slice(at, html.indexOf('\n  ', html.indexOf('\n    X: [', at) + 1)).includes(`: ['${skill}', `), id + '에게 없는 스킬: ' + skill); }
   console.log('캐릭터 소개 점검 통과');
+}
+{ // 업데이트할 때 경기 넘기기: 5초 뒤에 이어받아도 남은 시간, 점수, 자리, 총이 그대로고 로그인 열쇠는 적지 않는다
+  const { pack, unpack } = require('./handoff'), { step } = sb, s = sb.newRoom(); s.free = true; let t = Date.now(); const id = step(s, '', {}, [], t).id;
+  step(s, id, {}, [{ t: 'pick', team: 0, char: 'bolt' }, { t: 'bot', team: 1 }], t); step(s, id, {}, [{ t: 'start', map: 'depot' }], t); assert.strictEqual(s.ph, 'prep'); t = s.end; step(s, id, {}, [], t); assert.strictEqual(s.ph, 'live');
+  Object.assign(s.pl[id], { tok: 'secret', w: 'rifle', cr: 1234 }); s.sc = [2, 1]; s.lv = { ...s.lv, at: Infinity }; const b = pack(s, t), n = unpack(b, t + 5000);
+  assert(!b.includes('secret') && s.pl[id].tok === 'secret'); assert.strictEqual(n.end - (t + 5000), s.end - t); assert.strictEqual(n.gid, s.gid); assert.strictEqual(n.lv.at, Infinity); assert.strictEqual(n.pl[id].seen, t + 5000);
+  const o = step(n, id, {}, [], t + 5000), me = o.pl.find(r => r[0] === id); assert.strictEqual(o.id, id); assert.deepStrictEqual([...o.sc], [2, 1]); assert.strictEqual(o.ph, 'live'); assert.strictEqual(me[11], 'rifle'); assert.strictEqual(me[12], 1234);
+  console.log('경기 넘기기 점검 통과');
 }
 { // 서버가 화면이 부르는 파일을 모두 내려 주는지: 빠진 파일은 화면(html)이 대신 나가서 실제 게임에서만 깨진다
   const { spawn } = require('child_process'), port = 20000 + process.pid % 20000, sv = spawn(process.execPath, [path.join(__dirname, 'server.js')], { env: { ...process.env, PORT: port, DATABASE_URL: '' }, stdio: ['ignore', 'pipe', 'inherit'] });

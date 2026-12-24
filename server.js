@@ -2,7 +2,7 @@
 // 실행: npm install && npm start  (http://localhost:3000)
 const fs = require('fs'), vm = require('vm'), http = require('http'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
-const { accounts, handler, pgStore } = require('./accounts'), { pair, START } = require('./match');
+const { accounts, handler, pgStore } = require('./accounts'), { pair, START } = require('./match'), { pack: packRoom, unpack } = require('./handoff');
 const news = new Map(); // 아이디 -> 친구·클랜 소식 번호. 바뀌면 그 사람의 화면이 새로 받아 간다
 const CUP = 'p-602', BOSS = 'asasa6878'; // 대회 방의 코드와, 그 방을 열고 진행할 수 있는 단 하나의 계정
 const live = { // 친구와 클랜(social.js)이 지금 누가 어느 방에 있는지 보는 창구
@@ -21,7 +21,7 @@ const live = { // 친구와 클랜(social.js)이 지금 누가 어느 방에 있
   gear(id, g) { for (const r of rooms.values()) for (const pid in r.s.pl) if (r.s.pl[pid].acct === id) Object.assign(r.s.pl[pid], g); }, // 가진 것이나 코어가 바뀌었다: { own, no, co }
   poke(id) { news.set(id, (news.get(id) || 0) + 1); },
 };
-const members = process.env.DATABASE_URL ? accounts(pgStore(process.env.DATABASE_URL), live) : null, account = handler(members);
+const store = process.env.DATABASE_URL ? pgStore(process.env.DATABASE_URL) : null, members = store && accounts(store, live), account = handler(members);
 
 const rules = vm.createContext({ Math, JSON, Date, String, isFinite });
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), rules); rules.LOCK_PRIZE = rules.STRICT = 1;
@@ -38,7 +38,7 @@ if (members) setInterval(() => members.settle().catch(e => console.error('대회
 // 빠른 매칭: 첫 화면(main)에서 찾는 사람(p.mq = 누른 때)을 1초마다 묶어 새 방을 열고, 그 방의 이름(p.go)을 알려 준다. 방 이름은 p-m으로 시작해 네 자리 방 코드로는 못 들어온다
 const seekers = () => Object.values(rooms.get('main')?.s.pl || {}).filter(p => p.mq && !p.go && Date.now() - p.seen < 3000);
 setInterval(() => {
-  const now = Date.now(), queue = seekers().filter(p => p.dev && (!members || p.acct !== undefined || now - p.mq > 10000)).map(p => ({ p, at: p.mq, n: p.n, dev: p.dev, acct: p.acct || null, rate: p.rate || START })); // 아이디를 확인하는 중이면 잠깐 기다린다
+  if (moving) return; const now = Date.now(), queue = seekers().filter(p => p.dev && (!members || p.acct !== undefined || now - p.mq > 10000)).map(p => ({ p, at: p.mq, n: p.n, dev: p.dev, acct: p.acct || null, rate: p.rate || START })); // 아이디를 확인하는 중이면 잠깐 기다린다
   for (const teams of pair(queue, now)) { if (rooms.size >= 190) return; const k = 'p-m' + crypto.randomBytes(5).toString('hex'); rooms.set(k, { s: rules.mmRoom(newRoom(), teams, now), at: now }); for (const o of teams.flat()) o.p.go = k; }
 }, 1000);
 
@@ -59,13 +59,14 @@ const server = http.createServer((req, res) => {
   const file = req.url.split("?")[0];
   if (file === '/ver') { res.setHeader('Cache-Control', 'no-store'); return res.end(VER); }
   if (file.startsWith('/api/')) return account(req, res);
-  if (/^\/((cards|feat|season|bios|champfin|champion|relief|relief16|skins16|acts16|snd16|forms|fin3d|finacts|apex|apexfin|apexkit|apexland|apexshow|hands|moonfall|moonfin|paradox|park|paradoxfin|reaper|requiem|solar|solarfin|sync|syncfin)\.js|art\/(gun|fin|form|card|full|thumb|season)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|10)\.webp|art\/intro\/[a-z]+\.webp|rules\.js)$/.test(file)) return sendCast(req, res, file);
+  if (/^\/((cards|feat|season|bios|champfin|champion|relief|relief16|relief8|hero8|skins16|acts16|snd16|forms|fin3d|finacts|apex|apexfin|apexkit|apexland|apexshow|hands|moonfall|moonfin|paradox|park|paradoxfin|reaper|requiem|solar|solarfin|sync|syncfin)\.js|art\/(gun|fin|form|card|full|thumb|season)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|10)\.webp|art\/intro\/[a-z]+\.webp|rules\.js)$/.test(file)) return sendCast(req, res, file);
   sendCast(req, res, '/index.html');
 });
 // 압축: 26명이 1시간이면 1GB를 넘는데, Render가 한 달에 보내 주는 양이 5GB라서. WebSocket에 원래 있는 압축은 Render 앞단이 꺼 버려서 직접 한다
 // 연결마다 하나의 압축 흐름(답마다 줄바꿈으로 끝남)이라 앞의 답과 같은 부분은 거의 안 보낸다. 화면이 주소에 ?z를 붙여야 켜진다
 new WebSocketServer({ server, maxPayload: 16384 }).on('connection', (ws, req) => {
-  const z = req.url === '/?z' && zlib.createDeflate({ level: 1 }), reply = s => { if (!z) ws.send(s); else if (!z.destroyed) { z.write(s + '\n'); z.flush(zlib.constants.Z_SYNC_FLUSH); } };
+  ws.ver = /[?&]v=([0-9a-f]{8})/.exec(req.url)?.[1]; first = first || Date.now(); // 이 화면의 버전
+  const z = req.url.startsWith('/?z') && zlib.createDeflate({ level: 1 }), reply = s => { if (!z) ws.send(s); else if (!z.destroyed) { z.write(s + '\n'); z.flush(zlib.constants.Z_SYNC_FLUSH); } };
   if (z) { z.on('data', b => ws.send(b)).on('error', () => ws.close()); ws.on('close', () => z.destroy()); }
   ws.on('message', async data => {
     try {
@@ -75,6 +76,9 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', (ws, req) =>
       if (key === CUP) {
         const tok = String(me.tok || '');
         if (ws.tok !== tok) { ws.boss = false; ws.tok = tok; ws.boss = !!(members && tok) && await members.whois(tok) === BOSS; } // 연결마다 한 번 확인한다. 번호(id)는 남이 흉내 낼 수 있어 믿지 않는다
+      }
+      const aw = away(key, id); if (aw) return reply(aw);
+      if (key === CUP) {
         if (!rooms.has(CUP)) { if (!ws.boss) return reply('{"shut":1}'); const s = newRoom(); s.free = true; s.cup = rules.newCup(Date.now()); rooms.set(CUP, { s }); }
         if (ws.boss) { me = { key: rules.ADMIN_KEY, q: me.q, cv: me.cv, tv: me.tv }; id = ''; }
       }
@@ -82,7 +86,7 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', (ws, req) =>
       if (!rooms.has(key)) { if (rooms.size >= 200) return ws.close(); rooms.set(key, { s: newRoom() }); rooms.get(key).s.free = key.startsWith('p-'); } // p-로 시작하는 방은 학생끼리 여는 팀 연습방
       const r = rooms.get(key); r.at = Date.now();
       const was = r.s.ph, out = rules.step(r.s, id, me || {}, Array.isArray(evs) ? evs.slice(0, 50) : [], r.at);
-      delete r.s.log;
+      delete r.s.log; if (r.old || r.wait) gather(r, ws, out);
       if (members) {
         const who = Array.isArray(evs) && evs.findLast(e => e && e.t === 'acct'), p = r.s.pl[out.id];
         const know = async n => { // 누구의 전적과 코어로 쌓을지
@@ -108,4 +112,33 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', (ws, req) =>
     } catch (e) { ws.close(); } // 잘못된 메시지를 보내는 연결은 끊는다
   });
 });
+
+// ---- 업데이트: 온라인 경기를 새 서버로 넘긴다(handoff.js). 저장소가 없으면 예전처럼 끊긴다 ----
+const born = Date.now(), PULL = 180000, YOUNG = 10000;
+let moving = false, first = 0, pulling = null; // first: 처음 온 연결의 때
+function away(key, id) { // 이 서버가 답하면 안 되는 방인가
+  if (moving) return '{"mv":1}';
+  return store && key !== 'main' && id && !rooms.has(key) && Date.now() - first < YOUNG ? '{"wait":1}' : null; // 켜진 직후에 번호를 대며 온 사람: 옛 서버가 방을 적을 때까지 기다린다. 여기서 새 방을 열면 자리를 잃는다
+}
+async function pull() { // 새 서버: 옛 서버가 적어 둔 방을 가져온다
+  for (const { k, s } of await store.takeRooms()) {
+    try { const now = Date.now(); rules.step(unpack(s, now), '', {}, [], now); rooms.set(k, { s: unpack(s, now), at: now, old: true }); console.log('이어받은 방:', k); } // 옛 규칙이 만든 방이 새 규칙에서 도는지 사본으로 먼저 본다
+    catch (e) { console.error('방을 이어받지 못함:', k, e.message); }
+  }
+}
+if (store) (function again() { if (moving || Date.now() - born > PULL) return; pulling = pull().catch(e => console.error('이어받기 실패:', e.message)).then(() => { setTimeout(again, 700); }); })();
+async function move() { // 옛 서버: 사람이 있는 방을 모두 적고, 화면이 옮겨 갈 틈을 준 뒤 꺼진다
+  if (moving) return; moving = true; const now = Date.now(); await pulling;
+  const put = async (k, b) => { for (let n = 0; n < 8; n++) try { return await store.putRoom(k, b); } catch (e) { console.error('방을 넘기지 못함:', k, e.message); await new Promise(ok => setTimeout(ok, 1000)); } };
+  await Promise.all([...rooms].filter(([k, r]) => k !== 'main' && (r.s.cup || r.s.mm && now - r.at < 60000 || Object.values(r.s.pl).some(p => !p.bot && now - p.seen < 15000))).map(([k, r]) => put(k, packRoom(r.s, now))));
+  console.log('새 서버로 넘김'); setTimeout(() => process.exit(0), 5000); // 경기 결과와 전적을 적던 것도 이 사이에 끝난다
+}
+function gather(r, ws, out) { // 새 서버: 준비 시간이 되면 옛 화면을 새로고침시키고, 다 돌아올 때까지 준비 시간을 멈춰 둔다
+  const s = r.s, now = r.at; if (r.old && s.ph === 'prep' && !s.pz) { r.old = false; r.wait = { till: now + 30000, back: new Set() }; }
+  const w = r.wait; if (!w) return; if (ws.ver === VER) w.back.add(out.id);
+  const late = Object.keys(s.pl).filter(k => !s.pl[k].bot && s.pl[k].t != null && !w.back.has(k));
+  if (!late.length || now > w.till || s.ph !== 'prep') { r.wait = null; return; }
+  s.end = now + rules.PREP + (s.rd ? 0 : rules.LINE); for (const k of late) s.pl[k].seen = now; out.up = late.length;
+}
+process.on('SIGTERM', () => store ? move() : process.exit(0));
 server.listen(process.env.PORT || 3000, () => console.log('http://localhost:' + (process.env.PORT || 3000)));
