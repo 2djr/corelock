@@ -1528,6 +1528,8 @@ console.log('규칙 점검 통과');
   for (const k of [...chars, ...maps, 'key', 'core', 'cliff', 'beam']) pic(k);
   assert.strictEqual(S.eps.length, 6); for (const [m, t, say] of S.eps) { assert(maps.includes(m), t); for (const l of say) assert(!l[0] || chars.includes(l[0]), t + ': ' + l[0]); }
   console.log('시즌 점검 통과');
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', 'news.js'), 'utf8'), { window: w }); // 업데이트 내역: 새 날짜가 위, 빈칸 없음
+  w.news.forEach(({ d, in: groups }, i) => { assert(/^\d{4}-\d\d-\d\d$/.test(d) && (!i || d < w.news[i - 1].d), '업데이트 내역 날짜 ' + d); for (const row of Object.values(groups).flat()) assert(row.length === 2 && row.every(t => typeof t === 'string' && t.trim()), '업데이트 내역 ' + d + ' ' + row); });
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', 'bios.js'), 'utf8'), { window: w }); const { rows, ...bios } = w.bios; // 캐릭터 소개: 빠진 사람, 빈칸, 겹치는 글, 이름이 바뀐 스킬
   assert.deepStrictEqual(Object.keys(bios).sort(), chars.sort(), '소개가 없는 캐릭터'); assert.strictEqual(new Set(Object.values(bios).flatMap(b => b.slice(1))).size, chars.length * (rows.length - 1), '소개 글이 서로 겹침');
   for (const id of chars) { const at = html.indexOf(`\n  ${id}: { name: '`), skill = bios[id][4].split('.')[0]; assert(bios[id].length === rows.length && bios[id].every(t => t.trim()), id); assert(html.slice(at, html.indexOf('\n  ', html.indexOf('\n    X: [', at) + 1)).includes(`: ['${skill}', `), id + '에게 없는 스킬: ' + skill); }
