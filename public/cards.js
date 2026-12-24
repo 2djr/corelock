@@ -86,6 +86,9 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
   const cup = (prize, n, t, how, o) => ({ n, t, prize, how: '신재혁배 e스포츠 대회 ' + how, now: st => st.won?.[prize] ? 1 : 0, goal: 1, ...o });
   CARDS[301] = cup('65pistol', '우승의 무대', 5, '우승', { a: 'champion', p: 'confetti', b: 'on' }); CARDS[302] = cup('66knife', '함께한 무대', 4, '참가', { a: 'together', p: 'star', b: 'on' });
   TITLES[911] = cup('66knife', '신재혁배 참가자', 4, '참가', { gr: 'cup' }); TITLES[912] = cup('65pistol', '신재혁배 챔피언', 5, '우승', { gr: 'cup' });
+  // 시즌 패스에서 받는 것(pass): 받으면 산 것처럼 bag.cs에 적힌다. 번호는 pass.js의 보상표와 같다
+  [['깨어난 코어', 'awake', 3, 'spark', 5], ['서른한 번째 신호', 'signal', 4, 'snow', 13]].forEach(([n, a, t, p, w], i) => { CARDS[311 + i] = { n, a, t, p, b: 'on', pass: 1, how: `시즌 1 패스 ${w}승` }; });
+  [['정전을 본 사람', 2, 3], ['3초를 세는 사람', 3, 9]].forEach(([n, t, w], i) => { TITLES[921 + i] = { n, t, pass: 1, how: `시즌 1 패스 ${w}승`, gr: 'pass' }; });
   // 칭호의 배지: art/card-badges.webp에서 몇 번째 칸인지(docs/game-art의 연결 목록과 같다). 상점 칭호는 도전 과제가 아니라 배지가 없다
   const BADGES = 'a cards cb char cl collection d df dm dr dy far fb fin g gf gh gun hs jp k k_knife ks low m2 m3 m4 m5 map mastery mk mv nd ob ot pf pl pw r rv sk speed sv tk tp ul w ws'.split(' '), KIND = { k: 'gun', wm: 'map', wc: 'char' },
     ONE = { 18: 'mv', 25: 'hs', 26: 'hs', 27: 'sv', 28: 'char', 29: 'char', 30: 'char', 31: 'collection', 32: 'collection', 33: 'collection', 34: 'collection', 35: 'gf', 36: 'cards', 37: 'cards', 38: 'cards', 202: 'speed', 911: 'r', 912: 'w' };
