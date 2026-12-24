@@ -416,7 +416,8 @@ body.touch #labhit{right:auto;left:184px;top:214px;width:190px;padding:5px 9px;f
 #labSk{position:sticky;top:-26px;z-index:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:0 0 16px;padding:12px 0;background:#051720}#labSk button{padding:10px 13px;text-align:left;font-size:13.5px;line-height:1.4;color:#c3d3da;border-color:#ff8a7a88;word-break:keep-all}#labSk b{display:block;font-size:17px;color:#fff}@media (max-height:560px){#labSk{grid-template-columns:repeat(4,1fr)}#labSk small{display:none}#labSk button{min-height:48px;padding:6px 10px}}
 #touch .bend{width:72px;height:72px;background:#ffd166;color:#1c1500;font-weight:700;z-index:6}body:not(.bend) #touch .bend,body:not(.car) #touch .dd{display:none}
 body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labshot{right:auto;left:184px;top:214px;width:190px;padding:5px 9px}body.touch #labshot b{font-size:15px}
-#panel #quick .new{color:#ffd984;font-weight:900}
+#panel #tutHome{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 18px;margin-top:5vh;width:clamp(290px,40vw,672px);max-width:100%;padding:12px 20px;text-align:left;font-size:16px;font-weight:700;color:#1c1500;background:#ffd166;border-left:6px solid #fff3cf}#panel #tutHome:hover{background:#fff6e7;color:#1c1500}
+#tutHome b{font-size:20px;font-weight:900}#panel #tutHome[hidden]{display:none}#tutHome:not([hidden])+#go{margin-top:12px}
 /* 에이스와 클러치: 문장(feat.js)은 화면 위쪽 32% 자리에, 글자와 그 사람의 카드는 그 아래에 */
 #feat{position:fixed;inset:0;pointer-events:none;display:none;z-index:4;color:#fff;text-align:center;--c:#ffd166;--g:linear-gradient(180deg,#fffbe6 18%,#ffd977 46%,#c9780f 54%,#ffe9a6 86%)}#feat.on{display:block;animation:ftOut .35s calc(var(--life) - .35s) both}
 #feat.k2{--c:#74f0ff;--g:linear-gradient(180deg,#fff 18%,#b6f8ff 46%,#2399b4 54%,#dcfdff 86%)}
@@ -555,8 +556,9 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <h1 aria-label="CORELOCK"><svg viewBox="0 0 641 100" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><g id="wordmark" transform="translate(17 0) skewX(-10)"><path transform="translate(0 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(78 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(156 0)" d="M0 0H58L72 14V52L58 65L76 100H48L31 65H24V100H0ZM24 21V44H48V21Z"/><path transform="translate(234 0)" d="M0 0H66V21H24V39H60V60H24V79H66V100H0Z"/><path transform="translate(312 0)" d="M0 0H24V78H63V100H0Z"/><path transform="translate(390 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(468 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(546 0)" d="M0 0H24V39L46 0H74L44 48L75 100H46L24 61V100H0Z"/></g></svg></h1>
 <div class="subhead">코어록 <i></i> 5 대 5 팀 전술 슈팅</div>
 <p class="made">이 도구는 2026 문산초 6-2 수업을 위해 제작되었습니다</p>
+<button id="tutHome" data-tut hidden><b>튜토리얼</b><span>끝까지 깨면 캐릭터 선택권 1장</span></button>
 <div id="go"><button class="cta" id="enter"><span>플레이</span><svg viewBox="0 0 40 24"><path d="M1 12h35M25 2l11 10-11 10"/></svg></button><button data-go="story" id="storyHome"><span>스토리 모드<small></small></span></button><button data-go="pass" id="passHome" hidden><span>시즌 패스<small></small></span><i></i></button></div>
-<div id="quick"><button data-tut></button><a data-lab href="?solo=1&lab=1">캐릭터 연습장</a><button id="modeBtn"></button><button data-go="armory" id="armBtn">총 스킨 뽑기</button><button data-go="options">설정</button><button id="newsBtn">업데이트 내역</button></div>
+<div id="quick"><a data-lab href="?solo=1&lab=1">캐릭터 연습장</a><button id="modeBtn"></button><button data-go="armory" id="armBtn">총 스킨 뽑기</button><button data-go="options">설정</button><button id="newsBtn">업데이트 내역</button></div>
 <button data-go="quest" id="questHome" hidden></button>
 </div>
 <div class="featured"><span id="seasonN"></span><b id="seasonT"></b><div><button id="seasonPlay"><svg viewBox="0 0 12 14" width="11" fill="currentColor" aria-hidden="true"><path d="M0 0v14l12-7z"/></svg> 예고 영상</button><button data-go="story">이야기 읽기</button></div></div>
@@ -589,6 +591,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <div class="way"><h3>대회</h3><p>참가 코드는 602입니다. 관리자가 대회를 열면 들어갈 수 있습니다.</p><button class="cta" id="pmain">대회방 들어가기</button></div>
 <div class="way" id="solohint"><h3>AI 연습전</h3><p>혼자서 AI와 2 대 2로 연습합니다.</p><a id="tosolo" class="cta" href="?solo=1">연습하기</a></div>
 <div class="way" id="storyW"><h3>스토리 모드</h3><p>시즌 1 「깨어난 코어」 여섯 화를 혼자 플레이합니다.</p><button class="cta" data-go="story">이야기 고르기</button></div>
+<div class="way" id="tutW"><h3>튜토리얼</h3><p>이동부터 장치 해체까지 아홉 단계를 하나씩 해 봅니다.<span id="tutGift"></span></p><button class="cta" data-tut>튜토리얼 하기</button></div>
 <div class="way"><h3>캐릭터 연습장</h3><p>전용 맵에서 총 반동을 잡고 스킬을 마음껏 써 봅니다.</p><a class="cta" data-lab href="?solo=1&lab=1">연습장 가기</a></div>
 </div></section>
 <section id="room" class="screen">
@@ -645,7 +648,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <div hidden><a id="toadmin" href="?admin=1">교사용 관리자 모드 ↗</a></div></section>
 <section id="guide" class="screen pane"><div class="eyeline"><em></em> FIELD MANUAL</div><h2>플레이 가이드</h2>
 <h3>라운드 승리 조건</h3><p>공격팀은 거점에 장치를 설치해 폭파하거나 상대 팀을 전멸시키세요. 수비팀은 설치를 저지하거나 장치를 해체하세요. 5라운드 후 공수를 교대하며, 6승을 먼저 거두면 승리합니다. 5대5 동점부터는 두 라운드 차로 승부가 날 때까지 연장합니다.</p>
-<h3>조작 안내</h3><div class="manual"></div><button class="cta" data-go="draft">캐릭터 선택　→</button> <button class="cta" data-tut></button></section>
+<h3>조작 안내</h3><div class="manual"></div><button class="cta" data-go="draft">캐릭터 선택　→</button> <button class="cta" data-tut>튜토리얼</button></section>
 <footer><button data-go="home">←　홈으로</button><span>CORELOCK　 /　 01</span></footer>
 </div></div>
 <script>if (/[?&]solo=1/.test(location.search)) document.write('<script src="rules.js"><\/script>'); // AI와 연습: 규칙을 브라우저로 받아 서버 없이 혼자 돌린다 (다른 방에 영향 없음)</script>
@@ -1793,7 +1796,7 @@ const FREE_CHARS = ['bolt', 'haze', 'lumi', 'sona', 'gard', 'ember'], CHAR_COST 
 // 골라서 바로 사는 값. 0이면 팔지 않는다: 신화와 초월, 기간 한정, 대회 상품, 없앤 번호
 const skinCost = (k, w) => { const s = Number.isInteger(k) && SKINS[k - 1]; return s && !s.gift && !s.cup && gunsOf(s).includes(w) && TIERS[s.t]?.cost || 0; };
 // 코어로 하는 일은 모두 여기서 한다. 로그인한 사람 것은 서버(shop.js)가, 로그인하지 않은 사람 것은 화면이 부른다. 되면 bag을 바꾸고 얻은 것을, 안 되면 그대로 두고 null을 준다
-// d: { op: 'draw' 스킨 뽑기 n, free면 한 사람에 FREE_DRAWS번 주는 무료 뽑기(쓴 횟수 bag.fu) | 'ticket' 그 등급이 꼭 나오는 뽑기권 t(로그인한 계정만) | 'skin' 스킨 골라 사기 k, w | 'cards' 배너 뽑기 n | 'char' 캐릭터 id, pick이면 코어 대신 선택권(bag.pk, 시즌 패스에서 받는다. 시즌 2 보상인 제로는 못 고른다) | 'card' 배너·칭호 tab, k | 'gift' 선물 w }, st: cards.js의 기록, ids: 모든 캐릭터
+// d: { op: 'draw' 스킨 뽑기 n, free면 한 사람에 FREE_DRAWS번 주는 무료 뽑기(쓴 횟수 bag.fu) | 'ticket' 그 등급이 꼭 나오는 뽑기권 t(로그인한 계정만) | 'tut' 튜토리얼을 다 깬 보상, 캐릭터 선택권 한 장(계정마다 한 번, 받은 표시는 bag.tk의 0번 비트. 서버는 정말 깼는지 볼 수 없다) | 'skin' 스킨 골라 사기 k, w | 'cards' 배너 뽑기 n | 'char' 캐릭터 id, pick이면 코어 대신 선택권(bag.pk, 시즌 패스와 튜토리얼에서 받는다. 시즌 2 보상인 제로는 못 고른다) | 'card' 배너·칭호 tab, k | 'gift' 선물 w }, st: cards.js의 기록, ids: 모든 캐릭터
 function trade(bag, d, BOOK, st, ids, rnd = Math.random, now = Date.now()) {
   const n = d.n === 10 ? 10 : 1, spend = c => bag.c >= c && (bag.c -= c, true), got = [];
   if (d.op === 'draw' || d.op === 'cards') {
@@ -1802,6 +1805,7 @@ function trade(bag, d, BOOK, st, ids, rnd = Math.random, now = Date.now()) {
     if (d.free ? key !== 'own' || freeLeft(bag) < n : !spend(n === 10 ? DRAW10_COST : DRAW_COST)) return null; if (d.free) bag.fu = (bag.fu || 0) + n; bag[key] = has; return got;
   }
   if (d.op === 'ticket') { const L = hasTicket(bag, d.t) ? tierLeft(bag.own, d.t) : []; if (!L.length) return null; const g = L[Math.floor(rnd() * L.length)]; if (gaveOne(bag, d.t)) bag.tk |= 1 << d.t; else bag.tg[d.t]--; bag.own[g.k + g.w] = 1; return [g]; }
+  if (d.op === 'tut') return bag.tk & 1 ? null : (bag.tk |= 1, bag.pk = (bag.pk || 0) + 1, got);
   if (d.op === 'skin') { const c = skinCost(d.k, d.w); return c && !bag.own[d.k + d.w] && spend(c) ? (bag.own[d.k + d.w] = 1, got.push({ k: d.k, w: d.w }), got) : null; }
   if (d.op === 'char') return ids.includes(d.id) && d.id !== 'zero' && !FREE_CHARS.includes(d.id) && !bag.ch[d.id] && (d.pick ? bag.pk > 0 && bag.pk-- : spend(CHAR_COST)) ? (bag.ch[d.id] = 1, got) : null;
   if (d.op === 'card') { const L = d.tab === 'c' ? BOOK.CARDS : d.tab === 't' ? BOOK.TITLES : {}, o = Number.isInteger(d.k) && L[d.k]; return o && o.cost && !BOOK.has(o, d.tab + d.k, st, bag.cs) && spend(o.cost) ? (bag.cs[d.tab + d.k] = 1, got) : null; }
@@ -5298,7 +5302,7 @@ async function pushBag() { // 끼운 것과 도전 과제가 바뀔 때마다 �
   }
   pushing = false;
 }
-function setBag(b) { peek = null; ctDirty = false; lastSig = ''; Object.assign(bag, { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0, dr: 0, tg: {}, pk: 0 }, b); if (b) store(bagKey(), bag); else loadBag(); rec = rk = null; recUI(); loadRec(); quest = null; loadQuest(); passV = null; passSn = undefined; loadPass(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); storyUI(); }
+function setBag(b) { peek = null; ctDirty = false; lastSig = ''; Object.assign(bag, { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0, dr: 0, tg: {}, pk: 0 }, b); if (b) store(bagKey(), bag); else loadBag(); rec = rk = null; recUI(); loadRec(); quest = null; loadQuest(); passV = null; passSn = undefined; loadPass(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); storyUI(); tutEnd(); tutClaim(); }
 // ---- 전적과 순위: 서버가 센 값을 받아 보여 주기만 한다 ----
 // 랭크: 빠른 매칭에서만 오르내린다(match.js, rules.js의 ranked). 1000점에서 시작하고 800점 아래로는 안 내려간다. 50점마다 한 칸, 마스터는 칸이 없다
 const RANKS = [['브론즈', '#d79a6a'], ['실버', '#c3d2dc'], ['골드', '#ffd166'], ['플래티넘', '#5fe3d0'], ['다이아', '#93a9ff'], ['마스터', '#ff7f9c']], TIER0 = 800, TIER1 = 50;
@@ -5312,7 +5316,7 @@ const NOREC = { pt: 0, g: 0, w: 0, k: 0, d: 0, a: 0, sn: 0, hn: 0 }, recOf = id 
 const kdOf = o => (o.k / Math.max(1, o.d)).toFixed(2), accOf = o => o.sn ? Math.round(o.hn / o.sn * 100) + '%' : '-';
 function recUI() {
   $('draftBtn').lastChild.textContent = bag.pk || ''; // 안 쓴 캐릭터 선택권
-  quickUI();
+  quickUI(); tutBtns();
   for (const b of $('chars').children) { const id = b.dataset.char, has = owned(id); b.classList.toggle('lock', !has); b.lastChild.textContent = !has ? id === 'zero' ? '5승' : bag.pk ? '선택권 가능' : '코어 ' + CHAR_COST : acct && rec && recOf(id).pt || ''; }
   $('bio').dataset.id = ''; markSel(); if (lobbyPanel.dataset.view === 'mine') mineUI(); if (lobbyPanel.dataset.view === 'card') profUI();
 }
@@ -5614,7 +5618,7 @@ $('mineOut').onclick = async () => {
 };
 if (!gs && !new URLSearchParams(location.search).get('admin')) api('me', { tok: acct && acct.tok, bag: acct?.up ? bag : undefined }).then(r => {
   if (!r.on) return; acctUI(); if (local) social();
-  if (!acct) { if (!seeking && !room.startsWith('p-m')) openLogin(); } else if (acct.up) { const { c, own, ch, cs, fu, tk, dr, tg, pk } = r.bag; gotBag({ c, own, ch, cs, fu, tk, dr, tg, pk }); pushBag(); loadRec(); loadQuest(); loadPass(); } else setBag(r.bag);
+  if (!acct) { if (!seeking && !room.startsWith('p-m')) openLogin(); } else if (acct.up) { const { c, own, ch, cs, fu, tk, dr, tg, pk } = r.bag; gotBag({ c, own, ch, cs, fu, tk, dr, tg, pk }); pushBag(); loadRec(); loadQuest(); loadPass(); tutClaim(); } else setBag(r.bag);
 }).catch(e => { if (e.code === 401) signOut(e.message); else if (e.code === 503) { acctUI(); if (acct && acct.up) pushBag(); } }).finally(() => { newsOk = true; });
 // 업데이트 내역(글은 news.js): 들어와서 로그인까지 마치면 한 번 뜬다. 아이디마다 본 것을 적어 두고, 내역이 늘면 다시 뜬다
 let newsOk = gs, newsFor = null; // 로그인 확인이 끝났나, 이미 살펴본 아이디
@@ -5633,7 +5637,7 @@ const selection=document.querySelector('.selection');
 function openView(name){
   lobbyPanel.dataset.view=name;
   if(name==='room'||name==='draft')$(name==='room'?'stage':'draft').prepend(selection);
-  if(name==='armory'){look.k=giftLeft()||look.k;armoryUI();} if(name==='mine')mineUI(); if(name==='card')profUI(true); if(name==='rank')rankUI(); if(name==='social')socShow(); if(name==='quest')loadQuest(); if(name==='pass')loadPass(); if(name==='story')SEASON.story($('storyL')); if(name==='home'){storyUI();giftUI();if(acct&&Date.now()>questEnd)loadQuest();}
+  if(name==='armory'){look.k=giftLeft()||look.k;armoryUI();} if(name==='mine')mineUI(); if(name==='card')profUI(true); if(name==='rank')rankUI(); if(name==='social')socShow(); if(name==='quest')loadQuest(); if(name==='pass')loadPass(); if(name==='story')SEASON.story($('storyL')); if(name==='home'){storyUI();giftUI();tutClaim();if(acct&&Date.now()>questEnd)loadQuest();}
   for(const b of $('bar').querySelectorAll('[data-go]')) b.classList.toggle('active',b.dataset.go===name);
   $('lobby').scrollTop=0;
 }
@@ -5661,7 +5665,7 @@ function lobbyUI() {
   if (spec && (S.ph === 'lobby' || S.my?.t != null)) spec = false;
   lobbyOpen = !spec && (S.ph === 'lobby' || !S.my || S.my.t == null); if (lobbyOpen && $('menu').open) $('menu').close();
   $('lobby').style.display = lobbyOpen ? 'flex' : 'none';
-  if (!lobbyOpen) { wasPlay = true; if ($('login').open) $('login').close(); if ($('news').open) $('news').close(); if (!SAGA) SEASON.shut(); return; }
+  if (!lobbyOpen) { wasPlay = true; if ($('login').open && !tut?.end) $('login').close(); if ($('news').open) $('news').close(); if (!SAGA) SEASON.shut(); return; }
   if (document.pointerLockElement) document.exitPointerLock();
   const mine = S.my && S.my.t != null;
   if (local) $('status').textContent = 'AI 연습전　 /　 2 대 2';
@@ -6800,7 +6804,7 @@ addEventListener('keydown', e => {
   if (radio && num) { radio = false; if (num <= SAYS.length) say(num - 1); return; }
   if (num && num < 4 && !shopOn()) hold(num); // 1 주무기, 2 권총, 3 칼
   if (e.code === 'KeyZ') mark();
-  if (e.code === 'Enter' && tut && !tut.end) tutGo();
+  if (e.code === 'Enter' && tut && !tut.end) $('tutSkip').click();
   if (e.code === 'KeyM') bigMap = !bigMap;
   if (e.code === 'KeyB' && S) { if (S.ph === 'prep') { shopShut = !shopShut; shopUI(); } else note('무기고는 준비 시간에만 열 수 있습니다'); }
   if (e.code === 'KeyY' && !shopOn()) inspect();
@@ -8514,18 +8518,37 @@ function tutTick() { // 규칙을 돌리기 직전마다
   local.s.end = Date.now() + (local.s.ph === 'planted' ? 35000 : local.s.ph === 'end' ? 4000 : 90000); // 시간에 쫓기지 않게 멈춰 둔다
   if (tut.end) return;
   const o = TUT[tut.i];
-  if (!tut.on) { tut.on = true; o.on?.(); $('tut').hidden = false; $('tut').className = ''; $('tutI').textContent = `튜토리얼 ${tut.i + 1} / ${TUT.length}`; $('tutT').textContent = o.t; $('tutP').innerHTML = o.p(); $('tutN').textContent = ''; $('tutSkip').textContent = tutKey('건너뛰기 (Enter)', '건너뛰기'); $('tutQuit').textContent = '그만하기'; return; }
+  if (!tut.on) { tut.on = true; o.on?.(); $('tut').hidden = false; $('tut').className = ''; $('tutI').textContent = `튜토리얼 ${tut.i + 1} / ${TUT.length}`; $('tutT').textContent = o.t; $('tutP').innerHTML = o.p(); $('tutN').textContent = ''; $('tutSkip').textContent = tutKey('건너뛰기 (Enter)', '건너뛰기') + (tutDone() ? '' : ' · 선택권 없음'); $('tutQuit').textContent = '그만하기'; return; }
   const r = o.ok(), n = Array.isArray(r) ? `${r[0]} / ${r[1]}` : ''; if ($('tutN').textContent !== n) $('tutN').textContent = n;
   if (n ? r[0] >= r[1] : r) { play('ready'); tutGo(); }
 }
 function tutGo() { // 다음 단계로
   if (!tut.on) return;
   tut.on = false; if (++tut.i < TUT.length) return;
-  tut.end = true; store('tut', 1); tutBtns(); mouse.down = mouse.right = false; keys.clear(); if (document.pointerLockElement) document.exitPointerLock();
-  $('tut').className = 'end'; $('tutI').textContent = '튜토리얼 끝'; $('tutT').textContent = '이제 경기할 준비가 됐습니다'; $('tutN').textContent = '';
-  $('tutP').innerHTML = tutKey('경기는 라운드마다 <b>준비 시간</b>으로 시작합니다. 그때 열리는 무기고에서 <b>숫자 키</b>로 총을 사세요. 조작이 헷갈리면 첫 화면의 플레이 가이드를 보면 됩니다.', '경기는 라운드마다 <b>준비 시간</b>으로 시작합니다. 그때 열리는 무기고에서 총을 눌러 사세요. 조작이 헷갈리면 첫 화면의 플레이 가이드를 보면 됩니다.');
-  $('tutSkip').textContent = 'AI와 연습하기'; $('tutQuit').textContent = '첫 화면으로';
+  tut.end = true; mouse.down = mouse.right = false; keys.clear(); if (document.pointerLockElement) document.exitPointerLock();
+  if (!tut.skip && !tutDone()) { store('tutWin', acct?.id || ''); tutBtns(); tutClaim(); } // 다 해냈다: 받을 것을 적어 두고 받는다
+  tutEnd();
 }
+function tutEnd() { // 끝난 카드. 로그인하거나 선택권을 받으면 다시 그린다
+  if (!tut?.end) return; const due = tutDue(), skip = tut.skip && !tutDone();
+  tut.next = due && !acct ? 'login' : skip ? 'again' : 'draft';
+  $('tut').className = 'end'; $('tutI').textContent = '튜토리얼 끝'; $('tutN').textContent = '';
+  $('tutT').textContent = tut.got ? '캐릭터 선택권 1장을 받았습니다' : due && !acct ? '로그인하면 캐릭터 선택권 1장을 드립니다' : skip ? '건너뛴 단계가 있습니다' : '이제 경기할 준비가 됐습니다';
+  $('tutP').innerHTML = tut.got ? '캐릭터 화면에서 갖고 싶은 캐릭터를 고르고 <b>선택권으로 받기</b>를 누르세요. 나중에 골라도 됩니다.'
+    : due ? acct ? '캐릭터 선택권을 받는 중입니다. 연결이 끊겼다면 첫 화면으로 돌아갈 때 다시 받습니다.' : '튜토리얼을 모두 깼습니다. 지금 로그인하거나 새 아이디를 만들면 바로 들어옵니다.'
+    : skip ? '아홉 단계를 건너뛰지 않고 모두 깨면 <b>캐릭터 선택권 1장</b>을 받습니다.'
+    : tutKey('경기는 라운드마다 <b>준비 시간</b>으로 시작합니다. 그때 열리는 무기고에서 <b>숫자 키</b>로 총을 사세요. 조작이 헷갈리면 첫 화면의 플레이 가이드를 보면 됩니다.', '경기는 라운드마다 <b>준비 시간</b>으로 시작합니다. 그때 열리는 무기고에서 총을 눌러 사세요. 조작이 헷갈리면 첫 화면의 플레이 가이드를 보면 됩니다.');
+  $('tutSkip').textContent = tut.next === 'login' ? '로그인하고 받기' : tut.next === 'again' ? '처음부터 다시 하기' : tut.got ? '캐릭터 고르기' : 'AI와 연습하기'; $('tutQuit').textContent = '첫 화면으로';
+}
+// 다 깬 보상: 'tutWin'에 깬 계정의 아이디(로그인 전이면 '')를 적어 두고 서버에서 받으면 지운다. 연결이 끊기거나 로그인 전에 깨도 잃지 않는다
+function tutDue() { const w = store('tutWin'); return w != null && (w === '' || w === acct?.id) && !(acct && bag.tk & 1); }
+function tutDone() { return !!(acct && bag.tk & 1) || tutDue(); }
+async function tutClaim() {
+  if (acct && bag.tk & 1 && store('tutWin') != null) store('tutWin', null); // 이미 받은 계정이면 지운다: 같은 기기를 쓰는 다음 사람에게 넘어가지 않게
+  if (!acct || !tutDue() || !await buy({ op: 'tut' })) return;
+  store('tutWin', null); play('coins'); if (tut?.end) { tut.got = true; tutEnd(); } else call1('튜토리얼 보상으로 캐릭터 선택권 1장을 받았습니다.');
+}
+function tutBtns() { for (const b of document.querySelectorAll('[data-tut]')) b.hidden = gs; $('tutW').hidden = gs; $('tutHome').hidden = gs || tutDone(); $('tutGift').textContent = tutDone() ? '' : ' 모두 깨면 캐릭터 선택권 1장을 받습니다.'; } // 첫 화면의 단추는 깨기 전까지만, 플레이 화면과 플레이 가이드의 단추는 언제나
 function tutStop(view) {
   tut = null; $('tut').hidden = true; local.s.bk = 0; step(local.s, '', { key: ADMIN_KEY }, [{ t: 'stop' }, { t: 'nobot' }], Date.now()); openView(view);
 }
@@ -8540,10 +8563,9 @@ function goalMark(x, y, col, card = 'saga') { // 벽 너머로도 보이는 마�
   ctx.save(); ctx.translate(X, Y); ctx.rotate(Math.PI / 4); ctx.fillStyle = col; ctx.strokeStyle = '#041621'; ctx.lineWidth = 3; ctx.fillRect(-9, -9, 18, 18); ctx.strokeRect(-9, -9, 18, 18); ctx.restore();
   text(Math.round(dist(me, { x, y }) / 20) + 'm', X, Y + 32, 15, col);
 }
-const tutBtns = () => { for (const b of document.querySelectorAll('[data-tut]')) { b.hidden = gs; b.textContent = store('tut') ? '튜토리얼' : '처음이면 튜토리얼'; b.classList.toggle('new', !store('tut')); } };
 tutBtns();
 for (const b of document.querySelectorAll('[data-tut]')) b.onclick = () => { if (local) tut = { i: -1 }; else location.href = (room === 'main' ? '?' : '?room=' + encodeURIComponent(room) + '&') + 'solo=1&tut=1'; };
-$('tutSkip').onclick = () => { $('tutSkip').blur(); tut.end ? tutStop('draft') : tutGo(); };
+$('tutSkip').onclick = () => { $('tutSkip').blur(); if (!tut.end) { if (tut.on) tut.skip = true; tutGo(); } else if (tut.next === 'login') openLogin(); else if (tut.next === 'again') { tutStop('home'); tut = { i: -1 }; } else tutStop('draft'); };
 $('tutQuit').onclick = goOut;
 
 // ---- 캐릭터 연습장(?solo=1&lab=1): 서버 없이 연습장 전용 맵(RANGE)에서 혼자 캐릭터와 총을 바꿔 가며 반동을 잡고 스킬을 써 본다. 규칙은 진짜 경기와 같고, 라운드가 끝나지 않으며 스킬이 끝없이 찬다 ----

@@ -38,7 +38,7 @@ async function hash(pw, salt = crypto.randomBytes(16).toString('hex')) { return 
 async function same(pw, saved) { return crypto.timingSafeEqual(Buffer.from(await hash(pw, saved.split(':')[0])), Buffer.from(saved)); }
 
 // 모양만 다듬는다. 코어와 가진 것(c, own, ch, cs)은 서버가 정하고(accounts의 change), 화면에서는 끼운 것(eq, cd, tt)과 도전 과제에서 센 것(n)만 받는다
-// v: 1이면 서버가 코어를 맡은 계정, so: 연습전 보상 [날, 횟수, 마지막 때], fu: 무료 뽑기를 쓴 횟수, tk: 쓴 뽑기권, 시즌 패스에서 받은 것(pass.js): dr 뽑기 횟수, pk 캐릭터 선택권, tg 뽑기권 { 등급: 장수 }, sp 받은 칸 { 시즌: 비트 }
+// v: 1이면 서버가 코어를 맡은 계정, so: 연습전 보상 [날, 횟수, 마지막 때], fu: 무료 뽑기를 쓴 횟수, tk: 쓴 뽑기권(0번 비트는 튜토리얼 보상을 받은 표시), 시즌 패스에서 받은 것(pass.js): dr 뽑기 횟수, pk 캐릭터 선택권, tg 뽑기권 { 등급: 장수 }, sp 받은 칸 { 시즌: 비트 }
 function cleanBag(b) {
   b = obj(b); const own = {}, ch = {}, eq = {}, no = k => Number.isInteger(k) && k > 0 && k < 100;
   for (const k of Object.keys(obj(b.own)).slice(0, 2000)) if (/^\d{1,2}[a-z]{1,12}$/.test(k) && !P.KEYS.includes(k)) own[k] = 1; // 대회 상품은 prize.js의 표에만 있다
