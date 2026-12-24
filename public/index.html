@@ -1272,7 +1272,7 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     Q: ['와이어 견인', 12, '겨눈 쪽으로 최대 13m 끌려감. 벽 앞에서 멈춤', kitAim],
     E: ['측면 반동', 16, '겨눈 거리만큼 오른쪽으로 최대 10m 튕김', kitAim],
     C: ['짚라인', 18, '6.5초간 줄을 걸어, 출발점(반경 2m)에 선 우리 팀을 겨눈 자리까지 한 번씩 끌어다 줌', kitAim],
-    X: ['프리러닝', 0, '6.5초 동안 가속하고 이동 중 총탄 피해 40% 경감', kitAim] } },
+    X: ['프리러닝', 0, '6.5초 동안 가속하고, 달리면서 쏴도 총알이 조준점으로 나가며, 이동 중 총탄 피해 40% 경감', kitAim] } },
   kiln: { name: '킬른', role: '수호', ab: {
     Q: ['파편 지대', 12, '겨눈 자리에 6초간 반경 5m. 안에서 움직이는 적은 0.5초마다 피해 4를 받고 위치가 드러남', kitAim],
     E: ['금빛 복원', 16, '10m 안의 방벽 체력을 250으로 채우고 수명을 2초 연장', kitAim],
@@ -7399,7 +7399,7 @@ function shoot() {
   const wp = WEAPONS[me.w], y0 = yaw, p0 = pitch;
   me.invT = 0; // 쏘면 투명이 풀린다 (서버도 같다)
   // 정지 상태에서는 연사와 산탄도 모두 화면 중앙으로 발사한다. 반동은 정지해도 있다 (steady()만 없음).
-  const exact = stationary() || steady();
+  const exact = stationary() || steady() || S.kit?.run && me.gnd; // 스핀들 프리러닝: 땅에서는 달려도 정확하다
   const sp = exact ? 0 : Math.max(0.2, (me.mov && wp.mv ? wp.mv : 1) * (wp.settle ? 1 - me.heat * 0.1 : 1)) * ((wp.spread * (1 + (me.run ? 2 : me.mov ? 0.5 : 0) + (me.gnd ? 0 : 3)) + (me.run ? 0.1 : me.mov ? 0.03 : 0) + (me.gnd ? 0 : inZone('grav') ? 0.45 : 0.2)) * (me.cr ? 0.7 : 1) * (aiming() ? 0.5 : 1) + me.heat * 0.003);
   for (let i = 0; i < wp.n; i++) {
     const a = exact ? yaw : yaw + (Math.random() - 0.5) * 2 * sp, dx = Math.cos(a), dy = Math.sin(a);
@@ -8218,7 +8218,7 @@ const LAB_HITS = (() => {
     pleat: [kit(30, { ...run(0, 60, 1.2, 55) }), kit(100, { d: 200 }), kit(90), kit(90)],
     tally: [kit(100, { pre: o => o.s.dr.push({ ...o.at({}, o.d, 0, 130), z: 0, w: 'smg', k: 0, t: 0 }) }), kit(100, { mate: 1 }), kit(100, { pre: o => o.s.ob.push({ id: ++o.s.seq, k: 'sensor', ...o.at({}, o.d - 70, 0, 60), z: 0, x2: 0, y2: 0, team: 0, by: o.me, at: 0 }), tip: '내 편이 놓은 감지기가 사라집니다' }), kit(100, { tip: '총을 쏴 보세요. 2.7초 동안 안 나갑니다' })],
     nacre: [kit('p', { tip: '렌즈를 바라보면 드러나지 않습니다' }), kit(100, { tip: SHOOT + '. 맞힌 쪽의 눈이 부십니다' }), kit('p', { off: 60, tip: '렌즈에서 고개를 돌리면 풀립니다' }), kit(100)],
-    spindle: [kit(170, { ev: ev() }), kit(150), kit(180, { mate: 1 }), kit(100, { ...run(Math.PI / 2, 260, 1.4), tip: SHOOT + '. 달리는 동안 피해가 줄어듭니다' })],
+    spindle: [kit(170, { ev: ev() }), kit(150), kit(180, { mate: 1 }), kit(100, { ...run(Math.PI / 2, 260, 1.4), tip: SHOOT + '. 달리면서 쏴도 정확하고 피해가 줄어듭니다' })],
     kiln: [kit('p', { tip: MOVE }), kit(100, { pre: o => { o.s.br.push({ id: ++o.s.seq, hp: 40, r: [Math.round(o.at({}, o.d - 60, 0, 90).x), Math.round(o.at({}, o.d - 60, 0, 90).y), 16, 70], z: 0, end: Date.now() + 8000, fake: 0 }); } }), kit(100, { tip: SHOOT + '. 첫 발은 피해 8로 줄어듭니다' }), kit(100, { mate: 1, tip: SHOOT + '. 첫 발은 피해 8로 줄어듭니다' })],
     ratchet: [kit(100, { ev: o => [o.shoot(500), o.shoot(1100), o.shoot(1700)], tip: '세 번째 발이 더 아픕니다' }), kit('p', { tip: MOVE }), kit(100, { tip: SHOOT + '. 첫 발이 방탄복으로 바뀝니다' }), kit('p', { tip: '톱날에서 나오면 피해가 멈춥니다' })],
     chime: [kit('p', { tip: '총을 쏘면 위치가 드러납니다' }), kit(80, { mate: 1 }), kit(100, { ev: shoot(700), tip: '총을 쏴 보세요. 1.3초 동안 안 나갑니다' }), kit(100, { mate: 1, ev: o => [o.shoot(700), o.shoot(1300)] })],

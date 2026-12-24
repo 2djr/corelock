@@ -755,6 +755,12 @@ console.log('규칙 점검 통과');
     ctx.shoot();
     assert.notEqual(shots.at(-1), pitch);
   }
+  for (const key of Object.keys(weapons)) for (const [run, gnd] of [[true, true], [false, true], [true, false]]) { // 스핀들 프리러닝: 땅에서 달릴 때만 정확하다
+    Object.assign(ctx.me, { w: key, gnd, pvx: 195, mov: true, run: true }); ctx.S.kit = { run, buffs: [] }; ctx.pitch = 0.12;
+    shots.length = 0; ctx.shoot();
+    assert.equal(shots.every(angle => angle === 0.12), run && gnd, `${key} 프리러닝 ${run}, 땅 ${gnd}`);
+  }
+  delete ctx.S.kit; ctx.me.run = false;
   // 위에서 내려다보거나 아래에서 올려다봐도 조준점이 놓인 부위에 맞는다 (높이를 둘레에서 재면 머리가 빗나간다)
   for (const f of ['function rayCircle(', 'function rayPlat(']) vm.runInContext(html.slice(html.indexOf(f), html.indexOf('\n}', html.indexOf(f)) + 2), ctx);
   const sent = [];
