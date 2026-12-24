@@ -11,7 +11,7 @@
 
 /* 시곗바늘: 제목 앞에는 열두 시 직전의 두 바늘, 지금 메뉴에는 바늘 끝 */
 .eyeline em{width:20px;height:20px;transform:none;border-radius:50%;background:conic-gradient(from -18deg,#ffd984 0 18deg,transparent 0),radial-gradient(circle,#0000 58%,#d9c8ff 60%);clip-path:none}
-#bar nav button.active:after{bottom:-1px;height:14px;inset-inline:calc(50% - 5px);background:#ffd984;clip-path:polygon(50% 0,100% 100%,0 100%)}
+#bar nav button.active:after{bottom:-1px;height:9px;inset-inline:calc(50% - 5px);background:#ffd984;clip-path:polygon(50% 0,100% 100%,0 100%)}
 #bar{border-color:#b79cff4d;background:#0d0a1e59}
 
 /* 단추 */

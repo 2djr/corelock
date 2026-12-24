@@ -1645,6 +1645,7 @@ console.log('규칙 점검 통과');
   for (const k of [...chars, ...maps, 'key', 'core', 'cliff', 'beam']) pic(k);
   assert.strictEqual(S.eps.length, 6); for (const [m, t, say] of S.eps) { assert(maps.includes(m), t); for (const l of say) assert(!l[0] || chars.includes(l[0]), t + ': ' + l[0]); }
   { // 시즌 3: season3.js가 season.js에 끼워진다
+    for (const n of [1, 2, 3]) { const o = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public/news.js'), 'utf8'), { window: o, SN: n }); assert.strictEqual(['2027-01-06', '2026-12-30'].filter(d => o.news.some(x => x.d === d)).length, n - 1, '시즌 소식은 그 시즌부터'); assert(o.news.every((x, i) => !i || x.d < o.news[i - 1].d), '시즌 소식 순서'); }
     const w3 = {}; for (const f of ['season3', 'season']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', f + '.js'), 'utf8'), { window: w3 }); const T = w3.season, has = k => T.pics.includes(k) ? assert(fs.existsSync(path.join(__dirname, 'public/art', `season3-${k}.webp`)), k) : pic(k);
     for (const c of chars) assert(T.says[c]?.trim(), '시즌 3 한마디가 없는 캐릭터 ' + c); assert.deepStrictEqual(Object.keys(T.map).sort(), [...maps].sort()); assert.strictEqual(T.eps.length, 6); assert.notStrictEqual(T.name, S.name);
     for (const k of [...T.scenes, ...T.cast, ...T.pics]) has(k); for (const [m, t, say] of T.eps) { has(m); for (const [who, line, act, to] of say) { assert(line.trim() && (!who || chars.includes(who) || T.names[who]) && (!act || ['dark', 'light', 'shake', 'knock', 'tick'].includes(act)), t + ': ' + line); if (who) has(who); if (to) has(to); } }
