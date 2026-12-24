@@ -78,6 +78,7 @@ function wears(p, w) { var k = (p.eq && p.eq[w]) || 0; return LOCK_PRIZE && PRIZ
 var CUP_PAPER = { c301: '65pistol', c302: '66knife', t911: '66knife', t912: '65pistol' }; // 대회 배너와 칭호(cards.js의 prize): 그 상품을 받은 계정만 낄 수 있다
 function paper(p, f, key) { var n = p[f] || 1, z = CUP_PAPER[key + n]; return p.no && p.no[key + n] || LOCK_PRIZE && z && (p.won || []).indexOf(z) < 0 ? 1 : n; } // 끼운 배너와 칭호. p.no: 코어로 사는 것 가운데 아직 안 산 것
 var ZERO = 83, ZERO_RESET = 'match'; // 제로: 이 총으로 쓰러뜨린 수(p.zk)만큼 총의 모습이 자란다. 성능에는 쓰지 않는다. ZERO_RESET: 'match' 경기, 'round' 라운드, 'death' 쓰러질 때 처음으로
+function tallyOf(p, k) { return k === REQUIEM ? p.rq || 0 : k === ZERO ? p.zk || 0 : 0; } // 이 스킨에 뜨는 킬수나 단계
 var REQUIEM = 63; // 옆면에 누적 킬수가 뜨는 총. 이 총으로 쓰러뜨린 수만 센다
 var WIN_CORE = 100, WIN_CORE_BOT = 20; // 경기(라운드가 아니라)를 이기면 받는 코어. 봇하고만 한 경기는 적게
 // 도전 과제: 이번 경기에서 한 일을 사람마다 센다(이름의 뜻은 cards.js의 과제 표). 화면이 늘어난 만큼 계정(bag.n)에 더한다
@@ -1497,7 +1498,7 @@ function step(s, id, me, evs, now) {
   if (s.cup && now - s.cup.at >= 400) { cupSync(s, now); camSync(s, now); }
   if (s.cup && admin && me.tv) s.cup.tv = now; // 중계 창이 이어져 있다
   var pl = [];
-  for (i in s.pl) { var m = s.pl[i]; pl.push([i, m.n, m.t, m.c, Math.round(m.x), Math.round(m.y), +m.a.toFixed(2), m.hp, m.al, m.k, m.d, m.w, m.cr, m.u || 0, m.ar || 0, m.z || 0, m.pg || 0, m.cz || 0, m.as || 0, flags(m, s.pz || now), skinOf(m), m.bot ? -1 : paper(m, 'cd', 'c'), paper(m, 'tt', 't'), m.ok || 0, m.acct ? m.tg || '' : 0, m.tl || 0, skinOf(m) === REQUIEM ? m.rq || 0 : skinOf(m) === ZERO ? m.zk || 0 : 0, m.pi || 0].concat(!m.bot && (!p || p.t == null || p.t === m.t) ? [m.hs || 0, m.hs & 4 ? wears(m, 'knife') : 0] : [])); } // 탄약과 칼 스킨은 같은 편과 관전자에게만 보낸다
+  for (i in s.pl) { var m = s.pl[i]; pl.push([i, m.n, m.t, m.c, Math.round(m.x), Math.round(m.y), +m.a.toFixed(2), m.hp, m.al, m.k, m.d, m.w, m.cr, m.u || 0, m.ar || 0, m.z || 0, m.pg || 0, m.cz || 0, m.as || 0, flags(m, s.pz || now), skinOf(m), m.bot ? -1 : paper(m, 'cd', 'c'), paper(m, 'tt', 't'), m.ok || 0, m.acct ? m.tg || '' : 0, m.tl || 0, tallyOf(m, skinOf(m)), m.pi || 0].concat(!m.bot && (!p || p.t == null || p.t === m.t) ? [m.hs || 0, m.hs & 4 ? wears(m, 'knife') : 0] : [])); } // 탄약과 칼 스킨은 같은 편과 관전자에게만 보낸다
   if (p && p.ctN) { p.ctN = 0; p.ctT = now; }
   var since = num(me.q) ? me.q : s.seq;
   return {
@@ -1515,7 +1516,7 @@ function step(s, id, me, evs, now) {
     sm: s.sm.map(function (o) { var a = [Math.round(o.x), Math.round(o.y), o.r, Math.round(o.z || 0)]; a.push(o.f == null ? null : o.f, o.team == null ? null : o.team); return a; }), br: s.br.map(function (o) { o.dur = o.dur || Math.max(1, o.end - now); return o.r.concat([o.id, o.hp, o.fake || 0, o.fold || 0, Math.round(o.z || 0), o.team == null ? null : o.team, clamp(Math.ceil((o.end - (s.pz || now)) / o.dur * 20), 1, 20)], o.mir ? [o.mir] : []); }) /* 끝의 둘: 세운 팀, 남은 시간(20분의 몇) */,
     ob: (s.ob || []).map(function (o) { return [o.id, o.k, o.x, o.y, o.team, o.x2, o.y2, o.by, Math.round(o.z || 0)]; }),
     rv: s.rv.map(function (o) { return [o.x, o.y, o.r, o.team]; }),
-    orb: s.orb || [], tp: pads(s) || [], dw: s.dw || [], tn: s.tn && (s.ph === 'live' || s.ph === 'planted') && trainMs(s, s.pz || now) >= 0 ? trainMs(s, s.pz || now) : undefined, gt: s.gnT && s.gnT.length ? s.gnT.map(function (t) { return Math.max(0, t - (s.pz || now)); }) : undefined, lv: s.lv ? s.lv.ph === 1 || s.lv.ph === 2 ? [s.lv.op, s.lv.k, s.lv.i, s.lv.ph] : [s.lv.op] : undefined, sk: p && p.sk ? p.sk : [0, 0, 0], sl: s.ph === 'prep' && p && p.bl && p.bl.length ? p.bl[p.bl.length - 1].slice(0, 3) : null, gn: (p && p.gn) || [0, null], g2: p && stow(p) ? [stow(p)[0], gunSkin(p, stow(p))] : null, // 넣어 둔 총 [총, 스킨]
+    orb: s.orb || [], tp: pads(s) || [], dw: s.dw || [], tn: s.tn && (s.ph === 'live' || s.ph === 'planted') && trainMs(s, s.pz || now) >= 0 ? trainMs(s, s.pz || now) : undefined, gt: s.gnT && s.gnT.length ? s.gnT.map(function (t) { return Math.max(0, t - (s.pz || now)); }) : undefined, lv: s.lv ? s.lv.ph === 1 || s.lv.ph === 2 ? [s.lv.op, s.lv.k, s.lv.i, s.lv.ph] : [s.lv.op] : undefined, sk: p && p.sk ? p.sk : [0, 0, 0], sl: s.ph === 'prep' && p && p.bl && p.bl.length ? p.bl[p.bl.length - 1].slice(0, 3) : null, gn: (p && p.gn) || [0, null], g2: p && stow(p) ? [stow(p)[0], gunSkin(p, stow(p)), tallyOf(p, gunSkin(p, stow(p)))] : null, // 넣어 둔 총 [총, 스킨, 총에 뜨는 킬수]
     gs: s.ph === 'prep' ? Object.keys(s.pl).filter(function (k) { return s.pl[k].t != null && stow(s.pl[k]); }).map(function (k) { var g = stow(s.pl[k]); return [k, g[0], gunSkin(s.pl[k], g)]; }) : undefined, // 모두의 넣어 둔 총: 화면이 미리 구워 두도록 준비 시간에만
     ask: s.ph === 'prep' && p && p.t != null ? Object.keys(s.pl).filter(function (k) { return s.pl[k].t === p.t && s.pl[k].ask; }).map(function (k) { return [k, s.pl[k].ask]; }) : undefined, // 우리 팀의 총 요청 [누가, 무엇을]. 준비 시간에만 보낸다
     kn: s.ph === 'prep' ? Object.keys(s.pl).map(function (k) { return wears(s.pl[k], 'knife'); }).filter(function (k, i, a) { return FIN_SEC[k] && a.indexOf(k) === i; }) : undefined, // 이 방의 마무리 있는 칼 스킨. 손에 든 총과 달리 줄에 없어, 화면이 미리 준비하도록 준비 시간에만 알린다
