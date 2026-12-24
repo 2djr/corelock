@@ -1108,14 +1108,16 @@ console.log('규칙 점검 통과');
 
 { // 창이나 계정 두 개로 코어 불리기: 같은 브라우저, 같은 계정, 가만히 져 주는 상대, 같은 상대를 되풀이해 이기기
   const K = { key: sb.ADMIN_KEY }, H = 3600000; let now = 40 * 24 * H;
-  const play = (men, quit) => { // men: [팀, 브라우저, 계정, 쏜 횟수]. 0팀이 6라운드를 이긴다. 0팀 첫 사람이 받는 [코어, 까닭]과 전적을 센 경기인지
+  let end = null; const play = (men, quit, ff) => { // men: [팀, 브라우저, 계정, 쏜 횟수]. 0팀이 6라운드를 이긴다. 0팀 첫 사람이 받는 [코어, 까닭]과 전적을 센 경기인지
     const s = sb.newRoom(), ids = men.map(([team, dev]) => sb.step(s, '', {}, [{ t: 'pick', team, char: 'bolt' }, { t: 'acct', dev }], now).id); men.forEach((m, i) => { s.pl[ids[i]].acct = m[2]; });
     sb.step(s, '', K, [{ t: 'start', map: 'depot' }], now += 1000); men.forEach((m, i) => { s.pl[ids[i]].sn = m[3]; });
     for (let r = 1; r < 6; r++) { sb.startRound(s, now); if (quit && r === 2) delete s.pl[ids[1]]; }
-    sb.finish(s, 0, '', now += 1000); const late = sb.step(s, '', {}, [{ t: 'pick', team: 0, char: 'iron' }], now); assert(!late.rw || !late.rw[1], '끝난 뒤에 들어온 사람은 받지 않는다');
+    if (ff) { s.rd = 4; s.sc = [3, 1]; now += 1000; men.forEach((m, i) => m[0] && sb.step(s, ids[i], {}, [{ t: 'ff' }], now)); assert.strictEqual(s.ph, 'over'); } else sb.finish(s, 0, '', now += 1000); end = s; const late = sb.step(s, '', {}, [{ t: 'pick', team: 0, char: 'iron' }], now); assert(!late.rw || !late.rw[1], '끝난 뒤에 들어온 사람은 받지 않는다');
     return [...sb.step(s, ids[0], {}, [], now).rw].slice(1).concat(s.vs).join();
   };
   const A = [0, 'd1', 'kim', 30];
+  { const out = play([A, [1, 'd2', 'ff1', 30], [1, 'd3', 'ff2', 30]], 0, 1), row = sb.tally(end).find(r => r.id === 'kim'); // 상대가 항복한 경기
+    assert.strictEqual(out, '0,0,1,1', '항복으로 이기면 코어가 없다'); assert.strictEqual(JSON.stringify(sb.payout(end)), '{"kim":0}'); assert.deepStrictEqual([row.w, row.pw], [1, 1], '전적과 시즌 패스 승리는 센다'); }
   assert.strictEqual(play([A, [1, 'd1', 'lee', 30]]), '20,2,0', '같은 브라우저의 두 창'); assert.strictEqual(play([A, [1, 'd2', 'kim', 30]]), '20,2,0', '같은 계정');
   assert.strictEqual(play([A, [1, 'd2', 'lee', 1]]), '20,2,0', '가만히 서서 져 주는 계정');
   assert.strictEqual(play([A, [1, 'd1', 'lee', 30], [1, 'd3', 'park', 30]]), '100,0,1', '진짜 상대가 함께 있으면 그대로'); assert.strictEqual(play([A, [1, 'd2', 'quit', 30]], true), '100,0,1', '지다가 나간 상대');
@@ -1696,7 +1698,11 @@ console.log('규칙 점검 통과');
     const [on, css] = at('2026-12-30T00:00:00+09:00'); assert(on && /^#[0-9a-f]{6} #[0-9a-f]{6}88 #58acff #fff$/.test(css) && !css.includes('7df4e5') && !css.includes('0a1c27'), '시즌 2 색 ' + css);
     assert(at('2026-12-25T00:00:00+09:00', 'localhost')[0], '시즌 2 미리 보기');
     const css3 = at('2027-01-06T00:00:00+09:00')[1]; assert.strictEqual(at('2027-01-05T23:59:59+09:00')[1], css, '시즌 3이 일찍 켜짐'); assert(/^#[0-9a-f]{6} #[0-9a-f]{6}88 #58acff #fff$/.test(css3) && css3 !== css && !css3.includes('7df4e5'), '시즌 3 색 ' + css3);
-    assert.strictEqual(at('2026-12-25T00:00:00+09:00', 'localhost', '?season=3')[1], css3); assert(!at('2026-12-25T00:00:00+09:00', undefined, '?season=3')[0] && at('2026-12-25T00:00:00+09:00', undefined, '?season=3')[1].startsWith('#7df4e5'), '실제 게임에서는 미리 보기가 안 된다');
+    assert.strictEqual(at('2026-12-25T00:00:00+09:00', 'localhost', '?season=3')[1], css3); { // 예고편 첫 공개는 28일 13시부터 시즌 2가 열릴 때까지, 하늘은 시즌 2의 하루마다 한 걸음
+      const say = (now, host = 'corelock-6yy7.onrender.com', search = '?premiere=1&day=7') => vm.runInNewContext(code + ';[premiereOn(Date.now()), skyDay(Date.now())].join()', { Date: { now: () => Date.parse(now), parse: Date.parse }, location: { hostname: host, search } });
+      assert.deepStrictEqual(['2026-12-28T12:59:59', '2026-12-28T13:00:00', '2026-12-29T23:59:59', '2026-12-30T00:00:00', '2027-01-02T23:59:59', '2027-01-05T23:59:59'].map(t => say(t + '+09:00')), ['false,0', 'true,0', 'true,0', 'false,0', 'false,3', 'false,6'], '예고편 첫 공개와 하늘의 날짜');
+      assert.strictEqual(say('2026-12-25T00:00:00+09:00', 'localhost'), 'true,6', '내 컴퓨터에서 미리 보기'); }
+    assert(!at('2026-12-25T00:00:00+09:00', undefined, '?season=3')[0] && at('2026-12-25T00:00:00+09:00', undefined, '?season=3')[1].startsWith('#7df4e5'), '실제 게임에서는 미리 보기가 안 된다');
   }
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', 'news.js'), 'utf8'), { window: w }); // 업데이트 내역: 새 날짜가 위, 빈칸 없음
   w.news.forEach(({ d, in: groups }, i) => { assert(/^\d{4}-\d\d-\d\d$/.test(d) && (!i || d < w.news[i - 1].d), '업데이트 내역 날짜 ' + d); for (const row of Object.values(groups).flat()) assert(row.length === 2 && row.every(t => typeof t === 'string' && t.trim()), '업데이트 내역 ' + d + ' ' + row); });
