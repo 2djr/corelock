@@ -5665,7 +5665,7 @@ function lobbyUI() {
   if (spec && (S.ph === 'lobby' || S.my?.t != null)) spec = false;
   lobbyOpen = !spec && (S.ph === 'lobby' || !S.my || S.my.t == null); if (lobbyOpen && $('menu').open) $('menu').close();
   $('lobby').style.display = lobbyOpen ? 'flex' : 'none';
-  if (!lobbyOpen) { wasPlay = true; if ($('login').open) $('login').close(); if ($('news').open) $('news').close(); if (!SAGA) SEASON.shut(); return; }
+  if (!lobbyOpen) { wasPlay = true; if ($('login').open && !tut?.end) $('login').close(); if ($('news').open) $('news').close(); if (!SAGA) SEASON.shut(); return; }
   if (document.pointerLockElement) document.exitPointerLock();
   const mine = S.my && S.my.t != null;
   if (local) $('status').textContent = 'AI 연습전　 /　 2 대 2';

@@ -1256,7 +1256,7 @@ console.log('규칙 점검 통과');
     { // 튜토리얼 보상: 계정마다 캐릭터 선택권 한 장, 한 번만. 받은 표시는 화면이 지우지 못한다
       const keep = row.bag, r = await Promise.allSettled([1, 2, 3].map(() => buy({ op: 'tut' }))); assert.strictEqual(r.filter(o => o.value).length, 1); assert.deepStrictEqual([row.bag.pk, row.bag.tk, row.bag.c], [1, 1, keep.c]);
       await api.save({ tok: b.tok, bag: { tk: 0, pk: 9 } }); await no(buy({ op: 'tut' }), 400); assert.strictEqual(row.bag.pk, 1);
-      await buy({ op: 'char', id: 'grav', pick: true }); assert(row.bag.ch.grav && row.bag.pk === 0); await no(buy({ op: 'tut' }), 400); row.bag = keep;
+      await buy({ op: 'char', id: 'moth', pick: true }); assert(row.bag.ch.moth && row.bag.pk === 0); await no(buy({ op: 'tut' }), 400); row.bag = keep;
     }
     { // 뽑기권: 계정마다 신화와 초월 하나씩. 그 등급의 없는 것만 나오고, 기간 한정과 대회 스킨은 안 나온다. 쓴 표시는 화면이 지우지 못한다
       const keep = row.bag, { SKINS, SKIN_GUNS } = new Function(html.slice(html.indexOf('// SKINS-BEGIN'), html.indexOf('// SKINS-END')) + '; return { SKINS, SKIN_GUNS };')(), of = t => SKINS.flatMap((s, i) => s.t === t && !s.gift && !s.cup ? SKIN_GUNS.map(w => i + 1 + w) : []);
