@@ -4,6 +4,7 @@ const sb = vm.createContext({ Math, JSON, Date, String, isFinite });
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), sb);
 const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
 const MAPS = new Function(html.slice(html.indexOf('// MAPS-BEGIN'), html.indexOf('// MAPS-END')) + '; return MAPS;')();
+for (const m of Object.values(MAPS)) m.from = 0; // 시즌 맵도 열린 것으로 보고 점검한다
 const src = html.slice(html.indexOf('// MAPS-BEGIN'), html.indexOf('// MAPS-END'));
 assert(src.includes('v * 13 / 10')); const MAPS1 = new Function(src.replace('v * 13 / 10', 'v') + '; return MAPS;')(); // 키우기 전 크기의 맵
 // 규칙 점검의 좌표는 키우기 전 크기로 적혀 있어서 그 맵으로 돌리고(규칙은 크기와 상관없다), 맵 점검과 봇 경기는 실제 크기로 돌린다
@@ -175,6 +176,10 @@ assert.strictEqual(s2.pl[c1].c, 'haze'); assert.notStrictEqual(s2.pl[c2].c, 'haz
 sb.step(s2, c2, {}, [{ t: 'pick', team: 0, char: 'haze' }], 2); assert.notStrictEqual(s2.pl[c2].c, 'haze');
 
 use(MAPS);
+{ // 시즌 맵: from 전에는 고를 수도, 랜덤으로 나올 수도 없다
+  const M = { ...MAPS, park: { ...MAPS.park, from: Date.now() + 1e6 } }, r = sb.newRoom(); use(M); for (let i = 0; i < 60; i++) { sb.begin(r, i % 2 ? 'park' : '', 1); assert.notStrictEqual(r.map, 'park', '아직 열리지 않은 맵'); }
+  M.park.from = Date.now() - 1; sb.begin(r, 'park', 1); assert.strictEqual(r.map, 'park', '열린 맵'); use(MAPS);
+}
 // 맵 점검: 시작 위치가 벽에 안 걸리고, 공격 진영에서 수비 진영과 두 거점까지 걸어갈 수 있어야 함
 const hit = (x, y, [rx, ry, w, h]) => { const px = Math.max(rx, Math.min(x, rx + w)), py = Math.max(ry, Math.min(y, ry + h)); return (x - px) ** 2 + (y - py) ** 2 < 14 * 14; };
 for (const [id, m] of Object.entries(MAPS)) {

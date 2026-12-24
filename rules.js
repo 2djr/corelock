@@ -361,8 +361,9 @@ function cupDo(s, e, now) { // 관리자가 하는 일
     c.men.forEach(function (o) { if (c.old[o.n] != null) { cupTeam(c, o, c.old[o.n]); delete c.old[o.n]; } });
   }
 }
+function mapIds() { return Object.keys(MAPS).filter(function (k) { return !(GEO && GEO[k] && GEO[k].from > Date.now()); }); } // 지금 열려 있는 맵. 시즌 맵은 index.html MAPS의 from(여는 때)이 지나야 나온다
 function begin(s, want, now) { // 경기 시작. 없는 맵이나 빈 값이면 아무 맵이나
-  var ids = Object.keys(MAPS); s.map = ids.indexOf(want) >= 0 ? want : ids[Math.floor(Math.random() * ids.length)];
+  var ids = mapIds(); s.map = ids.indexOf(want) >= 0 ? want : ids[Math.floor(Math.random() * ids.length)];
   s.sc = [0, 0]; s.rd = 0; s.gid = now; s.gap = [0, 0]; s.vs = 0; s.gone = []; s.men = [[], []];
   for (var j in s.pl) { s.pl[j].ok = 0; s.pl[j].rc = null; s.pl[j].k = 0; s.pl[j].zk = 0; s.pl[j].d = 0; s.pl[j].as = 0; s.pl[j].sn = s.pl[j].hn = 0; s.pl[j].hw = 1; s.pl[j].cr = START_CR; s.pl[j].w = 'pistol'; s.pl[j].wk = s.pl[j].o = null; s.pl[j].u = 0; s.pl[j].ar = 0; s.pl[j].sk = null; }
   startRound(s, now); // 캐릭터는 대기실에서 고르고, 시작하면 바로 1라운드 준비 시간
@@ -1175,7 +1176,7 @@ function step(s, id, me, evs, now) {
     var e = evs[i] || {}; tagZ();
     // 경기 시작과 중지, 맵, 봇은 관리자만. 단, 학생 방(s.free)에서는 방장이 한다
     if (admin || (id === hostOf(s) && (s.war ? { start: 1, map: 1 } : { start: 1, stop: 1, bot: 1, nobot: 1, map: 1, out: 1 })[e.t])) {
-      var ids = Object.keys(MAPS);
+      var ids = mapIds();
       if (e.t === 'start' && s.ph === 'lobby' && (admin ? teamOf(s, 0).length || teamOf(s, 1).length : p.t != null && !waiting(s, id).length) && (!s.war || warReady(s)) && (!s.cup || cupReady(s, now))) {
         begin(s, e.map == null ? s.pick : e.map, now); // 방장은 대기방에서 고른 맵, 관리자는 자기 화면에서 고른 맵
       }
