@@ -1188,14 +1188,14 @@ console.log('규칙 점검 통과');
   const no = (p, code) => assert.rejects(p, e => e.code === code && !!e.msg);
   const bag = { c: 300, own: { '19rifle': 1, '<b>': 1 }, ch: { iron: 1, '<b>': 1 }, eq: { rifle: 19, knife: 4 }, cs: { c2: 1, '<b>': 1 }, n: { k: 7.5, k_rifle: 3, sw: 0, k_x9: 1, w: '<b>', '<b>': 1 }, cd: 2, tt: 1e9, last: 'g1' };
   const a = await api.enter({ id: ' Hong1 ', pw: 'secret1', bag });
-  assert.strictEqual(a.id, 'hong1'); assert.deepStrictEqual(a.bag, { c: 300, own: { '19rifle': 1 }, ch: { iron: 1 }, eq: { rifle: 19 }, cs: { c2: 1 }, n: { k: 7, k_rifle: 3 }, cd: 2, tt: 1, last: 0, v: 1, so: [0, 0, 0], fu: 0, tk: 0 });
+  assert.strictEqual(a.id, 'hong1'); assert.deepStrictEqual(a.bag, { c: 300, own: { '19rifle': 1 }, ch: { iron: 1 }, eq: { rifle: 19 }, cs: { c2: 1 }, n: { k: 7, k_rifle: 3 }, cd: 2, tt: 1, last: 0, v: 1, so: [0, 0, 0], fu: 0, tk: 0, dr: 0, tg: {}, sp: {} });
   assert(!JSON.stringify([...rows]).includes('secret1') && !JSON.stringify([...rows]).includes(a.tok), '비밀번호와 열쇠를 그대로 저장하면 안 됨');
   assert(a.fresh); await no(api.enter({ id: '<b>', pw: 'secret1' }), 400); await no(api.enter({ id: 'kim', pw: '123' }), 400);
   await no(api.enter({ id: 'hong1', pw: 'wrong-pw' }), 401);
   const b = await api.enter({ id: 'hong1', pw: 'secret1' }); assert.strictEqual(b.bag.c, 300); assert(!b.fresh); assert(b.bag.own['65pistol'], '받은 대회 상품은 어디서 들어와도 있다');
   await no(api.me({ tok: a.tok }), 401); await no(api.save({ tok: a.tok, bag: {} }), 401); // 다른 기기에서 로그인하면 앞의 열쇠는 못 쓴다
   // 코어와 가진 것은 서버만 바꾼다: 화면이 고쳐서 보내도 끼운 것과 과제만 받는다
-  await api.save({ tok: b.tok, bag: { ...bag, c: 9e6, own: { '19rifle': 1, '59rifle': 1 }, ch: { grav: 1 }, cs: { c21: 1 }, eq: { rifle: 59, knife: 4 }, n: { k: 9 }, v: 0, so: [0, -99, 0], fu: -90 } });
+  await api.save({ tok: b.tok, bag: { ...bag, c: 9e6, own: { '19rifle': 1, '59rifle': 1 }, ch: { grav: 1 }, cs: { c21: 1 }, eq: { rifle: 59, knife: 4 }, n: { k: 9 }, v: 0, so: [0, -99, 0], fu: -90, dr: 500, tg: { 4: 9 }, sp: {} } });
   { const m = (await api.me({ tok: b.tok, bag: { c: 2000, own: { '19rifle': 1 }, ch: { iron: 1 }, cs: { c2: 1 } } })).bag; assert.deepStrictEqual([m.c, m.own['59rifle'], m.ch, m.cs, m.eq, m.n], [300, undefined, { iron: 1 }, { c2: 1 }, {}, { k: 9 }]); }
   { // 상점: 값이 맞게 빠지고, 못 사는 것은 그대로다. 한꺼번에 눌러도 가진 코어만큼만
     const buy = d => api.shop({ tok: b.tok, ...d }), row = rows.get('hong1'); await no(api.shop({ op: 'draw' }), 401);
@@ -1306,6 +1306,31 @@ console.log('규칙 점검 통과');
   };
   await run(memory(), '메모리');
   if (process.env.TEST_DATABASE_URL) { const pool = new (require('pg').Pool)({ connectionString: process.env.TEST_DATABASE_URL }); await pool.query('DROP TABLE IF EXISTS friends, profiles, clans, wars, clan_week; ' + TABLES); await run(socialStore((q, v) => pool.query(q, v)), 'Postgres'); await pool.end(); }
+})().catch(e => { console.error(e); process.exit(1); });
+
+(async () => { // 시즌 패스: 이긴 만큼만 열리고, 한꺼번에 눌러도 한 번만 받고, 받은 뽑기와 뽑기권을 쓸 수 있고, 시즌이 끝나면 승리 수가 멈춘다
+  const Q = require('./pass'), P = require('./prize'), A = require('./accounts'), w = {}; new Function('window', fs.readFileSync(path.join(__dirname, 'public/cards.js'), 'utf8'))(w); const { CARDS, TITLES } = w.cardBook(['bolt'], x => x);
+  assert.deepStrictEqual(Q.S1.R.map(r => [r.k, r.n || r.t || r.id].join()), 'core,100 draw,2 title,921 core,200 card,311 draw,3 tick,2 core,300 title,922 draw,10 core,400 draw,5 card,312 draw,20 gun,83sniper'.split(' '), '재혁 님이 정한 보상표');
+  assert.strictEqual(Q.S1.R.length, P.WINS); Q.S1.R.forEach((r, i) => { const o = r.k === 'card' ? CARDS[r.id] : r.k === 'title' ? TITLES[r.id] : null; if (o) assert(o.pass && !o.cost && o.how === `시즌 1 패스 ${i + 1}승`, '배너와 칭호의 글이 보상표와 다르다'); });
+  const run = async (mk, name) => {
+    const { store, wins } = await mk(), live = { gear() {}, won() {}, poke() {}, each() {}, all: () => new Map() }, api = A.accounts(store, live), no = (p, code = 400) => assert.rejects(p, e => e.code === code && !!e.msg);
+    const { tok } = await api.enter({ id: 'pass1', pw: 'secret1', bag: { dr: 999, tg: { 2: 9 }, sp: { 1: 1 }, fu: 900, c: 5000 } }), go = i => api.pass({ tok, i }), bag = async () => (await store.byId('pass1')).bag; { const b = await bag(); assert.deepStrictEqual([b.c, b.dr, b.tg, b.sp, b.fu], [0, 0, {}, {}, 0], '화면이 지어낸 뽑기와 코어는 받지 않는다'); }
+    let v = await go(); assert.deepStrictEqual([v.w, v.R.length, v.R.some(r => r.got)], [0, 15, false]); assert.strictEqual((await api.pass({})).w, 0); await no(api.pass({ tok: 'x' }), 401); await no(go(0));
+    await wins(7); assert.strictEqual((await go()).w, 7); for (const i of [7, 14, -1, 1.5, '0', '__proto__', 99]) await no(go(i));
+    const all = await Promise.allSettled([0, 1, 2, 3, 4, 5, 6, 0, 1, 3, 5, 6, 0, 0, 0].map(go)); assert.strictEqual(all.filter(r => r.value).length, 7, '한꺼번에 눌러도 칸마다 한 번'); let b = await bag(); assert.deepStrictEqual([b.c, b.dr, b.tg, b.cs, b.sp], [300, 5, { 2: 1 }, { t921: 1, c311: 1 }, { 1: 127 }]);
+    await api.save({ tok, bag: { sp: {}, dr: 99, tg: { 4: 5 }, cs: {}, cd: 311, tt: 921 } }); b = await bag(); assert.deepStrictEqual([b.sp, b.dr, b.tg, b.cd], [{ 1: 127 }, 5, { 2: 1 }, 311], '화면이 받은 표시를 지우지 못한다'); await no(go(0));
+    const g = await api.gearOf('pass1'); assert(!g.no.c311 && !g.no.t921 && g.no.c312 && g.no.t922, '안 받은 배너와 칭호는 남에게 보이지 않는다');
+    const buy = d => api.shop({ tok, ...d }), { SKINS } = new Function(html.slice(html.indexOf('// SKINS-BEGIN'), html.indexOf('// SKINS-END')) + '; return { SKINS };')(); let r = await buy({ op: 'ticket', t: 2 }); assert.strictEqual(SKINS[r.got[0].k - 1].t, 2); assert.strictEqual(r.bag.tg[2], 0); await no(buy({ op: 'ticket', t: 2 })); await buy({ op: 'ticket', t: 4 }); await no(buy({ op: 'ticket', t: 4 }));
+    await buy({ op: 'draw', n: 10, free: true }); for (let i = 0; i < 5; i++) r = await buy({ op: 'draw', n: 1, free: true }); assert.deepStrictEqual([r.bag.c, r.bag.fu], [300, 15]); await no(buy({ op: 'draw', n: 1, free: true }));
+    await wins(15); v = await go(); assert(v.w === 15 && v.R[14].got && !v.R[13].got); await no(go(14)); for (let i = 7; i < 14; i++) await go(i); b = await bag(); assert.deepStrictEqual([b.c, b.dr, b.sp], [1000, 40, { 1: 16383 }]);
+    r = await buy({ op: 'draw', n: 10, free: true }); assert.strictEqual(r.bag.c, 1000); await store.end?.(); console.log('시즌 패스 점검 통과 (' + name + ')');
+  };
+  await run(async () => { const rows = new Map(), W = {}, C = {}, find = t => [...rows.values()].find(r => r.tok === t); return { wins: async n => { W.pass1 = n; }, store: { add: async (id, pw, tok, bag) => !rows.has(id) && !!rows.set(id, { id, pw, tok, bag }), byId: async id => rows.get(id), byTok: async t => find(t), setTok: async (id, t) => { rows.get(id).tok = t; }, stats: async () => [], prizesOf: async () => [],
+    swapBag: async (id, was, bag) => { await null; const r = rows.get(id), ok = JSON.stringify(r.bag) === JSON.stringify(was); if (ok) r.bag = structuredClone(bag); return ok; }, copyPass: async id => { C[id] = W[id] || 0; }, passWins: async id => C[id] || 0 } }; }, '메모리');
+  { let t = Date.parse('2026-12-31T23:59:59+09:00'), w = 3, c = 0; const bag = { c: 0, sp: {}, cs: {}, tg: {}, dr: 0 }, api = Q.pass({ copyPass: async () => { c = w; }, passWins: async () => c, byId: async () => ({ bag }) }, async t => t, async (id, f) => (f(bag), bag), async (id, b) => b, (code, msg) => Object.assign(new Error(msg), { code, msg }), () => t);
+    await api.pass({ tok: 'a' }); t += 1000; w = 9; const v = await api.pass({ tok: 'a' }); assert.deepStrictEqual([v.w, v.over], [3, true], '시즌이 끝난 뒤의 승리는 세지 않는다'); await api.pass({ tok: 'a', i: 0 }); assert.strictEqual(bag.c, 100, '끝난 뒤에도 열린 칸은 받을 수 있다'); }
+  if (process.env.TEST_DATABASE_URL) await run(async () => { const store = A.pgStore(process.env.TEST_DATABASE_URL), pool = new (require('pg').Pool)({ connectionString: process.env.TEST_DATABASE_URL }); await store.byId('pass1'); await pool.query("DELETE FROM accounts WHERE id = 'pass1'; DELETE FROM stats WHERE id = 'pass1'; DELETE FROM pass WHERE id = 'pass1'"); store.end = () => pool.end();
+    return { store, wins: async n => { await pool.query("INSERT INTO stats (id, ch, nm, w) VALUES ('pass1', 'bolt', 'p', $1) ON CONFLICT (id, ch) DO UPDATE SET w = $1", [n]); } }; }, 'Postgres');
 })().catch(e => { console.error(e); process.exit(1); });
 
 (async () => { // 오늘의 퀘스트: 무엇을 세는지, 채워야 받는지, 한 번만 받는지, 날이 바뀌면 새로 시작하는지. TEST_DATABASE_URL이 있으면 실제 Postgres로도 본다
