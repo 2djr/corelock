@@ -27,7 +27,7 @@ var PARTS = { head: 2.5, body: 1, legs: 0.75 }; // 맞은 부위별 피해 배�
 var ARMOR = { vest1: { price: 400, ar: 25 }, vest2: { price: 900, ar: 50 } }, WALL_HP = 250;
 var START_CR = 800, WIN_CR = 3000, LOSE_CR = 1900, KILL_CR = 200, MAX_CR = 9000, LOSE_STREAK = 500; // 2연패 +500, 3연패부터 +1000
 var CD_OK = { bolt: '볼트', haze: '헤이즈', lumi: '루미', sona: '소나', gard: '가드', ember: '엠버', frost: '프로스트', spark: '스파크', iron: '아이언', veil: '베일', arc: '아크', mist: '미스트', fuse: '퓨즈', warden: '워든', howser: '하우저', mirror: '미러', hawk: '호크', grav: '그래비', blink: '블링크', scout: '스카우트', moth: '모스', keel: '킬', ink: '잉크', chime: '차임', ratchet: '래칫', kiln: '킬른', spindle: '스핀들', nacre: '네이커', tally: '탤리', pleat: '플리트', zero: '제로' }; // 앞 여섯 명은 처음부터 쓰는 캐릭터(index.html의 FREE_CHARS와 짝).  캐릭터 목록. 스킬 내용은 index.html의 CHARS
-var ZERO_AT = Date.parse('2027-01-01T00:00:00+09:00'); // 제로(시즌 2에서 5승하면 받는다)를 고를 수 있는 때. index.html의 S2AT와 같다
+var ZERO_AT = typeof S2 !== 'undefined' && S2 ? 0 : Infinity; // 제로(시즌 2에서 5승하면 받는다)를 고를 수 있는 때. 화면은 시즌 2 스위치를, 서버는 prize.js END를 따른다(server.js)
 function charOk(c) { return Object.prototype.hasOwnProperty.call(CD_OK, c) && (c !== 'zero' || Date.now() >= ZERO_AT); }
 var ULT = 4; // 필살기 필요 점수(라운드마다 +1, 처치마다 +1, 구슬을 먹으면 +1)
 var TEAM = ['레드', '블루'];
@@ -469,7 +469,7 @@ function oweTick(s, now) { // 밀린 3초가 끝나면 쌓인 피해가 한 번�
     left.forEach(function (o) { if (q.al && s.pl[o[0]]) wound(s, s.pl[o[0]], q, o[1], o[2], o[3], now); }); }
 }
 // ---- 제로의 멈춘 연막: 3초 동안 겉면에 닿은 총알(누구 것이든)이 그 자리에 섰다가, 한꺼번에 가던 길을 마저 간다 ----
-var SWAP = 1000, SWAP_FAR = 800; // 제로의 C: 이만큼 뒤에, 이만큼 안에서 (index.html의 swapAim과 같다)
+var SWAP_MS = 1000, SWAP_FAR = 800; // 제로의 C: 이만큼 뒤에, 이만큼 안에서 (index.html의 swapAim과 같다)
 var HOLD = 3000, HUNG_MAX = 40, HUNG_CAP = 70; // HUNG_CAP: 한 번에 풀려난 총알들이 한 사람에게 주는 피해의 끝
 function hang(s, id, p, x1, y1, z1, x2, y2, z2, now) { // 총알이 멈출 연막이 길에 있으면 거기 세우고 멈춘 자리를 돌려준다. 연막은 높이 10을 가운데로 하는 공이다 (index.html의 그림과 같다)
   var d = [x2 - x1, y2 - y1, z2 - z1], len = Math.hypot(d[0], d[1], d[2]) || 1, at = 1, o = null; p.hung = 0;
@@ -859,7 +859,7 @@ function kitCast(s,id,p,k,now,range) {
     case 'moth3': field(250,6000);break;
     case 'zero0': s.sm.push({team:p.t,x:x,y:y,z:flAt(s,x,y,pz),r:95,end:now+7000,hold:now+HOLD,hung:[]});break;
     case 'zero1': p.debt=now+3000;p.owe=[];break;
-    case 'zero2': var mark=swapMark(s,p,now); if(mark){(s.swp=s.swp||[]).push({a:id,b:mark,at:now+SWAP}); swapNews(s,0,id,mark);} break;
+    case 'zero2': var mark=swapMark(s,p,now); if(mark){(s.swp=s.swp||[]).push({a:id,b:mark,at:now+SWAP_MS}); swapNews(s,0,id,mark);} break;
     case 'zero3': if(s.open)shutWalls(s,now); var ox=Math.round(p.x),oy=Math.round(p.y);s.open={r:[ox-OPEN_R,oy-OPEN_R,ox+OPEN_R,oy+OPEN_R],at:now+1000,end:now+4000,on:0};break;
   }
 }

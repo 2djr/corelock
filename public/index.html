@@ -1355,7 +1355,7 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     C: ['자리 맞바꾸기', 18, '조준점 가까이 있는 40m 안의 적과 1초 뒤 자리를 맞바꿈. 그 사이 적이 벽 뒤로 숨거나 누가 쓰러지면 끊김', () => swapAim()],
     X: ['모두 열림', 0, '1초 뒤 내 둘레 22m 네모 안의 벽이 3초간 모두 사라짐. 서로 보이고, 지나가고, 쏠 수 있음', kitAim] } }
 };
-const inSeason = id => S2 || id !== 'zero'; // 다음 시즌의 캐릭터는 고르는 화면마다 숨긴다. 서버도 그날까지 받지 않는다(rules.js ZERO_AT)
+const inSeason = id => S2 || id !== 'zero'; // 다음 시즌의 캐릭터는 고르는 화면마다 숨긴다. 서버도 그때까지 받지 않는다(rules.js ZERO_AT)
 const SRC = { burn: '화염', boom: '폭발', knife: '칼', fall: '잔해' }; // 사망 요약에 나오는 스킬 피해 이름
 
 // 총 성능. 가격과 피해량은 rules.js의 WEAPONS와 같아야 한다 (실제 판정은 서버 값).
@@ -3384,8 +3384,8 @@ function buildClassicMap(put) {
       cutBox(x,z,w,d,WALLH,stained(i),houses);
       if (gable) hipRoof(x,z,w,d,WALLH);
       else { // 평평한 지붕: 난간과 환풍기
-        for (const r of [[x-2,z-2,w+4,5],[x-2,z+d-3,w+4,5],[x-2,z-2,5,d+4],[x+w-3,z-2,5,d+4]]) box(...r,7,th.wall[1],walls,WALLH);
-        for (let k=0;k<Math.min(4,w*d/14000);k++) box(x+w*(.2+.6*((k*.37+i*.21)%1))-14,z+d*(.25+.5*((k*.61+i*.13)%1))-11,28,22,16+k%2*12,k%2?'#aab3bd':'#7d8794',walls,WALLH,'#8a939e');
+        for (const r of [[x-2,z-2,w+4,5],[x-2,z+d-3,w+4,5],[x-2,z-2,5,d+4],[x+w-3,z-2,5,d+4]]) cutBox(...r,7,th.wall[1],walls,WALLH);
+        for (let k=0;k<Math.min(4,w*d/14000);k++) cutBox(x+w*(.2+.6*((k*.37+i*.21)%1))-14,z+d*(.25+.5*((k*.61+i*.13)%1))-11,28,22,16+k%2*12,k%2?'#aab3bd':'#7d8794',walls,WALLH,'#8a939e');
       }
     } else if (i>=4 && Math.min(w,d)>=55 && Math.max(w,d)<=156) cutBox(x,z,w,d,WALLH,'#ffffff',crates);
     else (i<4?box:cutBox)(x,z,w,d,WALLH,i<4?th.edge[1]:'#ffffff');
@@ -5026,7 +5026,7 @@ function showBio(id) {
     '<article><kbd>'+key+'</kbd><div><b>'+name+'</b><small>'+(key==='X'?'필살기':cd+'초')+'</small><p>'+desc+'</p></div></article>').join('');
   bioTab($('bio').classList.contains('tell'));
   if (owned(id)) return;
-  if (id === 'zero') { const p = document.createElement('p'); p.className = 'rec'; p.textContent = '시즌 2에서 5승하면 받습니다. 코어나 선택권으로는 받을 수 없습니다'; $('skills').children[2].after(p); return; }
+  if (id === 'zero') { const p = document.createElement('p'); p.className = 'rec'; p.textContent = '시즌 2에서 5승하면 받습니다'; $('skills').children[2].after(p); return; }
   const b = document.createElement('button'), short = CHAR_COST - bag.c;
   b.className = 'cta'; b.disabled = short > 0; b.textContent = short > 0 ? `코어 ${short} 더 모으면 살 수 있음` : `코어 ${CHAR_COST}으로 사기`; b.onclick = () => buyChar(id);
   $('skills').children[2].after(b);
@@ -6413,7 +6413,7 @@ let baking = Promise.resolve(); // 한 번에 하나씩: 여러 스킨이 모여
 const bakeApex = (deco, all = 1) => { for (const n in SND) if (ac && n.startsWith('x_' + deco) && (all || !/show\d?$/.test(n)) && !(n in SB)) { SB[n] = null; baking = baking.then(() => bake(n)).catch(() => {}); } return baking; }; // all 0: 남의 스킨은 둘러보기 소리를 굽지 않는다
 let voices = 0, showing, hushT = 0; // hushT: 이때까지 로비 음악을 줄인다
 const sndKind = n => /^[ghf]_|^(whiz|rico|hit|head|kill|hurt|armor|death|heart|knife|stab|draw|blade|magout|magin|slide|shell|pump|bolt|pickup)$/.test(n) ? 'gun' : /^((step|snow|grass|metal)\d|jump|land)$/.test(n) ? 'step' : /^x_|^(chime|reveal|roar|finhit)$/.test(n) ? 'skin'
-  : /^c_|^(boom|flash|blind|heal|ping|slowp|root|sil|push|block|warn|pull|crush|hvy|stop|scan|chain|tele|smoke|burn|ice|wall|crash|grav|ward|trap|place)$/.test(n) ? 'skill' : 'info'; // 소리 설정의 갈래. 새 소리는 여기에도 넣는다(없으면 장치·알림)
+  : /^c_|^(boom|flash|blind|heal|ping|slowp|root|sil|push|block|warn|pull|crush|hvy|stop|scan|chain|tele|smoke|burn|ice|wall|crash|grav|ward|trap|place|z(hang|thaw|owe|pay|free|last|shut|link|swap|cut))$/.test(n) ? 'skill' : 'info'; // 소리 설정의 갈래. 새 소리는 여기에도 넣는다(없으면 장치·알림)
 const loud = kind => OPT.vol * OPT[kind];
 function play(name, v = 1, pan = 0, o = {}) { // o: rate 빠르기, lp 먹먹함, at 몇 초 뒤, from 몇 초 자리부터. 돌려주는 stop()으로 끊는다
   v *= loud(sndKind(name)); if (!ac || !SB[name] || !(v >= 0.01) || voices > (pan || o.lp ? 30 : 60)) return null;
@@ -7183,7 +7183,7 @@ function rainFall(dt) { // 폭우: 내 둘레에만 내린다. 지붕 밑에는 
 }
 // ---- 제로 ----
 const newSmz = () => { const m = newSmk(); m.uniforms.time = { value: 0 }; return m; }; // 멈춘 연막은 제 시계를 따로 가진다: 멈춘 3초 동안 겉면의 구름도 멈춘다
-const zeroArc = new THREE.TorusGeometry(1, .026, 4, 3, TAU / 3 - .3).rotateX(P2), hungs = []; let zeroClock = {}, zeroOpen = null; // hungs: 멈춰 있는 총알
+const zeroArc = new THREE.TorusGeometry(1, .026, 4, 3, TAU / 3 - .3).rotateX(P2), hungRing = new THREE.TorusGeometry(8, 1.1, 4, 14).rotateY(P2), hungs = []; let zeroClock = {}, zeroOpen = null; // hungs: 멈춰 있는 총알
 const IVORY = '#fff0d4', CORAL = '#ff8f78';
 function iceAt(dx, dy, slope) { // 내가 쏘는 탄이 멈춘 연막 겉면에 닿는 수평 거리. rules.js의 hang과 같은 셈
   const n = Math.hypot(1, slope), wait = S.pz ? 0 : performance.now() - leftAt; let best = Infinity;
@@ -7210,8 +7210,8 @@ function swapSeen([how, a, b, ...p], now) {
 }
 function swapDraw(now, dt) { // 두 사람을 잇는 줄과 발밑의 끊긴 고리. 고리가 다 오므라들면 바뀐다
   for (let i = swaps.length - 1; i >= 0; i--) { const o = swaps[i], k = (now - o.t) / 1000, a = manOf(o.a), b = manOf(o.b); if (k > 1.6 || !a || !b) { swaps.splice(i, 1); continue; }
-    const u = Math.min(1, k), za = a.z || 0, zb = b.z || 0, L = Math.hypot(b.x - a.x, b.y - a.y, zb - za) || 1;
-    for (const [w, c, al] of [[1.1, '#ffffff', .9], [4.5 - 2.5 * u, u > .7 ? CORAL : IVORY, .3 + .25 * Math.sin(now / 40)]]) { const m = addM(unitBox, null, c, al); m.scale.set(L, w, w); m.position.set((a.x + b.x) / 2, (za + zb) / 2 + 15, (a.y + b.y) / 2); m.rotation.set(0, -Math.atan2(b.y - a.y, b.x - a.x), Math.asin((zb - za) / L), 'YXZ'); dyn.add(m); }
+    const u = Math.min(1, k), za = a.z || 0, zb = b.z || 0, L = Math.hypot(b.x - a.x, b.y - a.y, zb - za) || 1, cut = Math.min(.4, 70 / L), s0 = o.a === myId ? cut : 0, s1 = o.b === myId ? 1 - cut : 1, mid = (s0 + s1) / 2; // 내 눈앞에서는 줄이 화면을 가리지 않게 조금 떨어져서 시작한다
+    for (const [w, c, al] of [[1.1, '#ffffff', .9], [4.5 - 2.5 * u, u > .7 ? CORAL : IVORY, .3 + .25 * Math.sin(now / 40)]]) { const m = addM(unitBox, null, c, al); m.scale.set(L * (s1 - s0), w, w); m.position.set(a.x + (b.x - a.x) * mid, za + (zb - za) * mid + 15, a.y + (b.y - a.y) * mid); m.rotation.set(0, -Math.atan2(b.y - a.y, b.x - a.x), Math.asin((zb - za) / L), 'YXZ'); dyn.add(m); }
     for (const [q, z, d] of [[a, za, 1], [b, zb, -1]]) prop('octa', q.x, z + 3, q.y, d * k * 5, 1.9 - 1.1 * u);
     for (let n = rate(34 + 40 * u, dt); n > 0; n--) { const f = Math.random(), side = Math.random() < .5; emit('shard', 1, { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, h: za + (zb - za) * f + 15 - fl0(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f), hr: 4, vx: (b.x - a.x) * (side ? .5 : -.5), vy: (b.y - a.y) * (side ? .5 : -.5), life: [.25, .4], s: [3, 1], c: [side ? IVORY : CORAL], spin: 8 }); } }
 }
@@ -7233,9 +7233,11 @@ function zeroSmoke(m, x, y, r, z, hold, dt, now) { // 멈춘 동안은 끊긴 �
 const edgeGeo = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0); { const p = edgeGeo.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const k = p.getY(i) > .5 ? 0 : 1; c.push(k, k, k); } edgeGeo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); }
 const openLine = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false }), openEdge = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, vertexColors: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
 function zeroFrame(now, dt) {
+  for (const b of hungs) b.k1 = Math.min(1, Math.max(.12, Math.hypot(b.x - camera.position.x, b.y - camera.position.z) / 170)); // 코앞에 멈춘 총알이 화면을 가리지 않게
+  for (const b of hungs) for (const [geo, c, w, h] of [[unitBox, '#2a2522', 15, 4.4], [hungRing, foeOf(b.team) ? '#ff4d5e' : '#3f9bff', 1, 1]]) { const m = addM(geo, null, c, 1); const o = 9 * b.k1; m.scale.set(w, h, h).multiplyScalar(b.k1); m.position.set(b.x - Math.cos(b.a) * o, b.h - b.k * o, b.y - Math.sin(b.a) * o); m.rotation.set(0, -b.a, Math.atan(b.k), 'YXZ'); dyn.add(m); } // 밝은 연막 위에서도 보이게 짙은 총알에 편 색 고리를 두른다
   for (const b of hungs) if (now >= b.next) { // 멈춘 총알: 어디로 날아갈지 앞길이 가늘게 보인다
     b.next = now + 230; const dx = Math.cos(b.a), dy = Math.sin(b.a), at = d => [b.x + dx * d, b.h + b.k * d, b.y + dy * d], c = foeOf(b.team) ? CORAL : IVORY, d = b.k < 0 ? Math.min(420, -b.h / b.k) : 420;
-    beam(at(-9), at(3), 3.2, '#ffffff', .46, { w1: 3.2 }); beam(at(-16), at(3), 6, c, .46, { w1: 6, a: .7 }); emit('star', 1, { x: b.x - dx * 4, y: b.y - dy * 4, h: b.h - fl0(b.x, b.y), life: [.3, .34], s: [13, 9], c: [c], spin: 1.5 }); beam(at(0), at(d), 1.5, c, .46, { w1: 1.5, a: .75 }); }
+    beam(at(-16 * b.k1), at(3), 6 * b.k1, c, .46, { w1: 6 * b.k1, a: .7 }); beam(at(0), at(d), 1.5 * b.k1, c, .46, { w1: 1.5, a: .75 }); }
   swapDraw(now, dt); if (hungs.length && !S.sm.some(o => o[6] > 0)) hungs.length = 0; if (!S.sm.length) zeroClock = {};
   const o = S.open, key = o && o.slice(0, 4).join(); // ---- 모두 열림 ----
   if (zeroOpen && zeroOpen.key !== key) { // 벽이 돌아왔다
