@@ -5017,9 +5017,9 @@ let apexRT; const apexLive = (d, t, W, H) => { const k = Math.min(1, 1280 / W), 
 const STAND = { width: 960, height: 420 }, seatHome = renderer.domElement.parentNode;
 function seat(host = seatHome) { const el = renderer.domElement; if (el.parentNode !== host) { host.prepend(el); fitView(); } }
 function fitView() { if (renderer.domElement.parentNode.id === 'gunView') renderer.setDrawingBufferSize(STAND.width, STAND.height, 1); else renderer.setDrawingBufferSize(innerWidth, innerHeight, 1); }
-let lookHour = null; function hourPreview(spin) { // 무기고의 "마무리 보기": 뒤의 배경이 맵 대신 조각난다. 총은 그 위에 그대로
-  if (lookHour?.t !== look.fin) lookHour = { t: look.fin, five: look.n > 4, at: new THREE.Vector3(8, -2, 0).add(boothCam.position), M: 1, fov: 75 }; const bg = booth.background;
-  zeroSky(look.k).draw(lookHour, Math.max(.001, performance.now() / 1000 - look.fin), boothCam, { map: () => { spin.visible = false; renderer.render(booth, boothCam); spin.visible = true; }, folk: () => { booth.background = null; renderer.clearDepth(); renderer.render(booth, boothCam); booth.background = bg; }, few: slowWindows > 1 || leanEffects });
+let lookHour = null; function hourPreview(spin) { // 무기고의 "마무리 보기": 뒤의 배경이 맵 대신 조각난다. 제로의 총은 그 위에 그대로
+  if (lookHour?.t !== look.fin) lookHour = { t: look.fin, five: look.n > 4, at: new THREE.Vector3(8, -2, 0).add(boothCam.position), M: 1, fov: 75, view: Math.PI, room: 1 }; const bg = booth.background, T = Math.max(.001, performance.now() / 1000 - look.fin), fx = zeroSky(look.k), p = boothCam.position.clone(), q = boothCam.quaternion.clone(), v = boothCam.fov, away = fx.shoot?.(lookHour, T, boothCam); lookHour.fov = away ? lookHour.lens : 75; // 경기처럼 카메라가 장면을 도는 동안에는 총을 숨긴다
+  fx.draw(lookHour, T, boothCam, { map: () => { spin.visible = false; renderer.render(booth, boothCam); spin.visible = true; }, folk: () => { if (away) return; booth.background = null; renderer.clearDepth(); renderer.render(booth, boothCam); booth.background = bg; }, few: slowWindows > 1 || leanEffects }); boothCam.position.copy(p); boothCam.quaternion.copy(q); boothCam.fov = v; boothCam.updateProjectionMatrix();
 }
 function shootGun(held, w, k, cv, turn, show = 0) { // show: 둘러보기를 시작한 뒤 초
   const W = cv.width, H = cv.height, [spin, len] = onStand(held, turn);
