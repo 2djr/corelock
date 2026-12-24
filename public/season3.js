@@ -99,10 +99,12 @@ const eps = [
   ]],
 ];
 
-// ---- 예고 영상 50초. K는 season.js가 넘겨 주는 그리는 도구 ----
+// ---- 예고 영상 57초. K는 season.js가 넘겨 주는 그리는 도구. 하루와 기관총은 게임 안에서 찍은 필름(art/season3-film.webm)이고, 찍는 도구와 순서는 공유 폴더 corelock-web/시즌-3/예고편/에 있다 ----
+// CUTS: [예고편에서 시작, 끝, 필름에서 시작]. 필름의 장면 순서와 길이가 바뀌면 여기만 고친다
+const CUTS = [[15, 18.4, 0], [18.4, 27.6, 3.4], [33.7, 43.3, 12.6]];
 function draw(x, t, K) {
-  const { fill, bg, night, glow, man, say, bits, embers, jolt, flash, shade, low, pics, cl, S, OUT, H1, CAST, W, HH, FONT } = K, V = '205,170,255', Y = '255,205,120';
-  const fade = (a, b) => fill(INK, S(t, a, b)), big = (s, a, o) => say(s, 600, 54, { in: a, w: 900, ...o });
+  const { fill, bg, night, glow, man, say, bits, embers, jolt, flash, shade, low, film, cl, S, OUT, H1, CAST, W, HH, FONT } = K, V = '205,170,255', Y = '255,205,120';
+  const fade = (a, b) => fill(INK, S(t, a, b)), left = (s, y, size, a, o) => say(s, y, size, { in: a, x: 72, al: 'left', ...o });
   const dusk = k => { x.globalCompositeOperation = 'multiply'; fill(`rgb(${255 - 75 * k | 0},${255 - 115 * k | 0},${255 - 25 * k | 0})`); x.globalCompositeOperation = 'source-over'; }; // 시즌 1의 맵 그림에 보랏빛 저녁을 입힌다
   const petals = a => bits(40, (i, p, q, r) => { x.save(); x.globalAlpha = a * (.35 + r * .6); x.translate(p * W, q * HH); x.rotate(i * 1.7); x.fillStyle = r > .5 ? '#f3dcff' : '#cdb2f5'; x.beginPath(); x.ellipse(0, 0, 4 + r * 7, 2 + r * 3.4, 0, 0, 7); x.fill(); x.restore(); }); // 떨어지다 멈춘 꽃잎: 시각 t를 안 쓴다
   const hand = (cx, cy, r, ang, w) => { x.save(); x.translate(cx, cy); x.rotate(ang); x.fillStyle = '#1b1430'; x.beginPath(); x.moveTo(-w, r * .16); x.lineTo(-w * .6, -r * .8); x.lineTo(0, -r); x.lineTo(w * .6, -r * .8); x.lineTo(w, r * .16); x.closePath(); x.fill(); x.restore(); };
@@ -111,60 +113,84 @@ function draw(x, t, K) {
     for (let i = 0; i < 60; i++) { const L = i % 5 ? .04 : .13, c = Math.cos(i * Math.PI / 30), s = Math.sin(i * Math.PI / 30); x.lineWidth = i % 5 ? 2 : r * .024; x.beginPath(); x.moveTo(cx + c * r * .92, cy + s * r * .92); x.lineTo(cx + c * r * (.92 - L), cy + s * r * (.92 - L)); x.stroke(); }
     hand(cx, cy, r * .5, -.012, r * .035); hand(cx, cy, r * .74, -sec * Math.PI / 1800, r * .026); x.save(); x.translate(cx, cy); x.rotate(-sec * Math.PI / 30); x.fillStyle = '#c8452f'; x.fillRect(-r * .008, -r * .84, r * .016, r * 1.02); x.restore(); x.beginPath(); x.arc(cx, cy, r * .05, 0, 7); x.fillStyle = '#2b2040'; x.fill(); x.restore();
   };
+  const reel = (k = .22) => { if (!film()) bg('street', 1.15, .5, .5); if (k) dusk(k); }; // 필름을 못 받았으면 멈춘 거리 그림 위에 글자만 나온다
+  const side = () => { const g = x.createLinearGradient(0, 400, 0, HH); g.addColorStop(0, 'rgba(12,8,26,0)'); g.addColorStop(.75, 'rgba(12,8,26,.88)'); x.fillStyle = g; x.fillRect(-60, 400, W + 120, 380); };
 
-  if (t < 5) { // 하늘에 매달린 도시, 깜빡이는 불 하나
-    const z = 1.02 + t * .05; bg('rope', z, .53, .3); const wx = (W - W * z) * .53 + W * z * .528, wy = (HH - HH * z) * .3 + HH * z * .403; for (const a of [1.2, 1.7, 2.2, 3.4, 3.9, 4.4]) glow(wx, wy, 190, Y, .95 * S(t, a, a + .06) * (1 - S(t, a + .2, a + .4)));
-    glow(wx, wy, 70, Y, .5); embers(.4, V); shade(); fill(INK, 1 - S(t, 0, 1.1)); low('하늘에 거꾸로 매달린 도시.', .9, 4.8); fade(4.7, 5);
-  } else if (t < 9.6) { // 멈춘 거리
-    const u = t - 5; bg('street', 1.24 - u * .045, .5, .62); petals(1); shade(); flash(5, .4, '#efe2ff', .8); low('그곳의 저녁은 백 년째 끝나지 않는다.', 5.4, 9.4); fade(9.3, 9.6);
-  } else if (t < 14) { // 열두 시 3초 전. 바늘이 3초에 한 번 움찔하고 돌아온다
-    const n = Math.max(0, ...[10.6, 12.1, 13.3].map(a => t < a ? 0 : (1 - S(t, a, a + .55)) * Math.min(1, (t - a) * 14))); fill('#140e26'); glow(640, 330, 620, V, .3); for (const a of [10.6, 12.1, 13.3]) jolt(a, 5, .3); clock(640, 310, 226 + (t - 9.6) * 5, 3 - n * .85); glow(640, 310, 420, Y, .14 + n * .3); shade(); low('시계는 열두 시, 3초 전.', 10, 13.8); fade(13.7, 14);
-  } else if (t < 19) { // 하루
-    const u = t - 14, on = OUT(t, 15.5, .5); bg('street', 1.3 - u * .01, .5, .5); night(.75 * (1 - on)); petals(.7); if (u > 1.5) glow(890, 330, 460, Y, .32 * on);
-    if (u < 1.5) for (const a of [14.2, 14.6, 15]) { const k = t - a; if (k > 0 && k < .5) { x.globalAlpha = 1 - k / .5; x.strokeStyle = GOLD; x.lineWidth = 4; x.beginPath(); x.arc(890, 330, 30 + k * 460, 0, 7); x.stroke(); x.globalAlpha = 1; } }
-    man('haru', 890, 806 + (1 - on) * 420 + Math.sin(t * 2.2) * 3, 790, { a: cl(on * 2) }); flash(15.5, .35, '#fff3da', .7);
-    say('“거기 몇 시야?”', 300, 58, { in: 15.9, x: 96, al: 'left', w: 900 }); say('문을 두드린 아이, 하루', 372, 30, { in: 16.7, x: 98, al: 'left', w: 700, col: GOLD }); fade(18.7, 19);
-  } else if (t < 26) { // 줄을 걸고, 달리고, 잇고, 두드린다
-    const k = Math.min(3, Math.floor((t - 19) / 1.75)), a = 19 + k * 1.75, u = t - a, [scene, who, side, txt] = [['mill', 'spindle', 1, '하늘로 줄을 걸고'], ['street', 'blink', 0, '멈춘 골목을 달리고'], ['tower', 'kiln', 1, '부러진 바늘을 잇고'], ['summit', 'moth', 0, '등불로 대답한다']][k];
-    if (k) jolt(a, 9, .4); bg(scene, 1.2 - u * .04, side ? .2 : .8, .4); dusk(k === 0 || k === 3 ? .9 : .35); const s = OUT(t, a + .05, .45); man(who, (side ? 940 : 340) + (side ? 1 : -1) * ((1 - s) * 520 - u * 12), 980, 930, { a: cl(s * 2) });
-    if (k === 0) { x.strokeStyle = '#fff6e0'; x.lineWidth = 3; x.shadowColor = GOLD; x.shadowBlur = 18; x.beginPath(); x.moveTo(-20, 690); x.quadraticCurveTo(420, 520, 40 + 900 * OUT(t, a + .15, .8), 640 - 640 * OUT(t, a + .15, .8)); x.stroke(); x.shadowBlur = 0; }
-    if (k === 2) glow(620, 300, 380, Y, .5 * S(t, a + .7, a + 1) + .1); if (k === 3) for (const b of [.5, .8, 1.1]) glow(420, 420, 420, Y, .6 * S(t, a + b, a + b + .06) * (1 - S(t, a + b + .1, a + b + .26)));
-    shade(); big(txt, a + .1); flash(a, .2, '#efe2ff', .6);
-  } else if (t < 33.4) { // 두 편의 새 이유
-    const u = t - 26, half = (left, k, body) => { x.save(); x.beginPath(); const e = 90; if (left) { x.moveTo(0, 0); x.lineTo(W / 2 + e, 0); x.lineTo(W / 2 - e, HH); x.lineTo(0, HH); } else { x.moveTo(W / 2 + e + 7, 0); x.lineTo(W, 0); x.lineTo(W, HH); x.lineTo(W / 2 - e + 7, HH); } x.clip(); x.translate((left ? -1 : 1) * (1 - k) * 760, 0); body(); x.restore(); };
+  if (t < 4.2) { // 하늘에 매달린 도시, 깜빡이는 불 하나
+    const z = 1.02 + t * .05; bg('rope', z, .53, .3); const wx = (W - W * z) * .53 + W * z * .528, wy = (HH - HH * z) * .3 + HH * z * .403; for (const a of [.9, 1.4, 1.9, 2.8, 3.2, 3.6]) glow(wx, wy, 190, Y, .95 * S(t, a, a + .06) * (1 - S(t, a + .2, a + .4)));
+    glow(wx, wy, 70, Y, .5); embers(.4, V); shade(); fill(INK, 1 - S(t, 0, 1.1)); low('하늘에 거꾸로 매달린 도시.', .8, 4); fade(3.9, 4.2);
+  } else if (t < 8) { // 멈춘 거리
+    const u = t - 4.2; bg('street', 1.24 - u * .045, .5, .62); petals(1); shade(); flash(4.2, .4, '#efe2ff', .8); low('그곳의 저녁은 백 년째 끝나지 않는다.', 4.5, 7.8); fade(7.7, 8);
+  } else if (t < 11.6) { // 열두 시 3초 전. 바늘이 움찔하고 돌아온다
+    const at = [8.7, 9.8, 10.9], n = Math.max(0, ...at.map(a => t < a ? 0 : (1 - S(t, a, a + .55)) * Math.min(1, (t - a) * 14))); fill('#140e26'); glow(640, 330, 620, V, .3); for (const a of at) jolt(a, 5, .3); clock(640, 310, 226 + (t - 8) * 5, 3 - n * .85); glow(640, 310, 420, Y, .14 + n * .3); shade(); low('시계는 열두 시, 3초 전.', 8.3, 11.4); fade(11.3, 11.6);
+  } else if (t < 15) { // 백 년 전의 아이. 꽃잎 사이로 보였다가 저녁 속으로 사라진다
+    const u = t - 11.6, a = S(t, 11.8, 12.5) * (1 - S(t, 13.7, 14.4)); bg('street', 1.32 - u * .012, .5, .5); night(.5 + .3 * S(t, 13.6, 14.4)); glow(860, 340, 430, Y, .34 * a); man('haru', 860, 800, 760, { a }); petals(.8);
+    left('모두가 멈춘 도시에서', 300, 46, 11.9, { out: 14.4 }); left('한 아이만 자랐다.', 366, 46, 12.7, { out: 14.4, col: GOLD, w: 900 }); fade(14.4, 14.8);
+  } else if (t < 18.4) { // 똑똑똑. 벽에 노란 문이 켜지고 하루가 나온다
+    const on = OUT(t, 16.2, .4); jolt(16.2, 7, .35); reel(.25); if (t < 16.3) fill(INK, .5 * (1 - S(t, 15.9, 16.3)) + .5 * (1 - S(t, 15, 15.4))); flash(16.2, .35, '#fff3da', .7); if (on > 0) side();
+    left('하루', 560, 92, 16.7, { w: 900, col: GOLD }); left('시즌 3 새 요원', 484, 28, 16.9, {}); left('“똑똑똑. 들어가도 돼?”', 632, 28, 17.2, { w: 600 });
+  } else if (t < 27.6) { // 네 스킬. 필름의 한 장면씩
+    const at = [18.4, 20.7, 22.9, 25.2, 27.6], k = at.findLastIndex(a => t >= a), a = at[k], u = t - a, [key, name, how] = [['Q', '신발 끈', '밟은 두 사람을 서로 묶는다'], ['E', '똑똑똑', '벽을 두드리고 반대편으로 나온다'], ['C', '바늘 붙잡기', '라운드의 남은 시간을 3초 붙잡는다'], ['X', '무궁화 꽃이 피었습니다', '노래가 끝나면 움직이지 말 것']][k];
+    jolt(a, 8, .3); reel(); side();
+    if (k === 2) { // 남은 시간이 0:03에서 멈춘다
+      const held = u > .5, n = held ? 3 : u > .1 ? 4 : 5; x.save(); x.translate(1060, 150); const z = held ? 1 + .3 * (1 - OUT(u, .5, .35)) : 1; x.scale(z, z); x.font = `900 76px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = INK; x.shadowBlur = 18; x.fillStyle = held ? GOLD : '#fff9ec'; x.fillText('0:0' + n, 0, 0); x.restore();
+    }
+    if (k === 3) { // 노래하는 동안 글자가 하나씩 켜지고, 다 켜지면 모두 멈춘다
+      const stop = u > 1.05;
+      if (stop) { fill('#241a44', .3 * S(u, 1.05, 1.2)); flash(a + 1.05, .3, '#fff1cf', .7); }
+    }
+    x.globalAlpha = S(u, .1, .3); x.strokeStyle = GOLD; x.lineWidth = 3; x.strokeRect(74, 556, 50, 50); x.globalAlpha = 1; say(key, 582, 30, { in: a + .1, x: 99, w: 900, col: GOLD }); left(name, 582, 54, a + .1, { x: 146, w: 900 }); if (k === 3) left(name.slice(0, Math.ceil(cl((u + 1.95) / 3) * name.length)), 582, 54, a + .1, { x: 146, w: 900, col: GOLD }); left(how, 640, 27, a + .25, { w: 600 }); flash(a, .2, '#efe2ff', .6);
+  } else if (t < 33.2) { // 두 편의 새 이유
+    const u = t - 27.6, half = (left, k, body) => { x.save(); x.beginPath(); const e = 90; if (left) { x.moveTo(0, 0); x.lineTo(W / 2 + e, 0); x.lineTo(W / 2 - e, HH); x.lineTo(0, HH); } else { x.moveTo(W / 2 + e + 7, 0); x.lineTo(W, 0); x.lineTo(W, HH); x.lineTo(W / 2 - e + 7, HH); } x.clip(); x.translate((left ? -1 : 1) * (1 - k) * 760, 0); body(); x.restore(); };
     const wall = (n, c1, c2) => { bg(n, 1.25 - u * .01, .5, .4); x.globalCompositeOperation = 'multiply'; x.fillStyle = c1; x.fillRect(-W, 0, W * 3, HH); x.globalCompositeOperation = 'source-over'; const g = x.createLinearGradient(0, 0, 0, HH); g.addColorStop(0, c2 + '00'); g.addColorStop(1, c2); x.fillStyle = g; x.fillRect(-W, 0, W * 3, HH); };
-    const crowd = (ids, x0, dx, col, at) => ids.forEach((id, i) => { const a = OUT(t, at + i * .16, .45); man(id, x0 + dx * i, 700 + (1 - a) * 60, 470, { a, col, k: .5 }); }), away = S(t, 30, 30.6);
-    half(true, OUT(t, 26, .55), () => { wall('street', '#c04a3c', '#2a0506'); crowd(['spindle', 'scout', 'veil', 'moth', 'pleat'], 40, 108, '#3a0808', 30.2); man('ember', 315 - u * 5, 1080 - away * 300, 1040 - away * 400); });
-    half(false, OUT(t, 27.9, .55), () => { wall('garden', '#3f6fc0', '#04122c'); crowd(['frost', 'hawk', 'lumi', 'howser', 'tally'], 1240, -108, '#06142e', 30.2); man('warden', 965 + u * 5, 1070 - away * 290, 1030 - away * 390); });
-    if (t < 30.2) shade(); say('“아이가 기다리잖아요.”', 610, 38, { in: 26.5, out: 30.2, x: 262 }); say('“이 세상도 멈춥니다.”', 610, 38, { in: 28.3, out: 30.2, x: 1000 });
-    say('3초를 보내는 쪽', 84, 52, { in: 30.4, x: 270, col: '#ffb4a8', w: 900 }); say('3초를 지키는 쪽', 84, 52, { in: 30.4, x: 1010, col: '#b9d9ff', w: 900 }); flash(30.2, .3, '#fff', .6); fade(33.1, 33.4);
-  } else if (t < 39.4) { // 하나, 둘, 셋: 도시의 불이 차례로 꺼진다
-    const k = Math.min(2, Math.floor((t - 33.4) / 2)), a = 33.4 + k * 2, u = t - a; bg(['cross', 'park', 'harbor'][k], 1.15 - u * .02, .5, .5); dusk(1); const off = S(t, a + .9, a + 1); fill(INK, off * .94); jolt(a + .9, 7, .35);
-    x.globalAlpha = S(t, a, a + .15) * (1 - S(t, a + 1.8, a + 2)); x.font = `900 ${230 + u * 14}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = INK; x.shadowBlur = 30; x.fillStyle = off > .5 ? GOLD : '#fff9ec'; x.fillText(['하나', '둘', '셋'][k], W / 2, 350); x.shadowBlur = 0; x.globalAlpha = 1;
-  } else if (t < 45.2) { // 모두가 시계탑 앞에. 금빛이 새어 나온다
-    const u = t - 39.4, on = S(t, 42.6, 45), n = CAST.length; bg('tower', 1.3 - u * .02, .5, .3); night(.55 * (1 - on)); glow(880, 330, 560, Y, .15 + on * .75);
-    CAST.forEach((id, i) => { const row = i % 2, a = OUT(u, .3 + i * .05, .35); man(id, 30 + i * (1220 / (n - 1)), 790 + row * 40 + (1 - a) * 40, 430 + row * 30, { a, col: '#150d2a', k: .72 - on * .3 }); });
+    const crowd = (ids, x0, dx, col, at) => ids.forEach((id, i) => { const a = OUT(t, at + i * .12, .4); man(id, x0 + dx * i, 700 + (1 - a) * 60, 470, { a, col, k: .5 }); }), away = S(t, 30.5, 31);
+    half(true, OUT(t, 27.6, .5), () => { wall('street', '#c04a3c', '#2a0506'); crowd(['spindle', 'scout', 'veil', 'moth', 'pleat'], 40, 108, '#3a0808', 30.6); man('ember', 315 - u * 5, 1080 - away * 300, 1040 - away * 400); });
+    half(false, OUT(t, 29, .5), () => { wall('garden', '#3f6fc0', '#04122c'); crowd(['frost', 'hawk', 'lumi', 'howser', 'tally'], 1240, -108, '#06142e', 30.6); man('warden', 965 + u * 5, 1070 - away * 290, 1030 - away * 390); });
+    if (t < 30.6) shade(); say('“하루가 기다리잖아요.”', 610, 38, { in: 27.9, out: 30.6, x: 262 }); say('“이 세상도 멈춥니다.”', 610, 38, { in: 29.2, out: 30.6, x: 1000 });
+    say('3초를 보내는 쪽', 84, 52, { in: 30.8, x: 270, col: '#ffb4a8', w: 900 }); say('3초를 지키는 쪽', 84, 52, { in: 30.8, x: 1010, col: '#b9d9ff', w: 900 }); flash(30.6, .3, '#fff', .6); fade(32.9, 33.2);
+  } else if (t < 43.3) { // 시즌 3 기관총: 가까이, 킬마다 깨어나는 모습, 쏘기, 마무리
+    const [near, turn, fire, fin] = [33.7, 35.1, 38.5, 39.8]; fill('#0d0920');
+    if (t < near) glow(640, 360, 500, Y, .1);
+    else if (t < fire) { // 총만 찍은 필름은 배경이 검정이라 빛 위에 더해 그린다
+      glow(640, 350, 620, V, .14); x.globalCompositeOperation = 'screen'; film(); x.globalCompositeOperation = 'source-over'; embers(.6, Y); if (t < turn) fill(INK, 1 - S(t, near, near + .35)); flash(turn, .25, '#fff1cf', .7); side();
+      if (t >= turn) { left('돌아가는 시계', 582, 62, turn + .15, { w: 900, col: GOLD }); left('시즌 3 기관총. 쓰러뜨릴 때마다 깨어난다', 640, 27, turn + .4, { w: 600 }); }
+    } else { reel(0); flash(fire, .2, '#fff1cf', .7); flash(fin, .25, '#fff1cf', .7); }
+    fade(43, 43.3);
+  } else if (t < 47.2) { // 하나, 둘, 셋: 도시의 불이 차례로 꺼진다
+    const k = Math.min(2, Math.floor((t - 43.3) / 1.3)), a = 43.3 + k * 1.3, u = t - a; bg(['cross', 'park', 'harbor'][k], 1.15 - u * .02, .5, .5); dusk(1); const off = S(t, a + .55, a + .65); fill(INK, off * .94); jolt(a + .55, 7, .35);
+    x.globalAlpha = S(t, a, a + .12) * (1 - S(t, a + 1.12, a + 1.3)); x.font = `900 ${230 + u * 14}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = INK; x.shadowBlur = 30; x.fillStyle = off > .5 ? GOLD : '#fff9ec'; x.fillText(['하나', '둘', '셋'][k], W / 2, 350); x.shadowBlur = 0; x.globalAlpha = 1;
+  } else if (t < 51.4) { // 모두가 시계탑 앞에. 금빛이 새어 나온다
+    const u = t - 47.2, on = S(t, 49.2, 51.2), n = CAST.length; bg('tower', 1.3 - u * .02, .5, .3); night(.55 * (1 - on)); glow(880, 330, 560, Y, .15 + on * .75);
+    CAST.forEach((id, i) => { const row = i % 2, a = OUT(u, .1 + i * .035, .35); man(id, 30 + i * (1220 / (n - 1)), 790 + row * 40 + (1 - a) * 40, 430 + row * 30, { a, col: '#150d2a', k: .72 - on * .3 }); });
     x.save(); x.translate(880, 330); x.globalCompositeOperation = 'lighter'; for (let i = 0; i < 12; i++) { x.rotate(Math.PI / 6); x.fillStyle = `rgba(255,214,140,${on * .13})`; x.beginPath(); x.moveTo(0, 0); x.lineTo(1300, -90 - H1(i) * 90); x.lineTo(1300, 90); x.fill(); } x.restore();
-    say('여는 사람도, 잠그는 사람도.', 120, 40, { in: 40.2, out: 42.4 }); say('이번에는 함께 센다.', 120, 48, { in: 42.6, w: 900 }); fill('#fff1cf', S(t, 44.5, 45.1)); fade(45.05, 45.2);
-  } else if (t < 46.6) { // 째깍
-    const k = t - 45.7; fill(INK); if (k > 0) { x.globalAlpha = cl(1 - k / .9); x.strokeStyle = GOLD; x.lineWidth = 3; x.beginPath(); x.arc(W / 2, HH / 2, 20 + k * 520, 0, 7); x.stroke(); x.globalAlpha = 1; }
+    say('여는 사람도, 잠그는 사람도.', 120, 40, { in: 47.5, out: 49.2 }); say('이번에는 함께 센다.', 120, 48, { in: 49.3, w: 900 }); fill('#fff1cf', S(t, 50.7, 51.25)); fade(51.2, 51.4);
+  } else if (t < 52.6) { // 째깍
+    const k = t - 51.8; fill(INK); if (k > 0) { x.globalAlpha = cl(1 - k / .8); x.strokeStyle = GOLD; x.lineWidth = 3; x.beginPath(); x.arc(W / 2, HH / 2, 20 + k * 520, 0, 7); x.stroke(); x.globalAlpha = 1; }
   } else { // 제목
-    jolt(46.6, 12, .6); bg('key', 1.1 - OUT(t, 46.6, 3.4) * .1, 1, .3); embers(.9, Y); const g = x.createLinearGradient(0, 0, 760, 0); g.addColorStop(0, 'rgba(12,8,26,.88)'); g.addColorStop(1, 'rgba(12,8,26,0)'); x.fillStyle = g; x.fillRect(0, 0, W, HH); flash(46.6, .6, '#fff1cf');
-    say('CORELOCK', 270, 92, { in: 46.8, x: 70, al: 'left', w: 900 }); say('시즌 3  끝나지 않는 저녁', 362, 46, { in: 47.2, x: 74, al: 'left', col: ICE }); say('내일은 누가 데려올까', 424, 26, { in: 47.8, x: 76, al: 'left', w: 600 }); fade(49.7, 50);
+    jolt(52.6, 12, .6); bg('key', 1.1 - OUT(t, 52.6, 4) * .1, 1, .3); embers(.9, Y); const g = x.createLinearGradient(0, 0, 760, 0); g.addColorStop(0, 'rgba(12,8,26,.88)'); g.addColorStop(1, 'rgba(12,8,26,0)'); x.fillStyle = g; x.fillRect(0, 0, W, HH); flash(52.6, .6, '#fff1cf');
+    left('CORELOCK', 270, 92, 52.8, { w: 900 }); left('시즌 3  끝나지 않는 저녁', 362, 46, 53.2, { col: ICE }); left(Date.now() < Date.parse('2027-01-06T00:00:00+09:00') ? '1월 6일 시작' : '내일은 누가 데려올까', 426, 30, 53.8, { col: GOLD }); fade(56.6, 57);
   }
 }
 const n = k => 440 * 2 ** ((k - 69) / 12);
-function score(at) { // 태엽 오르골 같은 3박자. 멈춘 도시라 가락이 자꾸 셋째 박에서 끊긴다
+function score(at) { // 태엽 오르골 같은 3박자. 멈춘 도시라 가락이 자꾸 셋째 박에서 끊긴다. 하루가 나오면 북이 붙는다
   const box = (t, ...ks) => ks.forEach((k, i) => k && at(t + i * .34, 'pluck', .17, n(k)));
-  at(0, 'pad', 5.2, .05, n(47), n(54), n(59)); at(.2, 'wind', 4.4, .05, 500); for (const t of [1.2, 1.7, 2.2, 3.4, 3.9, 4.4]) at(t, 'pluck', .14, n(86));
-  at(5, 'drum', .4); at(5, 'pad', 4.6, .07, n(47), n(54), n(62)); box(5.1, 74, 78, 81, 0, 79, 78, 76, 0, 74, 73, 71);
-  at(9.6, 'pad', 4.4, .05, n(43), n(50), n(59)); for (let i = 0; i < 6; i++) at(9.8 + i * .7, 'tick', .05, i % 2 ? 620 : 900); for (const t of [10.6, 12.1, 13.3]) { at(t, 'tick', .3, 900); at(t, 'heart', .6); }
-  for (const t of [14.2, 14.6, 15]) at(t, 'knock', 1.1); at(15.5, 'boom', .5); at(15.5, 'pad', 3.5, .08, n(50), n(57), n(62), n(66)); box(15.8, 78, 81, 86, 85, 81, 78, 81, 0, 86);
-  for (let i = 0; i < 21; i++) { at(19 + i / 3, i % 3 ? 'tick' : 'drum', i % 3 ? .06 : .8, 240 + i % 3 * 90); at(19 + i / 3, 'pluck', .1, n([71, 74, 78, 79, 78, 74][i % 6] + (i > 10 ? 2 : 0))); } at(19, 'pad', 3.6, .08, n(47), n(54), n(59)); at(22.5, 'pad', 3.6, .09, n(49), n(56), n(61)); at(25.2, 'rise', .8, .25);
-  at(26, 'boom', .6); at(26, 'pad', 4.2, .06, n(43), n(50), n(55)); at(27.9, 'boom', .6); at(30.2, 'boom', .8); at(30.2, 'pad', 3.2, .1, n(42), n(54), n(58), n(61)); for (let i = 0; i < 9; i++) at(30.2 + i / 3, 'drum', i % 3 ? .3 : .8);
-  for (const t of [33.4, 35.4, 37.4]) { at(t, 'boom', .75); at(t + .9, 'fall', .4); at(t + 1.5, 'tick', .2, 900); } at(38.6, 'rise', .9, .3);
-  at(39.5, 'pad', 3.4, .08, n(43), n(55), n(59), n(62)); box(39.8, 71, 74, 79, 78, 74, 71, 74, 0, 78); at(42.6, 'pad', 2.7, .11, n(45), n(57), n(61), n(64)); for (let i = 0; i < 8; i++) { at(42.6 + i * .3, 'pluck', .13, n([69, 73, 76, 81, 85, 88, 93, 97][i])); at(42.6 + i * .3, 'drum', .25 + i * .06); } at(43.4, 'rise', 1.6, .45);
-  at(45.7, 'tick', .5, 900); at(45.86, 'tick', .35, 620); at(46.6, 'boom', 1.1); at(46.6, 'pad', 3.3, .11, n(35), n(47), n(54), n(59), n(62)); box(47.2, 83, 86, 90);
+  at(0, 'pad', 4.4, .05, n(47), n(54), n(59)); at(.2, 'wind', 3.8, .05, 500); for (const t of [.9, 1.4, 1.9, 2.8, 3.2, 3.6]) at(t, 'pluck', .14, n(86));
+  at(4.2, 'drum', .4); at(4.2, 'pad', 3.9, .07, n(47), n(54), n(62)); box(4.3, 74, 78, 81, 0, 79, 78, 76, 0, 74, 73);
+  at(8, 'pad', 3.6, .05, n(43), n(50), n(59)); for (let i = 0; i < 5; i++) at(8.2 + i * .7, 'tick', .05, i % 2 ? 620 : 900); for (const t of [8.7, 9.8, 10.9]) { at(t, 'tick', .3, 900); at(t, 'heart', .6); }
+  at(11.6, 'pad', 3.2, .08, n(50), n(57), n(62), n(66)); box(11.9, 78, 81, 86, 85, 81, 78, 74);
+  for (const t of [15.2, 15.46, 15.72]) at(t, 'knock', 1.2); at(15.7, 'rise', .5, .2); at(16.2, 'boom', .7); at(16.2, 'pad', 2.4, .1, n(47), n(54), n(59), n(62)); box(16.7, 83, 86, 90, 0, 86);
+  // 네 스킬: 한 박 1/3초. 끈이 튕기고, 두드리고, 시계가 멎고, 노래가 끝난다
+  for (let i = 0; i < 20; i++) { const t = 18.4 + i / 3; if (t < 23.3 || t > 25) at(t, i % 3 ? 'tick' : 'drum', i % 3 ? .06 : .85, 240 + i % 3 * 90); } for (let i = 0; i < 13; i++) at(18.4 + i / 3, 'pluck', .11, n([71, 74, 78, 79, 78, 74][i % 6] + (i > 6 ? 2 : 0)));
+  at(18.4, 'pad', 2.5, .08, n(47), n(54), n(59)); at(19.2, 'pluck', .3, n(59)); at(19.24, 'pluck', .22, n(71)); for (const t of [20.72, 20.86, 21]) at(t, 'knock', 1); at(21.2, 'boom', .45); at(20.7, 'pad', 2.4, .08, n(43), n(55), n(59));
+  at(22.9, 'tick', .3, 900); at(23, 'tick', .3, 900); at(23.4, 'boom', .7); at(23.4, 'fall', .3); at(23.4, 'pad', 1.9, .06, n(42), n(54), n(61)); for (const t of [24, 24.6]) at(t, 'heart', .7);
+  [[25.2, 76], [25.34, 74], [25.57, 76], [25.82, 74], [26.05, 69]].forEach(([t, k]) => { at(t, 'pluck', .34, n(k)); at(t, 'pluck', .2, n(k - 12)); }); at(26.25, 'boom', .8); at(26.7, 'heart', .8); at(27.2, 'heart', .7);
+  at(27.6, 'boom', .6); at(27.6, 'pad', 3.2, .06, n(43), n(50), n(55)); at(29, 'boom', .6); at(30.6, 'boom', .8); at(30.6, 'pad', 2.7, .1, n(42), n(54), n(58), n(61)); for (let i = 0; i < 7; i++) at(30.6 + i / 3, 'drum', i % 3 ? .3 : .8);
+  // 기관총: 태엽이 감기고, 여섯 번 깨어나고, 쏘고, 하루가 한 바퀴 돈다
+  for (let i = 0; i < 12; i++) at(33.3 + i * .15, 'tick', .05 + i * .008, 500 + i * 60); at(33.6, 'pad', 1.8, .08, n(35), n(47), n(54)); at(35.1, 'boom', .8); at(35.1, 'pad', 3.6, .1, n(47), n(54), n(59), n(62)); for (let i = 0; i < 6; i++) { at(35.1 + i * .55, 'drum', .5 + i * .07); at(35.1 + i * .55, 'pluck', .18, n([71, 74, 78, 83, 86, 90][i])); at(35.1 + i * .55, 'tick', .14, 900); }
+  for (let i = 0; i < 12; i++) at(38.55 + i * .09, 'drum', .5); at(39.8, 'boom', 1); at(39.8, 'pad', 3.6, .12, n(43), n(50), n(59), n(62), n(66)); box(40, 78, 81, 86, 90, 86, 81, 86, 90); at(42.3, 'rise', .9, .35);
+  for (const t of [43.3, 44.6, 45.9]) { at(t, 'boom', .75); at(t + .55, 'fall', .35); at(t + 1, 'tick', .2, 900); }
+  at(47.2, 'pad', 2.3, .08, n(43), n(55), n(59), n(62)); box(47.4, 71, 74, 79, 78, 74); at(49.2, 'pad', 2.3, .11, n(45), n(57), n(61), n(64)); for (let i = 0; i < 7; i++) { at(49.2 + i * .27, 'pluck', .13, n([69, 73, 76, 81, 85, 88, 93][i])); at(49.2 + i * .27, 'drum', .25 + i * .06); } at(49.7, 'rise', 1.5, .45);
+  at(51.8, 'tick', .5, 900); at(51.96, 'tick', .35, 620); at(52.6, 'boom', 1.1); at(52.6, 'pad', 4.2, .11, n(35), n(47), n(54), n(59), n(62)); box(53.2, 83, 86, 90, 0, 95);
 }
 // 로비 음악: 오르골 왈츠 72초. 한 마디 2초, 세 박. 네 마디씩 아홉 줄이고 마지막 줄은 처음으로 이어진다
 const LOOP = 72, BARS = [47, 43, 50, 45, 47, 43, 40, 42, 43, 45, 50, 47, 43, 45, 42, 47, 47, 43, 50, 45, 40, 42, 47, 47, 43, 50, 45, 47, 40, 43, 42, 42, 47, 43, 42, 47], MAJ = [43, 50, 45, 42];
@@ -178,7 +204,7 @@ function lay(I) {
 window.seasonNext = {
   n: '시즌 3', name: '끝나지 않는 저녁', end: '2027-01-12', key: 'season3', own: 'art/season3-', pics: ['key', 'street', 'tower', 'morning', 'rope', 'haru', 'dawn'], names: { haru: '하루', dawn: '0번' }, ink: INK, last: '시즌 3 끝. 일곱 번째 코어는 누가 만들었을까요?',
   about: '하늘에 거꾸로 매달린 도시는 백 년째 저녁입니다. 시계가 열두 시 3초 전에 멈췄기 때문입니다. 그런데 모두가 멈춘 그 도시에서 불 하나가 깜빡입니다. 세 번 깜빡이고, 잠깐 쉬고, 다시 세 번. 누군가 우리를 부르고 있습니다.',
-  map: { depot: '하늘로 보낼 짐을 싸는 곳', cross: '3초를 돌려받은 거리', garden: '빌려줄지 지킬지 다툰 곳', harbor: '도시가 내려앉을 바다', mill: '하늘로 가는 줄을 짠 곳', park: '멈추지 않는 음악이 흐르는 곳', summit: '등불로 하늘에 대답한 곳' },
-  says, eps, scenes: ['rope', 'street', 'tower', 'key', 'haru', 'mill', 'summit', 'garden', 'cross', 'park', 'harbor'], cast: Object.keys(says).filter(k => k !== 'zero'), draw, score, lay, LOOP,
+  map: { depot: '하늘로 보낼 짐을 싸는 곳', cross: '3초를 돌려받은 거리', garden: '빌려줄지 지킬지 다툰 곳', harbor: '도시가 내려앉을 바다', mill: '하늘로 가는 줄을 짠 곳', park: '멈추지 않는 음악이 흐르는 곳', summit: '등불로 하늘에 대답한 곳', tower: '하늘의 집이 그대로 남은 곳', market: '열두 시 3초 전에 멈춘 시장' },
+  says, eps, scenes: ['rope', 'street', 'tower', 'key', 'haru', 'mill', 'summit', 'garden', 'cross', 'park', 'harbor'], cast: Object.keys(says).filter(k => k !== 'zero'), draw, score, lay, LOOP, len: 57, film: 'art/season3-film.webm', cuts: CUTS,
 };
 }

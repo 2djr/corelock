@@ -112,5 +112,5 @@ window.park = (THREE, { pm, bake, sky, paint, grad, stamp, win, emit, sound }) =
     if (i % 4 === 0) { cyl(i % 8 ? CREAM : '#e8d3b0', x, z, 80 * s, 70 * s); const r = add(new THREE.ConeGeometry(100 * s, 90 * s, 10), i % 8 ? RED : TEAL, x, 115 * s, z); cyl(GOLD, x, z, 3, 50, r.position.y + 40 * s); }
     else if (i % 4 === 1) { const y = 330 + (i * 53 % 160), c = [RED, TEAL, GOLD, '#8f4a78'][(i >> 2) % 4]; add(new THREE.SphereGeometry(52 * s, 12, 9), c, x, y, z).scale.y = 1.15; add(new THREE.SphereGeometry(52.8 * s, 12, 3, 0, 7, 1.2, .5), CREAM, x, y, z).scale.y = 1.15; add(new THREE.ConeGeometry(30 * s, 34 * s, 10).rotateX(Math.PI), c, x, y - 64 * s, z); bx('#8a5f3c', x, z, 22 * s, 18 * s, 22 * s, y - 108 * s); }
     else { cyl('#6d4a30', x, z, 8, 90); for (const [a, b, c] of [[0, 130, 0], [34, 108, 16], [-30, 112, -20]]) add(new THREE.IcosahedronGeometry(50 * s, 1), ['#5f8f58', '#4c7d55', '#86a35a'][(i + Math.abs(a)) % 3], x + a, b * s + 20, z + c); } }
-  return { facade, wall, crate, build, frame, skyline };
+  return { facade, wall, crate, build, frame, skyline, pile };
 };

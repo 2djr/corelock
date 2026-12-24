@@ -161,7 +161,7 @@ function lay(I) {
 window.seasonNext = {
   n: '시즌 2', name: '거꾸로 선 도시', end: '2027-01-05', key: 'season2', own: 'art/season2-', pics: ['key', 'newyear', 'carousel', 'dinner', 'sea', 'door', 'window', 'dawn'], names: { dawn: '0번' }, ink: INK, last: '시즌 2 끝. 문을 두드린 사람은 누구일까요?',
   about: '새해를 세던 밤, 사라졌던 3초가 돌아왔습니다. 그리고 하늘에 도시 하나가 거꾸로 매달렸습니다. 백 년 전에 시간이 멈춘 도시입니다. 여는 쪽은 그 안의 사람들을 깨우려 하고, 잠그는 쪽은 이 세상까지 멈추기 전에 문을 닫으려 합니다.',
-  map: { depot: '0번 총이 사라진 창고', cross: '새해 3초가 멈췄던 거리', garden: '깨울지 닫을지 갈라선 곳', harbor: '탑 끝이 바다에 닿을 듯한 곳', mill: '끊긴 발소리가 천장에 남은 곳', park: '백 년 전 노래가 흐르는 곳', summit: '하늘의 문이 열린 곳' },
+  map: { depot: '0번 총이 사라진 창고', cross: '새해 3초가 멈췄던 거리', garden: '깨울지 닫을지 갈라선 곳', harbor: '탑 끝이 바다에 닿을 듯한 곳', mill: '끊긴 발소리가 천장에 남은 곳', park: '백 년 전 노래가 흐르는 곳', summit: '하늘의 문이 열린 곳', tower: '하늘의 도시가 처음 땅에 닿은 곳' },
   says, eps, scenes: ['newyear', 'key', 'dinner', 'carousel', 'door', 'sea', 'window', 'inverse', 'garden', 'harbor', 'summit', 'mill', 'cross', 'dawn'], cast: Object.keys(says).filter(k => k !== 'zero'), draw, score, lay, LOOP,
 };
 }
