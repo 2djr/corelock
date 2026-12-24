@@ -8308,7 +8308,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   } else skinTime.value = now / 1000;
   const gp = gunPose, kit = kitOf(gk), tilt = kit?.hold?.[hand.knife ? 2 : +!GUNX[gkey][1]] || hand.knife && KNIFE_UP; holdK += ((ads || !tilt || insT && !kit?.own ? 0 : 1) - holdK) * ez(.3); vm.children[0]?.position.set(gp[0], gp[1], gp[2]);
   vm.position.z = -4.3 + kick * 0.4; vm.rotation.set(kick * 0.05 + gp[3], (ads ? 0 : HIP + sway) + gp[4], (hand.knife ? -kick * 0.3 : 0) + gp[5]);
-  if (tilt) { const h = tilt.map(v => v * holdK), o = vm.children[0]; if (o) { o.position.x += h[0]; o.position.y += h[1]; o.position.z += h[2]; o.rotation.set(h[3], h[4], h[5]); } } // 초월은 옆모습이 보이게 조금 비껴 든다. 조준하면 제자리
+  if (tilt) { const h = tilt.map(v => v * holdK), o = vm.children[0]; if (o) { o.position.x += h[0]; o.position.y += h[1]; o.position.z += h[2]; if (hand.knife) o.rotation.set(h[3], h[4], h[5]); } } // 초월과 시즌 총은 자리만 조금 옮겨 든다. 기울기는 칼만 받는다: 총구는 언제나 앞을 본다. 조준하면 제자리
   if (vm.children[0] && hand.knife) { const s = (now - slashAt) / 1000; if (s < SLASH) { vm.position.z = -4.3; vm.rotation.x -= kick * .05; vm.rotation.z += kick * .3; } vm.updateMatrix(); if (!insT) kit?.swing ? kit.swing(vm.children[0], s, slashN, slashAt === slashHit, vm.matrix, tilt) : knifeSwing(vm.children[0], s, slashN, tilt); } // 싱크 검은 제 동작으로 벤다. 간격과 판정은 다른 칼과 같다
   if (vm.visible && vm.children[0]) poseHands(vm.children[0], gkey, held1P);
   if (vm.children[0]) showFrame(vm.children[0], gk, gkey, insT && vm.visible ? (now - insT) / 1000 : 0, camera);
