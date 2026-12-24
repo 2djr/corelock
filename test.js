@@ -963,7 +963,7 @@ console.log('규칙 점검 통과');
 }
 
 { // 총 스킨: 뽑기 확률과 중복, 규칙(번호 나르기, 주운 총, 처치 효과, 이긴 경기 보상)
-  const g = vm.createContext({ Math }); vm.runInContext(html.slice(html.indexOf('// SKINS-BEGIN'), html.indexOf('// SKINS-END')) + ';Object.assign(globalThis, { TIERS, SKINS, SKIN_GUNS, drawSkin, giftOf, giftSoon, skinTotal, skinLive })', g);
+  const g = vm.createContext({ Math }); vm.runInContext(html.slice(html.indexOf('// SKINS-BEGIN'), html.indexOf('// SKINS-END')) + ';Object.assign(globalThis, { TIERS, SKINS, SKIN_GUNS, drawSkin, giftOf, giftSoon, skinTotal, skinLive, takeBack })', g);
   const { TIERS, SKINS, SKIN_GUNS, drawSkin, giftOf, skinTotal } = g, total = skinTotal({}), xm = SKINS.findIndex(s => s.gift) + 1;
   assert.strictEqual(total, SKINS.filter(s => !s.gift && !s.cup && s.t >= 0).length * SKIN_GUNS.length); assert.strictEqual(skinTotal({ [xm + 'rifle']: 1 }), total + 1);
   { const end = Date.parse(SKINS[xm - 1].gift + 'T23:59:59+09:00'); assert.strictEqual(giftOf(end), xm, '마지막 날 밤까지 받을 수 있다'); assert.notStrictEqual(giftOf(end + 1000), xm, '기간이 지나면 받을 수 없다'); }
@@ -985,7 +985,9 @@ console.log('규칙 점검 통과');
     for (const w of slow) { let was = 0; for (let T = .05; T < 4; T += .05) { const t = c.pupTime({ slow: w }, T, 4); assert(t > was, '장면이 멈춤'); was = t; } assert(Math.abs(c.pupTime({ slow: w }, .5, 4) - .5) < .01 && Math.abs(c.pupTime({ slow: w }, 4, 4) - 3) < .01, '처음과 끝이 어긋남'); }
     c.walls.push([110, 60, 60, 60]); const g = c.finStage(0, 0, { x: 300, y: 0 }, 330, 235, [-2, 2]), X = g.x + Math.cos(g.view) * 215 * g.u, Y = g.y + Math.sin(g.view) * 215 * g.u;
     for (let k = -4; k <= 4; k++) { const x = g.x - Math.sin(g.view) * k * 40 * g.u, y = g.y + Math.cos(g.view) * k * 40 * g.u, d = Math.hypot(x - X, y - Y); assert(c.openWay(X, Y, Math.atan2(y - Y, x - X), d) >= d - 14, '상자가 마무리를 가림'); } }
-  { const gone = SKINS.flatMap((s, i) => s.t < 0 ? i + 1 : []); assert.strictEqual(String(sb.SKIN_GONE), String(gone)); for (const k of gone) assert.strictEqual(sb.skinNo({ rifle: k }, 'rifle'), 0, '없앤 스킨은 기본 총'); assert(!gone.some(k => g.skinLive(k)) && g.skinLive('19rifle')); }
+  { const gone = SKINS.flatMap((s, i) => s.t < 0 ? i + 1 : []); assert.strictEqual(String(sb.SKIN_GONE), String(gone)); for (const k of gone) assert.strictEqual(sb.skinNo({ rifle: k }, 'rifle'), 0, '없앤 스킨은 기본 총'); assert(!gone.some(k => g.skinLive(k)) && g.skinLive('19rifle')); assert.deepStrictEqual([0, 1].map(t => SKINS.filter(s => s.t === t).length), [15, 7]);
+    const bag = { c: 5, own: { '2rifle': 1, '2knife': 1, '7smg': 1, '1rifle': 1, '19rifle': 1 }, eq: { rifle: 2, knife: 19, smg: 7 } }, after = { c: 305, own: { '1rifle': 1, '19rifle': 1 }, eq: { knife: 19 } };
+    assert.strictEqual(g.takeBack(bag), 3); assert.deepStrictEqual(bag, after, '없앤 스킨은 하나에 코어 100'); assert.strictEqual(g.takeBack(bag), 0); assert.deepStrictEqual(bag, after, '두 번은 안 된다'); }
   let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647, hit = TIERS.map(() => 0), N = 40000;
   for (let i = 0; i < N; i++) hit[SKINS[drawSkin({}, rnd).k - 1].t]++;
   TIERS.forEach((t, i) => assert(Math.abs(hit[i] / N * 100 - t.p) < 1, `${t.n} 확률 ${hit[i] / N * 100}`));
@@ -1191,9 +1193,14 @@ console.log('규칙 점검 통과');
       const own = Object.fromEntries(['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper'].map(w => ['1' + w, 1])), g = await api.enter({ id: 'guest', pw: 'secret1', bag: { c: 2900, own, fu: 10 } }); assert(!g.kept && g.bag.c === 2900 && g.bag.fu === 10, '무료로 뽑은 것은 옮기는 한도에 세지 않는다'); await no(api.shop({ tok: g.tok, op: 'draw', n: 1, free: true }), 400);
     }
     // 업데이트 전의 계정: 가진 것은 그대로 이어지고, 못 올린 것은 한 번만 받는다. 지우거나 너무 늘린 것은 받지 않는다
-    const old = { c: 9935700, own: { '20rifle': 1, '58knife': 1 }, ch: { grav: 1 }, eq: { rifle: 20 }, cs: { c5: 1 }, n: { k: 3 }, cd: 5, tt: 1, last: 'x' }, me = async (bag, from = old) => { row.bag = from; return (await api.me({ tok: b.tok, bag })).bag; }, pick = o => [o.c, o.own['20rifle'], o.own['58knife'], o.ch.grav, o.cs.c5, o.eq.rifle, o.cd, o.n.k];
+    const old = { c: 9935700, own: { '20rifle': 1, '61knife': 1 }, ch: { grav: 1 }, eq: { rifle: 20 }, cs: { c5: 1 }, n: { k: 3 }, cd: 5, tt: 1, last: 'x' }, me = async (bag, from = old) => { row.bag = from; return (await api.me({ tok: b.tok, bag })).bag; }, pick = o => [o.c, o.own['20rifle'], o.own['61knife'], o.ch.grav, o.cs.c5, o.eq.rifle, o.cd, o.n.k];
     const same = pick(old); for (const up of [undefined, {}, { c: 1e7 }, { ...old, own: {}, c: 1 }]) assert.deepStrictEqual(pick(await me(up)), same);
     const poor = { ...old, c: 50 }; assert.strictEqual((await me({ ...poor, c: 150 }, poor)).c, 150, '업데이트 전에 이긴 코어'); assert.strictEqual((await api.me({ tok: b.tok, bag: { ...poor, c: 900 } })).bag.c, 150, '두 번은 안 된다'); assert.strictEqual((await me({ ...poor, c: 9000 }, poor)).c, 50);
+    { // 없앤 스킨: 들어오기만 해도 계정에서 빠지고 하나에 100, 함께 여러 번 불러도 한 번. 화면이 옛것을 들고 와도 되살아나지 않는다
+      const full = { ...old, c: 40, own: { '20rifle': 1, '2rifle': 1, '7knife': 1 }, eq: { rifle: 2, knife: 7 } }, was = b => [b.c, Object.keys(b.own), Object.keys(b.eq)], good = [240, ['20rifle'], []];
+      for (const v of [0, 1]) { row.bag = { ...full, v }; await Promise.all([1, 2, 3].map(() => api.me({ tok: b.tok, bag: full }))); assert.deepStrictEqual(was(row.bag), good); await api.save({ tok: b.tok, bag: full }); await api.me({ tok: b.tok, bag: full }); assert.deepStrictEqual(was(row.bag), good); }
+      const n = await api.enter({ id: 'newbie', pw: 'secret1', bag: { c: 10, own: { '2rifle': 1, '1rifle': 1 }, eq: { rifle: 2 } } }); assert.deepStrictEqual([n.kept, n.bag.c, Object.keys(n.bag.own), n.bag.eq], [false, 110, ['1rifle'], {}], '로그인 전에 모은 것도 돌려받고 옮긴다');
+    }
     const rich = await api.enter({ id: 'rich', pw: 'secret1', bag: { c: 1e6 } }); assert(rich.kept && !rich.bag.c); assert(!a.kept);
   }
   assert.strictEqual(await api.whois(b.tok), 'hong1'); assert.strictEqual(await api.whois(a.tok), null); assert.strictEqual(await api.whois(null), null); await no(api.rank({}), 401); await no(api.stats({ tok: a.tok }), 401);

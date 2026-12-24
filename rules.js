@@ -44,7 +44,7 @@ function say(s, text, now) { s.feed.push({ s: text, end: now + 5000 }); if (s.fe
 function num(v) { return typeof v === 'number' && isFinite(v); }
 
 // 총 스킨: 번호만 나눠 준다 (모양은 index.html의 SKINS). 주운 총은 원래 주인의 스킨 그대로다
-var SKIN_GONE = [58]; // 없앤 스킨. 끼고 있던 사람은 기본 총이 된다
+var SKIN_GONE = [2, 3, 7, 23, 24, 26, 28, 32, 42, 43, 45, 46, 48, 49, 50, 54, 55, 57, 58]; // 없앤 스킨. 끼고 있던 사람은 기본 총이 된다
 function skinNo(eq, w) { var k = eq && eq[w]; k = num(k) && k > 0 && k < 100 ? Math.floor(k) : 0; return SKIN_GONE.indexOf(k) < 0 ? k : 0; }
 function cardNo(n) { return num(n) && n > 0 && n < 1000 ? Math.floor(n) : 1; } // 프로필 카드와 칭호의 번호
 function skinOf(p) { return p.wk && p.wk[0] === p.w ? p.wk[1] : wears(p, p.w); }
