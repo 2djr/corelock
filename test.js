@@ -1089,14 +1089,16 @@ console.log('규칙 점검 통과');
 
 { // 창이나 계정 두 개로 코어 불리기: 같은 브라우저, 같은 계정, 가만히 져 주는 상대, 같은 상대를 되풀이해 이기기
   const K = { key: sb.ADMIN_KEY }, H = 3600000; let now = 40 * 24 * H;
-  const play = (men, quit) => { // men: [팀, 브라우저, 계정, 쏜 횟수]. 0팀이 6라운드를 이긴다. 0팀 첫 사람이 받는 [코어, 까닭]과 전적을 센 경기인지
+  let end = null; const play = (men, quit, ff) => { // men: [팀, 브라우저, 계정, 쏜 횟수]. 0팀이 6라운드를 이긴다. 0팀 첫 사람이 받는 [코어, 까닭]과 전적을 센 경기인지
     const s = sb.newRoom(), ids = men.map(([team, dev]) => sb.step(s, '', {}, [{ t: 'pick', team, char: 'bolt' }, { t: 'acct', dev }], now).id); men.forEach((m, i) => { s.pl[ids[i]].acct = m[2]; });
     sb.step(s, '', K, [{ t: 'start', map: 'depot' }], now += 1000); men.forEach((m, i) => { s.pl[ids[i]].sn = m[3]; });
     for (let r = 1; r < 6; r++) { sb.startRound(s, now); if (quit && r === 2) delete s.pl[ids[1]]; }
-    sb.finish(s, 0, '', now += 1000); const late = sb.step(s, '', {}, [{ t: 'pick', team: 0, char: 'iron' }], now); assert(!late.rw || !late.rw[1], '끝난 뒤에 들어온 사람은 받지 않는다');
+    if (ff) { s.rd = 4; s.sc = [3, 1]; now += 1000; men.forEach((m, i) => m[0] && sb.step(s, ids[i], {}, [{ t: 'ff' }], now)); assert.strictEqual(s.ph, 'over'); } else sb.finish(s, 0, '', now += 1000); end = s; const late = sb.step(s, '', {}, [{ t: 'pick', team: 0, char: 'iron' }], now); assert(!late.rw || !late.rw[1], '끝난 뒤에 들어온 사람은 받지 않는다');
     return [...sb.step(s, ids[0], {}, [], now).rw].slice(1).concat(s.vs).join();
   };
   const A = [0, 'd1', 'kim', 30];
+  { const out = play([A, [1, 'd2', 'ff1', 30], [1, 'd3', 'ff2', 30]], 0, 1), row = sb.tally(end).find(r => r.id === 'kim'); // 상대가 항복한 경기
+    assert.strictEqual(out, '0,0,1,1', '항복으로 이기면 코어가 없다'); assert.strictEqual(JSON.stringify(sb.payout(end)), '{"kim":0}'); assert.deepStrictEqual([row.w, row.pw], [1, 1], '전적과 시즌 패스 승리는 센다'); }
   assert.strictEqual(play([A, [1, 'd1', 'lee', 30]]), '20,2,0', '같은 브라우저의 두 창'); assert.strictEqual(play([A, [1, 'd2', 'kim', 30]]), '20,2,0', '같은 계정');
   assert.strictEqual(play([A, [1, 'd2', 'lee', 1]]), '20,2,0', '가만히 서서 져 주는 계정');
   assert.strictEqual(play([A, [1, 'd1', 'lee', 30], [1, 'd3', 'park', 30]]), '100,0,1', '진짜 상대가 함께 있으면 그대로'); assert.strictEqual(play([A, [1, 'd2', 'quit', 30]], true), '100,0,1', '지다가 나간 상대');
