@@ -541,7 +541,7 @@ function haruTick(s, now) {
     if (d > TIE_FAR + 8) { var run = [a, b].filter(function (m) { return m.moving > now + 250; }); (run.length ? run : [a, b]).forEach(function (m, i, l) { var q = m === a ? b : a; shove(s, m, Math.atan2(q.y - m.y, q.x - m.x), (d - TIE_FAR) / l.length + 6); }); } // 화면이 먼저 막고, 넘어선 만큼은 여기서 당긴다
     return true; });
   s.knk = (s.knk || []).filter(function (o) { var p = s.pl[o.a], ok = p && p.al && !p.fly && near(p, o.x, o.y, 60); if (ok && o.at > now) return true; // 1초 안에 쓰러지거나 벽에서 떨어지면 안 나간다
-    ok = ok && !s.br.some(function (b) { return !b.fake && inRect(o.to[0], o.to[1], 14, b.r) && Math.abs((b.z || 0) - o.to[2]) < 40; });
+    ok = ok && !inWall(s, o.to[0], o.to[1], 10, o.to[2]) && !s.br.some(function (b) { return !b.fake && inRect(o.to[0], o.to[1], 14, b.r) && Math.abs((b.z || 0) - o.to[2]) < 40; });
     haruNews(s, 'knock', o.to[2], [ok ? 1 : 2, o.a, Math.round(o.x), Math.round(o.y), Math.round(o.to[0]), Math.round(o.to[1]), Math.round(o.to[2])]); if (!ok) return false;
     p.x = p.ox = o.to[0]; p.y = p.oy = o.to[1]; p.z = p.gz = o.to[2]; p.fx = o.to.map(Math.round); p.mb = p.tr = p.rp = p.via = null; return false; });
   if (s.hold && s.hold.end <= now) s.hold = null;

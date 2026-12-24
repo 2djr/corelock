@@ -1262,8 +1262,7 @@ function knockAt(m, walls, boxes, x, y, z, a) {
   const solid = walls.concat(m.at(z, boxes)), dx = Math.cos(a), dy = Math.sin(a), stuck = (px, py, r) => solid.some(q => px > q[0] - r && px < q[0] + q[2] + r && py > q[1] - r && py < q[1] + q[3] + r);
   let w = null, t = KNOCK_FAR; for (const q of solid) { const k = rayBox(x, y, 0, dx, dy, 0, [q[0], q[1], q[2], q[3], -1, 1]); if (k < t) { t = k; w = q; } }
   if (!w || (w.length > 4 ? w[6] !== 'wall' : m.walls.indexOf(w) < 4)) return null;
-  const hx = x + dx * t, hy = y + dy * t, gx = Math.min(Math.abs(hx - w[0]), Math.abs(hx - w[0] - w[2])), gy = Math.min(Math.abs(hy - w[1]), Math.abs(hy - w[1] - w[3])), side = gx < gy || gx === gy && Math.abs(dx) > Math.abs(dy), // 모서리에 딱 맞으면 바라보는 쪽 면
-    nx = side ? Math.sign(dx) : 0, ny = side ? 0 : Math.sign(dy), o = { x: hx, y: hy, nx, ny, th: 0, to: null, why: 'thick' };
+  const hx = x + dx * t, hy = y + dy * t, side = Math.min(Math.abs(hx - w[0]), Math.abs(hx - w[0] - w[2])) - Math.min(Math.abs(hy - w[1]), Math.abs(hy - w[1] - w[3])) < (Math.abs(dx) > Math.abs(dy) ? .01 : -.01), nx = side ? Math.sign(dx) : 0, ny = side ? 0 : Math.sign(dy), o = { x: hx, y: hy, nx, ny, th: 0, to: null, why: 'thick' };
   let d = 2; while (d <= KNOCK_TH && stuck(hx + nx * d, hy + ny * d, 0)) d += 2; if (d > KNOCK_TH) return o;
   o.th = d; o.why = 'room'; for (let e = d + 14; e <= d + 34; e += 4) { const ex = Math.round(hx + nx * e), ey = Math.round(hy + ny * e), f = m.floor(ex, ey, z); if (ex < 0 || ey < 0 || ex > m.W || ey > m.H || stuck(ex, ey, 14) || Math.abs(f - z) > 12 || m.top(ex, ey, z) - z > 12) continue; o.to = [ex, ey, f]; o.why = ''; break; }
   return o;
@@ -5267,7 +5266,7 @@ const sheetIndex = id => {
   return n < 20 ? Math.floor(n/4) : n < 30 ? 5 + Math.floor((n-20)/5) : n - 23; // 제로부터는 한 명에 한 장
 };
 const portraitFrames={
-  zero:[22,250], haru:[62,190], sumbi:[62,190],
+  zero:[22,250], haru:[25,250], sumbi:[62,190],
   pleat:[68,215], tally:[429,210], nacre:[795,210], spindle:[1168,220], kiln:[1450,230],
   ratchet:[92,210], chime:[445,215], ink:[776,245], keel:[1125,222], moth:[1490,242],
   bolt:[20,210],spark:[387,202],iron:[774,208],blink:[1163,198],
