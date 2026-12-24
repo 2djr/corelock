@@ -1,0 +1,31 @@
+/* 시즌 3 「끝나지 않는 저녁」: 색은 index.html의 dusk가 보랏빛으로 옮기고, 여기에는 그림과 모양만 적는다. 누를 것만 켜진 창문처럼 노랗다 */
+#panel:before{background:url(art/season3-key.webp) 100% 30%/cover}
+#panel:after{background:linear-gradient(90deg,#0d0a1ee8,#0d0a1e8f 36%,transparent 62%),linear-gradient(#0d0a1ec7,transparent 17%,transparent 74%,#0a0818d9)}
+/* 안쪽 화면은 미리 흐려 둔 그림이라 backdrop-filter가 없다 */
+#panel:not([data-view=home]):before,#panel[data-view=armory]:before{background:url(art/season3-in.webp) 100% 0/cover}
+#panel:not([data-view=home]):after{backdrop-filter:none;background:none}
+#panel:is([data-view=room],[data-view=play]):before{background:url(art/season3-room.webp) 50% 40%/cover}
+#panel:is([data-view=room],[data-view=play]):after{background:#0d0a1e80}
+#pass{background:linear-gradient(90deg,#0d0a1ef2,#0d0a1eb0 34%,#0d0a1e22 60%,#0d0a1e55),linear-gradient(0deg,#0d0a1e 8%,#0d0a1ed9 38%,transparent 62%),url(art/season3-key.webp) 100% 20%/cover}
+#admin.board,#tvB{background:url(art/season3-in.webp) 100% 0/cover}
+
+/* 시곗바늘: 제목 앞에는 열두 시 직전의 두 바늘, 지금 메뉴에는 바늘 끝 */
+.eyeline em{width:20px;height:20px;transform:none;border-radius:50%;background:conic-gradient(from -18deg,#ffd984 0 18deg,transparent 0),radial-gradient(circle,#0000 58%,#d9c8ff 60%);clip-path:none}
+#bar nav button.active:after{bottom:-1px;height:14px;inset-inline:calc(50% - 5px);background:#ffd984;clip-path:polygon(50% 0,100% 100%,0 100%)}
+#bar{border-color:#b79cff4d;background:#0d0a1e59}
+
+/* 단추 */
+#lobby{--red:#7a4fe0;--ice:#d9c8ff}
+#panel .cta{background-color:#ffc861;color:#1c1230}
+#panel #enter,#login #lgo{background:linear-gradient(100deg,#ffb84d,#ffd57e 62%,#ffe7ae 62.2%,#ffdc8f);color:#1c1230;box-shadow:inset 5px 0 #fff6dc}
+#panel .cta:hover,#panel #enter:hover,#login #lgo:hover{background:#fff8e6;color:#1c1230}
+#skills kbd{background:#d9c8ff1f}
+
+/* 로그인: 멈춘 시계판의 불빛이 3초에 한 번 움찔한다. .key i는 그림 속 시계판의 자리 */
+#login .key{--x:1;aspect-ratio:16/9;top:calc((100vh - var(--w)*.5625)*.3);background-image:url(art/season3-key.webp)}
+#login .key i{left:76%;top:-1%;width:27%;height:48%;background:radial-gradient(closest-side,#ffe9b8a6,#ffcf7a3d 48%,transparent)}
+#login:before{background:linear-gradient(90deg,#0d0a1ef2,#0d0a1ec4 max(30%,380px),transparent max(56%,600px))}
+.scene .say{border-color:#d9c8ff}.scene .say b{color:#d9c8ff}
+.scene img[src*="season3-haru"]{height:66dvh} /* 하루는 아이라 어른보다 작다 */
+@media(max-width:650px){#panel:before{background-position:88% 10%}#panel:after{background:linear-gradient(0deg,#0d0a1ef7,#0d0a1ea1 45%,transparent 72%,#0d0a1eb5)}}
+@media(max-aspect-ratio:1/1){#login:before{background:linear-gradient(#0d0a1e59,#0d0a1ed9 34%,#0d0a1ef2)}}

@@ -442,20 +442,23 @@ dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max
 @media(prefers-reduced-motion:reduce){.scene .jolt{animation:none}.scene img{transition:none}}@media(max-height:620px){.scene .say{min-height:104px;padding:10px 20px 24px}}
 </style>
 <script>
-// 시즌 2: 한국 시각 2027년 1월 1일 0시부터 <html data-season="2">. 그 전에는 내 컴퓨터(localhost)에서 ?season=2로만 미리 본다
-// dusk: 시즌 1의 청록과 남색을 노을빛과 잿빛 남색으로 옮긴다. 화면 색은 모두 위의 style에 적으면 두 시즌에 함께 들어간다. 편 색과 등급 색(KEEP)은 그대로
-const S2AT = Date.parse('2027-01-01T00:00:00+09:00'), S2 = Date.now() >= S2AT || location.hostname === 'localhost' && /[?&]season=2/.test(location.search);
+// 시즌 2: 한국 시각 S2AT부터 <html data-season="2">, 시즌 3은 S3AT부터. 그 전에는 내 컴퓨터(localhost)에서 ?season=2, ?season=3으로만 미리 본다
+// dusk: 시즌 1의 청록과 남색을 그 시즌 색으로 옮긴다(2는 노을빛과 잿빛 남색, 3은 보랏빛). 화면 색은 모두 위의 style에 적으면 모든 시즌에 함께 들어간다. 편 색과 등급 색(KEEP)은 그대로
+const S2AT = Date.parse('2027-01-01T00:00:00+09:00'), S3AT = Date.parse('2027-01-06T00:00:00+09:00'), seasonNow = () => Date.now() >= S3AT ? 3 : Date.now() >= S2AT ? 2 : 1;
+const SN = location.hostname === 'localhost' && +/[?&]season=([23])/.exec(location.search)?.[1] || seasonNow(), S2 = SN === 2, S3 = SN === 3;
 const KEEP = /^#(58acff|5aa9ff|4da3ff|9ad0ff|8fd0ff|9be7ff|bfe6ff|5fd8ff|74f0ff|7df4ff|b6f8ff|2399b4|dcfdff)/i;
-const dusk = s => !S2 ? s : s.replace(/#([0-9a-f]{6})([0-9a-f]{2})?\b/gi, (all, hex, alpha = '') => {
+const dusk = s => SN === 1 ? s : s.replace(/#([0-9a-f]{6})([0-9a-f]{2})?\b/gi, (all, hex, alpha = '') => {
   const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.substr(i, 2), 16) / 255), hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, l = (hi + lo) / 2, s = d && d / (1 - Math.abs(2 * l - 1));
   const h = !d ? 0 : 60 * (hi === g ? 2 + (b - r) / d : hi === b ? 4 + (r - g) / d : (g - b) / d + 6);
   if (KEEP.test(all) || s < .1 || h < 160 || h > 225) return all;
-  const [H, S, L] = l < .35 ? [234, l > .16 ? .16 : .3, l * 1.06 + .008] : s < .45 && l < .74 ? [345, .14, l] : l < .66 || hex === '8ccac5' || hex === '91cadd' ? [14, .55, .76] : s > .5 ? [16, 1, Math.max(.82, l)] : [350, .2, l];
+  const [H, S, L] = S3 ? l < .35 ? [256, l > .16 ? .26 : .4, l * 1.06 + .008] : s < .45 && l < .74 ? [262, .16, l] : l < .66 || hex === '8ccac5' || hex === '91cadd' ? [260, .62, .78] : [262, s > .5 ? 1 : .3, Math.max(s > .5 ? .87 : 0, l)]
+    : l < .35 ? [234, l > .16 ? .16 : .3, l * 1.06 + .008] : s < .45 && l < .74 ? [345, .14, l] : l < .66 || hex === '8ccac5' || hex === '91cadd' ? [14, .55, .76] : s > .5 ? [16, 1, Math.max(.82, l)] : [350, .2, l];
   const f = n => { const k = (n + H / 30) % 12; return Math.round(255 * (L - S * Math.min(L, 1 - L) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); };
   return '#' + f(0) + f(8) + f(4) + alpha;
 });
-const HUED = {}, hued = c => S2 ? HUED[c] ??= dusk(c) : c; // 경기 화면에 매 장면 그리는 색
-if (S2) { document.documentElement.dataset.season = 2; const st = document.querySelector('style'); st.textContent = dusk(st.textContent); document.write('<link rel="stylesheet" href="season2.css">'); addEventListener('DOMContentLoaded', () => { for (const e of document.querySelectorAll('[style*="#"]')) e.setAttribute('style', dusk(e.getAttribute('style'))); }); }
+const HUED = {}, hued = c => SN > 1 ? HUED[c] ??= dusk(c) : c; // 경기 화면에 매 장면 그리는 색
+if (S3) document.write('<script defer src="season3.js"><\/script>'); // season.js보다 먼저 불린다
+if (SN > 1) { document.documentElement.dataset.season = SN; const st = document.querySelector('style'); st.textContent = dusk(st.textContent); document.write(`<link rel="stylesheet" href="season${SN}.css">`); addEventListener('DOMContentLoaded', () => { for (const e of document.querySelectorAll('[style*="#"]')) e.setAttribute('style', dusk(e.getAttribute('style'))); }); }
 </script>
 </head>
 <body>
@@ -3269,9 +3272,14 @@ function groundLight(id) {
 const siteTex = n => paintCanvas(256, 256, 128, 128, x => { x.fillStyle = 'rgba(255,190,70,.14)'; x.fillRect(0, 0, 128, 128); x.strokeStyle = 'rgba(255,205,96,.95)'; x.lineWidth = 2.4; x.strokeRect(3, 3, 122, 122); x.lineWidth = 7; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { x.beginPath(); x.moveTo(a ? 124 : 4, b ? 96 : 32); x.lineTo(a ? 124 : 4, b ? 124 : 4); x.lineTo(a ? 96 : 32, b ? 124 : 4); x.stroke(); } x.lineWidth = 2; x.beginPath(); x.arc(64, 64, 32, 0, 7); x.stroke(); x.fillStyle = 'rgba(255,214,120,.9)'; x.font = '900 42px "Pretendard Variable", "Noto Sans KR", sans-serif'; x.textAlign = 'center'; x.fillText(n, 64, 79); });
 // 담 밖 먼 풍경: 한 변에 한 덩어리로 구워 한 번씩 그린다
 // 시즌 1의 하늘: 해가 진 빛깔과, 담 너머 멀리서 솟은 코어의 빛기둥(그리기 한 번). 벽과 사람의 밝기는 그대로여서 보이는 거리는 달라지지 않는다
-const DUSK = [.56, .7, .86], PILLAR = { depot: [-.35, -1], cross: [.3, -1], garden: [-.4, -1], harbor: [.4, -1], summit: [.25, -1], mill: [-.3, -1], park: [-.45, -1] }; // 빛기둥이 서는 쪽
-for (const id in PILLAR) THEME[id].fog = '#' + new THREE.Color(THEME[id].fog).lerp(new THREE.Color('#7fb0c4'), .42).getHexString();
-const pillar = new THREE.Mesh(new THREE.PlaneGeometry(1500, 5200).translate(0, 2500, 0), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, map: (() => {
+// 시즌 3: 빛기둥 대신, 같은 자리의 하늘에 시계탑 도시가 거꾸로 매달려 있다(그리기 한 번)
+function hungCity() { // art/season3-city.webp는 tools/season3_art.py가 만든다
+  const t = new THREE.TextureLoader().load('art/season3-city.webp'); t.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.Mesh(new THREE.PlaneGeometry(8000, 4500).translate(0, 2760, 0), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, map: t }));
+}
+const DUSK = S3 ? [.6, .42, .76] : [.56, .7, .86], PILLAR = { depot: [-.35, -1], cross: [.3, -1], garden: [-.4, -1], harbor: [.4, -1], summit: [.25, -1], mill: [-.3, -1], park: [-.45, -1] }; // 빛기둥이 서는 쪽
+for (const id in PILLAR) THEME[id].fog = '#' + new THREE.Color(THEME[id].fog).lerp(new THREE.Color(S3 ? '#a78bc9' : '#7fb0c4'), S3 ? .6 : .42).getHexString();
+const pillar = S3 ? hungCity() : new THREE.Mesh(new THREE.PlaneGeometry(1500, 5200).translate(0, 2500, 0), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, map: (() => {
   const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'), im = x.createImageData(256, 128);
   for (let j = 0; j < 128; j++) for (let i = 0; i < 256; i++) { const d = Math.abs(i - 127.5) / 127.5, up = Math.min(1, j / 40), k = (i + j * 256) * 4, core = Math.exp(-((d / .06) ** 2)), halo = Math.exp(-d / .24) * .85 * (1 - d) ** 1.5; im.data.set([255 * Math.min(1, core * .75 + halo * .18) * up, 255 * Math.min(1, core + halo * .82) * up, 255 * Math.min(1, core * .97 + halo * .86) * up, 255], k); }
   x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })() })); pillar.renderOrder = 1000.5; pillar.visible = false; scene.add(pillar);
@@ -3280,7 +3288,7 @@ function seasonSky(id) {
   const n = Math.hypot(...p); pillar.position.set(W / 2 + p[0] / n * (W / 2 + 2600), -60, H / 2 + p[1] / n * (H / 2 + 2600));
 }
 const beat = t => { const u = t % 3, k = (at, w) => Math.exp(-((u - at) * (u - at)) / (w * w)); return k(.2, .12) + .7 * k(.5, .14); }; // 이야기처럼 3초마다 두 번 뛴다
-function seasonMove(now) { if (!pillar.visible) return; pillar.rotation.y = Math.atan2(camera.position.x - pillar.position.x, camera.position.z - pillar.position.z); pillar.material.opacity = .62 + .38 * Math.min(1, beat(now / 1000)); }
+function seasonMove(now) { if (!pillar.visible) return; pillar.rotation.y = Math.atan2(camera.position.x - pillar.position.x, camera.position.z - pillar.position.z); pillar.material.opacity = S3 ? .97 : .62 + .38 * Math.min(1, beat(now / 1000)); }
 function buildSkyline(id) {
   const out = new THREE.Group(), sides = [0, 1, 2, 3].map(() => new THREE.Group()); let g; const add = (geo, c, x, y, z) => { const m = new THREE.Mesh(geo, pm(c, .85, 0)); m.position.set(x, y, z); g.add(m); return m; };
   const rnd = i => { const v = Math.sin(i * 127.1 + id.length * 311.7) * 43758.5453; return v - Math.floor(v); }, bx = (c, x, z, w, h, d, y = 0) => add(new THREE.BoxGeometry(w, h, d), c, x, y + h / 2, z), cyl = (c, x, z, r, h, y = 0, r2 = r) => add(new THREE.CylinderGeometry(r2, r, h, 9), c, x, y + h / 2, z);
@@ -3303,7 +3311,7 @@ function buildSkyline(id) {
   }
   if (PILLAR[id]) for (let i = 0; i < 16; i++) { // 땅을 뚫고 나온 코어 수정. 담 밖이라 길과 시야를 막지 않는다
     const side = i % 4; g = sides[side]; const u = (Math.floor(i / 4) + .2 + rnd(i + 200) * .6) / 4, d = 90 + rnd(i + 230) * 130, x = side < 2 ? u * W : side === 2 ? -d : W + d, z = side < 2 ? (side ? H + d : -d) : u * H;
-    for (let k = 0; k < 4; k++) { const h = (k ? 70 + rnd(i * 5 + k) * 70 : 190 + rnd(i + 260) * 90), a = k * 2.1 + i, lean = k ? .42 : .08, geo = new THREE.OctahedronGeometry(1).scale(h * .17, h * .62, h * .17).rotateZ(Math.cos(a) * lean).rotateX(Math.sin(a) * lean); add(geo, ['#5ff0e2', '#38c9cf', '#8ffaf0', '#2fb2c4'][(i + k) % 4], x - Math.cos(a) * k * 9, h * .3, z + Math.sin(a) * k * 9); }
+    for (let k = 0; k < 4; k++) { const h = (k ? 70 + rnd(i * 5 + k) * 70 : 190 + rnd(i + 260) * 90), a = k * 2.1 + i, lean = k ? .42 : .08, geo = new THREE.OctahedronGeometry(1).scale(h * .17, h * .62, h * .17).rotateZ(Math.cos(a) * lean).rotateX(Math.sin(a) * lean); add(geo, (S3 ? ['#b99cff', '#8f6be0', '#e2d2ff', '#ffc978'] : ['#5ff0e2', '#38c9cf', '#8ffaf0', '#2fb2c4'])[(i + k) % 4], x - Math.cos(a) * k * 9, h * .3, z + Math.sin(a) * k * 9); }
   }
   const m = skyMat(); for (const s of sides) { const part = new THREE.Mesh(bakeParts(s), m); part.renderOrder = 15; out.add(part); s.traverse(o => o.geometry && o.geometry.dispose()); } return out; // 네 변으로 나눠 등 뒤쪽은 그리지 않는다
 }
@@ -8140,9 +8148,9 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       ctx.save();
       ctx.translate(0,height-CH);
       const grad=ctx.createLinearGradient(0,CH-(compact?220:145),0,CH);
-      grad.addColorStop(0,S2?'rgba(14,15,26,0)':'rgba(3,13,21,0)');grad.addColorStop(1,S2?'rgba(14,15,26,.89)':'rgba(3,13,21,.89)');
+      grad.addColorStop(0,S3?'rgba(11,8,23,0)':S2?'rgba(14,15,26,0)':'rgba(3,13,21,0)');grad.addColorStop(1,S3?'rgba(11,8,23,.89)':S2?'rgba(14,15,26,.89)':'rgba(3,13,21,.89)');
       ctx.fillStyle=grad;ctx.fillRect(0,CH-(compact?220:145),CW,compact?220:145);
-      const hp=my.al?my.hp:0, health=hp<=30?'#ff6256':S2?'#fff1e6':'#79ffe1', leftX=pad+(compact?0:72);
+      const hp=my.al?my.hp:0, health=hp<=30?'#ff6256':S3?'#efe6ff':S2?'#fff1e6':'#79ffe1', leftX=pad+(compact?0:72);
       if(!compact){
         const face=faceSheets[sheetIndex(my.c)], [src,size]=portraitFrames[my.c];
         if(face?.naturalWidth){
@@ -8167,7 +8175,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       paintText(ctx, me.knife?'전환':'/ '+wp.mag,CW-pad,baseline-10,16,'#b6dcdf','right');
       Object.entries(c.ab).forEach(([k,[name,cd]],i)=>{
         const ult=k==='X',total=ult?ULT:3,left=ult?my.u:S.sk[i],delay=ult?0:me.cds[k],ready=ult?left>=ULT:delay<=0&&left>0;
-        const x=CW/2+(i-1.5)*cw, tint=ult?'#ffd48d':S2?'#f3e6f2':'#7cf8db';
+        const x=CW/2+(i-1.5)*cw, tint=ult?'#ffd48d':S3?'#dccbff':S2?'#f3e6f2':'#7cf8db';
         ctx.fillStyle=hued(ready?'#0e2430bd':'#08101ab0');ctx.fillRect(x-cw/2+3,sy,cw-6,72);
         ctx.save();ctx.translate(x,sy+22);if(S2)ctx.scale(.86,1.16);ctx.rotate(Math.PI*.25);
         ctx.fillStyle=ready?tint:hued('#243441');ctx.fillRect(-12,-12,24,24);
@@ -8568,7 +8576,7 @@ if (VER[0] !== '_' && !ADMIN) {
   try { if (sessionStorage.getItem('upd')) { sessionStorage.removeItem('upd'); updDone(seatBack ? '화면을 누르면 이어서 할 수 있습니다.' : '새 버전으로 바뀌었습니다.'); } } catch {}
   if (local) setInterval(() => fetch('/ver').then(r => r.text()).then(v => { if (/^[0-9a-f]{8}$/.test(v)) newVer = v; }).catch(() => {}), 60000); // AI 연습은 서버와 이어져 있지 않아 따로 묻는다
   setInterval(() => {
-    const turn = !S2 && Date.now() >= S2AT; // 켜 둔 화면도 시즌이 바뀌는 0시를 지나면, 업데이트 때처럼 로비에서 쉬는 사이에 바꾼다
+    const turn = seasonNow() > SN; // 켜 둔 화면도 시즌이 바뀌는 0시를 지나면, 업데이트 때처럼 로비에서 쉬는 사이에 바꾼다
     if (newVer === VER && !turn || !S || !lobbyOpen || seeking || tut || performance.now() < restT || $('pick').open || $('news').open || document.querySelector('.scene, .trailer') || $('reveal').classList.contains('open')) return;
     try {
       if (!turn && JSON.parse(sessionStorage.getItem('back'))?.v === newVer) return; // 이 버전으로는 이미 해 봤다: 되풀이하지 않는다
