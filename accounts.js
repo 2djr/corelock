@@ -38,7 +38,7 @@ async function hash(pw, salt = crypto.randomBytes(16).toString('hex')) { return 
 async function same(pw, saved) { return crypto.timingSafeEqual(Buffer.from(await hash(pw, saved.split(':')[0])), Buffer.from(saved)); }
 
 // 모양만 다듬는다. 코어와 가진 것(c, own, ch, cs)은 서버가 정하고(accounts의 change), 화면에서는 끼운 것(eq, cd, tt)과 도전 과제에서 센 것(n)만 받는다
-// v: 1이면 서버가 코어를 맡은 계정, so: 연습전 보상 [날, 횟수, 마지막 때], fu: 무료 뽑기를 쓴 횟수, tk: 쓴 뽑기권, 시즌 패스에서 받은 것(pass.js): dr 뽑기 횟수, tg 뽑기권 { 등급: 장수 }, sp 받은 칸 { 시즌: 비트 }
+// v: 1이면 서버가 코어를 맡은 계정, so: 연습전 보상 [날, 횟수, 마지막 때], fu: 무료 뽑기를 쓴 횟수, tk: 쓴 뽑기권, 시즌 패스에서 받은 것(pass.js): dr 뽑기 횟수, pk 캐릭터 선택권, tg 뽑기권 { 등급: 장수 }, sp 받은 칸 { 시즌: 비트 }
 function cleanBag(b) {
   b = obj(b); const own = {}, ch = {}, eq = {}, no = k => Number.isInteger(k) && k > 0 && k < 100;
   for (const k of Object.keys(obj(b.own)).slice(0, 2000)) if (/^\d{1,2}[a-z]{1,12}$/.test(k) && !P.KEYS.includes(k)) own[k] = 1; // 대회 상품은 prize.js의 표에만 있다
@@ -48,7 +48,7 @@ function cleanBag(b) {
   const n = {}; for (const [k, v] of Object.entries(obj(b.n)).slice(0, 300)) if (/^[a-z][a-z0-9]{0,2}(_[a-z]{1,12})?$/.test(k) && v > 0) n[k] = Math.min(1e9, Math.floor(v)); // 도전 과제에서 센 것
   const cnt = (o, max) => Object.fromEntries(Object.entries(obj(o)).filter(([k, v]) => /^\d$/.test(k) && Number.isInteger(v) && v > 0 && v <= max)), dr = Number.isInteger(b.dr) && b.dr > 0 ? b.dr : 0;
   const got = { c: Math.min(1e7, Math.max(0, Math.floor(+b.c) || 0)), own, eq }; S.takeBack(got); // 없앤 스킨은 코어로 바뀐다
-  return { c: Math.min(1e7, got.c), own, ch, eq, cs, n, cd: card(b.cd), tt: card(b.tt), last: typeof b.last === 'string' ? b.last.slice(0, 40) : Number.isFinite(b.last) ? b.last : 0, v: b.v === 1 ? 1 : 0, so: Array.isArray(b.so) ? b.so : [0, 0, 0], fu: Math.min(S.FREE_DRAWS + dr, Math.max(0, Math.floor(+b.fu) || 0)), tk: Number.isInteger(b.tk) ? b.tk : 0, dr, tg: cnt(b.tg, 999), sp: cnt(b.sp, 32767) };
+  return { c: Math.min(1e7, got.c), own, ch, eq, cs, n, cd: card(b.cd), tt: card(b.tt), last: typeof b.last === 'string' ? b.last.slice(0, 40) : Number.isFinite(b.last) ? b.last : 0, v: b.v === 1 ? 1 : 0, so: Array.isArray(b.so) ? b.so : [0, 0, 0], fu: Math.min(S.FREE_DRAWS + dr, Math.max(0, Math.floor(+b.fu) || 0)), tk: Number.isInteger(b.tk) ? b.tk : 0, dr, pk: Number.isInteger(b.pk) && b.pk > 0 ? b.pk : 0, tg: cnt(b.tg, 999), sp: cnt(b.sp, 32767) };
 }
 // 화면이 들고 온 것을 받는 때는 두 번뿐이다: 새 아이디에 로그인 전에 모은 것을 옮길 때, 이 업데이트 전에 못 올린 것을 계정에 한 번 올릴 때. 잃는 것이 없고 값어치가 BRING 안에서 늘 때만 받는다
 // shortcut: BRING까지는 고친 것인지 알 수 없다. 새 아이디를 만들어 그만큼 얻는 사람이 생기면 로그인 전에 모으는 것도 서버가 센다
@@ -86,7 +86,7 @@ function accounts(store, live) {
   const pay = (id, core) => again(() => change(id, b => { b.c = Math.min(1e7, b.c + core); }), '코어');
   const paid = f => async d => { const r = await f(d); if (r.core) r.c = (await pay(await whois(d.tok), r.core))?.c; return r; }; // 퀘스트와 클랜 과제의 보상
   const apis = live ? { ...social(store, whois, live, refuse), ...D.daily(store, whois, live, refuse), ...P.prizes(store, whois, live, refuse) } : {}; // 친구와 클랜, 오늘의 퀘스트, 대회 상품
-  const pick = ({ c, own, ch, cs, fu, tk, dr, tg }) => ({ c, own, ch, cs, fu, tk, dr, tg }), full = async (id, b) => pick(P.withPrizes(b, await store.prizesOf(id))); // 화면에 주는 가진 것
+  const pick = ({ c, own, ch, cs, fu, tk, dr, tg, pk }) => ({ c, own, ch, cs, fu, tk, dr, tg, pk }), full = async (id, b) => pick(P.withPrizes(b, await store.prizesOf(id))); // 화면에 주는 가진 것
   Object.assign(apis, Q.pass(store, whois, change, full, refuse));
   if (live) { apis.social = paid(apis.social); apis.daily = paid(apis.daily); }
   return {
