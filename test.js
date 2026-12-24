@@ -1680,9 +1680,9 @@ console.log('규칙 점검 통과');
     const [on, css] = at('2026-12-30T00:00:00+09:00'); assert(on && /^#[0-9a-f]{6} #[0-9a-f]{6}88 #58acff #fff$/.test(css) && !css.includes('7df4e5') && !css.includes('0a1c27'), '시즌 2 색 ' + css);
     assert(at('2026-12-25T00:00:00+09:00', 'localhost')[0], '시즌 2 미리 보기');
     const css3 = at('2027-01-06T00:00:00+09:00')[1]; assert.strictEqual(at('2027-01-05T23:59:59+09:00')[1], css, '시즌 3이 일찍 켜짐'); assert(/^#[0-9a-f]{6} #[0-9a-f]{6}88 #58acff #fff$/.test(css3) && css3 !== css && !css3.includes('7df4e5'), '시즌 3 색 ' + css3);
-    assert.strictEqual(at('2026-12-25T00:00:00+09:00', 'localhost', '?season=3')[1], css3); { // 예고편 첫 공개는 28일 13시부터 시즌 2가, 1월 4일 13시부터 시즌 3이 열릴 때까지, 하늘은 시즌 2의 하루마다 한 걸음
+    assert.strictEqual(at('2026-12-25T00:00:00+09:00', 'localhost', '?season=3')[1], css3); { // 예고편 첫 공개는 28일 11시 30분부터 시즌 2가, 1월 4일 11시 30분부터 시즌 3이 열릴 때까지, 하늘은 시즌 2의 하루마다 한 걸음
       const say = (now, host = 'corelock-6yy7.onrender.com', search = '?premiere=2&day=7') => vm.runInNewContext(code + ';[premiereOn(Date.now()), skyDay(Date.now())].join()', { Date: { now: () => Date.parse(now), parse: Date.parse }, location: { hostname: host, search } });
-      assert.deepStrictEqual(['2026-12-28T12:59:59', '2026-12-28T13:00:00', '2026-12-29T23:59:59', '2026-12-30T00:00:00', '2027-01-02T23:59:59', '2027-01-04T12:59:59', '2027-01-04T13:00:00', '2027-01-05T23:59:59', '2027-01-06T00:00:00'].map(t => say(t + '+09:00')), ['0,0', '2,0', '2,0', '0,0', '0,3', '0,5', '3,5', '3,6', '0,6'], '예고편 첫 공개와 하늘의 날짜');
+      assert.deepStrictEqual(['2026-12-28T11:29:59', '2026-12-28T11:30:00', '2026-12-29T23:59:59', '2026-12-30T00:00:00', '2027-01-02T23:59:59', '2027-01-04T11:29:59', '2027-01-04T11:30:00', '2027-01-05T23:59:59', '2027-01-06T00:00:00'].map(t => say(t + '+09:00')), ['0,0', '2,0', '2,0', '0,0', '0,3', '0,5', '3,5', '3,6', '0,6'], '예고편 첫 공개와 하늘의 날짜');
       assert.strictEqual(say('2026-12-25T00:00:00+09:00', 'localhost'), '2,6', '내 컴퓨터에서 미리 보기'); }
     assert(!at('2026-12-25T00:00:00+09:00', undefined, '?season=3')[0] && at('2026-12-25T00:00:00+09:00', undefined, '?season=3')[1].startsWith('#7df4e5'), '실제 게임에서는 미리 보기가 안 된다');
   }
