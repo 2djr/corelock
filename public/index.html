@@ -2675,7 +2675,7 @@ function bakeGun(w, k) {
   if (k && SKINS[k - 1].t > 1) gun.add(auraFor(gun, k)); for (const m of kitOf(k)?.extra?.(w) || []) gun.add(m); if (g.userData.eye) gun.add(coronaFor(SKINS[k - 1].deco, g.userData.eye));
   held.userData.eye = g.userData.eye?.[0]; if (castOf(k)?.requiem) gun.add(RQ.panel(w), RQ.vial(w));
   held.userData.at = g.userData.at && ((...a) => { const p = g.userData.at(...a); p[0] *= wide; return p; });
-  held.userData.hands = []; held.userData.hold = (i, base) => (held.userData.grips ||= gripGun(held, w, SUIT.bolt))[i][base ? 'hold' : 'now']; // 무기고에는 손이 없으니 둘러볼 때 처음 센다
+  held.userData.hands = []; held.userData.hold = (i, base) => (held.userData.grips ||= gripGun(held, w, SUIT.bolt, kitOf(k)?.grip))[i][base ? 'hold' : 'now']; // 무기고에는 손이 없으니 둘러볼 때 처음 센다
   return held;
 }
 function animGun(held, k, t, st = REST) {
@@ -3074,16 +3074,16 @@ const GRASP = {
 const HAND = 1.28, PALM = new THREE.Vector3(0, -.3, -.62).multiplyScalar(HAND); // 총을 쥐는 손의 크기, 손목에서 손바닥 가운데까지
 const FIRM = Object.values(PARTS), gunTris = (gun, p, r = 3.4) => { const o = []; for (const m of [gun, ...gun.children]) { const g = m.geometry, a = g?.attributes.position, I = g?.index?.array; if (!m.isMesh || !I || !a || m.userData.fx || !g.attributes.normal || m !== gun && !FIRM.includes(m.userData.anim)) continue; const b = m === gun ? [0, 0, 0] : m.userData.base.toArray(), A = a.array; for (let i = 0; i < I.length; i += 3) { const x = I[i] * 3; if (g.attributes.pv && (g.attributes.fe.getX(I[i]) > 4 || g.attributes.gloss.getX(I[i]) < 0)) continue; /* 5단계의 칼날과 빛줄은 쥐는 자리가 아니다 */ if (Math.abs(A[x] + b[0] - p.x) > r || Math.abs(A[x + 1] + b[1] - p.y) > r || Math.abs(A[x + 2] + b[2] - p.z) > r) continue; for (let j = 0; j < 3; j++) { const q = I[i + j] * 3; o.push(A[q] + b[0], A[q + 1] + b[1], A[q + 2] + b[2]); } } } return o; };
 // 이 총을 쥔 두 손 [오른손, 왼손]. hand.hold: 쥔 자세, hand.now: 지금 자세(초월 둘러보기의 손이 여기서 이어받는다)
-function gripGun(held, key, colors) {
+function gripGun(held, key, colors, shift) { // shift: 손잡이 자리가 다른 총이 오른손을 옮기는 만큼
   const gun = held.userData.gun, V = a => new THREE.Vector3(...a), sides = [];
-  GRASP[key].forEach((g, i) => { const m = i ? 1 : -1, flip = a => [a[0] * m, a[1], a[2]], hand = HANDS(colors, HAND), p = V(g.p); if (i && GUNX[key][1]) p.z += GUNX[key][1];
+  GRASP[key].forEach((g, i) => { const m = i ? 1 : -1, flip = a => [a[0] * m, a[1], a[2]], hand = HANDS(colors, HAND), p = V(g.p); if (i && GUNX[key][1]) p.z += GUNX[key][1]; if (!i && shift) p.add(V(shift));
     let tris = gunTris(gun, p); if (i && !GUNX[key][1]) tris = tris.concat(HANDS.shell(sides[0])); if (m < 0) for (let j = 0; j < tris.length; j += 3) tris[j] *= -1; p.x *= m;
     hand.root.scale.x = m; const h = hand.hold = HANDS.fit(tris, { p, q: KITH.fx.face(V(flip(g.f)), V(flip(g.n))), elbow: p.clone().add(V(flip(g.e))), curl: g.c, size: HAND, press: g.press, lift: g.lift, keep: g.keep, wrap: g.wrap }); h.f = V(flip(g.f)); hand.pose(h); hand.now = { p: h.p, q: h.q, e: h.elbow, c: h.curl }; sides.push(hand); });
   return sides;
 }
 window.paradox.model = () => { const k = SKINS.findIndex(s => s.deco === 'paradox') + 1, held = bakeGun('rifle', k), rest = gunMotion('rifle', 5, { k, sk: 'paradox' }), at = window.paradox.last.p, far = m => m.userData.base && !m.userData.fx ? Math.hypot(...['x', 'y', 'z'].map((c, i) => m.userData.base[c] - at[i])) : 99, box = held.userData.gun.children.reduce((a, b) => far(b) < far(a) ? b : a); box.userData.anim = o => { o.scale.setScalar(.0001); }; return { obj: held, at: box.userData.base.toArray(), step: t => moveGun(held, k, t, 'rifle', rest) }; }; // 마무리(paradoxfin.js)에 나오는 총. 마지막 계단 칸은 그쪽이 도시가 든 상자로 바꾼다
 function makeHeldModel(key, colors, k) {
-  const held = bakeGun(key, k), sides = held.userData.grips = gripGun(held, key, kitOf(k)?.sleeve || colors); held.userData.hands = sides.map(h => h.root); held.add(...held.userData.hands); held.traverse(m => { m.renderOrder = -3; }); return held; // 가까운 것부터 그려 가려질 곳을 두 번 칠하지 않는다: 손 → 사람 → 건물 → 담 → 먼 풍경 → 바닥 → 하늘
+  const held = bakeGun(key, k), sides = held.userData.grips = gripGun(held, key, kitOf(k)?.sleeve || colors, kitOf(k)?.grip); held.userData.hands = sides.map(h => h.root); held.add(...held.userData.hands); held.traverse(m => { m.renderOrder = -3; }); return held; // 가까운 것부터 그려 가려질 곳을 두 번 칠하지 않는다: 손 → 사람 → 건물 → 담 → 먼 풍경 → 바닥 → 하늘
 }
 // 칼은 날을 세워 든다: [자리 셋, 돌림 셋]
 const KNIFE_UP = [.35, -.1, .1, 1.15, .55, 0];
