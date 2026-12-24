@@ -82,11 +82,13 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
   [['새벽의 깃발', 'clan-dawn', 2, 'spark', 2], ['오로라 깃발', 'clan-night', 3, 'star', 5], ['황금 깃발', 'clan-gold', 4, 'spark', 10]].forEach(([n, a, t, p, lv], i) => { CARDS[201 + i] = { n, a, t, p, how: `클랜 레벨 ${lv}`, now: st => st.clan || 0, goal: lv }; });
   [['클랜 새싹', 2], ['클랜 기둥', 4], ['클랜의 자랑', 6], ['클랜의 별', 8], ['클랜의 전설', 10]].forEach(([n, lv], i) => { TITLES[901 + i] = { n, t: i, how: `클랜 레벨 ${lv}`, now: st => st.clan || 0, goal: lv, gr: 'clan' }; });
   [['첫 깃발', 1], ['도전장', 5], ['클랜전 강자', 15], ['깃발 정복자', 40], ['클랜전의 제왕', 100]].forEach(([n, w], i) => { TITLES[906 + i] = { n, t: i, how: `우리 클랜이 클랜전 ${w}번 이기기`, now: st => st.cw || 0, goal: w, gr: 'clan' }; });
-  // 대회 우승 배너: 우승 상품인 챔피언 권총(65pistol)을 받은 사람(st.champ)만. 따로 적어 두지 않으므로 권총을 주면 함께 오고 거두면 함께 간다. 남에게 보일지는 서버도 본다(rules.js paper)
-  CARDS[301] = { n: '우승의 무대', a: 'champion', t: 5, p: 'confetti', b: 'on', prize: 1, how: '신재혁배 e스포츠 대회 우승', now: st => st.champ || 0, goal: 1 };
+  // 대회 배너와 칭호: 대회 상품(prize: 우승은 챔피언 권총, 참가는 싱크 검)을 받은 사람만. 따로 적어 두지 않으므로 상품을 주면 함께 오고 거두면 함께 간다. 남에게 보일지는 서버도 본다(rules.js CUP_PAPER)
+  const cup = (prize, n, t, how, o) => ({ n, t, prize, how: '신재혁배 e스포츠 대회 ' + how, now: st => st.won?.[prize] ? 1 : 0, goal: 1, ...o });
+  CARDS[301] = cup('65pistol', '우승의 무대', 5, '우승', { a: 'champion', p: 'confetti', b: 'on' }); CARDS[302] = cup('66knife', '함께한 무대', 4, '참가', { a: 'together', p: 'star', b: 'on' });
+  TITLES[911] = cup('66knife', '신재혁배 참가자', 4, '참가', { gr: 'cup' }); TITLES[912] = cup('65pistol', '신재혁배 챔피언', 5, '우승', { gr: 'cup' });
   // 칭호의 배지: art/card-badges.webp에서 몇 번째 칸인지(docs/game-art의 연결 목록과 같다). 상점 칭호는 도전 과제가 아니라 배지가 없다
   const BADGES = 'a cards cb char cl collection d df dm dr dy far fb fin g gf gh gun hs jp k k_knife ks low m2 m3 m4 m5 map mastery mk mv nd ob ot pf pl pw r rv sk speed sv tk tp ul w ws'.split(' '), KIND = { k: 'gun', wm: 'map', wc: 'char' },
-    ONE = { 18: 'mv', 25: 'hs', 26: 'hs', 27: 'sv', 28: 'char', 29: 'char', 30: 'char', 31: 'collection', 32: 'collection', 33: 'collection', 34: 'collection', 35: 'gf', 36: 'cards', 37: 'cards', 38: 'cards', 202: 'speed' };
+    ONE = { 18: 'mv', 25: 'hs', 26: 'hs', 27: 'sv', 28: 'char', 29: 'char', 30: 'char', 31: 'collection', 32: 'collection', 33: 'collection', 34: 'collection', 35: 'gf', 36: 'cards', 37: 'cards', 38: 'cards', 202: 'speed', 911: 'r', 912: 'w' };
   for (const [k, o] of Object.entries(TITLES)) if (o.goal) o.bd = BADGES.indexOf(ONE[k] || (BADGES.includes(o.key) ? o.key : o.key ? KIND[o.key.split('_')[0]] : 'mastery'));
   const pic = n => 'art/card-' + n + '.webp';
   const has = (o, key, st, cs) => o.cost === 0 || !!cs[key] || !!o.goal && o.now(st) >= o.goal;
