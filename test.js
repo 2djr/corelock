@@ -1466,6 +1466,12 @@ console.log('규칙 점검 통과');
   c.step(s, A, { sp: my.sp, x: at.x, y: at.y, a: 0, pi: 999, hs: 12 * 16 + 5 }, [], 60);
   assert.deepStrictEqual([...see(B, A)], [65, 197, 0], '같은 편은 다 본다'); assert.deepStrictEqual([...see(V, A)], [65, 197, 0], '관전자도 다 본다'); assert.deepStrictEqual([...see(C, A)], [65], '적은 탄약을 못 본다');
 }
+{ // 장치 위에 떨어진 총: 손이 닿는 거리(75) 어디서든 수비팀의 F는 해체에만 쓰이고, 공격팀은 그대로 바꿔 든다
+  const c = vm.createContext({ me: { x: 0, y: 0, z: 0 }, S: { ph: 'planted', atk: 0, my: { t: 1 }, dev: { x: 0, y: 0, z: 0 } }, onIt: (x, y, r) => Math.hypot(x - c.me.x, y - c.me.y) < r });
+  vm.runInContext(['atDev', 'nearDev'].map(n => html.match(new RegExp(`^const ${n} = .*`, 'm'))[0].replace('const', 'var')).join('\n'), c);
+  c.me.x = 54; assert(c.atDev() && c.nearDev()); c.me.x = 75; assert(!c.atDev() && c.nearDev()); c.S.my.t = 0; assert(!c.nearDev()); c.S.my.t = 1; c.S.ph = 'live'; assert(!c.nearDev());
+  assert(/!acting && !nearDev\(\)\) \{/.test(html), 'F가 해체보다 총을 먼저 집음');
+}
 { // 서버 검사(STRICT): 조작한 신호는 막고, 제대로 한 것은 늦게 몰려 와도 받아 준다
   use(MAPS); sb.STRICT = 1;
   const chars = html.slice(html.indexOf('const CHARS = {'), html.indexOf('\n};', html.indexOf('const CHARS = {'))), guns = html.slice(html.indexOf('const WEAPONS = { // 상점'));
@@ -1486,7 +1492,7 @@ console.log('규칙 점검 통과');
     S(a, [on]); g.go(1000, a, [off]); g.go(2500, a, [{ t: 'plant' }]); assert.strictEqual(s.ph, 'live', '중간에 멈추면 처음부터');
     S(a, [on]); g.go(2000, a, [{ t: 'plant' }, off]); assert.strictEqual(s.ph, 'live'); g.go(900); assert.strictEqual(s.ph, 'planted', '인터넷이 흔들려 일찍 온 설치는 시간이 차면 된다');
     S(b, [on, { t: 'defuse' }]); g.go(5000, b, [{ t: 'defuse' }]); assert.strictEqual(s.ph, 'planted', '멀리서는 해체할 수 없음');
-    q.x = s.dev.x + 20; q.y = s.dev.y; S(b, [on, { t: 'dhalf' }]); assert(!s.dev.half, '바로 절반이 되지 않음'); g.go(2600, b, [off]); assert.strictEqual(s.dev.half, 1); S(b, [{ t: 'defuse' }]); assert.strictEqual(s.ph, 'planted');
+    q.x = s.dev.x + 54; q.y = s.dev.y; S(b, [on, { t: 'dhalf' }]); assert(!s.dev.half, '바로 절반이 되지 않음'); g.go(2600, b, [off]); assert.strictEqual(s.dev.half, 1); S(b, [{ t: 'defuse' }]); assert.strictEqual(s.ph, 'planted');
     g.go(300, b, [on]); g.go(2400, b, [{ t: 'defuse' }, off]); assert.strictEqual(s.ph, 'end', '절반부터 이어서 해체'); }
   { const g = game('ember'), { s, S, p, q, a } = g, z = { t: 'zone', kind: 'burn', x: p.x + 200, y: p.y, r: 320, d: 9 };
     S(a, [z, z, { t: 'boom', x: q.x, y: q.y }, { t: 'rv', r: 9999 }, { t: 'use', k: 0 }, z]); assert.strictEqual(s.zn.length, 1, '한 번 쓰면 하나만'); assert.strictEqual(s.zn[0].r, 100); assert.strictEqual(s.rv.length, 0); assert.strictEqual(p.sk[0], 0);

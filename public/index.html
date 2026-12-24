@@ -7507,7 +7507,8 @@ const inZone = kind => S.zn.find(([x, y, zr, k, team, z]) => k === kind && (kind
 const isSlowed = () => me.slowT > 0 || S.zn.some(([x, y, zr, kind, team, z]) => kind === 'slow' && team !== S.my.t && onIt(x, y, zr, z)); // 빙결탄에 맞았거나 둔화 지대 안
 // 내 캐릭터는 내 브라우저에서 바로 움직인다 (서버 응답을 기다리면 너무 느림)
 const onSite = () => !(M.boxes && me.z > 40) && SITES.some(s => me.x > s.x && me.x < s.x + s.w && me.y > s.y && me.y < s.y + s.h); // 설치할 수 있는 자리인가 (2층에서는 안 됨)
-const atDev = () => S.dev && onIt(S.dev.x, S.dev.y, 45, S.dev.z);
+const atDev = () => S.dev && onIt(S.dev.x, S.dev.y, 55, S.dev.z); // 서버는 60까지 받아 준다
+const nearDev = () => S.ph === 'planted' && S.my.t !== S.atk && !me.rope && onIt(S.dev.x, S.dev.y, 110, S.dev.z); // 해체하러 온 수비팀: 이 안에서 F는 해체에만 쓴다 (장치 위에 떨어진 총, 문, 대포가 가로채지 않게)
 const nearRope = () => M.ropes && !me.rope ? ropeNear(M, me.x, me.y, me.z) : null;
 const floats = () => playing() && S.my?.al && me.prog === 0 && !me.braced && !(myFl() & (FL.root | FL.hvy)) && !['ControlLeft', 'KeyV', 'KeyF', 'Digit4'].some(k => keys.has(k)); // 무중력 구역에서 떠오르는가. 앉기나 설치·해체 키를 누르고 있으면 내려온다
 function simulate(dt) {
@@ -7542,7 +7543,7 @@ function simulate(dt) {
     }
   }
   if (!acting) me.prog = 0;
-  const fDown = keys.has('KeyF'); if (fDown && !me.fWas && !acting) { // 짧게 F: 앞에 떨어진 총으로 바꾸기, 없으면 셔터 문 여닫기
+  const fDown = keys.has('KeyF'); if (fDown && !me.fWas && !acting && !nearDev()) { // 짧게 F: 앞에 떨어진 총으로 바꾸기, 없으면 셔터 문 여닫기
     const g = nearGun(); if (g) { send({ t: 'take', x: g[0], y: g[1], w: g[2], m: me.ammo }); me.knife = false; } else if (nearCannon() >= 0) { if (!S.gt?.[nearCannon()] && !me.braced) send({ t: 'gun', i: nearCannon() }); } else if (nearDoor() >= 0) send({ t: 'door', i: nearDoor() }); else if (me.rope) me.rope = null; else { const n = nearRope(); if (n && !me.braced && !(myFl() & FL.root)) { me.rope = { i: n[0], k: n[1] }; me.vz = 0; me.slideT = 0; play('jump', 0.5, 0, { rate: 1.3 }); } } // 로프는 F로 잡고 놓는다
   }
   me.fWas = fDown;
@@ -7766,7 +7767,7 @@ function frame() {
     if (kind === 'grav') vol('dome', x, y, 0, r, r * .55, a, b, .6, 0).rotation.y = now / 4000; else if (kind === 'ward') vol('col', x, y, 0, r, 34, a, b, .5, 0, .6); }
   M.ref = me.z;
   for (const [x, y, w, h, id, hp, , fold, bz = 0, team, left = 20, mir] of sightWalls) { if (mir) continue; const K = WALK[fold], ice = !K && (w === 180 || h === 180), [kind, a, b, full] = K || (ice ? [1, '#5fb4e6', '#f2fbff', 250] : foeOf(team) ? [0, '#b03a48', '#ffd6d6', 250] : [0, '#1fa890', '#c8fff0', 250]), m = fxMesh(unitBox, 'wal', newWal, kind, a, b, 1, hp < full / 2 ? 1 - hp / full * 2 : 0, -10), rise = K ? 1 - (1 - Math.min(1, (now - (wallAt[id] ??= now)) / 260 + .15)) ** 3 : 1, height = (M.boxes ? 66 : WALLH + M.floor(x+w/2,y+h/2)) * rise; m.scale.set(w,height,h); m.position.set(x+w/2,(M.boxes ? bz : 0)+height/2,y+h/2); m.material.uniforms.sz.value.set(w, height, h); { const e = reMesh(unitBox, rimMat[foeOf(team)]), k = left / 20; e.scale.set(w > h ? w * k : w + .6, 1.6, w > h ? h + .6 : h * k); e.position.set(x + w / 2, (M.boxes ? bz : 0) + height + .4, y + h / 2); dyn.add(e); } } // 위쪽 띠: 우리 편은 초록, 적은 빨강이고 남은 시간만큼 짧아진다. 길이 180은 프로스트의 빙벽, 종이와 방파제는 플리트와 킬, 나머지는 육각 무늬 방벽. 절반 넘게 닳으면 금이 간다
-  const aim = S.my && S.my.al && playing() ? nearGun() : null;
+  const aim = S.my && S.my.al && playing() && !nearDev() ? nearGun() : null;
   for (const [x, y, w, k0, z] of S.dr || []) { // 떨어진 총: 그 총 모양이 노란 고리 위에서 돈다 (권총만 들고 밟으면 줍고, F로 바꿔 든다). 지금 F로 들 수 있는 총은 고리가 크다
     const k = SKINS[k0 - 1] ? k0 : 0, g = classic() ? new THREE.Mesh(gunGeo(GUNX[w] ? w : 'pistol', true, k), gunMat(k)) : gunModel(GUNX[w] ? w : 'pistol', 4), f = M.floor(x, y, z);
     g.scale.setScalar(2.4);
@@ -8123,7 +8124,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
           : S.car !== myId ? `장치는 ${carrier ? carrier.n : '팀원'} 님이 들고 있습니다. 함께 거점으로 가세요`
           : inSite ? '[4] 또는 [F] 길게 눌러 장치 설치' : '장치 운반 중　/　거점 ' + SITES.map(s => s.n).join(', ') + ' 중 한 곳에 설치')
         : atk ? '장치가 터질 때까지 지키세요'
-        : S.ph === 'planted' ? (atDev() ? '[F] 길게 눌러 장치 해체' : '장치가 설치됐습니다! 미니맵의 깜빡이는 곳으로 가서 해체하세요')
+        : S.ph === 'planted' ? (atDev() ? '[F] 길게 눌러 장치 해체' : nearDev() ? '[F] 장치에 더 다가가서 길게 눌러 해체' : '장치가 설치됐습니다! 미니맵의 깜빡이는 곳으로 가서 해체하세요')
         : '거점 방어　/　장치 설치 저지';
       const di = nearDoor(), gi = nearCannon(), fg = nearGun(); let tip2 = tip[0] === '[' ? tip : fg ? `[F] ${WEAPONS[fg[2]].name} ${me.w === 'pistol' ? '줍기' : '바꿔 들기'}` : me.fly ? '날아가는 중　/　내리면 바로 싸울 수 있습니다' : gi >= 0 ? S.gt?.[gi] ? `대포 준비 중　${Math.ceil(S.gt[gi] / 1000)}초` : `[F] 인간 대포 타기 (${M.gunN[gi]})` : M.turn?.includes(di) && !S.dw[di] && circRect(me.x, me.y, R, M.doors[di]) ? '문턱에서 비키면 회전목마를 돌릴 수 있습니다' : M.turn?.includes(di) ? '[F] 회전목마 돌리기 (열린 문과 닫힌 문이 바뀝니다)' : di >= 0 ? `[F] 셔터 ${S.dw && S.dw[di] ? '열기' : '닫기'}` : me.rope ? (M.ropes[me.rope.i].zip ? '[W] 바라보는 쪽으로 이동　[Space] 놓기' : '[W] 오르기　[S] 내려가기　[Space] 놓기') : nearRope() ? '[F] 로프 타기' : S.br.some(b => b[11] && Math.hypot(b[0] + b[2] / 2 - me.x, b[1] + b[3] / 2 - me.y) < 130) ? '요술 거울　/　총으로 깨면 길이 열립니다' : tip;
       if ((tut || LAB) && tip2[0] !== '[') tip2 = ''; // 튜토리얼에서는 할 일을 카드가 알려 준다
