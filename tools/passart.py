@@ -24,3 +24,10 @@ wave = sum(np.exp(-((r - R) / 2.4) ** 2) * k for R, k in ((34, 1), (68, .75), (1
 save('signal', a + wave * .45 + core * .6, wave + core)
 # 제로: 만들 때의 기준 원화(docs/skins/zero/2.jpg)
 Image.open(ROOT + '/docs/skins/zero/2.jpg').convert('RGB').crop((0, 90, 1536, 940)).resize((960, 531), Image.LANCZOS).save(ART + 'season-zero.webp', quality=84, method=6)
+# 시즌 2(원화는 docs/season2): 배너 켜진 창문, 제로 캐릭터, 시즌 샷건 인버스
+S2 = ROOT + '/docs/season2/'
+a = arr(Image.open(S2 + 'window.jpg').crop((400, 70, 1536, 425)).resize((W, H), Image.LANCZOS)); lit = np.clip(a[..., 0] - a[..., 2] - .3, 0, 1); lit[:, :380] = 0; lit[:, 480:] = 0  # 불 켜진 창 하나만
+soft = arr(pic(np.repeat(lit[..., None], 3, 2)).filter(ImageFilter.GaussianBlur(14))); glow = (lit[..., None] * .8 + soft * 1.6) * np.array([1, .62, .25], np.float32)
+save('window', a + soft * .25 * np.array([1, .62, .25], np.float32), glow)
+Image.open(S2 + 'nobody.jpg').crop((210, 0, 550, 600)).resize((306, 540), Image.LANCZOS).save(ART + 'season-nobody.webp', quality=84, method=6)
+Image.open(S2 + 'inverse.jpg').crop((0, 90, 1536, 940)).resize((960, 531), Image.LANCZOS).save(ART + 'season-inverse.webp', quality=84, method=6)

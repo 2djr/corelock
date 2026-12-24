@@ -54,7 +54,7 @@ function cleanBag(b) {
 // shortcut: BRING까지는 고친 것인지 알 수 없다. 새 아이디를 만들어 그만큼 얻는 사람이 생기면 로그인 전에 모으는 것도 서버가 센다
 const BRING = 3000, SOLO = 20, SOLO_GAP = 120000, SOLO_DAY = 30; // 연습전(?solo=1)은 서버가 볼 수 없어 2분에 한 번, 하루 30번까지만 준다
 function bring(b, d) {
-  d = cleanBag({ ...obj(d), dr: 0 }); const kept = ['own', 'ch', 'cs'].every(f => Object.keys(b[f]).every(k => d[f][k])); if (!kept || S.worth(d) - S.worth(b) > BRING || !S.fair(d)) return false;
+  d = cleanBag({ ...obj(d), dr: 0 }); S.earned(d, b); const kept = ['own', 'ch', 'cs'].every(f => Object.keys(b[f]).every(k => d[f][k])); if (!kept || S.worth(d) - S.worth(b) > BRING || !S.fair(d)) return false;
   for (const f of ['c', 'own', 'ch', 'cs', 'fu']) b[f] = d[f]; return true;
 }
 
@@ -110,7 +110,7 @@ function accounts(store, live) {
       return { got, bag: await full(id, b) };
     },
     async rateOf(id) { return (await store.rankOf(id))?.rt ?? M.START; },
-    async record(rows) { for (const r of rows) await again(() => store.addStat(r), '전적'); for (const r of rows) if (r.w && live) await again(async () => live.won(r.id, await store.prizesOf(r.id)), '시즌 보상'); for (const r of rows) if (r.w && live) await again(async () => { await store.copyPass(r.id); live.poke(r.id); }, '시즌 패스'); },
+    async record(rows) { for (const r of rows) await again(() => store.addStat(r), '전적'); const won = new Set(); if (live) for (const r of rows.filter(r => r.w && !won.has(r.id) && won.add(r.id))) { await again(() => Q.win(store, r), '시즌 패스'); await again(async () => { live.won(r.id, await store.prizesOf(r.id)); live.poke(r.id); }, '시즌 보상'); } },
     async addRanked(rows, done) { for (const r of rows) { const rt = await again(() => store.addRank(r.id, r.nm, r.d, r.win), '랭크'); if (rt != null) done(r, rt); } }, // rows: rules.js ranked()
     async enter(d) { // 처음 쓰는 아이디면 그 자리에서 만들고, 있는 아이디면 비밀번호를 확인한다
       const [id, pw] = creds(d), now = Date.now();
