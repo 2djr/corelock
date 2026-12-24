@@ -217,7 +217,9 @@
   #panel .vault h2{margin:4px 0 0}
   .draw>div{text-align:right}#coreN,#coreC{display:block;font-size:24px;color:#ffd984;font-variant-numeric:tabular-nums}.draw small{color:#a0beca}
   #panel .draw .cta{gap:14px;padding:13px 20px}#panel .cta:disabled{background:#41525c;opacity:.75}
+  #panel .draw .tk{background:#0b1d28;color:var(--c);box-shadow:inset 0 0 0 2px var(--c)}#panel .draw .tk[hidden]{display:none}
   .gift{display:flex;align-items:center;gap:22px;padding:10px 22px 10px 12px;color:#fff;border-left:5px solid #ffd984;background:radial-gradient(circle at 12px 14px,#ffffff59 2px,#0000 2.6px) 0 0/54px 46px,radial-gradient(circle at 38px 34px,#ffffff40 1.4px,#0000 2px) 0 0/72px 58px,linear-gradient(100deg,#0d5a35,#0f6e41 26%,#b3142a 60%,#8a0f22)}
+  #backP{margin:0 0 10px;padding:9px 14px;border-left:5px solid #7df4e5;background:#0a1c27e0;color:#fff;font-size:15px;word-break:keep-all}
   .gift[hidden]{display:none}.gift>div{flex:1;min-width:0}.gift small{color:#ffe28a;font-weight:800}.gift b{display:block;font-size:25px;margin:1px 0 2px}.gift p{margin:0;font-size:15px;word-break:keep-all}
   .gift canvas{position:static;width:190px;height:auto;display:block;background:#2b0a12;border:1px solid #ffd984}#panel .gift .cta{background:#ffd984;color:#3b0610;padding:15px 24px}#panel .gift .cta.on{background:#fff}
   .gift.ram{border-left-color:#ff2f45;background:repeating-linear-gradient(90deg,#efe8df 0 18px,#15171d 18px 36px) 0 100%/100% 7px no-repeat,linear-gradient(100deg,#15171d,#3a0c14 40%,#a30f22 78%,#d3142c)}.gift.ram small{color:#ffb3ba}.gift.ram canvas{background:#15171d;border-color:#ff5a66}#panel .gift.ram .cta{background:#efe8df;color:#7d0a18}
@@ -469,7 +471,7 @@ dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max
         <div id="cmen"></div></div>
       <div class="prep"><h3>대진표</h3><div id="bview"></div><div class="row" id="bdraw"><button id="bshuf" style="flex:none">대진 다시 뽑기</button></div>
         <div id="prize"><h3>대회 상품</h3><p class="hint" id="pzSay"></p><p class="no" id="pzNo"></p><button id="pzPay" class="go"></button>
-          <details id="pzMore"><summary>받은 사람 보기, 아이디로 직접 주기</summary><div class="row"><input id="pzId" maxlength="12" placeholder="아이디" aria-label="상품을 줄 아이디" autocapitalize="none" spellcheck="false"><button data-pz="65pistol">권총과 배너 주기</button><button data-pz="66knife">검 주기</button></div><p class="hint" id="pzErr" role="status"></p><div id="pzList"></div></details></div></div>
+          <details id="pzMore"><summary>받은 사람 보기, 아이디로 직접 주기</summary><div class="row"><input id="pzId" maxlength="12" placeholder="아이디" aria-label="상품을 줄 아이디" autocapitalize="none" spellcheck="false"><button data-pz="65pistol">우승 상품 주기</button><button data-pz="66knife">참가 상품 주기</button></div><p class="hint" id="pzErr" role="status"></p><div id="pzList"></div></details></div></div>
       <div><h3 id="cwhat">이번 경기</h3><div id="cvs"></div>
         <label class="prep">맵 <select id="amap"><option value="">무작위</option></select></label>
         <label class="prep"><input type="checkbox" id="cfill"> 모자란 자리는 AI로 채우기</label>
@@ -553,8 +555,8 @@ dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max
 </section>
 <section id="armory" class="screen">
 <div class="vault"><div><div class="eyeline"><em></em> ARMORY</div><h2>무기고 <small id="ownN"></small></h2></div>
-<div class="draw"><div><b id="coreN"></b><small>경기에서 이기면 100, AI 상대는 20</small></div><button class="cta" id="draw1"></button><button class="cta" id="draw10"></button></div></div>
-<div class="gift" id="gift" hidden><canvas id="giftPic"></canvas><div><small>한정판 신화 스킨</small><b id="giftName"></b><p id="giftDesc"></p></div><button class="cta" id="claim">무료로 받기</button></div>
+<div class="draw"><div><b id="coreN"></b><small>경기에서 이기면 100, AI 상대는 20</small></div><button class="cta tk" id="tick4">신화 뽑기권 1장</button><button class="cta tk" id="tick5">초월 뽑기권 1장</button><button class="cta" id="draw1"></button><button class="cta" id="draw10"></button></div></div>
+<p id="backP" role="status" hidden></p><div class="gift" id="gift" hidden><canvas id="giftPic"></canvas><div><small>한정판 신화 스킨</small><b id="giftName"></b><p id="giftDesc"></p></div><button class="cta" id="claim">무료로 받기</button></div>
 <div class="racks"><div id="lines"></div>
 <div class="show"><div id="gunView"></div><div class="plate"><div><b id="gunName"></b><p id="gunDesc"></p></div><button id="wear"></button></div><div id="gunRow"></div></div></div>
 <div id="odds"></div>
@@ -1593,18 +1595,18 @@ const matCache = {}, mc = c => matCache[c] || (matCache[c] = new THREE.MeshLambe
 const glossy = (c, rough, metal) => { const k = c + rough + metal; if (!matCache[k]) { matCache[k] = new THREE.MeshLambertMaterial({ color: c }); matCache[k].userData.gloss = Math.min(1, (1 - rough) * 0.75 + metal * 0.5); } return matCache[k]; };
 const pmCache = {}, pm = (c, rough = 0.6, metal = 0.15) => GFX !== 'high' ? glossy(c, rough, metal) : pmCache[c + rough + metal] || (pmCache[c + rough + metal] = new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal }));
 // SKINS-BEGIN (test.js도 이 구간을 읽는다)
-// 총 스킨: 컨셉 하나가 무기 11종 전부에 있다. 번호 = 배열 순서 + 1이고 저장되므로 새 컨셉은 맨 뒤에만 붙인다.
+// 총 스킨: 컨셉 하나가 무기 11종 전부에 있다. 번호 = 배열 순서 + 1이고 저장되므로 새 컨셉은 맨 뒤에만 붙인다. t: -1은 없앤 스킨: 줄은 지우지 않고 rules.js의 SKIN_GONE에도 적는다. 가진 사람은 takeBack이 코어로 돌려준다
 // gift(마지막 날)가 있으면 기간 한정 스킨: 받는 기간과 그 뒤에도 뽑기에서 늘 빠진다. 기간 한정은 꼭 gift를 적는다. cup이면 대회 상품(뽑기에서 빠지고 서버의 prize.js가 from부터 준다), guns 있는 무기가 정해진 스킨, t 등급, c [쇠, 어두운 부분, 장식, 빛(예광탄, 총구 불꽃)], pat 무늬(PATTERN), deco 덧붙이는 모양(DECO), snd 총소리에 얹는 음 [처음, 끝, 종류, 길이], flow 무늬가 흐르는 빠르기
 // p 뽑기 확률, cost 골라서 바로 사는 값(없으면 뽑기로만). 그 등급 아무거나 하나를 뽑는 데 드는 평균(210, 330, 670, 1820)보다 비싸게 둔다
 const TIERS = [{ n: '일반', c: '#9db2c0', p: 47.5, cost: 250 }, { n: '희귀', c: '#45a6ff', p: 30, cost: 500 }, { n: '영웅', c: '#b16cff', p: 15, cost: 1000 }, { n: '전설', c: '#ffb52e', p: 5.5, cost: 2500 }, { n: '신화', c: '#ff4a70', p: 1.5 }, { n: '초월', c: '#7df4ff', p: .5 }];
 const SKINS = [
   { n: '모래바람', t: 0, c: ['#8d7b5e', '#4b4032', '#e2c98f', '#ffe2a0'], d: '바짝 마른 사막의 얼룩무늬' },
-  { n: '숲그늘', t: 0, c: ['#56614a', '#23291f', '#9fb46a', '#e4ffa8'], d: '나뭇잎 사이로 빛이 떨어진 얼룩무늬' },
-  { n: '칠판', t: 0, c: ['#8a6a43', '#4a3724', '#f4f1e4', '#ffffff'], d: '분필 낙서가 남은 교실 칠판' },
+  { n: '숲그늘', t: -1, c: ['#56614a', '#23291f', '#9fb46a', '#e4ffa8'], d: '나뭇잎 사이로 빛이 떨어진 얼룩무늬' },
+  { n: '칠판', t: -1, c: ['#8a6a43', '#4a3724', '#f4f1e4', '#ffffff'], d: '분필 낙서가 남은 교실 칠판' },
   { n: '체크 담요', t: 0, c: ['#5c6470', '#262b33', '#f0d9a8', '#ffd9b0'], d: '겨울 무릎 담요의 체크무늬' },
   { n: '형광펜', t: 0, c: ['#4f5866', '#20242c', '#ff5fa2', '#f6ff5a'], d: '시험 전날의 밑줄 자국' },
   { n: '벚꽃길', t: 1, c: ['#a5828d', '#4a2f3b', '#ff9dbd', '#ffc3d8'], d: '꽃잎이 흩날리는 봄 등굣길', deco: 'blossom' },
-  { n: '파도결', t: 1, c: ['#7f93a8', '#142c52', '#f2f6fa', '#8fd8ff'], d: '겹겹이 밀려오는 푸른 물결', deco: 'wave' },
+  { n: '파도결', t: -1, c: ['#7f93a8', '#142c52', '#f2f6fa', '#8fd8ff'], d: '겹겹이 밀려오는 푸른 물결', deco: 'wave' },
   { n: '과자가게', t: 1, c: ['#8fd9d0', '#7a4a34', '#ff5d7e', '#ffb7e0'], d: '사탕 줄무늬와 알록달록 가루', deco: 'candy' },
   { n: '픽셀', t: 1, c: ['#39406b', '#14172e', '#53f2a0', '#53f2a0'], d: '오락실 화면에서 튀어나온 네모들', deco: 'pixel' },
   { n: '수박화채', t: 1, c: ['#e8445a', '#1f4d2b', '#f5fbe9', '#ff8d98'], d: '한여름 평상 위의 수박', deco: 'melon' },
@@ -1621,16 +1623,16 @@ const SKINS = [
   { n: '불새', t: 4, c: ['#ffb03a', '#5a1208', '#ffe07a', '#ff7a1c'], d: '날갯짓할 때마다 깃털 끝이 타오른다', deco: 'phoenix', snd: [240, 700, 'sawtooth', .18], flow: .03 },
   { n: '화이트 크리스마스', t: 4, c: ['#e9bf55', '#123c2a', '#e3243b', '#ffe9a3'], d: '루돌프가 빨간 코를 밝히고 꼬마 썰매가 총열을 도는 성탄 한정판', deco: 'xmas', snd: [1318, 1568, 'triangle', .22], dots: ['#ffffff', '#ffe28a'], gift: '2026-12-25', // 뽑기에는 나오지 않고, 이날(한국 시간)이 끝날 때까지 무기고에서 무료로 받는다
     song: [[4, 0], [4, 1], [4, 2], [4, 4], [4, 5], [4, 6], [4, 8], [7, 9], [0, 10], [2, 11.5], [4, 12]] },
-  { n: '청바지', t: 0, c: ['#7b8794', '#22304f', '#f0a040', '#ffc46b'], d: '주황 실로 두 번 박은 튼튼한 청바지' },
-  { n: '신문지', t: 0, c: ['#8f8b80', '#2b2925', '#e9e2cf', '#fff3cf'], d: '어제의 기사를 둘둘 만 신문지' },
+  { n: '청바지', t: -1, c: ['#7b8794', '#22304f', '#f0a040', '#ffc46b'], d: '주황 실로 두 번 박은 튼튼한 청바지' },
+  { n: '신문지', t: -1, c: ['#8f8b80', '#2b2925', '#e9e2cf', '#fff3cf'], d: '어제의 기사를 둘둘 만 신문지' },
   { n: '택배 상자', t: 0, c: ['#a9a093', '#5e4226', '#d8483a', '#ffd79a'], d: '테이프로 꽁꽁 싸맨 골판지 상자' },
-  { n: '장마', t: 0, c: ['#7c93a8', '#24364a', '#ffd23f', '#b8e6ff'], d: '노란 우산 위로 떨어지는 빗방울' },
+  { n: '장마', t: -1, c: ['#7c93a8', '#24364a', '#ffd23f', '#b8e6ff'], d: '노란 우산 위로 떨어지는 빗방울' },
   { n: '바둑판', t: 0, c: ['#8c6a3c', '#3a2a17', '#f5f2ea', '#ffe6ae'], d: '나무판 위에서 겨루는 흑돌과 백돌' },
-  { n: '금붕어', t: 1, c: ['#8fb9c4', '#10404a', '#ff6a3c', '#ffb38a'], d: '연못을 유유히 헤엄치는 금붕어', deco: 'koi' },
+  { n: '금붕어', t: -1, c: ['#8fb9c4', '#10404a', '#ff6a3c', '#ffb38a'], d: '연못을 유유히 헤엄치는 금붕어', deco: 'koi' },
   { n: '라면 한 그릇', t: 1, c: ['#e8c25a', '#7a2318', '#fff1cf', '#ffd45a'], d: '김이 모락모락 나는 야식', deco: 'ramen' },
   { n: '야광별', t: 1, c: ['#5a6cae', '#151b3d', '#b9ff7a', '#c8ff8a'], d: '불을 끄면 빛나는 천장의 별 스티커', deco: 'glowstar' },
   { n: '결승골', t: 1, c: ['#8d99a3', '#16181d', '#ffffff', '#9dffb0'], d: '골망을 흔드는 마지막 한 방', deco: 'soccer' },
-  { n: '무당벌레', t: 1, c: ['#6a7078', '#17181c', '#ff3b30', '#ff8a7a'], d: '등딱지를 열고 날아오르는 무당벌레', deco: 'bug' },
+  { n: '무당벌레', t: -1, c: ['#6a7078', '#17181c', '#ff3b30', '#ff8a7a'], d: '등딱지를 열고 날아오르는 무당벌레', deco: 'bug' },
   { n: '청자', t: 2, c: ['#d9b35c', '#2f5a50', '#eef6ec', '#a8ffe0'], d: '학이 나는 비취빛 도자기, 깨진 금은 황금으로 이었다', deco: 'celadon' },
   { n: '독버섯', t: 2, c: ['#8a6bb0', '#2a1838', '#ff4fa0', '#9dff5c'], d: '밤마다 포자를 뿜는 숲의 버섯', deco: 'shroom' },
   { n: '로켓 발사', t: 2, c: ['#dfe5ea', '#2a3442', '#ff5a36', '#ffb03a'], d: '카운트다운이 끝나면 불을 뿜는다', deco: 'rocket' },
@@ -1640,22 +1642,22 @@ const SKINS = [
   { n: '젖소', t: 0, c: ['#b9b2ad', '#2a2524', '#f3a7b0', '#ffe0e4'], d: '목장에서 막 나온 얼룩덜룩한 무늬' },
   { n: '떡볶이', t: 0, c: ['#c8b59a', '#5a1410', '#ffd9a8', '#ff9a6b'], d: '매콤달콤한 국물에 빠진 떡과 어묵' },
   { n: '계란후라이', t: 0, c: ['#9fb0b4', '#1d4a4c', '#ffb62e', '#ffe08a'], d: '아침 프라이팬 위의 반숙 노른자' },
-  { n: '김밥', t: 0, c: ['#c2a878', '#1c2420', '#ffd23f', '#fff3c0'], d: '소풍 가는 날 아침의 꽁다리까지' },
-  { n: '노선도', t: 0, c: ['#98a2ac', '#25303c', '#2f7de0', '#9fd0ff'], d: '어디로 돌아가도 이어지는 도시의 지하철' },
+  { n: '김밥', t: -1, c: ['#c2a878', '#1c2420', '#ffd23f', '#fff3c0'], d: '소풍 가는 날 아침의 꽁다리까지' },
+  { n: '노선도', t: -1, c: ['#98a2ac', '#25303c', '#2f7de0', '#9fd0ff'], d: '어디로 돌아가도 이어지는 도시의 지하철' },
   { n: '공사장', t: 0, c: ['#8c8f92', '#1d1d1f', '#ffcc1a', '#ffe36b'], d: '들어오지 마시오, 노랑과 검정의 경고 띠' },
-  { n: '모눈종이', t: 0, c: ['#a7b4c2', '#2b3d5c', '#e2503c', '#bfe0ff'], d: '수학 시간에 그리다 만 포물선' },
-  { n: '바코드', t: 0, c: ['#a0a4a8', '#17181a', '#e2303a', '#ffffff'], d: '삑, 계산대를 지나온 총' },
+  { n: '모눈종이', t: -1, c: ['#a7b4c2', '#2b3d5c', '#e2503c', '#bfe0ff'], d: '수학 시간에 그리다 만 포물선' },
+  { n: '바코드', t: -1, c: ['#a0a4a8', '#17181a', '#e2303a', '#ffffff'], d: '삑, 계산대를 지나온 총' },
   { n: '뭉게구름', t: 0, c: ['#b7cbdc', '#3c6f9e', '#ffffff', '#fff3c4'], d: '운동장에 누워 올려다본 여름 하늘' },
-  { n: '고양이 발자국', t: 0, c: ['#c7a988', '#6a4630', '#f58a9a', '#ffd0d6'], d: '새벽 다섯 시에 이불 위를 지나간 흔적' },
-  { n: '네모 위장', t: 0, c: ['#7f8a94', '#262d36', '#b8c4cf', '#d6e8ff'], d: '도시 한복판에서 사라지는 회색 네모들' },
-  { n: '대나무숲', t: 0, c: ['#8fa06a', '#1d3a22', '#d8e8a0', '#d9ffb0'], d: '바람이 불면 사각거리는 초록 숲' },
+  { n: '고양이 발자국', t: -1, c: ['#c7a988', '#6a4630', '#f58a9a', '#ffd0d6'], d: '새벽 다섯 시에 이불 위를 지나간 흔적' },
+  { n: '네모 위장', t: -1, c: ['#7f8a94', '#262d36', '#b8c4cf', '#d6e8ff'], d: '도시 한복판에서 사라지는 회색 네모들' },
+  { n: '대나무숲', t: -1, c: ['#8fa06a', '#1d3a22', '#d8e8a0', '#d9ffb0'], d: '바람이 불면 사각거리는 초록 숲' },
   { n: '단풍길', t: 0, c: ['#b08a5a', '#4a2318', '#ffb52e', '#ffd98a'], d: '책갈피에 끼워 두려고 주운 가을' },
   { n: '장난감 블록', t: 0, c: ['#c3c8cc', '#33383e', '#ffd23f', '#fff0b0'], d: '맨발로 밟으면 지는 알록달록 블록' },
   { n: '회로판', t: 0, c: ['#c9a24a', '#0c3526', '#e9c65a', '#8dffb0'], d: '납땜 냄새가 가시지 않은 초록 기판' },
-  { n: '등고선', t: 0, c: ['#9a9478', '#3d3a2a', '#f2ead0', '#fff2c0'], d: '꼭대기까지 몇 걸음인지 적힌 산길 지도' },
-  { n: '조각보', t: 0, c: ['#c9b48a', '#4a3340', '#f5e9cf', '#ffe9c0'], d: '할머니가 자투리 천으로 이어 붙인 보자기' },
+  { n: '등고선', t: -1, c: ['#9a9478', '#3d3a2a', '#f2ead0', '#fff2c0'], d: '꼭대기까지 몇 걸음인지 적힌 산길 지도' },
+  { n: '조각보', t: -1, c: ['#c9b48a', '#4a3340', '#f5e9cf', '#ffe9c0'], d: '할머니가 자투리 천으로 이어 붙인 보자기' },
   { n: '물감 범벅', t: 0, c: ['#b9bcc2', '#2c2c34', '#ff4f8a', '#ffffff'], d: '미술실에서 넘어진 뒤 생긴 작품' },
-  { n: '악보', t: 0, c: ['#a89878', '#2a221a', '#8c2f2f', '#fff0cf'], d: '한 번도 끝까지 못 친 피아노 소곡' },
+  { n: '악보', t: -1, c: ['#a89878', '#2a221a', '#8c2f2f', '#fff0cf'], d: '한 번도 끝까지 못 친 피아노 소곡' },
   ...[58].map(i => ({ n: '빈 번호 ' + i, t: -1, c: ['#888888', '#333333', '#ffffff', '#ffffff'], d: '' })), // 없앤 스킨의 번호는 다시 쓰지 않는다. 59와 60은 새 초월 두 종의 자리
   { n: '문폴', t: 5, c: ['#e9ecf2', '#141a26', '#2f7bff', '#a9d4ff'], d: '개기일식을 문 백자, 금으로 이은 틈마다 흐르는 푸른 기운', deco: 'moon', snd: [392, 1176, 'sine', .3], dots: ['#ffd98a', '#9dbcff'] },
   { n: '태양 불사조', t: 5, c: ['#e0a23a', '#2a0c10', '#d3203a', '#ffb53a'], d: '유리 깃털 사이로 용암이 흐르는, 꼬리에 작은 태양을 품은 불사조', deco: 'sun', snd: [294, 1176, 'triangle', .3], dots: ['#ffb347', '#ff4a14'] },
@@ -1684,8 +1686,10 @@ const SKINS = [
 ];
 const gunsOf = s => s.guns || SKIN_GUNS, DRAW_COST = 100, DRAW10_COST = 900, FREE_DRAWS = 10, freeLeft = b => FREE_DRAWS - (b.fu || 0), SKIN_GUNS = ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper', 'knife'];
 // 한 번 뽑기: 등급을 확률대로 정하고 그 등급에서 아직 없는 것을 준다. 다 모은 등급은 빼고 나머지로 확률을 나눈다. own = { '번호+무기': 1 }
+const tierLeft = (own, t) => SKINS.flatMap((s, i) => s.t === t && !s.gift && !s.cup ? SKIN_GUNS.filter(w => !own[i + 1 + w]).map(w => ({ k: i + 1, w })) : []);
+const TICKETS = [4, 5], hasTicket = (b, t) => TICKETS.includes(t) && !(b.tk & 1 << t); // 계정마다 신화와 초월 뽑기권 한 장씩. bag.tk: 쓴 뽑기권의 등급(비트)
 function drawSkin(own, rnd = Math.random) {
-  const left = TIERS.map((_, t) => SKINS.flatMap((s, i) => s.t === t && !s.gift && !s.cup ? SKIN_GUNS.filter(w => !own[i + 1 + w]).map(w => ({ k: i + 1, w })) : []));
+  const left = TIERS.map((_, t) => tierLeft(own, t));
   let x = rnd() * TIERS.reduce((a, T, t) => a + (left[t].length ? T.p : 0), 0);
   for (let t = 0; t < TIERS.length; t++) if (left[t].length && (x -= TIERS[t].p) < 0) return left[t][Math.floor(rnd() * left[t].length)];
   return left.findLast(l => l.length)?.[0] || null; // 전부 모았으면 null
@@ -1694,12 +1698,19 @@ function drawSkin(own, rnd = Math.random) {
 const giftSoon = (s, now = Date.now()) => now < Date.parse(s.from + 'T00:00:00+09:00'), giftOf = (now = Date.now()) => SKINS.findIndex(s => s.gift && !giftSoon(s, now) && now < Date.parse(s.gift + 'T00:00:00+09:00') + 864e5) + 1;
 // 모을 수 있는 수: 선물은 받은 것만 센다
 const skinTotal = own => SKINS.reduce((n, s, i) => n + (s.t < 0 ? 0 : SKIN_GUNS.filter(w => !s.gift && !s.cup || own[i + 1 + w]).length), 0), skinLive = k => SKINS[parseInt(k) - 1]?.t >= 0;
+// 없앤 스킨을 가진 것과 끼운 것에서 빼고 하나에 SKIN_BACK씩 돌려준다. 빼면서 함께 주므로 몇 번을 불러도 한 번만 받는다. 뺀 수를 준다
+const SKIN_BACK = 100;
+function takeBack(bag) {
+  const dead = k => SKINS[parseInt(k) - 1]?.t < 0, ks = Object.keys(bag.own).filter(dead);
+  for (const k of ks) delete bag.own[k]; for (const w in bag.eq) if (dead(bag.eq[w])) delete bag.eq[w];
+  bag.c += SKIN_BACK * ks.length; return ks.length;
+}
 // 처음부터 쓰는 캐릭터: 직업마다 하나. rules.js CD_OK의 앞 여섯 명과 같아야 한다(같은 팀에서 겹치면 서버가 앞에서부터 빈 캐릭터를 준다)
 const FREE_CHARS = ['bolt', 'haze', 'lumi', 'sona', 'gard', 'ember'], CHAR_COST = 500;
 // 골라서 바로 사는 값. 0이면 팔지 않는다: 신화와 초월, 기간 한정, 대회 상품, 없앤 번호
 const skinCost = (k, w) => { const s = Number.isInteger(k) && SKINS[k - 1]; return s && !s.gift && !s.cup && gunsOf(s).includes(w) && TIERS[s.t]?.cost || 0; };
 // 코어로 하는 일은 모두 여기서 한다. 로그인한 사람 것은 서버(shop.js)가, 로그인하지 않은 사람 것은 화면이 부른다. 되면 bag을 바꾸고 얻은 것을, 안 되면 그대로 두고 null을 준다
-// d: { op: 'draw' 스킨 뽑기 n, free면 한 사람에 FREE_DRAWS번 주는 무료 뽑기(쓴 횟수 bag.fu) | 'skin' 스킨 골라 사기 k, w | 'cards' 배너 뽑기 n | 'char' 캐릭터 id | 'card' 배너·칭호 tab, k | 'gift' 선물 w }, st: cards.js의 기록, ids: 모든 캐릭터
+// d: { op: 'draw' 스킨 뽑기 n, free면 한 사람에 FREE_DRAWS번 주는 무료 뽑기(쓴 횟수 bag.fu) | 'ticket' 그 등급이 꼭 나오는 뽑기권 t(로그인한 계정만) | 'skin' 스킨 골라 사기 k, w | 'cards' 배너 뽑기 n | 'char' 캐릭터 id | 'card' 배너·칭호 tab, k | 'gift' 선물 w }, st: cards.js의 기록, ids: 모든 캐릭터
 function trade(bag, d, BOOK, st, ids, rnd = Math.random, now = Date.now()) {
   const n = d.n === 10 ? 10 : 1, spend = c => bag.c >= c && (bag.c -= c, true), got = [];
   if (d.op === 'draw' || d.op === 'cards') {
@@ -1707,6 +1718,7 @@ function trade(bag, d, BOOK, st, ids, rnd = Math.random, now = Date.now()) {
     while (got.length < n) { const g = key === 'own' ? drawSkin(has, rnd) : { cd: BOOK.draw(st, has, rnd) }; if (!g || g.cd === 0) return null; has[g.cd ? 'c' + g.cd : g.k + g.w] = 1; got.push(g); }
     if (d.free ? key !== 'own' || freeLeft(bag) < n : !spend(n === 10 ? DRAW10_COST : DRAW_COST)) return null; if (d.free) bag.fu = (bag.fu || 0) + n; bag[key] = has; return got;
   }
+  if (d.op === 'ticket') { const L = hasTicket(bag, d.t) ? tierLeft(bag.own, d.t) : []; if (!L.length) return null; const g = L[Math.floor(rnd() * L.length)]; bag.tk |= 1 << d.t; bag.own[g.k + g.w] = 1; return [g]; }
   if (d.op === 'skin') { const c = skinCost(d.k, d.w); return c && !bag.own[d.k + d.w] && spend(c) ? (bag.own[d.k + d.w] = 1, got.push({ k: d.k, w: d.w }), got) : null; }
   if (d.op === 'char') return ids.includes(d.id) && !FREE_CHARS.includes(d.id) && !bag.ch[d.id] && spend(CHAR_COST) ? (bag.ch[d.id] = 1, got) : null;
   if (d.op === 'card') { const L = d.tab === 'c' ? BOOK.CARDS : d.tab === 't' ? BOOK.TITLES : {}, o = Number.isInteger(d.k) && L[d.k]; return o && o.cost && !BOOK.has(o, d.tab + d.k, st, bag.cs) && spend(o.cost) ? (bag.cs[d.tab + d.k] = 1, got) : null; }
@@ -4920,7 +4932,7 @@ function showBio(id) {
 }
 const lobbyPanel=$('panel');
 // ---- 무기고: 코어, 뽑기, 스킨 장착, 산 캐릭터. 로그인했으면 코어와 가진 것은 서버가 정하고 여기에는 보여 줄 사본만 둔다. 아니면 이 브라우저(localStorage)에 둔다 ----
-const bag = { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0 }; // cs: 산 카드와 칭호('c2', 't5'), cd와 tt: 끼운 카드와 칭호, n: 도전 과제에서 센 것
+const bag = { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0 }; // cs: 산 카드와 칭호('c2', 't5'), cd와 tt: 끼운 카드와 칭호, n: 도전 과제에서 센 것
 const owned = id => FREE_CHARS.includes(id) || !!bag.ch[id];
 const taken = id => S?.my?.t != null && S.roster.some(o => o.t === S.my.t && o.id !== myId && o.c === id); // 같은 팀이 이미 고른 캐릭터
 const banning = () => S?.ph === 'lobby' && S.mm?.at === 1 && !S.mm.st && S.my?.t != null, banned = id => !!S?.mm?.ban?.includes(id); // 빠른 매칭의 밴 차례, 막힌 캐릭터
@@ -4940,8 +4952,9 @@ async function buyChar(id) {
 }
 let acct = store('acct'); // 로그인한 계정 { id, tok, up: 아직 서버에 못 올린 변화가 있음 }
 const bagKey = () => acct ? 'bag:' + acct.id : 'bag';
+let gaveBack = 0; // 이번에 없앤 스킨을 코어로 돌려받은 수. 무기고에 알린다
 let ctDirty = false; // bag.n에 아직 저장하지 않은 것이 있나
-const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, ch: b.ch || {}, eq: b.eq || {}, cs: b.cs || {}, n: ctDirty ? bag.n : b.n || {}, cd: b.cd || 1, tt: b.tt || 1, last: b.last || 0, fu: b.fu || 0 }); for (const w in bag.eq) if (!skinLive(bag.eq[w])) delete bag.eq[w]; }, ownList = () => Object.keys(bag.own).filter(skinLive), saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
+const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, ch: b.ch || {}, eq: b.eq || {}, cs: b.cs || {}, n: ctDirty ? bag.n : b.n || {}, cd: b.cd || 1, tt: b.tt || 1, last: b.last || 0, fu: b.fu || 0, tk: b.tk || 0 }); const n = takeBack(bag); if (n) { gaveBack = n; store(bagKey(), bag); } for (const w in bag.eq) if (!skinLive(bag.eq[w])) delete bag.eq[w]; }, ownList = () => Object.keys(bag.own).filter(skinLive), saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
 loadBag();
 const dev = store('dev') || Math.random().toString(36).slice(2) + Date.now().toString(36); store('dev', dev); // 이 브라우저의 번호: 창 둘로 양 팀에 들어가면 서버가 한 사람으로 센다
 const sendSkins = () => { send({ t: 'skin', eq: bag.eq, cd: bag.cd, tt: bag.tt, rq: bag.n.rq }); if (!local && !gs) send({ t: 'acct', tok: acct && acct.tok, dev }); }; // 로그인한 사람은 누구인지도 알려야 전적이 계정에 쌓인다
@@ -5001,8 +5014,9 @@ function armoryFrame() {
 let skinSure = ''; // 사기를 한 번 누른 스킨: 한 번 더 눌러야 산다
 function armoryUI() {
   const T = SKINS[look.k - 1], has = bag.own[look.k + look.w], worn = bag.eq[look.w] === look.k, all = skinTotal(bag.own), left = all - ownList().length;
-  $('ownN').textContent = `${ownList().length} / ${all}`; $('coreN').textContent = `코어 ${bag.c}`;
+  $('ownN').textContent = `${ownList().length} / ${all}`; $('coreN').textContent = `코어 ${bag.c}`; $('backP').hidden = !gaveBack; $('backP').textContent = `스킨 종류를 줄이면서 가지고 있던 ${gaveBack}개가 없어졌고, 하나에 ${SKIN_BACK}씩 코어 ${gaveBack * SKIN_BACK}을 돌려드렸습니다.`;
   $('draw1').textContent = freeLeft(bag) > 0 ? `무료 1번 뽑기 · ${freeLeft(bag)}번 남음` : `1번 뽑기 · ${DRAW_COST}`; $('draw10').textContent = freeLeft(bag) >= 10 ? '무료 10번 뽑기' : `10번 뽑기 · ${DRAW10_COST}`; $('draw1').disabled = !canDraw(1) || left < 1; $('draw10').disabled = !canDraw(10) || left < 10;
+  for (const t of TICKETS) { const b = $('tick' + t); b.hidden = !hasTicket(bag, t) || !tierLeft(bag.own, t).length || !acct && $('acct').hidden; b.style.setProperty('--c', TIERS[t].c); }
   const gift = giftUI(); if (!$('gift').hidden) { const c = photo(gift, 'rifle'); c.id = 'giftPic'; $('giftPic').replaceWith(c); } $('lines').textContent = '';
   for (let t = TIERS.length - 1; t >= 0; t--) { // 높은 등급부터
     const h = document.createElement('h3'); h.textContent = TIERS[t].n + (TIERS[t].cost ? ` · 코어 ${TIERS[t].cost}` : ''); h.className = 't' + t; h.style.setProperty('--c', TIERS[t].c); $('lines').append(h);
@@ -5016,7 +5030,7 @@ function armoryUI() {
 }
 const giftDone = k => SKIN_GUNS[SKINS[k - 1].pick ? 'some' : 'every'](w => bag.own[k + w]), giftLeft = () => { const k = giftOf(); return k && !giftDone(k) ? k : 0; }; // pick: 11종 가운데 하나만 받는 선물이라 하나라도 있으면 끝
 function giftUI() { // 기간 안에 아직 받지 않은 선물이 있으면 무기고 위와 첫 화면에 알린다
-  const k = giftLeft(), s = SKINS[k - 1]; $('gift').hidden = !k; $('armBtn').textContent = k ? s.pick ? '신년 신화 스킨 무료' : '크리스마스 신화 스킨 무료' : freeLeft(bag) > 0 ? `무료 뽑기 ${freeLeft(bag)}번` : '총 스킨 뽑기'; $('armBtn').classList.toggle('free', !!k || freeLeft(bag) > 0);
+  const k = giftLeft(), s = SKINS[k - 1], tick = !!acct && TICKETS.some(t => hasTicket(bag, t) && tierLeft(bag.own, t).length); $('gift').hidden = !k; $('armBtn').textContent = k ? s.pick ? '신년 신화 스킨 무료' : '크리스마스 신화 스킨 무료' : tick ? '신화·초월 뽑기권' : freeLeft(bag) > 0 ? `무료 뽑기 ${freeLeft(bag)}번` : '총 스킨 뽑기'; $('armBtn').classList.toggle('free', !!k || tick || freeLeft(bag) > 0);
   if (k) { const [, m, d] = s.gift.split('-'); $('giftName').textContent = s.n; $('gift').classList.toggle('ram', !!s.pick); $('claim').textContent = s.pick ? '골라서 받기' : '무료로 받기'; $('giftDesc').textContent = `${s.pick ? '총 10종과 칼 가운데 하나를 골라 받습니다.' : '총 10종과 칼까지 모두 드립니다.'} ${+m}월 ${+d}일까지 받을 수 있고, 받은 스킨은 계속 쓸 수 있습니다.`; }
   return giftOf();
 }
@@ -5027,14 +5041,15 @@ $('claim').onclick = () => {
 let wonNew = false;
 function setWon(ks) {
   if (!acct) return; loadBag(); SKINS.forEach((s, i) => { if (s.cup) for (const w of gunsOf(s)) { const k = i + 1 + w; if (ks.includes(k)) bag.own[k] = 1; else { delete bag.own[k]; if (bag.eq[w] === i + 1) delete bag.eq[w]; } } });
-  if (CARDS[bag.cd]?.prize && !cardGot('c', bag.cd, cardStat())) bag.cd = 1;
+  { const st = cardStat(); if (CARDS[bag.cd]?.prize && !cardGot('c', bag.cd, st)) bag.cd = 1; if (TITLES[bag.tt]?.prize && !cardGot('t', bag.tt, st)) bag.tt = 1; }
   store(bagKey(), bag); wonNew = true; if (lobbyPanel.dataset.view === 'armory') armoryUI(); if (lobbyPanel.dataset.view === 'card') profUI();
 }
 const wonList = () => Object.keys(bag.own).filter(k => SKINS[parseInt(k) - 1]?.cup);
 function showWon() {
   if (ADMIN || pull || spec || S.my?.t != null && S.ph !== 'lobby' || $('pick').open || document.querySelector('.scene, .trailer') || $('reveal').classList.contains('open')) return; wonNew = false; if (!acct) return;
-  const key = 'won:' + acct.id, seen = store(key) || [], got = wonList().filter(k => !seen.includes(k)).flatMap(k => [{ k: parseInt(k), w: k.replace(/^\d+/, '') }, ...k === '65pistol' ? [{ cd: 301 }] : []]); store(key, wonList()); if (!got.length) return;
-  startPull(got, () => showGot(got, got.length, got.length > 1 ? '모두 장착' : '장착', false, () => { loadBag(); for (const g of got) if (g.cd) { if (cardGot('c', g.cd, cardStat())) bag.cd = g.cd; } else if (bag.own[g.k + g.w]) bag.eq[g.w] = g.k; saveBag(); sendSkins(); $('reveal').classList.remove('open'); photoJobs.length = 0; armoryUI(); }));
+  const key = 'won:' + acct.id, seen = store(key) || [], got = wonList().filter(k => !seen.includes(k)).flatMap(k => [{ k: parseInt(k), w: k.replace(/^\d+/, '') }, ...Object.keys(CARDS).filter(c => CARDS[c].prize === k).map(c => ({ cd: +c }))]); store(key, wonList()); if (!got.length) return;
+  const words = Object.keys(TITLES).filter(t => got.some(g => g.k && TITLES[t].prize === g.k + g.w)).map(Number); wonQ.push(...words.map(t => TITLES[t])); // 칭호는 상품 화면을 닫으면 알림으로 뜬다. 우승 칭호가 뒤라 모두 장착하면 그것을 낀다
+  startPull(got, () => showGot(got, got.length, got.length + words.length > 1 ? '모두 장착' : '장착', false, () => { loadBag(); for (const g of got) if (g.cd) { if (cardGot('c', g.cd, cardStat()) && !(bag.cd === 301 && g.cd === 302)) bag.cd = g.cd; } else if (bag.own[g.k + g.w]) bag.eq[g.w] = g.k; for (const t of words) if (cardGot('t', t, cardStat())) bag.tt = t; saveBag(); sendSkins(); $('reveal').classList.remove('open'); photoJobs.length = 0; armoryUI(); }));
 }
 function pickGift(k) { // 11종 가운데 하나를 고르고, 한 번 더 확인한 뒤에 받는다
   let sel = ''; const box = $('pickGuns'), say = () => { $('pickSay').textContent = sel ? `선택: ${sname(k, sel)}. 한 번 받으면 다른 무기로 바꿀 수 없습니다.` : '11종 가운데 하나만 받을 수 있습니다. 받을 무기를 고르세요.'; $('pickOk').disabled = !sel; $('pickOk').textContent = sel ? wname(sel) + ' 받기' : '무기를 고르세요'; };
@@ -5055,6 +5070,11 @@ async function buySkin(k, w) { // 처음 누르면 값을 다시 보여 주고, 
   skinSure = ''; if (await buy({ op: 'skin', k, w })) { play('coins'); loadBag(); bag.eq[w] = k; saveBag(); sendSkins(); photoJobs.length = 0; }
   armoryUI();
 }
+for (const t of TICKETS) $('tick' + t).onclick = async () => { // 로그인해야 쓴다: 브라우저를 바꿔 가며 계속 받지 못하게
+  if (!acct) return openLogin('뽑기권은 아이디로 들어와야 쓸 수 있습니다.');
+  const got = await buy({ op: 'ticket', t }); if (!got) return armoryUI(); const [g] = got;
+  startPull(got, () => showGot(got, 1, '장착', false, () => { loadBag(); if (bag.own[g.k + g.w]) bag.eq[g.w] = g.k; saveBag(); sendSkins(); $('reveal').classList.remove('open'); photoJobs.length = 0; armoryUI(); }));
+};
 const canDraw = n => freeLeft(bag) >= n || bag.c >= (n === 10 ? DRAW10_COST : DRAW_COST);
 async function draw(n) { // free를 밝혀 보낸다: 다른 창에서 무료를 다 썼을 때 모르고 코어를 쓰지 않게
   const got = await buy({ op: 'draw', n, free: freeLeft(bag) >= n }); if (!got) return; // 결과를 먼저 저장하고 보여 준다: 창을 닫아도 사라지지 않는다
@@ -5151,7 +5171,7 @@ async function pushBag() { // 끼운 것과 도전 과제가 바뀔 때마다 �
   }
   pushing = false;
 }
-function setBag(b) { peek = null; ctDirty = false; lastSig = ''; Object.assign(bag, { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0 }, b); if (b) store(bagKey(), bag); else loadBag(); rec = rk = null; recUI(); loadRec(); quest = null; loadQuest(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); }
+function setBag(b) { peek = null; ctDirty = false; lastSig = ''; Object.assign(bag, { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0 }, b); if (b) store(bagKey(), bag); else loadBag(); rec = rk = null; recUI(); loadRec(); quest = null; loadQuest(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); }
 // ---- 전적과 순위: 서버가 센 값을 받아 보여 주기만 한다 ----
 // 랭크: 빠른 매칭에서만 오르내린다(match.js, rules.js의 ranked). 1000점에서 시작하고 800점 아래로는 안 내려간다. 50점마다 한 칸, 마스터는 칸이 없다
 const RANKS = [['브론즈', '#d79a6a'], ['실버', '#c3d2dc'], ['골드', '#ffd166'], ['플래티넘', '#5fe3d0'], ['다이아', '#93a9ff'], ['마스터', '#ff7f9c']], TIER0 = 800, TIER1 = 50;
@@ -5210,7 +5230,7 @@ const cardSum = () => { const st = { ...NOREC, n: bag.n }; for (const o of Objec
 const cardStat = () => {
   const own = ownList(), rows = Object.values(rec || {}), st = cardSum();
   Object.assign(st, { pt: id => rec?.[id]?.pt || 0, wins: rows.filter(o => o.w).length, chars: rosterIds.filter(owned).length, skins: own.length, apex: own.filter(k => SKINS[parseInt(k) - 1].t > 4).length, xmas: own.some(k => SKINS[parseInt(k) - 1].deco === 'xmas') ? 1 : 0 });
-  st.champ = bag.own['65pistol'] ? 1 : 0; st.clan = soc?.clan?.lv || 0; st.cw = soc?.clan?.w || 0; st.cards = Object.keys(CARDS).filter(k => BOOK.has(CARDS[k], 'c' + k, st, bag.cs)).length; return st;
+  st.won = bag.own; st.clan = soc?.clan?.lv || 0; st.cw = soc?.clan?.w || 0; st.cards = Object.keys(CARDS).filter(k => BOOK.has(CARDS[k], 'c' + k, st, bag.cs)).length; return st;
 };
 const badge = T => { if (!(T?.bd >= 0)) return ''; const e = document.createElement('span'); e.className = 'bd'; e.style.backgroundPosition = T.bd % 8 / 7 * 100 + '% ' + Math.floor(T.bd / 8) / 5 * 100 + '%'; return e; }; // 칭호의 배지. 없으면 빈 글
 function cardEl(cd, tt, name, live, tag) { // 이름은 다른 사람이 적은 글이라 textContent로만 넣는다
@@ -5223,7 +5243,7 @@ function cardEl(cd, tt, name, live, tag) { // 이름은 다른 사람이 적은 
 const cardOf = (o, live, tag) => cardEl(o.cd < 0 ? 101 + rosterIds.indexOf(o.c) : o.cd, o.cd < 0 ? 0 : TITLES[o.tt] ? o.tt : 1, o, live, tag);
 const cardLeft = st => Object.keys(CARDS).filter(k => CARDS[k].cost && !BOOK.has(CARDS[k], 'c' + k, st, bag.cs)).length; // 뽑기에서 아직 나올 배너의 수
 const cardGot = (tab, k, st) => BOOK.has((tab === 'c' ? CARDS : TITLES)[k], tab + k, st, bag.cs), cardWorn = tab => tab === 'c' ? bag.cd : bag.tt;
-const GROUPS = [['near', '곧 달성'], ['got', '받은 칭호'], ['fight', '전투'], ['win', '승리'], ['team', '팀플레이'], ['play', '스킬과 맵'], ['gun', '무기'], ['map', '맵'], ['char', '캐릭터'], ['have', '모으기'], ['clan', '클랜'], ['shop', '상점']];
+const GROUPS = [['near', '곧 달성'], ['got', '받은 칭호'], ['fight', '전투'], ['win', '승리'], ['team', '팀플레이'], ['play', '스킬과 맵'], ['gun', '무기'], ['map', '맵'], ['char', '캐릭터'], ['have', '모으기'], ['clan', '클랜'], ['cup', '대회'], ['shop', '상점']];
 function profUI(open) {
   if (open) { prof.c = CARDS[bag.cd] ? bag.cd : 1; prof.t = TITLES[bag.tt] ? bag.tt : 1; }
   const st = cardStat(), tab = prof.tab, list = tab === 'c' ? CARDS : TITLES, keys = Object.keys(list).map(Number), k = prof[tab], o = list[k], got = cardGot(tab, k, st), worn = cardWorn(tab) === k;
@@ -5244,13 +5264,13 @@ function profUI(open) {
       const o = list[k], got = cardGot(tab, k, st), worn = cardWorn(tab) === k, b = document.createElement('button'), s = document.createElement('small'); b.dataset.k = k; b.style.setProperty('--c', TIERS[o.t].c);
       b.className = (got ? '' : 'lock ') + (worn ? 'worn ' : '') + (prof[tab] === k ? 'on' : ''); s.textContent = worn ? '장착 중' : got ? tab === 't' && o.how || '보유' : o.cost ? '코어 ' + o.cost : o.how;
       if (tab === 'c') { const cap = document.createElement('div'); cap.className = 'cap'; cap.append(o.n, s); b.append(cardEl(k, 0, null, false), cap); }
-      else { const w = document.createElement('div'); w.className = 'word'; w.append(badge(o), o.n, s); if (o.goal && !got) { const i = document.createElement('i'), v = Math.min(o.now(st), o.goal); i.style.setProperty('--v', v / o.goal); i.dataset.v = (Math.floor(v * 10) / 10).toLocaleString('en') + ' / ' + o.goal.toLocaleString('en'); w.append(i); } b.append(w); }
+      else { const w = document.createElement('div'); w.className = 'word'; w.append(badge(o), o.n, s); if (o.goal && !o.prize && !got) { const i = document.createElement('i'), v = Math.min(o.now(st), o.goal); i.style.setProperty('--v', v / o.goal); i.dataset.v = (Math.floor(v * 10) / 10).toLocaleString('en') + ' / ' + o.goal.toLocaleString('en'); w.append(i); } b.append(w); }
       b.onclick = () => { prof[tab] = k; profUI(); }; box.append(b); if (focus === String(k)) b.focus({ preventScroll: true });
     }
   };
   const far = k => list[k].goal ? list[k].now(st) / list[k].goal : 0; // 얼마나 왔나
   if (tab === 'c') for (let t = TIERS.length - 1; t >= 0; t--) add(TIERS[t].n, TIERS[t].c, keys.filter(k => list[k].t === t));
-  else if (prof.gr === 'near') add('거의 다 온 도전 과제', '#fff', keys.filter(k => list[k].goal && !cardGot('t', k, st)).sort((a, b) => far(b) - far(a) || list[a].t - list[b].t || a - b).slice(0, 24));
+  else if (prof.gr === 'near') add('거의 다 온 도전 과제', '#fff', keys.filter(k => list[k].goal && !list[k].prize && !cardGot('t', k, st)).sort((a, b) => far(b) - far(a) || list[a].t - list[b].t || a - b).slice(0, 24));
   else if (prof.gr === 'got') add('받은 칭호', '#fff', keys.filter(k => cardGot('t', k, st)).sort((a, b) => list[b].t - list[a].t || a - b));
   else { const of = keys.filter(k => list[k].gr === prof.gr); add(GROUPS.find(g => g[0] === prof.gr)[1], '#fff', of.sort((a, b) => cardGot('t', b, st) - cardGot('t', a, st) || !cardGot('t', a, st) && far(b) - far(a) || list[a].t - list[b].t || a - b)); }
   box.scrollTop = at;
@@ -5298,8 +5318,8 @@ function countTick(r, now) {
     loadBag(); ctDirty = false; store('ct', seenCt);
     if (S.ph === 'over' || S.ph === 'lobby') saveBag(); else { store(bagKey(), bag); if (acct) { acct.up = 1; store('acct', acct); } } // 계정에는 경기가 끝날 때 올린다. 그 전에 나가면 다음에 들어올 때 올라간다
   }
-  if (now > wonOff && !finNow && !featQ && !featNow && (wonQ.length || wonOff)) { const o = wonQ.shift(), el = $('won'); wonOff = o ? now + 3400 : 0; el.className = o ? 'on' : ''; if (!o) return;
-    el.style.setProperty('--c', TIERS[o.t].c); el.querySelector('small').textContent = '도전 과제 달성' + (wonQ.length ? ' · ' + wonQ.length + '개 더' : ''); el.lastChild.textContent = '칭호 “' + o.n + '”'; if (el.children.length > 2) el.firstChild.remove(); el.prepend(badge(o)); play('coins'); }
+  if (now > wonOff && !$('reveal').classList.contains('open') && !finNow && !featQ && !featNow && (wonQ.length || wonOff)) { const o = wonQ.shift(), el = $('won'); wonOff = o ? now + 3400 : 0; el.className = o ? 'on' : ''; if (!o) return;
+    el.style.setProperty('--c', TIERS[o.t].c); el.querySelector('small').textContent = (o.prize ? '대회 칭호 획득' : '도전 과제 달성') + (wonQ.length ? ' · ' + wonQ.length + '개 더' : ''); el.lastChild.textContent = '칭호 “' + o.n + '”'; if (el.children.length > 2) el.firstChild.remove(); el.prepend(badge(o)); play('coins'); }
 }
 function cardTick(now) { // 서버 답이 올 때마다
   if (ADMIN && !tvOn()) return;
@@ -5408,9 +5428,9 @@ function questUI(msg) {
 $('questGo').onclick = () => acct ? $('enter').click() : openLogin();
 setInterval(() => { if (acct && lobbyOpen && socOpen() && !document.hidden) social(); }, 8000); // 누가 접속했는지는 이 화면을 보는 동안에만 새로 받는다
 $('mineCard').onclick = () => openView('card'); $('minePlay').onclick = () => $('enter').click(); $('mineGuns').onclick = () => openView('armory');
-function signIn(r) { acct = { id: r.id, tok: r.tok, up: 0 }; store('acct', acct); setBag(r.bag); $('name').value = r.id; sendName(); acctUI(); $('mineP').textContent = r.kept ? '새 아이디를 만들었습니다. 로그인 없이 모은 코어와 스킨은 너무 많아 옮기지 못했고, 이 브라우저에 그대로 있습니다. 선생님이나 관리자에게 알려 주세요.' : r.fresh ? '처음 쓰는 아이디라 새로 만들었습니다. 원래 쓰던 아이디가 있다면 로그아웃하고 아이디를 다시 확인하세요.' : '다시 오셨네요.'; openView('mine');
+function signIn(r) { if (!r.fresh) gaveBack = 0; acct = { id: r.id, tok: r.tok, up: 0 }; store('acct', acct); setBag(r.bag); $('name').value = r.id; sendName(); acctUI(); $('mineP').textContent = r.kept ? '새 아이디를 만들었습니다. 로그인 없이 모은 코어와 스킨은 너무 많아 옮기지 못했고, 이 브라우저에 그대로 있습니다. 선생님이나 관리자에게 알려 주세요.' : r.fresh ? '처음 쓰는 아이디라 새로 만들었습니다. 원래 쓰던 아이디가 있다면 로그아웃하고 아이디를 다시 확인하세요.' : '다시 오셨네요.'; openView('mine');
   social('', { name: '' }).then(r => { if (r && r.named) { $('name').value = r.nm; sendName(); } }); } // 전에 정한 이름을 다시 쓴다
-function signOut(msg) { store(bagKey(), null); acct = soc = socN = found = null; store('acct', null); setBag(); acctUI(); $('lid').value = ''; $('name').value = '플레이어' + Math.floor(Math.random() * 900 + 100); sendName(); // 같이 쓰는 기기에 앞사람 이름을 남기지 않는다
+function signOut(msg) { gaveBack = 0; store(bagKey(), null); acct = soc = socN = found = null; store('acct', null); setBag(); acctUI(); $('lid').value = ''; $('name').value = '플레이어' + Math.floor(Math.random() * 900 + 100); sendName(); // 같이 쓰는 기기에 앞사람 이름을 남기지 않는다
   if (lobbyPanel.dataset.view === 'mine') openView('home'); if (lobbyOpen) openLogin(msg); else note(msg); }
 function openLogin(msg = '') { $('lpw').value = ''; $('lerr').textContent = msg; if (!$('login').open) $('login').showModal(); $('lid').focus(); }
 $('lguest').onclick = () => $('login').close();
@@ -5563,8 +5583,8 @@ function cupAdmin() { // 관리자: 참가자, 대진표, 이번 경기
   prizeAdmin(C);
   $('astart').hidden = !called; $('astart').disabled = !ready; $('astart').textContent = !ready ? '팀원을 기다리는 중' : '경기 시작';
 }
-// 대회 상품: 우승팀은 권총과 배너와 검, 나머지 팀은 검. 단추를 눌러야 나간다(연습 대회에서 저절로 나가지 않게)
-const PZ = { '65pistol': '권총과 배너', '66knife': '검' }; let pzRows = null, pzBusy = false, pzSeen = '';
+// 대회 상품: 우승팀은 권총과 배너와 우승 칭호, 참가자 모두는 검과 참가 배너와 칭호. 단추를 눌러야 나간다(연습 대회에서 저절로 나가지 않게)
+const PZ = { '65pistol': '우승(권총, 배너, 칭호)', '66knife': '참가(검, 배너, 칭호)' }; let pzRows = null, pzBusy = false, pzSeen = '';
 async function pz(op, o) {
   if (pzBusy) return; pzBusy = true; $('pzErr').textContent = '';
   try { pzRows = (await api('prize', { tok: acct?.tok, op, ...o })).rows; } catch (e) { $('pzErr').textContent = e.code ? e.message : '서버에 연결하지 못했습니다. 다시 눌러 주세요.'; $('pzMore').open = true; }
@@ -5578,10 +5598,10 @@ function pzList() {
 }
 function prizeAdmin(C) {
   const men = C.men.filter(m => m[3] >= 0), champ = C.rounds.at(-1)?.[0], win = men.filter(m => m[3] === champ), out = men.filter(m => !m[4]), paid = champ != null && C.paid === champ, soon = giftSoon(SKINS.find(s => s.cup));
-  $('pzSay').textContent = soon ? '대회 상품은 12월 28일부터 줄 수 있습니다. 그날이 되면 여기에 단추가 나옵니다.' : paid ? `상품을 주었습니다. 권총과 배너 ${win.filter(m => m[5] > 1).length} / ${win.length}명, 검 ${men.filter(m => m[5]).length} / ${men.length}명` : champ != null ? `우승팀 ${C.teams[champ]}에게 권총과 배너, 참가자 모두에게 검을 줍니다. 연습 대회라면 누르지 마세요.` : '우승팀은 권총과 배너와 검, 나머지 참가자는 검을 받습니다. 우승팀이 정해지면 여기에 단추가 나옵니다.';
+  $('pzSay').textContent = soon ? '대회 상품은 12월 28일부터 줄 수 있습니다. 그날이 되면 여기에 단추가 나옵니다.' : paid ? `상품을 주었습니다. 우승 상품 ${win.filter(m => m[5] > 1).length} / ${win.length}명, 참가 상품 ${men.filter(m => m[5]).length} / ${men.length}명` : champ != null ? `우승팀 ${C.teams[champ]}에게 권총과 배너와 우승 칭호, 참가자 모두에게 검과 참가 배너와 칭호를 줍니다. 연습 대회라면 누르지 마세요.` : '우승팀은 권총과 배너와 우승 칭호, 참가자 모두는 검과 참가 배너와 칭호를 받습니다. 우승팀이 정해지면 여기에 단추가 나옵니다.';
   $('pzNo').textContent = out.length ? `아이디로 들어오지 않은 사람 ${out.length}명: ${out.map(m => m[2]).join(', ')}. 이 방에서 로그인하면 ${paid ? '저절로 받습니다' : '받을 수 있습니다'}.` : '';
   const n = C.men.map(m => m[5]).join(); if ($('pzMore').open && pzRows && n !== pzSeen) { pzSeen = n; pz('list'); }
-  $('pzPay').hidden = soon || champ == null || paid; if (!$('pzPay').dataset.t) $('pzPay').textContent = `상품 주기 (권총과 배너 ${win.length}명, 검 ${men.length}명)`;
+  $('pzPay').hidden = soon || champ == null || paid; if (!$('pzPay').dataset.t) $('pzPay').textContent = `상품 주기 (우승 ${win.length}명, 참가 ${men.length}명)`;
 }
 $('pzPay').onclick = () => sure($('pzPay'), () => pz('pay'), true, '진짜 대회가 맞나요? 한 번 더'); $('pzMore').ontoggle = () => { if ($('pzMore').open && !pzRows) pz('list'); };
 for (const b of document.querySelectorAll('[data-pz]')) b.onclick = () => { if ($('pzId').value.trim()) pz('give', { id: $('pzId').value, k: b.dataset.pz }); else $('pzId').focus(); };

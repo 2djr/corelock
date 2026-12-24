@@ -38,7 +38,7 @@ async function hash(pw, salt = crypto.randomBytes(16).toString('hex')) { return 
 async function same(pw, saved) { return crypto.timingSafeEqual(Buffer.from(await hash(pw, saved.split(':')[0])), Buffer.from(saved)); }
 
 // 모양만 다듬는다. 코어와 가진 것(c, own, ch, cs)은 서버가 정하고(accounts의 change), 화면에서는 끼운 것(eq, cd, tt)과 도전 과제에서 센 것(n)만 받는다
-// v: 1이면 서버가 코어를 맡은 계정, so: 연습전 보상 [날, 횟수, 마지막 때], fu: 무료 뽑기를 쓴 횟수
+// v: 1이면 서버가 코어를 맡은 계정, so: 연습전 보상 [날, 횟수, 마지막 때], fu: 무료 뽑기를 쓴 횟수, tk: 쓴 뽑기권
 function cleanBag(b) {
   b = obj(b); const own = {}, ch = {}, eq = {}, no = k => Number.isInteger(k) && k > 0 && k < 100;
   for (const k of Object.keys(obj(b.own)).slice(0, 2000)) if (/^\d{1,2}[a-z]{1,12}$/.test(k) && !P.KEYS.includes(k)) own[k] = 1; // 대회 상품은 prize.js의 표에만 있다
@@ -46,7 +46,8 @@ function cleanBag(b) {
   for (const [w, k] of Object.entries(obj(b.eq)).slice(0, 30)) if (/^[a-z]{1,12}$/.test(w) && no(k) && (own[k + w] || P.KEYS.includes(k + w))) eq[w] = k;
   const cs = {}, card = k => Number.isInteger(k) && k > 0 && k < 1000 ? k : 1; for (const k of Object.keys(obj(b.cs)).slice(0, 500)) if (/^[ct]\d{1,3}$/.test(k)) cs[k] = 1; // 카드와 칭호
   const n = {}; for (const [k, v] of Object.entries(obj(b.n)).slice(0, 300)) if (/^[a-z][a-z0-9]{0,2}(_[a-z]{1,12})?$/.test(k) && v > 0) n[k] = Math.min(1e9, Math.floor(v)); // 도전 과제에서 센 것
-  return { c: Math.min(1e7, Math.max(0, Math.floor(+b.c) || 0)), own, ch, eq, cs, n, cd: card(b.cd), tt: card(b.tt), last: typeof b.last === 'string' ? b.last.slice(0, 40) : Number.isFinite(b.last) ? b.last : 0, v: b.v === 1 ? 1 : 0, so: Array.isArray(b.so) ? b.so : [0, 0, 0], fu: Math.min(S.FREE_DRAWS, Math.max(0, Math.floor(+b.fu) || 0)) };
+  const got = { c: Math.min(1e7, Math.max(0, Math.floor(+b.c) || 0)), own, eq }; S.takeBack(got); // 없앤 스킨은 코어로 바뀐다
+  return { c: Math.min(1e7, got.c), own, ch, eq, cs, n, cd: card(b.cd), tt: card(b.tt), last: typeof b.last === 'string' ? b.last.slice(0, 40) : Number.isFinite(b.last) ? b.last : 0, v: b.v === 1 ? 1 : 0, so: Array.isArray(b.so) ? b.so : [0, 0, 0], fu: Math.min(S.FREE_DRAWS, Math.max(0, Math.floor(+b.fu) || 0)), tk: Number.isInteger(b.tk) ? b.tk : 0 };
 }
 // 화면이 들고 온 것을 받는 때는 두 번뿐이다: 새 아이디에 로그인 전에 모은 것을 옮길 때, 이 업데이트 전에 못 올린 것을 계정에 한 번 올릴 때. 잃는 것이 없고 값어치가 BRING 안에서 늘 때만 받는다
 // shortcut: BRING까지는 고친 것인지 알 수 없다. 새 아이디를 만들어 그만큼 얻는 사람이 생기면 로그인 전에 모으는 것도 서버가 센다
@@ -75,7 +76,7 @@ function accounts(store, live) {
   async function gear(id, b) { const st = S.stat(await store.stats(id)); return { own: b.own, no: S.lack(b, st), co: b.c }; }
   async function change(id, f) { // 계정의 bag을 바꾸는 단 하나의 길: 읽고, f가 고치고, 그사이 아무도 안 바꿨을 때만 적는다. f가 false를 주면 그대로 둔다
     for (let n = 0; n < 20; n++) {
-      const was = (await store.byId(id)).bag, b = cleanBag(was); if (f(b) === false) return b;
+      const was = (await store.byId(id)).bag, b = cleanBag(was); if (f(b) === false && Object.keys(b.own).length === Object.keys(obj(was.own)).length) return b; // 없앤 스킨을 돌려준 것은 f가 할 일이 없어도 적는다
       if (await store.swapBag(id, was, b)) { if (live) try { live.gear(id, await gear(id, b)); } catch (e) { console.error('가진 것 알리기 실패:', e.message); } return b; }
     }
     throw refuse(503, '지금은 처리하지 못했습니다. 잠시 뒤 다시 해 주세요.');
@@ -103,7 +104,7 @@ function accounts(store, live) {
         b.so = [day, k + 1, now]; b.c = Math.min(1e7, b.c + SOLO); got = [];
       });
       if (!got) throw refuse(400, '코어가 모자라거나 이미 받은 것입니다.');
-      const { c, own, ch, cs, fu } = P.withPrizes(b, await store.prizesOf(id)); return { got, bag: { c, own, ch, cs, fu } };
+      const { c, own, ch, cs, fu, tk } = P.withPrizes(b, await store.prizesOf(id)); return { got, bag: { c, own, ch, cs, fu, tk } };
     },
     async rateOf(id) { return (await store.rankOf(id))?.rt ?? M.START; },
     async record(rows) { for (const r of rows) await again(() => store.addStat(r), '전적'); },
