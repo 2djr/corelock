@@ -429,8 +429,13 @@ body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labsho
   .picking :is(#labinfo, #labshot, #labhit) { visibility: hidden } /* 지도에서 고르는 동안 연습장 칸이 지도를 가리지 않게 */
 /* 시즌: 이야기와 예고 영상(season.js) */
 #story{padding:3.5vh var(--pad) 5vh}#panel #story h2{margin:6px 0 8px}#storyP{margin:0 0 18px;max-width:820px;font-size:16px;line-height:1.7;color:#d6e3e8;word-break:keep-all}#panel #storyPlay{align-self:flex-start;margin-bottom:22px}
-#storyL{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}@media(max-width:900px){#storyL{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}}#panel .ep{position:relative;height:clamp(128px,21vh,210px);padding:12px 14px;background:#0b2a38 center/cover;border:1px solid #8ccac555;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;isolation:isolate}
-.ep:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#03101b40,#03101bf0 82%)}#panel .ep:hover{border-color:var(--ice);transform:translateY(-2px)}.ep small{font-size:14px;font-weight:800;color:var(--ice)}.ep.seen small:after{content:" · 읽음";color:#a0beca}.ep b{font-size:21px;font-weight:900;margin:1px 0 3px;color:#fff9ec}.ep span{font-size:13px;color:#cbd9df}
+#saga{position:fixed;left:14px;top:206px;width:min(330px,calc(100vw - 28px));box-sizing:border-box;padding:10px 16px 11px;background:#051720e0;border-top:3px solid #7df4e5;color:#e8edf5;z-index:4;pointer-events:none;word-break:keep-all}#saga[hidden]{display:none}#saga small{color:#82ebda;font-weight:700}#saga h2{margin:2px 0 3px;font-size:19px;color:#fff}#saga p{margin:0;font-size:14px;line-height:1.5}#saga b{display:block;font-size:15px;color:#ffd166}#saga b:empty{display:none}
+#sagaS{position:fixed;left:50%;bottom:172px;transform:translateX(-50%);width:min(620px,calc(100vw - 28px));box-sizing:border-box;display:flex;gap:14px;align-items:center;padding:9px 16px 10px;background:#04141fe0;border-left:4px solid #7df4e5;color:#fff9ec;z-index:4;pointer-events:none;word-break:keep-all}#sagaS[hidden]{display:none}#sagaS i{flex:none;width:54px;height:54px;background-color:#0b2a38}#sagaS b{display:block;font-size:14px;color:#7df4e5}#sagaS span{font-size:17px;font-weight:600;line-height:1.45}
+#sagaD{width:min(640px,calc(100vw - 28px));max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;padding:26px 30px;border:0;border-top:3px solid #7df4e5;color:#fff9ec;font:inherit;word-break:keep-all;background:linear-gradient(#04141fd9,#04141ff5 60%),var(--map) center/cover #04141f}#sagaD::backdrop{background:#02080fcc}#sagaD small{font-size:15px;font-weight:800;color:#7df4e5}#sagaD h2{margin:4px 0 8px;font-size:32px;font-weight:900}#sagaD p{margin:0 0 16px;font-size:16px;line-height:1.6;color:#d6e3e8}#sagaD .stars{font-size:44px;line-height:1.1;letter-spacing:6px;color:#ffd166;margin:0 0 10px}#sagaD ul{list-style:none;margin:0 0 14px;padding:0}#sagaD li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #8ccac533;font-size:16px;color:#a0beca}#sagaD li.ok{color:#fff9ec;font-weight:700}
+#sagaD button{font:inherit;color:#fff9ec;background:#0b2a38;border:1px solid #8ccac566;padding:11px 18px;cursor:pointer;font-weight:700}#sagaD button:hover{border-color:#7df4e5}#sagaD .cta{background:#ff5345;border-color:#ff5345}#sagaD .row{display:flex;gap:10px;flex-wrap:wrap}#sagaD .pick{display:flex;gap:10px;margin:0 0 18px;flex-wrap:wrap}#sagaD .pick button{flex:1 1 150px;text-align:left}#sagaD .pick b,#sagaD .pick span{display:block}#sagaD .pick span{font-size:13px;font-weight:500;line-height:1.45;color:#c6d8e0}#sagaD .pick button[aria-pressed=true]{border-color:#7df4e5;background:#12475a;box-shadow:inset 0 0 0 1px #7df4e5}#sagaD :focus-visible{outline:2px solid #7df4e5;outline-offset:3px}
+@media (max-height:680px){#saga{top:150px}#saga p{display:none}#sagaS{bottom:150px}body.touch #saga{top:52px;width:200px;padding:6px 10px}body.touch #saga h2{font-size:15px}body.touch #sagaS{left:222px;top:54px;bottom:auto;transform:none;width:min(340px,calc(100vw - 232px));padding:5px 10px;gap:9px}body.touch #sagaS i{width:34px;height:34px}body.touch #sagaS span{font-size:14px}}@media (max-width:850px) and (min-height:681px){#sagaS{bottom:236px}}
+#storyL{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}@media(max-width:900px){#storyL{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}}#panel .ep{position:relative;min-height:clamp(150px,23vh,220px);padding:12px 14px;background:#0b2a38 center/cover;border:1px solid #8ccac555;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;isolation:isolate}
+.ep:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#03101b40,#03101bf0 82%)}#panel .ep>div{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}#panel .ep button{font-size:14px;font-weight:700;padding:8px 14px;background:#04141fcc;border:1px solid #8ccac588;color:#fff9ec}#panel .ep button:hover:not(:disabled){border-color:var(--ice)}#panel .ep .go:not(:disabled){background:#ff5345;border-color:#ff5345}#panel .ep button:disabled{opacity:.75;cursor:default}.ep small{font-size:14px;font-weight:800;color:var(--ice)}.ep.seen small:after{content:" · 읽음";color:#a0beca}.ep b{font-size:21px;font-weight:900;margin:1px 0 3px;color:#fff9ec}.ep span{font-size:13px;color:#cbd9df}
 dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#02080f;color:#fff9ec;overflow:hidden;font:inherit}
 .trailer canvas{position:absolute;inset:0;margin:auto;width:min(100vw,177.78dvh);height:min(56.25vw,100dvh)}.trailer canvas[hidden]{display:none}.trailer p{position:absolute;inset:0;display:grid;place-items:center;margin:0;font-weight:700}
 .scene .shut,.trailer .shut{position:absolute;right:20px;top:14px;z-index:3;padding:9px 18px;border:1px solid #ffffff55;background:#04141fcc;color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}.trailer .shut{opacity:.55}.trailer .shut:is(:hover,:focus-visible){opacity:1}
@@ -488,6 +493,7 @@ if (S2) { document.documentElement.dataset.season = 2; const st = document.query
   <button data-k="menu" style="right:402px;top:70px;width:52px;height:52px;font-size:12px">메뉴</button>
 </div>
 <section id="tut" aria-live="polite" hidden><small id="tutI"></small><h2 id="tutT"></h2><p id="tutP"></p><div class="row"><span id="tutN"></span><button id="tutSkip"></button><button id="tutQuit"></button></div></section>
+<section id="saga" aria-live="polite" hidden></section><div id="sagaS" aria-live="polite" hidden></div><dialog id="sagaD"></dialog>
 <section id="labinfo" hidden></section>
 <section id="lab" role="dialog" aria-modal="true" aria-labelledby="labT" hidden><header><h2 id="labT">연습할 총과 캐릭터를 고르세요</h2><button id="labOut">첫 화면으로</button></header><p id="labP">아직 사지 않은 캐릭터까지 모두 쓸 수 있습니다. 누르면 바로 연습장에 들어가고, 언제든 다른 캐릭터로 바꿀 수 있습니다. 스킬과 필살기는 끝없이 쓸 수 있습니다.</p><div id="labGuns" role="group" aria-label="총"></div><div id="labSk" role="group" aria-label="맞을 스킬" hidden></div><div id="labRoles" role="group" aria-label="역할"></div><div id="labGrid"></div></section>
 <section id="labhit" aria-live="off" hidden></section>
@@ -551,7 +557,7 @@ if (S2) { document.documentElement.dataset.season = 2; const st = document.query
 <div id="quick"><button data-tut></button><a data-lab href="?solo=1&lab=1">캐릭터 연습장</a><button id="modeBtn"></button><button data-go="armory" id="armBtn">총 스킨 뽑기</button><button data-go="options">설정</button><button id="newsBtn">업데이트 내역</button></div>
 <button data-go="quest" id="questHome" hidden></button>
 </div>
-<div class="featured"><span id="seasonN"></span><b id="seasonT"></b><div><button id="seasonPlay"><svg viewBox="0 0 12 14" width="11" fill="currentColor" aria-hidden="true"><path d="M0 0v14l12-7z"/></svg> 예고 영상</button><button data-go="story">이야기 읽기</button></div></div>
+<div class="featured"><span id="seasonN"></span><b id="seasonT"></b><div><button id="seasonPlay"><svg viewBox="0 0 12 14" width="11" fill="currentColor" aria-hidden="true"><path d="M0 0v14l12-7z"/></svg> 예고 영상</button><button data-go="story">스토리 모드</button></div></div>
 </main>
 <section id="draft" class="screen">
 <div class="selection">
@@ -580,6 +586,7 @@ if (S2) { document.documentElement.dataset.season = 2; const st = document.query
 <div class="row"><button class="cta" id="pnew">방 만들기</button><form id="pform"><input id="pcode" aria-label="방 코드" placeholder="방 코드" maxlength="4" inputmode="numeric" autocomplete="off"><button id="pjoin">참여</button></form></div></div>
 <div class="way"><h3>대회</h3><p>참가 코드는 602입니다. 관리자가 대회를 열면 들어갈 수 있습니다.</p><button class="cta" id="pmain">대회방 들어가기</button></div>
 <div class="way" id="solohint"><h3>AI 연습전</h3><p>혼자서 AI와 2 대 2로 연습합니다.</p><a id="tosolo" class="cta" href="?solo=1">연습하기</a></div>
+<div class="way" id="storyW"><h3>스토리 모드</h3><p>시즌 1 「깨어난 코어」 여섯 화를 혼자 플레이합니다.</p><button class="cta" data-go="story">이야기 고르기</button></div>
 <div class="way"><h3>캐릭터 연습장</h3><p>전용 맵에서 총 반동을 잡고 스킬을 마음껏 써 봅니다.</p><a class="cta" data-lab href="?solo=1&lab=1">연습장 가기</a></div>
 </div></section>
 <section id="room" class="screen">
@@ -643,6 +650,7 @@ if (S2) { document.documentElement.dataset.season = 2; const st = document.query
 <script defer src="cards.js"></script>
 <script defer src="feat.js"></script>
 <script defer src="season.js"></script>
+<script defer src="story.js"></script>
 <script defer src="bios.js"></script>
 <script defer src="news.js"></script>
 <script defer src="relief.js"></script>
@@ -4003,7 +4011,7 @@ function dropModel(g) {
 const sigOf = o => (classic() ? "classic" : GFX) + o.n + hue(o.t) + o.c + (o.w || '') + (o.sk || '');
 const mixC = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
 const classicGlow = shadeMat('#000', 0, { color: '#ffe14d', vertexColors: false, transparent: true, opacity: .8, depthTest: false, depthWrite: false }, true);
-const bodyMat = COL.map(c => shadeMat(c, .5)), paleMat = COL.map(c => shadeMat(c, .2)), pale = { zero: 1 }; // pale: 거의 흰 옷은 편 색이 옷 색을 덮어 버려서 물들임과 가장자리 빛을 줄인다. 편은 완장으로 알아본다
+const bodyMat = COL.map(c => shadeMat(c, .5)), ghostBody = shadeMat('#46e6ff', 1.6, { color: '#7cc4dc' }), paleMat = COL.map(c => shadeMat(c, .2)), pale = { zero: 1 }; // ghostBody: 스토리 모드의 잔상. pale: 거의 흰 옷은 편 색이 옷 색을 덮어 버려서 물들임과 가장자리 빛을 줄인다. 편은 완장으로 알아본다
 // 편을 알리는 색감: 옷과 장비를 밝기는 그대로 두고 편 색 쪽으로 물들인다. 살과 머리카락은 그대로. 원래 색이 반대편 색일수록 더 물들인다(파란 옷 상대, 빨간 옷 우리 편). 구울 때 정점 색에 한 번만 섞는다
 const DYE = .27, PALE = .05, dyes = ['#ff3a30', '#2a86ff'].map(c => { const k = new THREE.Color(c), l = k.r * .3 + k.g * .6 + k.b * .1; return [k.r / l, k.g / l, k.b / l]; });
 const dyed = (g, t, dye = DYE) => { const c = g.attributes.color, b = g.attributes.bare; for (let i = 0; i < c.count; i++) if (!b.getX(i)) { const v = [c.getX(i), c.getY(i), c.getZ(i)], l = v[0] * .3 + v[1] * .6 + v[2] * .1, w = (v[0] - v[2]) / Math.max(...v, .001) * (t ? 1 : -1), k = dye * (1 + .5 * Math.max(0, w)); c.setXYZ(i, ...v.map((x, n) => mixN(x, Math.min(1, dyes[t][n] * l), k))); } g.deleteAttribute('bare'); return g; };
@@ -4021,7 +4029,7 @@ function makeModel(o) {
   kit.rig.forEach(({ up }, i) => (up < 0 ? g : bones[up]).add(bones[i])); g.scale.setScalar(kit.scale);
   const skel = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())), still = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(0, 21, 0), 34);
   const skinned = mat => { const m = new THREE.SkinnedMesh(kit.near, mat); m.bind(skel, still); m.boundingSphere = ball; g.add(m); return m; }; // 눈에 보이는 범위를 미리 적어 두어 정점을 하나씩 훑지 않는다
-  const skinMesh = skinned((pale[o.c] ? paleMat : bodyMat)[side]), sil = skinned(classicGlow); skinMesh.renderOrder = -2; sil.geometry = kit.far; sil.visible = false; sil.renderOrder = 10;
+  const skinMesh = skinned(saga?.ghost(o.id) ? ghostBody : (pale[o.c] ? paleMat : bodyMat)[side]), sil = skinned(classicGlow); skinMesh.renderOrder = -2; sil.geometry = kit.far; sil.visible = false; sil.renderOrder = 10;
   const [body, ub, l0, k0, l1, k1, a0, e0, a1, e1] = bones; l0.userData.kn = k0; l1.userData.kn = k1; a0.userData.el = e0; a1.userData.el = e1;
   const gun = new THREE.Mesh(gunGeo(w, true, sk), sk && sk === ZERO ? castMat(sk, 'of' + o.id) : gunMat(sk)); /* 제로는 사람마다 단계가 달라 재질도 따로 */ gun.scale.setScalar(kit.gunScale); ub.add(gun); const rq = SKINS[sk - 1]?.deco === 'requiem' && RQ.badge(w); if (rq) gun.add(rq);
   const flash = new THREE.Mesh(flashGeo, gmat(sk ? SKINS[sk - 1].c[3] : '#ffd27a')); flash.position.set(7.4 - GUNX[w][0] * kit.gunScale, 6.8, 0); flash.visible = false; ub.add(flash);
@@ -4716,6 +4724,7 @@ let sock, pend;
 // 연습판: 규칙(rules.js)이 페이지 안에 들어 있으면 서버 없이 이 브라우저에서 혼자 돌린다
 const local = typeof step === 'function' && { s: newRoom() };
 const LAB = local && /[?&]lab=1/.test(location.search); // 캐릭터 연습장 (파일 끝쪽의 labTick)
+const SAGA = local && +(/[?&]story=([1-6])\b/.exec(location.search)?.[1] || 0); let saga = null; // 스토리 모드의 화 번호와 진행기(story.js). 튜토리얼과 연습장처럼 기록과 보상에서 빠진다
 // 구글 Apps Script 버전: 웹 앱 안에서 열리면 WebSocket 대신 google.script.run으로 Code.gs의 sync()를 부른다 (훨씬 느림)
 const gs = typeof google !== 'undefined' && google.script, GASURL = '__GAS_URL__';
 const nav = q => { if (gs) window.open(GASURL + q, '_top'); else location.search = q; }; // 주소 뒤 ?값을 바꿔 다시 열기
@@ -4742,7 +4751,7 @@ let fails = 0, ADMIN = false, adminKey = null, follow = null, cupV = null, spec 
 const tvOn = () => TV && ADMIN, ctlOn = () => ADMIN && room === CUP && !TV, seeing = () => spec || ADMIN && room === CUP; // 중계 창, 조종 창(3D를 그리지 않는다), 대회 관전 화면
 let ping = 0; // 서버에 보내고 답을 받기까지 걸린 시간(ms), 최근 값들의 평균
 function loop() {
-  if (tut) tutTick(); if (LAB) labTick();
+  if (tut) tutTick(); if (LAB) labTick(); saga?.tick();
   const evs = outbox.splice(0), t0 = performance.now();
   call(room, myId, ADMIN ? { key: adminKey, q: lastSeq, tok: acct?.tok, cv: cupV?.v, tv: TV ? 1 : undefined } : { ...(room === CUP && { tok: acct?.tok, cv: cupV?.v }), x: Math.round(me.x), y: Math.round(me.y), a: +yaw.toFixed(2), z: Math.round(me.z), sp: me.sp, q: lastSeq, pg: Math.round(ping), c: me.cr ? 1 : 0, pi: Math.round(pitch * 50), hs: me.ammo * 16 + (aiming() ? 1 : 0) + (me.rl > 0 ? 2 : 0) + (me.knife ? 4 : 0) + (insT ? 8 : 0), w: me.w, gv: me.gn ?? 0 }, evs)
     .then(r => { const dt = performance.now() - t0; ping = ping ? ping * 0.8 + dt * 0.2 : dt; fails = 0; if (evs.some(e => e.t === 'bye')) return goOut(); if (r.gone) return nav('?q=0'); if (r.mv || r.wait) { outbox.unshift(...evs); if (r.mv) hangUp(); if (room !== 'main') updMove(); return setTimeout(loop, r.mv ? 200 : 500); } if (r.shut) { cupShut(); return setTimeout(loop, 3000); } apply(r); updTick(r); setTimeout(loop, gs ? 250 : 40); }) // Apps Script는 하루 사용량 제한이 있어 천천히 부른다
@@ -4818,7 +4827,7 @@ function apply(r) {
     if (e.t === 'kfx') { const s = SKINS[e.v[2] - 1]; if (s?.t) { // 일반 등급은 무늬뿐
       fx.push({ v: ['kfx', ...e.v], t: now }); const n0 = s.snd || [520 + e.v[2] * 30, 780 + e.v[2] * 30, 'triangle'], p = { x: e.v[0], y: e.v[1] }, v = Math.max(0, 1 - dist(me, p) / 900); if (s.t === 5) cry(e.v[2], .35 * v, panOf(p)); for (let i = 0; i < 1 + Math.min(3, s.t); i++) chime(n0[0] * (1 + i * .3), (.35 + s.t * .08) * v, panOf(p), i * .07); } continue; } // 스킨 처치 효과
     if (e.t === 'fin') { startFin(e.v); continue; } // 막킬
-    if (e.t === 'feat') { if (!tut) featQ = { v: e.v, t: now }; continue; } // 에이스, 클러치
+    if (e.t === 'feat') { if (!tut && !SAGA) featQ = { v: e.v, t: now }; continue; } // 에이스, 클러치
     if (e.t === 'work') { workSound(e.by, e.v); continue; }
     if (e.t === 'mark') { showMark(e.v[0], e.v[1]); continue; }
     if (e.t === 'decoy') { decoys.push({ x: e.v[0], y: e.v[1], a: e.v[2], team: e.v[3], c: e.v[4], t: now, id: 'd' + e.v[5] }); continue; }
@@ -5418,7 +5427,7 @@ function addCount(key, d) { // 늘어난 만큼 더하고, 이번에 목표를 �
   GOALS[key]?.forEach((o, i) => { if (!was[i] && o.now(st) >= o.goal) wonQ.push(o); });
 }
 function countTick(r, now) {
-  if (r.ct && !tut && !LAB) { // 튜토리얼과 연습장에서 한 일은 세지 않는다
+  if (r.ct && !tut && !LAB && !SAGA) { // 튜토리얼과 연습장, 스토리 모드에서 한 일은 세지 않는다
     const id = r.ct.id + myId; if (seenCt.id !== id) seenCt = { id, n: {} };
     for (const k in r.ct) { const d = r.ct[k] - (seenCt.n[k] || 0); if (k === 'id' || !(d > 0)) continue; seenCt.n[k] = r.ct[k]; addCount(k, d);
       if (k === 'g') { // 경기가 끝났다: 연승과 날짜는 화면이 센다. sw: 지금 연승, dd: 마지막으로 경기한 날
@@ -5433,7 +5442,7 @@ function countTick(r, now) {
     el.style.setProperty('--c', TIERS[o.t].c); el.querySelector('small').textContent = (o.prize ? '대회 칭호 획득' : '도전 과제 달성') + (wonQ.length ? ' · ' + wonQ.length + '개 더' : ''); el.lastChild.textContent = '칭호 “' + o.n + '”'; if (el.children.length > 2) el.firstChild.remove(); el.prepend(badge(o)); play('coins'); }
 }
 function cardTick(now) { // 서버 답이 올 때마다
-  if (ADMIN && !tvOn()) return;
+  if (ADMIN && !tvOn() || SAGA) return;
   for (const o of S.roster) { const C = o.cd < 0 ? CARDS[101 + rosterIds.indexOf(o.c)] : CARDS[o.cd]; if (C && !picSeen.has(C)) { picSeen.add(C); for (const n of C.b ? [C.a, C.a + '-b'] : [C.a]) new Image().src = BOOK.pic(n); } } // 뜰 때 비어 보이지 않게 미리 받는다
   const on = seeing() || S.my && S.my.t != null;
   if (S.ph !== cardPh) {
@@ -5622,7 +5631,7 @@ function openView(name){
 for(const b of lobbyPanel.querySelectorAll('[data-go]')) b.onclick=()=>openView(b.dataset.go);
 // 시즌: 이야기와 예고 영상은 season.js
 $('seasonEye').append(`${SEASON.n}　${SEASON.name}`);$('seasonN').textContent=$('loginN').textContent=[SEASON.n,until(SEASON.end)].filter(Boolean).join(' · ');$('loginT').textContent=$('seasonT').textContent=$('storyT').textContent=SEASON.name;$('storyP').textContent=SEASON.about;
-SEASON.hook({name:id=>CHARS[id].name,sound:()=>{audio();return ac&&[ac,bus,OPT.vol*OPT.info];}});
+SEASON.hook({stars:()=>gs||local&&!/[?&]solo=1/.test(location.search)?null:(loadBag(),bag.n),play:i=>{location.href='?solo=1&story='+i;},name:id=>CHARS[id].name,sound:()=>{audio();return ac&&[ac,bus,OPT.vol*OPT.info];}});
 $('seasonPlay').onclick=$('storyPlay').onclick=SEASON.trailer;
 $('enter').onclick=()=>openView(local?'draft':S&&inRoom()?'room':'play');
 $('modeBtn').textContent=local||gs?'조작 안내':'AI 연습전';
@@ -5632,7 +5641,7 @@ if(local)$('enter').firstChild.textContent='연습 플레이';
 for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift · Ctrl','사격 · 조준|좌클릭 · 우클릭','재장전 · 총 버리기|R · G','장치 버리기|T','총 살펴보기|Y','떨어진 총 바꿔 들기|총 앞에서 F','주무기 · 권총 · 칼|1 · 2 · 3 (휠로도 전환)','위치 핑|Z · 휠 클릭','무기고 여닫기 · 큰 지도|B · M','산 총 되팔기|무기고에서 G','총 요청 · 사 주기|무기고에서 T 누르고 숫자 · H','스킬 · 필살기|Q E C · X','장치 설치 · 해체|4 또는 F 길게 · F 길게','점수판|Tab','메뉴 · 경기 나가기|Esc','팀 신호 · 항복 투표|. 누르고 1~4 · P','감도 조절 · 시점 회전|[ ] · ← →']){
   const [label,key]=pair.split('|');const row=document.createElement('div');row.innerHTML=label+'<b>'+key+'</b>';document.querySelector('.manual').append(row);
 }
-openView(/[?&]q=/.test(location.search)?'play':!/[?&]room=/.test(location.search)?'home':local?'draft':'room');
+openView(/[?&]q=/.test(location.search)?'play':/[?&]go=story/.test(location.search)?'story':!/[?&]room=/.test(location.search)?'home':local?'draft':'room');
 $('roles').firstChild.click(); recUI();
 for (const b of document.querySelectorAll('[data-team]')) b.onclick = () => { sel.team = +b.dataset.team; pick(); };
 let lastSig = '', lobbyOpen = true, wasPlay = false, seated = null; // seated: 자동으로 팀에 앉힌 적이 있는 내 번호. 방장이 뺀 사람을 다시 앉히지 않는다
@@ -5641,7 +5650,7 @@ function lobbyUI() {
   if (spec && (S.ph === 'lobby' || S.my?.t != null)) spec = false;
   lobbyOpen = !spec && (S.ph === 'lobby' || !S.my || S.my.t == null); if (lobbyOpen && $('menu').open) $('menu').close();
   $('lobby').style.display = lobbyOpen ? 'flex' : 'none';
-  if (!lobbyOpen) { wasPlay = true; if ($('login').open) $('login').close(); if ($('news').open) $('news').close(); SEASON.shut(); return; }
+  if (!lobbyOpen) { wasPlay = true; if ($('login').open) $('login').close(); if ($('news').open) $('news').close(); if (!SAGA) SEASON.shut(); return; }
   if (document.pointerLockElement) document.exitPointerLock();
   const mine = S.my && S.my.t != null;
   if (local) $('status').textContent = 'AI 연습전　 /　 2 대 2';
@@ -6697,17 +6706,17 @@ const cv = $('c');
 let locked = false;
 let lockAt = 0, freed = false; // freed: 무기고 때문에 게임이 스스로 고정을 풀었다. Esc로 푼 것이 아니니 메뉴를 열지 않는다
 function freeMouse() { freed = true; document.exitPointerLock(); }
-document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; lockAt = performance.now(); if (locked) { mouse.nx = 0; if (shopOn()) freeMouse(); } else if (freed) { freed = false; if (!shopOn()) grab({ target: cv }); } else if (!tut && $('lab').hidden && document.hasFocus()) openMenu(); }); // 고정된 동안의 Esc는 브라우저가 가져가서, 고정이 풀린 것으로 안다. 튜토리얼은 카드에 그만하기가 있다
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; lockAt = performance.now(); if (locked) { mouse.nx = 0; if (shopOn()) freeMouse(); } else if (freed) { freed = false; if (!shopOn() && !saga?.busy) grab({ target: cv }); } else if (!tut && $('lab').hidden && !saga?.busy && document.hasFocus()) openMenu(); }); // 고정된 동안의 Esc는 브라우저가 가져가서, 고정이 풀린 것으로 안다. 튜토리얼은 카드에 그만하기가 있다
 // ---- 경기 중 메뉴: 계속하기와 나가기. 온라인 경기는 멈추지 않는다 ----
 function openMenu() {
   if (spec) { spec = false; return lobbyUI(); }
-  if (ADMIN || lobbyOpen || $('menu').open) return;
+  if (ADMIN || lobbyOpen || $('menu').open || saga?.busy) return;
   pickMap = null; keys.clear(); mouse.down = mouse.right = false; mouse.nx = 0;
-  $('menuP').textContent = tut ? '튜토리얼을 그만하고 나갈 수 있습니다.' : LAB ? '캐릭터와 총은 메뉴를 닫고 ' + (TOUCH ? '왼쪽 칸에서' : 'T를 눌러') + ' 바꿀 수 있습니다.' : (local ? '' : '메뉴를 열어도 경기는 계속됩니다. ') + (S.mm ? '지금 나가면 진 것으로 쳐서 랭크 점수가 내려갑니다.' : '지금 나가면 이번 경기의 승리 보상을 받지 못합니다.');
+  $('menuP').textContent = tut ? '튜토리얼을 그만하고 나갈 수 있습니다.' : SAGA ? '잠시 멈췄습니다. 지금 나가면 이 화는 처음부터 다시 합니다.' : LAB ? '캐릭터와 총은 메뉴를 닫고 ' + (TOUCH ? '왼쪽 칸에서' : 'T를 눌러') + ' 바꿀 수 있습니다.' : (local ? '' : '메뉴를 열어도 경기는 계속됩니다. ') + (S.mm ? '지금 나가면 진 것으로 쳐서 랭크 점수가 내려갑니다.' : '지금 나가면 이번 경기의 승리 보상을 받지 못합니다.');
   $('menu').showModal();
 }
 function goOut() { left = true; // 경기 밖으로: 온라인은 첫 화면, AI 연습전과 튜토리얼은 들어오기 전 화면
-  if (!local) nav('?'); else if (/[?&]solo=1/.test(location.search)) location.href = room === 'main' ? '?' : '?room=' + encodeURIComponent(room); else tutStop('home');
+  if (SAGA) location.href = '?go=story'; else if (!local) nav('?'); else if (/[?&]solo=1/.test(location.search)) location.href = room === 'main' ? '?' : '?room=' + encodeURIComponent(room); else tutStop('home');
 }
 $('mback').onclick = () => { $('menu').close(); grab({ target: cv }); };
 $('mquit').onclick = () => { if (local) { $('menu').close(); return goOut(); } $('mquit').disabled = true; send({ t: 'bye' }); setTimeout(goOut, 1500); }; // 서버에 알리고 나간다. 답이 없어도 1.5초 뒤에는 나간다
@@ -6738,7 +6747,7 @@ cv.addEventListener('mousedown', e => {
 // 마우스 고정: 경기 화면에서 아무 곳이나 클릭하거나 조작 키를 누르면 걸린다 (브라우저 규칙상 클릭이나 키 입력 순간에만 가능).
 // ESC로 풀었거나 다른 창에 다녀온 뒤에도 다음 클릭/키 입력에 다시 걸린다.
 function grab(e) {
-  if (TOUCH || locked || ADMIN || spec || lobbyOpen || $('menu').open || tut?.end || !S || e.code === 'Escape' || e.target.closest('button, input, select, a')) return;
+  if (TOUCH || locked || ADMIN || spec || lobbyOpen || $('menu').open || tut?.end || saga?.busy || !S || e.code === 'Escape' || e.target.closest('button, input, select, a')) return;
   if (!shopOn()) try { Promise.resolve(cv.requestPointerLock()).catch(() => {}); } catch {}
   // 앉기(Ctrl)와 W를 함께 누르면 브라우저가 탭을 닫는다. 전체 화면에서만 그 키를 게임이 받을 수 있다 (안 되는 브라우저는 아래 beforeunload가 막는다)
   if (!document.fullscreenElement) try { document.documentElement.requestFullscreen().then(() => navigator.keyboard?.lock(['ControlLeft', 'KeyW', 'KeyT', 'KeyN'])).catch(() => {}); } catch {}
@@ -8085,6 +8094,7 @@ function frame() {
   for (const [x, y] of S.tp || []) { const m = reMesh(zoneGeo, padMat); m.scale.setScalar(30 + Math.sin(now / 250) * 3); m.position.set(x, 1.5, y); dyn.add(m); const c = addM(colGeo, scanTex, '#b04dff', 0.35); c.material.map.offset.y = -now / 1500; c.scale.set(26, 70, 26); c.position.set(x, M.floor(x, y, 0), y); dyn.add(c); } // 순간이동 통로: 바닥 원 + 보랏빛 기둥
   for (const [x, y] of S.orb || []) { const m = reMesh(smokeGeo, orbMat); m.scale.setScalar(7 + Math.sin(now / 200)); m.position.set(x, M.floor(x, y, 0) + 18 + Math.sin(now / 400) * 3, y); dyn.add(m); if (leanEffects) continue; const h = addM(flatGeo, glowTex, '#c77dff', 0.8); h.scale.setScalar(16); h.position.copy(m.position); h.quaternion.copy(camera.quaternion); h.rotateX(Math.PI / 2); dyn.add(h); } // 필살기 구슬
   if (S.dd) device(S.dd[0], S.dd[1], devMat[1], S.dd[2]); // 바닥에 떨어진 장치
+  if (saga) { saga.frame(now, SAGA3D); if (saga.busy) warmModels(); }
   const bar = (a, b, mat, h) => { const m = reMesh(unitBox, mat); m.scale.set(Math.hypot(b.x - a.x, b.y - a.y), 0.8, 0.8); m.position.set((a.x + b.x) / 2, h, (a.y + b.y) / 2); m.rotation.y = -Math.atan2(b.y - a.y, b.x - a.x); dyn.add(m); }; // 두 점을 잇는 줄
   for (const [, k, x, y, team, x2, y2, own, z] of S.ob || []) { // 설치물: 감지기, 원격 폭탄, 지뢰, 경보선
     const mine = !my || my.t == null || team === my.t, f = M.floor(x, y, z);
@@ -8265,7 +8275,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
 
   const role = my && my.t != null ? (my.t === S.atk ? '공격' : '수비') : '';
   const tm = Math.max(0, Math.ceil((S.left - (now - leftAt)) / 1000));
-  if (!seeing()) { // 대회 관전은 큰 점수판(#tv)이 대신한다
+  if (!seeing() && !SAGA) { // 대회 관전은 큰 점수판(#tv)이, 스토리 모드는 할 일 칸이 대신한다
   ctx.save();
   ctx.translate(CW/2,12);
   const scoreScale=Math.min(1,CW/850);
@@ -8380,7 +8390,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       ctx.fillStyle = '#ffd166'; ctx.fillRect(CW / 2 - 150, CH / 2 + 60, 300 * Math.min(1, me.prog), 16);
       text(my.t === S.atk ? '장치 설치 중' : '장치 해체 중', CW / 2, CH / 2 + 50);
     }
-    if (!my.al && !finNow && !featNow && S.ph !== 'prep' && S.ph !== 'lobby') { // 사망 요약: 누구에게, 무슨 총으로, 어디를, 얼마나
+    if (!my.al && !SAGA && !finNow && !featNow && S.ph !== 'prep' && S.ph !== 'lobby') { // 사망 요약: 누구에게, 무슨 총으로, 어디를, 얼마나
       text('사망. 다음 라운드를 기다리는 중', CW / 2, CH - 100, 22, '#ff8a8a');
       const rows = new Map(); let total = 0;
       for (const [by, w, part, dmg] of S.log) {
@@ -8392,7 +8402,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       text(`받은 피해 합계 ${total}`, x, y, 20, '#ff8a8a', 'left');
       list.forEach((r, i) => text(`${r.by} · ${WEAPONS[r.w] ? WEAPONS[r.w].name : SRC[r.w]} · ${PARTN[r.part]} ${r.n}발 · ${r.dmg}`, x, y + 30 + i * 26, 16, r.part === 'head' ? '#ffd166' : '#e8edf5', 'left'));
     }
-    if (keys.has('Tab') || S.ph === 'over') { // 점수판. 경기가 끝나면 자동으로 뜨고 최우수 선수와 내 기록을 함께 보여 준다
+    if (keys.has('Tab') && (!SAGA || saga?.duel) || S.ph === 'over') { // 점수판. 경기가 끝나면 자동으로 뜨고 최우수 선수와 내 기록을 함께 보여 준다
       const oy = S.ph === 'over' ? Math.max(0, CH / 2 - 100) : 0, mvp = bestOf();
       if (S.ph === 'over' && mvp) text(`최우수 선수 ★ ${mvp.n} (${mvp.k}킬 ${mvp.d}데스 ${mvp.as}도움) · 내 기록 ${my.k}킬 ${my.d}데스 ${my.as}도움`, CW / 2, 70 + oy, 20, '#ffd166');
       if (S.ph === 'over' && gain) text(`경기 승리 보상 코어 +${gain}${['', ' (같은 상대는 하루 3번까지 100)', ' (상대가 거의 싸우지 않은 경기)'][gainWhy] || ''} · 모은 코어 ${bag.c}`, CW / 2, oy - 45, 24, '#8dfff0');
@@ -8422,7 +8432,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
         : S.ph === 'planted' ? (atDev() ? '[F] 길게 눌러 장치 해체' : nearDev() ? '[F] 장치에 더 다가가서 길게 눌러 해체' : '장치가 설치됐습니다! 미니맵의 깜빡이는 곳으로 가서 해체하세요')
         : '거점 방어　/　장치 설치 저지';
       const di = nearDoor(), gi = nearCannon(), fg = nearGun(); let tip2 = tip[0] === '[' ? tip : fg ? `[F] ${WEAPONS[fg[2]].name} ${[undefined, 'pistol'].includes(gunIn(isSide(fg[2]) ? 2 : 1)) ? '줍기' : '바꿔 들기'}` : me.fly ? '날아가는 중　/　내리면 바로 싸울 수 있습니다' : gi >= 0 ? S.gt?.[gi] ? `대포 준비 중　${Math.ceil(S.gt[gi] / 1000)}초` : `[F] 인간 대포 타기 (${M.gunN[gi]})` : M.turn?.includes(di) && !S.dw[di] && circRect(me.x, me.y, R, M.doors[di]) ? '문턱에서 비키면 회전목마를 돌릴 수 있습니다' : M.turn?.includes(di) ? '[F] 회전목마 돌리기 (열린 문과 닫힌 문이 바뀝니다)' : di >= 0 ? `[F] 셔터 ${S.dw && S.dw[di] ? '열기' : '닫기'}` : me.rope ? (M.ropes[me.rope.i].zip ? '[W] 바라보는 쪽으로 이동　[Space] 놓기' : '[W] 오르기　[S] 내려가기　[Space] 놓기') : nearRope() ? '[F] 로프 타기' : S.br.some(b => b[11] && Math.hypot(b[0] + b[2] / 2 - me.x, b[1] + b[3] / 2 - me.y) < 130) ? '요술 거울　/　총으로 깨면 길이 열립니다' : tip;
-      if ((tut || LAB) && tip2[0] !== '[') tip2 = ''; // 튜토리얼에서는 할 일을 카드가 알려 준다
+      if ((tut || LAB || SAGA && !saga?.duel) && tip2[0] !== '[') tip2 = ''; // 튜토리얼에서는 할 일을 카드가 알려 준다
       const active=tip2[0]==='[',y=active?CH*.63:locked||TOUCH?80:123;
       const width=Math.min(CW-24,tip2.length*13+25);
       ctx.fillStyle=hued('#041621c7');if(tip2)ctx.fillRect((CW-width)/2,y-19,width,29);
@@ -8439,7 +8449,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   if (!finNow?.apex && (my?.al || others.has(watch))) for (const t of [FIN_CUT, finLife * 1000]) { const a = 1 - Math.abs(now - finT - t) / 170; if (a > 0) { ctx.fillStyle = `rgba(4,12,20,${a})`; ctx.fillRect(0, 0, CW, CH); } } // 보던 눈과 마무리 장면을 오갈 때 잠깐 어두워진다
   const stay = finNow && !finNow.apex ? Math.max(0, Math.min(1, (1500 - now + msgT) / 300)) : featNow ? Math.max(0, 1 - (now - featNow.t) / 200) : 1; // 마무리나 에이스가 피어나면 알림 띠가 비켜 준다
   if (S.msg && stay) { ctx.globalAlpha = stay; const CH = finNow ? 392 : hud.height, k = Math.min(1, (now - msgT) / 250), bw2 = CW * (0.3 + 0.7 * k); const g = ctx.createLinearGradient(CW / 2 - bw2 / 2, 0, CW / 2 + bw2 / 2, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(10,14,24,.78)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(CW / 2 - bw2 / 2, CH / 2 - 128, bw2, 76); ctx.fillStyle = 'rgba(255,209,102,.8)'; ctx.fillRect(CW / 2 - bw2 * 0.3, CH / 2 - 128, bw2 * 0.6, 2); ctx.fillRect(CW / 2 - bw2 * 0.3, CH / 2 - 54, bw2 * 0.6, 2); ctx.globalAlpha = k * stay; text(S.cup ? S.msg : S.msg.replace(/(레드|블루) 팀/g, m => sideName(+(m[0] === '블'))), CW / 2, CH / 2 - 76, 40 + (1 - k) * 16, '#ffd166', 'center', CW * 0.9); ctx.globalAlpha = 1; } // 라운드 알림: 가운데 띠가 펼쳐지며 글자가 들어온다
-  if (tut) tutMark();
+  if (tut) tutMark(); saga?.draw(ctx, CW, CH, text, goalMark);
   if (!tvOn()) drawFps(now, Math.round(20 + H * ms));
 }
 
@@ -8510,10 +8520,13 @@ function tutStop(view) {
 function tutMark() { // 가야 할 자리: 벽 너머로도 보이는 노란 표시. 화면 밖이면 가장자리에
   if (tut.i < 3) warmModels(); // 준비 시간이 없으니 인형이 나오기 전에 만들어 둔다
   const o = !tut.end && tut.on && TUT[tut.i]; if (!o?.at) return;
-  const dev = o.at === TUT_AT.site && S.dev, x = dev ? dev.x : big(o.at[0]), y = dev ? dev.y : big(o.at[1]), v = new THREE.Vector3(x, 30, y).project(camera), CW = hud.width, CH = hud.height;
-  const k = v.z > 1 ? -1 : 1, away = k < 0 || Math.abs(v.x) > .9 || Math.abs(v.y) > .7, m = away ? Math.max(Math.abs(v.x) / .9, Math.abs(v.y) / .7) || 1 : 1, X = CW / 2 * (1 + k * v.x / m), y0 = CH / 2 * (1 - k * v.y / m), c = $('tut').getBoundingClientRect(), Y = X < c.right + 12 && y0 > c.top - 45 && y0 < c.bottom + 16 ? c.bottom + 16 : y0; // 카드에 가려지지 않게
-  ctx.save(); ctx.translate(X, Y); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#ffd166'; ctx.strokeStyle = '#041621'; ctx.lineWidth = 3; ctx.fillRect(-9, -9, 18, 18); ctx.strokeRect(-9, -9, 18, 18); ctx.restore();
-  text(Math.round(dist(me, { x, y }) / 20) + 'm', X, Y + 32, 15, '#ffd166');
+  const dev = o.at === TUT_AT.site && S.dev; goalMark(dev ? dev.x : big(o.at[0]), dev ? dev.y : big(o.at[1]), '#ffd166', 'tut');
+}
+function goalMark(x, y, col, card = 'saga') { // 벽 너머로도 보이는 마름모와 거리. 튜토리얼과 스토리 모드가 함께 쓴다
+  const v = new THREE.Vector3(x, 30, y).project(camera), CW = hud.width, CH = hud.height;
+  const k = v.z > 1 ? -1 : 1, away = k < 0 || Math.abs(v.x) > .9 || Math.abs(v.y) > .7, m = away ? Math.max(Math.abs(v.x) / .9, Math.abs(v.y) / .7) || 1 : 1, X = CW / 2 * (1 + k * v.x / m), y0 = CH / 2 * (1 - k * v.y / m), c = $(card).getBoundingClientRect(), Y = X < c.right + 12 && y0 > c.top - 45 && y0 < c.bottom + 16 ? c.bottom + 16 : y0; // 카드에 가려지지 않게
+  ctx.save(); ctx.translate(X, Y); ctx.rotate(Math.PI / 4); ctx.fillStyle = col; ctx.strokeStyle = '#041621'; ctx.lineWidth = 3; ctx.fillRect(-9, -9, 18, 18); ctx.strokeRect(-9, -9, 18, 18); ctx.restore();
+  text(Math.round(dist(me, { x, y }) / 20) + 'm', X, Y + 32, 15, col);
 }
 const tutBtns = () => { for (const b of document.querySelectorAll('[data-tut]')) { b.hidden = gs; b.textContent = store('tut') ? '튜토리얼' : '처음이면 튜토리얼'; b.classList.toggle('new', !store('tut')); } };
 tutBtns();
@@ -8714,6 +8727,14 @@ if (LAB) {
   }, true);
   open();
 }
+
+// ---- 스토리 모드(?solo=1&story=1~6): 진행과 임무는 story.js, 여기서는 화면 쪽 도구만 넘겨 준다 ----
+const SAGA3D = { // 바닥의 길, 갈 곳의 빛기둥, 지킬 범위
+  dot: (x, y, k) => { const m = addM(flatGeo, glowTex, '#7df4e5', .35 + .45 * Math.abs(k)); m.scale.setScalar(9); m.position.set(x, M.floor(x, y, 0) + 1.5, y); dyn.add(m); },
+  beam: (x, y, c) => { const m = addM(colGeo, scanTex, c, .4); m.material.map.offset.y = -performance.now() / 1500; m.scale.set(20, 150, 20); m.position.set(x, M.floor(x, y, 0), y); dyn.add(m); const r = addM(flatGeo, ringTex, c, .8); r.scale.setScalar(34); r.position.set(x, M.floor(x, y, 0) + 1.2, y); dyn.add(r); },
+  ring: (x, y, r, c) => { const m = addM(flatGeo, ringTex, c, .45); m.scale.setScalar(r); m.position.set(x, M.floor(x, y, 0) + 1.4, y); dyn.add(m); },
+};
+if (SAGA) saga = window.saga.play(SAGA, { s: local.s, season: SEASON, $, me, keys, mouse, touch: TOUCH, S: () => S, id: () => myId, name: id => CHARS[id].name, face: artwork, sites: () => SITES, store, play, menu: () => $('menu').open, free: freeMouse, grab: () => { audio(); grab({ target: cv }); }, out: goOut, count: () => { loadBag(); return bag.n; }, save: (k, v) => { loadBag(); bag.n[k] = v; saveBag(); } });
 
 // 방 이름: 웹 앱 주소 뒤에 ?room=이름, 관리자 화면: ?admin=1
 function boot(q) {
