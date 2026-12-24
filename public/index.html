@@ -6443,9 +6443,10 @@ function zeroOf(id, sk, n = 0, now, hold) { // { from, to, t } 또는 이 총이
   if (n > e.to) Object.assign(e, { from: e.to, to: n, at: now, up: 1 }); if (hold && now - e.at < kitOf(sk).EVO(e.from, e.to) * 1000 + 60) e.at = Math.min(now, e.at + now - (e.seen || now)); e.seen = now; return { k: sk, from: e.from, to: e.to, t: (now - e.at) / 1000 };
 }
 const zeroHour = id => finNow?.sky && finNow.by === id ? { t: (performance.now() - finNow.t) / 1000 } : undefined; const zeroFx = {}, zeroSky = k => zeroFx[k] ||= (SKINS[k - 1].deco === 'zero' ? window.zeroFin : window.inverseFin)(THREE, renderer);
-function startHour(x, y, n) { // 시즌 총의 마무리(zerofin.js, inversefin.js): 보던 눈 그대로 둔다. 볼 눈이 없어 지도를 내려다보던 사람만 처치한 자리 앞에 세워 둔다
+function startHour(x, y, n, k, by) { // 시즌 총의 마무리. 제로는 보던 눈 그대로 두고(볼 눈이 없어 지도를 내려다보던 사람만 처치한 자리 앞에 세워 둔다), 인버스는 모두의 화면이 처치한 자리를 도는 카메라로 바뀐다(inversefin.js의 shoot)
+  const g = zeroSky(k).shoot && finStage(x, y, by === myId ? me : others.get(by), 288, 144); if (g) ({ x, y } = g);
   const f = M.floor(x, y), e = { p: camera.position.clone(), q: camera.quaternion.clone() }; if (!S.my?.al && !eyeId && e.p.y > f + 300) { const c = new THREE.PerspectiveCamera(); c.position.set(x, f + 52, y + 240); c.lookAt(x, f + 100, y); e.p.copy(c.position); e.q.copy(c.quaternion); }
-  return { sky: 1, five: n > 4, at: new THREE.Vector3(x, f, y), eye: e };
+  return { sky: 1, five: n > 4, at: new THREE.Vector3(x, f, y), eye: e, ...g && { view: g.view, room: Math.max(.45, Math.min(1, g.u)), calm: matchMedia('(prefers-reduced-motion: reduce)').matches } };
 }
 function hourPart(folk, gone) { // 맵과 하늘만, 또는 사람과 손에 든 총만 그린다. 빛은 늘 켜 둔다(끄면 셰이더를 새로 굽는다)
   const us = new Set(models.values()), was = scene.children.map(o => o.visible), hand = vm.visible; for (const o of scene.children) if (!o.isLight && o !== camera && us.has(o) !== folk) o.visible = false; vm.visible = hand && folk;
@@ -6507,7 +6508,7 @@ const podiumSpot = (x, y) => { // 시상대가 벽에 박히지 않게, 처치�
   return best.slice(1); };
 const heroGun = by => { const o = by === myId ? me : others.get(by), w = o?.knife ? 'knife' : o?.w; return SKIN_GUNS.includes(w) ? w : 'rifle'; };
 function startFin([x, y, k, by, n = 0]) {
-  const now = finT = performance.now(), sk = SKINS[k - 1], T = sk.t; finLife = lifeOf(k); if (grows(k)) { finT = -1e9; zeros.set(by, { k, from: n, to: n, at: -1e9 }); if (by === (S.my?.al ? myId : eyeId)) insT = 0; finNow = { life: 6.5, t: now, x, y, k, T, by, ...startHour(x, y, n) }; $('fin').className = ''; return apexSound(sk.deco); } // 시점은 그대로 둔다
+  const now = finT = performance.now(), sk = SKINS[k - 1], T = sk.t; finLife = lifeOf(k); if (grows(k)) { finT = -1e9; zeros.set(by, { k, from: n, to: n, at: -1e9 }); if (by === (S.my?.al ? myId : eyeId)) insT = 0; finNow = { life: 6.5, t: now, x, y, k, T, by, ...startHour(x, y, n, k, by) }; $('fin').className = ''; return apexSound(sk.deco); }
   if (PUPS[sk.n]) { startPup([x, y, k, by]); finNow.life = finLife; finShow(k, by, { x, y }); return; }
   if (T > 4) { if (sk.deco === 'champion') [x, y] = podiumSpot(x, y); finGroup.clear(); finNow = { life: finLife, t: now, x, y, k, T, apex: sk.deco, by, gun: castOf(k)?.requiem ? heroGun(by) : null, at: new THREE.Vector3(x, M.floor(x, y), y), ...apexView(x, y) }; if (sk.deco !== 'requiem') finNow.at.y = finNow.f; $('fin').className = ''; document.body.classList.add('apex'); return apexSound(sk.deco); }
   const who = by === myId ? me : others.get(by), far = FIN_S[T] * 5; let ox = 0, oy = 0; const spot = { x, y };
@@ -7988,7 +7989,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     camera.position.set(q.x, qe, q.y); camera.lookAt(q.x + Math.cos(q.va), qe + Math.tan(q.pi), q.y + Math.sin(q.va));
   } else { camera.position.set(W / 2, Math.max(H, W / camera.aspect) / 1.45, H / 2 + 1); camera.lookAt(W / 2, 0, H / 2); }
   if (finNow?.sky && !alive && !others.has(watch)) { camera.position.copy(finNow.eye.p); camera.quaternion.copy(finNow.eye.q); }
-  const cine = !!finNow && !finNow.sky && (now - finNow.t > FIN_CUT && apexT(now) < (finNow.apex === 'requiem' ? 5.2 : 5.5) || !finNow.apex && !alive && !others.has(watch)); if (cine) alive = false; // 어디에 있든 모두 같은 장면으로 본다. 볼 눈이 없는 사람은 처음부터
+  const cine = finNow?.sky ? !!finNow.room && zeroSky(finNow.k).shoot(finNow, (now - finNow.t) / 1000, camera) : !!finNow && (now - finNow.t > FIN_CUT && apexT(now) < (finNow.apex === 'requiem' ? 5.2 : 5.5) || !finNow.apex && !alive && !others.has(watch)); if (cine) alive = false; // 어디에 있든 모두 같은 장면으로 본다. 볼 눈이 없는 사람은 처음부터
   finFrame(now, !cine); const fp = alive || others.has(watch) || hold || !!finNow;
   scene.fog.far = fp ? 3200 : 1e6; scene.fog.near = fp ? 900 : 1e6 - 1; liveSky(now, dt, fp && !cine); seasonMove(now);
   for (const o of mapGroup.children) if (o.name === 'site') o.visible = !cine && !finNow?.apex; // 거점 글자가 마무리를 가리지 않게
@@ -7997,7 +7998,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   const seen = !alive && !cine && inEye && others.get(watch) || null; if (eyeId !== (seen && watch)) { eyeId = seen && watch; kick = 0; insT = 0; } // 관전: 이 사람의 손과 총을 그린다
   const hand = seen ? { w: seen.w, knife: !!(seen.hs & 4), ads: !!(seen.hs & 1), sk: seen.hs & 4 ? seen.kk : seen.sk, t: seen.t, c: seen.c, k: seen.k, rq: seen.rq, id: watch, mov: seen.spd > 20, gnd: true, rl: seen.rlT && now >= seen.rlT && now - seen.rlT < seen.rlMs ? 1 - (now - seen.rlT) / seen.rlMs : 0 }
     : { w: me.w, knife: me.knife, ads: alive && aiming(), sk: my && (me.knife ? bag.eq.knife : my.sk), t: my?.t, c: my?.c, k: my?.k, rq: my?.rq, id: myId, mov: me.mov, gnd: me.gnd, rl: Math.max(0, me.rl) / WEAPONS[me.w].rl };
-  const zoom = seen ? hand.ads && (hand.w === 'sniper' || hand.w === 'dmr') : scoped(), ads = hand.ads, rush = alive && (me.dashT > 0 || me.launchT > 0) ? 8 : 0, fov = ads ? AIMFOV[hand.w] : 75 + rush; // 돌진할 때 시야가 살짝 넓어져 빨라 보인다
+  const zoom = seen ? hand.ads && (hand.w === 'sniper' || hand.w === 'dmr') : scoped(), ads = hand.ads, rush = alive && (me.dashT > 0 || me.launchT > 0) ? 8 : 0, fov = cine && finNow.lens || (ads ? AIMFOV[hand.w] : 75 + rush); // 돌진할 때 시야가 살짝 넓어져 빨라 보인다
   const near = finNow?.f?.q && cine ? 55 * finNow.s : insT && kitOf(+vmKey.slice(-2)) || +vmKey.slice(-2) > 66 ? .7 : 2; /* 초월을 둘러볼 때 손과 까마귀가 눈앞에서 잘리지 않게 */ // 마무리를 찍는 카메라 코앞에 걸리는 등이나 난간은 건너뛴다
   if (camera.fov !== fov || camera.near !== near) { camera.fov = fov; camera.near = near; camera.updateProjectionMatrix(); }
   const gkey = hand.knife ? 'knife' : hand.w, gk = SKINS[hand.sk - 1] ? hand.sk : 0; if (hand.c && gkey + hand.t + hand.c + gk !== vmKey) { viewGun(gkey, hand.t, gk, hand.c); if (seen && eyeGun !== eyeId) drawT = -1e9; } eyeGun = eyeId; // 다른 사람으로 막 바꿨을 때는 꺼내는 동작을 건너뛴다
