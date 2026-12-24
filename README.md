@@ -136,6 +136,7 @@ npm start    # http://localhost:3000
 - `public/apexshow.js`: 레퀴엠 둘러보기의 불빛. 초월 세 종의 총과 손의 움직임은 `index.html`의 `APEX_SHOW`이고 둘은 같은 때(초)에 맞춰 있음
 - `public/relief.js`: 전설과 신화의 총 모양. `docs/skins/`의 그림에서 `tools/relief.py`가 만듦
 - `public/relief16.js`, `public/skins16.js`, `public/acts16.js`, `public/snd16.js`: 컨셉아트 16장(`docs/skins/corelock-16/`)의 스킨 67~82. 차례로 몸통 모양(`tools/relief.py`), 움직이는 부품과 둘러보기, 신화·전설·영웅의 마무리, 소리
+- `public/relief8.js`, `public/hero8.js`: 예전 영웅 총 8종(서리결정, 용암굴, 태엽공방, 단청, 청자, 독버섯, 로켓 발사, 해적선)을 컨셉아트(`docs/skins/hero-8/concept.jpg`)대로 다시 만든 것. 앞은 부품 모양, 뒤는 총 종류마다 조립하고 핵심 장치를 움직이는 코드. 부품은 `tools/hero.py`가 만든다(`pip install bpy` 뒤 `cd tools && python3 hero.py /tmp/w ice`, 스킨마다 `tools/hero_이름.py`)
 - `public/paradox.js`, `public/paradoxfin.js`: 초월 패러독스의 모양과 둘러보기, 마무리. 그림은 `tools/paradox_art.py`가 만듦
 - `public/finacts.js`: 전설과 신화의 마무리와 총 둘러보기 장면. 입체를 빚고 뼈로 움직이는 틀은 `public/fin3d.js`
 - `public/forms.js`, `public/art/form-*.webp`: 여우, 불새, 순록, 용, 문어, 호랑이의 모양과 무늬. `tools/sculpt.py`와 `tools/sculpt_이름.py`가 만들고, 비취궁 봉황의 무늬는 `tools/gild.py`가 불새 무늬를 다시 칠해 만듦
