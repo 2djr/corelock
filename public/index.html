@@ -7203,7 +7203,7 @@ function swapSeen([how, a, b, ...p], now) {
   if (i >= 0) swaps.splice(i, 1);
   if (how === 2) { if (mine) play('zcut', 1); else at('zcut', mid, 900, .7); if (a === myId) note('줄이 끊겨 자리를 바꾸지 못했습니다'); else if (b === myId) note('줄을 끊었습니다');
     emit('shard', 14, { ...mid, h: 14 + (H(A) + H(B)) / 2, hr: 8, r: 20, v: 120, up: [10, 90], life: [.3, .6], s: [4, 1.6], c: [IVORY, CORAL], g: 420, spin: 8 }); return; }
-  for (const [id, to] of [[a, B], [b, A]]) { const q = others.get(id); if (q) Object.assign(q, { x: to.x, y: to.y, z: to.z, tx: to.x, ty: to.y, tz: to.z }); } // 걸어가는 것처럼 미끄러지지 않게 바로 옮긴다
+  for (const [id, to] of [[a, B], [b, A]]) { const q = others.get(id); if (q) Object.assign(q, { x: to.x, y: to.y, z: to.z, tx: to.x, ty: to.y, tz: to.z }); if (id === myId) { me.x = to.x; me.y = to.y; me.rope = null; if (M.boxes) { me.z = to.z; me.vz = 0; } } } // 걸어가는 것처럼 미끄러지지 않게 바로 옮긴다. 나도 서버의 자리(fix)가 오기 전에 옮겨야 상대 몸이 눈앞을 가리지 않는다
   if (mine) { play('zswap', 1); me.swapT = now; shake = Math.max(shake, .5); } else { at('zswap', A, 1300, .8); at('zswap', B, 1300, .8); }
   beam([A.x, A.z + 20, A.y], [B.x, B.z + 20, B.y], 9, IVORY, .4, { w1: .6 });
   for (const q of [A, B]) { emit('shard', 26, { x: q.x, y: q.y, h: H(q) + 2, hr: 44, r: 13, edge: 1, v: 70, up: [20, 120], life: [.45, .9], s: [6, 1.8], c: [IVORY, '#ffffff', CORAL], spin: 6, w: .6 }); emit('ring', 2, { x: q.x, y: q.y, h: H(q) + 3, life: [.35, .5], s: [10, 60], c: [IVORY] }); }
