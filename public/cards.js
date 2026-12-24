@@ -72,7 +72,7 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
     ['play', 'tk', '바닥의 총 #번 바꿔 들기', [3, 20, 80, 250, 700], ['이거 내 거', '알뜰살뜰', '재활용 박사', '바닥의 보물', '주운 총의 달인']],
   ].forEach(([gr, key, how, goals, names], i) => steps(201 + i * 5, gr, key, how, goals, names));
   guns.forEach(([w, g], i) => steps(501 + i * 5, 'gun', 'k_' + w, g + '으로 #킬 하기', [10, 50, 200, 600, 1500], [' 입문', ' 애호가', ' 전문가', ' 달인', '의 전설'].map(e => g.split(' ')[0] + e)));
-  maps.forEach(([m, g], i) => steps(601 + i * 5, 'map', 'wm_' + m, g + ' 맵에서 #번 이기기', [1, 5, 20, 50, 120], [g + ' 탐험가', g + ' 지킴이', g + ' 정복자', g + '의 주인', g + '의 전설']));
+  maps.forEach(([m, g, from], i) => { steps(601 + i * 5, 'map', 'wm_' + m, g + ' 맵에서 #번 이기기', [1, 5, 20, 50, 120], [g + ' 탐험가', g + ' 지킴이', g + ' 정복자', g + '의 주인', g + '의 전설']); if (from) for (let k = 0; k < 5; k++) TITLES[601 + i * 5 + k].from = new Date(from).toISOString(); });
   const from = '2026-12-30T00:00:00+09:00'; // 이때부터 프로필에 보인다: 시즌 2의 배너와 칭호, 제로의 것(코어로는 안 판다)
   ids.forEach((id, i) => {
     CARDS[101 + i] = { n: name(id), a: id, t: 2, ...(id === 'zero' ? { from, how: '숙련도 ' + CHAR_PT } : { cost: COST[2], how: '숙련도 ' + CHAR_PT + '이면 무료' }), now: st => st.pt(id), goal: CHAR_PT };
