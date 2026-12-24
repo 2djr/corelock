@@ -684,6 +684,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <script defer src="apexshow.js"></script>
 <script defer src="hands.js"></script>
 <script defer src="park.js"></script>
+<script defer src="isle.js"></script>
 <script defer src="reaper.js"></script>
 <script defer src="requiem.js"></script>
 <script defer src="apexkit.js"></script>
@@ -746,7 +747,8 @@ const BREAK = {
   harbor: [[21, 5, 2, 1, 'A 긴 길과 A 짧은 길 사이'], [27, 8, 2, 2, '거점 A와 거점 B 사이'], [21, 20, 2, 1, 'C 긴 길과 C 짧은 길 사이']],
   summit: [[10, 17, 7, 2, 'A 큰길과 광장 사이'], [26, 7, 3, 2, '수비 쪽 광장 길과 B 길 사이']],
   mill: [[8, 3, 2, 1, 'A 큰길과 직조동 서쪽 길 사이'], [7, 23, 2, 2, 'B 큰길과 염색동 서쪽 길 사이']],
-  park: [[15, 9, 3, 1, 'A 샛길과 광장 사이'], [15, 19, 5, 2, 'B 샛길과 기찻길 사이'], [32, 16, 5, 2, '거울의 집과 수비 진영 사이']]
+  park: [[15, 9, 3, 1, 'A 샛길과 광장 사이'], [15, 19, 5, 2, 'B 샛길과 기찻길 사이'], [32, 16, 5, 2, '거울의 집과 수비 진영 사이']],
+  isle: [[27, 9, 2, 2, '심장 웅덩이와 거점 A 사이'], [36, 14, 2, 4, '수비 쪽 길과 거점 B 사이'], [18, 19, 3, 2, '심장 웅덩이와 B 큰길 사이']]
 };
 const FALLS = {
   depot: [[960, 240, 60, 120, 'A 긴 길'], [720, 1260, 60, 120, 'B 큰길'], [1680, 720, 60, 120, '수비 쪽 긴 복도']],
@@ -755,7 +757,8 @@ const FALLS = {
   harbor: [[1080, 60, 60, 120, 'A 긴 길'], [2100, 180, 60, 120, '수비 쪽 A 뒷길'], [1080, 1380, 60, 120, 'C 긴 길'], [2100, 1260, 60, 120, '수비 쪽 C 뒷길']], // 가운데 길은 막지 않는다: 광장에서 걸어 나갈 다른 길이 없다
   summit: [[660, 1440, 60, 120, 'A 큰길'], [1080, 1230, 120, 60, '가운데 길'], [1860, 1440, 60, 120, 'B 큰길']],
   mill: [[900, 60, 60, 120, 'A 큰길'], [500, 780, 60, 120, '가운데 길'], [900, 1500, 60, 120, 'B 큰길']],
-  park: [[1080, 240, 60, 120, 'A 큰길'], [480, 780, 60, 120, '가운데 길'], [1080, 1260, 60, 120, 'B 큰길']]
+  park: [[1080, 240, 60, 120, 'A 큰길'], [480, 780, 60, 120, '가운데 길'], [1080, 1260, 60, 120, 'B 큰길']],
+  isle: [[960, 120, 60, 120, 'A 큰길'], [480, 780, 60, 120, '가운데 길'], [960, 1440, 60, 120, 'B 큰길']]
 };
 const MAPS = {
   depot: { name: '창고', W: 2400, H: 1440, atk: [240, 540], def: [2160, 540],
@@ -975,6 +978,44 @@ const MAPS = {
     guns: [[400, 1200, 1710, 520], [2520, 360, 2010, 1370]], // 인간 대포 [자리 x, y, 떨어지는 곳 x, y]
     glass: [[1640, 960, 16, 120, 'e'], [1380, 430, 120, 16, 'n']], // 요술 거울 [x, y, 가로, 세로, 비쳐 보이는 쪽]: 그쪽에서는 유리창, 반대쪽에서는 거울
     belts: [[1350, 240, 220, 120, 0], [640, 1440, 200, 120, 0], [2340, 1100, 120, 160, Math.PI / 2]] }, // 무빙워크 [x, y, 가로, 세로, 가는 방향]
+  isle: { name: '고래섬', W: 2760, H: 1680, atk: [180, 740], def: [2540, 740], // 하늘 바다를 헤엄치는 고래의 등: 숨에 맞춰 차는 밀물, 방향이 바뀌는 물살, 사람을 쏘아 올리는 숨구멍, 바다유리 벽. 공격 왼쪽(꼬리), 수비 오른쪽(머리)
+    sites: [{ n: 'A', x: 1680, y: 260, w: 270, h: 220 }, { n: 'B', x: 1750, y: 1220, w: 270, h: 210 }],
+    walls: carve(46, 28, [...BREAK.isle,
+      [1, 10, 6, 8],                                        // 공격 진영 (꼬리)
+      [39, 10, 6, 8],                                       // 수비 진영 (머리)
+      [3, 5, 2, 5], [3, 5, 7, 2], [8, 2, 2, 5], [8, 2, 12, 2], [18, 2, 2, 5], [18, 5, 8, 2], // A 큰길: 세 번 꺾여 A 서쪽 입구로
+      [26, 1, 10, 8],                                       // 거점 A (등대 언덕)
+      [7, 13, 7, 2],                                        // 가운데 길: 공격 진영에서 심장 웅덩이로
+      [14, 9, 12, 10], [12, 11, 16, 6],                     // 심장 웅덩이 (갈비뼈 아래)
+      [13, 4, 2, 5], [22, 7, 2, 2],                         // 웅덩이에서 A 큰길로 가는 샛길, 바다유리 샛길
+      [14, 19, 2, 5], [23, 19, 2, 2],                       // 웅덩이에서 B 큰길로 가는 샛길 둘
+      [28, 12, 11, 2],                                      // 웅덩이에서 수비 진영으로
+      [31, 9, 2, 3], [30, 14, 3, 4],                        // 거기서 A 남쪽 입구, B 북쪽 입구로
+      [3, 18, 2, 6], [3, 22, 8, 2], [9, 22, 2, 4], [9, 24, 10, 2], [17, 21, 2, 5], [17, 21, 10, 2], // B 큰길: 세 번 꺾여 B 서쪽 입구로
+      [27, 18, 10, 8],                                      // 거점 B (배가 걸린 마을)
+      [41, 5, 2, 5], [36, 5, 7, 2], [41, 18, 2, 5], [37, 21, 6, 2], // 수비 진영에서 A, B로
+      [8, 15, 2, 2], [35, 10, 2, 2],                        // 숨구멍 자리 둘
+    ]).concat([
+      [1740, 230, 70, 70], [1840, 390, 60, 60], [1620, 440, 60, 60], // A 엄폐물
+      [1860, 1300, 60, 60], [1690, 1190, 50, 60], [2070, 1190, 60, 60], // B 엄폐물
+      [970, 620, 60, 60], [1370, 640, 60, 60], [960, 1000, 60, 60], [1460, 900, 60, 60], // 웅덩이 엄폐물
+      [300, 640, 60, 60], [2400, 960, 60, 60], [2090, 720, 60, 50], // 양 진영과 수비 쪽 길 엄폐물
+    ]),
+    plats: [[1620, 60, 300, 90, 48], [1620, 150, 300, 16, 62], [1920, 60, 120, 90, 48, 'w'],     // A 헤븐(등대 난간)과 계단
+      [1740, 1470, 240, 90, 48], [1740, 1454, 240, 16, 62], [1980, 1470, 120, 90, 48, 'w'],      // B 헤븐(뱃머리)과 계단
+      [1320, 1010, 120, 120, 48],                           // 웅덩이 가장자리의 걸린 배 (점프 패드로 오름)
+      [1165, 805, 70, 70, 22]],                             // 웅덩이 한가운데 산호 바위
+    hold: [[1740, 105], [1860, 1515]],                      // 수비 봇이 지키는 헤븐
+    gunN: ['거점 A로', '거점 B로'],
+    via: [[540, 960], [900, 1300]],                         // 공격 봇 일부가 먼저 들르는 곳: A로는 숨구멍, B로는 샛길
+    tp: [],                                                 // 순간이동 통로 대신 숨구멍이 있다
+    doors: [[1860, 630, 120, 20], [1590, 1260, 20, 120], [2130, 300, 20, 120]], // 셔터: A 남쪽 입구, B 서쪽 입구, A 동쪽 입구
+    jp: [[1200, 1070, 0]],                                  // 점프 패드: 웅덩이에서 걸린 배 위로
+    sea: [1200, 840, 300],                                  // 밀물이 차는 웅덩이 [가운데 x, y, 반지름]
+    guns: [[540, 960, 1600, 330], [2160, 660, 2070, 1390]], // 숨구멍 [자리 x, y, 떨어지는 곳 x, y]
+    glass: [[1320, 480, 120, 16, 's']],                     // 바다유리 벽 [x, y, 가로, 세로, 비쳐 보이는 쪽]
+    lines: [[480, 130, 1180, 230], [560, 1450, 1180, 1550], [1700, 725, 2320, 835]], // 화면만 쓴다: 길 위에 건너간 등불 줄 (public/isle.js)
+    belts: [[600, 120, 240, 120, 0], [660, 1440, 240, 120, 0], [1800, 720, 240, 120, Math.PI]] }, // 물살 [x, y, 가로, 세로, 썰물 때 가는 방향]. 밀물 때는 거꾸로
 };
 // 들어갈 수 있는 건물: room(맵, x, y, 가로, 세로, 문들, 창문들). 문과 창문은 [면(n/s/w/e), 그 면에서의 시작 위치, 너비].
 // 벽은 두께 16짜리 조각으로 walls에 들어가고(문 자리는 비운다), 창문은 높이 22의 턱으로 plats에 들어간다: 총알과 시야는 지나가고, 점프하면 넘어 들어갈 수 있고, 앉으면 가려진다.
@@ -1077,7 +1118,7 @@ for (const m of [...Object.values(MAPS), RANGE]) {
   m.fall = (FALLS[id] || []).map(b => b.slice(0, 4).map(big)); m.fallN = (FALLS[id] || []).map(b => b[4]);
   if (m.boards) m.boards = m.boards.map(([x, y, n]) => [big(x), big(y), n]); if (m.doors) m.doors = m.doors.map(r => r.map(big)); if (m.jp) m.jp = m.jp.map(([x, y, a]) => [big(x), big(y), a]);
   if (m.train) for (const k in m.train) m.train[k] = big(m.train[k]); if (m.guns) m.guns = m.guns.map(r => r.map(big));
-  for (const k of ['hub', 'hall', 'lines']) if (m[k]) m[k] = m[k].map(q => q.map(big));
+  if (m.sea) m.sea = m.sea.map(big); for (const k of ['hub', 'hall', 'lines']) if (m[k]) m[k] = m[k].map(q => q.map(big));
   for (const k of ['glass', 'belts']) if (m[k]) m[k] = m[k].map(r => r.map((v, i) => i < 4 ? big(v) : v));
 }
 // 꼬마 열차: 예고(TRAIN_WARN) 뒤에 북쪽 굴에서 나와 남쪽 굴로 들어간다. trainAt(맵, 예고부터 지난 ms) = 지금 막고 있는 자리 [x, y, 가로, 세로] 또는 null
@@ -1179,7 +1220,8 @@ const WEATHER = {
   summit: ['눈보라', [.86, .91, .97], ['glow', 420, ['#ffffff', '#f4f9ff'], 2.8, 110, 260, 0]], harbor: ['폭풍우', [.45, .53, .6], ['spark', 260, ['#d8f4ff', '#9fd8e8'], 2.6, 520, 130, 5]],
   depot: ['먼지 폭풍', [.66, .6, .53], ['puff', 34, ['#a89a86', '#c4b59c'], 17, 6, 330, 0]], cross: ['모래 폭풍', [.83, .67, .45], ['puff', 34, ['#d9b27a', '#e8c894'], 17, 6, 350, 0]],
   garden: ['꽃보라', [.93, .78, .84], ['petal', 170, ['#ffb7cf', '#ffd9e6', '#ff93b5'], 4, 60, 210, 0]], mill: ['솜먼지 바람', [.9, .82, .7], ['puff', 90, ['#fff8ea', '#ffeccb'], 4.6, 26, 170, 0]],
-  park: ['색종이 바람', [.84, .74, .8], ['shard', 170, ['#e2677a', '#f0c65c', '#4fb0b0', '#fff1d6'], 3.6, 70, 230, 0]]
+  park: ['색종이 바람', [.84, .74, .8], ['shard', 170, ['#e2677a', '#f0c65c', '#4fb0b0', '#fff1d6'], 3.6, 70, 230, 0]],
+  isle: ['바다 안개', [.62, .76, .74], ['puff', 40, ['#dff3ec', '#b9dcd2'], 15, 5, 260, 0]]
 };
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c % 28 ? a : b); }; // 받침에 맞는 조사
 const liveName = () => LV.k === 'fall' ? M.fallN[LV.i] : LV.k === 'dark' ? '정전' : WEATHER[curMap]?.[0] || '';
@@ -1500,8 +1542,16 @@ const playing = () => S && (S.ph === 'live' || S.ph === 'planted');
 const BELTV = 95, ride = { at: null, box: null, gun: [], rang: 0, went: 0 }; // BELTV는 rules.js의 BELT_V와 같다
 const rideMs = now => ride.at == null || !M?.train ? -1 : S.pz ? S.tn ?? -1 : now - ride.at;
 const nearCannon = () => (M.guns || []).findIndex(g => Math.hypot(g[0] - me.x, g[1] - me.y) < 90);
+// 고래섬의 밀물: seaIn = 물이 찬 지 몇 ms(음수면 찰 때까지 남은 시간), 다른 맵에서는 -1e9. SEA_LEN은 rules.js와 같다
+const SEA_LEN = 14000, seaIn = () => { if (!M?.sea || S?.sea == null) return -1e9; const u = (S.pz ? 0 : performance.now() - leftAt) - S.sea; return u < SEA_LEN ? u : -1e9; };
+const seaPool = () => seaIn() > 0 ? [M.sea[0], M.sea[1], M.sea[2], null, 0, 1, 0] : null;
+let seaRang = 0;
+function seaSound() { // 숨을 들이쉬는 소리(예고) → 차오르는 물 → 빠지는 물
+  const u = seaIn(), k = !playing() || u < -4000 ? 0 : u < 0 ? 1 : 2; if (k === seaRang) return; const p = { x: M.sea?.[0], y: M.sea?.[1] };
+  if (k === 1 && !S.pz) { play('inhale', .9); note('고래가 숨을 들이쉽니다. 곧 심장 웅덩이에 물이 차고 물살이 바뀝니다'); } if (k === 2 && u < 1500) at('stide', p, 3000); if (!k && seaRang === 2 && playing()) at('sdrain', p, 2600); seaRang = k;
+}
 function rideTick(now) { // 매 장면 한 번: 열차의 자리와 소리
-  if (!M?.train) { ride.box = null; return; }
+  if (M?.sea) seaSound(); if (!M?.train) { ride.box = null; return; }
   const ms = rideMs(now), T = M.train, p = { x: T.x, y: Math.max(T.y, Math.min(T.end, me.y)) }; ride.box = M.trainAt(M, ms);
   if (ms < 0) ride.rang = ride.went = 0; else if (playing() && !S.pz) { if (!ride.rang) { ride.rang = 1; if (ms < 1500) at('trainbell', p, 900); } if (!ride.went && ms > M.TRAIN_WARN - 500) { ride.went = 1; if (ms < M.TRAIN_WARN + 1500) at('train', p, 1100); } }
 }
@@ -1682,6 +1732,7 @@ const THEME = {
   summit: { floor: ['tile', '#c3cedb', 160], wall: ['panel', '#8b97a6'], edge: ['panel', '#66748a'], bldg: '#6b4f3c', sun: [-520, 800, -380], house: ['plaster', ['#d8dfe8', '#b9a48e', '#a9b6c4'], '#dfe8f2', true], out: 'tree', fog: '#c8d6e6' },
   mill: { floor: ['tile', '#a08a72', 140], wall: ['brick', '#c79b7b'], edge: ['brick', '#a98468'], bldg: '#9a5238', sun: [-620, 700, 430], house: ['bldg', ['#a35a3e', '#8f5b46', '#b98a68'], '#7c4a3a', true], out: 'tree', fog: '#ecd3b0' },
   park: { floor: ['tile', '#a89a90', 140], wall: ['panel', '#e6d3bd'], edge: ['panel', '#b7a2a0'], bldg: '#c9485b', sun: [-560, 820, 420], house: ['plaster', ['#f0e2cc', '#e2c4b8', '#cfdcdc'], '#8f4a5e', true], out: 'tree', fog: '#e6cdc4' },
+  isle: { floor: ['tile', '#7f8f88', 140], wall: ['brick', '#a9b8b0'], edge: ['brick', '#7f948e'], bldg: '#5a6f6a', sun: [-480, 860, 420], house: ['plaster', ['#e3e0d2', '#c9d6cf', '#d8cdb8'], '#44706c', true], out: 'water', fog: '#b9d6d0' },
   range: { floor: ['tile', '#b9c4cc', 150], wall: ['panel', '#cfd8de'], edge: ['panel', '#5f7f8c'], bldg: '#4f8f92', sun: [-560, 900, -300], house: ['bldg', ['#dfe7ea', '#c9d6da', '#b7c8ce'], '#33505c', false], out: 'box', fog: '#cfe0e8' },
   garden: { floor: ['grass', '#5f9a4c', 160], wall: ['hedge', '#3f8a45'], edge: ['brick', '#b9b2a4'], bldg: '#c9b48a', sun: [300, 900, -500], house: ['plaster', ['#f0e6d0', '#e6d2ac', '#d8c3a0'], '#b05a36', true], out: 'tree', fog: '#cfe0e6' },
 };
@@ -3293,18 +3344,19 @@ const FACADE = {
       x.fillStyle = 'rgba(255,248,232,.85)'; x.font = '800 11px "Pretendard Variable", "Noto Sans KR", sans-serif'; x.fillText(name, px + 13, py + 21, 48); x.font = '600 4px "Pretendard Variable", "Noto Sans KR", sans-serif'; x.fillText('MAX 30,480 KG', px + 13, py + 27); 
       for (let k = 0; k < 9; k++) { const rx = px + 5 + (k * 37 + i * 13) % 72; x.fillStyle = grad(x, 0, py + 2, 0, py + 14 + k * 3, 'rgba(90,40,15,.5)', 'rgba(90,40,15,0)'); x.fillRect(rx, py + 2, 1.1 + k % 3 * .5, 12 + k * 3); } }); },
 };
-FACADE.park = x => PARK.facade(x);
-const facadeTex = id => paintCanvas(1024, WALLH * 6.4, 164, WALLH, x => { FACADE[id](x); x.fillStyle = grad(x, 0, 0, 0, 13, 'rgba(18,16,34,.5)', 'rgba(18,16,34,0)'); x.fillRect(0, 0, 164, 13); x.fillStyle = grad(x, 0, WALLH, 0, WALLH - 20, 'rgba(22,18,28,.55)', 'rgba(22,18,28,0)'); x.fillRect(0, WALLH - 20, 164, 20); });
+FACADE.park = x => PARK.facade(x); FACADE.isle = x => ISLE.facade(x);
+const isleTex = (w, h, uw, uh, draw) => ISLE.late(paintCanvas(w, h, uw, uh, draw), draw);
+const facadeTex = id => (id === 'isle' ? isleTex : paintCanvas)(1024, WALLH * 6.4, 164, WALLH, x => { FACADE[id](x); x.fillStyle = grad(x, 0, 0, 0, 13, 'rgba(18,16,34,.5)', 'rgba(18,16,34,0)'); x.fillRect(0, 0, 164, 13); x.fillStyle = grad(x, 0, WALLH, 0, WALLH - 20, 'rgba(22,18,28,.55)', 'rgba(22,18,28,0)'); x.fillRect(0, WALLH - 20, 164, 20); });
 // 담, 방 벽, 계단: 가로 80 × 세로 100
 const plankTex = () => paintCanvas(512, 512, 80, 80, x => { for (let r = 0; r < 8; r++) { const v = [.94, 1.06, .88, 1, 1.1, .92, 1.03, .86][r]; x.fillStyle = `rgb(${186 * v | 0},${140 * v | 0},${96 * v | 0})`; x.fillRect(0, r * 10, 80, 10); // 2층 마루와 난간
   for (let i = 0; i < 26; i++) { x.fillStyle = i % 2 ? 'rgba(70,40,20,.16)' : 'rgba(255,225,180,.13)'; x.fillRect((i * 37 + r * 13) % 70, r * 10 + 1 + (i * 2.9) % 8, 10 + i % 5 * 6, .45); }
   x.fillStyle = 'rgba(40,22,12,.75)'; x.fillRect(0, r * 10, 80, .8); x.fillRect((r * 31) % 80, r * 10, .8, 10); x.fillStyle = 'rgba(255,235,200,.3)'; x.fillRect(0, r * 10 + .8, 80, .5); x.fillStyle = 'rgba(40,22,12,.6)'; for (const o of [2, 77]) { x.fillRect(((r * 31) % 80 + o) % 80, r * 10 + 2.5, .9, .9); x.fillRect(((r * 31) % 80 + o) % 80, r * 10 + 7, .9, .9); } } });
-const plainTex = id => id === 'park' ? paintCanvas(512, 640, 80, 100, x => { PARK.wall(x); x.fillStyle = grad(x, 0, 100, 0, 78, 'rgba(22,18,28,.55)', 'rgba(22,18,28,0)'); x.fillRect(0, 78, 80, 22); }) : id === 'mill' ? paintCanvas(512, 960, 80, 150, x => { bricks(x, 80, 150); x.fillStyle = 'rgba(240,214,180,.2)'; x.fillRect(0, 0, 80, 74); // 안쪽 벽: 위층은 회칠한 벽돌, 층 사이에 나무 띠
+const plainTex = id => id === 'isle' ? isleTex(512, 640, 80, 100, ISLE.wall) : id === 'park' ? paintCanvas(512, 640, 80, 100, x => { PARK.wall(x); x.fillStyle = grad(x, 0, 100, 0, 78, 'rgba(22,18,28,.55)', 'rgba(22,18,28,0)'); x.fillRect(0, 78, 80, 22); }) : id === 'mill' ? paintCanvas(512, 960, 80, 150, x => { bricks(x, 80, 150); x.fillStyle = 'rgba(240,214,180,.2)'; x.fillRect(0, 0, 80, 74); // 안쪽 벽: 위층은 회칠한 벽돌, 층 사이에 나무 띠
   x.fillStyle = '#54382a'; x.fillRect(0, 73, 80, 7); x.fillStyle = 'rgba(255,220,180,.22)'; x.fillRect(0, 73, 80, .9); x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(0, 80, 80, 3); x.fillStyle = '#e6d2b4'; x.fillRect(0, 0, 80, 3);
   x.fillStyle = grad(x, 0, 150, 0, 122, 'rgba(22,18,28,.55)', 'rgba(22,18,28,0)'); x.fillRect(0, 122, 80, 28); }) : paintCanvas(512, 640, 80, 100, x => { stamp(x, id === 'depot' || id === 'harbor' || id === 'range' ? 1 : 0, 0, 0, 80, 100, { range: '#eef4f6', depot: '#dfe3ec', harbor: '#c9dbe0', summit: '#c2cede', cross: '#ead2b0', garden: '#f3e6cc' }[id], .5);
   x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(0, 0, 80, 1.2); x.fillRect(0, 0, .8, 100); x.fillStyle = 'rgba(255,255,255,.3)'; x.fillRect(0, 1.2, 80, .8); x.fillStyle = grad(x, 0, 100, 0, 78, 'rgba(22,18,28,.55)', 'rgba(22,18,28,0)'); x.fillRect(0, 78, 80, 22); });
 const clothTex = () => paintCanvas(128, 128, 80, 80, x => { x.fillStyle = '#fff'; x.fillRect(0, 0, 80, 80); for (let i = 0; i < 40; i++) { x.fillStyle = i % 2 ? 'rgba(0,0,0,.05)' : 'rgba(0,0,0,.02)'; x.fillRect(i * 2, 0, 1, 80); x.fillRect(0, i * 2, 80, 1); } });
-const crateTex = id => id === 'park' ? paintCanvas(512, 512, 50, 50, x => PARK.crate(x)) : id === 'mill' ? paintCanvas(512, 512, 50, 50, x => { // 나무 틀에 넣은 천 두루마리
+const crateTex = id => id === 'isle' ? isleTex(512, 512, 50, 50, ISLE.crate) : id === 'park' ? paintCanvas(512, 512, 50, 50, x => PARK.crate(x)) : id === 'mill' ? paintCanvas(512, 512, 50, 50, x => { // 나무 틀에 넣은 천 두루마리
     x.fillStyle = '#3a271c'; x.fillRect(0, 0, 50, 50);
     [['#c8413a', '#e2a02f', '#2f6f9f'], ['#e6d6ba', '#2f8f7a', '#d9682f'], ['#2f6f9f', '#c8413a', '#e6d6ba']].forEach((row, r) => row.forEach((c, i) => { const cx = 11.5 + i * 13.5, cy = 11.5 + r * 13.5; x.fillStyle = 'rgba(0,0,0,.4)'; x.beginPath(); x.arc(cx + .6, cy + .9, 6.7, 0, 7); x.fill(); x.fillStyle = c; x.beginPath(); x.arc(cx, cy, 6.5, 0, 7); x.fill();
       x.strokeStyle = 'rgba(0,0,0,.28)'; x.lineWidth = .5; x.beginPath(); for (let a = 0; a < 25; a += .3) x.lineTo(cx + Math.cos(a) * a * .25, cy + Math.sin(a) * a * .25); x.stroke(); x.fillStyle = 'rgba(255,255,255,.2)'; x.beginPath(); x.arc(cx - 1.6, cy - 2, 3.4, 0, 7); x.fill(); x.fillStyle = '#7a5238'; x.beginPath(); x.arc(cx, cy, 1.3, 0, 7); x.fill(); }));
@@ -3313,7 +3365,7 @@ const crateTex = id => id === 'park' ? paintCanvas(512, 512, 50, 50, x => PARK.c
     for (const a of [2.5, 47.5]) for (const b of [2.5, 47.5]) { x.fillStyle = '#3f4a50'; x.fillRect(a - 2, b - 2, 4, 4); x.fillStyle = '#d9b25c'; x.beginPath(); x.arc(a, b, .8, 0, 7); x.fill(); }
     x.fillStyle = grad(x, 0, 50, 0, 34, 'rgba(10,8,14,.4)', 'rgba(10,8,14,0)'); x.fillRect(0, 34, 50, 16); }) : paintCanvas(512, 512, 50, 50, x => { stamp(x, 3, 0, 0, 50, 50, { cross: '#ffd9a8', garden: '#d8f0b8', summit: '#dbe6f4', mill: '#f0d0a4' }[id], .6); x.fillStyle = grad(x, 0, 50, 0, 36, 'rgba(10,12,24,.45)', 'rgba(10,12,24,0)'); x.fillRect(0, 36, 50, 14); });
 const FLOOR = { depot: ['#c3c8d2', .7], cross: ['#e6cfae', .8], harbor: ['#cfcabc', .8], mill: ['#d9bd98', .85], park: ['#d8c2b4', .8], range: ['#d3dfe4', .75] };
-const floorTex = id => id === 'summit' ? paintCanvas(512, 512, 128, 128, x => { x.fillStyle = '#b4c2d2'; x.fillRect(0, 0, 128, 128); // 다져진 눈: 눈부시지 않게 푸른 회색으로
+const floorTex = id => id === 'isle' ? isleTex(1024, 1024, 128, 128, ISLE.floor) : id === 'summit' ? paintCanvas(512, 512, 128, 128, x => { x.fillStyle = '#b4c2d2'; x.fillRect(0, 0, 128, 128); // 다져진 눈: 눈부시지 않게 푸른 회색으로
     for (let i = 0; i < 700; i++) { const r = 2 + Math.random() * 7; x.fillStyle = ['rgba(214,226,238,.16)', 'rgba(134,152,176,.13)', 'rgba(236,243,250,.14)'][i % 3]; x.beginPath(); x.ellipse(r + Math.random() * (128 - 2 * r), r + Math.random() * (128 - 2 * r), r, r * .5, Math.random() * 3, 0, 7); x.fill(); }
     for (let i = 0; i < 1500; i++) { x.fillStyle = i % 2 ? 'rgba(250,253,255,.55)' : 'rgba(104,122,148,.3)'; x.fillRect(Math.random() * 128, Math.random() * 128, .5, .5); } }) : id === 'garden' ? paintCanvas(512, 512, 128, 128, x => { x.fillStyle = '#6fa352'; x.fillRect(0, 0, 128, 128);
     for (let i = 0; i < 9000; i++) { const gx = Math.random() * 128, gy = Math.random() * 128; x.strokeStyle = ['rgba(38,92,34,.5)', 'rgba(168,214,112,.45)', 'rgba(82,140,58,.5)', 'rgba(222,224,130,.25)'][i % 4]; x.lineWidth = .5; x.beginPath(); x.moveTo(gx, gy); x.lineTo(gx + Math.random() * 2 - 1, gy - 1.2 - Math.random() * 2.4); x.stroke(); }
@@ -3345,7 +3397,7 @@ function hungCity() { // art/season2-city.webp, season3-city.webp는 tools/seaso
 }
 const SKY1 = [[.56, .7, .86], ['#7fb0c4', .42], ['#5ff0e2', '#38c9cf', '#8ffaf0', '#2fb2c4']], SKY2 = [[1, .7, .62], ['#e0a48f', .55], ['#ff9a7e', '#e2604f', '#ffd9c4', '#ffb39a']], SKY3 = [[.6, .42, .76], ['#a78bc9', .6], ['#b99cff', '#8f6be0', '#e2d2ff', '#ffc978']], SKY4 = [[.36, .74, .7], ['#7fb8ab', .56], ['#7dffd8', '#2fbf9c', '#d2fff0', '#ffb27a']], SKY5 = [[.16, .42, .42], ['#4f8f88', .64], ['#a8ffe0', '#3fe0b0', '#dcffc4', '#ff9a4a']];
 const nearer = (a, b) => Array.isArray(a) ? a.map((v, i) => nearer(v, b[i])) : typeof a === 'string' ? '#' + new THREE.Color(a).lerp(new THREE.Color(b), NEAR).getHexString() : a + (b - a) * NEAR;
-const [DUSK, HAZE, GEMS] = S4 ? nearer(SKY4, SKY5) : SN > 1 ? nearer(SKY2, SKY3) : SKY1, PILLAR = { depot: [-.35, -1], cross: [.3, -1], garden: [-.4, -1], harbor: [.4, -1], summit: [.25, -1], mill: [-.3, -1], park: [-.45, -1] }; // 빛기둥이 서는 쪽
+const [DUSK, HAZE, GEMS] = S4 ? nearer(SKY4, SKY5) : SN > 1 ? nearer(SKY2, SKY3) : SKY1, PILLAR = { depot: [-.35, -1], cross: [.3, -1], garden: [-.4, -1], harbor: [.4, -1], summit: [.25, -1], mill: [-.3, -1], park: [-.45, -1], isle: [.35, -1] }; // 빛기둥이 서는 쪽
 for (const id in PILLAR) THEME[id].fog = '#' + new THREE.Color(THEME[id].fog).lerp(new THREE.Color(HAZE[0]), HAZE[1]).getHexString();
 const seaT = { value: 0 }, skyWhale = () => { const t = new THREE.TextureLoader().load('art/season4-city.webp'); t.colorSpace = THREE.SRGBColorSpace;
   return new THREE.Mesh(new THREE.PlaneGeometry(5200, 2925), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: t }, t: seaT, lit: { value: .7 + .5 * NEAR } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -3382,6 +3434,7 @@ function buildSkyline(id) {
       else { cyl('#6d4a30', x, z, 8, 90); for (const [a, b, c] of [[0, 130, 0], [34, 108, 16], [-30, 112, -20]]) add(new THREE.IcosahedronGeometry(52 * s, 1), ['#b98a3a', '#8f8a3f', '#c46f35'][(i + Math.abs(a)) % 3], x + a, b * s + 20, z + c); } }
     if (id === 'garden') { if (i % 3) { cyl('#6d4a30', x, z, 8, 90); for (const [a, b, c] of [[0, 130, 0], [34, 108, 16], [-30, 112, -20]]) add(new THREE.IcosahedronGeometry(52 * s, 1), ['#4f8a3f', '#3f7a3c', '#7aa845'][(i + a) % 3 < 0 ? 0 : (i + Math.abs(a)) % 3], x + a, b * s + 20, z + c); } else { cyl('#6d4a30', x, z, 6, 40); add(new THREE.ConeGeometry(30 * s, 270 * s, 7), '#2f6238', x, 165 * s, z); } }
     if (id === 'park') PARK.skyline({ i, x, z, s, bx, cyl, add });
+    if (id === 'isle') ISLE.skyline({ i, side, x, z, s, d, bx, cyl, add });
     if (id === 'summit') { if (i % 4 === 0) { const h = 420 + rnd(i) * 260, r = 260 + rnd(i + 7) * 90, far = side < 2 ? [x, z + (side ? 620 : -620)] : [x + (side === 2 ? -620 : 620), z]; add(new THREE.ConeGeometry(r, h, 6, 1), '#7888a0', far[0], h / 2, far[1]); add(new THREE.ConeGeometry(r * .47, h * .46, 6, 1), '#f1f6fb', far[0], h * .775, far[1]); } // 눈 덮인 봉우리
       else if (i % 11 === 5) { cyl('#c9d2dc', x, z, 60, 150); add(new THREE.SphereGeometry(64, 12, 6, 0, 7, 0, P2), '#eef3f8', x, 150, z); bx('#2f4358', x, z, 14, 60, 132, 150); } // 천문대
       else for (let k = 0; k < 3; k++) { add(new THREE.ConeGeometry((46 - k * 11) * s, 78 * s, 7), k === 2 ? '#e6eef6' : '#3c6157', x, (60 + k * 44) * s, z); } } // 전나무
@@ -3395,6 +3448,7 @@ function buildSkyline(id) {
 }
 const skyMat = () => shadeMat('#ffffff', 0);
 const PARK = window.park(THREE, { pm, bake: bakeParts, sky: skyMat, paint: (...a) => { const t = paintCanvas(...a); t.colorSpace = THREE.SRGBColorSpace; return t; }, grad, stamp, win: paintWindow, emit: (...a) => emit(...a), sound: (n, p) => at(n, p, 1000) }); // 놀이공원 맵의 모습 (public/park.js)
+const ISLE = window.isle(THREE, { pm, bake: bakeParts, sky: skyMat, paint: (...a) => { const t = paintCanvas(...a); t.colorSpace = THREE.SRGBColorSpace; return t; }, grad, emit: (...a) => emit(...a), sound: (n, p) => at(n, p, 1000) }); // 고래섬 맵의 모습 (public/isle.js)
 function buildClassicMap(put) {
   const th = THEME[curMap], basic = color => new THREE.MeshBasicMaterial({ color });
   const floor = floorTex(curMap); floor.repeat.set(W/130,H/130); floor.anisotropy = 2;
@@ -3610,7 +3664,7 @@ function buildMap(id) {
   scene.fog.color.set(th.fog); sunDir.value.fromArray(th.sun).normalize(); scene.environment = hi ? getSkyEnv() : null; scene.environmentIntensity = .62;scene.fog.near=330;scene.fog.far=2150;
   buildDevices(put);
   if (classic()) {
-    buildClassicMap(put); seasonSky(id); if (M.train) mapGroup.userData.park = PARK.build(M, WALLH, mapGroup);
+    buildClassicMap(put); seasonSky(id); if (M.train) mapGroup.userData.park = PARK.build(M, WALLH, mapGroup); if (M.sea) mapGroup.userData.isle = ISLE.build(M, WALLH, mapGroup);
     applyDoors();
     return;
   }
@@ -3639,7 +3693,8 @@ function buildMap(id) {
     summit:['#d9583a','#2f4358','#e8eef5','SUMMIT'],
     mill:['#e2963f','#5a3a2e','#f0dcc0','MILL'],
     park:['#c9485b','#2b3558','#f3e4c8','PARK'],
-    garden:['#bf4940','#22564d','#fbe6c2','GARDEN']
+    garden:['#bf4940','#22564d','#fbe6c2','GARDEN'],
+    isle:['#ff9a4a','#1d4a46','#dff3ec','ISLE']
   }[id];
   const [signal,frameC,trimC,district]=palette;
   const signMaterials={};
@@ -7377,7 +7432,7 @@ function iceAt(dx, dy, slope) { // 내가 쏘는 탄이 멈춘 연막 겉면에 
   const n = Math.hypot(1, slope), wait = S.pz ? 0 : performance.now() - leftAt; let best = Infinity;
   for (const [x, y, r, z = 0, , , hold] of S.sm) { if (!(hold > wait)) continue;
     const f = [me.x - x, me.y - y, eye() - 16 - z], b = (f[0] * dx + f[1] * dy + f[2] * slope) / n, c = f[0] ** 2 + f[1] ** 2 + f[2] ** 2 - r * r, t = c <= 0 ? 24 : b * b >= c ? -b - Math.sqrt(b * b - c) : -1; if (t >= 0) best = Math.min(best, t / n); }
-  const o = S.tide; if (o && o[3] !== S.my.t && o[4] <= wait) { const fx = me.x - o[0], fy = me.y - o[1], b = fx * dx + fy * dy, d = b * b - fx * fx - fy * fy + o[2] * o[2]; if (d > 0) { const a = Math.max(0, -b - Math.sqrt(d)) + 200, h = eye() + slope * a / 2 - o[6]; if (a < -b + Math.sqrt(d) && h < 80 && h > -10) best = Math.min(best, a); } } // 상대의 만조: 물속에서는 10m까지만. rules.js의 tideCut과 같은 셈
+  for (const o of [S.tide, seaPool()]) if (o && o[3] !== S.my.t && o[4] <= wait) { const fx = me.x - o[0], fy = me.y - o[1], b = fx * dx + fy * dy, d = b * b - fx * fx - fy * fy + o[2] * o[2]; if (d > 0) { const a = Math.max(0, -b - Math.sqrt(d)) + 200, h = eye() + slope * a / 2 - o[6]; if (a < -b + Math.sqrt(d) && h < 80 && h > -10) best = Math.min(best, a); } } // 상대의 만조: 물속에서는 10m까지만. rules.js의 tideCut과 같은 셈
   return best;
 }
 const swaps = []; // 자리를 바꾸려고 이어진 두 사람 { a, b, t }
@@ -7474,7 +7529,7 @@ function doorway(x, y, z, a, k, c) { // 벽에 비치는 문 모양: 테두리 �
 // ---- 숨비 ----
 const BUOY_H = 100, seaMats = [['#ff7a1f', .5], ['#ffe2c0', .95]].map(([color, opacity]) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthTest: false, depthWrite: false, fog: false })), subs = {}; let tideOn = 0; // BUOY_H는 rules.js와 같다
 function buoySeen({ v: [, id, x, y], z }) { const p = { x, y }; if (id === myId) { play('spop', 1); note('테왁이 떨어졌습니다'); } else at('spop', p, 1200, .9); emit('spark', 26, { ...p, h: z - fl0(x, y) + BUOY_H, v: 170, up: [-40, 160], life: [.3, .6], s: [3, 1.2], c: ['#ff7a1f', '#ffd0a0'], g: 420 }); emit('puff', 5, { ...p, h: z - fl0(x, y) + BUOY_H, r: 6, v: 40, life: [.4, .7], s: [8, 22], c: ['#dffcf2'], a: .5 }); }
-const tideIn = (x, y, z) => S.tide && S.tide[4] <= now0() && Math.hypot(x - S.tide[0], y - S.tide[1]) < S.tide[2] && z < S.tide[6] + 80, now0 = () => S.pz ? 0 : performance.now() - leftAt;
+const tideIn = (x, y, z) => seaIn() > 0 && Math.hypot(x - M.sea[0], y - M.sea[1]) < M.sea[2] && z < 60 || S.tide && S.tide[4] <= now0() && Math.hypot(x - S.tide[0], y - S.tide[1]) < S.tide[2] && z < S.tide[6] + 80, now0 = () => S.pz ? 0 : performance.now() - leftAt;
 function sumbiFrame(now, dt) {
   for (const [id, team] of S.flo || []) { const q = manOf(id); if (!q) continue; const z = q.z || 0, bob = Math.sin(now / 260) * 3, ours = S.my?.t == null || team === S.my.t; if (!ours && q !== me && !q.vis) continue; // 띄운 편은 벽 너머로도 본다
     if (!subs['b' + id]) { subs['b' + id] = 1; if (id === myId) { play('sbuoy', 1); note('테왁이 걸렸습니다. 머리 위 부표를 쏘면 터집니다'); } else at('sbuoy', q, 1300, .9); }
@@ -8083,7 +8138,7 @@ function simulate(dt) {
   }
   me.pvx = vx; me.pvy = vy; const slow = Math.min(1, cap / (Math.hypot(vx, vy) || 1)); me.wvx = vx * slow; me.wvy = vy * slow; // 돌진이 끝나면 뛰던 속도에서부터 멈춘다
   if (me.ramT > 0) { me.ramT -= dt; for (const [id, q] of targets()) if (q.t !== S.my.t && dist(me, q) < 36 && Math.abs(q.z - me.z) < 30) { if (!hitDecoy(id)) send({ t: 'ram', id }); me.ramT = me.dashT = 0; break; } } // 아이언의 들이받기
-  const belt = me.gnd && (M.belts || []).find(b => me.x > b[0] && me.x < b[0] + b[2] && me.y > b[1] && me.y < b[1] + b[3]), bx = belt ? Math.cos(belt[4]) * BELTV : 0, by = belt ? Math.sin(belt[4]) * BELTV : 0; // 무빙워크: 서 있어도 옮겨 준다
+  const belt = me.gnd && (M.belts || []).find(b => me.x > b[0] && me.x < b[0] + b[2] && me.y > b[1] && me.y < b[1] + b[3]), flow = seaIn() > 0 ? -BELTV : BELTV, bx = belt ? Math.cos(belt[4]) * flow : 0, by = belt ? Math.sin(belt[4]) * flow : 0; // 무빙워크: 서 있어도 옮겨 준다
   for (let i = 0; (vx || vy || belt) && i < 4; i++) { // 벽을 뚫지 않도록 나눠서 이동
     let nx = me.x + (vx + bx) * dt / 4, ny = me.y + (vy + by) * dt / 4;
     if (S.tie) [nx, ny] = tieHold(nx, ny);
@@ -8334,7 +8389,7 @@ function frame() {
     for (const p of ud.pads || []) p.material.opacity = 0.65 + Math.sin(now / 180) * 0.35;
     if (ud.water) { ud.water.offset.x = now / 90000; ud.water.offset.y = Math.sin(now / 4000) * 0.02; }
     for (const [o, b] of ud.sway || []) o.rotation.z = Math.sin(now / 1300 + b) * 0.06;
-    for (const [o, k] of ud.spin || []) o.rotation.z = now / 1000 * k; liveMove(now); if (ud.park) PARK.frame(ud.park, { now, dt, S, rect: ride.box, ms: rideMs(now), eye: me, fired: ride.gun }); }
+    for (const [o, k] of ud.spin || []) o.rotation.z = now / 1000 * k; liveMove(now); if (ud.park) PARK.frame(ud.park, { now, dt, S, rect: ride.box, ms: rideMs(now), eye: me, fired: ride.gun }); if (ud.isle) ISLE.frame(ud.isle, { now, dt, u: seaIn(), S, fired: ride.gun, lean: leanEffects }); }
   for (const [x, y] of S.tp || []) { const m = reMesh(zoneGeo, padMat); m.scale.setScalar(30 + Math.sin(now / 250) * 3); m.position.set(x, 1.5, y); dyn.add(m); const c = addM(colGeo, scanTex, '#b04dff', 0.35); c.material.map.offset.y = -now / 1500; c.scale.set(26, 70, 26); c.position.set(x, M.floor(x, y, 0), y); dyn.add(c); } // 순간이동 통로: 바닥 원 + 보랏빛 기둥
   for (const [x, y] of S.orb || []) { const m = reMesh(smokeGeo, orbMat); m.scale.setScalar(7 + Math.sin(now / 200)); m.position.set(x, M.floor(x, y, 0) + 18 + Math.sin(now / 400) * 3, y); dyn.add(m); if (leanEffects) continue; const h = addM(flatGeo, glowTex, '#c77dff', 0.8); h.scale.setScalar(16); h.position.copy(m.position); h.quaternion.copy(camera.quaternion); h.rotateX(Math.PI / 2); dyn.add(h); } // 필살기 구슬
   if (S.dd) device(S.dd[0], S.dd[1], devMat[1], S.dd[2]); // 바닥에 떨어진 장치
