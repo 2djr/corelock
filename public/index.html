@@ -110,14 +110,20 @@
   #panel .cta:hover{background:#fff6e7;color:#101f2b;transform:translateY(-2px)}
   #panel #enter{width:clamp(252px,23vw,390px);height:clamp(60px,8.5vh,86px);font-size:clamp(21px,1.75vw,30px);box-shadow:inset 5px 0 #ff9a83;background-image:linear-gradient(110deg,transparent 62%,#9a15142b 62%)}
   #enter svg{width:38px}
-  #go{display:flex;flex-wrap:wrap;gap:12px;margin-top:7vh;width:max-content;max-width:calc(100vw - 2*var(--pad))}#panel :is(#passHome,#storyHome){display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:clamp(190px,16vw,270px);height:clamp(60px,8.5vh,86px);padding:0 20px;text-align:left;font-size:clamp(18px,1.45vw,25px);font-weight:900;color:#fff;background:#0a2a33f2;border:2px solid #7df4e5}
-  #panel :is(#passHome,#storyHome):hover{background:#7df4e5;color:#04101a}:is(#passHome,#storyHome) small{display:block;margin-top:3px;font-size:14px;font-weight:700;color:#7df4e5}:is(#passHome,#storyHome):hover small{color:inherit}#panel #passHome i{font-size:17px;padding:3px 10px;margin:0;border-radius:14px}#panel #passHome[hidden]{display:none}
-  #quick{gap:10px 24px;flex-wrap:wrap;margin-top:23px;font-weight:700;font-size:15px}#quick>*{white-space:nowrap}
-  .featured{position:absolute;bottom:6vh;right:var(--pad);padding:16px 20px 18px;background:#04141fd9;border-left:4px solid var(--ice)}
-  #till{margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid #91cadd44}#till small{display:block;font-size:14px;font-weight:700;color:var(--ice)}#till strong{font-size:clamp(28px,2.6vw,44px);font-weight:900;line-height:1.15;font-variant-numeric:tabular-nums}.eyeline #till{display:flex;align-items:baseline;gap:7px;margin:0;padding:3px 9px;border:0;background:#04141fd9;letter-spacing:0;white-space:nowrap}#seasonEye{flex-wrap:wrap}.eyeline #till small{font-size:13px}.eyeline #till strong{font-size:17px;color:#fff}
-  .featured b{display:block;margin:3px 0 13px;font-size:clamp(22px,1.9vw,32px);font-weight:900}.featured div{display:flex;gap:8px}
-  #panel .featured button{padding:11px 16px;border:1px solid #91cadd66;font-size:15px;font-weight:800}#panel #seasonPlay{background:var(--ice);border-color:var(--ice);color:#071927}#panel #seasonPlay:hover{background:#fff6e7}
-  @media(max-width:1100px) and (max-height:640px){#home{min-height:0;padding-bottom:4vh}.featured{bottom:14px;padding:10px 12px}.featured span,.featured b{display:none}#go{margin-top:4vh}}
+  /* 첫 화면 단추는 한 덩어리: 윗줄에 플레이·스토리 모드·시즌 패스, 아랫줄에 알림 하나(튜토리얼을 깨기 전에는 튜토리얼, 그 뒤에는 퀘스트) */
+  #go{display:flex;flex-wrap:wrap;margin-top:6vh;background:#04141fe6;clip-path:polygon(0 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%)}#panel #go>button{outline-offset:-4px}#panel #go>[hidden]{display:none}
+  #panel #enter{flex:1.5 0 0;min-width:0;height:clamp(64px,10vh,96px);padding:0 24px;clip-path:none;transform:none;font-size:clamp(22px,1.9vw,32px)}
+  #panel :is(#passHome,#storyHome){position:relative;flex:1 0 0;min-width:0;padding:0 18px;text-align:left;white-space:nowrap;font-size:clamp(18px,1.45vw,25px);font-weight:900}#panel #passHome{border-left:1px solid #91cadd33}
+  :is(#passHome,#storyHome) small{display:block;margin-top:3px;font-size:14px;font-weight:600;color:#b9ccd4}#panel #passHome i{position:absolute;top:8px;right:8px;margin:0;font-size:14px}
+  #panel :is(#tutHome,#questHome){flex:1 0 100%;display:flex;align-items:center;gap:12px;padding:12px 24px;border-top:1px solid #91cadd33;text-align:left;font-size:15px;font-weight:700}:is(#tutHome,#questHome):after{content:"→";margin-left:auto}
+  #panel #tutHome,#panel #questHome.free{color:#ffd166}#tutHome b{font-size:17px;font-weight:900;white-space:nowrap}#panel #tutHome:not([hidden])~#questHome{display:none}#panel #go>:not(#enter):hover{background:#ffffff1f;color:#fff}
+  #quick{gap:10px 24px;flex-wrap:wrap;margin-top:20px;font-weight:700;font-size:15px}#quick>*{white-space:nowrap}
+  .featured{position:absolute;bottom:6vh;right:var(--pad);display:flex;align-items:center;gap:22px;padding:14px 14px 14px 20px;background:#04141fe6}.featured #till:not([hidden])~div{display:none} /* 시즌 이름은 로고 위에 있으니, 남은 시간이 없는 마지막 시즌에만 여기에 적는다 */
+  #till{margin:0}#till small{display:block;font-size:14px;font-weight:700;color:var(--ice)}#till strong{font-size:clamp(24px,2vw,34px);font-weight:900;line-height:1.2;font-variant-numeric:tabular-nums}.eyeline #till{display:flex;align-items:baseline;gap:7px;margin:0;padding:3px 9px;border:0;background:#04141fd9;letter-spacing:0;white-space:nowrap}#seasonEye{flex-wrap:wrap}.eyeline #till small{font-size:13px}.eyeline #till strong{font-size:17px;color:#fff}
+  .featured b{display:block;margin-top:3px;font-size:clamp(20px,1.7vw,28px);font-weight:900}
+  #panel #seasonPlay{padding:12px 14px;font-size:15px;font-weight:800;white-space:nowrap;background:#ffffff1a}#panel #seasonPlay:hover{background:#ffffff33;color:#fff}
+  @media(max-width:1100px) and (max-height:640px){#home{min-height:0;padding-bottom:4vh}.featured{bottom:14px;padding:8px 8px 8px 14px}#go{margin-top:4vh}}
+  @media(max-height:500px){#home{padding-top:14px}#home .subhead,.featured div{display:none}#home h1{margin:8px 0}#go{margin-top:12px}.featured{top:14px;bottom:auto;padding:0;background:none}}
   [data-view=home] footer,[data-view=pass] footer{display:none}
   footer{justify-content:space-between;padding:18px var(--pad);font-size:14px}
   footer span{color:#9fb6c0;font-size:10px}
@@ -256,7 +262,7 @@
   #bioTabs{display:flex;gap:18px;border-bottom:1px solid #b3e6ff38}#panel #bioTabs button{padding:6px 2px 8px;font-size:15px;font-weight:700;color:#a0beca;border-bottom:3px solid transparent;margin-bottom:-1px}#panel #bioTabs [aria-pressed=true]{color:#fff;border-color:var(--ice)}#bioTabs+dl+article{border-top:0}
   #skills dl{display:none;grid-template-columns:auto 1fr;gap:clamp(5px,1vh,10px) 14px;margin:clamp(8px,1.6vh,16px) 0 0;font-size:clamp(12px,1vw,16px);line-height:1.5;word-break:keep-all}#skills dt{color:var(--ice);font-weight:700;white-space:nowrap}#skills dd{margin:0;color:#cbd9df}
   #bio.tell dl{display:grid}#bio.tell article{display:none}#stage #bioTabs,#stage #bio dl{display:none}#stage #bio article{display:flex}
-  #questBtn[hidden],#socialBtn[hidden],#passBtn[hidden],#passHome[hidden],nav i:empty,#passHome i:empty{display:none}nav i,#passHome i{font-style:normal;font-size:12px;margin-left:5px;padding:1px 6px;background:var(--red);color:#fff;border-radius:9px}
+  #questBtn[hidden],#socialBtn[hidden],#passBtn[hidden],nav i:empty,#passHome i:empty{display:none}nav i,#passHome i{font-style:normal;font-size:12px;margin-left:5px;padding:1px 6px;background:var(--red);color:#fff;border-radius:9px}
   #social{padding:2.4vh var(--pad) 3vh;gap:14px}#panel #social h2{margin:4px 0 0}#socP{margin:0;min-height:22px;color:#cbd9df;font-size:15px;word-break:keep-all}.pals{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}.pals>div{min-width:0}
   #social h3{margin:18px 0 6px;font-size:14px;color:var(--ice)}#social .none{margin:0;padding:12px 0;color:#a0beca;font-size:14px;word-break:keep-all}#panel #social .btn{padding:8px 13px;border:1px solid #91cadd55;font-size:13px;font-weight:700;white-space:nowrap}#panel #social .btn.go{background:var(--ice);color:#071927}#panel #social .btn.sure{background:var(--red);color:#fff}#panel #social .btn:disabled{opacity:.5}
   .slab{padding:14px 16px;background:#0b2a38c9;border-left:4px solid var(--ice);display:flex;align-items:center;gap:12px;flex-wrap:wrap}.slab b{font-size:24px;letter-spacing:.04em}.slab small{color:#a0beca;font-size:13px}.slab .btn:last-child{margin-left:auto}#social form{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}#panel #social form input{flex:1;min-width:90px;font:inherit;font-size:15px;padding:9px 12px;border:1px solid #8ccac566;color:#fff}
@@ -273,7 +279,7 @@
   #pass .n{font-size:14px;font-weight:800;color:#9db3bd;padding-top:8px;margin-top:9px;border-top:4px solid #ffffff2b}#pass .done .n{border-color:var(--ice);color:#fff}
   #pass .tag{position:absolute;inset:0 0 auto;padding:3px 0;font-size:12px;font-weight:800;color:#9fe9d6;background:#04101acc}#panel #pass .got .t{border-color:#8ccac522}#pass .got i,#pass .got .pic,#pass .got:not(.hero) p{opacity:.55}#panel #pass .can .t{border:2px solid var(--ice);background-color:#0f3440;cursor:pointer}#pass .can .tag{background:var(--ice);color:#071927;font-size:14px}#panel #pass .can .t:hover{background-color:#17505c}
   @media(max-width:1400px){#bar{gap:2.4vw}#bar nav{gap:1.7vw}}@media(max-width:900px){#panel #passBtn{display:none}}@media(max-width:1100px){#pass{justify-content:flex-start}#pass .top{flex-wrap:wrap}#pass ol{grid-template-columns:repeat(5,1fr)}#panel #pass .hero .t{height:136px}}@media(max-width:640px){#panel #pass .big{width:100%}}
-  #quest{width:min(90%,640px)}#quest h2,#quest>p{margin:0 0 8px}#quest .goal{font-size:17px;padding:16px 0;gap:9px 16px}#quest .goal small{font-size:14px}#quest .cta{margin-top:20px}#panel .goal .btn{min-width:128px;padding:10px 14px;background:var(--ice);color:#071927;font-size:14px;font-weight:800;white-space:nowrap}#panel .goal .btn:disabled{background:#ffffff14;color:#c1d4dc;opacity:1}#panel #questHome{margin-top:20px;padding:9px 14px;background:#051a26c9;border-left:3px solid var(--ice);font-size:15px;font-weight:700}#panel #questHome[hidden]{display:none}#panel #questHome.free{border-color:#ffd984;color:#ffd984}
+  #quest{width:min(90%,640px)}#quest h2,#quest>p{margin:0 0 8px}#quest .goal{font-size:17px;padding:16px 0;gap:9px 16px}#quest .goal small{font-size:14px}#quest .cta{margin-top:20px}#panel .goal .btn{min-width:128px;padding:10px 14px;background:var(--ice);color:#071927;font-size:14px;font-weight:800;white-space:nowrap}#panel .goal .btn:disabled{background:#ffffff14;color:#c1d4dc;opacity:1}
   .slab.war{border-color:var(--red);margin-top:10px}.slab.war b{font-size:17px;letter-spacing:0}.palrow em{font-style:normal;font-weight:900;font-size:15px;color:#ffd984;min-width:30px;text-align:center}.palrow.we{background:#7df4e51f}.win{color:#7df4a8}.lose{color:#ff9a8f}
   #upd{position:fixed;right:14px;top:14px;z-index:60;display:grid;gap:3px;max-width:92vw;padding:13px 22px;background:#0a1c27f5;border:1px solid #8ccac566;border-left:5px solid #7df4e5;color:#fff9ec;text-align:left;word-break:keep-all;pointer-events:none}#upd[hidden]{display:none}#upd b{font-size:20px;color:#7df4e5}#upd span{font-size:15px;font-weight:700}
   #call{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:14px;max-width:92vw;padding:12px 18px;background:#0a1c27f5;border:1px solid #8ccac566;border-left:5px solid var(--ice);font-weight:700;word-break:keep-all}#call[hidden]{display:none}#panel #call button{padding:8px 14px;border:1px solid #91cadd55;white-space:nowrap}#panel #call .go{background:var(--ice);color:#071927}
@@ -330,8 +336,8 @@
     .logo svg{width:32px}#bar nav{order:3;width:100%;height:30px;gap:25px}#bar nav button{font-size:13px}
     #home{justify-content:flex-end;padding-bottom:11vh;min-height:540px}
     .campaign{width:90%}#go{margin-top:32px}
-    .featured{position:static;margin-top:22px;padding:10px 14px}.featured span{display:none}.featured b{margin:0 0 8px;font-size:18px}
-    #panel .featured button{padding:8px 12px;font-size:14px}#home h1{margin:12px 0}.campaign .eyeline{font-size:10px}
+    .featured{position:static;align-self:flex-start;margin-top:22px;padding:0;background:none}.featured div{display:none}#panel #enter{flex-basis:100%;height:60px}#panel :is(#passHome,#storyHome){height:62px}#panel :is(#tutHome,#questHome){padding:12px 18px;font-size:14px;gap:10px;word-break:keep-all}
+    #home h1{margin:12px 0}.campaign .eyeline{font-size:10px}
     #chars{grid-template-columns:repeat(5,1fr)}
     .selection{grid-template-columns:35% 1fr;gap:13px}
     #skills article{gap:6px}#skills kbd{width:20px;height:20px;font-size:13px}
@@ -417,8 +423,6 @@ body.touch #labhit{right:auto;left:184px;top:214px;width:190px;padding:5px 9px;f
 #labSk{position:sticky;top:-26px;z-index:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:0 0 16px;padding:12px 0;background:#051720}#labSk button{padding:10px 13px;text-align:left;font-size:13.5px;line-height:1.4;color:#c3d3da;border-color:#ff8a7a88;word-break:keep-all}#labSk b{display:block;font-size:17px;color:#fff}@media (max-height:560px){#labSk{grid-template-columns:repeat(4,1fr)}#labSk small{display:none}#labSk button{min-height:48px;padding:6px 10px}}
 #touch .bend{width:72px;height:72px;background:#ffd166;color:#1c1500;font-weight:700;z-index:6}body:not(.bend) #touch .bend,body:not(.car) #touch .dd{display:none}
 body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labshot{right:auto;left:184px;top:214px;width:190px;padding:5px 9px}body.touch #labshot b{font-size:15px}
-#panel #tutHome{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 18px;margin-top:5vh;width:clamp(290px,40vw,672px);max-width:100%;padding:12px 20px;text-align:left;font-size:16px;font-weight:700;color:#1c1500;background:#ffd166;border-left:6px solid #fff3cf}#panel #tutHome:hover{background:#fff6e7;color:#1c1500}
-#tutHome b{font-size:20px;font-weight:900}#panel #tutHome[hidden]{display:none}#tutHome:not([hidden])+#go{margin-top:12px}
 /* 에이스와 클러치: 문장(feat.js)은 화면 위쪽 32% 자리에, 글자와 그 사람의 카드는 그 아래에 */
 #feat{position:fixed;inset:0;pointer-events:none;display:none;z-index:4;color:#fff;text-align:center;--c:#ffd166;--g:linear-gradient(180deg,#fffbe6 18%,#ffd977 46%,#c9780f 54%,#ffe9a6 86%)}#feat.on{display:block;animation:ftOut .35s calc(var(--life) - .35s) both}
 #feat.k2{--c:#74f0ff;--g:linear-gradient(180deg,#fff 18%,#b6f8ff 46%,#2399b4 54%,#dcfdff 86%)}
@@ -559,12 +563,10 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <h1 aria-label="CORELOCK"><svg viewBox="0 0 641 100" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><g id="wordmark" transform="translate(17 0) skewX(-10)"><path transform="translate(0 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(78 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(156 0)" d="M0 0H58L72 14V52L58 65L76 100H48L31 65H24V100H0ZM24 21V44H48V21Z"/><path transform="translate(234 0)" d="M0 0H66V21H24V39H60V60H24V79H66V100H0Z"/><path transform="translate(312 0)" d="M0 0H24V78H63V100H0Z"/><path transform="translate(390 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(468 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(546 0)" d="M0 0H24V39L46 0H74L44 48L75 100H46L24 61V100H0Z"/></g></svg></h1>
 <div class="subhead">코어록 <i></i> 5 대 5 팀 전술 슈팅</div>
 <p class="made">이 도구는 2026 문산초 6-2 수업을 위해 제작되었습니다</p>
-<button id="tutHome" data-tut hidden><b>튜토리얼</b><span>끝까지 깨면 캐릭터 선택권 1장</span></button>
-<div id="go"><button class="cta" id="enter"><span>플레이</span><svg viewBox="0 0 40 24"><path d="M1 12h35M25 2l11 10-11 10"/></svg></button><button data-go="story" id="storyHome"><span>스토리 모드<small></small></span></button><button data-go="pass" id="passHome" hidden><span>시즌 패스<small></small></span><i></i></button></div>
-<div id="quick"><a data-lab href="?solo=1&lab=1">캐릭터 연습장</a><button id="modeBtn"></button><button data-go="armory" id="armBtn">총 스킨 뽑기</button><button data-go="options">설정</button><button id="newsBtn">업데이트 내역</button></div>
-<button data-go="quest" id="questHome" hidden></button>
+<div id="go"><button class="cta" id="enter"><span>플레이</span><svg viewBox="0 0 40 24"><path d="M1 12h35M25 2l11 10-11 10"/></svg></button><button data-go="story" id="storyHome"><span>스토리 모드<small></small></span></button><button data-go="pass" id="passHome" hidden><span>시즌 패스<small></small></span><i></i></button><button id="tutHome" data-tut hidden><b>튜토리얼</b><span>끝까지 깨면 캐릭터 선택권 1장</span></button><button data-go="quest" id="questHome" hidden></button></div>
+<div id="quick"><a data-lab href="?solo=1&lab=1">캐릭터 연습장</a><button id="modeBtn"></button><button data-go="armory" id="armBtn">총 스킨 뽑기</button><button id="newsBtn">업데이트 내역</button></div>
 </div>
-<div class="featured"><p id="till" role="timer" hidden><small></small><strong></strong></p><span id="seasonN"></span><b id="seasonT"></b><div><button id="seasonPlay"><svg viewBox="0 0 12 14" width="11" fill="currentColor" aria-hidden="true"><path d="M0 0v14l12-7z"/></svg> 예고 영상</button><button data-go="story">이야기 읽기</button></div></div>
+<div class="featured"><p id="till" role="timer" hidden><small></small><strong></strong></p><div><span id="seasonN"></span><b id="seasonT"></b></div><button id="seasonPlay"><svg viewBox="0 0 12 14" width="11" fill="currentColor" aria-hidden="true"><path d="M0 0v14l12-7z"/></svg> 예고 영상</button></div>
 </main>
 <section id="draft" class="screen">
 <div class="selection">
@@ -1450,6 +1452,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // ---- 상태 ----
 let hitMark = null;
+const SRV = location.hostname === '2djr.github.io' ? 'https://br-shy-lab-bi9ukmjr-corelock.compute.c-5.ap-southeast-1.aws.neon.tech' : location.origin; // 게임 서버: 화면은 GitHub Pages, 서버는 Neon에 있다(neon.js). 다른 곳에서는 화면을 준 서버가 게임 서버다
 const VER = '__VER__'; let newVer = VER; // 이 화면의 버전(server.js가 적는다)과 서버가 알려 준 버전
 const cameBack = (() => { try { const b = JSON.parse(sessionStorage.getItem('back')); return b && b.v === VER && Date.now() - b.at < 60000 ? b : null; } catch { return null; } })(); // 저절로 새로고침하기 직전에 있던 자리
 const seatBack = (() => { try { const b = JSON.parse(sessionStorage.getItem('seat')); sessionStorage.removeItem('seat'); return b && b.q === location.search && Date.now() - b.at < 40000 ? b : null; } catch { return null; } })(); // 경기 중에 새로고침했으면 앉아 있던 자리
@@ -1545,7 +1548,7 @@ renderer.setPixelRatio(1); renderer.localClippingEnabled = true; renderer.toneMa
 renderer.shadowMap.enabled = false; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = THREE.PCFSoftShadowMap; // 그림자 가장자리를 부드럽게
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog('#c9d6e6', 900, 3200);
-const camera = new THREE.PerspectiveCamera(75, 1, 2, 9000);
+const camera = new THREE.PerspectiveCamera(75, 1, 2, 14000);
 const hazeM = new THREE.Mesh(new THREE.SphereGeometry(7900, 16, 10), new THREE.MeshBasicMaterial({ side: THREE.BackSide, transparent: true, opacity: 0, fog: false, depthWrite: false, toneMapped: false })); hazeM.renderOrder = 1001; hazeM.visible = false; scene.add(hazeM); // 정전과 날씨가 하늘을 덮는 막. 그때만 그린다
 scene.add(camera, new THREE.HemisphereLight('#bddfff', '#b4a69b', 1.58)); // 하늘빛과 땅에서 되비치는 빛
 const sun = new THREE.DirectionalLight('#ffebc9', 3.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0015; scene.add(sun, sun.target);
@@ -3300,8 +3303,8 @@ const siteTex = n => paintCanvas(256, 256, 128, 128, x => { x.fillStyle = 'rgba(
 // 담 밖 먼 풍경: 한 변에 한 덩어리로 구워 한 번씩 그린다
 // 시즌 1의 하늘: 해가 진 빛깔과, 담 너머 멀리서 솟은 코어의 빛기둥(그리기 한 번). 벽과 사람의 밝기는 그대로여서 보이는 거리는 달라지지 않는다
 // 시즌 2부터: 빛기둥 대신, 같은 자리의 하늘에 시계탑 도시가 거꾸로 매달려 있다(그리기 한 번)
-// 시즌 2의 일곱 날 동안 하루마다 시즌 3의 하늘로 다가간다: 멀리 있던 도시가 가까워지고 노을이 보랏빛 저녁이 된다. 다섯째 날부터 창문 하나가 세 번씩 깜빡인다(시즌 3 1화의 그 불)
-const NEAR = S3 ? 1 : skyDay(Date.now()) / 7;
+// 시즌 2의 일곱 날 동안 도시가 점점 빠르게 떨어져, 일곱째 날에는 탑 끝이 지붕에 닿기 직전이다. 시즌 3은 바로 그 순간에 시간이 멈춘 하늘이라 똑같다. 노을도 하루마다 보랏빛 저녁이 된다. 다섯째 날부터 창문 하나가 세 번씩 깜빡인다(시즌 3 1화의 그 불)
+const NEAR = S3 ? 1 : skyDay(Date.now()) / 6;
 function hungCity() { // art/season2-city.webp, season3-city.webp는 tools/season2_art.py, season3_art.py가 만든다
   const t = new THREE.TextureLoader().load(`art/season${NEAR > .5 ? 3 : 2}-city.webp`); t.colorSpace = THREE.SRGBColorSpace;
   return new THREE.Mesh(new THREE.PlaneGeometry(8000, 4500).translate(0, 2760, 0), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, map: t }));
@@ -3319,7 +3322,7 @@ const lamp = NEAR > .5 && new THREE.Mesh(new THREE.PlaneGeometry(420, 420).trans
 function seasonSky(id) {
   const p = PILLAR[id]; pillar.visible = !!p; camera.userData.sky.material.color.setRGB(...p ? DUSK : [1, 1, 1]); if (!p) return;
   const n = Math.hypot(...p); pillar.position.set(W / 2 + p[0] / n * (W / 2 + 2600), -60, H / 2 + p[1] / n * (H / 2 + 2600));
-  if (SN > 1) { pillar.scale.setScalar(.5 + .5 * NEAR); pillar.position.y += 850 * (1 - NEAR); }
+  if (SN > 1) { const k = NEAR ** 2, s = .5 + 1.6 * k; pillar.scale.setScalar(s); pillar.position.y = 1290 - 1200 * k - 986 * s; } // 986: 그림에서 가장 긴 탑 끝의 높이. 앞의 식이 그 끝이 실제로 놓이는 높이
 }
 const beat = t => { const u = t % 3, k = (at, w) => Math.exp(-((u - at) * (u - at)) / (w * w)); return k(.2, .12) + .7 * k(.5, .14); }; // 이야기처럼 3초마다 두 번 뛴다
 function seasonMove(now) { if (!pillar.visible) return; pillar.rotation.y = Math.atan2(camera.position.x - pillar.position.x, camera.position.z - pillar.position.z); pillar.material.opacity = SN > 1 ? .97 : .62 + .38 * Math.min(1, beat(now / 1000)); if (lamp) { const u = now / 1000 % 5; lamp.material.opacity = u < 2.1 && u % .7 < .35 ? 1 : .12; } }
@@ -4753,7 +4756,7 @@ const nav = q => { if (gs) window.open(GASURL + q, '_top'); else location.search
 if (gs) addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="?"]'); if (a) { e.preventDefault(); nav(a.getAttribute('href')); } });
 const call = (...args) => local ? Promise.resolve(JSON.parse(JSON.stringify(step(local.s, args[1], args[2], args[3], Date.now())))) : gs ? new Promise((ok, fail) => google.script.run.withSuccessHandler(ok).withFailureHandler(fail).sync(...args)) : new Promise((ok, fail) => {
   if (!sock || sock.readyState > 1) { // 끊겼으면 새로 연결
-    const zip = self.DecompressionStream, s = sock = new WebSocket(location.origin.replace(/^http/, 'ws') + (zip ? '/?z&v=' : '/?v=') + VER), got = t => s === sock && pend && pend[0](JSON.parse(t));
+    const zip = self.DecompressionStream, s = sock = new WebSocket(SRV.replace(/^http/, 'ws') + (zip ? '/?z&v=' : '/?v=') + VER), got = t => s === sock && pend && pend[0](JSON.parse(t));
     if (zip) { // 서버가 압축해 보낸 답을 푼다. 답 하나가 한 줄
       const d = new DecompressionStream('deflate'), w = d.writable.getWriter(), r = d.readable.getReader(), td = new TextDecoder(); let buf = ''; s.binaryType = 'arraybuffer';
       s.onmessage = e => w.write(e.data).catch(() => s.close());
@@ -5298,7 +5301,7 @@ $('draw1').onclick = () => draw(1); $('draw10').onclick = () => draw(10);
 $('revealOk').onclick = () => { $('reveal').classList.remove('open'); };
 // ---- 계정: 서버의 accounts.js와 짝. 서버에 저장소가 없거나 서버 없는 연습판이면 아무것도 보이지 않는다 ----
 async function api(name, body) {
-  const r = await fetch('/api/' + name, { method: 'POST', body: JSON.stringify(body) }), o = await r.json();
+  const r = await fetch(SRV + '/api/' + name, { method: 'POST', body: JSON.stringify(body) }), o = await r.json();
   if (!r.ok) throw Object.assign(new Error(o.err), { code: r.status }); return o;
 }
 let pushing = false;
@@ -5811,7 +5814,7 @@ $('bmake').onclick = () => { const list = $('bnames').value.split('\n').map(v =>
 $('bshuf').onclick = () => sure($('bshuf'), () => cupDo('draw'), S.cup.lock); $('cnew').onclick = () => sure($('cnew'), () => { cupWipe = true; cupDo('new'); }, S.cup.teams.length);
 function sure(b, go, ask, why = '결과가 지워집니다. 한 번 더') { if (!ask || b.dataset.t) { b.textContent = b.dataset.t || b.textContent; delete b.dataset.t; return go(); } b.dataset.t = b.textContent; b.textContent = why; setTimeout(() => { if (b.dataset.t) { b.textContent = b.dataset.t; delete b.dataset.t; } }, 4000); } // 결과가 지워지는 일은 두 번 눌러야 한다
 $('cname').onchange = () => cupDo('name', { n: $('cname').value }); $('cfill').onchange = () => cupDo('fill', { on: $('cfill').checked }); $('cleave').onclick = () => nav('?');
-$('ccopy').onclick = () => navigator.clipboard.writeText(location.origin + '/?room=' + CUP).then(() => '복사했습니다', () => '코드 602').then(t => { $('ccopy').textContent = t; setTimeout(() => $('ccopy').textContent = '초대 주소 복사', 2000); });
+$('ccopy').onclick = () => navigator.clipboard.writeText(location.origin + location.pathname + '?room=' + CUP).then(() => '복사했습니다', () => '코드 602').then(t => { $('ccopy').textContent = t; setTimeout(() => $('ccopy').textContent = '초대 주소 복사', 2000); });
 // 학생 방: 선생님 없이 학생끼리 여는 정식 경기. 방 이름이 p-로 시작하면 서버가 먼저 들어온 사람을 방장으로 삼아 맵, 봇, 시작을 맡긴다
 const mapThumb = id => 'art/thumb-'+id+'.webp', mapArt = id => 'art/intro/'+id+'.webp'; // 고르는 칸은 작은 그림(tools/mapthumbs.py), 경기 시작 화면은 큰 그림
 const inRoom = () => S.free || S.my?.t != null;
@@ -8823,7 +8826,7 @@ addEventListener('input', busy(30), true);
 if (VER[0] !== '_' && !ADMIN) {
   if (cameBack) openView(cameBack.view);
   try { if (sessionStorage.getItem('upd')) { sessionStorage.removeItem('upd'); updDone(seatBack ? '화면을 누르면 이어서 할 수 있습니다.' : '새 버전으로 바뀌었습니다.'); } } catch {}
-  if (local) setInterval(() => fetch('/ver').then(r => r.text()).then(v => { if (/^[0-9a-f]{8}$/.test(v)) newVer = v; }).catch(() => {}), 60000); // AI 연습은 서버와 이어져 있지 않아 따로 묻는다
+  if (local) setInterval(() => fetch('ver', { cache: 'no-store' }).then(r => r.text()).then(v => { if (/^[0-9a-f]{8}$/.test(v)) newVer = v; }).catch(() => {}), 60000); // AI 연습은 서버와 이어져 있지 않아 따로 묻는다
   setInterval(() => {
     const turn = seasonNow() > SN; // 켜 둔 화면도 시즌이 바뀌는 0시를 지나면, 업데이트 때처럼 로비에서 쉬는 사이에 바꾼다
     if (newVer === VER && !turn || !S || !lobbyOpen || seeking || tut || performance.now() < restT || $('pick').open || $('news').open || document.querySelector('.scene, .trailer') || $('reveal').classList.contains('open')) return;
