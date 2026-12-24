@@ -233,7 +233,7 @@ def build(name, work, only=None):
             nx, ny = dict(side=(n[..., 0], n[..., 2]), top=(n[..., 0], n[..., 1]), back=(-n[..., 1], n[..., 2]))[v]  # 그림의 오른쪽과 위쪽으로 기운 정도
             col[Y:Y + hh, X:X + ww] = o[v + 'c'] / np.maximum(a, 1e-3)[..., None]; al[Y:Y + hh, X:X + ww] = a > .6; mk = np.clip(.5 + np.clip(m[..., 0], 0, 1) * .5 * (m[..., 1] < .1) - np.clip(m[..., 1], 0, 1) * .5, 0, 1)
             nm[Y:Y + hh, X:X + ww] = np.dstack([mk, np.clip(ny * .92, -1, 1) * .5 + .5, np.clip(nx * .92, -1, 1) * .5 + .5])
-        B = D.BUDGET.get(k, 260); hi.append(enc(k, o, R, *simplify(o, B, 1.0))); lo.append(enc(k, o, R, *simplify(o, max(24, B // 6), 3.4)))
+        B = int(D.BUDGET.get(k, 260) * .78); hi.append(enc(k, o, R, *simplify(o, B, 1.0))); lo.append(enc(k, o, R, *simplify(o, max(24, B // 6), 3.4)))
         print(k, 'hi', hi[-1]['N'], 'lo', lo[-1]['N'])
     ex = getattr(D, 'EXPO', 1.0); c = np.clip(col[..., ::-1] * ex, 0, None); c = np.where(c > .7, .7 + .3 * np.tanh((c - .7) / .3), c); c = np.sqrt(np.clip(c, 0, 1)) * 255  # 게임은 색을 제곱해서 읽는다
     def bleed(a, m):  # 총 바깥은 가장자리 색을 번지게

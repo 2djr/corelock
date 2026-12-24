@@ -119,7 +119,7 @@ class Theme:
     def parts(s):
         f = dict(core=s.core, well=s.well, foreL=lambda: s.fore(3.2), foreS=lambda: s.fore(1.9), fs=s.fs, stock=s.stock, stocks=s.stocks, muz=s.muz, mag=s.mag, drum=s.drum, scope=s.scope, ears=s.ears, pframe=s.pframe, pslide=s.pslide, pmag=s.pmag, mframe=s.mframe, cyl=s.cyl, pump=s.pump, knife=s.knife); f.update(s.extra()); return f
     def extra(s): return {}
-BUDGET = dict(core=1100, foreL=800, foreS=560, stock=340, stocks=260, mag=300, drum=340, scope=280, muz=200, pframe=420, pslide=400, mframe=560, knife=460, pump=260, well=130, fs=150, ears=70, pmag=50, cyl=170, wheel=260, wheel2=200, bal=200, key=90, arm=80)
+BUDGET = dict(core=1100, foreL=800, foreS=560, stock=340, stocks=260, mag=300, drum=340, scope=280, muz=200, pframe=420, pslide=400, mframe=560, knife=460, pump=260, well=130, fs=150, ears=70, pmag=50, cyl=170, wheel=260, wheel2=200, bal=200, key=90, arm=80, capA=130, stemA=70)
 def facet(p, t, m, seed=1, size=.3, x0=None, low=.55, bev=.012):  # 깎은 보석처럼 각진 덩어리: 안쪽 점마다 높이가 다르다
     import triangle as tr
     r = random.Random(seed)
