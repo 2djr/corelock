@@ -15,7 +15,7 @@ class Shroom(Theme):
     def caps(s, z, y, x, r, h=1., tilt=0):
         c = s.capm(y, r); spin([(-.1 * r, .0), (-.1 * r, r * .7), (-.12 * r, r * .97), (-.02 * r, r * 1.03), (.16 * r, r * .96), (.42 * r, r * .74), (.62 * r, r * .42), (.7 * r, r * .16), (.72 * r, .001)], c, c=z, y=y, x=x, axis='y', n=36)
         q = random.Random(int(r * 100)); W = mat('spot', '#e8d2f4', .4, 0, dirt=0, glow=.3, gc='#d8b0f0')
-        for i in range(11): a, e = q.uniform(0, TAU), q.uniform(.25, .92); R = r * math.sin(e * 1.45) * 1.0; H = y + r * (.72 - .72 * (1 - math.cos(e * 1.5)) * .86); ball(z + math.cos(a) * R, H, x + math.sin(a) * R, r * q.uniform(.035, .07), W, (1, .5, 1), 10)
+        for i in range(0 if r > .45 else 11): a, e = q.uniform(0, TAU), q.uniform(.25, .92); R = r * math.sin(e * 1.45) * 1.0; H = y + r * (.72 - .72 * (1 - math.cos(e * 1.5)) * .86); ball(z + math.cos(a) * R, H, x + math.sin(a) * R, r * q.uniform(.035, .07), W, (1, .5, 1), 10)
     def capm(s, y, r): return mat(f'cap{y:.2f}{r:.2f}', '#8a4fa8', .3, 0, dirt=.2, dc='#1b1030', coat=.7, glow=.28, mix=lambda nd, L, mth, mixc, ramp, noise, geo, col: capmix(nd, L, mth, mixc, ramp, noise, geo, y, r))
     def mush(s, z, y, x, r, h, lean=0): tube([(z + lean, y, x * .8), (z + lean * .4, y + h * .5, x), (z, y + h, x)], [r * .36, r * .24, r * .27], s.stem(), 14); ball(z + lean, y, x * .8, r * .42, s.stem(), (1, .5, 1), 14); s.caps(z, y + h, x, r)
     def roots(s, p, t, n, seed=1, along=0, r=(.03, .065)):  # 모양 위를 기어가는 균사
@@ -63,6 +63,8 @@ class Shroom(Theme):
     def stemA(s): tube([(.05, -.62, 0), (.0, -.3, 0), (0, .0, 0)], [.17, .115, .13], s.stem(), 16); ball(.05, -.64, 0, .2, s.stem(), (1.1, .45, 1.1), 16)
     def extra(s): return dict(capA=s.capA, stemA=s.stemA)
 def capmix(nd, L, mth, mixc, ramp, noise, geo, y=0, r=.5):
-    p = nd('SeparateXYZ'); L.new(geo.outputs['Position'], p.inputs[0]); h = mth('ADD', mth('DIVIDE', mth('SUBTRACT', p.outputs[2], y), r), mth('MULTIPLY', mth('SUBTRACT', noise(6.), .5), .25)); a = mixc(ramp(h, -.12, .12), rgb('#7ff5cf'), rgb('#2fb8a4')); a = mixc(ramp(h, .02, .3), a, rgb('#5a4fa0')); return mixc(ramp(h, .28, .66), a, rgb('#a44aa8'))
+    p = nd('SeparateXYZ'); L.new(geo.outputs['Position'], p.inputs[0]); h = mth('ADD', mth('DIVIDE', mth('SUBTRACT', p.outputs[2], y), r), mth('MULTIPLY', mth('SUBTRACT', noise(6.), .5), .25)); a = mixc(ramp(h, -.12, .12), rgb('#7ff5cf'), rgb('#2fb8a4')); a = mixc(ramp(h, .02, .3), a, rgb('#5a4fa0')); a = mixc(ramp(h, .28, .66), a, rgb('#a44aa8'))
+    if r < .45: return a
+    v = nd('TexVoronoi'); v.inputs['Scale'].default_value = 7.5; L.new(geo.outputs['Position'], v.inputs['Vector']); return mixc(mth('MULTIPLY', ramp(v.outputs['Distance'], .3, .2), .75), a, rgb('#f0dcf8'))  # 갓의 점
 EXPO = 1.1
 PARTS = Shroom().parts()

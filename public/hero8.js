@@ -3,7 +3,7 @@
 window.hero8 = (THREE, H) => {
   const { pm, gmat, pulseMat } = H, TAU = Math.PI * 2, P2 = Math.PI / 2, cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), sm = (T, a, b) => { const u = cl((T - a) / (b - a)); return u * u * (3 - 2 * u); }, hump = (T, a, b, c, d) => sm(T, a, b) * (1 - sm(T, c, d)), back = (T, a, b, k = 1.5) => { const u = cl((T - a) / (b - a)) - 1; return 1 + (k + 1) * u * u * u + k * u * u; }, after = (T, k) => T >= 0 ? Math.exp(-T * k) : 0;
   const fine = {}, skin2 = k => fine[k] ||= Object.assign(new THREE.MeshLambertMaterial(), { userData: { gloss: .3, pat: 2 } }); // pat 2: 법선을 그림에서 통째로 읽는 면
-  const read = t => { const o = [], c = i => { const v = t.charCodeAt(i); return v - (v > 92 ? 36 : 35); }; for (let i = 0; i < t.length; i++) { const v = c(i); o.push(v < 45 ? v : 45 + (v - 45) * 91 + c(++i)); } return o; }; // tools/hero_mesh.py의 text
+  const read = t => { const o = [], c = i => { const v = t.charCodeAt(i); return v - (v > 92 ? 36 : 35); }; for (let i = 0; i < t.length; i++) { const v = c(i); o.push(v < 43 ? v : 43 + (v - 43) * 91 + c(++i)); } return o; }; // tools/hero_mesh.py의 text
   // 부품 하나 → [그림이 정면으로 닿는 면, 늘어난 그림이 닿는 옆면]
   function mod(R, name, lo) {
     const p = R[lo ? 'lo' : 'hi'].find(p => p.n === name), key = lo ? 'G0' : 'G1'; if (p[key]) return p[key];
@@ -56,8 +56,8 @@ window.hero8 = (THREE, H) => {
     },
     rocket(q) { // 발사대의 로켓: 쏠 때마다 꼬리에 불이 붙고, 둘러보거나 처치하면 일어서서 날아올랐다가 돌아온다
       const c = q.big ? [0, .24, -1.95] : q.at, m = q.big ? 1.16 : q.knife ? .34 : .5, X = q.big ? .33 : q.knife ? .16 : .34, up = st => hump(st.sec, .7, 1.3, 2.7, 3.3), fly = st => sm(st.sec, 1.2, 2) * (1 - sm(st.sec, 2.1, 2.9)) + 1.6 * hump(st.kill, 0, .35, .7, 1.5), pose = (o, t, st) => { const u = up(st), f = fly(st); o.position.x += 0; o.scale.x *= 1 + .9 * Math.max(u, Math.min(1, hump(st.kill, 0, .12, 1, 1.5))); o.position.z += (.02 * Math.sin(t * 30) * after(st.since, 9) - .07 * after(st.since, 12) - (1 - st.eq) ** 2 * 3 - 1.6 * hump(st.kill, 0, .4, .7, 1.5)) * m; o.position.y += u * .3 * m + f * .8 * m * (st.sec > 0 ? 1 : 0); o.rotation.x = u * P2 * .92; };
-      q.dev(null, c, pose, 1, () => q.both(e => q.put('ship', e * X, c[1], c[2], m)));
-      if (q.fore || !q.big) q.dev(null, c, (o, t, st) => { pose(o, t, st); const f = Math.max(after(st.since, 7), Math.min(1, fly(st) * 1.4)); o.visible = f > .03; if (o.visible) o.scale.multiplyScalar(.75 + .25 * f + .08 * Math.sin(t * 40)); }, 1, () => q.both(e => q.put('flame', e * X, c[1], c[2] + .66 * m, m)));
+      q.dev(null, c, pose, 1, () => q.both(e => q.put('ship', e * X, c[1], c[2], [m * .88, m * .88, m * 1.1])));
+      if (q.fore || !q.big) q.dev(null, c, (o, t, st) => { pose(o, t, st); const f = Math.max(after(st.since, 7), Math.min(1, fly(st) * 1.4)); o.visible = f > .03; if (o.visible) o.scale.multiplyScalar(.75 + .25 * f + .08 * Math.sin(t * 40)); }, 1, () => q.both(e => q.put('flame', e * X, c[1], c[2] + .73 * m, m)));
       if (q.fore && !q.scoped && q.L > 2) q.put('fgrip', 0, -.7, -3.62, .8);
     },
     pirate(q) { // 조타륜이 흔들리고, 돛대는 조준할 때 앞으로 접힌다

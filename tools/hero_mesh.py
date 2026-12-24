@@ -34,6 +34,7 @@ def simplify(o, budget, eps, lines=True):
             if not lines: raise
             return simplify(o, budget, eps, False)  # 선끼리 너무 바짝 만나면 윤곽만 지키고 점으로 채운다
         V, F = T['vertices'], T['triangles']; h = get(V)
+        if lines and len(V) > 3 * budget and len(P) < 2 * budget: return simplify(o, budget, eps, False)  # 엇갈린 선이 점을 수없이 만들었다
         if len(V) >= max(budget, len(pts) + budget // 5): return V, F, h
         cand = []
         for f in F:
@@ -78,5 +79,5 @@ def enc(name, o, R, V, F, h):
     zig = lambda a: [int(2 * d if d >= 0 else -2 * d - 1) for d in np.diff(a, prepend=0)]; X = np.round(np.c_[V, H][vs] * 2).astype(int); side = {(int(a), int(b)): int(t) for (a, b), t in zip(E, q)}; es2 = [(int(F[j][i]), int(F[j][(i + 1) % 3])) for j in order for i in range(3)]
     return dict(n=name, N=len(vs), o=[round(float(z0), 4), round(float(y1), 4)], at=[*map(int, R['side'] + R['top'] + R['back'])], v=[text(zig(X[:, i])) for i in range(3)], f=text(code), k=text(k[order]), q=text([side.get(e, 0) for e in es2 if (e[1], e[0]) not in es]))
 ABC = [chr(c) for c in range(35, 127) if c != 92]
-def text(a):  # 45보다 작으면 한 글자, 크면 두 글자
-    a = [int(v) for v in a]; assert max(a, default=0) < 45 + 46 * 91, max(a); return ''.join(ABC[v] if v < 45 else ABC[45 + (v - 45) // 91] + ABC[(v - 45) % 91] for v in a)
+def text(a):  # 43보다 작으면 한 글자, 크면 두 글자
+    a = [int(v) for v in a]; assert max(a, default=0) < 43 + 48 * 91, max(a); return ''.join(ABC[v] if v < 43 else ABC[43 + (v - 43) // 91] + ABC[(v - 43) % 91] for v in a)
