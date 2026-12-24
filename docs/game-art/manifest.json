@@ -34,6 +34,11 @@
       "id": "park",
       "name": "놀이공원",
       "path": "public/art/intro/park.webp"
+    },
+    {
+      "id": "isle",
+      "name": "고래섬",
+      "path": "public/art/intro/isle.webp"
     }
   ],
   "lobby": "public/art/intro/lobby.webp",
