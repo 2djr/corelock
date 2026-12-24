@@ -4690,7 +4690,7 @@ function apply(r) {
       else if (by && !['say', 'mark', 'door', 'tp', 'work'].includes(e.t)) { by.castT = now; castAt(by, now); } }
     if (e.t === 'kit') { kitSeen(e.v, now); continue; }
     if (e.t === 'kfx') { const s = SKINS[e.v[2] - 1]; if (s?.t) { // 일반 등급은 무늬뿐
-      fx.push({ v: ['kfx', ...e.v], t: now }); const n0 = s.snd || [520 + e.v[2] * 30, 780 + e.v[2] * 30, 'triangle'], p = { x: e.v[0], y: e.v[1] }, v = Math.max(0, 1 - dist(me, p) / 900); if (s.t > 4) cry(e.v[2], .35 * v, panOf(p)); for (let i = 0; i < 1 + Math.min(3, s.t); i++) chime(n0[0] * (1 + i * .3), (.35 + s.t * .08) * v, panOf(p), i * .07); } continue; } // 스킨 처치 효과
+      fx.push({ v: ['kfx', ...e.v], t: now }); const n0 = s.snd || [520 + e.v[2] * 30, 780 + e.v[2] * 30, 'triangle'], p = { x: e.v[0], y: e.v[1] }, v = Math.max(0, 1 - dist(me, p) / 900); if (s.t === 5) cry(e.v[2], .35 * v, panOf(p)); for (let i = 0; i < 1 + Math.min(3, s.t); i++) chime(n0[0] * (1 + i * .3), (.35 + s.t * .08) * v, panOf(p), i * .07); } continue; } // 스킨 처치 효과
     if (e.t === 'fin') { startFin(e.v); continue; } // 막킬
     if (e.t === 'feat') { if (!tut) featQ = { v: e.v, t: now }; continue; } // 에이스, 클러치
     if (e.t === 'work') { workSound(e.by, e.v); continue; }
@@ -4726,7 +4726,7 @@ function apply(r) {
       const by = others.get(e.by); if (by && dist(by, { x, y }) > 40) fx.push({ z0: by.z, v: ['toss', by.x, by.y, x, y], t: now, c: by.c });
     } else {
       fx.push({ v: [e.t, ...e.v], t: now, c: others.get(e.by)?.c, by: e.by, k: e.t === 'shot' ? others.get(e.by)?.sk : 0 });
-      if (e.t === 'shot' && now - lastGun > 40) { lastGun = now; const from = { x: e.v[0], y: e.v[1] }, o = others.get(e.by); gunSound(dist(me, from), o && o.w, panOf(from), o && o.sk); if (o && S.my && o.t !== S.my.t) lastShot = { ...from, t: now }; flySound(e.v, o && S.my && o.t !== S.my.t); } // 산탄은 한 번만
+      if (e.t === 'shot' && now - lastGun > 40) { lastGun = now; const from = { x: e.v[0], y: e.v[1] }, o = others.get(e.by); gunSound(dist(me, from), o && o.w, panOf(from), o && o.sk, o?.rq); if (o && S.my && o.t !== S.my.t) lastShot = { ...from, t: now }; flySound(e.v, o && S.my && o.t !== S.my.t); } // 산탄은 한 번만
     }
   }
   M.ref = me.z;
@@ -6223,7 +6223,7 @@ let castBusy = false; // 신규 요원의 시전 소리는 남에게도 들리�
 const bakeKits = async () => { if (castBusy || !ac || !S.roster) return; const o = S.roster.find(o => o.t != null && CASTS[o.c] && !SB['c_' + o.c + 'X']); if (o) { castBusy = true; await bakeCasts(o.c); castBusy = false; } };
 const bakeCasts = async c => { for (const k of 'QECX') { const n = 'c_' + c + k; if (ac && SND[n] && !SB[n]) try { await bake(n); } catch {} } }; // 시전 소리: 내 것을 먼저, 나머지는 경기에 나온 요원 것만 하나씩 굽는다
 let baking = Promise.resolve(); // 한 번에 하나씩: 여러 스킨이 모여도 준비 시간이 버벅이지 않는다
-const bakeApex = (deco, all = 1) => { for (const n in SND) if (ac && n.startsWith('x_' + deco) && (all || !n.endsWith('show')) && !(n in SB)) { SB[n] = null; baking = baking.then(() => bake(n)).catch(() => {}); } return baking; }; // all 0: 남의 스킨은 둘러보기 소리를 굽지 않는다
+const bakeApex = (deco, all = 1) => { for (const n in SND) if (ac && n.startsWith('x_' + deco) && (all || !/show\d?$/.test(n)) && !(n in SB)) { SB[n] = null; baking = baking.then(() => bake(n)).catch(() => {}); } return baking; }; // all 0: 남의 스킨은 둘러보기 소리를 굽지 않는다
 let voices = 0, showing, hushT = 0; // hushT: 이때까지 로비 음악을 줄인다
 const sndKind = n => /^[ghf]_|^(whiz|rico|hit|head|kill|hurt|armor|death|heart|knife|stab|draw|blade|magout|magin|slide|shell|pump|bolt|pickup)$/.test(n) ? 'gun' : /^((step|snow|grass|metal)\d|jump|land)$/.test(n) ? 'step' : /^x_|^(chime|reveal|roar|finhit)$/.test(n) ? 'skin'
   : /^c_|^(boom|flash|blind|heal|ping|slowp|root|sil|push|block|warn|pull|crush|hvy|stop|scan|chain|tele|smoke|burn|ice|wall|crash|grav|ward|trap|place)$/.test(n) ? 'skill' : 'info'; // 소리 설정의 갈래. 새 소리는 여기에도 넣는다(없으면 장치·알림)
@@ -6270,10 +6270,10 @@ setInterval(lobbyMusic, 250);
 const panOf = p => Math.sin(Math.atan2(p.y - me.y, p.x - me.x) - yaw) * Math.min(1, Math.hypot(p.x - me.x, p.y - me.y) / 60); // 소리 난 곳이 내 왼쪽인지 오른쪽인지
 // 총마다 다른 소리. 가까우면 날카롭고, 멀면 메아리만 남아 먹먹하다. 내 산탄총과 저격총은 쏜 뒤 장전 손잡이 소리가 이어진다
 let gunN = 0;
-const gunSound = (d, w, pan, k) => { if (!GUNS[w]) w = 'pistol'; const v = Math.max(0, 1 - d / 1600), near = Math.max(0, 1 - d / 900) ** 1.4, s = SKINS[k - 1]?.snd;
+const gunSound = (d, w, pan, k, rq = 0) => { if (!GUNS[w]) w = 'pistol'; const v = Math.max(0, 1 - d / 1600), near = Math.max(0, 1 - d / 900) ** 1.4, s = SKINS[k - 1]?.snd;
   play((gunN++ & 1 ? 'g_' : 'h_') + w, 0.95 * near, pan, { rate: jit(0.035), lp: d ? 15000 * near + 900 : 0 }); if (d > 150) play('f_' + w, 0.9 * v * Math.min(1, d / 700), pan, { rate: jit(0.04) });
   if (!d && w === 'shotgun') play('pump', 0.7, 0, { at: 0.36 }); if (!d && w === 'sniper') play('bolt', 0.8, 0, { at: 0.65 });
-  const x = 'x_' + SKINS[k - 1]?.deco + 'shot'; if (SB[x]) play(x, .55 * near, pan, { rate: x === 'x_organshot' ? [1, 1.26, 1.5, 2, 1.5, 1.26][gunN % 6] : jit(.05) }); else if (s) tone(0.16 * v, s[3], s[0], s[1], s[2], pan); };
+  const x = 'x_' + SKINS[k - 1]?.deco + 'shot' + (k === ZERO ? rq : ''); if (SB[x]) play(x, .55 * near, pan, { rate: x === 'x_organshot' ? [1, 1.26, 1.5, 2, 1.5, 1.26][gunN % 6] : jit(.05) }); else if (s) tone(0.16 * v, s[3], s[0], s[1], s[2], pan); };
 let stepN = 0;
 const stepSound = (d, pan = 0, p = me) => { const v = Math.max(0, 1 - d / 500), k = M && M.floor(p.x, p.y, p.z) > 10 ? curMap === 'mill' ? 'step' : 'metal' : curMap === 'summit' ? 'snow' : curMap === 'garden' ? 'grass' : 'step'; play(k + (1 + stepN++ % (k === 'step' ? 3 : 2)), 1.1 * v, pan, { rate: jit(0.07), lp: d > 260 ? 4000 : 0 }); }; // 바닥에 따라 다른 발소리: 콘크리트, 눈, 풀, 2층 철판
 const at = (name, p, far = 1400, vol = 1, o) => play(name, vol * Math.max(0, 1 - dist(me, p) / far), panOf(p), { lp: 16000 * (1 - dist(me, p) / far / 1.15), ...o }); // 그 자리에서 나는 소리
@@ -6346,7 +6346,7 @@ const zeroHour = id => finNow?.sky && finNow.by === id ? { t: (performance.now()
 function startHour(x, y, n) {
   const f = M.floor(x, y), K = new THREE.Vector3(x, f, y), cam = camera.clone(); if (!S.my?.al && !others.has(watch) && cam.position.y > f + 300) { cam.position.set(x, f + 52, y + 240); cam.lookAt(x, f + 100, y); } // 볼 눈이 없어 지도를 내려다보던 사람만 처치한 자리 앞에 세워 둔다
   const eyeAt = cam.position, dir = K.clone().sub(eyeAt).setY(0), D = 6200; if (dir.length() < 30) cam.getWorldDirection(dir).setY(0); dir.normalize();
-  const off = dir.clone().multiplyScalar(D).setY(D * .43), S0 = Math.tan(75 * Math.PI / 360) * .4 * off.length(), side = new THREE.Vector3(-dir.z, 0, dir.x), ray = new THREE.Raycaster(); ray.camera = cam; ray.far = D; let shut = 0;
+  const off = dir.clone().multiplyScalar(D).setY(D * .39), S0 = Math.tan(75 * Math.PI / 360) * .4 * off.length(), side = new THREE.Vector3(-dir.z, 0, dir.x), ray = new THREE.Raycaster(); ray.camera = cam; ray.far = D; let shut = 0;
   for (const [a, b] of [[0, 1], [0, 0], [0, -.6], [-.5, 0], [.5, 0]]) { ray.set(eyeAt, off.clone().addScaledVector(side, a * S0).add(new THREE.Vector3(0, b * S0, 0)).normalize()); if (ray.intersectObject(mapGroup).some(o => o.object.isMesh && o.object.visible && o.object.material.depthWrite !== false)) shut++; }
   const low = lowRoof(x, y); finGroup.clear(); finGroup.add(zeroSky().root); return { sky: 1, five: n > 4, K, off, S: S0, eye: cam, room: shut > 2 && { C: new THREE.Vector3(x, f + 52 * low, y), S: 36 * low } };
 }
@@ -6568,7 +6568,7 @@ function say(i) { if (S && S.my && S.my.t != null && S.ph !== 'lobby') { send({ 
 cv.addEventListener('wheel', e => { e.preventDefault(); if (Math.abs(e.deltaY) >= 50) me.knife = e.deltaY > 0; }, { passive: false }); // 휠 아래 근접 무기, 위 총. 트랙패드가 살짝 밀린 것은 무시
 const MOVE = { KeyW: [1, 0], KeyS: [-1, 0], KeyD: [0, 1], KeyA: [0, -1], ArrowUp: [1, 0], ArrowDown: [-1, 0] };
 const TURN = { ArrowLeft: -1, ArrowRight: 1 }; // 트랙패드로 돌리기 불편할 때를 위한 키보드 회전
-function inspect() { insT = me.rl > 0 ? 0 : performance.now(); const n = SKINS[((me.knife ? bag.eq.knife : S?.my?.sk) || 0) - 1]; if (n?.snd && n.deco !== 'ram') setTimeout(() => insT && tone(.14, .5, n.snd[0], n.snd[1], n.snd[2]), 900); if (n && insT && SB['x_' + n.deco + 'show']) { showing?.stop(); showing = play('x_' + n.deco + 'show', 1.1); } else if (n?.deco === 'dragon') setTimeout(() => insT && play('roar', 1.1), 3300); } // 총 살펴보기 (Y)
+function inspect() { insT = me.rl > 0 ? 0 : performance.now(); const n = SKINS[((me.knife ? bag.eq.knife : S?.my?.sk) || 0) - 1]; if (n?.snd && n.deco !== 'ram' && n.t < 6) setTimeout(() => insT && tone(.14, .5, n.snd[0], n.snd[1], n.snd[2]), 900); const show = 'x_' + n?.deco + 'show' + (n?.deco === 'zero' ? S.my?.rq || 0 : ''); if (insT && SB[show]) { showing?.stop(); showing = play(show, 1.1); } else if (n?.deco === 'dragon') setTimeout(() => insT && play('roar', 1.1), 3300); } // 총 살펴보기 (Y)
 addEventListener('keydown', e => {
   if(lobbyOpen && !ADMIN){ if(e.code==='Escape'){if(pull)pullNext(true);else openView('home');}return; }
   if ($('menu').open || e.target.tagName === 'INPUT') return;
@@ -7482,7 +7482,7 @@ function shoot() {
     if (wallId) send({ t: 'bhit', id: wallId });
     if (hit && !hitDecoy(hit)) { send({ t: 'hit', target: hit, part, mk: me.markT > 0 ? 1 : 0, fb: me.fireT > 0 ? 1 : 0 }); me.markT = 0; hitMark = { part, id: hit, t: performance.now() }; hitSound(part); }
   }
-  kick = 1; shotAt = performance.now(); shotN++; insT = 0; gunSound(0, me.w, 0, S.my?.sk); if (wp.kick && !steady()) pitch = Math.min(1.3, pitch + wp.kick); // 대구경 권총처럼 한 발마다 총구가 튀는 총
+  kick = 1; shotAt = performance.now(); shotN++; insT = 0; gunSound(0, me.w, 0, S.my?.sk, S.my?.rq); if (wp.kick && !steady()) pitch = Math.min(1.3, pitch + wp.kick); // 대구경 권총처럼 한 발마다 총구가 튀는 총
   if (wp.auto && !steady()) { // 연사 반동: 늘 같은 모양으로 튄다 (위로 솟은 뒤 왼쪽, 오른쪽으로 흔들림). 마우스를 반대로 당기면 잡을 수 있다
     const n = me.burst++, r = RECOIL[n] || [(Math.floor((n - RECOIL.length) / 4) % 2 ? -0.012 : 0.012), 0.006];
     yaw += r[0]; pitch = Math.min(1.3, pitch + r[1]); me.heat = Math.min(8, me.heat + 1);
