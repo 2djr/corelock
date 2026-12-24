@@ -13,7 +13,7 @@ const SEASON = {
     ember: '모르니까 열어 봐야죠. 겁난다고 덮어 둘 수는 없잖아요.', fuse: '진짜로, 이번엔 나 아니라니까!', howser: '그날 조명탄을 쐈다. 그림자가 하나 더 있었지.', mirror: '내 분신은 넷이야. 그런데 어제는 다섯이 달렸어.',
     pleat: '종이배를 접어 띄웠더니, 물길을 거슬러 코어 쪽으로 가더라.', tally: '장부가 안 맞아. 총 서른 자루를 빌려줬는데 서른한 자루가 돌아왔어.', nacre: '잠망경으로 바다 밑을 봤어. 거기도 푸른빛이 있던데.', kiln: '깨진 자리는 금으로 이으면 됩니다. 코어도 그럴까요?',
     spindle: '줄 하나로 다 이어져 있어. 한쪽을 당기면 여섯 곳이 흔들려.', ratchet: '기계는 이유 없이 안 멈춰. 누가 멈춘 거야.', chime: '종이 저절로 울렸어요. 똑, 똑, 똑, 세 번.', ink: '벽에 그린 적 없는 그림이 생겼어. 문 그림이야.',
-    keel: '40년 배를 탔지만, 땅 밑에서 부는 폭풍은 처음이군.', moth: '등불은 거짓말을 못 해요. 숨어 있어도 그림자는 남거든요.',
+    keel: '40년 배를 탔지만, 땅 밑에서 부는 폭풍은 처음이군.', moth: '등불은 거짓말을 못 해요. 숨어 있어도 그림자는 남거든요.', zero: '잠깐 문을 잡고 있었을 뿐이야. 3초쯤.',
   },
   // 화마다: [맵, 제목, [말하는 사람('' = 이야기), 말, 일어나는 일]...]. 일: dark 불이 꺼짐, light 다시 켜짐, shake 흔들림, knock 두드림
   eps: [
@@ -142,7 +142,7 @@ function cue(act) { const s = H.sound(); if (!s) return; const [c, to, v] = s, g
 
 // ---- 예고 영상: 시각 t(초)만 넣으면 그 장면을 그린다. 1280x720 칸 기준 ----
 const LEN = 50, W = 1280, HH = 720, FONT = '"Pretendard Variable", "Noto Sans KR", sans-serif', ICE = '#7df4e5', RED = '#ff5345', BLUE = '#58acff';
-const SCENES = ['core', 'cross', 'garden', 'harbor', 'depot', 'summit', 'mill', 'cliff', 'beam', 'key'], CAST = Object.keys(SEASON.says), pics = {}, dim = {};
+const SCENES = ['core', 'cross', 'garden', 'harbor', 'depot', 'summit', 'mill', 'cliff', 'beam', 'key'], CAST = Object.keys(SEASON.says).filter(id => id !== 'zero'), pics = {}, dim = {};
 const load = () => Promise.all([...SCENES, ...CAST].map(n => pics[n] ||= new Promise(r => { const g = new Image(); g.onload = () => r(pics[n] = g); g.onerror = () => r(pics[n] = null); g.src = art(n); })));
 const cl = v => v < 0 ? 0 : v > 1 ? 1 : v, S = (t, a, b) => { t = cl((t - a) / (b - a)); return t * t * (3 - 2 * t); }, OUT = (t, a, d) => 1 - (1 - cl((t - a) / d)) ** 3, H1 = i => { const v = Math.sin(i * 127.1) * 43758.5453; return v - Math.floor(v); };
 const tint = (n, col, a) => dim[n + col + a] ||= (() => { const g = pics[n], c = document.createElement('canvas'); c.width = g.width; c.height = g.height; const x = c.getContext('2d'); x.drawImage(g, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = a; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); return c; })(); // 사람 그림에 색을 입혀 둔다

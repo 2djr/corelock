@@ -73,10 +73,11 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
   ].forEach(([gr, key, how, goals, names], i) => steps(201 + i * 5, gr, key, how, goals, names));
   guns.forEach(([w, g], i) => steps(501 + i * 5, 'gun', 'k_' + w, g + '으로 #킬 하기', [10, 50, 200, 600, 1500], [' 입문', ' 애호가', ' 전문가', ' 달인', '의 전설'].map(e => g.split(' ')[0] + e)));
   maps.forEach(([m, g], i) => steps(601 + i * 5, 'map', 'wm_' + m, g + ' 맵에서 #번 이기기', [1, 5, 20, 50, 120], [g + ' 탐험가', g + ' 지킴이', g + ' 정복자', g + '의 주인', g + '의 전설']));
+  const from = '2026-12-30T00:00:00+09:00'; // 이때부터 프로필에 보인다: 시즌 2의 배너와 칭호, 제로의 것(코어로는 안 판다)
   ids.forEach((id, i) => {
-    CARDS[101 + i] = { n: name(id), a: id, t: 2, cost: COST[2], how: '숙련도 ' + CHAR_PT + '이면 무료', now: st => st.pt(id), goal: CHAR_PT };
-    TITLES[101 + i] = { n: name(id) + ' 장인', t: 3, how: name(id) + ' 숙련도 ' + MASTER_PT, now: st => st.pt(id), goal: MASTER_PT, gr: 'char' };
-    steps(701 + i * 5, 'char', 'wc_' + id, name(id) + ' 캐릭터로 #번 이기기', [1, 5, 15, 40, 100], [name(id) + ' 새내기', name(id) + ' 단골', name(id) + ' 에이스', name(id) + ' 영웅', name(id) + '의 전설']);
+    CARDS[101 + i] = { n: name(id), a: id, t: 2, ...(id === 'zero' ? { from, how: '숙련도 ' + CHAR_PT } : { cost: COST[2], how: '숙련도 ' + CHAR_PT + '이면 무료' }), now: st => st.pt(id), goal: CHAR_PT };
+    TITLES[101 + i] = { n: name(id) + ' 장인', t: 3, from: id === 'zero' ? from : undefined, how: name(id) + ' 숙련도 ' + MASTER_PT, now: st => st.pt(id), goal: MASTER_PT, gr: 'char' };
+    steps(701 + i * 5, 'char', 'wc_' + id, name(id) + ' 캐릭터로 #번 이기기', [1, 5, 15, 40, 100], [name(id) + ' 새내기', name(id) + ' 단골', name(id) + ' 에이스', name(id) + ' 영웅', name(id) + '의 전설']); if (id === 'zero') for (let k = 0; k < 5; k++) TITLES[701 + i * 5 + k].from = from;
   });
   // 클랜 전용: 지금 들어 있는 클랜의 레벨(st.clan)과 클랜전 승리(st.cw)로 열린다. 클랜을 나가면 다시 잠기고, 뽑기나 코어로는 못 얻는다
   [['새벽의 깃발', 'clan-dawn', 2, 'spark', 2], ['오로라 깃발', 'clan-night', 3, 'star', 5], ['황금 깃발', 'clan-gold', 4, 'spark', 10]].forEach(([n, a, t, p, lv], i) => { CARDS[201 + i] = { n, a, t, p, how: `클랜 레벨 ${lv}`, now: st => st.clan || 0, goal: lv }; });
@@ -89,7 +90,6 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
   // 시즌 패스에서 받는 것(pass): 받으면 산 것처럼 bag.cs에 적힌다. 번호는 pass.js의 보상표와 같다
   [['깨어난 코어', 'awake', 3, 'spark', 5], ['서른한 번째 신호', 'signal', 4, 'snow', 13]].forEach(([n, a, t, p, w], i) => { CARDS[311 + i] = { n, a, t, p, b: 'on', pass: 1, how: `시즌 1 패스 ${w}승` }; });
   [['정전을 본 사람', 2, 3], ['3초를 세는 사람', 3, 9]].forEach(([n, t, w], i) => { TITLES[921 + i] = { n, t, pass: 1, how: `시즌 1 패스 ${w}승`, gr: 'pass' }; });
-  const from = '2026-12-30T00:00:00+09:00'; // 이때부터 프로필에 보인다
   CARDS[313] = { n: '켜진 창문', a: 'window', t: 4, p: 'spark', b: 'on', pass: 1, from, how: '시즌 2 패스 8승' };
   [['문 앞에 선 사람', 2, 3], ['거꾸로 걷는 사람', 3, 7]].forEach(([n, t, w], i) => { TITLES[923 + i] = { n, t, pass: 1, from, how: `시즌 2 패스 ${w}승`, gr: 'pass' }; });
   // 칭호의 배지: art/card-badges.webp에서 몇 번째 칸인지(docs/game-art의 연결 목록과 같다). 상점 칭호는 도전 과제가 아니라 배지가 없다
