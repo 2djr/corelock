@@ -1,8 +1,8 @@
 // 시즌: 이야기(6화), 캐릭터마다 한마디, 맵마다 한 줄, 예고 영상. 그림은 art/season-*.webp(tools/season_art.py)이고, 누가 볼 때만 받는다.
 // 시즌 2부터는 그 시즌의 글과 영상만 다른 파일(season2.js, season3.js)에 두고 window.seasonNext로 넘긴다. 보여 주는 화면과 악기는 여기 것을 함께 쓴다.
 // seasonNext: SEASON과 같은 글 + { key 읽은 화를 적는 이름, own 'art/season3-'처럼 이 시즌에만 있는 그림 앞말, pics 그 그림들, names 이야기에만 나오는 사람, last 마지막 말, scenes, draw(x, t, 그리는 도구), score, lay, LOOP }
-{
-const NEXT = /[?&]story=/.test(location.search) ? null : window.seasonNext, ONE = {
+window.seasonOf = NEXT => { // NEXT가 없으면 시즌 1
+const ONE = {
   n: '시즌 1', name: '깨어난 코어', end: '2026-12-29', // 이날 밤 12시(한국 시간)까지
   about: '코어는 땅속에 잠든 푸른 수정입니다. 여섯 곳에 하나씩 있고, 도시의 불은 모두 코어에서 나옵니다. 코어록 요원들은 오랫동안 그 코어를 잠가 지켜 왔습니다. 12월의 어느 밤, 여섯 코어가 한꺼번에 꺼지기 전까지는요.',
   map: { depot: '정전이 시작된 곳', cross: '3초가 사라진 거리', garden: '두 편으로 갈라선 곳', harbor: '폭풍과 함께 열 명이 내린 곳', mill: '발소리가 끊긴 곳', park: '3초가 지나도 음악이 멈추지 않은 곳', summit: '서른한 번째 신호가 잡힌 곳' },
@@ -256,14 +256,22 @@ async function tune() { // 앞 TAIL초를 끝의 여운에 겹쳐 두어, TAIL�
   const c = new OfflineAudioContext(2, (LOOP + TAIL) * TRATE, TRATE), g = c.createGain(); g.gain.value = .35; g.connect(c.destination); lay(band(c, g)); const b = await c.startRendering();
   for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch), n = Math.round(LOOP * TRATE); for (let i = n; i < d.length; i++) d[i] += d[i - n]; } return b;
 }
-async function trailer() {
-  const d = $$('dialog', 'trailer'), cv = $$('canvas'), shut = $$('button', 'shut', '닫기'), wait = $$('p', '', '예고 영상을 불러오는 중'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `${SEASON.n} ${SEASON.name} 예고 영상`); cv.hidden = true; d.append(cv, wait, shut); d.onkeydown = e => e.stopPropagation(); document.body.append(d);
-  const snd = H.sound(); let g, raf = 0, off = false; shut.onclick = () => d.close(); d.onclose = () => { off = true; cancelAnimationFrame(raf); g?.disconnect(); d.remove(); for (const k in dim) delete dim[k]; }; d.showModal(); shut.focus();
-  await Promise.all([load(), document.fonts?.load(`900 40px ${FONT}`, '코어가 깨어났다' + SEASON.name).catch(() => {})]); if (off) return;
+async function trailer(_, once) { // once: 건너뛸 수 없는 첫 공개. 틀어도 되면 true가 되는 약속을 넘기면, 끝까지 봤을 때 true를 돌려준다
+  const d = $$('dialog', 'trailer'), cv = $$('canvas'), shut = $$('button', 'shut', '닫기'), wait = $$('p', '', '예고 영상을 불러오는 중'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `${SEASON.n} ${SEASON.name} 예고 영상`); cv.hidden = true; d.append(cv, wait); d.onkeydown = e => { e.stopPropagation(); if (once && e.key === 'Escape') e.preventDefault(); }; document.body.append(d);
+  if (once) { d.setAttribute('closedby', 'none'); d.oncancel = e => e.preventDefault(); once.then(ok => ok || d.close()); } else d.append(shut);
+  const snd = H.sound(); let g, raf = 0, off = false, done = false; shut.onclick = () => d.close(); d.onclose = () => { off = true; cancelAnimationFrame(raf); g?.disconnect(); d.remove(); for (const k in dim) delete dim[k]; }; d.showModal(); if (!once) shut.focus();
+  const late = once && setTimeout(() => d.close(), 40000); // 그림을 못 받으면 가두지 않고 첫 화면을 보여 준다
+  await Promise.all([load(), document.fonts?.load(`900 40px ${FONT}`, '코어가 깨어났다' + SEASON.name).catch(() => {}), once]); clearTimeout(late); if (!d.open) return;
+  if (once && snd && snd[0].state !== 'running') { // 브라우저는 한 번 눌러야 소리를 내 준다
+    wait.textContent = '화면을 누르면 예고 영상이 시작됩니다'; await new Promise(r => { d.onclick = r; d.addEventListener('keydown', e => e.key !== 'Escape' && r()); d.addEventListener('close', r); });
+    if (!d.open) return; await Promise.race([snd[0].resume(), new Promise(r => setTimeout(r, 500))]);
+  }
   const k = Math.min(1.5, Math.max(.75, innerWidth * Math.min(devicePixelRatio, 1.5) / W)); cv.width = W * k; cv.height = HH * k; const x = cv.getContext('2d', { alpha: false }); x.imageSmoothingQuality = 'medium'; wait.remove(); cv.hidden = false;
   if (snd) { g = snd[0].createGain(); g.gain.value = snd[2] * .5; g.connect(snd[1]); score(snd[0], g); }
-  const t0 = performance.now() + 50; const tick = () => { const t = (performance.now() - t0) / 1000; if (t >= LEN) return d.close(); x.setTransform(k, 0, 0, k, 0, 0); draw(x, Math.max(0, t)); raf = requestAnimationFrame(tick); }; tick();
+  const t0 = performance.now() + 50; const tick = () => { const t = (performance.now() - t0) / 1000; if (t >= LEN) { done = true; return d.close(); } x.setTransform(k, 0, 0, k, 0, 0); draw(x, Math.max(0, t)); raf = requestAnimationFrame(tick); }; tick();
+  if (once) return new Promise(r => d.addEventListener('close', () => r(done)));
 }
 const shut = () => { for (const d of document.querySelectorAll('dialog.scene, dialog.trailer')) d.close(); }; // 경기가 시작되면 화면이 부른다
-window.season = { ...SEASON, story, scene, trailer, shut, draw, score, load, LEN, tune, lay, LOOP, TAIL, hook: o => { H = o; } };
-}
+return { ...SEASON, story, scene, trailer, shut, draw, score, load, LEN, tune, lay, LOOP, TAIL, hook: o => { H = o; } };
+};
+window.season = window.seasonOf(/[?&]story=/.test(location.search) ? null : window.seasonNext);
