@@ -108,6 +108,25 @@ use(MAPS1);
   use(MAPS1); console.log('제로의 스킬 네 가지 점검 통과');
 }
 
+{ // 페로: 휘는 총열, 돌아오는 고철, 철판 딛기, 맞물리는 철벽
+  use(MAPS); const T0 = 1e6; let n = 0, map = 'depot';
+  const room = () => { const r = sb.newRoom(); Object.assign(r, { map, ph: 'live', end: T0 + 9e4, sp: 1, zt: T0 }); r.add = (t, x, y, a = 0) => { const id = 'f' + ++n; r.pl[id] = { n: id, t, c: 'ferro', x, y, z: 0, gz: 0, a, hp: 100, al: true, k: 0, d: 0, cr: 0, w: 'rifle', sk: [1, 1, 1], u: 4, seen: 1e12, rs: 0 }; return id; }; return r; };
+  const go = (r, id, now, me = {}, evs = []) => sb.step(r, id, me, evs, now), O = (() => { for (map in MAPS) { const m = MAPS[map], r = room(); for (let y = 300; y < m.H - 300; y += 30) for (let x = 300; x < m.W - 900; x += 30) if ([-150, -90, -30, 30, 90, 150].every(o => sb.clear(r, x, y + o, x + 600, y + o)) && [0, 150, 300, 450, 600].every(o => [-120, 0, 120].every(v => (!m.ground || m.ground(x + o, y + v) === 0) && !sb.inWall(r, x + o, y + v, 30)))) return { x, y }; } })();
+  { const r = room(), A = r.add(0, O.x, O.y), B = r.add(1, O.x + 500, O.y), C = r.add(1, O.x + 300, O.y + 90), F = r.add(0, O.x + 200, O.y); go(r, A, T0, {}, [{ t: 'use', k: 0 }]); // Q: 겨눈 적 하나만 3초
+    assert(go(r, B, T0 + 100).kit.coil && !go(r, C, T0 + 100).kit.coil && !go(r, F, T0 + 100).kit.coil); assert(!go(r, B, T0 + 3010).kit.coil, '3초면 풀린다'); }
+  { const r = room(), A = r.add(0, O.x, O.y), hit = r.add(1, O.x + 200, O.y + 20), off = r.add(1, O.x + 200, O.y + 60), mate = r.add(0, O.x + 100, O.y), past = r.add(1, O.x + 440, O.y); sb.kitCast(r, A, r.pl[A], 1, T0, 380); // E: 고철에서 지금 내 자리까지의 줄 위에 있는 적만, 한 번
+    go(r, A, T0 + 1450); assert.strictEqual(r.pl[hit].hp, 100, '돌아오기 전에는 안 다친다'); go(r, A, T0 + 1510); go(r, A, T0 + 1600); assert.deepStrictEqual([hit, off, mate, past].map(i => r.pl[i].hp), [50, 100, 100, 100]); assert(!r.tools.some(z => z.end > T0 + 1600) && r.ev.some(e => e.t === 'yank'));
+    const w = room(), a = w.add(0, O.x, O.y), b = w.add(1, O.x + 100, O.y); sb.kitCast(w, a, w.pl[a], 1, T0, 380); w.br.push({ id: 1, team: 1, hp: 250, r: [O.x + 200, O.y - 60, 18, 120], z: 0, end: T0 + 9e4 }); go(w, a, T0 + 1510); assert.strictEqual(w.pl[b].hp, 100, '벽을 만나면 멈춘다');
+    const d = room(), p = d.add(0, O.x, O.y), q = d.add(1, O.x + 200, O.y); d.add(0, O.x, O.y + 90); sb.kitCast(d, p, d.pl[p], 1, T0, 380); d.pl[p].al = false; go(d, p, T0 + 1510); assert.strictEqual(d.pl[q].hp, 100, '내가 쓰러지면 안 돌아온다'); }
+  { const r = room(), A = r.add(0, O.x, O.y), P = r.pl[A], pos = z => ({ sp: sb.tok(r, P), x: O.x, y: O.y, z, a: 0 }); r.add(1, O.x + 600, O.y); go(r, A, T0, pos(0)); sb.kitCast(r, A, P, 2, T0); for (let t = 50; t <= 1000; t += 50) go(r, A, T0 + t, pos(Math.min(50, t / 6))); // C: 4초 동안만 50까지 떠 있을 수 있다
+    assert.strictEqual(P.z, 50); assert(go(r, A, T0 + 1000, pos(50)).kit.plate === 3000); for (let t = 1050; t <= 5200; t += 50) go(r, A, T0 + t, pos(50)); assert(P.z <= 40, '끝나면 더 못 떠 있는다'); assert.strictEqual(go(r, A, T0 + 5300, pos(0)).kit.plate, 0); }
+  for (const a of [0, Math.PI / 2]) { const at = (u, v) => a ? [O.x + 300 + v, O.y + u] : [O.x + 300 + u, O.y + v], r = room(), A = r.add(0, ...(a ? [O.x + 300, O.y - 100] : [O.x, O.y]), a), base = a ? 100 : 300, S = r.add(1, ...at(0, 60)), M = r.add(0, ...at(20, -5)), out = r.add(1, ...at(a ? 260 : 220, 0)); // X: 1.2초 뒤에만 문다. 우리 편은 밀리기만 하고, 닫힌 자리에 벽이 남는다
+    sb.kitCast(r, A, r.pl[A], 3, T0, base); go(r, A, T0 + 1150); assert(r.pl[S].hp === 100 && !r.br.length); go(r, A, T0 + 1210); assert.deepStrictEqual([S, M, out].map(i => r.pl[i].hp), [10, 100, 100]); assert.strictEqual(r.br.length, 1);
+    const w = r.br[0].r; assert((w[2] > w[3]) === !a, '바라보는 쪽으로 길다'); assert(![S, M].some(i => sb.inWall(r, r.pl[i].x, r.pl[i].y, 12)), '벽 속에 끼지 않는다'); go(r, A, T0 + 6300); assert(!r.br.length); }
+  { const r = room(), A = r.add(0, O.x, O.y), E = r.add(0, O.x + 145, O.y - 15); sb.kitCast(r, A, r.pl[A], 3, T0, 300); go(r, A, T0 + 1210); assert(r.br.length === 1 && Math.abs(r.pl[E].y - O.y) > 22 && r.pl[E].hp === 100, '벽 끝에 걸친 사람은 비켜 서고 벽은 남는다'); }
+  use(MAPS1); console.log('페로의 스킬 네 가지 점검 통과');
+}
+
 // 규칙 점검
 sb.LINE = 0; // 첫 라운드의 카드 소개 시간은 '프로필 카드 점검'에서만 본다
 const s = sb.newRoom(); let t = 1000, a, b;
@@ -289,7 +308,7 @@ for (const bm of ['cross', 'harbor', 'summit', 'mill', 'park']) for (let tries =
   for (let i = 0; i < 11; i++) ids.push(sb.step(r, '', {}, [{ t: 'pick', team: i % 2, char: 'bolt' }], 1).id);
   for (const tm of [0, 1]) { const cs = ids.map(i => r.pl[i]).filter(p => p.t === tm).map(p => p.c); assert.strictEqual(cs.length, 5); assert.strictEqual(new Set(cs).size, 5); }
   assert.strictEqual(r.pl[ids[10]].t, null, '11번째는 팀이 꽉 차서 못 들어감');
-  assert.strictEqual(Object.keys(sb.CD_OK).length, 31);
+  assert.strictEqual(Object.keys(sb.CD_OK).length, 32);
   sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], 2); assert.strictEqual(r.ph, 'prep');
 }
 use(MAPS1);
@@ -543,7 +562,7 @@ console.log('규칙 점검 통과');
     sb.kitCast(r, me, P, k, tt, 60);
     const o = sb.step(r, foe, { q: q0 }, [], tt), e = o.ev.filter(v => v.t === 'kit'); assert.strictEqual(e.length, 1, c + k + ': 상대가 시전을 한 번 들어야 함'); assert.strictEqual(e[0].v[0], me); assert.strictEqual(e[0].v[1], k); assert(e[0].v.slice(2, 6).every(Number.isFinite), c + k);
     for (const z of o.tools) seen.add(z[3]); for (const w of o.br) if (w[7]) seen.add(w[7]); for (const i of all) client.forEach((v, n) => { if (o.pl.find(q => q[0] === i)[19] & 1024 << n) used.push(v); });
-    if (o.tools.length + o.br.filter(w => w[7]).length === 0 && !['tally0', 'tally1', 'spindle0', 'spindle1', 'kiln1', 'zero0', 'zero2', 'zero3'].includes(c + k)) assert(r.tools.length || all.some(i => client.some(v => r.pl[i][v] > tt)), c + k + ': 남는 것이 없음');
+    if (o.tools.length + o.br.filter(w => w[7]).length === 0 && !['tally0', 'tally1', 'spindle0', 'spindle1', 'kiln1', 'zero0', 'zero2', 'zero3', 'ferro0', 'ferro2'].includes(c + k)) assert(r.tools.length || all.some(i => client.some(v => r.pl[i][v] > tt)), c + k + ': 남는 것이 없음');
   }
   const src = n => html.slice(html.indexOf(`const ${n} = `), html.indexOf('\n}', html.indexOf(`const ${n} = `))), draw = src('KITDRAW'), walls = html.match(/const WALK = .*/)[0];
   for (const k of seen) assert(new RegExp(`\\b${k}[(:]`).test(draw + walls), k + ': 화면에 그리는 그림이 없음');
@@ -564,7 +583,7 @@ console.log('규칙 점검 통과');
     sb.step(r, me, {}, [k < 3 ? { t: 'use', k } : { t: 'ult' }], tt); const h = heard(foe); assert.strictEqual(h.length, 1, c + k); assert.deepStrictEqual([h[0].v[0], h[0].v[1]], [me, k]); assert(h[0].v.every(v => v != null)); assert.strictEqual(heard(me).length, 0, c + k + ': 내게 되돌아오지 않음'); }
   P.sk = [0, 0, 0]; P.u = 0; const q0 = r.seq; sb.step(r, me, {}, [{ t: 'use', k: 0 }, { t: 'ult' }], tt); assert(!sb.step(r, foe, { q: q0 }, [], tt).ev.some(v => v.t === 'kit'), '못 쓰면 알리지 않음');
   const cut = n => { const i = html.indexOf(`const ${n} = `); return html.slice(i, html.indexOf('\n', i)); }, keys = [...cut('SNEAK').matchAll(/'(\w+)'/g)].map(m => m[1]).concat([...html.slice(html.indexOf('const BUFFX = {'), html.indexOf('function kitSeen')).matchAll(/^  (\w+): \[/gm)].map(m => m[1])); assert(keys.length > 20);
-  for (const k of keys) assert(old.includes(k.slice(0, -1)) && '0123'.includes(k.at(-1)), k);
+  for (const k of keys) assert(Object.keys(sb.CD_OK).includes(k.slice(0, -1)) && '0123'.includes(k.at(-1)), k);
   const models = html.slice(html.indexOf('const KITMODEL'), html.indexOf('const kitGeos')); for (const m of cut('KITUSE').matchAll(/'(\w+)'/g)) assert(new RegExp(`\\b${m[1]}: a =>`).test(models), m[1] + ': 모형이 없음');
   console.log('기존 요원 스킬이 상대에게 들리는지 점검 통과');
 }
@@ -878,7 +897,7 @@ console.log('규칙 점검 통과');
   const pick = (from, to) => html.slice(html.indexOf(from), html.indexOf(to, html.indexOf(from)));
   const shapes = [...pick('const VXK = {', '\n};').matchAll(/^  (\w+): \(/gm)].map(m => m[1]), hue = eval('(' + pick('const HUE = ', ';\n').slice(12) + ')'), zone = eval('(' + pick('const ZONEHUE = ', ';\n').slice(16) + ')'), floor = eval('(' + pick('const FLRK = ', ';\n').slice(13) + ')');
   assert.equal(shapes.length, 16);
-  const chars = [...pick('const CHARS = {', '\n};').matchAll(/^  (\w+): \{ name/gm)].map(m => m[1]); assert.equal(chars.length, 31);
+  const chars = [...pick('const CHARS = {', '\n};').matchAll(/^  (\w+): \{ name/gm)].map(m => m[1]); assert.equal(chars.length, 32);
   for (const c of chars) assert(hue[c] && hue[c].length === 4 && shapes.includes(hue[c][3]), c + ' 빛깔');
   for (const m of html.matchAll(/\bemit\('(\w+)'/g)) assert(shapes.includes(m[1]), '없는 입자 모양 ' + m[1]);
   for (const m of html.matchAll(/\bdisc\('(\w+)'/g)) assert(m[1] in floor, '없는 바닥 무늬 ' + m[1]);
@@ -973,7 +992,7 @@ console.log('규칙 점검 통과');
 { // 캐릭터 모두 체형·옷 표에 있어야 모형이 만들어진다
   const table = n => { const a = html.indexOf(`const ${n} = {`); assert(a >= 0, n); return vm.runInNewContext(`(${html.slice(html.indexOf('{', a), html.indexOf('\n};', a) + 2)})`); };
   const ids = Object.keys(table('SUIT')).sort();
-  assert.equal(ids.length, 31);
+  assert.equal(ids.length, 32);
   for (const n of ['SCULPT', 'COSTUME']) assert.deepEqual(Object.keys(table(n)).sort(), ids, n);
   console.log('캐릭터 체형·옷 표 점검 통과');
 }
