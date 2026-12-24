@@ -71,7 +71,8 @@ window.breathFin = (THREE, renderer) => {
   }
   // n = { at 처치한 자리, M 1미터의 길이, five 5단계인지, view 카메라가 서는 쪽 }, map() 맵과 하늘만 그리기, folk() 사람과 총만 덧그리기
   function draw(n, T, camera, { map, folk, few }) {
-    const { at, M = 24 } = n, auto = renderer.autoClear; renderer.getDrawingBufferSize(size); camera.updateMatrixWorld();
+    const { at, M = 24 } = n, auto = renderer.autoClear, near = camera.near; renderer.getDrawingBufferSize(size); camera.updateMatrixWorld();
+    if (!n.fov) { camera.near = mix(near, 6 * M, hump(T, 1.25, 1.6, 2.8, 3)); camera.updateProjectionMatrix(); } // 지붕 덮인 길에서 솟아오를 때 지붕 속이 보이지 않게 코앞을 걷어 낸다
     cam.position.copy(camera.position).sub(at).divideScalar(M); cam.quaternion.copy(camera.quaternion); cam.fov = n.fov || camera.fov; cam.aspect = camera.aspect; cam.near = n.fov ? .1 : camera.near / M; cam.far = n.fov ? 400 : camera.far / M; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); const eye = cam.position, u = sheet.material.uniforms, v = n.view ?? 0;
     U.T.value = T; U.eye.value.copy(eye); U.me.value.copy(eye); U.lev.value = T < 3.6 ? mix(75, -30, sm(T, .75, 2.15)) : -30; U.ink.value = T < BITE ? 0 : 1; U.open1.value = T > BLOW ? 380 * ((T - BLOW) / .75) ** 1.7 : 0;
     const swim = T > PATH[0][0] && T < BITE + .06; whale.visible = swim; if (swim) { const s = wayAt(T), p = way.getPoint(s), d = way.getTangent(s), put = o => V(-Math.cos(v) * o.x - Math.sin(v) * o.z, o.y, -Math.sin(v) * o.x + Math.cos(v) * o.z), w = put(p), f = put(d); whale.position.copy(w); whale.quaternion.setFromRotationMatrix(LOOK.lookAt(f, V(), V(0, 1, 0)).multiply(FLIP)); whale.scale.setScalar(WS); whale.material.uniforms.k.value = T * 5; whale.material.uniforms.gape.value = sm(T, 2.85, 3.3); U.wh.value.copy(w); U.wd.value.copy(f); } else U.wh.value.set(0, 999, 0);
@@ -82,7 +83,7 @@ window.breathFin = (THREE, renderer) => {
     const c = cloud.material.uniforms, spray = T >= BLOW; c.kind.value = +spray; c.a.value = spray ? 1 - sm(T, 5.8, 6.15) : .8 * hump(T, .9, 1.5, 3.3, 3.5); c.tall.value = size.y / 2 * cam.projectionMatrix.elements[5]; cloud.visible = c.a.value > .01; dots.setDrawRange(0, few ? 500 : spray ? n.five ? NP : 1700 : 700); rain.material.uniforms.a.value = hump(T, 5.05, 5.35, 6.0, 6.45); rain.visible = rain.material.uniforms.a.value > .01; rainG.instanceCount = few ? 200 : 700;
     jaw.material.uniforms.a.value = sm(T, 3.22, BITE); jaw.material.uniforms.asp.value = cam.aspect; jaw.visible = T > 3.22 && T < BITE + .10; if (T > BITE) jaw.material.uniforms.a.value = 1;
     flash.material.uniforms.a.value = .4 * hump(T, CUT - .1, CUT - .01, CUT + .01, CUT + .2) + (n.five ? .85 : .7) * hump(T, BLOW - .03, BLOW + .02, BLOW + .05, BLOW + .4) + .45 * hump(T, 6.05, BACK - .02, BACK + .02, 6.42); flash.visible = flash.material.uniforms.a.value > .004;
-    renderer.render(back, cam); renderer.render(world, cam); folk(); renderer.autoClear = auto;
+    renderer.render(back, cam); renderer.render(world, cam); folk(); renderer.autoClear = auto; if (!n.fov) { camera.near = near; camera.updateProjectionMatrix(); }
   }
   const gone = (r, T) => T > 1.2 && T < 4.9; // 사람은 물에 잠길 때 사라졌다가 숨과 함께 돌아온다
   const clear = T => 1 + 5 * hump(T, .8, 1.2, 5.6, 6.1); // 안개를 이만큼 멀리 민다
