@@ -68,7 +68,7 @@ use(MAPS1);
   console.log('서버가 처리하는 48개 스킬과 미스트·등불·반향 조건 점검 통과');
 }
 
-{ // 제로: 멈춘 연막, 밀린 3초, 멈추면 잠김, 모두 열림
+{ // 제로: 멈춘 연막, 밀린 3초, 자리 맞바꾸기, 모두 열림
   use(MAPS); const T0 = 1e6, wide = Object.keys(MAPS).map(id => ({ id, m: MAPS[id] }));
   const room = (map = 'depot') => { const r = sb.newRoom(); Object.assign(r, { map, ph: 'live', end: T0 + 9e4, sp: 1, zt: T0 }); let n = 0;
     r.add = (t, x, y, a = 0, c = 'zero') => { const id = 'z' + ++n; r.pl[id] = { n: id, t, c, x, y, z: 0, gz: 0, a, hp: 100, al: true, k: 0, d: 0, cr: 0, w: 'rifle', sk: [1, 1, 1], u: 4, seen: 1e12, rs: 0 }; return id; }; return r; };
@@ -90,9 +90,12 @@ use(MAPS1);
     sb.hurt(r, P, r.pl[C], 200, 'rifle', 'body', T0 + 400); assert.strictEqual(go(r, A, T0 + 500).kit.owe, 34, '쓰러뜨린 적의 피해는 뺀다'); assert(go(r, A, T0 + 600).kit.buffs.includes('debt')); go(r, A, T0 + 2990); assert.strictEqual(P.hp, 100); go(r, A, T0 + 3010); assert.strictEqual(P.hp, 66); assert(!P.owe && r.ev.some(e => e.t === 'owe' && e.v[2] === 34));
     sb.kitCast(r, A, P, 1, T0 + 4000); sb.hurt(r, r.pl[B], P, 90, 'rifle', 'head', T0 + 4100); assert(P.al); go(r, A, T0 + 7100); assert(!P.al && r.pl[B].k === 1, '못 갚으면 쓰러지고 쏜 사람의 처치가 된다');
   }
-  { // C: 1초 넘게 서 있는 적만, 풀린 뒤 1초는 다시 안 잠긴다
-    const r = room(), A = r.add(0, spot.x, spot.y), P = r.pl[A], still = r.pl[r.add(1, spot.x + 200, spot.y)], run = r.pl[r.add(1, spot.x + 210, spot.y)], pal = r.pl[r.add(0, spot.x + 190, spot.y)]; sb.kitCast(r, A, P, 2, T0, 200);
-    let locks = 0, was = 0; for (let n = T0 + 500; n <= T0 + 6000; n += 500) { run.moving = n + 400; sb.kitTick(r, n); if (n === T0 + 500) assert(!(still.root > n), '1초는 틈을 준다'); assert(!(run.root > n) && !(pal.root > n), '움직이는 적과 우리 팀은 안 잠긴다'); const on = still.root > n; if (on && !was) locks++; was = on; } assert(locks >= 2 && locks <= 3, '잠김 ' + locks);
+  { // C: 겨눈 적과 1초 뒤 자리를 맞바꾼다. 벽에 가리거나 쓰러지면 끊기고, 겨눈 적이 없으면 아무 일도 없다
+    const make = (a = 0) => { const r = room(), A = r.add(0, spot.x, spot.y, a), B = r.add(1, spot.x + 600, spot.y, Math.PI); r.add(0, spot.x + 200, spot.y); r.add(1, spot.x + 500, spot.y + 50); go(r, A, T0, [{ t: 'use', k: 2 }]); return { r, A, B, P: r.pl[A], Q: r.pl[B], news: () => r.ev.filter(e => e.t === 'swp').map(e => e.v[0]).join() }; };
+    { const { r, A, B, P, Q, news } = make(); assert.strictEqual(r.swp[0].b, B, '우리 편과 옆의 적이 아니라 겨눈 적'); go(r, A, T0 + 900); assert.strictEqual(P.x, spot.x); go(r, A, T0 + 1010); assert(P.x === spot.x + 600 && Q.x === spot.x && !r.swp.length); assert.strictEqual(news(), '0,1'); assert.strictEqual(P.fx + '|' + Q.fx, `${spot.x + 600},${spot.y},0|${spot.x},${spot.y},0`, '두 화면에 새 자리를 알린다'); }
+    { const { r, A, P, news } = make(); r.br.push({ id: 1, team: 1, hp: 250, r: [spot.x + 300, spot.y - 60, 18, 120], z: 0, end: T0 + 9e4 }); go(r, A, T0 + 500); go(r, A, T0 + 1010); assert(P.x === spot.x && news() === '0,2', '가리면 끊긴다'); }
+    { const { r, A, P, Q, news } = make(); Q.al = false; go(r, A, T0 + 1010); assert(P.x === spot.x && news() === '0,2'); }
+    { const { r, A, P, news } = make(Math.PI); go(r, A, T0 + 1010); assert(P.x === spot.x && news() === '', '등 뒤의 적은 안 된다'); }
   }
   for (const { id, m } of wide) { // X: 노크 1초 뒤 3초 동안 둘레의 벽이 사라졌다가 돌아온다. 벽 속에 있던 사람과 물건은 걸을 수 있는 자리로 나온다
     const r = room(id), w = m.walls.slice(4).find(q => Math.min(q[2], q[3]) >= 60 && Math.min(q[2], q[3]) < 300) || m.walls[5], mid = at(w[0] + Math.min(w[2] / 2, 150), w[1] + Math.min(w[3] / 2, 150)), A = r.add(0, mid.x, mid.y), B = r.add(1, mid.x + 20, mid.y), P = r.pl[A], x0 = mid.x - 220;
