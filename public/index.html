@@ -1208,6 +1208,8 @@ function ropeNear(m, x, y, z, far = 45) { // 가장 가까운 로프 [번호, �
 }
 for (const m of [...Object.values(MAPS), RANGE]) Object.assign(m, { rayBox, smokeCut, cutWalls, knockAt, ropeAt, ropeNear, trainAt, trainRun, flyAt, FLY, GUN_CD, TRAIN_V, TRAIN_WARN });
 // MAPS-END
+for (const m of Object.values(MAPS)) if (m.from <= [0, 0, S2AT, S3AT][SN]) m.from = 0; // 미리 보기(?season=2)에서는 그 시즌의 맵도 연다
+const openMaps = () => Object.entries(MAPS).filter(([, m]) => !(m.from > Date.now())); // 시즌 맵은 from(여는 때) 전에는 화면에도 서버(rules.js mapIds)에도 없다
 let WALLH = 100; // 벽 높이. 층이 있는 맵은 더 높다
 let W = 2400, H = 1350, WALLS = [], BOXES = null, SITES = [], curMap = null, M = null, doorKey = '';
 const LIVESEE = { dark: 380, storm: 460 }; // 정전과 날씨 속에서 적이 보이는 거리 (rules.js의 LIVE_SEE와 같다)
@@ -5528,7 +5530,7 @@ function mineUI() { // 개인 페이지: 내 코어, 등급별로 모은 스킨,
   $('mineW').replaceChildren(...worn.map(([w, k]) => cell(wname(w), SKINS[k - 1].n, TIERS[SKINS[k - 1].t].c))); if (!worn.length) $('mineW').textContent = '아직 없습니다. 무기고에서 뽑아 끼워 보세요.';
 }
 // ---- 프로필 카드와 칭호: 목록은 cards.js. 기록으로 얻는 것은 저장하지 않고 볼 때마다 전적에서 센다 ----
-const BOOK = window.cardBook(rosterIds, id => CHARS[id].name, ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper'].map(w => [w, WEAPONS[w].name]), ['depot', 'cross', 'garden', 'harbor', 'summit', 'mill', 'park'].map(m => [m, MAPS[m].name])), { CARDS, TITLES } = BOOK, prof = { tab: 'c', c: 1, t: 1, gr: 'near' };
+const BOOK = window.cardBook(rosterIds, id => CHARS[id].name, ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper'].map(w => [w, WEAPONS[w].name]), ['depot', 'cross', 'garden', 'harbor', 'summit', 'mill', 'park'].map(m => [m, MAPS[m].name, MAPS[m].from])), { CARDS, TITLES } = BOOK, prof = { tab: 'c', c: 1, t: 1, gr: 'near' };
 const cardSum = () => { const st = { ...NOREC, n: bag.n }; for (const o of Object.values(rec || {})) for (const k in NOREC) st[k] += o[k]; return st; };
 const cardStat = () => {
   const own = ownList(), rows = Object.values(rec || {}), st = cardSum();
@@ -5882,7 +5884,7 @@ function lobbyUI() {
   markSel();
 }
 // ---- 관리자(선생님) 화면: 시작, 중지, 학생 골라서 관전 ----
-for (const [id, m] of Object.entries(MAPS)) $('amap').add(new Option(m.name, id));
+for (const [id, m] of openMaps()) $('amap').add(new Option(m.name, id));
 $('ago').onclick = () => { adminKey = $('apw').value; $('aerr').textContent = ''; $('akey').hidden = true; $('actl').hidden = false; loop(); };
 $('astart').onclick = () => send({ t: 'start', map: $('amap').value });
 $('astop').onclick = () => send({ t: 'stop' });
@@ -6012,7 +6014,7 @@ $('pmain').onclick = () => nav('?room=' + CUP);
 $('rleave').onclick = () => nav('?');
 $('rcopy').onclick = () => navigator.clipboard.writeText(location.href).then(() => '복사했습니다', () => '코드 ' + room.slice(2)).then(t => { $('rcopy').textContent = t; setTimeout(() => $('rcopy').textContent = '초대 주소 복사', 2000); });
 $('rgo').onclick = () => { if (S.mm && (S.mm.st || S.mm.me < 0)) nav('?q=1'); else if (S.host === myId) send({ t: 'start' }); else send({ t: 'ok', on: S.my.ok ? 0 : 1 }); };
-for (const [id, name] of [['', '랜덤'], ...Object.entries(MAPS).map(([k, m]) => [k, m.name])]) {
+for (const [id, name] of [['', '랜덤'], ...openMaps().map(([k, m]) => [k, m.name])]) {
   const b = document.createElement('button'), n = document.createElement('span');
   b.className = 'map'; b.dataset.map = id; b.style.backgroundImage = `url(${mapThumb(id || 'random')})`; n.textContent = name; b.append(n); b.onclick = () => send({ t: 'map', map: id }); $('rmaps').append(b);
 }
