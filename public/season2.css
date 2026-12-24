@@ -1,0 +1,28 @@
+/* 시즌 2 「거꾸로 선 도시」: 색은 index.html의 dusk가 옮기고, 여기에는 그림과 모양만 적는다 */
+#panel:before{background:url(art/season2-key.webp) 60% 30%/cover}
+#panel:after{background:linear-gradient(90deg,#10121ee8,#10121e94 34%,transparent 58%),linear-gradient(#10121ec7,transparent 17%,transparent 74%,#0d0f1ad9)}
+/* 안쪽 화면은 미리 흐려 둔 그림이라 backdrop-filter가 없다 */
+#panel:not([data-view=home]):before,#panel[data-view=armory]:before{background:url(art/season2-in.webp) 50% 0/cover}
+#panel:not([data-view=home]):after{backdrop-filter:none;background:none}
+#panel:is([data-view=room],[data-view=play]):before{background:url(art/season2-room.webp) 50% 40%/cover}
+#panel:is([data-view=room],[data-view=play]):after{background:#10121e73}
+#admin.board,#tvB{background:url(art/season2-in.webp) 50% 0/cover}
+
+/* 수정 조각: 제목 앞 빗금과 지금 메뉴 표시. 메뉴 표시는 도시처럼 아래로 매달린다 */
+.eyeline em{width:30px;height:18px;transform:none;background:#ffe9dc;clip-path:polygon(0 50%,17% 0,34% 50%,17% 100%,0 50%,40% 50%,53% 12%,66% 50%,53% 88%,40% 50%,74% 50%,84% 24%,94% 50%,84% 76%,74% 50%)}
+#bar nav button.active:after{bottom:-13px;height:13px;inset-inline:calc(50% - 9px);background:linear-gradient(90deg,#ffe9dc 50%,#ff8a72 50%);clip-path:polygon(0 0,100% 0,50% 100%)}
+#bar{border-color:#ffb39a4d;background:#10121e59}
+
+/* 큰 단추: 해가 뜨는 쪽이 밝은 산호빛 */
+#lobby{--red:#ff6a55;--ice:#ffc2a6}
+#panel .cta{background-color:#e94f45}
+#panel #enter,#login #lgo{background:linear-gradient(100deg,#e2453f,#ff7355 62%,#ffa071 62.2%,#ff8a63);box-shadow:inset 5px 0 #ffe0c7}
+#panel .cta:hover,#panel #enter:hover,#login #lgo:hover{background:#fff1e6;color:#191a28}
+#skills kbd{background:#ffe9dc1f}
+
+/* 로그인: 해가 숨 쉬듯 밝아진다. .key i는 그림 속 해의 자리 */
+#login .key{--x:.6;aspect-ratio:16/9;top:calc((100vh - var(--w)*.5625)*.3);background-image:url(art/season2-key.webp)}
+#login .key i{left:53%;top:24%;width:24%;height:42%;background:radial-gradient(closest-side,#ffe3b8a6,#ff9a7038 45%,transparent)}
+#login:before{background:linear-gradient(90deg,#10121ef2,#10121ec4 max(30%,380px),transparent max(56%,600px))}
+@media(max-width:650px){#panel:before{background-position:74% 10%}#panel:after{background:linear-gradient(0deg,#10121ef7,#10121ea1 45%,transparent 72%,#10121eb5)}}
+@media(max-aspect-ratio:1/1){#login .key{--x:.75}#login:before{background:linear-gradient(#10121e59,#10121ed9 34%,#10121ef2)}}

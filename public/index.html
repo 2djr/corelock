@@ -429,6 +429,22 @@ dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max
 #pcards .vs em{display:block;margin-top:6px;font-size:clamp(14px,2.5vh,22px);font-style:normal;font-weight:700;color:#d6fff9;white-space:nowrap;text-shadow:0 2px 8px #000}
 @media(prefers-reduced-motion:reduce){.scene .jolt{animation:none}.scene img{transition:none}}@media(max-height:620px){.scene .say{min-height:104px;padding:10px 20px 24px}}
 </style>
+<script>
+// 시즌 2: 한국 시각 2027년 1월 1일 0시부터 <html data-season="2">. 그 전에는 내 컴퓨터(localhost)에서 ?season=2로만 미리 본다
+// dusk: 시즌 1의 청록과 남색을 노을빛과 잿빛 남색으로 옮긴다. 화면 색은 모두 위의 style에 적으면 두 시즌에 함께 들어간다. 편 색과 등급 색(KEEP)은 그대로
+const S2 = Date.now() >= Date.parse('2027-01-01T00:00:00+09:00') || location.hostname === 'localhost' && /[?&]season=2/.test(location.search);
+const KEEP = /^#(58acff|5aa9ff|4da3ff|9ad0ff|8fd0ff|5fd8ff|74f0ff|7df4ff|b6f8ff|2399b4|dcfdff)/i;
+const dusk = s => !S2 ? s : s.replace(/#([0-9a-f]{6})([0-9a-f]{2})?\b/gi, (all, hex, alpha = '') => {
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.substr(i, 2), 16) / 255), hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, l = (hi + lo) / 2, s = d && d / (1 - Math.abs(2 * l - 1));
+  const h = !d ? 0 : 60 * (hi === g ? 2 + (b - r) / d : hi === b ? 4 + (r - g) / d : (g - b) / d + 6);
+  if (KEEP.test(all) || s < .1 || h < 160 || h > 225) return all;
+  const [H, S, L] = l < .35 ? [234, l > .16 ? .16 : .3, l * 1.06 + .008] : s < .45 && l < .74 ? [345, .14, l] : l < .66 || hex === '8ccac5' || hex === '91cadd' ? [14, .55, .76] : s > .5 ? [16, 1, Math.max(.82, l)] : [350, .2, l];
+  const f = n => { const k = (n + H / 30) % 12; return Math.round(255 * (L - S * Math.min(L, 1 - L) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); };
+  return '#' + f(0) + f(8) + f(4) + alpha;
+});
+const HUED = {}, hued = c => S2 ? HUED[c] ??= dusk(c) : c; // 경기 화면에 매 장면 그리는 색
+if (S2) { document.documentElement.dataset.season = 2; const st = document.querySelector('style'); st.textContent = dusk(st.textContent); document.write('<link rel="stylesheet" href="season2.css">'); addEventListener('DOMContentLoaded', () => { for (const e of document.querySelectorAll('[style*="#"]')) e.setAttribute('style', dusk(e.getAttribute('style'))); }); }
+</script>
 </head>
 <body>
 <canvas id="c"></canvas><div id="gloom"></div><canvas id="h"></canvas>
@@ -7627,7 +7643,7 @@ function paintText(ctx, s, x, y, size = 18, color = '#e8edf5', align = 'center',
   if (max) { ctx.font = `600 ${size}px "Pretendard Variable", "Noto Sans KR", sans-serif`; const w = ctx.measureText(s).width; if (w > max) size = Math.max(9, size * max / w); }
   ctx.font = `600 ${size}px "Pretendard Variable", "Noto Sans KR", sans-serif`; ctx.textAlign = align;
   ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillText(s, x + 1, y + 1);
-  ctx.fillStyle = color; ctx.fillText(s, x, y);
+  ctx.fillStyle = hued(color); ctx.fillText(s, x, y);
 }
 function text(...args) { paintText(ctx, ...args); }
 const statusStrip = document.createElement('canvas');
@@ -7660,7 +7676,7 @@ function drawFps(now, y) {
     }
   }
   ctx.save();
-  ctx.fillStyle = '#051720df';
+  ctx.fillStyle = hued('#051720df');
   ctx.fillRect(14, y, 76, 22);
   text(fpsLabel, 52, y + 16, 14, '#78ffdb');
   ctx.restore();
@@ -8034,7 +8050,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   ctx.translate(CW/2,12);
   const scoreScale=Math.min(1,CW/850);
   ctx.scale(scoreScale,scoreScale);
-  ctx.fillStyle='#051720eb';ctx.beginPath();ctx.moveTo(-222,0);ctx.lineTo(222,0);ctx.lineTo(194,46);ctx.lineTo(-194,46);ctx.closePath();ctx.fill();
+  ctx.fillStyle=hued('#051720eb');ctx.beginPath();ctx.moveTo(-222,0);ctx.lineTo(222,0);ctx.lineTo(194,46);ctx.lineTo(-194,46);ctx.closePath();ctx.fill();
   for(const team of [0,1]){
     const side=team?1:-1;
     ctx.fillStyle=COL[hue(team)];ctx.fillRect(side*109,0,side*113,3);
@@ -8072,9 +8088,9 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       ctx.save();
       ctx.translate(0,height-CH);
       const grad=ctx.createLinearGradient(0,CH-(compact?220:145),0,CH);
-      grad.addColorStop(0,'rgba(3,13,21,0)');grad.addColorStop(1,'rgba(3,13,21,.89)');
+      grad.addColorStop(0,S2?'rgba(14,15,26,0)':'rgba(3,13,21,0)');grad.addColorStop(1,S2?'rgba(14,15,26,.89)':'rgba(3,13,21,.89)');
       ctx.fillStyle=grad;ctx.fillRect(0,CH-(compact?220:145),CW,compact?220:145);
-      const hp=my.al?my.hp:0, health=hp<=30?'#ff6256':'#79ffe1', leftX=pad+(compact?0:72);
+      const hp=my.al?my.hp:0, health=hp<=30?'#ff6256':S2?'#fff1e6':'#79ffe1', leftX=pad+(compact?0:72);
       if(!compact){
         const face=faceSheets[sheetIndex(my.c)], [src,size]=portraitFrames[my.c];
         if(face?.naturalWidth){
@@ -8099,11 +8115,11 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       paintText(ctx, me.knife?'전환':'/ '+wp.mag,CW-pad,baseline-10,16,'#b6dcdf','right');
       Object.entries(c.ab).forEach(([k,[name,cd]],i)=>{
         const ult=k==='X',total=ult?ULT:3,left=ult?my.u:S.sk[i],delay=ult?0:me.cds[k],ready=ult?left>=ULT:delay<=0&&left>0;
-        const x=CW/2+(i-1.5)*cw, tint=ult?'#ffd48d':'#7cf8db';
-        ctx.fillStyle=ready?'#0e2430bd':'#08101ab0';ctx.fillRect(x-cw/2+3,sy,cw-6,72);
-        ctx.save();ctx.translate(x,sy+22);ctx.rotate(Math.PI*.25);
-        ctx.fillStyle=ready?tint:'#243441';ctx.fillRect(-12,-12,24,24);
-        if(delay>0){ctx.fillStyle='#86baba66';ctx.fillRect(-12,-12,24,24*Math.min(1,delay/(a4(c.ab[k]) ? .5 : cd||1)));}
+        const x=CW/2+(i-1.5)*cw, tint=ult?'#ffd48d':S2?'#f3e6f2':'#7cf8db';
+        ctx.fillStyle=hued(ready?'#0e2430bd':'#08101ab0');ctx.fillRect(x-cw/2+3,sy,cw-6,72);
+        ctx.save();ctx.translate(x,sy+22);if(S2)ctx.scale(.86,1.16);ctx.rotate(Math.PI*.25);
+        ctx.fillStyle=ready?tint:hued('#243441');ctx.fillRect(-12,-12,24,24);
+        if(delay>0){ctx.fillStyle=hued('#86baba66');ctx.fillRect(-12,-12,24,24*Math.min(1,delay/(a4(c.ab[k]) ? .5 : cd||1)));}
         ctx.restore();ctx.font='900 15px "Pretendard Variable", "Noto Sans KR", sans-serif';ctx.textAlign='center';ctx.fillStyle=ready?'#021720':'#fff';
         ctx.fillText(delay>0?Math.ceil(delay):k,x,sy+27);
         paintText(ctx, (delay>0?k+' ':'')+name,x,sy+55,14,ready?'#fff':'#b5c2ce','center',cw-16);
@@ -8178,7 +8194,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       if ((tut || LAB) && tip2[0] !== '[') tip2 = ''; // 튜토리얼에서는 할 일을 카드가 알려 준다
       const active=tip2[0]==='[',y=active?CH*.63:locked||TOUCH?80:123;
       const width=Math.min(CW-24,tip2.length*13+25);
-      ctx.fillStyle='#041621c7';if(tip2)ctx.fillRect((CW-width)/2,y-19,width,29);
+      ctx.fillStyle=hued('#041621c7');if(tip2)ctx.fillRect((CW-width)/2,y-19,width,29);
       text(tip2,CW/2,y+1,active?17:14,active?'#ffd166':'#e8edf5','center',width-14);
     }
   }
