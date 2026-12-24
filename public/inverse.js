@@ -10,7 +10,7 @@ window.inverseArt = THREE => window.inverseArt.made ||= (() => {
     for (let k = 1; k <= M; k++) { const p = at(i, k), q = at(i + 1, k), x0 = p * ca, y0 = p * sa, dx = q * cb - x0, dy = q * sb - y0, s = (dx * (Y - y0) - dy * (X - x0)) / Math.hypot(dx, dy); if (s < 0) j = k; e = Math.min(e, Math.abs(s)); }
     d.set([Math.min(255, e / .25 * 255), h(i % N, j + 31) * 255, Math.min(255, (at(i, j) + at(i, j + 1)) / 2 / 2.4 * 255), h(i % N, j + 77) * 255], (y * W + x) * 4); }
   const crack = new THREE.DataTexture(d, W, H); crack.minFilter = crack.magFilter = THREE.LinearFilter; crack.needsUpdate = true;
-  const town = new THREE.TextureLoader().load('art/inverse-town.webp'); town.wrapS = THREE.MirroredRepeatWrapping; town.anisotropy = 2; return { crack, town };
+  const town = new THREE.TextureLoader().load('art/gun-inversetown.webp'); town.wrapS = THREE.MirroredRepeatWrapping; town.anisotropy = 2; return { crack, town };
 })();
 window.inverse = (THREE, H) => {
   const TAU = Math.PI * 2, cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, sm = (x, a, b) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); }, hump = (x, a, b, c, d) => sm(x, a, b) * (1 - sm(x, c, d)), rnd = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5; return q - Math.floor(q); }, V3 = (...a) => new THREE.Vector3(...a);
