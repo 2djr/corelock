@@ -114,6 +114,7 @@
   #panel :is(#passHome,#storyHome):hover{background:#7df4e5;color:#04101a}:is(#passHome,#storyHome) small{display:block;margin-top:3px;font-size:14px;font-weight:700;color:#7df4e5}:is(#passHome,#storyHome):hover small{color:inherit}#panel #passHome i{font-size:17px;padding:3px 10px;margin:0;border-radius:14px}#panel #passHome[hidden]{display:none}
   #quick{gap:10px 24px;flex-wrap:wrap;margin-top:23px;font-weight:700;font-size:15px}#quick>*{white-space:nowrap}
   .featured{position:absolute;bottom:6vh;right:var(--pad);padding:16px 20px 18px;background:#04141fd9;border-left:4px solid var(--ice)}
+  #till{margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid #91cadd44}#till small{display:block;font-size:14px;font-weight:700;color:var(--ice)}#till strong{font-size:clamp(28px,2.6vw,44px);font-weight:900;line-height:1.15;font-variant-numeric:tabular-nums}.eyeline #till{display:flex;align-items:baseline;gap:7px;margin:0;padding:3px 9px;border:0;background:#04141fd9;letter-spacing:0;white-space:nowrap}#seasonEye{flex-wrap:wrap}.eyeline #till small{font-size:13px}.eyeline #till strong{font-size:17px;color:#fff}
   .featured b{display:block;margin:3px 0 13px;font-size:clamp(22px,1.9vw,32px);font-weight:900}.featured div{display:flex;gap:8px}
   #panel .featured button{padding:11px 16px;border:1px solid #91cadd66;font-size:15px;font-weight:800}#panel #seasonPlay{background:var(--ice);border-color:var(--ice);color:#071927}#panel #seasonPlay:hover{background:#fff6e7}
   @media(max-width:1100px) and (max-height:640px){#home{min-height:0;padding-bottom:4vh}.featured{bottom:14px;padding:10px 12px}.featured span,.featured b{display:none}#go{margin-top:4vh}}
@@ -438,7 +439,7 @@ body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labsho
 #storyL{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}#storyL h3{grid-column:1/-1;margin:18px 0 0;font-size:20px;font-weight:900}@media(max-width:900px){#storyL{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}}#panel .ep{position:relative;min-height:clamp(150px,23vh,220px);padding:12px 14px;background:#0b2a38 center/cover;border:1px solid #8ccac555;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;isolation:isolate}
 .ep:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#03101b40,#03101bf0 82%)}#panel .ep>div{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}#panel .ep button{font-size:14px;font-weight:700;padding:8px 14px;background:#04141fcc;border:1px solid #8ccac588;color:#fff9ec}#panel .ep button:hover:not(:disabled){border-color:var(--ice)}#panel .ep .go:not(:disabled){background:#ff5345;border-color:#ff5345}#panel .ep button:disabled{opacity:.75;cursor:default}.ep small{font-size:14px;font-weight:800;color:var(--ice)}.ep.seen small:after{content:" · 읽음";color:#a0beca}.ep b{font-size:21px;font-weight:900;margin:1px 0 3px;color:#fff9ec}.ep span{font-size:13px;color:#cbd9df}
 dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#02080f;color:#fff9ec;overflow:hidden;font:inherit}
-.trailer canvas{position:absolute;inset:0;margin:auto;width:min(100vw,177.78dvh);height:min(56.25vw,100dvh)}.trailer canvas[hidden]{display:none}.trailer p{position:absolute;inset:0;display:grid;place-items:center;margin:0;font-weight:700}
+.trailer canvas{position:absolute;inset:0;margin:auto;width:min(100vw,177.78dvh);height:min(56.25vw,100dvh)}.trailer canvas[hidden]{display:none}.trailer p{position:absolute;inset:0;display:grid;place-items:center;margin:0;font-size:22px;font-weight:700}
 .scene .shut,.trailer .shut{position:absolute;right:20px;top:14px;z-index:3;padding:9px 18px;border:1px solid #ffffff55;background:#04141fcc;color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}.trailer .shut{opacity:.55}.trailer .shut:is(:hover,:focus-visible){opacity:1}
 .scene h2{position:absolute;left:24px;top:14px;margin:0;font-size:19px;font-weight:800;text-shadow:0 1px 8px #000}.scene .bg{position:absolute;inset:-14px;background:center/cover}.scene .bg:after{content:"";position:absolute;inset:0;background:linear-gradient(#061a2ea8,#04122480 45%,#020a14e8);transition:background-color .25s}.scene.dark .bg:after{background-color:#010409f2}
 .scene img{position:absolute;bottom:0;height:86dvh;max-width:52vw;object-fit:contain;object-position:bottom;opacity:0;transition:opacity .3s,transform .3s,filter .3s}.scene img.l{left:9vw;transform:translateX(-26px)}.scene img.r{right:9vw;transform:translateX(26px)}.scene img.on{opacity:1;transform:none}.scene img.dim{filter:brightness(.45)}.scene.dark img{filter:brightness(.1)}
@@ -450,8 +451,9 @@ dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max
 <script>
 // 시즌 2: 한국 시각 S2AT부터 <html data-season="2">, 시즌 3은 S3AT부터. 그 전에는 내 컴퓨터(localhost)에서 ?season=2, ?season=3으로만 미리 본다
 // dusk: 시즌 1의 청록과 남색을 그 시즌 색으로 옮긴다(2는 노을빛과 잿빛 남색, 3은 보랏빛). 화면 색은 모두 위의 style에 적으면 모든 시즌에 함께 들어간다. 편 색과 등급 색(KEEP)은 그대로
-const S2AT = Date.parse('2026-12-30T00:00:00+09:00'), S3AT = Date.parse('2027-01-06T00:00:00+09:00'), seasonNow = () => Date.now() >= S3AT ? 3 : Date.now() >= S2AT ? 2 : 1;
-const SN = location.hostname === 'localhost' && +/[?&]season=([23])/.exec(location.search)?.[1] || seasonNow(), S2 = SN === 2, S3 = SN === 3;
+const S2AT = Date.parse('2026-12-30T00:00:00+09:00'), S3AT = Date.parse('2027-01-06T00:00:00+09:00'), PREMIERE = Date.parse('2026-12-28T13:00:00+09:00'), seasonNow = () => Date.now() >= S3AT ? 3 : Date.now() >= S2AT ? 2 : 1;
+const HERE = location.hostname === 'localhost', SN = HERE && +/[?&]season=([23])/.exec(location.search)?.[1] || seasonNow(), S2 = SN === 2, S3 = SN === 3;
+const premiereOn = now => now >= PREMIERE && now < S2AT || HERE && /[?&]premiere=1/.test(location.search), skyDay = now => HERE && +/[?&]day=([1-7])/.exec(location.search)?.[1] - 1 || Math.min(6, Math.max(0, Math.floor((now - S2AT) / 864e5))); // skyDay: 시즌 2의 며칠째인지(0~6)
 const KEEP = /^#(58acff|5aa9ff|4da3ff|9ad0ff|8fd0ff|9be7ff|bfe6ff|5fd8ff|74f0ff|7df4ff|b6f8ff|2399b4|dcfdff)/i;
 const dusk = s => SN === 1 ? s : s.replace(/#([0-9a-f]{6})([0-9a-f]{2})?\b/gi, (all, hex, alpha = '') => {
   const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.substr(i, 2), 16) / 255), hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, l = (hi + lo) / 2, s = d && d / (1 - Math.abs(2 * l - 1));
@@ -467,6 +469,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 </script>
 </head>
 <body>
+<div id="boot" role="status"><b>코어록</b><p>게임을 불러오는 중</p><i><s></s></i><button hidden onclick="location.reload()">다시 시도</button></div>
 <canvas id="c"></canvas><div id="gloom"></div><canvas id="h"></canvas>
 <div id="pcards" aria-hidden="true"></div><div id="won" role="status"><small></small><b></b></div>
 <div id="fin"><i></i><div><b>마무리</b><p><span id="finName"></span><em id="finSkin"></em></p></div></div>
@@ -561,7 +564,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <div id="quick"><a data-lab href="?solo=1&lab=1">캐릭터 연습장</a><button id="modeBtn"></button><button data-go="armory" id="armBtn">총 스킨 뽑기</button><button data-go="options">설정</button><button id="newsBtn">업데이트 내역</button></div>
 <button data-go="quest" id="questHome" hidden></button>
 </div>
-<div class="featured"><span id="seasonN"></span><b id="seasonT"></b><div><button id="seasonPlay"><svg viewBox="0 0 12 14" width="11" fill="currentColor" aria-hidden="true"><path d="M0 0v14l12-7z"/></svg> 예고 영상</button><button data-go="story">이야기 읽기</button></div></div>
+<div class="featured"><p id="till" role="timer" hidden><small></small><strong></strong></p><span id="seasonN"></span><b id="seasonT"></b><div><button id="seasonPlay"><svg viewBox="0 0 12 14" width="11" fill="currentColor" aria-hidden="true"><path d="M0 0v14l12-7z"/></svg> 예고 영상</button><button data-go="story">이야기 읽기</button></div></div>
 </main>
 <section id="draft" class="screen">
 <div class="selection">
@@ -692,7 +695,6 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <script defer src="champion.js"></script>
 <script defer src="champfin.js"></script>
 <div id="upd" role="status" hidden></div>
-<div id="boot" role="status"><b>코어록</b><p>게임을 불러오는 중</p><i><s></s></i><button hidden onclick="location.reload()">다시 시도</button></div>
 <script>
 { // 켜지기 전의 화면: 받은 파일 수만큼 막대가 차고, 못 받으면 알린다. 게임이 켜지면 마지막 줄에서 bootEnd()로 지운다
   const box = document.getElementById('boot'), say = box.querySelector('p'), bar = box.querySelector('s'), all = document.querySelectorAll('script[src]').length + 1, got = new Set();
@@ -3298,22 +3300,29 @@ const siteTex = n => paintCanvas(256, 256, 128, 128, x => { x.fillStyle = 'rgba(
 // 담 밖 먼 풍경: 한 변에 한 덩어리로 구워 한 번씩 그린다
 // 시즌 1의 하늘: 해가 진 빛깔과, 담 너머 멀리서 솟은 코어의 빛기둥(그리기 한 번). 벽과 사람의 밝기는 그대로여서 보이는 거리는 달라지지 않는다
 // 시즌 2부터: 빛기둥 대신, 같은 자리의 하늘에 시계탑 도시가 거꾸로 매달려 있다(그리기 한 번)
+// 시즌 2의 일곱 날 동안 하루마다 시즌 3의 하늘로 다가간다: 멀리 있던 도시가 가까워지고 노을이 보랏빛 저녁이 된다. 다섯째 날부터 창문 하나가 세 번씩 깜빡인다(시즌 3 1화의 그 불)
+const NEAR = S3 ? 1 : skyDay(Date.now()) / 7;
 function hungCity() { // art/season2-city.webp, season3-city.webp는 tools/season2_art.py, season3_art.py가 만든다
-  const t = new THREE.TextureLoader().load(`art/season${SN}-city.webp`); t.colorSpace = THREE.SRGBColorSpace;
+  const t = new THREE.TextureLoader().load(`art/season${NEAR > .5 ? 3 : 2}-city.webp`); t.colorSpace = THREE.SRGBColorSpace;
   return new THREE.Mesh(new THREE.PlaneGeometry(8000, 4500).translate(0, 2760, 0), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, map: t }));
 }
-const [DUSK, HAZE, GEMS] = S3 ? [[.6, .42, .76], ['#a78bc9', .6], ['#b99cff', '#8f6be0', '#e2d2ff', '#ffc978']] : S2 ? [[1, .7, .62], ['#e0a48f', .55], ['#ff9a7e', '#e2604f', '#ffd9c4', '#ffb39a']] : [[.56, .7, .86], ['#7fb0c4', .42], ['#5ff0e2', '#38c9cf', '#8ffaf0', '#2fb2c4']], PILLAR = { depot: [-.35, -1], cross: [.3, -1], garden: [-.4, -1], harbor: [.4, -1], summit: [.25, -1], mill: [-.3, -1], park: [-.45, -1] }; // 빛기둥이 서는 쪽
+const SKY1 = [[.56, .7, .86], ['#7fb0c4', .42], ['#5ff0e2', '#38c9cf', '#8ffaf0', '#2fb2c4']], SKY2 = [[1, .7, .62], ['#e0a48f', .55], ['#ff9a7e', '#e2604f', '#ffd9c4', '#ffb39a']], SKY3 = [[.6, .42, .76], ['#a78bc9', .6], ['#b99cff', '#8f6be0', '#e2d2ff', '#ffc978']];
+const nearer = (a, b) => Array.isArray(a) ? a.map((v, i) => nearer(v, b[i])) : typeof a === 'string' ? '#' + new THREE.Color(a).lerp(new THREE.Color(b), NEAR).getHexString() : a + (b - a) * NEAR;
+const [DUSK, HAZE, GEMS] = SN > 1 ? nearer(SKY2, SKY3) : SKY1, PILLAR = { depot: [-.35, -1], cross: [.3, -1], garden: [-.4, -1], harbor: [.4, -1], summit: [.25, -1], mill: [-.3, -1], park: [-.45, -1] }; // 빛기둥이 서는 쪽
 for (const id in PILLAR) THEME[id].fog = '#' + new THREE.Color(THEME[id].fog).lerp(new THREE.Color(HAZE[0]), HAZE[1]).getHexString();
 const pillar = SN > 1 ? hungCity() : new THREE.Mesh(new THREE.PlaneGeometry(1500, 5200).translate(0, 2500, 0), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, map: (() => {
   const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'), im = x.createImageData(256, 128);
   for (let j = 0; j < 128; j++) for (let i = 0; i < 256; i++) { const d = Math.abs(i - 127.5) / 127.5, up = Math.min(1, j / 40), k = (i + j * 256) * 4, core = Math.exp(-((d / .06) ** 2)), halo = Math.exp(-d / .24) * .85 * (1 - d) ** 1.5; im.data.set([255 * Math.min(1, core * .75 + halo * .18) * up, 255 * Math.min(1, core + halo * .82) * up, 255 * Math.min(1, core * .97 + halo * .86) * up, 255], k); }
   x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })() })); pillar.renderOrder = 1000.5; pillar.visible = false; scene.add(pillar);
+const lamp = NEAR > .5 && new THREE.Mesh(new THREE.PlaneGeometry(420, 420).translate(828, 3228, 4), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, color: '#ffd08a', map: (() => { // 깜빡이는 창문
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, `rgb(${Array(3).fill(255 * (1 - i / 8) ** 3 | 0)})`); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })() })); if (lamp) { lamp.renderOrder = 1000.6; pillar.add(lamp); }
 function seasonSky(id) {
   const p = PILLAR[id]; pillar.visible = !!p; camera.userData.sky.material.color.setRGB(...p ? DUSK : [1, 1, 1]); if (!p) return;
   const n = Math.hypot(...p); pillar.position.set(W / 2 + p[0] / n * (W / 2 + 2600), -60, H / 2 + p[1] / n * (H / 2 + 2600));
+  if (SN > 1) { pillar.scale.setScalar(.5 + .5 * NEAR); pillar.position.y += 850 * (1 - NEAR); }
 }
 const beat = t => { const u = t % 3, k = (at, w) => Math.exp(-((u - at) * (u - at)) / (w * w)); return k(.2, .12) + .7 * k(.5, .14); }; // 이야기처럼 3초마다 두 번 뛴다
-function seasonMove(now) { if (!pillar.visible) return; pillar.rotation.y = Math.atan2(camera.position.x - pillar.position.x, camera.position.z - pillar.position.z); pillar.material.opacity = SN > 1 ? .97 : .62 + .38 * Math.min(1, beat(now / 1000)); }
+function seasonMove(now) { if (!pillar.visible) return; pillar.rotation.y = Math.atan2(camera.position.x - pillar.position.x, camera.position.z - pillar.position.z); pillar.material.opacity = SN > 1 ? .97 : .62 + .38 * Math.min(1, beat(now / 1000)); if (lamp) { const u = now / 1000 % 5; lamp.material.opacity = u < 2.1 && u % .7 < .35 ? 1 : .12; } }
 function buildSkyline(id) {
   const out = new THREE.Group(), sides = [0, 1, 2, 3].map(() => new THREE.Group()); let g; const add = (geo, c, x, y, z) => { const m = new THREE.Mesh(geo, pm(c, .85, 0)); m.position.set(x, y, z); g.add(m); return m; };
   const rnd = i => { const v = Math.sin(i * 127.1 + id.length * 311.7) * 43758.5453; return v - Math.floor(v); }, bx = (c, x, z, w, h, d, y = 0) => add(new THREE.BoxGeometry(w, h, d), c, x, y + h / 2, z), cyl = (c, x, z, r, h, y = 0, r2 = r) => add(new THREE.CylinderGeometry(r2, r, h, 9), c, x, y + h / 2, z);
@@ -5616,7 +5625,7 @@ $('mineOut').onclick = async () => {
   catch (e) { if (e.code === 401) signOut(e.message); else $('mineP').textContent = '저장하지 못해 로그아웃하지 않았습니다. 잠시 뒤 다시 눌러 주세요.'; } // 저장 못 한 채로 지우지 않는다
   $('mineOut').disabled = false;
 };
-if (!gs && !new URLSearchParams(location.search).get('admin')) api('me', { tok: acct && acct.tok, bag: acct?.up ? bag : undefined }).then(r => {
+let meDone; if (!gs && !new URLSearchParams(location.search).get('admin')) meDone = api('me', { tok: acct && acct.tok, bag: acct?.up ? bag : undefined }).then(r => {
   if (!r.on) return; acctUI(); if (local) social();
   if (!acct) { if (!seeking && !room.startsWith('p-m')) openLogin(); } else if (acct.up) { const { c, own, ch, cs, fu, tk, dr, tg, pk } = r.bag; gotBag({ c, own, ch, cs, fu, tk, dr, tg, pk }); pushBag(); loadRec(); loadQuest(); loadPass(); tutClaim(); } else setBag(r.bag);
 }).catch(e => { if (e.code === 401) signOut(e.message); else if (e.code === 503) { acctUI(); if (acct && acct.up) pushBag(); } }).finally(() => { newsOk = true; });
@@ -5644,8 +5653,20 @@ function openView(name){
 for(const b of lobbyPanel.querySelectorAll('[data-go]')) b.onclick=()=>openView(b.dataset.go);
 // 시즌: 이야기와 예고 영상은 season.js
 $('seasonEye').append(`${SEASON.n}　${SEASON.name}`);$('seasonN').textContent=$('loginN').textContent=[SEASON.n,until(SEASON.end)].filter(Boolean).join(' · ');$('loginT').textContent=$('seasonT').textContent=$('storyT').textContent=SEASON.name;$('storyP').textContent=SEASON.about;
-SEASON.hook({stars:()=>gs||local&&!/[?&]solo=1/.test(location.search)?null:(loadBag(),bag.n),play:i=>{location.href='?solo=1&story='+i;},name:id=>CHARS[id].name,sound:()=>{audio();return ac&&[ac,bus,OPT.vol*OPT.info];}});
+const HOOK={stars:()=>gs||local&&!/[?&]solo=1/.test(location.search)?null:(loadBag(),bag.n),play:i=>{location.href='?solo=1&story='+i;},name:id=>CHARS[id].name,sound:()=>{audio();return ac&&[ac,bus,OPT.vol*OPT.info];}};SEASON.hook(HOOK);
 $('seasonPlay').onclick=$('storyPlay').onclick=SEASON.trailer;
+// 시즌 2 예고편 첫 공개: PREMIERE부터 시즌 2가 열릴 때까지, 첫 화면보다 먼저 계정마다 한 번 튼다(bag.n.pv). 건너뛸 수 없고, 끝까지 봐야 본 것으로 적는다. 로그인하지 않은 사람은 로그인 창이 닫힌 바로 뒤에 튼다
+// 방 주소로 온 사람(대회 방, 중계, 초대, 매칭), 관리자, 혼자 하기, 하던 자리로 돌아온 사람은 막지 않는다. 내 컴퓨터에서는 ?premiere=1로 미리 본다
+let debut = false; const next2 = premiereOn(Date.now()) && !local && new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'season2.js'; s.onload = () => { const two = window.seasonOf(window.seasonNext); two.hook(HOOK); ok(two); }; s.onerror = no; document.head.append(s); });
+if (next2) next2.catch(() => {});
+async function premiere(ok = true) { // ok: 틀어도 되는지 알려 주는 약속
+  if (!next2 || debut || bag.n.pv || room !== 'main' || gs || seeking || !lobbyOpen || cameBack || seatBack || /[?&](q|admin)=/.test(location.search)) return;
+  debut = true; try { const end = (await next2).trailer(null, Promise.resolve(ok)); bootEnd(); if (await end) { loadBag(); bag.n.pv = 1; saveBag(); } } catch {} debut = false; bootEnd();
+}
+$('login').addEventListener('close', () => premiere());
+{ const at = [S2AT, S3AT][SN - 1], tick = () => { const s = Math.max(0, Math.ceil((at - Date.now()) / 1000)), two = n => String(n % 60 | 0).padStart(2, '0'); $('till').lastChild.textContent = `${s / 86400 | 0}일 ${two(s / 3600 % 24)}:${two(s / 60)}:${two(s)}`; }; // 다음 시즌까지 남은 시간
+  const small = matchMedia('(max-width:850px),(max-height:500px)'), put = () => small.matches ? $('seasonEye').append($('till')) : $('home').querySelector('.featured').prepend($('till')); // 휴대폰에서는 아래 상자가 화면 밖이라 맨 윗줄에 둔다
+  if (at) { $('till').firstChild.textContent = `시즌 ${SN + 1}까지`; $('till').hidden = false; put(); small.onchange = put; tick(); setInterval(tick, 1000); } }
 function storyUI(){loadBag();const i=window.saga.EPS.findIndex((_,k)=>!bag.n?.[window.saga.key(k)]);$('storyHome').querySelector('small').textContent=i<0?'여섯 화 모두 깸':i?i+1+'화 이어 하기':'혼자서 1화부터';}
 $('storyHome').onclick=()=>{openView('story');[...$('storyL').querySelectorAll('.go:enabled')].at(-1)?.scrollIntoView({block:'center'});}; // 다음 시즌에는 플레이할 화가 목록 아래쪽에 있다
 $('enter').onclick=()=>openView(local?'draft':S&&inRoom()?'room':'play');
@@ -8812,8 +8833,9 @@ if (VER[0] !== '_' && !ADMIN) {
     } catch {} // 적어 둘 수 없으면 되풀이를 막을 수 없으니 하지 않는다
   }, 1000);
 }
+if (acct) premiere(Promise.race([meDone, new Promise(ok => setTimeout(ok, 4000))]).then(() => acct && !bag.n.pv)); // 다른 기기에서 이미 봤거나 로그인이 끝났으면 틀지 않는다
 { const q = new URLSearchParams(location.search).get('q'); if (q && !local) { history.replaceState(null, '', '?'); if (q === '1') seek(true); else call1('끝난 매칭입니다. 다시 찾아 주세요.'); } } // ?q=1: 들어오자마자 상대 찾기, ?q=0: 없어진 매칭 방에서 돌아옴
-frame(); bootEnd();
+frame(); if (!debut) bootEnd();
 </script>
 </body>
 </html>
