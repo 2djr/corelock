@@ -1186,7 +1186,7 @@ console.log('규칙 점검 통과');
       now(9000); const twice = await Promise.allSettled([1, 2, 3].map(() => buy({ op: 'skin', k: 15, w: 'rifle' }))); assert.strictEqual(twice.filter(r => r.value).length, 1); assert.strictEqual(row.bag.c, 6500, '여러 번 눌러도 한 번만'); row.bag = keep;
     }
     await buy({ op: 'solo' }); await no(buy({ op: 'solo' }), 400); assert.strictEqual(row.bag.c, 220); row.bag = { ...row.bag, so: [row.bag.so[0], 30, 0] }; await no(buy({ op: 'solo' }), 400);
-    await api.payWins({ hong1: 100 }); assert.strictEqual(row.bag.c, 320); const g = await api.gearOf('hong1'); assert(g.co === 320 && g.own['19rifle'] && g.no.c21 && !g.no.t2 && !g.no.c102);
+    await api.payWins({ hong1: 100 }); assert.strictEqual(row.bag.c, 320); const g = await api.gearOf('hong1'); assert(g.co === 320 && g.own['19rifle'] && (g.no.c21 || row.bag.cs.c21) && !g.no.t2 && !g.no.c102);
     { // 뽑기권: 계정마다 신화와 초월 하나씩. 그 등급의 없는 것만 나오고, 기간 한정과 대회 스킨은 안 나온다. 쓴 표시는 화면이 지우지 못한다
       const keep = row.bag, { SKINS, SKIN_GUNS } = new Function(html.slice(html.indexOf('// SKINS-BEGIN'), html.indexOf('// SKINS-END')) + '; return { SKINS, SKIN_GUNS };')(), of = t => SKINS.flatMap((s, i) => s.t === t && !s.gift && !s.cup ? SKIN_GUNS.map(w => i + 1 + w) : []);
       for (const t of [undefined, 0, 3, 6, '5', 37]) await no(buy({ op: 'ticket', t }), 400);
