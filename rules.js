@@ -1299,7 +1299,9 @@ function step(s, id, me, evs, now) {
     else if (e.t === 'ff') { // 항복 투표: 4라운드부터, 지고 있는 팀만. 팀의 사람(봇 제외) 모두가 찬성하면 경기가 끝난다. 다시 누르면 취소, 라운드마다 초기화
       if (p.t != null && (s.ph === 'prep' || playing()) && s.rd >= 3 && s.sc[p.t] < s.sc[1 - p.t]) {
         p.ff = p.ff ? 0 : 1;
-        if (teamOf(s, p.t).every(function (m) { return m.bot || m.ff; })) finish(s, 1 - p.t, ' (' + teamN(s, p.t) + ' 항복)', now);
+        if (teamOf(s, p.t).every(function (m) { return m.bot || m.ff; })) {
+          finish(s, 1 - p.t, ' (' + teamN(s, p.t) + ' 항복)', now);
+          for (var fi in s.pl) if (s.pl[fi].rc) s.pl[fi].rc = [0, s.pl[fi].rc[1], 1]; } // 항복으로 이기면 코어만 없다. 까닭(rc[1])은 남겨 시즌 패스와 랭크는 그대로 센다
       }
     }
     else if (e.t === 'sw') { if (p.al) holdGun(p, e.w, e.v); } // 주무기와 권총 바꿔 들기
@@ -1633,7 +1635,7 @@ function step(s, id, me, evs, now) {
     kit:p ? {supply:p.supply||0,lift:p.lift||0,jam:p.jammed>now,blind:p.dazzle>now,prism:p.prism>now,warp:p.warp>now,tar:p.tar>now,ink:p.stain>now,run:p.freeRun>now,owe:p.debt>now?(p.owe||[]).reduce(function(n,o){return n+(s.pl[o[0]]&&s.pl[o[0]].al?o[1]:0);},0):0,
       buffs:['shell','plate','gear','chorus','hull','paint','echo','reflect','trail','flow','rain','debt'].filter(function(k){return p[k]>now;})}:null,
     feed: s.feed.map(function (f) { return f.s; }), pl: pl,
-    rw: s.ph === 'over' && p && p.t != null ? [s.gid].concat(p.t === s.win && p.rc || [0, 0]) : null, // 끝난 경기의 번호, 받을 코어, 줄어든 까닭
+    rw: s.ph === 'over' && p && p.t != null ? [s.gid].concat(p.t === s.win && p.rc || [0, 0]) : null, // 끝난 경기의 번호, 받을 코어, 줄어든 까닭, 상대가 항복했으면 1
     mp: p && p.acct ? winPt(s, p) : 0, // 이겨서 오른 숙련도 점수 (로그인한 사람만)
     sm: s.sm.map(function (o) { var a = [Math.round(o.x), Math.round(o.y), o.r, Math.round(o.z || 0)]; a.push(o.f == null ? null : o.f, o.team == null ? null : o.team); if (o.hold) a.push(Math.max(0, o.hold - (s.pz || now))); return a; }), br: s.br.map(function (o) { o.dur = o.dur || Math.max(1, o.end - now); return o.r.concat([o.id, o.hp, o.fake || 0, o.fold || 0, Math.round(o.z || 0), o.team == null ? null : o.team, clamp(Math.ceil((o.end - (s.pz || now)) / o.dur * 20), 1, 20)], o.mir ? [o.mir] : []); }) /* 끝의 둘: 세운 팀, 남은 시간(20분의 몇) */,
     ob: (s.ob || []).map(function (o) { return [o.id, o.k, o.x, o.y, o.team, o.x2, o.y2, o.by, Math.round(o.z || 0)]; }),
