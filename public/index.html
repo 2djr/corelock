@@ -217,6 +217,7 @@
   #panel .vault h2{margin:4px 0 0}
   .draw>div{text-align:right}#coreN,#coreC{display:block;font-size:24px;color:#ffd984;font-variant-numeric:tabular-nums}.draw small{color:#a0beca}
   #panel .draw .cta{gap:14px;padding:13px 20px}#panel .cta:disabled{background:#41525c;opacity:.75}
+  #panel .draw .tk{background:#0b1d28;color:var(--c);box-shadow:inset 0 0 0 2px var(--c)}#panel .draw .tk[hidden]{display:none}
   .gift{display:flex;align-items:center;gap:22px;padding:10px 22px 10px 12px;color:#fff;border-left:5px solid #ffd984;background:radial-gradient(circle at 12px 14px,#ffffff59 2px,#0000 2.6px) 0 0/54px 46px,radial-gradient(circle at 38px 34px,#ffffff40 1.4px,#0000 2px) 0 0/72px 58px,linear-gradient(100deg,#0d5a35,#0f6e41 26%,#b3142a 60%,#8a0f22)}
   .gift[hidden]{display:none}.gift>div{flex:1;min-width:0}.gift small{color:#ffe28a;font-weight:800}.gift b{display:block;font-size:25px;margin:1px 0 2px}.gift p{margin:0;font-size:15px;word-break:keep-all}
   .gift canvas{position:static;width:190px;height:auto;display:block;background:#2b0a12;border:1px solid #ffd984}#panel .gift .cta{background:#ffd984;color:#3b0610;padding:15px 24px}#panel .gift .cta.on{background:#fff}
@@ -553,7 +554,7 @@ dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max
 </section>
 <section id="armory" class="screen">
 <div class="vault"><div><div class="eyeline"><em></em> ARMORY</div><h2>무기고 <small id="ownN"></small></h2></div>
-<div class="draw"><div><b id="coreN"></b><small>경기에서 이기면 100, AI 상대는 20</small></div><button class="cta" id="draw1"></button><button class="cta" id="draw10"></button></div></div>
+<div class="draw"><div><b id="coreN"></b><small>경기에서 이기면 100, AI 상대는 20</small></div><button class="cta tk" id="tick4">신화 뽑기권 1장</button><button class="cta tk" id="tick5">초월 뽑기권 1장</button><button class="cta" id="draw1"></button><button class="cta" id="draw10"></button></div></div>
 <div class="gift" id="gift" hidden><canvas id="giftPic"></canvas><div><small>한정판 신화 스킨</small><b id="giftName"></b><p id="giftDesc"></p></div><button class="cta" id="claim">무료로 받기</button></div>
 <div class="racks"><div id="lines"></div>
 <div class="show"><div id="gunView"></div><div class="plate"><div><b id="gunName"></b><p id="gunDesc"></p></div><button id="wear"></button></div><div id="gunRow"></div></div></div>
@@ -1684,8 +1685,10 @@ const SKINS = [
 ];
 const gunsOf = s => s.guns || SKIN_GUNS, DRAW_COST = 100, DRAW10_COST = 900, FREE_DRAWS = 10, freeLeft = b => FREE_DRAWS - (b.fu || 0), SKIN_GUNS = ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper', 'knife'];
 // 한 번 뽑기: 등급을 확률대로 정하고 그 등급에서 아직 없는 것을 준다. 다 모은 등급은 빼고 나머지로 확률을 나눈다. own = { '번호+무기': 1 }
+const tierLeft = (own, t) => SKINS.flatMap((s, i) => s.t === t && !s.gift && !s.cup ? SKIN_GUNS.filter(w => !own[i + 1 + w]).map(w => ({ k: i + 1, w })) : []);
+const TICKETS = [4, 5], hasTicket = (b, t) => TICKETS.includes(t) && !(b.tk & 1 << t); // 계정마다 신화와 초월 뽑기권 한 장씩. bag.tk: 쓴 뽑기권의 등급(비트)
 function drawSkin(own, rnd = Math.random) {
-  const left = TIERS.map((_, t) => SKINS.flatMap((s, i) => s.t === t && !s.gift && !s.cup ? SKIN_GUNS.filter(w => !own[i + 1 + w]).map(w => ({ k: i + 1, w })) : []));
+  const left = TIERS.map((_, t) => tierLeft(own, t));
   let x = rnd() * TIERS.reduce((a, T, t) => a + (left[t].length ? T.p : 0), 0);
   for (let t = 0; t < TIERS.length; t++) if (left[t].length && (x -= TIERS[t].p) < 0) return left[t][Math.floor(rnd() * left[t].length)];
   return left.findLast(l => l.length)?.[0] || null; // 전부 모았으면 null
@@ -1699,7 +1702,7 @@ const FREE_CHARS = ['bolt', 'haze', 'lumi', 'sona', 'gard', 'ember'], CHAR_COST 
 // 골라서 바로 사는 값. 0이면 팔지 않는다: 신화와 초월, 기간 한정, 대회 상품, 없앤 번호
 const skinCost = (k, w) => { const s = Number.isInteger(k) && SKINS[k - 1]; return s && !s.gift && !s.cup && gunsOf(s).includes(w) && TIERS[s.t]?.cost || 0; };
 // 코어로 하는 일은 모두 여기서 한다. 로그인한 사람 것은 서버(shop.js)가, 로그인하지 않은 사람 것은 화면이 부른다. 되면 bag을 바꾸고 얻은 것을, 안 되면 그대로 두고 null을 준다
-// d: { op: 'draw' 스킨 뽑기 n, free면 한 사람에 FREE_DRAWS번 주는 무료 뽑기(쓴 횟수 bag.fu) | 'skin' 스킨 골라 사기 k, w | 'cards' 배너 뽑기 n | 'char' 캐릭터 id | 'card' 배너·칭호 tab, k | 'gift' 선물 w }, st: cards.js의 기록, ids: 모든 캐릭터
+// d: { op: 'draw' 스킨 뽑기 n, free면 한 사람에 FREE_DRAWS번 주는 무료 뽑기(쓴 횟수 bag.fu) | 'ticket' 그 등급이 꼭 나오는 뽑기권 t(로그인한 계정만) | 'skin' 스킨 골라 사기 k, w | 'cards' 배너 뽑기 n | 'char' 캐릭터 id | 'card' 배너·칭호 tab, k | 'gift' 선물 w }, st: cards.js의 기록, ids: 모든 캐릭터
 function trade(bag, d, BOOK, st, ids, rnd = Math.random, now = Date.now()) {
   const n = d.n === 10 ? 10 : 1, spend = c => bag.c >= c && (bag.c -= c, true), got = [];
   if (d.op === 'draw' || d.op === 'cards') {
@@ -1707,6 +1710,7 @@ function trade(bag, d, BOOK, st, ids, rnd = Math.random, now = Date.now()) {
     while (got.length < n) { const g = key === 'own' ? drawSkin(has, rnd) : { cd: BOOK.draw(st, has, rnd) }; if (!g || g.cd === 0) return null; has[g.cd ? 'c' + g.cd : g.k + g.w] = 1; got.push(g); }
     if (d.free ? key !== 'own' || freeLeft(bag) < n : !spend(n === 10 ? DRAW10_COST : DRAW_COST)) return null; if (d.free) bag.fu = (bag.fu || 0) + n; bag[key] = has; return got;
   }
+  if (d.op === 'ticket') { const L = hasTicket(bag, d.t) ? tierLeft(bag.own, d.t) : []; if (!L.length) return null; const g = L[Math.floor(rnd() * L.length)]; bag.tk |= 1 << d.t; bag.own[g.k + g.w] = 1; return [g]; }
   if (d.op === 'skin') { const c = skinCost(d.k, d.w); return c && !bag.own[d.k + d.w] && spend(c) ? (bag.own[d.k + d.w] = 1, got.push({ k: d.k, w: d.w }), got) : null; }
   if (d.op === 'char') return ids.includes(d.id) && !FREE_CHARS.includes(d.id) && !bag.ch[d.id] && spend(CHAR_COST) ? (bag.ch[d.id] = 1, got) : null;
   if (d.op === 'card') { const L = d.tab === 'c' ? BOOK.CARDS : d.tab === 't' ? BOOK.TITLES : {}, o = Number.isInteger(d.k) && L[d.k]; return o && o.cost && !BOOK.has(o, d.tab + d.k, st, bag.cs) && spend(o.cost) ? (bag.cs[d.tab + d.k] = 1, got) : null; }
@@ -4920,7 +4924,7 @@ function showBio(id) {
 }
 const lobbyPanel=$('panel');
 // ---- 무기고: 코어, 뽑기, 스킨 장착, 산 캐릭터. 로그인했으면 코어와 가진 것은 서버가 정하고 여기에는 보여 줄 사본만 둔다. 아니면 이 브라우저(localStorage)에 둔다 ----
-const bag = { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0 }; // cs: 산 카드와 칭호('c2', 't5'), cd와 tt: 끼운 카드와 칭호, n: 도전 과제에서 센 것
+const bag = { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0 }; // cs: 산 카드와 칭호('c2', 't5'), cd와 tt: 끼운 카드와 칭호, n: 도전 과제에서 센 것
 const owned = id => FREE_CHARS.includes(id) || !!bag.ch[id];
 const taken = id => S?.my?.t != null && S.roster.some(o => o.t === S.my.t && o.id !== myId && o.c === id); // 같은 팀이 이미 고른 캐릭터
 const banning = () => S?.ph === 'lobby' && S.mm?.at === 1 && !S.mm.st && S.my?.t != null, banned = id => !!S?.mm?.ban?.includes(id); // 빠른 매칭의 밴 차례, 막힌 캐릭터
@@ -4941,7 +4945,7 @@ async function buyChar(id) {
 let acct = store('acct'); // 로그인한 계정 { id, tok, up: 아직 서버에 못 올린 변화가 있음 }
 const bagKey = () => acct ? 'bag:' + acct.id : 'bag';
 let ctDirty = false; // bag.n에 아직 저장하지 않은 것이 있나
-const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, ch: b.ch || {}, eq: b.eq || {}, cs: b.cs || {}, n: ctDirty ? bag.n : b.n || {}, cd: b.cd || 1, tt: b.tt || 1, last: b.last || 0, fu: b.fu || 0 }); for (const w in bag.eq) if (!skinLive(bag.eq[w])) delete bag.eq[w]; }, ownList = () => Object.keys(bag.own).filter(skinLive), saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
+const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, ch: b.ch || {}, eq: b.eq || {}, cs: b.cs || {}, n: ctDirty ? bag.n : b.n || {}, cd: b.cd || 1, tt: b.tt || 1, last: b.last || 0, fu: b.fu || 0, tk: b.tk || 0 }); for (const w in bag.eq) if (!skinLive(bag.eq[w])) delete bag.eq[w]; }, ownList = () => Object.keys(bag.own).filter(skinLive), saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
 loadBag();
 const dev = store('dev') || Math.random().toString(36).slice(2) + Date.now().toString(36); store('dev', dev); // 이 브라우저의 번호: 창 둘로 양 팀에 들어가면 서버가 한 사람으로 센다
 const sendSkins = () => { send({ t: 'skin', eq: bag.eq, cd: bag.cd, tt: bag.tt, rq: bag.n.rq }); if (!local && !gs) send({ t: 'acct', tok: acct && acct.tok, dev }); }; // 로그인한 사람은 누구인지도 알려야 전적이 계정에 쌓인다
@@ -5003,6 +5007,7 @@ function armoryUI() {
   const T = SKINS[look.k - 1], has = bag.own[look.k + look.w], worn = bag.eq[look.w] === look.k, all = skinTotal(bag.own), left = all - ownList().length;
   $('ownN').textContent = `${ownList().length} / ${all}`; $('coreN').textContent = `코어 ${bag.c}`;
   $('draw1').textContent = freeLeft(bag) > 0 ? `무료 1번 뽑기 · ${freeLeft(bag)}번 남음` : `1번 뽑기 · ${DRAW_COST}`; $('draw10').textContent = freeLeft(bag) >= 10 ? '무료 10번 뽑기' : `10번 뽑기 · ${DRAW10_COST}`; $('draw1').disabled = !canDraw(1) || left < 1; $('draw10').disabled = !canDraw(10) || left < 10;
+  for (const t of TICKETS) { const b = $('tick' + t); b.hidden = !hasTicket(bag, t) || !tierLeft(bag.own, t).length || !acct && $('acct').hidden; b.style.setProperty('--c', TIERS[t].c); }
   const gift = giftUI(); if (!$('gift').hidden) { const c = photo(gift, 'rifle'); c.id = 'giftPic'; $('giftPic').replaceWith(c); } $('lines').textContent = '';
   for (let t = TIERS.length - 1; t >= 0; t--) { // 높은 등급부터
     const h = document.createElement('h3'); h.textContent = TIERS[t].n + (TIERS[t].cost ? ` · 코어 ${TIERS[t].cost}` : ''); h.className = 't' + t; h.style.setProperty('--c', TIERS[t].c); $('lines').append(h);
@@ -5016,7 +5021,7 @@ function armoryUI() {
 }
 const giftDone = k => SKIN_GUNS[SKINS[k - 1].pick ? 'some' : 'every'](w => bag.own[k + w]), giftLeft = () => { const k = giftOf(); return k && !giftDone(k) ? k : 0; }; // pick: 11종 가운데 하나만 받는 선물이라 하나라도 있으면 끝
 function giftUI() { // 기간 안에 아직 받지 않은 선물이 있으면 무기고 위와 첫 화면에 알린다
-  const k = giftLeft(), s = SKINS[k - 1]; $('gift').hidden = !k; $('armBtn').textContent = k ? s.pick ? '신년 신화 스킨 무료' : '크리스마스 신화 스킨 무료' : freeLeft(bag) > 0 ? `무료 뽑기 ${freeLeft(bag)}번` : '총 스킨 뽑기'; $('armBtn').classList.toggle('free', !!k || freeLeft(bag) > 0);
+  const k = giftLeft(), s = SKINS[k - 1], tick = !!acct && TICKETS.some(t => hasTicket(bag, t) && tierLeft(bag.own, t).length); $('gift').hidden = !k; $('armBtn').textContent = k ? s.pick ? '신년 신화 스킨 무료' : '크리스마스 신화 스킨 무료' : tick ? '신화·초월 뽑기권' : freeLeft(bag) > 0 ? `무료 뽑기 ${freeLeft(bag)}번` : '총 스킨 뽑기'; $('armBtn').classList.toggle('free', !!k || tick || freeLeft(bag) > 0);
   if (k) { const [, m, d] = s.gift.split('-'); $('giftName').textContent = s.n; $('gift').classList.toggle('ram', !!s.pick); $('claim').textContent = s.pick ? '골라서 받기' : '무료로 받기'; $('giftDesc').textContent = `${s.pick ? '총 10종과 칼 가운데 하나를 골라 받습니다.' : '총 10종과 칼까지 모두 드립니다.'} ${+m}월 ${+d}일까지 받을 수 있고, 받은 스킨은 계속 쓸 수 있습니다.`; }
   return giftOf();
 }
@@ -5055,6 +5060,11 @@ async function buySkin(k, w) { // 처음 누르면 값을 다시 보여 주고, 
   skinSure = ''; if (await buy({ op: 'skin', k, w })) { play('coins'); loadBag(); bag.eq[w] = k; saveBag(); sendSkins(); photoJobs.length = 0; }
   armoryUI();
 }
+for (const t of TICKETS) $('tick' + t).onclick = async () => { // 로그인해야 쓴다: 브라우저를 바꿔 가며 계속 받지 못하게
+  if (!acct) return openLogin('뽑기권은 아이디로 들어와야 쓸 수 있습니다.');
+  const got = await buy({ op: 'ticket', t }); if (!got) return armoryUI(); const [g] = got;
+  startPull(got, () => showGot(got, 1, '장착', false, () => { loadBag(); if (bag.own[g.k + g.w]) bag.eq[g.w] = g.k; saveBag(); sendSkins(); $('reveal').classList.remove('open'); photoJobs.length = 0; armoryUI(); }));
+};
 const canDraw = n => freeLeft(bag) >= n || bag.c >= (n === 10 ? DRAW10_COST : DRAW_COST);
 async function draw(n) { // free를 밝혀 보낸다: 다른 창에서 무료를 다 썼을 때 모르고 코어를 쓰지 않게
   const got = await buy({ op: 'draw', n, free: freeLeft(bag) >= n }); if (!got) return; // 결과를 먼저 저장하고 보여 준다: 창을 닫아도 사라지지 않는다
@@ -5151,7 +5161,7 @@ async function pushBag() { // 끼운 것과 도전 과제가 바뀔 때마다 �
   }
   pushing = false;
 }
-function setBag(b) { peek = null; ctDirty = false; lastSig = ''; Object.assign(bag, { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0 }, b); if (b) store(bagKey(), bag); else loadBag(); rec = rk = null; recUI(); loadRec(); quest = null; loadQuest(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); }
+function setBag(b) { peek = null; ctDirty = false; lastSig = ''; Object.assign(bag, { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0 }, b); if (b) store(bagKey(), bag); else loadBag(); rec = rk = null; recUI(); loadRec(); quest = null; loadQuest(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); }
 // ---- 전적과 순위: 서버가 센 값을 받아 보여 주기만 한다 ----
 // 랭크: 빠른 매칭에서만 오르내린다(match.js, rules.js의 ranked). 1000점에서 시작하고 800점 아래로는 안 내려간다. 50점마다 한 칸, 마스터는 칸이 없다
 const RANKS = [['브론즈', '#d79a6a'], ['실버', '#c3d2dc'], ['골드', '#ffd166'], ['플래티넘', '#5fe3d0'], ['다이아', '#93a9ff'], ['마스터', '#ff7f9c']], TIER0 = 800, TIER1 = 50;
