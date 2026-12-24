@@ -15,3 +15,11 @@ cloud = (lk / np.median(lk[:128])) ** 1.25 * .36; up = np.clip((.53 - y) / .02, 
 top = (cloud + glow) * ratio; low = np.clip(ls / np.median(ls[140:]), .3, 3) * .16 * (1 + 2.2 * np.exp(-((y - .53) / .05) ** 2)); a = top * up + low * (1 - up)
 for k in range(6): u = np.abs((x - (k + .35) / 6 + .5) % 1 - .5) * 6; a += np.clip((.17 - u) / .02, 0, 1) * np.clip((.085 - np.abs(y - .27)) / .01, 0, 1) * (4.4 if k % 2 else 2.6) * (.75 + .5 * (y < .27))
 w = np.clip((y - .3) / .2, 0, 1) * up; c = np.array([.97, .985, 1.04])[None, None] * (1 - w[..., None]) + np.array([1.2, .93, .86])[None, None] * w[..., None]; save(a[..., None] * c, 'gun-inverse-e.webp')
+
+# 제로: 검은 사진관(흑백). 진짜 스튜디오 사진 위에 넓은 조명 판과 가는 띠 조명을 더해 백자와 검은 쇠에 또렷한 빛줄이 흐르게 한다
+a = lum(np.clip(np.load(S + 'studio.npy').astype(float), 0, 40))[..., 0]; a = a / np.percentile(a, 90) * .9; H, W = a.shape; y = (np.arange(H) + .5)[:, None] / H; x = (np.arange(W) + .5)[None] / W
+a = a * np.clip((.62 - y) / .08, .22, 1) + .035
+def panel(cx, cy, w, h, p, soft=.012): global a; u = np.abs((x - cx + .5) % 1 - .5); k = np.clip((w - u) / soft, 0, 1) * np.clip((h - np.abs(y - cy)) / soft, 0, 1); a = a * (1 - k) + k * p * (.7 + .6 * np.clip((cy + h - y) / (2 * h), 0, 1))
+for k in range(4): panel(.13 + k / 4, .3, .075, .1, 4.2 if k % 2 else 2.4); panel(.255 + k / 4, .36, .006, .13, 6)
+panel(.5, .03, 1, .05, 3); a += np.exp(-((y - .5) / .035) ** 2) * .5
+save(a[..., None] * np.array([1., 1., 1.]), 'gun-zero-e.webp')
