@@ -1,8 +1,9 @@
 // 시즌: 이야기(6화), 캐릭터마다 한마디, 맵마다 한 줄, 예고 영상. 그림은 art/season-*.webp(tools/season_art.py)이고, 누가 볼 때만 받는다.
-// 다음 시즌은 SEASON의 글과 예고 영상(SHOTS, score), 로비 음악(lay)을 바꾸고 season-key 그림을 새로 만들면 된다.
+// 시즌 2부터는 그 시즌의 글과 영상만 다른 파일(season2.js, season3.js)에 두고 window.seasonNext로 넘긴다. 보여 주는 화면과 악기는 여기 것을 함께 쓴다.
+// seasonNext: SEASON과 같은 글 + { key 읽은 화를 적는 이름, own 'art/season3-'처럼 이 시즌에만 있는 그림 앞말, pics 그 그림들, names 이야기에만 나오는 사람, last 마지막 말, scenes, draw(x, t, 그리는 도구), score, lay, LOOP }
 {
-const SEASON = {
-  n: '시즌 1', name: '깨어난 코어', end: '2026-12-29', // 이날 밤 12시(한국 시간)까지
+const ONE = {
+  n: '시즌 1', name: '깨어난 코어', end: '2026-12-29', last: '시즌 1 끝. 서른한 번째는 누구일까요?', // 이날 밤 12시(한국 시간)까지
   about: '코어는 땅속에 잠든 푸른 수정입니다. 여섯 곳에 하나씩 있고, 도시의 불은 모두 코어에서 나옵니다. 코어록 요원들은 오랫동안 그 코어를 잠가 지켜 왔습니다. 12월의 어느 밤, 여섯 코어가 한꺼번에 꺼지기 전까지는요.',
   map: { depot: '정전이 시작된 곳', cross: '3초가 사라진 거리', garden: '두 편으로 갈라선 곳', harbor: '폭풍과 함께 열 명이 내린 곳', mill: '발소리가 끊긴 곳', park: '3초가 지나도 음악이 멈추지 않은 곳', summit: '서른한 번째 신호가 잡힌 곳' },
   says: {
@@ -15,7 +16,7 @@ const SEASON = {
     spindle: '줄 하나로 다 이어져 있어. 한쪽을 당기면 여섯 곳이 흔들려.', ratchet: '기계는 이유 없이 안 멈춰. 누가 멈춘 거야.', chime: '종이 저절로 울렸어요. 똑, 똑, 똑, 세 번.', ink: '벽에 그린 적 없는 그림이 생겼어. 문 그림이야.',
     keel: '40년 배를 탔지만, 땅 밑에서 부는 폭풍은 처음이군.', moth: '등불은 거짓말을 못 해요. 숨어 있어도 그림자는 남거든요.', zero: '잠깐 문을 잡고 있었을 뿐이야. 3초쯤.',
   },
-  // 화마다: [맵, 제목, [말하는 사람('' = 이야기), 말, 일어나는 일]...]. 일: dark 불이 꺼짐, light 다시 켜짐, shake 흔들림, knock 두드림
+  // 화마다: [맵, 제목, [말하는 사람('' = 이야기), 말, 일어나는 일, 바뀌는 배경]...]. 일: dark 불이 꺼짐, light 다시 켜짐, shake 흔들림, knock 두드림, tick 째깍
   eps: [
     ['depot', '3초', [
       ['', '12월의 어느 밤. 볼트는 창고에서 마지막 상자를 나르고 있었다.'],
@@ -90,27 +91,30 @@ const SEASON = {
     ]],
   ],
 };
-const art = n => 'art/season-' + n + '.webp';
+const NEXT = window.seasonNext, SEASON = NEXT || ONE, art = n => (NEXT?.pics.includes(n) ? NEXT.own : 'art/season-') + n + '.webp', nameOf = id => NEXT?.names[id] || H.name(id);
 let H = { name: id => id, sound: () => null }; // 화면(index.html)이 넘겨 주는 것: 캐릭터 이름, 소리 [ac, 내보낼 곳, 크기]
 const $$ = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
 
 // ---- 이야기 ----
-let read = {}; try { read = JSON.parse(localStorage.season1 || '{}'); } catch {}
-function story(el) { // 이야기 목록: 화마다 플레이(story.js)와 읽기
-  const n = H.stars?.(); el.replaceChildren(...SEASON.eps.map(([id, title, lines], i) => {
-    const b = $$('div', 'ep' + (read[i] ? ' seen' : '')), who = [...new Set(lines.map(l => l[0]).filter(Boolean))], row = $$('div'), rd = $$('button', '', '이야기 읽기'), open = n && window.saga.opened(n, i), v = n?.[window.saga.key(i)];
-    b.style.backgroundImage = 'url(' + 'art/thumb-'+id+'.webp' + ')'; b.append($$('small', '', i + 1 + '화' + (v ? ' · ' + window.saga.stars(v) : '')), $$('b', '', title), $$('span', '', who.map(H.name).join(', ')), row); rd.onclick = () => scene(i, el);
-    if (n) { const go = $$('button', 'go', open ? v ? '다시 플레이' : '플레이' : `${i}화를 깨면 열립니다`); go.disabled = !open; go.onclick = () => H.play(i + 1); row.append(go); } row.append(rd); return b;
-  }));
+const reads = {}, readOf = k => reads[k] ||= (() => { try { return JSON.parse(localStorage[k] || '{}'); } catch { return {}; } })(), keyOf = T => T === ONE ? 'season1' : T.key;
+function story(el) { // 이야기 목록: 이번 시즌의 화, 그 아래에 혼자 플레이할 수 있는 시즌 1의 여섯 화
+  el.replaceChildren(...eps(SEASON, el)); if (NEXT) el.append($$('h3', '', `${ONE.n} 「${ONE.name}」, 혼자 플레이할 수 있습니다`), ...eps(ONE, el));
 }
-function scene(i, list, from = 0, to = 99, done) { // from부터 to 앞까지의 대사. 스토리 모드에서는 임무 앞뒤로 나누어 보여 주고, 닫히면 done을 부른다
-  const [m, title, all] = SEASON.eps[i], lines = all.slice(from, to), d = $$('dialog', 'scene'), bg = $$('div', 'bg'), men = $$('div', 'men'), box = $$('button', 'say'), nm = $$('b'), tx = $$('p'), pg = $$('small'), shut = $$('button', 'shut', done ? '건너뛰기' : '닫기'), head = $$('h2', '', `${i + 1}화 · ${title}`);
+function eps(T, el) { // 화마다 읽기, 시즌 1은 플레이(story.js)도
+  const n = T === ONE && H.stars?.(), read = readOf(keyOf(T)); return T.eps.map(([id, title, lines], i) => {
+    const b = $$('div', 'ep' + (read[i] ? ' seen' : '')), who = [...new Set(lines.map(l => l[0]).filter(Boolean))], row = $$('div'), rd = $$('button', '', '이야기 읽기'), open = n && window.saga.opened(n, i), v = n?.[window.saga.key(i)];
+    b.style.backgroundImage = 'url(' + (NEXT?.pics.includes(id) ? art(id) : 'art/thumb-'+id+'.webp') + ')'; b.append($$('small', '', i + 1 + '화' + (v ? ' · ' + window.saga.stars(v) : '')), $$('b', '', title), $$('span', '', who.map(nameOf).join(', ')), row); rd.onclick = () => scene(i, el, 0, 99, null, T);
+    if (n) { const go = $$('button', 'go', open ? v ? '다시 플레이' : '플레이' : `${i}화를 깨면 열립니다`); go.disabled = !open; go.onclick = () => H.play(i + 1); row.append(go); } row.append(rd); return b;
+  });
+}
+function scene(i, list, from = 0, to = 99, done, T = SEASON) { // from부터 to 앞까지의 대사. 스토리 모드에서는 임무 앞뒤로 나누어 보여 주고, 닫히면 done을 부른다
+  const [m, title, all] = T.eps[i], lines = all.slice(from, to), d = $$('dialog', 'scene'), bg = $$('div', 'bg'), men = $$('div', 'men'), box = $$('button', 'say'), nm = $$('b'), tx = $$('p'), pg = $$('small'), shut = $$('button', 'shut', done ? '건너뛰기' : '닫기'), head = $$('h2', '', `${i + 1}화 · ${title}`);
   bg.style.backgroundImage = `url(${art(m)})`; box.append(nm, tx, pg); d.append(bg, men, head, shut, box); d.setAttribute('aria-label', head.textContent); box.setAttribute('aria-live', 'polite'); d.onkeydown = e => e.stopPropagation(); document.body.append(d); // Esc가 첫 화면으로 돌아가는 키로도 읽히지 않게
   const cast = [...new Set(lines.map(l => l[0]).filter(Boolean))].map((id, k) => { const g = new Image(); g.src = art(id); g.alt = ''; g.className = k % 2 ? 'r' : 'l'; men.append(g); return [id, g]; });
-  const seen = () => { read[i] = 1; try { localStorage.season1 = JSON.stringify(read); } catch {} };
+  const seen = () => { const read = readOf(keyOf(T)); read[i] = 1; try { localStorage[keyOf(T)] = JSON.stringify(read); } catch {} };
   let k = -1, ended = false; const next = () => {
-    if (ended) return d.close(); if (++k >= lines.length) { if (from + k >= all.length) seen(); if (done) return d.close(); ended = true; const more = SEASON.eps[i + 1]; nm.textContent = ''; tx.textContent = more ? `${i + 1}화 끝. 다음 이야기는 「${more[1]}」입니다.` : '시즌 1 끝. 서른한 번째는 누구일까요?'; pg.textContent = '눌러서 닫기'; return; }
-    const [who, say, act] = lines[k]; nm.textContent = who ? H.name(who) : ''; tx.textContent = say; pg.textContent = `${k + 1} / ${lines.length}`; box.classList.toggle('tale', !who);
+    if (ended) return d.close(); if (++k >= lines.length) { if (from + k >= all.length) seen(); if (done) return d.close(); ended = true; const more = T.eps[i + 1]; nm.textContent = ''; tx.textContent = more ? `${i + 1}화 끝. 다음 이야기는 「${more[1]}」입니다.` : T.last; pg.textContent = '눌러서 닫기'; return; }
+    const [who, say, act, to] = lines[k]; if (to) bg.style.backgroundImage = `url(${art(to)})`; nm.textContent = who ? nameOf(who) : ''; tx.textContent = say; pg.textContent = `${k + 1} / ${lines.length}`; box.classList.toggle('tale', !who);
     if (who) { const side = cast.find(c => c[0] === who)[1].className[0]; for (const [id, g] of cast) if (g.className[0] === side) g.classList.toggle('on', id === who); }
     for (const [id, g] of cast) g.classList.toggle('dim', id !== who);
     if (act === 'dark') d.classList.add('dark'); if (act === 'light') d.classList.remove('dark');
@@ -140,16 +144,16 @@ function band(c, dest) {
     tick(t, v, h) { const e = env(t, .001, .004, .05, v); osc(t, 'square', h, h, e, .06); e.connect(dry); },
   }; return I;
 }
-function cue(act) { const s = H.sound(); if (!s) return; const [c, to, v] = s, g = c.createGain(); g.gain.value = v; g.connect(to); const I = band(c, g), t = c.currentTime + .02; if (act === 'dark') I.fall(t, .5); if (act === 'light') I.rise(t, .5, .3); if (act === 'shake') I.boom(t, .6); if (act === 'knock') for (const d of [0, .42, .84]) I.knock(t + d, .8); setTimeout(() => g.disconnect(), 5000); }
+function cue(act) { const s = H.sound(); if (!s) return; const [c, to, v] = s, g = c.createGain(); g.gain.value = v; g.connect(to); const I = band(c, g), t = c.currentTime + .02; if (act === 'dark') I.fall(t, .5); if (act === 'light') I.rise(t, .5, .3); if (act === 'shake') I.boom(t, .6); if (act === 'knock') for (const d of [0, .42, .84]) I.knock(t + d, .8); if (act === 'tick') { I.tick(t, .3, 900); I.tick(t + .16, .2, 620); } setTimeout(() => g.disconnect(), 5000); }
 
 // ---- 예고 영상: 시각 t(초)만 넣으면 그 장면을 그린다. 1280x720 칸 기준 ----
 const LEN = 50, W = 1280, HH = 720, FONT = '"Pretendard Variable", "Noto Sans KR", sans-serif', ICE = '#7df4e5', RED = '#ff5345', BLUE = '#58acff';
-const SCENES = ['core', 'cross', 'garden', 'harbor', 'depot', 'summit', 'mill', 'cliff', 'beam', 'key'], CAST = Object.keys(SEASON.says).filter(id => id !== 'zero'), pics = {}, dim = {};
+const SCENES = NEXT?.scenes || ['core', 'cross', 'garden', 'harbor', 'depot', 'summit', 'mill', 'cliff', 'beam', 'key'], CAST = NEXT?.cast || Object.keys(SEASON.says).filter(id => id !== 'zero'), pics = {}, dim = {};
 const load = () => Promise.all([...SCENES, ...CAST].map(n => pics[n] ||= new Promise(r => { const g = new Image(); g.onload = () => r(pics[n] = g); g.onerror = () => r(pics[n] = null); g.src = art(n); })));
 const cl = v => v < 0 ? 0 : v > 1 ? 1 : v, S = (t, a, b) => { t = cl((t - a) / (b - a)); return t * t * (3 - 2 * t); }, OUT = (t, a, d) => 1 - (1 - cl((t - a) / d)) ** 3, H1 = i => { const v = Math.sin(i * 127.1) * 43758.5453; return v - Math.floor(v); };
 const tint = (n, col, a) => dim[n + col + a] ||= (() => { const g = pics[n], c = document.createElement('canvas'); c.width = g.width; c.height = g.height; const x = c.getContext('2d'); x.drawImage(g, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = a; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); return c; })(); // 사람 그림에 색을 입혀 둔다
 const WHO = [[0, -436], [22, -434], [36, -414], [36, -384], [26, -356], [17, -344], [20, -328], [58, -316], [86, -304], [98, -270], [106, -200], [116, -130], [120, -84], [108, -62], [96, -76], [94, -130], [80, -204], [70, -246], [62, -190], [66, -120], [84, -30], [100, 60], [60, 70]]; // 서른한 번째의 오른쪽 윤곽. 서른 명 누구도 닮지 않게 그렸다
-function draw(x, t) {
+function kit(x, t) { // 그 순간의 그리는 도구
   const fill = (c, a = 1) => { x.globalAlpha = a; x.fillStyle = c; x.fillRect(-60, -60, W + 120, HH + 120); x.globalAlpha = 1; }; // 흔들려도 가장자리가 안 비게 넉넉히
   const bg = (n, zoom, cx = .5, cy = .5, a = 1) => { const g = pics[n]; if (!g || a <= 0) return; x.globalAlpha = a; const w = W * zoom, h = HH * zoom; x.drawImage(g, (W - w) * cx, (HH - h) * cy, w, h); x.globalAlpha = 1; };
   const night = k => { x.globalCompositeOperation = 'multiply'; fill(`rgb(${255 - 205 * k | 0},${255 - 165 * k | 0},${255 - 115 * k | 0})`); x.globalCompositeOperation = 'source-over'; };
@@ -162,9 +166,14 @@ function draw(x, t) {
   const flash = (at, d, col = '#e8fffb', k = 1) => { const u = t - at; if (u >= 0 && u < d) fill(col, k * (1 - u / d) ** 2); };
   const shade = () => { const g = x.createLinearGradient(0, 470, 0, HH); g.addColorStop(0, 'rgba(2,8,15,0)'); g.addColorStop(.7, 'rgba(2,8,15,.78)'); x.fillStyle = g; x.fillRect(-60, 470, W + 120, 310); }; // 밝은 그림 위의 글자가 읽히게
   const low = (s, a, b, o) => say(s, 610, 40, { in: a, out: b, ...o });
-  x.save(); fill('#02080f');
+  return { fill, bg, night, glow, man, say, bits, embers, jolt, flash, shade, low, pics, cl, S, OUT, H1, tint, CAST, W, HH, FONT };
+}
+function draw(x, t) {
+  const K = kit(x, t), { fill, bg, night, glow, man, say, bits, embers, jolt, flash, shade, low } = K;
+  x.save(); fill(NEXT?.ink || '#02080f');
 
-  if (t < 4.6) { // 코어
+  if (NEXT) NEXT.draw(x, t, K);
+  else if (t < 4.6) { // 코어
     const z = 1.05 + t * .06; bg('core', z, .94, .46); const p = .5 + .5 * Math.sin(t * 2.1); glow(W * .925, HH * .47, 330, '60,220,210', .35 + p * .2); embers(.8); fill('#02080f', 1 - S(t, 0, 1.4));
     low('땅속에 잠든 푸른 수정, 코어.', 1, 4.4); fill('#02080f', S(t, 4.3, 4.6));
   } else if (t < 9) { // 밝은 세 도시
@@ -221,7 +230,7 @@ function draw(x, t) {
   x.restore(); x.fillStyle = '#000'; x.fillRect(0, 0, W, 46); x.fillRect(0, HH - 46, W, 46);
 }
 function score(c, dest, from = 0) { // 장면에 맞춘 음악과 소리. from초부터 (끊었다 이을 때)
-  const I = band(c, dest), t0 = c.currentTime + .05 - from, D = 73.4, at = (t, f, ...a) => { if (t >= from) I[f](t0 + t, ...a); };
+  const I = band(c, dest), t0 = c.currentTime + .05 - from, D = 73.4, at = (t, f, ...a) => { if (t >= from) I[f](t0 + t, ...a); }; if (NEXT) return NEXT.score(at);
   at(0, 'pad', 5, .05, D, D * 1.5); at(.4, 'wind', 4, .05, 500); [2.2, 2.9, 3.6].forEach((t, i) => at(t, 'pluck', .16, [587, 698, 880][i]));
   at(4.6, 'pad', 4.4, .07, D, D * 1.5, D * 2, D * 2.4); [4.6, 6.07, 7.53].forEach(t => at(t, 'drum', .35)); [587, 698, 880, 1047, 880, 698, 784, 1175].forEach((h, i) => at(4.6 + i * .53, 'pluck', .15, h));
   at(9, 'fall', .6); for (const t of [9.7, 10.7, 11.7]) at(t, 'heart', .75); at(12.4, 'rise', 1.5, .4);
@@ -233,10 +242,11 @@ function score(c, dest, from = 0) { // 장면에 맞춘 음악과 소리. from�
   for (const t of [45.2, 45.65, 46.1]) at(t, 'knock', 1.2); at(46.9, 'boom', 1.1); at(46.9, 'pad', 3.1, .11, D / 2, D, D * 1.5, D * 2, D * 2.38); [587, 880, 1175].forEach((h, i) => at(47.5 + i * .25, 'pluck', .2, h));
 }
 // 로비 음악: 파일 없이 만든다. 심장 소리 위에 잔잔한 화음, 여덟 마디씩 세 부분(잔잔함, 흐름, 가락). 마지막은 처음의 레 단조로 이어진다
-const LOOP = 76.8, TAIL = 6, TRATE = 22050, hz = n => 440 * 2 ** ((n - 69) / 12);
+const LOOP = NEXT?.LOOP || 76.8, TAIL = 6, TRATE = 22050, hz = n => 440 * 2 ** ((n - 69) / 12);
 const CHORDS = [[50, 57, 62, 65], [46, 53, 58, 62], [53, 57, 60, 65], [48, 55, 60, 64], [50, 57, 62, 65], [46, 53, 58, 62], [43, 55, 58, 62], [45, 57, 61, 64], [46, 53, 58, 62], [48, 55, 60, 64], [50, 57, 62, 65], [45, 57, 61, 64]];
 const AIR = [[0, 74], [3, 77], [4, 81], [7, 79], [8, 76], [11, 79], [12, 84], [15, 82], [16, 81], [19, 77], [20, 74], [23, 77], [24, 76], [27, 73], [28, 69]]; // 셋째 부분의 가락: [박, 음]
 function lay(I) {
+  if (NEXT) return NEXT.lay(I, hz);
   CHORDS.forEach((c, i) => { const t = i * 6.4, part = i >> 2;
     I.pad(t, 8.4, .05, ...c.map(hz)); I.heart(t, .3); I.heart(t + 3.2, .22);
     if (!part) [0, 3, 6, 8, 11].forEach((k, j) => I.pluck(t + k * .4, .09, hz(c[[1, 3, 2, 3, 2][j]] + 12)));
@@ -251,11 +261,11 @@ async function tune() { // 앞 TAIL초를 끝의 여운에 겹쳐 두어, TAIL�
 async function trailer() {
   const d = $$('dialog', 'trailer'), cv = $$('canvas'), shut = $$('button', 'shut', '닫기'), wait = $$('p', '', '예고 영상을 불러오는 중'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `${SEASON.n} ${SEASON.name} 예고 영상`); cv.hidden = true; d.append(cv, wait, shut); d.onkeydown = e => e.stopPropagation(); document.body.append(d);
   const snd = H.sound(); let g, raf = 0, off = false; shut.onclick = () => d.close(); d.onclose = () => { off = true; cancelAnimationFrame(raf); g?.disconnect(); d.remove(); for (const k in dim) delete dim[k]; }; d.showModal(); shut.focus();
-  await Promise.all([load(), document.fonts?.load(`900 40px ${FONT}`, '코어가 깨어났다').catch(() => {})]); if (off) return;
+  await Promise.all([load(), document.fonts?.load(`900 40px ${FONT}`, '코어가 깨어났다' + SEASON.name).catch(() => {})]); if (off) return;
   const k = Math.min(1.5, Math.max(.75, innerWidth * Math.min(devicePixelRatio, 1.5) / W)); cv.width = W * k; cv.height = HH * k; const x = cv.getContext('2d', { alpha: false }); x.imageSmoothingQuality = 'medium'; wait.remove(); cv.hidden = false;
   if (snd) { g = snd[0].createGain(); g.gain.value = snd[2] * .5; g.connect(snd[1]); score(snd[0], g); }
   const t0 = performance.now() + 50; const tick = () => { const t = (performance.now() - t0) / 1000; if (t >= LEN) return d.close(); x.setTransform(k, 0, 0, k, 0, 0); draw(x, Math.max(0, t)); raf = requestAnimationFrame(tick); }; tick();
 }
 const shut = () => { for (const d of document.querySelectorAll('dialog.scene, dialog.trailer')) d.close(); }; // 경기가 시작되면 화면이 부른다
-window.season = { ...SEASON, story, scene, trailer, shut, draw, score, load, LEN, tune, lay, LOOP, TAIL, hook: o => { H = o; } };
+window.season = { ...SEASON, story, scene, saga: { eps: ONE.eps, scene: (i, list, from, to, done) => scene(i, list, from, to, done, ONE) }, trailer, shut, draw, score, load, LEN, tune, lay, LOOP, TAIL, hook: o => { H = o; } };
 }

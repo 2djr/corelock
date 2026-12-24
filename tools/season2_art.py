@@ -1,9 +1,11 @@
-"""시즌 2 화면 배경을 만든다: public/art/season2-{key,in,room}.webp
-key 첫 화면과 로그인, in 안쪽 화면(미리 흐려 두어 화면이 흐림을 계산하지 않는다), room 방 참여와 대기방
-필요한 것: numpy pillow. python3 tools/season2_art.py <원화 폴더: 시즌-2-분위기.png, 매달린-도시.png, 켜진-창문.png>"""
+"""시즌 2 그림을 만든다: public/art/season2-*.webp
+key 첫 화면과 로그인, in 안쪽 화면(미리 흐려 두어 화면이 흐림을 계산하지 않는다), room 방 참여와 대기방, newyear carousel sea dinner door window(이야기와 예고 영상), city 맵 하늘에 매달린 도시(투명 배경)
+dawn(0번 전신)은 tools/season3_art.py가 만드는 season3-dawn과 같은 그림이다
+필요한 것: numpy pillow scipy. python3 tools/season2_art.py <원화 폴더: 시즌-2-분위기, 매달린-도시, 켜진-창문, 새해-3초, 회전목마, 내려오는-하늘, 멈춘-저녁, 하늘의-문>"""
 import os, sys
 import numpy as np
 from PIL import Image, ImageFilter
+from scipy import ndimage as ndi
 
 ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'art')
 arr = lambda im: np.asarray(im).astype(np.float32) / 255
@@ -31,3 +33,13 @@ save(pic(a * (1 - al) + (layer[..., :3] * .34 + ink * .5) * al), 'in', 74)
 
 r = arr(room); v = np.clip(1.15 - ((x - .5) / .75) ** 2 - ((y - .45) / .8) ** 2, .45, 1)[..., None]
 save(pic(r * v), 'room', 74)
+
+for n, f in ('newyear', '새해-3초'), ('carousel', '회전목마'), ('sea', '내려오는-하늘'), ('dinner', '멈춘-저녁'), ('door', '하늘의-문'), ('window', '켜진-창문'): save(Image.open(f'{sys.argv[1]}/{f}.png').convert('RGB').resize((1280, 720), Image.LANCZOS), n, 74)
+
+# 맵 하늘의 도시: 노을을 받아 붉은 돌, 불 켜진 창문과 시계판은 노랗게. 위와 옆은 구름 속으로
+c = arr(city); c[..., 1] = np.minimum(c[..., 1], np.maximum(c[..., 0], c[..., 2])); lum = c.mean(-1, keepdims=True); lit = np.clip((c[..., :1] - c[..., 2:] - .22) * 4, 0, 1)
+c = (lum * np.array([1.25, .72, .82], np.float32) * .95 + np.array([.06, .025, .05], np.float32)) * (1 - lit) + np.clip(c * np.array([1.5, 1.25, .95], np.float32), 0, 1) * lit
+yy, xx = np.mgrid[:H, :W].astype(np.float32); halo = np.exp(-(np.hypot(xx - 785, yy - 305) / 60) ** 2)
+c += halo[..., None] * np.array([1, .72, .42], np.float32) * .55; m = np.maximum(m, halo * .5)
+n = ndi.gaussian_filter(np.random.default_rng(2).standard_normal((H, W)), 34); n /= np.abs(n).max(); m *= np.clip((yy + n * 90) / 90, 0, 1) * np.clip(np.minimum(xx, W - xx) / 170 + n * .5, 0, 1)
+pic(np.dstack([c, m])).resize((1024, 576), Image.LANCZOS).save(f'{ART}/season2-city.webp', quality=80, alpha_quality=80, method=6)

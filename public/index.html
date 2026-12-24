@@ -434,7 +434,7 @@ body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labsho
 #sagaD{width:min(640px,calc(100vw - 28px));max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;padding:26px 30px;border:0;border-top:3px solid #7df4e5;color:#fff9ec;font:inherit;word-break:keep-all;background:linear-gradient(#04141fd9,#04141ff5 60%),var(--map) center/cover #04141f}#sagaD::backdrop{background:#02080fcc}#sagaD small{font-size:15px;font-weight:800;color:#7df4e5}#sagaD h2{margin:4px 0 8px;font-size:32px;font-weight:900}#sagaD p{margin:0 0 16px;font-size:16px;line-height:1.6;color:#d6e3e8}#sagaD .stars{font-size:44px;line-height:1.1;letter-spacing:6px;color:#ffd166;margin:0 0 10px}#sagaD ul{list-style:none;margin:0 0 14px;padding:0}#sagaD li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #8ccac533;font-size:16px;color:#a0beca}#sagaD li.ok{color:#fff9ec;font-weight:700}
 #sagaD button{font:inherit;color:#fff9ec;background:#0b2a38;border:1px solid #8ccac566;padding:11px 18px;cursor:pointer;font-weight:700}#sagaD button:hover{border-color:#7df4e5}#sagaD .cta{background:#ff5345;border-color:#ff5345}#sagaD .row{display:flex;gap:10px;flex-wrap:wrap}#sagaD .pick{display:flex;gap:10px;margin:0 0 18px;flex-wrap:wrap}#sagaD .pick button{flex:1 1 150px;text-align:left}#sagaD .pick b,#sagaD .pick span{display:block}#sagaD .pick span{font-size:13px;font-weight:500;line-height:1.45;color:#c6d8e0}#sagaD .pick button[aria-pressed=true]{border-color:#7df4e5;background:#12475a;box-shadow:inset 0 0 0 1px #7df4e5}#sagaD :focus-visible{outline:2px solid #7df4e5;outline-offset:3px}
 @media (max-height:680px){#saga{top:150px}#saga p{display:none}#sagaS{bottom:150px}body.touch #saga{top:52px;width:200px;padding:6px 10px}body.touch #saga h2{font-size:15px}body.touch #sagaS{left:222px;top:54px;bottom:auto;transform:none;width:min(340px,calc(100vw - 232px));padding:5px 10px;gap:9px}body.touch #sagaS i{width:34px;height:34px}body.touch #sagaS span{font-size:14px}}@media (max-width:850px) and (min-height:681px){#sagaS{bottom:236px}}
-#storyL{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}@media(max-width:900px){#storyL{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}}#panel .ep{position:relative;min-height:clamp(150px,23vh,220px);padding:12px 14px;background:#0b2a38 center/cover;border:1px solid #8ccac555;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;isolation:isolate}
+#storyL{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}#storyL h3{grid-column:1/-1;margin:18px 0 0;font-size:20px;font-weight:900}@media(max-width:900px){#storyL{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}}#panel .ep{position:relative;min-height:clamp(150px,23vh,220px);padding:12px 14px;background:#0b2a38 center/cover;border:1px solid #8ccac555;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;isolation:isolate}
 .ep:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#03101b40,#03101bf0 82%)}#panel .ep>div{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}#panel .ep button{font-size:14px;font-weight:700;padding:8px 14px;background:#04141fcc;border:1px solid #8ccac588;color:#fff9ec}#panel .ep button:hover:not(:disabled){border-color:var(--ice)}#panel .ep .go:not(:disabled){background:#ff5345;border-color:#ff5345}#panel .ep button:disabled{opacity:.75;cursor:default}.ep small{font-size:14px;font-weight:800;color:var(--ice)}.ep.seen small:after{content:" · 읽음";color:#a0beca}.ep b{font-size:21px;font-weight:900;margin:1px 0 3px;color:#fff9ec}.ep span{font-size:13px;color:#cbd9df}
 dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#02080f;color:#fff9ec;overflow:hidden;font:inherit}
 .trailer canvas{position:absolute;inset:0;margin:auto;width:min(100vw,177.78dvh);height:min(56.25vw,100dvh)}.trailer canvas[hidden]{display:none}.trailer p{position:absolute;inset:0;display:grid;place-items:center;margin:0;font-weight:700}
@@ -447,20 +447,22 @@ dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max
 @media(prefers-reduced-motion:reduce){.scene .jolt{animation:none}.scene img{transition:none}}@media(max-height:620px){.scene .say{min-height:104px;padding:10px 20px 24px}}
 </style>
 <script>
-// 시즌 2: 한국 시각 2026년 12월 30일 0시부터 <html data-season="2">. 그 전에는 내 컴퓨터(localhost)에서 ?season=2로만 미리 본다
-// dusk: 시즌 1의 청록과 남색을 노을빛과 잿빛 남색으로 옮긴다. 화면 색은 모두 위의 style에 적으면 두 시즌에 함께 들어간다. 편 색과 등급 색(KEEP)은 그대로
-const S2AT = Date.parse('2026-12-30T00:00:00+09:00'), S2 = Date.now() >= S2AT || location.hostname === 'localhost' && /[?&]season=2/.test(location.search);
+// 시즌 2: 한국 시각 S2AT부터 <html data-season="2">, 시즌 3은 S3AT부터. 그 전에는 내 컴퓨터(localhost)에서 ?season=2, ?season=3으로만 미리 본다
+// dusk: 시즌 1의 청록과 남색을 그 시즌 색으로 옮긴다(2는 노을빛과 잿빛 남색, 3은 보랏빛). 화면 색은 모두 위의 style에 적으면 모든 시즌에 함께 들어간다. 편 색과 등급 색(KEEP)은 그대로
+const S2AT = Date.parse('2026-12-30T00:00:00+09:00'), S3AT = Date.parse('2027-01-06T00:00:00+09:00'), seasonNow = () => Date.now() >= S3AT ? 3 : Date.now() >= S2AT ? 2 : 1;
+const SN = location.hostname === 'localhost' && +/[?&]season=([23])/.exec(location.search)?.[1] || seasonNow(), S2 = SN === 2, S3 = SN === 3;
 const KEEP = /^#(58acff|5aa9ff|4da3ff|9ad0ff|8fd0ff|9be7ff|bfe6ff|5fd8ff|74f0ff|7df4ff|b6f8ff|2399b4|dcfdff)/i;
-const dusk = s => !S2 ? s : s.replace(/#([0-9a-f]{6})([0-9a-f]{2})?\b/gi, (all, hex, alpha = '') => {
+const dusk = s => SN === 1 ? s : s.replace(/#([0-9a-f]{6})([0-9a-f]{2})?\b/gi, (all, hex, alpha = '') => {
   const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.substr(i, 2), 16) / 255), hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, l = (hi + lo) / 2, s = d && d / (1 - Math.abs(2 * l - 1));
   const h = !d ? 0 : 60 * (hi === g ? 2 + (b - r) / d : hi === b ? 4 + (r - g) / d : (g - b) / d + 6);
   if (KEEP.test(all) || s < .1 || h < 160 || h > 225) return all;
-  const [H, S, L] = l < .35 ? [234, l > .16 ? .16 : .3, l * 1.06 + .008] : s < .45 && l < .74 ? [345, .14, l] : l < .66 || hex === '8ccac5' || hex === '91cadd' ? [14, .55, .76] : s > .5 ? [16, 1, Math.max(.82, l)] : [350, .2, l];
+  const [H, S, L] = S3 ? l < .35 ? [256, l > .16 ? .26 : .4, l * 1.06 + .008] : s < .45 && l < .74 ? [262, .16, l] : l < .66 || hex === '8ccac5' || hex === '91cadd' ? [260, .62, .78] : [262, s > .5 ? 1 : .3, Math.max(s > .5 ? .87 : 0, l)]
+    : l < .35 ? [234, l > .16 ? .16 : .3, l * 1.06 + .008] : s < .45 && l < .74 ? [345, .14, l] : l < .66 || hex === '8ccac5' || hex === '91cadd' ? [14, .55, .76] : s > .5 ? [16, 1, Math.max(.82, l)] : [350, .2, l];
   const f = n => { const k = (n + H / 30) % 12; return Math.round(255 * (L - S * Math.min(L, 1 - L) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); };
   return '#' + f(0) + f(8) + f(4) + alpha;
 });
-const HUED = {}, hued = c => S2 ? HUED[c] ??= dusk(c) : c; // 경기 화면에 매 장면 그리는 색
-if (S2) { document.documentElement.dataset.season = 2; const st = document.querySelector('style'); st.textContent = dusk(st.textContent); document.write('<link rel="stylesheet" href="season2.css">'); addEventListener('DOMContentLoaded', () => { for (const e of document.querySelectorAll('[style*="#"]')) e.setAttribute('style', dusk(e.getAttribute('style'))); }); }
+const HUED = {}, hued = c => SN > 1 ? HUED[c] ??= dusk(c) : c; // 경기 화면에 매 장면 그리는 색
+if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /* season.js보다 먼저 불린다 */ document.documentElement.dataset.season = SN; const st = document.querySelector('style'); st.textContent = dusk(st.textContent); document.write(`<link rel="stylesheet" href="season${SN}.css">`); addEventListener('DOMContentLoaded', () => { for (const e of document.querySelectorAll('[style*="#"]')) e.setAttribute('style', dusk(e.getAttribute('style'))); }); }
 </script>
 </head>
 <body>
@@ -1207,7 +1209,6 @@ const ULT = 4;
 function kitAim(){ return true; }
 function kitRange(skill){ return skill[3]===kitAim ? Math.round(dist(me,aimPt(420))) : undefined; }
 const SEASON = window.season, BIOS = window.bios, NEWS = window.news, until = day => Date.now() < Date.parse(day + 'T24:00:00+09:00') ? `${+day.slice(5, 7)}월 ${+day.slice(8)}일까지` : ''; // until: 한국 시간으로 그날이 지나면 빈 글 // 시즌 이야기와 예고 영상(season.js), 캐릭터 설정(bios.js), 업데이트 내역(news.js)
-if (S2 && SEASON.n === '시즌 1') Object.assign(SEASON, { n: '시즌 2', name: '거꾸로 선 도시', end: '2027-01-05' }); // shortcut: 이름만 바꾼다, 시즌 2 글(season2.js)이 들어오면 지운다
 const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·기만). 캐릭터마다 혼자만 가진 기술이 있다. 다섯 번째 값은 "다시 누르면 이어지는 스킬"이 지금 이어질 차례인지
   bolt: { name: '볼트', role: '돌격', ab: {
     Q: ['돌진', 8, '바라보는 방향으로 순식간에 돌진', () => { me.dashT = 0.15; }],
@@ -1365,7 +1366,7 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     C: ['자리 맞바꾸기', 18, '조준점 가까이 있는 40m 안의 적과 1초 뒤 자리를 맞바꿈. 그 사이 적이 벽 뒤로 숨거나 누가 쓰러지면 끊김', () => swapAim()],
     X: ['모두 열림', 0, '1초 뒤 내 둘레 22m 네모 안의 벽이 3초간 모두 사라짐. 서로 보이고, 지나가고, 쏠 수 있음', kitAim] } }
 };
-const inSeason = id => S2 || id !== 'zero'; // 다음 시즌의 캐릭터는 고르는 화면마다 숨긴다. 서버도 그때까지 받지 않는다(rules.js ZERO_AT)
+const inSeason = id => SN > 1 || id !== 'zero'; // 다음 시즌의 캐릭터는 고르는 화면마다 숨긴다. 서버도 그때까지 받지 않는다(rules.js ZERO_AT)
 const SRC = { burn: '화염', boom: '폭발', knife: '칼', fall: '잔해' }; // 사망 요약에 나오는 스킬 피해 이름
 
 // 총 성능. 가격과 피해량은 rules.js의 WEAPONS와 같아야 한다 (실제 판정은 서버 값).
@@ -3292,9 +3293,14 @@ function groundLight(id) {
 const siteTex = n => paintCanvas(256, 256, 128, 128, x => { x.fillStyle = 'rgba(255,190,70,.14)'; x.fillRect(0, 0, 128, 128); x.strokeStyle = 'rgba(255,205,96,.95)'; x.lineWidth = 2.4; x.strokeRect(3, 3, 122, 122); x.lineWidth = 7; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { x.beginPath(); x.moveTo(a ? 124 : 4, b ? 96 : 32); x.lineTo(a ? 124 : 4, b ? 124 : 4); x.lineTo(a ? 96 : 32, b ? 124 : 4); x.stroke(); } x.lineWidth = 2; x.beginPath(); x.arc(64, 64, 32, 0, 7); x.stroke(); x.fillStyle = 'rgba(255,214,120,.9)'; x.font = '900 42px "Pretendard Variable", "Noto Sans KR", sans-serif'; x.textAlign = 'center'; x.fillText(n, 64, 79); });
 // 담 밖 먼 풍경: 한 변에 한 덩어리로 구워 한 번씩 그린다
 // 시즌 1의 하늘: 해가 진 빛깔과, 담 너머 멀리서 솟은 코어의 빛기둥(그리기 한 번). 벽과 사람의 밝기는 그대로여서 보이는 거리는 달라지지 않는다
-const DUSK = [.56, .7, .86], PILLAR = { depot: [-.35, -1], cross: [.3, -1], garden: [-.4, -1], harbor: [.4, -1], summit: [.25, -1], mill: [-.3, -1], park: [-.45, -1] }; // 빛기둥이 서는 쪽
-for (const id in PILLAR) THEME[id].fog = '#' + new THREE.Color(THEME[id].fog).lerp(new THREE.Color('#7fb0c4'), .42).getHexString();
-const pillar = new THREE.Mesh(new THREE.PlaneGeometry(1500, 5200).translate(0, 2500, 0), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, map: (() => {
+// 시즌 2부터: 빛기둥 대신, 같은 자리의 하늘에 시계탑 도시가 거꾸로 매달려 있다(그리기 한 번)
+function hungCity() { // art/season2-city.webp, season3-city.webp는 tools/season2_art.py, season3_art.py가 만든다
+  const t = new THREE.TextureLoader().load(`art/season${SN}-city.webp`); t.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.Mesh(new THREE.PlaneGeometry(8000, 4500).translate(0, 2760, 0), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, map: t }));
+}
+const [DUSK, HAZE, GEMS] = S3 ? [[.6, .42, .76], ['#a78bc9', .6], ['#b99cff', '#8f6be0', '#e2d2ff', '#ffc978']] : S2 ? [[.9, .5, .5], ['#d8917f', .55], ['#ff9a7e', '#e2604f', '#ffd9c4', '#ffb39a']] : [[.56, .7, .86], ['#7fb0c4', .42], ['#5ff0e2', '#38c9cf', '#8ffaf0', '#2fb2c4']], PILLAR = { depot: [-.35, -1], cross: [.3, -1], garden: [-.4, -1], harbor: [.4, -1], summit: [.25, -1], mill: [-.3, -1], park: [-.45, -1] }; // 빛기둥이 서는 쪽
+for (const id in PILLAR) THEME[id].fog = '#' + new THREE.Color(THEME[id].fog).lerp(new THREE.Color(HAZE[0]), HAZE[1]).getHexString();
+const pillar = SN > 1 ? hungCity() : new THREE.Mesh(new THREE.PlaneGeometry(1500, 5200).translate(0, 2500, 0), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, map: (() => {
   const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'), im = x.createImageData(256, 128);
   for (let j = 0; j < 128; j++) for (let i = 0; i < 256; i++) { const d = Math.abs(i - 127.5) / 127.5, up = Math.min(1, j / 40), k = (i + j * 256) * 4, core = Math.exp(-((d / .06) ** 2)), halo = Math.exp(-d / .24) * .85 * (1 - d) ** 1.5; im.data.set([255 * Math.min(1, core * .75 + halo * .18) * up, 255 * Math.min(1, core + halo * .82) * up, 255 * Math.min(1, core * .97 + halo * .86) * up, 255], k); }
   x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })() })); pillar.renderOrder = 1000.5; pillar.visible = false; scene.add(pillar);
@@ -3303,7 +3309,7 @@ function seasonSky(id) {
   const n = Math.hypot(...p); pillar.position.set(W / 2 + p[0] / n * (W / 2 + 2600), -60, H / 2 + p[1] / n * (H / 2 + 2600));
 }
 const beat = t => { const u = t % 3, k = (at, w) => Math.exp(-((u - at) * (u - at)) / (w * w)); return k(.2, .12) + .7 * k(.5, .14); }; // 이야기처럼 3초마다 두 번 뛴다
-function seasonMove(now) { if (!pillar.visible) return; pillar.rotation.y = Math.atan2(camera.position.x - pillar.position.x, camera.position.z - pillar.position.z); pillar.material.opacity = .62 + .38 * Math.min(1, beat(now / 1000)); }
+function seasonMove(now) { if (!pillar.visible) return; pillar.rotation.y = Math.atan2(camera.position.x - pillar.position.x, camera.position.z - pillar.position.z); pillar.material.opacity = SN > 1 ? .97 : .62 + .38 * Math.min(1, beat(now / 1000)); }
 function buildSkyline(id) {
   const out = new THREE.Group(), sides = [0, 1, 2, 3].map(() => new THREE.Group()); let g; const add = (geo, c, x, y, z) => { const m = new THREE.Mesh(geo, pm(c, .85, 0)); m.position.set(x, y, z); g.add(m); return m; };
   const rnd = i => { const v = Math.sin(i * 127.1 + id.length * 311.7) * 43758.5453; return v - Math.floor(v); }, bx = (c, x, z, w, h, d, y = 0) => add(new THREE.BoxGeometry(w, h, d), c, x, y + h / 2, z), cyl = (c, x, z, r, h, y = 0, r2 = r) => add(new THREE.CylinderGeometry(r2, r, h, 9), c, x, y + h / 2, z);
@@ -3326,7 +3332,7 @@ function buildSkyline(id) {
   }
   if (PILLAR[id]) for (let i = 0; i < 16; i++) { // 땅을 뚫고 나온 코어 수정. 담 밖이라 길과 시야를 막지 않는다
     const side = i % 4; g = sides[side]; const u = (Math.floor(i / 4) + .2 + rnd(i + 200) * .6) / 4, d = 90 + rnd(i + 230) * 130, x = side < 2 ? u * W : side === 2 ? -d : W + d, z = side < 2 ? (side ? H + d : -d) : u * H;
-    for (let k = 0; k < 4; k++) { const h = (k ? 70 + rnd(i * 5 + k) * 70 : 190 + rnd(i + 260) * 90), a = k * 2.1 + i, lean = k ? .42 : .08, geo = new THREE.OctahedronGeometry(1).scale(h * .17, h * .62, h * .17).rotateZ(Math.cos(a) * lean).rotateX(Math.sin(a) * lean); add(geo, ['#5ff0e2', '#38c9cf', '#8ffaf0', '#2fb2c4'][(i + k) % 4], x - Math.cos(a) * k * 9, h * .3, z + Math.sin(a) * k * 9); }
+    for (let k = 0; k < 4; k++) { const h = (k ? 70 + rnd(i * 5 + k) * 70 : 190 + rnd(i + 260) * 90), a = k * 2.1 + i, lean = k ? .42 : .08, geo = new THREE.OctahedronGeometry(1).scale(h * .17, h * .62, h * .17).rotateZ(Math.cos(a) * lean).rotateX(Math.sin(a) * lean); add(geo, GEMS[(i + k) % 4], x - Math.cos(a) * k * 9, h * .3, z + Math.sin(a) * k * 9); }
   }
   const m = skyMat(); for (const s of sides) { const part = new THREE.Mesh(bakeParts(s), m); part.renderOrder = 15; out.add(part); s.traverse(o => o.geometry && o.geometry.dispose()); } return out; // 네 변으로 나눠 등 뒤쪽은 그리지 않는다
 }
@@ -7216,7 +7222,7 @@ function swapSeen([how, a, b, ...p], now) {
   if (i >= 0) swaps.splice(i, 1);
   if (how === 2) { if (mine) play('zcut', 1); else at('zcut', mid, 900, .7); if (a === myId) note('줄이 끊겨 자리를 바꾸지 못했습니다'); else if (b === myId) note('줄을 끊었습니다');
     emit('shard', 14, { ...mid, h: 14 + (H(A) + H(B)) / 2, hr: 8, r: 20, v: 120, up: [10, 90], life: [.3, .6], s: [4, 1.6], c: [IVORY, CORAL], g: 420, spin: 8 }); return; }
-  for (const [id, to] of [[a, B], [b, A]]) { const q = others.get(id); if (q) Object.assign(q, { x: to.x, y: to.y, z: to.z, tx: to.x, ty: to.y, tz: to.z }); } // 걸어가는 것처럼 미끄러지지 않게 바로 옮긴다
+  for (const [id, to] of [[a, B], [b, A]]) { const q = others.get(id); if (q) Object.assign(q, { x: to.x, y: to.y, z: to.z, tx: to.x, ty: to.y, tz: to.z }); if (id === myId) { me.x = to.x; me.y = to.y; me.rope = null; if (M.boxes) { me.z = to.z; me.vz = 0; } } } // 걸어가는 것처럼 미끄러지지 않게 바로 옮긴다. 나도 서버의 자리(fix)가 오기 전에 옮겨야 상대 몸이 눈앞을 가리지 않는다
   if (mine) { play('zswap', 1); me.swapT = now; shake = Math.max(shake, .5); } else { at('zswap', A, 1300, .8); at('zswap', B, 1300, .8); }
   beam([A.x, A.z + 20, A.y], [B.x, B.z + 20, B.y], 9, IVORY, .4, { w1: .6 });
   for (const q of [A, B]) { emit('shard', 26, { x: q.x, y: q.y, h: H(q) + 2, hr: 44, r: 13, edge: 1, v: 70, up: [20, 120], life: [.45, .9], s: [6, 1.8], c: [IVORY, '#ffffff', CORAL], spin: 6, w: .6 }); emit('ring', 2, { x: q.x, y: q.y, h: H(q) + 3, life: [.35, .5], s: [10, 60], c: [IVORY] }); }
@@ -8322,9 +8328,9 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       ctx.save();
       ctx.translate(0,height-CH);
       const grad=ctx.createLinearGradient(0,CH-(compact?220:145),0,CH);
-      grad.addColorStop(0,S2?'rgba(14,15,26,0)':'rgba(3,13,21,0)');grad.addColorStop(1,S2?'rgba(14,15,26,.89)':'rgba(3,13,21,.89)');
+      grad.addColorStop(0,S3?'rgba(11,8,23,0)':S2?'rgba(14,15,26,0)':'rgba(3,13,21,0)');grad.addColorStop(1,S3?'rgba(11,8,23,.89)':S2?'rgba(14,15,26,.89)':'rgba(3,13,21,.89)');
       ctx.fillStyle=grad;ctx.fillRect(0,CH-(compact?220:145),CW,compact?220:145);
-      const hp=my.al?my.hp:0, health=hp<=30?'#ff6256':S2?'#fff1e6':'#79ffe1', leftX=pad+(compact?0:72);
+      const hp=my.al?my.hp:0, health=hp<=30?'#ff6256':S3?'#efe6ff':S2?'#fff1e6':'#79ffe1', leftX=pad+(compact?0:72);
       if(!compact){
         const face=faceSheets[sheetIndex(my.c)], [src,size]=portraitFrames[my.c];
         if(face?.naturalWidth){
@@ -8350,7 +8356,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       paintText(ctx, me.knife?'전환':'/ '+wp.mag,CW-pad,baseline-10,16,'#b6dcdf','right');
       Object.entries(c.ab).forEach(([k,[name,cd]],i)=>{
         const ult=k==='X',total=ult?ULT:3,left=ult?my.u:S.sk[i],delay=ult?0:me.cds[k],ready=ult?left>=ULT:delay<=0&&left>0;
-        const x=CW/2+(i-1.5)*cw, tint=ult?'#ffd48d':S2?'#f3e6f2':'#7cf8db';
+        const x=CW/2+(i-1.5)*cw, tint=ult?'#ffd48d':S3?'#dccbff':S2?'#f3e6f2':'#7cf8db';
         ctx.fillStyle=hued(ready?'#0e2430bd':'#08101ab0');ctx.fillRect(x-cw/2+3,sy,cw-6,72);
         ctx.save();ctx.translate(x,sy+22);if(S2)ctx.scale(.86,1.16);ctx.rotate(Math.PI*.25);
         ctx.fillStyle=ready?tint:hued('#243441');ctx.fillRect(-12,-12,24,24);
@@ -8738,7 +8744,7 @@ const SAGA3D = { // 바닥의 길, 갈 곳의 빛기둥, 지킬 범위
   beam: (x, y, c) => { const m = addM(colGeo, scanTex, c, .4); m.material.map.offset.y = -performance.now() / 1500; m.scale.set(20, 150, 20); m.position.set(x, M.floor(x, y, 0), y); dyn.add(m); const r = addM(flatGeo, ringTex, c, .8); r.scale.setScalar(34); r.position.set(x, M.floor(x, y, 0) + 1.2, y); dyn.add(r); },
   ring: (x, y, r, c) => { const m = addM(flatGeo, ringTex, c, .45); m.scale.setScalar(r); m.position.set(x, M.floor(x, y, 0) + 1.4, y); dyn.add(m); },
 };
-if (SAGA) saga = window.saga.play(SAGA, { s: local.s, season: SEASON, $, me, keys, mouse, touch: TOUCH, S: () => S, id: () => myId, name: id => CHARS[id].name, face: artwork, sites: () => SITES, store, play, menu: () => $('menu').open, free: freeMouse, grab: () => { audio(); grab({ target: cv }); }, out: goOut, count: () => { loadBag(); return bag.n; }, save: (k, v) => { loadBag(); bag.n[k] = v; saveBag(); } });
+if (SAGA) saga = window.saga.play(SAGA, { s: local.s, season: SEASON.saga, $, me, keys, mouse, touch: TOUCH, S: () => S, id: () => myId, name: id => CHARS[id].name, face: artwork, sites: () => SITES, store, play, menu: () => $('menu').open, free: freeMouse, grab: () => { audio(); grab({ target: cv }); }, out: goOut, count: () => { loadBag(); return bag.n; }, save: (k, v) => { loadBag(); bag.n[k] = v; saveBag(); } });
 
 // 방 이름: 웹 앱 주소 뒤에 ?room=이름, 관리자 화면: ?admin=1
 function boot(q) {
@@ -8773,7 +8779,7 @@ if (VER[0] !== '_' && !ADMIN) {
   try { if (sessionStorage.getItem('upd')) { sessionStorage.removeItem('upd'); updDone(seatBack ? '화면을 누르면 이어서 할 수 있습니다.' : '새 버전으로 바뀌었습니다.'); } } catch {}
   if (local) setInterval(() => fetch('/ver').then(r => r.text()).then(v => { if (/^[0-9a-f]{8}$/.test(v)) newVer = v; }).catch(() => {}), 60000); // AI 연습은 서버와 이어져 있지 않아 따로 묻는다
   setInterval(() => {
-    const turn = !S2 && Date.now() >= S2AT; // 켜 둔 화면도 시즌이 바뀌는 0시를 지나면, 업데이트 때처럼 로비에서 쉬는 사이에 바꾼다
+    const turn = seasonNow() > SN; // 켜 둔 화면도 시즌이 바뀌는 0시를 지나면, 업데이트 때처럼 로비에서 쉬는 사이에 바꾼다
     if (newVer === VER && !turn || !S || !lobbyOpen || seeking || tut || performance.now() < restT || $('pick').open || $('news').open || document.querySelector('.scene, .trailer') || $('reveal').classList.contains('open')) return;
     try {
       if (!turn && JSON.parse(sessionStorage.getItem('back'))?.v === newVer) return; // 이 버전으로는 이미 해 봤다: 되풀이하지 않는다
