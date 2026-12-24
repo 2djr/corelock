@@ -31,3 +31,9 @@ soft = arr(pic(np.repeat(lit[..., None], 3, 2)).filter(ImageFilter.GaussianBlur(
 save('window', a + soft * .25 * np.array([1, .62, .25], np.float32), glow)
 Image.open(S2 + 'nobody.jpg').crop((210, 0, 550, 600)).resize((306, 540), Image.LANCZOS).save(ART + 'season-nobody.webp', quality=84, method=6)
 Image.open(S2 + 'inverse.jpg').crop((0, 90, 1536, 940)).resize((960, 531), Image.LANCZOS).save(ART + 'season-inverse.webp', quality=84, method=6)
+# 시즌 3: 배너 두 장. 멈춘 저녁의 시계탑, 바다 위에 내려앉은 도시의 아침(그림은 tools/season3_art.py가 먼저 만든다)
+def warm(name, src, box, lo, hi):  # 따뜻한 불빛만 골라 빛 겹침으로
+    a = arr(Image.open(ART + src).crop(box).resize((W, H), Image.LANCZOS)); lit = np.clip((a[..., 0] - a[..., 2] - lo) / (hi - lo), 0, 1)
+    soft = arr(pic(np.repeat(lit[..., None], 3, 2)).filter(ImageFilter.GaussianBlur(10))); c = np.array([1, .72, .32], np.float32); save(name, a + soft * .15 * c, (lit[..., None] * .5 + soft * .8) * c)
+warm('dusk', 'season3-key.webp', (384, 70, 1536, 430), .2, .5)
+warm('dawn', 'season3-morning.webp', (64, 60, 1280, 440), .45, .75)
