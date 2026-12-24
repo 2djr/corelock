@@ -107,7 +107,7 @@ function accounts(store, live) {
       const { c, own, ch, cs, fu, tk } = P.withPrizes(b, await store.prizesOf(id)); return { got, bag: { c, own, ch, cs, fu, tk } };
     },
     async rateOf(id) { return (await store.rankOf(id))?.rt ?? M.START; },
-    async record(rows) { for (const r of rows) await again(() => store.addStat(r), '전적'); },
+    async record(rows) { for (const r of rows) await again(() => store.addStat(r), '전적'); for (const r of rows) if (r.w && live) await again(async () => live.won(r.id, await store.prizesOf(r.id)), '시즌 보상'); },
     async addRanked(rows, done) { for (const r of rows) { const rt = await again(() => store.addRank(r.id, r.nm, r.d, r.win), '랭크'); if (rt != null) done(r, rt); } }, // rows: rules.js ranked()
     async enter(d) { // 처음 쓰는 아이디면 그 자리에서 만들고, 있는 아이디면 비밀번호를 확인한다
       const [id, pw] = creds(d), now = Date.now();

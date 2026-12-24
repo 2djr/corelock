@@ -2,10 +2,11 @@
 // 우승 배너와 칭호는 권총, 참가 배너와 칭호는 검을 받으면 저절로 열린다(cards.js의 prize)
 // 누가 받았는지는 화면이 덮어쓸 수 있는 bag이 아니라 prizes 표에만 적는다. 표에 없는 사람은 화면을 고쳐도 끼울 수 없다(rules.js wears)
 const CHAMP = '65pistol', ALL = '66knife', KEYS = [CHAMP, ALL];
+const ZERO = '83sniper', WINS = 15; // 시즌 보상 제로: 순위표의 승리 수(stats의 w 합)가 15면 저절로 가진다. 표에 적지 않고 볼 때마다 센다. 다음 시즌에 승리 수를 처음부터 세게 되면 그 전에 받은 사람을 prizes 표에 옮겨 적어야 한다
 const OPEN = '2026-12-28'; // 대회 날. 한국 시간으로 이날 0시부터 저절로 줄 수 있다. 화면의 SKINS from과 같아야 한다(test.js)
 const TABLE = 'CREATE TABLE IF NOT EXISTS prizes (id text NOT NULL, k text NOT NULL, cup bigint NOT NULL DEFAULT 0, at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, k))';
 const prizeStore = q => ({
-  prizesOf: async id => (await q('SELECT k FROM prizes WHERE id = $1 ORDER BY k', [id])).rows.map(r => r.k),
+  prizesOf: async id => (await q(`SELECT k FROM prizes WHERE id = $1 UNION SELECT '${ZERO}' FROM stats WHERE id = $1 HAVING sum(w) >= ${WINS} ORDER BY k`, [id])).rows.map(r => r.k),
   prizes: async () => (await q('SELECT id, k, cup::float8 AS cup FROM prizes ORDER BY cup DESC, k, id')).rows,
   addPrize: (id, k, cup) => q('INSERT INTO prizes (id, k, cup) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [id, k, cup]),
   dropPrize: (id, k) => q('DELETE FROM prizes WHERE id = $1 AND k = $2', [id, k]),
@@ -13,7 +14,7 @@ const prizeStore = q => ({
 // 저장된 bag에 받은 상품을 얹는다. 안 받은 상품을 끼우고 있으면 뺀다
 function withPrizes(bag, won) {
   for (const k of won) bag.own[k] = 1;
-  for (const w in bag.eq) if (KEYS.includes(bag.eq[w] + w) && !won.includes(bag.eq[w] + w)) delete bag.eq[w];
+  for (const w in bag.eq) if ([...KEYS, ZERO].includes(bag.eq[w] + w) && !won.includes(bag.eq[w] + w)) delete bag.eq[w];
   if (bag.cd === 301 && !won.includes(CHAMP) || bag.cd === 302 && !won.includes(ALL)) bag.cd = 1; // 번호는 rules.js의 CUP_PAPER와 같다(test.js)
   if (bag.tt === 912 && !won.includes(CHAMP) || bag.tt === 911 && !won.includes(ALL)) bag.tt = 1;
   return bag;
@@ -53,4 +54,4 @@ function prizes(store, whois, live, refuse, now = Date.now) {
     },
   };
 }
-module.exports = { prizes, prizeStore, withPrizes, TABLE, KEYS, OPEN };
+module.exports = { prizes, prizeStore, withPrizes, TABLE, KEYS, OPEN, ZERO, WINS };
