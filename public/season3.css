@@ -29,3 +29,4 @@
 .scene img[src*="season3-haru"]{height:66dvh} /* 하루는 아이라 어른보다 작다 */
 @media(max-width:650px){#panel:before{background-position:88% 10%}#panel:after{background:linear-gradient(0deg,#0d0a1ef7,#0d0a1ea1 45%,transparent 72%,#0d0a1eb5)}}
 @media(max-aspect-ratio:1/1){#login:before{background:linear-gradient(#0d0a1e59,#0d0a1ed9 34%,#0d0a1ef2)}}
+#storyL h3{grid-column:1/-1;margin:18px 0 0;font-size:22px}
