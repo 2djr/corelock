@@ -432,7 +432,7 @@ console.log('규칙 점검 통과');
     for (const [x, y, w, h] of g.rooms) assert(seen.has(Math.round((x + w / 2) / S) + ',' + Math.round((y + h / 2) / S)), `${id} 방 (${x},${y})에 걸어서 못 들어감`); }
   console.log('집 출입 점검 통과'); }
 
-{ // 새 캐릭터 3명: 하우저의 대포(피해 70, 다른 캐릭터는 50), 미러의 분신(미러만, 3초에 6개), 호크의 전용 저격총
+{ // 새 캐릭터 3명: 하우저의 대포(피해 70, 다른 캐릭터는 50), 미러의 분신(미러만, 3초에 4개), 호크의 전용 저격총
   use(MAPS1); const r = sb.newRoom(); let tt = 1000;
   const h = sb.step(r, '', {}, [{ t: 'pick', team: 0, char: 'howser' }], tt).id, m = sb.step(r, '', {}, [{ t: 'pick', team: 0, char: 'mirror' }], tt).id, k = sb.step(r, '', {}, [{ t: 'pick', team: 0, char: 'hawk' }], tt).id, v = sb.step(r, '', {}, [{ t: 'pick', team: 1, char: 'bolt' }], tt).id;
   assert.deepStrictEqual([r.pl[h].c, r.pl[m].c, r.pl[k].c], ['howser', 'mirror', 'hawk']);
@@ -443,7 +443,13 @@ console.log('규칙 점검 통과');
   V.hp = 100; V.x = 1140; sb.step(r, h, {}, [{ t: 'boom', x: 1000, y: 700, c: 1 }], tt); assert.strictEqual(V.hp, 30, '하우저의 대포는 70, 범위 150');
   const M0 = r.pl[m], seen = () => sb.step(r, v, { q: 0 }, [], tt).ev.filter(e => e.t === 'decoy').length, n0 = seen();
   sb.step(r, h, {}, [{ t: 'decoy', x: r.pl[h].x, y: r.pl[h].y, a: 0 }], tt); assert.strictEqual(seen(), n0, '미러가 아니면 분신을 못 만듦');
-  for (let i = 0; i < 8; i++) sb.step(r, m, {}, [{ t: 'decoy', x: M0.x, y: M0.y, a: 0 }], tt); assert.strictEqual(seen(), n0 + 6, '분신은 3초에 6개까지');
+  for (let i = 0; i < 8; i++) sb.step(r, m, {}, [{ t: 'decoy', x: M0.x, y: M0.y, a: 0 }], tt); assert.strictEqual(seen(), n0 + 4, '분신은 3초에 4개까지');
+  { // 분신은 한 대만 맞아도 사라진다: 적만, 폭발도, 자리를 바꾼 뒤에도
+    const pops = () => sb.step(r, v, { q: 0 }, [], tt).ev.filter(e => e.t === 'dpop').length, one = n => { tt += 3100; r.dc = []; sb.step(r, m, {}, [{ t: 'decoy', n, x: M0.x, y: M0.y, a: 0 }], tt); return m + '-' + n; };
+    let id = one(1); assert.strictEqual(r.dc[0].id, id); sb.step(r, h, {}, [{ t: 'dhit', id }], tt); assert.strictEqual(r.dc.length, 1, '우리 편은 못 없앰');
+    const p0 = pops(); sb.step(r, v, {}, [{ t: 'dhit', id }, { t: 'dhit', id }], tt); assert.strictEqual(r.dc.length, 0); assert.strictEqual(sb.step(r, h, { q: 0 }, [], tt).ev.filter(e => e.t === 'dpop').length, p0 + 1, '한 대에 한 번만 사라짐');
+    one(2); const [x, y] = [M0.x, M0.y]; sb.step(r, v, {}, [{ t: 'boom', x: x + 600, y }], tt); assert.strictEqual(r.dc.length, 1, '먼 폭발'); sb.step(r, h, {}, [{ t: 'boom', x, y }], tt); assert.strictEqual(r.dc.length, 1, '우리 편 폭발'); sb.step(r, v, {}, [{ t: 'boom', x, y }], tt); assert.strictEqual(r.dc.length, 0, '폭발에 사라짐');
+    id = one(3); sb.step(r, m, {}, [{ t: 'swap', id, x: x + 40, y }], tt); assert.deepStrictEqual([r.dc[0].x, r.dc[0].y], [x, y], '바꾼 자리에서 달림'); assert(sb.step(r, v, { q: 0 }, [], tt).ev.some(e => e.t === 'dmove' && e.v[0] === id)); }
   const K = r.pl[k]; K.w = 'rifle'; K.u = sb.ULT - 1; sb.step(r, k, {}, [{ t: 'ult' }], tt); assert.strictEqual(K.w, 'rifle', '점수가 모자라면 못 받음');
   K.u = sb.ULT; sb.step(r, k, {}, [{ t: 'ult' }], tt); assert.strictEqual(K.w, 'sniper'); assert.strictEqual(K.u, 0); assert(r.dr.some(d => d.w === 'rifle'), '들고 있던 총은 떨어짐');
   console.log('새 캐릭터 점검 통과');
@@ -708,7 +714,7 @@ console.log('규칙 점검 통과');
     inZone: () => false, barriers: () => [], WALLS: [], others: [], models: new Map(), S: {}, fx: [], shotN: 0, insT: 0,
     M: { floor: () => 0, plats: [] }, mapHit: () => Infinity, eye: () => 30,
     me: { x: 0, y: 0, pvx: 0, pvy: 0, still: 32, gnd: true, heat: 8, burst: 4 },
-    LAB: false, yaw: 0.31, pitch: 0.12, Math: Object.assign(Object.create(Math), {
+    targets: () => ctx.others, hitDecoy: id => id === 'dx-1' && ctx.send({ t: 'dhit' }) !== 0, LAB: false, yaw: 0.31, pitch: 0.12, Math: Object.assign(Object.create(Math), {
       random: () => 0.9, tan: angle => { shots.push(angle); return Math.tan(angle); }
     })
   });
@@ -768,6 +774,7 @@ console.log('규칙 점검 통과');
   ctx.mapHit = () => 120; assert.equal(aim(0, 20), undefined, '보이는 구조물'); ctx.mapHit = () => Infinity;
   ctx.S.ob = [['o', 'sensor', 100, 0, 1, 0, 0, '', 0]]; assert.equal(aim(0, 20), undefined, '적의 설치물이 막는다'); assert(sent.some(e => e.t === 'ohit')); assert.equal(aim(0, 36), 'head', '설치물 위로 넘어간 탄'); assert(!sent.some(e => e.t === 'ohit'));
   ctx.S.ob[0][4] = 0; assert.equal(aim(0, 20), 'body', '우리 편 설치물은 지나간다'); delete ctx.S.ob;
+  ctx.others = [['dx-1', { t: 1, x: 200, y: 0, z: 0 }], ['e', { t: 1, x: 300, y: 0, z: 0, cz: 0 }]]; assert.equal(aim(0, 20), undefined, '분신이 탄을 막고'); assert(sent.some(e => e.t === 'dhit'), '사라진다');
   console.log('높낮이가 다른 곳에서 조준한 부위 점검 통과');
   { // 멈추기: 키를 놓으면 잠깐 밀리고, 반대 키로 브레이크를 걸면 더 빨리 정확해진다. 느린 기기(0.05초)에서도 정확한 순간을 건너뛰지 않는다
     const i = html.indexOf('const walkVel'), walkVel = vm.runInNewContext(html.slice(i + 16, html.indexOf(';\n', i)));
