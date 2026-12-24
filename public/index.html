@@ -108,13 +108,15 @@
   .made{margin:14px 0 0;font-size:15px;line-height:1.5;font-weight:700;word-break:keep-all;text-shadow:0 1px 8px #021019}#login .made{color:#7df4e5}
   #panel .cta{background:var(--red);color:#fff;clip-path:polygon(0 0,100% 0,100% calc(100% - 13px),calc(100% - 13px) 100%,0 100%);padding:15px 28px;font-size:17px;font-weight:900;display:inline-flex;align-items:center;justify-content:space-between}
   #panel .cta:hover{background:#fff6e7;color:#101f2b;transform:translateY(-2px)}
-  #panel #enter{width:clamp(252px,23vw,390px);height:clamp(60px,8.5vh,86px);font-size:clamp(21px,1.75vw,30px);margin-top:7vh;box-shadow:inset 5px 0 #ff9a83;background-image:linear-gradient(110deg,transparent 62%,#9a15142b 62%)}
+  #panel #enter{width:clamp(252px,23vw,390px);height:clamp(60px,8.5vh,86px);font-size:clamp(21px,1.75vw,30px);box-shadow:inset 5px 0 #ff9a83;background-image:linear-gradient(110deg,transparent 62%,#9a15142b 62%)}
   #enter svg{width:38px}
+  #go{display:flex;flex-wrap:wrap;gap:12px;margin-top:7vh;width:max-content;max-width:calc(100vw - 2*var(--pad))}#panel #passHome{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:clamp(190px,16vw,270px);height:clamp(60px,8.5vh,86px);padding:0 20px;text-align:left;font-size:clamp(18px,1.45vw,25px);font-weight:900;color:#fff;background:#0a2a33f2;border:2px solid #7df4e5}
+  #panel #passHome:hover{background:#7df4e5;color:#04101a}#passHome small{display:block;margin-top:3px;font-size:14px;font-weight:700;color:#7df4e5}#passHome:hover small{color:inherit}#panel #passHome i{font-size:17px;padding:3px 10px;margin:0;border-radius:14px}#panel #passHome[hidden]{display:none}
   #quick{gap:10px 24px;flex-wrap:wrap;margin-top:23px;font-weight:700;font-size:15px}#quick>*{white-space:nowrap}
   .featured{position:absolute;bottom:6vh;right:var(--pad);padding:16px 20px 18px;background:#04141fd9;border-left:4px solid var(--ice)}
   .featured b{display:block;margin:3px 0 13px;font-size:clamp(22px,1.9vw,32px);font-weight:900}.featured div{display:flex;gap:8px}
   #panel .featured button{padding:11px 16px;border:1px solid #91cadd66;font-size:15px;font-weight:800}#panel #seasonPlay{background:var(--ice);border-color:var(--ice);color:#071927}#panel #seasonPlay:hover{background:#fff6e7}
-  @media(max-width:900px) and (max-height:640px){#home{min-height:0;padding-bottom:4vh}.featured{bottom:14px;padding:10px 12px}.featured span,.featured b{display:none}#panel #enter{margin-top:4vh}}
+  @media(max-width:900px) and (max-height:640px){#home{min-height:0;padding-bottom:4vh}.featured{bottom:14px;padding:10px 12px}.featured span,.featured b{display:none}#go{margin-top:4vh}}
   [data-view=home] footer,[data-view=pass] footer{display:none}
   footer{justify-content:space-between;padding:18px var(--pad);font-size:14px}
   footer span{color:#9fb6c0;font-size:10px}
@@ -262,7 +264,7 @@
   .goal{display:grid;grid-template-columns:1fr auto;gap:5px 12px;align-items:center;padding:9px 0 9px 4px;border-bottom:1px solid #ffffff1f;font-size:14px;font-weight:700}.goal small{color:#a0beca;font-weight:600;margin-left:8px}.goal .clvl{grid-column:1/-1}
   #pass{justify-content:space-between;gap:20px;padding:26px var(--pad);background:linear-gradient(90deg,#04101af2 0,#04101ab0 34%,#04101a22 60%,#04101a66),linear-gradient(0deg,#04101a 8%,#04101ad9 38%,transparent 62%),url(art/season-beam.webp) center 30%/cover}
   #pass .top{display:flex;justify-content:space-between;gap:30px;align-items:flex-start}#panel #pass h2{font-size:clamp(30px,3.3vw,56px);margin:8px 0 8px;line-height:1.1}#pass .top p{color:#d3e2e8;margin:0 0 14px;font-size:16px;line-height:1.6;max-width:27em;word-break:keep-all}
-  #pass .cnt{display:flex;align-items:baseline;gap:10px;font-weight:800;font-size:17px;color:#b9ccd4}#pass .cnt b{font-size:54px;line-height:1;font-weight:900;color:#fff}#pass .top .next{margin:8px 0 14px;color:var(--ice);font-weight:700}#panel #passGo{padding:12px 24px}
+  #pass .cnt{display:flex;align-items:baseline;gap:10px;font-weight:800;font-size:17px;color:#b9ccd4}#pass .cnt b{font-size:54px;line-height:1;font-weight:900;color:#fff}#pass .top .next{margin:8px 0 14px;color:var(--ice);font-weight:700}#panel #passGo{padding:12px 24px}#panel #passOld{margin-left:10px;padding:11px 18px;border:1px solid #7df4e566}#panel #passOld:hover{background:#7df4e522}
   #panel #pass .big{position:relative;flex:none;width:min(36vw,620px);aspect-ratio:16/9.6;padding:0;background:url(art/season-zero.webp) center/cover;border:1px solid #ffffff66;text-align:left}#pass .big span{position:absolute;inset:auto 0 0;padding:34px 18px 13px;background:linear-gradient(0deg,#04101af5,transparent);color:#fff}#pass .big small{font-weight:800;font-size:14px;color:var(--ice)}#pass .big b{display:block;font-size:25px;font-weight:900}
   #pass ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr) 1.45fr repeat(9,1fr) 1.45fr;gap:7px;align-items:end}#pass li{min-width:0;text-align:center}
   #panel #pass .t{position:relative;width:100%;height:136px;background:#0b1d28ee;border:1px solid #8ccac533;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:22px 3px 4px;overflow:hidden;color:#fff;opacity:1;cursor:default}#pass .t svg{display:block;width:42px;height:38px}#pass .t p{margin:0;font-size:13.5px;font-weight:800;line-height:1.35;word-break:keep-all}#pass .t small{display:block;font-size:12px;font-weight:600;color:#b4c8d1}#pass .t .pic{width:min(90%,104px);aspect-ratio:2;background:center right 25%/cover}
@@ -326,7 +328,7 @@
     #bar{gap:12px;flex-wrap:wrap;height:auto;padding-block:12px}
     .logo svg{width:32px}#bar nav{order:3;width:100%;height:30px;gap:25px}#bar nav button{font-size:13px}
     #home{justify-content:flex-end;padding-bottom:11vh;min-height:540px}
-    .campaign{width:90%}#panel #enter{margin-top:32px}
+    .campaign{width:90%}#go{margin-top:32px}
     .featured{position:static;margin-top:22px;padding:10px 14px}.featured span{display:none}.featured b{margin:0 0 8px;font-size:18px}
     #panel .featured button{padding:8px 12px;font-size:14px}#home h1{margin:12px 0}.campaign .eyeline{font-size:10px}
     #chars{grid-template-columns:repeat(5,1fr)}
@@ -439,6 +441,22 @@ dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max
 #pcards .vs em{display:block;margin-top:6px;font-size:clamp(14px,2.5vh,22px);font-style:normal;font-weight:700;color:#d6fff9;white-space:nowrap;text-shadow:0 2px 8px #000}
 @media(prefers-reduced-motion:reduce){.scene .jolt{animation:none}.scene img{transition:none}}@media(max-height:620px){.scene .say{min-height:104px;padding:10px 20px 24px}}
 </style>
+<script>
+// 시즌 2: 한국 시각 2027년 1월 1일 0시부터 <html data-season="2">. 그 전에는 내 컴퓨터(localhost)에서 ?season=2로만 미리 본다
+// dusk: 시즌 1의 청록과 남색을 노을빛과 잿빛 남색으로 옮긴다. 화면 색은 모두 위의 style에 적으면 두 시즌에 함께 들어간다. 편 색과 등급 색(KEEP)은 그대로
+const S2AT = Date.parse('2027-01-01T00:00:00+09:00'), S2 = Date.now() >= S2AT || location.hostname === 'localhost' && /[?&]season=2/.test(location.search);
+const KEEP = /^#(58acff|5aa9ff|4da3ff|9ad0ff|8fd0ff|9be7ff|bfe6ff|5fd8ff|74f0ff|7df4ff|b6f8ff|2399b4|dcfdff)/i;
+const dusk = s => !S2 ? s : s.replace(/#([0-9a-f]{6})([0-9a-f]{2})?\b/gi, (all, hex, alpha = '') => {
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.substr(i, 2), 16) / 255), hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, l = (hi + lo) / 2, s = d && d / (1 - Math.abs(2 * l - 1));
+  const h = !d ? 0 : 60 * (hi === g ? 2 + (b - r) / d : hi === b ? 4 + (r - g) / d : (g - b) / d + 6);
+  if (KEEP.test(all) || s < .1 || h < 160 || h > 225) return all;
+  const [H, S, L] = l < .35 ? [234, l > .16 ? .16 : .3, l * 1.06 + .008] : s < .45 && l < .74 ? [345, .14, l] : l < .66 || hex === '8ccac5' || hex === '91cadd' ? [14, .55, .76] : s > .5 ? [16, 1, Math.max(.82, l)] : [350, .2, l];
+  const f = n => { const k = (n + H / 30) % 12; return Math.round(255 * (L - S * Math.min(L, 1 - L) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); };
+  return '#' + f(0) + f(8) + f(4) + alpha;
+});
+const HUED = {}, hued = c => S2 ? HUED[c] ??= dusk(c) : c; // 경기 화면에 매 장면 그리는 색
+if (S2) { document.documentElement.dataset.season = 2; const st = document.querySelector('style'); st.textContent = dusk(st.textContent); document.write('<link rel="stylesheet" href="season2.css">'); addEventListener('DOMContentLoaded', () => { for (const e of document.querySelectorAll('[style*="#"]')) e.setAttribute('style', dusk(e.getAttribute('style'))); }); }
+</script>
 </head>
 <body>
 <canvas id="c"></canvas><div id="gloom"></div><canvas id="h"></canvas>
@@ -529,11 +547,11 @@ dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max
 <h1 aria-label="CORELOCK"><svg viewBox="0 0 641 100" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><g id="wordmark" transform="translate(17 0) skewX(-10)"><path transform="translate(0 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(78 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(156 0)" d="M0 0H58L72 14V52L58 65L76 100H48L31 65H24V100H0ZM24 21V44H48V21Z"/><path transform="translate(234 0)" d="M0 0H66V21H24V39H60V60H24V79H66V100H0Z"/><path transform="translate(312 0)" d="M0 0H24V78H63V100H0Z"/><path transform="translate(390 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(468 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(546 0)" d="M0 0H24V39L46 0H74L44 48L75 100H46L24 61V100H0Z"/></g></svg></h1>
 <div class="subhead">코어록 <i></i> 5 대 5 팀 전술 슈팅</div>
 <p class="made">이 도구는 2026 문산초 6-2 수업을 위해 제작되었습니다</p>
-<button class="cta" id="enter"><span>플레이</span><svg viewBox="0 0 40 24"><path d="M1 12h35M25 2l11 10-11 10"/></svg></button>
+<div id="go"><button class="cta" id="enter"><span>플레이</span><svg viewBox="0 0 40 24"><path d="M1 12h35M25 2l11 10-11 10"/></svg></button><button data-go="pass" id="passHome" hidden><span>시즌 패스<small></small></span><i></i></button></div>
 <div id="quick"><button data-tut></button><a data-lab href="?solo=1&lab=1">캐릭터 연습장</a><button id="modeBtn"></button><button data-go="armory" id="armBtn">총 스킨 뽑기</button><button data-go="options">설정</button><button id="newsBtn">업데이트 내역</button></div>
 <button data-go="quest" id="questHome" hidden></button>
 </div>
-<div class="featured"><span id="seasonN"></span><b id="seasonT"></b><div><button id="seasonPlay"><svg viewBox="0 0 12 14" width="11" fill="currentColor" aria-hidden="true"><path d="M0 0v14l12-7z"/></svg> 예고 영상</button><button data-go="story">이야기 읽기</button><button data-go="pass" id="passHome" hidden>시즌 패스<i></i></button></div></div>
+<div class="featured"><span id="seasonN"></span><b id="seasonT"></b><div><button id="seasonPlay"><svg viewBox="0 0 12 14" width="11" fill="currentColor" aria-hidden="true"><path d="M0 0v14l12-7z"/></svg> 예고 영상</button><button data-go="story">이야기 읽기</button></div></div>
 </main>
 <section id="draft" class="screen">
 <div class="selection">
@@ -589,7 +607,7 @@ dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max
 <div class="row"><button class="cta" id="minePlay">플레이　→</button><button class="cta" id="mineGuns">무기고</button><button id="mineOut">로그아웃</button></div></section>
 <section id="quest" class="screen pane"><div class="eyeline"><em></em> DAILY QUEST</div><h2>오늘의 퀘스트</h2><p id="questP" aria-live="polite"></p><div id="questL"></div>
 <p>경기가 끝날 때 한꺼번에 셉니다. 방에서 AI와 한 경기도 세지만, 첫 화면의 AI 연습전과 중간에 나간 경기는 세지 않습니다.</p><button class="cta" id="questGo"></button></section>
-<section id="pass" class="screen"><div class="top"><div><div class="eyeline"><em></em> SEASON PASS</div><h2 id="passT"></h2><p id="passP"></p><div class="cnt"><b id="passN"></b><span>/ 15승</span></div><p class="next" id="passS" aria-live="polite"></p><button class="cta" id="passGo"></button></div>
+<section id="pass" class="screen"><div class="top"><div><div class="eyeline"><em></em> SEASON PASS</div><h2 id="passT"></h2><p id="passP"></p><div class="cnt"><b id="passN"></b><span>/ 15승</span></div><p class="next" id="passS" aria-live="polite"></p><button class="cta" id="passGo"></button> <button id="passOld" hidden></button></div>
 <button class="big" id="passBig"><span><small>15승 보상</small><b></b></span></button></div><ol id="passL"></ol></section>
 <section id="rank" class="screen pane"><div class="eyeline"><em></em> LEADERBOARD</div><h2>순위</h2>
 <div class="row"><select id="rankC" aria-label="캐릭터"><option value="">모든 캐릭터</option></select><div id="rankS" role="group" aria-label="순위 기준"></div></div>
@@ -1173,6 +1191,7 @@ const ULT = 4;
 function kitAim(){ return true; }
 function kitRange(skill){ return skill[3]===kitAim ? Math.round(dist(me,aimPt(420))) : undefined; }
 const SEASON = window.season, BIOS = window.bios, NEWS = window.news, until = day => Date.now() < Date.parse(day + 'T24:00:00+09:00') ? `${+day.slice(5, 7)}월 ${+day.slice(8)}일까지` : ''; // until: 한국 시간으로 그날이 지나면 빈 글 // 시즌 이야기와 예고 영상(season.js), 캐릭터 설정(bios.js), 업데이트 내역(news.js)
+if (S2 && SEASON.n === '시즌 1') Object.assign(SEASON, { n: '시즌 2', name: '거꾸로 선 도시', end: '' }); // shortcut: 이름만 바꾼다, 시즌 2 글(season2.js)이 들어오면 지운다
 const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·기만). 캐릭터마다 혼자만 가진 기술이 있다. 다섯 번째 값은 "다시 누르면 이어지는 스킬"이 지금 이어질 차례인지
   bolt: { name: '볼트', role: '돌격', ab: {
     Q: ['돌진', 8, '바라보는 방향으로 순식간에 돌진', () => { me.dashT = 0.15; }],
@@ -5222,7 +5241,7 @@ async function pushBag() { // 끼운 것과 도전 과제가 바뀔 때마다 �
   }
   pushing = false;
 }
-function setBag(b) { peek = null; ctDirty = false; lastSig = ''; Object.assign(bag, { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0, dr: 0, tg: {} }, b); if (b) store(bagKey(), bag); else loadBag(); rec = rk = null; recUI(); loadRec(); quest = null; loadQuest(); passV = null; loadPass(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); }
+function setBag(b) { peek = null; ctDirty = false; lastSig = ''; Object.assign(bag, { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0, dr: 0, tg: {} }, b); if (b) store(bagKey(), bag); else loadBag(); rec = rk = null; recUI(); loadRec(); quest = null; loadQuest(); passV = null; passSn = undefined; loadPass(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); }
 // ---- 전적과 순위: 서버가 센 값을 받아 보여 주기만 한다 ----
 // 랭크: 빠른 매칭에서만 오르내린다(match.js, rules.js의 ranked). 1000점에서 시작하고 800점 아래로는 안 내려간다. 50점마다 한 칸, 마스터는 칸이 없다
 const RANKS = [['브론즈', '#d79a6a'], ['실버', '#c3d2dc'], ['골드', '#ffd166'], ['플래티넘', '#5fe3d0'], ['다이아', '#93a9ff'], ['마스터', '#ff7f9c']], TIER0 = 800, TIER1 = 50;
@@ -5295,11 +5314,12 @@ const cardOf = (o, live, tag) => cardEl(o.cd < 0 ? 101 + rosterIds.indexOf(o.c) 
 const cardLeft = st => Object.keys(CARDS).filter(k => CARDS[k].cost && !BOOK.has(CARDS[k], 'c' + k, st, bag.cs)).length; // 뽑기에서 아직 나올 배너의 수
 const cardGot = (tab, k, st) => BOOK.has((tab === 'c' ? CARDS : TITLES)[k], tab + k, st, bag.cs), cardWorn = tab => tab === 'c' ? bag.cd : bag.tt;
 const GROUPS = [['near', '곧 달성'], ['got', '받은 칭호'], ['fight', '전투'], ['win', '승리'], ['team', '팀플레이'], ['play', '스킬과 맵'], ['gun', '무기'], ['map', '맵'], ['char', '캐릭터'], ['have', '모으기'], ['clan', '클랜'], ['pass', '시즌'], ['cup', '대회'], ['shop', '상점']];
+const cardKeys = L => Object.keys(L).map(Number).filter(k => !(Date.parse(L[k].from) > Date.now())); // 다음 시즌의 것은 그때까지 안 보인다
 function profUI(open) {
   if (open) { prof.c = CARDS[bag.cd] ? bag.cd : 1; prof.t = TITLES[bag.tt] ? bag.tt : 1; }
-  const st = cardStat(), tab = prof.tab, list = tab === 'c' ? CARDS : TITLES, keys = Object.keys(list).map(Number), k = prof[tab], o = list[k], got = cardGot(tab, k, st), worn = cardWorn(tab) === k;
+  const st = cardStat(), tab = prof.tab, list = tab === 'c' ? CARDS : TITLES, keys = cardKeys(list), k = prof[tab], o = list[k], got = cardGot(tab, k, st), worn = cardWorn(tab) === k;
   for (const b of $('prof').querySelectorAll('[data-tab]')) { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-pressed', String(b.dataset.tab === tab)); }
-  $('coreC').textContent = '코어 ' + bag.c; $('cardN').textContent = `배너 ${st.cards} / ${Object.keys(CARDS).length} · 칭호 ${Object.keys(TITLES).filter(t => cardGot('t', t, st)).length} / ${Object.keys(TITLES).length}`;
+  $('coreC').textContent = '코어 ' + bag.c; $('cardN').textContent = `배너 ${st.cards} / ${cardKeys(CARDS).length} · 칭호 ${cardKeys(TITLES).filter(t => cardGot('t', t, st)).length} / ${cardKeys(TITLES).length}`;
   const left = cardLeft(st); $('drawC1').textContent = `배너 1번 뽑기 · ${DRAW_COST}`; $('drawC10').textContent = `10번 뽑기 · ${DRAW10_COST}`; $('drawC1').disabled = bag.c < DRAW_COST || left < 1; $('drawC10').disabled = bag.c < DRAW10_COST || left < 10;
   $('bigCard').replaceChildren(cardEl(prof.c, prof.t, $('name').value, true));
   $('pickN').replaceChildren(tab === 't' ? badge(o) : '', o.n); $('pickN').style.color = TIERS[o.t].c;
@@ -5477,29 +5497,31 @@ function questUI(msg) {
   $('questL').replaceChildren(...Q ? Q.map((g, i) => goalRow(g, '', () => loadQuest(i))) : []); $('questGo').textContent = acct ? '플레이　→' : '들어가기';
 }
 // ---- 시즌 패스: 서버의 pass.js와 짝. 승리 수와 받은 칸은 서버가 알고, 여기서는 보여 주고 받기만 부탁한다 ----
-let passV = null;
+let passV = null, passSn; // passSn: 1이면 끝난 시즌 1의 남은 보상을 보는 중
+const PASS_NAME = { 1: '깨어난 코어', 2: '거꾸로 선 도시' }, PASS_ART = { '83sniper': 'zero', '84shotgun': 'inverse', zero: 'nobody' };
 const PASS_PIC = { core: '<path d="m24 3 13 17-13 25-13-25z" fill="#45c9ff"/><path d="m24 3 13 17H24z" fill="#b8efff"/><path d="M24 20h13L24 45z" fill="#1c86c9"/>', tick: '<path d="M4 13h40v7a4 4 0 0 0 0 8v7H4v-7a4 4 0 0 0 0-8z" fill="currentColor"/><path d="M33 15v18" stroke="#04101a" stroke-width="2" stroke-dasharray="3 3"/><path d="m19 17 6 7-6 7-6-7z" fill="#04101a"/>', title: '<path d="M6 14h36l-5 10 5 10H6l5-10z" fill="#d9e7ec"/><path d="M16 21h16M16 27h16" stroke="#04101a" stroke-width="2.6"/>' };
-const passName = r => r.k === 'core' ? ['코어 ' + r.n, ''] : r.k === 'draw' ? ['스킨 뽑기', r.n + '번'] : r.k === 'tick' ? [TIERS[r.t].n + ' 뽑기권', '1장'] : r.k === 'title' ? ['칭호', TITLES[r.id].n] : r.k === 'card' ? ['배너', CARDS[r.id].n] : [SKINS[parseInt(r.id) - 1].n, '시즌 ' + wname(r.id.replace(/^\d+/, ''))];
+const passName = r => r.k === 'core' ? ['코어 ' + r.n, ''] : r.k === 'draw' ? ['스킨 뽑기', r.n + '번'] : r.k === 'tick' ? [TIERS[r.t].n + ' 뽑기권', '1장'] : r.k === 'title' ? ['칭호', TITLES[r.id].n] : r.k === 'card' ? ['배너', CARDS[r.id].n] : r.k === 'char' ? ['캐릭터', CHARS[r.id].name] : [SKINS[parseInt(r.id) - 1].n, '시즌 ' + wname(r.id.replace(/^\d+/, ''))];
 async function loadPass(i) { // i: 받을 칸. 없으면 조용히 새로 받기만 한다
   const a = acct; if ($('passBtn').hidden) return;
-  try { const v = await api('pass', { tok: a?.tok, i }); if (acct !== a) return; passV = v; if (v.bag) gotBag(v.bag); passUI(i == null ? '' : passSay(v.R[i])); if (i != null) passGot(v.R[i]); }
+  try { const v = await api('pass', { tok: a?.tok, i, sn: i == null ? passSn : passV.sn }); if (acct !== a) return; passV = v; if (v.bag) gotBag(v.bag); passUI(i == null ? '' : passSay(v.R[i])); if (i != null) passGot(v.R[i]); }
   catch (e) { if (acct !== a) return; if (e.code === 401) signOut(e.message); else if (i != null || !passV) passUI(e.code ? e.message : '서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.'); }
 }
-const passSay = r => { const [a, b] = passName(r); return `${a}${b ? ' ' + (r.k === 'title' || r.k === 'card' ? `「${b}」` : b) : ''} 받음. ` + (r.k === 'draw' || r.k === 'tick' ? '무기고에서 쓸 수 있습니다.' : r.k === 'title' || r.k === 'card' ? '프로필에서 끼울 수 있습니다.' : ''); };
+const passSay = r => { const [a, b] = passName(r); return `${a}${b ? ' ' + (r.k === 'title' || r.k === 'card' ? `「${b}」` : b) : ''} 받음. ` + (r.k === 'draw' || r.k === 'tick' ? '무기고에서 쓸 수 있습니다.' : r.k === 'title' || r.k === 'card' ? '프로필에서 끼울 수 있습니다.' : r.k === 'char' ? '캐릭터 화면에서 고를 수 있습니다.' : ''); };
 function passGot(r) { // 배너는 뽑기처럼 펼쳐 보이고, 나머지는 소리와 글로 알린다
   if (r.k === 'card') return startPull([{ cd: r.id }], () => showGot([{ cd: r.id }], 1, '장착', false, () => { loadBag(); bag.cd = r.id; saveBag(); sendSkins(); $('reveal').classList.remove('open'); profUI(); }));
   play('coins');
 }
 function passUI(msg) {
-  const v = passV, can = v ? v.R.filter((r, i) => i < v.w && !r.got).length : 0; $('passBtn').lastChild.textContent = $('passHome').lastChild.textContent = can || '';
-  $('passT').textContent = SEASON.name; $('passGo').textContent = acct ? '플레이　→' : '들어가기'; $('passN').textContent = v ? Math.min(v.w, 15) : 0;
-  $('passP').textContent = [until(SEASON.end) && until(SEASON.end) + ' 사람을 상대로 이길 때마다 한 칸씩 열립니다.', '열린 칸을 눌러 보상을 받으세요.'].filter(Boolean).join(' ');
+  const v = passV, can = v ? v.R.filter((r, i) => i < v.w && !r.got).length : 0; $('passBtn').lastChild.textContent = $('passHome').lastChild.textContent = can + (v?.sn === v?.now && v?.old || 0) || ''; $('passHome').querySelector('small').textContent = !v || !acct ? '1승마다 보상' : +$('passHome').lastChild.textContent ? '받을 보상이 있어요' : v.w >= 15 ? '15승 달성' : v.over ? '시즌 끝' : v.w + ' / 15승';
+  $('passT').textContent = PASS_NAME[v?.sn || 1]; $('passBig').style.backgroundImage = `url(art/season-${PASS_ART[v?.R.at(-1).id] || 'zero'}.webp)`;
+  $('passOld').hidden = !v || v.now === v.sn && !v.old; $('passOld').textContent = !v ? '' : v.now === v.sn ? `시즌 1 보상 ${v.old}개 남음` : '시즌 2 보기'; $('passOld').onclick = () => { passSn = v.now === v.sn ? 1 : undefined; loadPass(); }; $('passGo').textContent = acct ? '플레이　→' : '들어가기'; $('passN').textContent = v ? Math.min(v.w, 15) : 0;
+  $('passP').textContent = [!v || v.over ? '' : v.sn > 1 ? '사람을 상대로 이길 때마다 한 칸씩 열립니다. 한 사람만 되풀이해 이긴 것은 하루 3승까지 셉니다.' : until(SEASON.end) + ' 사람을 상대로 이길 때마다 한 칸씩 열립니다.', '열린 칸을 눌러 보상을 받으세요.'].filter(Boolean).join(' ');
   $('passS').textContent = msg || (!acct ? '아이디로 들어온 사람만 받을 수 있습니다.' : !v ? '불러오는 중입니다…' : can ? `받을 수 있는 보상 ${can}개` : v.over ? '시즌이 끝났습니다.' : v.w >= 15 ? '모든 칸을 열었습니다.' : `다음 보상: 1승 더 하면 ${passName(v.R[v.w]).join(' ').trim()}`);
   if (!v) return; const box = $('passL'), at = box.contains(document.activeElement) ? [...box.children].findIndex(li => li.contains(document.activeElement)) : -1, last = v.R.at(-1); $('passBig').querySelector('b').textContent = `시즌 ${passName(last)[1].slice(3)} 「${passName(last)[0]}」`;
   box.replaceChildren(...v.R.map((r, i) => {
     const li = document.createElement('li'), open = i < v.w, can = open && !r.got, b = document.createElement('button'), p = document.createElement('p'), n = document.createElement('div'), [a, c] = passName(r); li.className = [i % 5 === 4 && i !== 9 && 'hero', open && 'done', r.got && 'got', can && 'can'].filter(Boolean).join(' ');
     b.className = 't'; b.disabled = !can; b.setAttribute('aria-label', `${i + 1}승: ${a} ${c}, ${r.got ? '받음' : can ? '받기' : '잠김'}`); p.append(a); if (c) { const s = document.createElement('small'); s.textContent = c; p.append(s); }
-    if (r.k === 'gun') b.style.backgroundImage = 'url(art/season-zero.webp)'; else if (r.k === 'card') { if (li.classList.contains('hero')) b.style.backgroundImage = `url(${BOOK.pic(CARDS[r.id].a)})`; else { const d = document.createElement('div'); d.className = 'pic'; d.style.backgroundImage = `url(${BOOK.pic(CARDS[r.id].a)})`; b.append(d); } }
+    if (PASS_ART[r.id]) b.style.backgroundImage = `url(art/season-${PASS_ART[r.id]}.webp)`; else if (r.k === 'card') { if (li.classList.contains('hero')) b.style.backgroundImage = `url(${BOOK.pic(CARDS[r.id].a)})`; else { const d = document.createElement('div'); d.className = 'pic'; d.style.backgroundImage = `url(${BOOK.pic(CARDS[r.id].a)})`; b.append(d); } }
     else { const s = document.createElement('i'); s.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${PASS_PIC[r.k === 'draw' ? 'tick' : r.k]}</svg>`; s.style.color = r.k === 'tick' ? TIERS[r.t].c : '#7debd2'; b.append(s); }
     b.append(p); n.className = 'n'; n.textContent = i + 1 + '승'; if (r.got || can) { const s = document.createElement('span'); s.className = 'tag'; s.textContent = r.got ? '받음' : '받기'; b.append(s); }
     b.onclick = async () => { b.disabled = true; await loadPass(i); }; li.append(b, n); return li; }));
@@ -7704,7 +7726,7 @@ function paintText(ctx, s, x, y, size = 18, color = '#e8edf5', align = 'center',
   if (max) { ctx.font = `600 ${size}px "Pretendard Variable", "Noto Sans KR", sans-serif`; const w = ctx.measureText(s).width; if (w > max) size = Math.max(9, size * max / w); }
   ctx.font = `600 ${size}px "Pretendard Variable", "Noto Sans KR", sans-serif`; ctx.textAlign = align;
   ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillText(s, x + 1, y + 1);
-  ctx.fillStyle = color; ctx.fillText(s, x, y);
+  ctx.fillStyle = hued(color); ctx.fillText(s, x, y);
 }
 function text(...args) { paintText(ctx, ...args); }
 const statusStrip = document.createElement('canvas');
@@ -7737,7 +7759,7 @@ function drawFps(now, y) {
     }
   }
   ctx.save();
-  ctx.fillStyle = '#051720df';
+  ctx.fillStyle = hued('#051720df');
   ctx.fillRect(14, y, 76, 22);
   text(fpsLabel, 52, y + 16, 14, '#78ffdb');
   ctx.restore();
@@ -8111,7 +8133,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   ctx.translate(CW/2,12);
   const scoreScale=Math.min(1,CW/850);
   ctx.scale(scoreScale,scoreScale);
-  ctx.fillStyle='#051720eb';ctx.beginPath();ctx.moveTo(-222,0);ctx.lineTo(222,0);ctx.lineTo(194,46);ctx.lineTo(-194,46);ctx.closePath();ctx.fill();
+  ctx.fillStyle=hued('#051720eb');ctx.beginPath();ctx.moveTo(-222,0);ctx.lineTo(222,0);ctx.lineTo(194,46);ctx.lineTo(-194,46);ctx.closePath();ctx.fill();
   for(const team of [0,1]){
     const side=team?1:-1;
     ctx.fillStyle=COL[hue(team)];ctx.fillRect(side*109,0,side*113,3);
@@ -8149,9 +8171,9 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       ctx.save();
       ctx.translate(0,height-CH);
       const grad=ctx.createLinearGradient(0,CH-(compact?220:145),0,CH);
-      grad.addColorStop(0,'rgba(3,13,21,0)');grad.addColorStop(1,'rgba(3,13,21,.89)');
+      grad.addColorStop(0,S2?'rgba(14,15,26,0)':'rgba(3,13,21,0)');grad.addColorStop(1,S2?'rgba(14,15,26,.89)':'rgba(3,13,21,.89)');
       ctx.fillStyle=grad;ctx.fillRect(0,CH-(compact?220:145),CW,compact?220:145);
-      const hp=my.al?my.hp:0, health=hp<=30?'#ff6256':'#79ffe1', leftX=pad+(compact?0:72);
+      const hp=my.al?my.hp:0, health=hp<=30?'#ff6256':S2?'#fff1e6':'#79ffe1', leftX=pad+(compact?0:72);
       if(!compact){
         const face=faceSheets[sheetIndex(my.c)], [src,size]=portraitFrames[my.c];
         if(face?.naturalWidth){
@@ -8176,11 +8198,11 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       paintText(ctx, me.knife?'전환':'/ '+wp.mag,CW-pad,baseline-10,16,'#b6dcdf','right');
       Object.entries(c.ab).forEach(([k,[name,cd]],i)=>{
         const ult=k==='X',total=ult?ULT:3,left=ult?my.u:S.sk[i],delay=ult?0:me.cds[k],ready=ult?left>=ULT:delay<=0&&left>0;
-        const x=CW/2+(i-1.5)*cw, tint=ult?'#ffd48d':'#7cf8db';
-        ctx.fillStyle=ready?'#0e2430bd':'#08101ab0';ctx.fillRect(x-cw/2+3,sy,cw-6,72);
-        ctx.save();ctx.translate(x,sy+22);ctx.rotate(Math.PI*.25);
-        ctx.fillStyle=ready?tint:'#243441';ctx.fillRect(-12,-12,24,24);
-        if(delay>0){ctx.fillStyle='#86baba66';ctx.fillRect(-12,-12,24,24*Math.min(1,delay/(a4(c.ab[k]) ? .5 : cd||1)));}
+        const x=CW/2+(i-1.5)*cw, tint=ult?'#ffd48d':S2?'#f3e6f2':'#7cf8db';
+        ctx.fillStyle=hued(ready?'#0e2430bd':'#08101ab0');ctx.fillRect(x-cw/2+3,sy,cw-6,72);
+        ctx.save();ctx.translate(x,sy+22);if(S2)ctx.scale(.86,1.16);ctx.rotate(Math.PI*.25);
+        ctx.fillStyle=ready?tint:hued('#243441');ctx.fillRect(-12,-12,24,24);
+        if(delay>0){ctx.fillStyle=hued('#86baba66');ctx.fillRect(-12,-12,24,24*Math.min(1,delay/(a4(c.ab[k]) ? .5 : cd||1)));}
         ctx.restore();ctx.font='900 15px "Pretendard Variable", "Noto Sans KR", sans-serif';ctx.textAlign='center';ctx.fillStyle=ready?'#021720':'#fff';
         ctx.fillText(delay>0?Math.ceil(delay):k,x,sy+27);
         paintText(ctx, (delay>0?k+' ':'')+name,x,sy+55,14,ready?'#fff':'#b5c2ce','center',cw-16);
@@ -8255,7 +8277,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       if ((tut || LAB) && tip2[0] !== '[') tip2 = ''; // 튜토리얼에서는 할 일을 카드가 알려 준다
       const active=tip2[0]==='[',y=active?CH*.63:locked||TOUCH?80:123;
       const width=Math.min(CW-24,tip2.length*13+25);
-      ctx.fillStyle='#041621c7';if(tip2)ctx.fillRect((CW-width)/2,y-19,width,29);
+      ctx.fillStyle=hued('#041621c7');if(tip2)ctx.fillRect((CW-width)/2,y-19,width,29);
       text(tip2,CW/2,y+1,active?17:14,active?'#ffd166':'#e8edf5','center',width-14);
     }
   }
@@ -8577,9 +8599,10 @@ if (VER[0] !== '_' && !ADMIN) {
   try { if (sessionStorage.getItem('upd')) { sessionStorage.removeItem('upd'); updDone(seatBack ? '화면을 누르면 이어서 할 수 있습니다.' : '새 버전으로 바뀌었습니다.'); } } catch {}
   if (local) setInterval(() => fetch('/ver').then(r => r.text()).then(v => { if (/^[0-9a-f]{8}$/.test(v)) newVer = v; }).catch(() => {}), 60000); // AI 연습은 서버와 이어져 있지 않아 따로 묻는다
   setInterval(() => {
-    if (newVer === VER || !S || !lobbyOpen || seeking || tut || performance.now() < restT || $('pick').open || $('news').open || document.querySelector('.scene, .trailer') || $('reveal').classList.contains('open')) return;
+    const turn = !S2 && Date.now() >= S2AT; // 켜 둔 화면도 시즌이 바뀌는 0시를 지나면, 업데이트 때처럼 로비에서 쉬는 사이에 바꾼다
+    if (newVer === VER && !turn || !S || !lobbyOpen || seeking || tut || performance.now() < restT || $('pick').open || $('news').open || document.querySelector('.scene, .trailer') || $('reveal').classList.contains('open')) return;
     try {
-      if (JSON.parse(sessionStorage.getItem('back'))?.v === newVer) return; // 이 버전으로는 이미 해 봤다: 되풀이하지 않는다
+      if (!turn && JSON.parse(sessionStorage.getItem('back'))?.v === newVer) return; // 이 버전으로는 이미 해 봤다: 되풀이하지 않는다
       sessionStorage.setItem('upd', '1'); sessionStorage.setItem('back', JSON.stringify({ v: newVer, at: Date.now(), id: myId, char: sel.char, view: lobbyPanel.dataset.view }));
       location.reload();
     } catch {} // 적어 둘 수 없으면 되풀이를 막을 수 없으니 하지 않는다
