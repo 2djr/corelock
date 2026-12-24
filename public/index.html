@@ -486,7 +486,7 @@ dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max
   <div class="bar"><button data-b="auto"></button><button data-b="next">다음 선수</button><button data-v="back">등 뒤</button><button data-v="eye">선수 눈</button><button data-v="top">위에서</button><button data-b="pause" class="adm">일시정지</button><button data-b="stop" class="adm">경기 중지</button><button class="tvopen adm">TV 화면 열기</button><button data-b="out" class="stu">대기방으로</button></div>
   <div class="card"><i></i><div><b></b><small></small></div><em></em></div><div class="feed"></div><div id="ctlmsg"></div></div>
 <div id="tvB" hidden></div><button id="tvgo" hidden>눌러서 전체 화면과 소리 켜기</button>
-<dialog id="menu" aria-labelledby="menuT" aria-describedby="menuP"><h2 id="menuT">메뉴</h2><p id="menuP"></p><div class="xhr" style="font-size:14px"><label>감도<input data-sens type="range" min="0.2" max="3" step="0.1"><b></b></label></div><div class="snd" role="group" aria-label="소리 크기"></div><details><summary>조준점 바꾸기</summary><div class="xh" role="group" aria-label="조준점"></div></details><button id="mback">계속하기</button><button id="mquit">경기 나가기</button></dialog>
+<dialog id="menu" aria-labelledby="menuT" aria-describedby="menuP"><h2 id="menuT">메뉴</h2><p id="menuP"></p><div class="xhr" style="font-size:14px"><label style="grid-template-columns:92px 1fr 64px">감도<input data-sens type="range" min="0.2" max="3" step="0.01"><input data-sens type="number" min="0.2" max="3" step="0.01" aria-label="감도 숫자로 쓰기" style="box-sizing:border-box;width:64px;padding:4px 6px;border:1px solid #8ccac566;background:#00121e;color:#ffd166;font:inherit;font-weight:700"></label></div><div class="snd" role="group" aria-label="소리 크기"></div><details><summary>조준점 바꾸기</summary><div class="xh" role="group" aria-label="조준점"></div></details><button id="mback">계속하기</button><button id="mquit">경기 나가기</button></dialog>
 <dialog id="login" aria-label="들어가기"><form method="dialog">
 <svg class="mark" viewBox="0 0 641 100" preserveAspectRatio="xMinYMid" fill="currentColor" fill-rule="evenodd" role="img" aria-label="CORELOCK"><use href="#wordmark"/></svg><div class="sn" id="loginN"></div><h2 id="loginT"></h2><p class="made">이 도구는 2026 문산초 6-2 수업을 위해 제작되었습니다</p><p>처음이면 쓰고 싶은 아이디와 비밀번호를 그냥 넣으세요. 다음에도 똑같이 넣으면 내 코어, 캐릭터, 스킨이 그대로 있습니다.</p>
 <label>아이디<input id="lid" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="2" maxlength="12" pattern="[A-Za-z0-9_가-힣]+" title="한글, 영어, 숫자로 2~12자"></label>
@@ -589,7 +589,7 @@ dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max
 <section id="story" class="screen"><div class="eyeline"><em></em> STORY</div><h2 id="storyT"></h2><p id="storyP"></p><button class="cta" id="storyPlay">예고 영상 보기</button><div id="storyL"></div></section>
 <section id="options" class="screen pane"><div class="eyeline"><em></em> SETTINGS</div><h2>환경 설정</h2>  <div class="row" style="align-items:center">조작 방식 <button data-ctl="key">키보드 · 마우스</button><button data-ctl="touch">터치</button></div>
   <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap">설정
-    <label style="display:flex;align-items:center;gap:6px">마우스 감도 <input data-sens type="range" min="0.2" max="3" step="0.1"><b style="min-width:28px;color:#ffd166"></b></label>
+    <label style="display:flex;align-items:center;gap:6px">마우스 감도 <input data-sens type="range" min="0.2" max="3" step="0.01"><input data-sens type="number" min="0.2" max="3" step="0.01" aria-label="감도 숫자로 쓰기" style="box-sizing:border-box;width:64px;padding:4px 6px;border:1px solid #8ccac566;background:#00121e;color:#ffd166;font:inherit;font-weight:700"></label>
   </div>
   <div class="row xh" role="group" aria-label="조준점"></div>
   <div class="row snd" role="group" aria-label="소리 크기"></div>
@@ -4783,9 +4783,10 @@ function visible(q) {
 // ---- 로비 ----
 let saved = ''; try { saved = localStorage.name; } catch {}
 $('name').value = saved || '플레이어' + Math.floor(Math.random() * 900 + 100);
-// 설정: 마우스 감도. 이 브라우저에 저장된다. 환경 설정과 경기 중 메뉴(Esc)에 같은 막대가 있고, 경기 중에는 [ ] 키로도 바꾼다
-function sensText() { for (const i of document.querySelectorAll('[data-sens]')) { i.value = OPT.sens; i.nextSibling.textContent = OPT.sens.toFixed(1); } }
-for (const i of document.querySelectorAll('[data-sens]')) i.oninput = () => { OPT.sens = +i.value; store('opt', OPT); sensText(); };
+// 설정: 마우스 감도. 이 브라우저에 저장된다. 환경 설정과 경기 중 메뉴(Esc)에 같은 막대와 숫자 칸(0.01 단위)이 있고, 경기 중에는 [ ] 키로도 바꾼다
+const setSens = v => { OPT.sens = Math.round(Math.max(0.2, Math.min(3, v)) * 100) / 100; store('opt', OPT); sensText(); };
+function sensText() { for (const i of document.querySelectorAll('[data-sens]')) i.value = OPT.sens.toFixed(2); }
+for (const i of document.querySelectorAll('[data-sens]')) i[i.type === 'range' ? 'oninput' : 'onchange'] = () => setSens(+i.value || OPT.sens); // 숫자 칸은 다 쓴 뒤에 받는다. 쓰는 도중에 고치면 1.25를 쓸 수 없다
 sensText();
 // 소리 크기: 환경 설정과 경기 중 메뉴(Esc)에 같은 막대를 둔다. 손을 떼면 그 크기로 한 번 들려준다
 const VOLS = [['vol', '전체', 'g_rifle'], ['gun', '총 · 전투', 'g_rifle'], ['step', '발소리', 'step1'], ['skill', '스킬', 'flash'], ['info', '장치 · 알림', 'planted'], ['skin', '스킨 연출', 'reveal'], ['bgm', '로비 음악']];
@@ -6555,7 +6556,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   const ab = { KeyQ: 'Q', KeyE: 'E', KeyC: 'C', KeyX: 'X' }[e.code]; if (ab) cast(ab);
   if (e.code === 'BracketLeft' || e.code === 'BracketRight') { // 경기 중 감도 조절
-    OPT.sens = Math.round(Math.max(0.2, Math.min(3, OPT.sens + (e.code === 'BracketLeft' ? -0.1 : 0.1))) * 10) / 10; sensText(); store('opt', OPT); note('마우스 감도 ' + OPT.sens.toFixed(1));
+    setSens(OPT.sens + (e.code === 'BracketLeft' ? -0.1 : 0.1)); note('마우스 감도 ' + OPT.sens.toFixed(2));
   }
   const num = e.code.startsWith('Digit') ? +e.code[5] : 0;
   if (e.code === 'Period' || e.code === 'Comma') radio = !radio; // 팀 신호 목록 여닫기
