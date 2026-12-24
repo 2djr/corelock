@@ -4,12 +4,12 @@
 // 받은 칸은 계정의 bag.sp에 { 시즌 번호: 비트 }로 적어, 보상과 표시가 한꺼번에 저장된다. 두 번 받거나 표시만 남는 일이 없다
 const P = require('./prize'), S = require('./shop');
 const S1 = { sn: 1, end: P.END, R: [ // k: 종류, n: 코어나 횟수, t: 뽑기권의 등급, id: 칭호·배너 번호(cards.js)
-  { k: 'core', n: 100 }, { k: 'draw', n: 2 }, { k: 'title', id: 921 }, { k: 'core', n: 200 }, { k: 'card', id: 311 },
-  { k: 'draw', n: 3 }, { k: 'tick', t: 2 }, { k: 'core', n: 300 }, { k: 'title', id: 922 }, { k: 'draw', n: 10 },
+  { k: 'core', n: 100 }, { k: 'draw', n: 2 }, { k: 'title', id: 921 }, { k: 'core', n: 200 }, { k: 'pick', id: 311 }, // pick: 캐릭터 선택권 한 장. id가 있으면 그 배너도 함께 준다
+  { k: 'draw', n: 3 }, { k: 'tick', t: 2 }, { k: 'core', n: 300 }, { k: 'title', id: 922 }, { k: 'pick' },
   { k: 'core', n: 400 }, { k: 'draw', n: 5 }, { k: 'card', id: 312 }, { k: 'draw', n: 20 }, { k: 'gun', id: P.ZERO }] }; // 총은 prize.js가 15승이 되는 순간 저절로 준다
 // 시즌 2는 캐릭터 제로와 인버스가 게임에 들어 있을 때만 열린다. 없으면 시즌 1이 끝난 채로 남는다
 const READY = S.CHARS.includes('zero') && S.SKINS.length >= parseInt(P.INVERSE);
-const S2 = { sn: 2, from: P.END, R: S1.R.map((r, i) => ({ 2: { k: 'title', id: 923 }, 4: { k: 'char', id: 'zero' }, 8: { k: 'title', id: 924 }, 12: { k: 'card', id: 313 }, 14: { k: 'gun', id: P.INVERSE } })[i] || r) }; // 코어와 뽑기는 시즌 1과 같다
+const S2 = { sn: 2, from: P.END, R: S1.R.map((r, i) => ({ 2: { k: 'title', id: 923 }, 4: { k: 'char', id: 'zero' }, 8: { k: 'title', id: 924 }, 12: { k: 'card', id: 313 }, 14: { k: 'gun', id: P.INVERSE } })[i] || r) }; // 나머지는 시즌 1과 같다
 const day = d => Date.parse(d + 'T00:00:00+09:00'), at = (now, ready = READY) => ready && now >= day(S2.from) ? S2 : S1;
 const TABLE = 'CREATE TABLE IF NOT EXISTS pass (id text NOT NULL, sn integer NOT NULL, w integer NOT NULL DEFAULT 0, PRIMARY KEY (id, sn))';
 const copy = who => `INSERT INTO pass (id, sn, w) SELECT id, 1, sum(w) FROM stats WHERE ${who} AND now() < '${S1.end}T00:00:00+09:00' GROUP BY id HAVING sum(w) > 0 ON CONFLICT (id, sn) DO UPDATE SET w = excluded.w`, SEAL = copy('true'); // SEAL: 서버가 켜질 때 모두 옮겨 적는다
@@ -28,6 +28,7 @@ function give(bag, r) {
   if (r.k === 'title') bag.cs['t' + r.id] = 1;
   if (r.k === 'card') bag.cs['c' + r.id] = 1;
   if (r.k === 'char') bag.ch[r.id] = 1;
+  if (r.k === 'pick') { bag.pk++; if (r.id) bag.cs['c' + r.id] = 1; }
 }
 // change: accounts.js의 change(계정의 bag을 바꾸는 단 하나의 길), full: bag에 받은 상품을 얹어 화면에 줄 모양으로 만든다
 function pass(store, whois, change, full, refuse, clock = Date.now, ready) {
