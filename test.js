@@ -707,6 +707,13 @@ console.log('규칙 점검 통과');
 }
 
 // 브라우저의 실제 발사 함수로 연사, 점사, 산탄의 방향을 확인한다.
+{ // 총알 빛줄기의 시작점: 내 총과 관전하는 사람의 총은 손에 든 총구, 남은 모형의 총구, 안 보이는 사람은 서버가 준 자리
+  const flash = { getWorldPosition: () => ({ x: 12, y: 27, z: 3, toArray: () => [12, 27, 3] }) }, ctx = vm.createContext({ Math, eyeId: null, MUZ: 0, heldMuzzle: () => ({ toArray: () => ['held'] }), models: new Map([['b', { visible: true, userData: { flash } }], ['c', { visible: false, userData: { flash } }]]) });
+  vm.runInContext(html.slice(html.indexOf('function muzzleAt('), html.indexOf('function drawShot(')), ctx);
+  const from = (f, key = 'rifle') => [...ctx.muzzleAt({ v: ['shot', 0, 0, 100, 0], ...f }, 24, key)];
+  assert.deepStrictEqual(from({ own: 1 }), ['held']); assert.deepStrictEqual(from({ by: 'b' }), [12, 27, 3]); assert.deepStrictEqual(from({ by: 'c' }), [0, 24, 0]); assert.deepStrictEqual(from({ own: 1 }, null), [0, 24, 0]);
+  assert.deepStrictEqual(from({ by: 'b', v: ['shot', 900, 0, 0, 0] }), [900, 24, 0]); ctx.eyeId = 'b'; assert.deepStrictEqual(from({ by: 'b' }), ['held']); console.log('총알 시작점 점검 통과');
+}
 {
   const shots = [], noop = () => {};
   const ctx = vm.createContext({
