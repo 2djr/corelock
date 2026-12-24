@@ -2,7 +2,9 @@
 // 실행: npm install && npm start  (http://localhost:3000)
 const fs = require('fs'), vm = require('vm'), http = require('http'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
-const { accounts, handler, pgStore } = require('./accounts'), { pair, START } = require('./match'), { pack: packRoom, unpack } = require('./handoff');
+// 게임은 GitHub Pages와 Neon으로 옮겼다(neon.js). 옛 주소(Render)로 온 사람은 새 주소로 보내기만 한다. 서버 둘이 같은 저장소를 쓰면 하던 경기를 서로 가져간다
+if (process.env.RENDER) return http.createServer((req, res) => res.writeHead(302, { Location: 'https://2djr.github.io/corelock/' + (/\?.*/.exec(req.url)?.[0] || '') }).end()).listen(process.env.PORT);
+const { accounts, handler, pgStore } = require('./accounts'), { pair, START } = require('./match'), { pack: packRoom, unpack, turn } = require('./handoff');
 const news = new Map(); // 아이디 -> 친구·클랜 소식 번호. 바뀌면 그 사람의 화면이 새로 받아 간다
 const CUP = 'p-602', BOSS = 'asasa6878'; // 대회 방의 코드와, 그 방을 열고 진행할 수 있는 단 하나의 계정
 const live = { // 친구와 클랜(social.js)이 지금 누가 어느 방에 있는지 보는 창구
@@ -24,7 +26,7 @@ const live = { // 친구와 클랜(social.js)이 지금 누가 어느 방에 있
 const store = process.env.DATABASE_URL ? pgStore(process.env.DATABASE_URL) : null, members = store && accounts(store, live), account = handler(members);
 
 const rules = vm.createContext({ Math, JSON, Date, String, isFinite });
-vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), rules); rules.LOCK_PRIZE = rules.STRICT = 1; rules.ZERO_AT = Date.parse(require('./prize').END + 'T00:00:00+09:00');
+vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), rules); rules.LOCK_PRIZE = rules.STRICT = 1; rules.ZERO_AT = Date.parse(require('./prize').END + 'T00:00:00+09:00'); rules.HARU_AT = Date.parse('2027-01-06T00:00:00+09:00');
 
 // 벽 모양은 화면 파일에 한 번만 적혀 있다. 그 구간을 읽어 규칙에 넘겨 주면 서버가 이동과 사격을 검사하고 봇이 길을 찾는다.
 const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
@@ -43,13 +45,13 @@ setInterval(() => {
 }, 1000);
 
 const rulesJs = fs.readFileSync(path.join(__dirname, 'rules.js')); // AI와 연습(?solo=1)은 규칙을 브라우저에서 돌린다
-// 화면 버전: 화면이 받는 파일이 하나라도 바뀌면 달라진다. 켜 둔 화면은 자기 버전과 다르면 새로고침한다
-const VER = (h => { const pub = path.join(__dirname, 'public'); for (const f of fs.readdirSync(pub, { recursive: true }).sort()) if (fs.statSync(path.join(pub, f)).isFile()) h.update(f).update(fs.readFileSync(path.join(pub, f))); return h.digest('hex').slice(0, 8); })(crypto.createHash('sha1').update(rulesJs));
+// 화면 버전: 화면이 받는 파일이 하나라도 바뀌면 달라진다. 켜 둔 화면은 자기 버전과 다르면 새로고침한다. build-site.js가 만든 화면에는 이미 적혀 있다
+const VER = /const VER = '([0-9a-f]{8})'/.exec(page)?.[1] || (h => { const pub = path.join(__dirname, 'public'); for (const f of fs.readdirSync(pub, { recursive: true }).sort()) if (fs.statSync(path.join(pub, f)).isFile()) h.update(f).update(fs.readFileSync(path.join(pub, f))); return h.digest('hex').slice(0, 8); })(crypto.createHash('sha1').update(rulesJs));
 const html = page.replace('__VER__', VER);
 // 화면(html), 규칙, 총 모양(relief.js, apex.js), 마무리(forms.js, fin3d.js, finacts.js, apexfin.js), 에이스와 클러치(feat.js), 초월 둘러보기(apexshow.js)와 그림: 한 번 받은 브라우저에는 바뀌지 않았다고만 알려 준다(304)
 const pack = (file, b) => ({ body: /\.(js|html)$/.test(file) ? zlib.gzipSync(b) : b, tag: '"' + crypto.createHash('sha1').update(b).digest('hex') + '"' });
 const casts = { '/index.html': pack('/index.html', html), '/rules.js': pack('/rules.js', rulesJs) }, castFile = file => casts[file] || (casts[file] = pack(file, fs.readFileSync(path.join(__dirname, 'public', file))));
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.webm': 'video/webm' };
 const sendCast = (req, res, file) => {
   let f; try { f = castFile(file); } catch { res.statusCode = 404; return res.end(); }
   res.setHeader('ETag', f.tag); res.setHeader('Cache-Control', 'no-cache'); if ((req.headers['if-none-match'] || '').includes(f.tag)) { res.statusCode = 304; return res.end(); }
@@ -59,13 +61,13 @@ const server = http.createServer((req, res) => {
   const file = req.url.split("?")[0];
   if (file === '/ver') { res.setHeader('Cache-Control', 'no-store'); return res.end(VER); }
   if (file.startsWith('/api/')) return account(req, res);
-  if (/^\/((cards|feat|season[23]?|story|bios|news|champfin|champion|relief|relief16|relief8|hero8|skins16|acts16|snd16|forms|fin3d|finacts|apex|apexfin|apexkit|apexland|apexshow|hands|moonfall|moonfin|paradox|park|paradoxfin|reaper|requiem|solar|solarfin|sync|syncfin|zero|zerofin|inverse|inversefin|dusk|duskfin)\.js|season[23]\.css|art\/(gun|fin|form|card|full|thumb|season[23]?)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|1[01])\.webp|art\/intro\/[a-z]+\.webp|rules\.js)$/.test(file)) return sendCast(req, res, file);
+  if (/^\/((cards|feat|season[23]?|story|bios|news|champfin|champion|relief|relief16|relief8|hero8|durian|skins16|acts16|snd16|forms|fin3d|finacts|apex|apexfin|apexkit|apexland|apexshow|hands|moonfall|moonfin|paradox|park|tower|market|paradoxfin|reaper|requiem|solar|solarfin|sync|syncfin|zero|zerofin|inverse|inversefin|dusk|duskfin)\.js|season[23]\.css|art\/(gun|fin|form|card|full|thumb|season[23]?)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|1[0-2])\.webp|art\/intro\/[a-z]+\.webp|art\/season3-film\.webm|rules\.js)$/.test(file)) return sendCast(req, res, file);
   sendCast(req, res, '/index.html');
 });
 // 압축: 26명이 1시간이면 1GB를 넘는데, Render가 한 달에 보내 주는 양이 5GB라서. WebSocket에 원래 있는 압축은 Render 앞단이 꺼 버려서 직접 한다
 // 연결마다 하나의 압축 흐름(답마다 줄바꿈으로 끝남)이라 앞의 답과 같은 부분은 거의 안 보낸다. 화면이 주소에 ?z를 붙여야 켜진다
 new WebSocketServer({ server, maxPayload: 16384 }).on('connection', (ws, req) => {
-  ws.ver = /[?&]v=([0-9a-f]{8})/.exec(req.url)?.[1]; first = first || Date.now(); // 이 화면의 버전
+  ws.ver = /[?&]v=([0-9a-f]{8})/.exec(req.url)?.[1]; first = first || Date.now(); met = true; // 이 화면의 버전
   const z = req.url.startsWith('/?z') && zlib.createDeflate({ level: 1 }), reply = s => { if (!z) ws.send(s); else if (!z.destroyed) { z.write(s + '\n'); z.flush(zlib.constants.Z_SYNC_FLUSH); } };
   if (z) { z.on('data', b => ws.send(b)).on('error', () => ws.close()); ws.on('close', () => z.destroy()); }
   ws.on('message', async data => {
@@ -114,24 +116,34 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', (ws, req) =>
 });
 
 // ---- 업데이트: 온라인 경기를 새 서버로 넘긴다(handoff.js). 저장소가 없으면 예전처럼 끊긴다 ----
-const born = Date.now(), PULL = 180000, YOUNG = 10000;
-let moving = false, first = 0, pulling = null; // first: 처음 온 연결의 때
+const born = Date.now(), PULL = 180000, YOUNG = 10000, ME = crypto.randomUUID();
+let moving = false, first = 0, pulling = null, mine = !store, met = false; // first: 처음 온 연결의 때, mine: 이 서버가 당번인가(handoff.js의 lead), met: 새로 온 연결이 있었나
 function away(key, id) { // 이 서버가 답하면 안 되는 방인가
-  if (moving) return '{"mv":1}';
+  if (moving) return '{"mv":1}'; if (!mine) return '{"wait":1}';
   return store && key !== 'main' && id && !rooms.has(key) && Date.now() - first < YOUNG ? '{"wait":1}' : null; // 켜진 직후에 번호를 대며 온 사람: 옛 서버가 방을 적을 때까지 기다린다. 여기서 새 방을 열면 자리를 잃는다
 }
-async function pull() { // 새 서버: 옛 서버가 적어 둔 방을 가져온다
-  for (const { k, s } of await store.takeRooms()) {
+async function pull(all) { // 새 서버: 옛 서버가 적어 둔 방을 가져온다. all: 막 당번이 됐을 때는 '!'로 시작하는 대회 방 사본도 본다. 옛 서버가 방을 적고 꺼졌으면 사본은 버린다
+  const rows = await store.takeRooms(all);
+  for (const { k: name, s } of rows) {
+    const k = name.replace('!', ''); if (k !== name && rows.some(r => r.k === k)) continue;
     try { const now = Date.now(); rules.step(unpack(s, now), '', {}, [], now); rooms.set(k, { s: unpack(s, now), at: now, old: true }); console.log('이어받은 방:', k); } // 옛 규칙이 만든 방이 새 규칙에서 도는지 사본으로 먼저 본다
     catch (e) { console.error('방을 이어받지 못함:', k, e.message); }
   }
 }
-if (store) (function again() { if (moving || Date.now() - born > PULL) return; pulling = pull().catch(e => console.error('이어받기 실패:', e.message)).then(() => { setTimeout(again, 700); }); })();
-async function move() { // 옛 서버: 사람이 있는 방을 모두 적고, 화면이 옮겨 갈 틈을 준 뒤 꺼진다
-  if (moving) return; moving = true; const now = Date.now(); await pulling;
+let seen, saved = 0; async function beat() { // 당번을 맡거나 이어 가고, 당번이면 넘어온 방을 가져온다
+  try {
+    const m = met; met = false; const l = await store.lead(ME, m), t = turn(mine, seen, l); seen = l.at;
+    if (t === 'quit') { if (!mine && first) await store.sentBack(); console.log(mine ? '다른 서버가 당번이 됨' : '당번이 이미 있어 꺼짐'); move(); }
+    if (t === 'mine') { if (l.took && !mine) await new Promise(ok => setTimeout(ok, 3000)); await pull(!mine); mine = true; } // 앞 당번이 살아 있으면 뺏긴 것을 알고 방을 적을 틈을 준다
+    const c = mine && rooms.get(CUP); if (c && Date.now() - saved > 10000) { saved = Date.now(); await store.putRoom('!' + CUP, packRoom(c.s, saved)); } // 서버가 신호 없이 죽어도 대회는 10초 전부터 이어진다
+  } catch (e) { console.error('당번 확인 실패:', e.message); if (Date.now() - born > YOUNG) mine = true; } // 저장소가 안 되면 혼자라고 보고 게임은 계속한다
+}
+if (store) (function again() { if (!moving) pulling = beat().then(() => { setTimeout(again, mine && Date.now() - born > PULL ? 2000 : 700); }); })();
+async function move() { // 옛 서버: 사람이 있는 방을 모두 적고, 당번을 내려놓고, 화면이 옮겨 갈 틈을 준 뒤 꺼진다
+  if (!store) process.exit(0); if (moving) return; moving = true; const now = Date.now(); await Promise.race([pulling, new Promise(ok => setTimeout(ok, 1000))]);
   const put = async (k, b) => { for (let n = 0; n < 8; n++) try { return await store.putRoom(k, b); } catch (e) { console.error('방을 넘기지 못함:', k, e.message); await new Promise(ok => setTimeout(ok, 1000)); } };
   await Promise.all([...rooms].filter(([k, r]) => k !== 'main' && (r.s.cup || r.s.mm && now - r.at < 60000 || Object.values(r.s.pl).some(p => !p.bot && now - p.seen < 15000))).map(([k, r]) => put(k, packRoom(r.s, now))));
-  console.log('새 서버로 넘김'); setTimeout(() => process.exit(0), 5000); // 경기 결과와 전적을 적던 것도 이 사이에 끝난다
+  await store.unlead(ME).catch(() => {}); console.log('새 서버로 넘김'); setTimeout(() => process.exit(0), 1500); // 경기 결과와 전적을 적던 것도 이 사이에 끝난다
 }
 function gather(r, ws, out) { // 새 서버: 준비 시간이 되면 옛 화면을 새로고침시키고, 다 돌아올 때까지 준비 시간을 멈춰 둔다
   const s = r.s, now = r.at; if (r.old && s.ph === 'prep' && !s.pz) { r.old = false; r.wait = { till: now + 30000, back: new Set() }; }
@@ -140,5 +152,6 @@ function gather(r, ws, out) { // 새 서버: 준비 시간이 되면 옛 화면�
   if (!late.length || now > w.till || s.ph !== 'prep') { r.wait = null; return; }
   s.end = now + rules.PREP + (s.rd ? 0 : rules.LINE); for (const k of late) s.pl[k].seen = now; out.up = late.length;
 }
-process.on('SIGTERM', () => store ? move() : process.exit(0));
+process.on('SIGTERM', move);
 server.listen(process.env.PORT || 3000, () => console.log('http://localhost:' + (process.env.PORT || 3000)));
+module.exports = { server, VER, move }; // neon.js가 쓴다
