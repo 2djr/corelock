@@ -116,14 +116,15 @@ function finish(s, w, why, now) {
 // p.acct(로그인한 아이디)는 server.js가 열쇠를 확인하고 적는다. 화면에는 보내지 않는다
 var WIN_PT = 100, WIN_PT_BOT = 30;
 function winPt(s, p) { return s.ph === 'over' && p.t === s.win ? (s.vs ? WIN_PT : WIN_PT_BOT) : 0; }
-function record(s, p) { return { id: p.acct, nm: p.n, ch: p.c, pt: winPt(s, p), g: 1, w: winPt(s, p) ? 1 : 0, k: p.k, d: p.d, a: p.as || 0, sn: p.sn || 0, hn: p.hn || 0 }; }
+// pw: 시즌 패스에서 세는 승리(같은 상대만 되풀이해 이긴 것은 뺀다)
+function record(s, p) { return { id: p.acct, nm: p.n, ch: p.c, pt: winPt(s, p), g: 1, w: winPt(s, p) ? 1 : 0, pw: winPt(s, p) && p.rc && !p.rc[1] ? 1 : 0, k: p.k, d: p.d, a: p.as || 0, sn: p.sn || 0, hn: p.hn || 0 }; }
 function tally(s) { // 끝난 경기의 기록: 아이디와 캐릭터마다 한 줄. 중간에 나간 사람(s.gone)의 것도 들어가고, 나갔다 다시 온 사람은 합친다
   var rows = {}, list = (s.gone || []).slice();
   for (var i in s.pl) if (s.pl[i].acct && s.pl[i].t != null) list.push(record(s, s.pl[i]));
   list.forEach(function (r) {
     if (!s.vs) r = { id: r.id, nm: r.nm, ch: r.ch, pt: r.pt, g: 0, w: 0, k: 0, d: 0, a: 0, sn: 0, hn: 0 };
     var o = rows[r.id + '|' + r.ch]; if (!o) { rows[r.id + '|' + r.ch] = r; return; }
-    ['k', 'd', 'a', 'sn', 'hn'].forEach(function (f) { o[f] += r[f]; }); o.pt = Math.max(o.pt, r.pt); o.w = Math.max(o.w, r.w); o.nm = r.nm;
+    ['k', 'd', 'a', 'sn', 'hn'].forEach(function (f) { o[f] += r[f]; }); o.pt = Math.max(o.pt, r.pt); o.w = Math.max(o.w, r.w); o.pw = Math.max(o.pw, r.pw); o.nm = r.nm;
   });
   return Object.keys(rows).map(function (k) { return rows[k]; }).filter(function (r) { return r.g || r.pt; });
 }
