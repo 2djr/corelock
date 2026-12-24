@@ -44,13 +44,14 @@ function say(s, text, now) { s.feed.push({ s: text, end: now + 5000 }); if (s.fe
 function num(v) { return typeof v === 'number' && isFinite(v); }
 
 // 총 스킨: 번호만 나눠 준다 (모양은 index.html의 SKINS). 주운 총은 원래 주인의 스킨 그대로다
-var SKIN_GONE = [58]; // 없앤 스킨. 끼고 있던 사람은 기본 총이 된다
+var SKIN_GONE = [2, 3, 7, 23, 24, 26, 28, 32, 42, 43, 45, 46, 48, 49, 50, 54, 55, 57, 58]; // 없앤 스킨. 끼고 있던 사람은 기본 총이 된다
 function skinNo(eq, w) { var k = eq && eq[w]; k = num(k) && k > 0 && k < 100 ? Math.floor(k) : 0; return SKIN_GONE.indexOf(k) < 0 ? k : 0; }
 function cardNo(n) { return num(n) && n > 0 && n < 1000 ? Math.floor(n) : 1; } // 프로필 카드와 칭호의 번호
 function skinOf(p) { return p.wk && p.wk[0] === p.w ? p.wk[1] : wears(p, p.w); }
 var PRIZES = [65, 66], LOCK_PRIZE = 0; // 대회 상품(챔피언 권총, 싱크 검). 진짜 서버는 LOCK_PRIZE를 켜고, 받은 계정(p.won)만 끼울 수 있다
 function wears(p, w) { var k = (p.eq && p.eq[w]) || 0; return LOCK_PRIZE && PRIZES.indexOf(k) >= 0 && (p.won || []).indexOf(k + w) < 0 || p.own && PRIZES.indexOf(k) < 0 && !p.own[k + w] ? 0 : k; } // p.own: 로그인한 사람이 가진 스킨(server.js가 적는다). 화면이 끼웠다고 해도 없으면 기본 총이다
-function paper(p, f, key) { var n = p[f] || 1; return p.no && p.no[key + n] ? 1 : n; } // 끼운 배너와 칭호. p.no: 코어로 사는 것 가운데 아직 안 산 것
+var CUP_PAPER = { c301: '65pistol', c302: '66knife', t911: '66knife', t912: '65pistol' }; // 대회 배너와 칭호(cards.js의 prize): 그 상품을 받은 계정만 낄 수 있다
+function paper(p, f, key) { var n = p[f] || 1, z = CUP_PAPER[key + n]; return p.no && p.no[key + n] || LOCK_PRIZE && z && (p.won || []).indexOf(z) < 0 ? 1 : n; } // 끼운 배너와 칭호. p.no: 코어로 사는 것 가운데 아직 안 산 것
 var REQUIEM = 63; // 옆면에 누적 킬수가 뜨는 총. 이 총으로 쓰러뜨린 수만 센다
 var WIN_CORE = 100, WIN_CORE_BOT = 20; // 경기(라운드가 아니라)를 이기면 받는 코어. 봇하고만 한 경기는 적게
 // 도전 과제: 이번 경기에서 한 일을 사람마다 센다(이름의 뜻은 cards.js의 과제 표). 화면이 늘어난 만큼 계정(bag.n)에 더한다
