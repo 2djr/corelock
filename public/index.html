@@ -401,7 +401,7 @@
 #labhit{position:fixed;right:14px;top:200px;z-index:5;width:250px;box-sizing:border-box;padding:11px 13px 12px;background:#051720e6;border-top:3px solid #ff8a7a;color:#fff;font-size:14px;line-height:1.45;word-break:keep-all;pointer-events:none}#labhit h2{margin:0 0 5px;font-size:18px;line-height:1.25}#labhit p{margin:0 0 6px;color:#c3d3da}#labhit ul{list-style:none;margin:0;padding:0}#labhit li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid #8ccac52e;font-weight:700}#labhit .tip{color:#ffd166}
 body.touch #labhit{right:auto;left:184px;top:214px;width:190px;padding:5px 9px;font-size:12px}body.touch #labhit h2{font-size:14px;margin:0}body.touch #labhit p{margin:0}body.touch #labhit p:not(.tip){display:none}body.touch #labhit li{padding:0;border:0}
 #labSk{position:sticky;top:-26px;z-index:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:0 0 16px;padding:12px 0;background:#051720}#labSk button{padding:10px 13px;text-align:left;font-size:13.5px;line-height:1.4;color:#c3d3da;border-color:#ff8a7a88;word-break:keep-all}#labSk b{display:block;font-size:17px;color:#fff}@media (max-height:560px){#labSk{grid-template-columns:repeat(4,1fr)}#labSk small{display:none}#labSk button{min-height:48px;padding:6px 10px}}
-#touch .bend{width:72px;height:72px;background:#ffd166;color:#1c1500;font-weight:700;z-index:6}body:not(.bend) #touch .bend{display:none}
+#touch .bend{width:72px;height:72px;background:#ffd166;color:#1c1500;font-weight:700;z-index:6}body:not(.bend) #touch .bend,body:not(.car) #touch .dd{display:none}
 body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labshot{right:auto;left:184px;top:214px;width:190px;padding:5px 9px}body.touch #labshot b{font-size:15px}
 #panel #quick .new{color:#ffd984;font-weight:900}
 /* 에이스와 클러치: 문장(feat.js)은 화면 위쪽 32% 자리에, 글자와 그 사람의 카드는 그 아래에 */
@@ -448,7 +448,8 @@ dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max
   <button data-k="KeyE" style="right:106px;bottom:378px">E</button>
   <button data-k="KeyC" style="right:182px;bottom:378px">C</button>
   <button data-k="KeyX" style="right:258px;bottom:378px">X</button>
-  <button data-k="knife" style="right:182px;bottom:302px">칼</button>
+  <button data-k="knife" style="right:182px;bottom:302px;font-size:12px">무기<br>바꾸기</button>
+  <button class="dd" data-k="KeyT" style="right:216px;bottom:226px;font-size:12px">장치<br>버리기</button>
   <button data-k="KeyG" style="right:30px;top:70px;width:52px;height:52px;font-size:12px">버리기</button>
   <button data-k="inspect" style="right:340px;top:70px;width:52px;height:52px;font-size:12px">살펴<br>보기</button>
   <button data-k="KeyP" style="right:216px;top:70px;width:52px;height:52px;font-size:12px">항복</button>
@@ -1217,7 +1218,7 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     Q: ['덫', 22, '내 발밑에 덫을 놓음. 8초간 밟은 적이 느려지고 위치가 드러남', () => { const p = { x: Math.round(me.x), y: Math.round(me.y) }; zone(p, 'slow', 90, 8); send({ t: 'rv', ...p, r: 90, d: 8 }); }],
     E: ['표식 사격', 18, '8초 안에 쏜 다음 한 발에 맞은 적이 6초간 벽 너머로 보임', () => { me.markT = 8; }],
     C: ['후퇴', 14, '바라보는 반대쪽으로 순식간에 물러남', () => { me.dashT = 0.15; me.dashA = Math.PI; }],
-    X: ['명사수의 총', 0, '전용 저격총을 공짜로 받음 (들고 있던 총은 바닥에 떨어짐)', () => S.my.w !== 'sniper' && undefined] } },
+    X: ['명사수의 총', 0, '전용 저격총을 공짜로 받음 (가지고 있던 주무기는 바닥에 떨어짐)', () => !haveGun('sniper') && undefined] } },
   ember: { name: '엠버', role: '화력', ab: {
     Q: ['화염병', 18, '5초간 그 위의 적이 계속 피해를 입는 불', () => zone(aimPt(450), 'burn', 100, 5)],
     E: ['불길 벽', 20, '앞으로 길게 뻗는 불길을 5초간 깔고, 그 양옆에 시야를 가리는 불장벽을 세움. 불에 닿은 적은 계속 피해를 입음', () => { const w = { t: 'fwall', x: Math.round(me.x), y: Math.round(me.y), z: here().z, a: +yaw.toFixed(2) }; setTimeout(() => send(w), 300); for (const p of spread([90, 180, 270, 360, 450, 540].map(ahead), 60)) zone(p, 'burn', 48, 5); }],
@@ -1393,7 +1394,7 @@ const seatBack = (() => { try { const b = JSON.parse(sessionStorage.getItem('sea
 addEventListener('pagehide', () => { try { if (!local && !ADMIN && S?.my?.t != null && !left) sessionStorage.setItem('seat', JSON.stringify({ q: location.search, at: Date.now(), id: myId, char: S.my.c })); } catch {} });
 let left = false, S = null, myId = cameBack && Date.now() - cameBack.at < 7000 ? cameBack.id : seatBack?.id || '', room = 'main', sel = { team: null, char: (cameBack || seatBack)?.char || 'bolt' }; // 서버는 8초 동안 자리를 남겨 둔다
 let yaw = 0, pitch = 0, lastT = 0, kick = 0, hurt = 0, healed = 0, lastHp = 100, lastSeq, leftAt = 0;
-const me = { x: 0, y: 0, sp: -1, w: 'pistol', held: false, ammo: 12, rl: 0, fire: 0, cds: { Q: 0, E: 0, C: 0 }, dashT: 0, speedT: 0, rapidT: 0, aimT: 0, slowT: 0, blindT: 0, armT: 0, z: 0, vz: 0, gnd: true, prog: 0, done: false, heat: 0, burst: 0, run: false, slideT: 0, overT: 0, shieldT: 0, trackT: 0, xrayT: 0, flipT: 0, darkT: 0, fireT: 0, markT: 0, launchT: 0, ramT: 0, freeQ: 0, braced: false, anchor: null, pvx: 0, pvy: 0, drone: null, blinkN: 0, blinkUntil: 0, hist: [], histT: 0 };
+const me = { bag: {}, x: 0, y: 0, sp: -1, w: 'pistol', held: false, ammo: 12, rl: 0, fire: 0, cds: { Q: 0, E: 0, C: 0 }, dashT: 0, speedT: 0, rapidT: 0, aimT: 0, slowT: 0, blindT: 0, armT: 0, z: 0, vz: 0, gnd: true, prog: 0, done: false, heat: 0, burst: 0, run: false, slideT: 0, overT: 0, shieldT: 0, trackT: 0, xrayT: 0, flipT: 0, darkT: 0, fireT: 0, markT: 0, launchT: 0, ramT: 0, freeQ: 0, braced: false, anchor: null, pvx: 0, pvy: 0, drone: null, blinkN: 0, blinkUntil: 0, hist: [], histT: 0 };
 const NEWROUND = { invT: 0, slideT: 0, overT: 0, shieldT: 0, trackT: 0, xrayT: 0, flipT: 0, darkT: 0, fireT: 0, markT: 0, launchT: 0, ramT: 0, freeQ: 0, braced: false, anchor: null, drone: null, blinkN: 0, hist: null, histT: 0, rope: null, fly: null, bend: false, side: 0 }; // 라운드가 바뀌면 지우는 스킬 상태
 const FL = { inv: 1, shd: 2, und: 4, sil: 8, root: 16, brn: 32, hsh: 64, mk: 128, hvy: 256, tst: 512 }, myFl = () => S && S.my ? S.my.fl || 0 : 0; // 서버가 알려 주는 상태(rules.js의 flags)
 const KIT_ST = ['reflect', 'shell', 'gear', 'plate', 'echo', 'chorus', 'paint', 'hull', 'freeRun', 'jammed', 'prism', 'stain', 'dazzle', 'tar', 'warp', 'flow', 'rain']; KIT_ST.forEach((k, i) => FL[k] = 1024 << i); // 신규 요원의 상태. 순서는 rules.js의 KIT_ST와 같아야 한다
@@ -1422,6 +1423,20 @@ const onLv = (z, fn) => { const r = M.ref; M.ref = z ?? r; const v = fn(); M.ref
 const onIt = (x, y, r, z) => dist(me, { x, y }) < r && M.same(me.z, z); // 내가 그 범위 안에, 같은 층에 있는가
 const hard = (z = M.ref) => M.boxes ? WALLS.concat(M.at(z)) : WALLS; // 높이 z에 선 사람을 막는 벽 (방벽 빼고)
 const solids = (z = M.ref) => { const w = hard(z); return !extra.length && !S.br.length && !ride.box ? w : w.concat(M.boxes ? barriers().filter(b => M.same(z, b[8])) : barriers()); };
+// 두 자루 들기: S.my.w가 손에 든 총, S.g2가 넣어 둔 총 [총, 스킨]. 칸은 1 주무기, 2 권총, 3 칼
+const isSide = w => w === 'pistol' || w === 'burst' || w === 'magnum', gunIn = n => S?.my && [S.my.w, S.g2?.[0]].find(w => w && isSide(w) === (n === 2)), haveGun = w => gunIn(isSide(w) ? 2 : 1) === w;
+const DRAW = 0.4; // 총을 바꾼 뒤 쏠 수 있을 때까지(초). 스킨과 상관없이 같다
+const keepGun = () => { me.bag[me.w] = [me.ammo, me.fire]; }; // 넣는 총의 남은 탄과, 다음 발까지 남은 시간
+function drawGun(w) { const [ammo, wait] = me.bag[w] || [WEAPONS[w].mag, 0]; Object.assign(me, { w, ammo, fire: Math.max(DRAW, wait), rl: 0, bq: 0, heat: 0, burst: 0 }); }
+const flipMine = () => { [S.my.w, S.my.sk, S.g2] = [...S.g2, [S.my.w, S.my.sk]]; }; // 서버의 답을 기다리지 않고 화면에서 먼저 바꾼다
+function hold(n) {
+  if (!S?.my?.al || S.pz) return; if (n === 3) { me.knife = true; return; }
+  const w = gunIn(n) || me.knife && me.w; // 주무기가 없어도 1을 누르면 칼은 넣는다
+  if (!w) return note('주무기가 없습니다');
+  me.knife = false; if (w === me.w || S.g2?.[0] !== w) return;
+  keepGun(); drawGun(w); flipMine(); insT = 0; send({ t: 'sw', w, v: me.gn ?? 0 });
+}
+const slotNow = () => me.knife ? 3 : isSide(me.w) ? 2 : 1;
 const nearGun = () => { // 바꿔 들 수 있는 바닥의 총: 손 닿는 거리에서 바라보는 쪽에 있는 것 (발밑은 어느 쪽을 봐도 된다)
   let best = null, bs = 1; for (const g of (S && S.dr) || []) { const d = dist(me, { x: g[0], y: g[1] }), a = Math.atan2(g[1] - me.y, g[0] - me.x) - yaw, off = d < 22 ? 0 : Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) / 0.8, sc = Math.max(off, d / 75); if (sc < bs && Math.abs(M.floor(g[0], g[1], g[4]) - me.z) < 40 && !(d > 1 && solids().some(r => rayRect(me.x, me.y, (g[0] - me.x) / d, (g[1] - me.y) / d, r) < d))) { bs = sc; best = g; } }
   return best;
@@ -3973,9 +3988,10 @@ void main() { // 휘는 계산은 촘촘한 그물의 꼭짓점에서만 한다.
 let gunAt = 0;
 function warmGuns() { // 느린 기기는 총 하나를 처음 굽는 데 0.1초 넘게 걸린다. 경기 중에 처음 보거나 관전을 바꿀 때 멈칫하지 않게 준비 시간에 한 자루씩 구워 둔다
   if (S.ph !== 'prep' || performance.now() < gunAt) return false; const my = S.my, k0 = o => SKINS[o.sk - 1] ? o.sk : 0;
-  for (const o of S.roster) if (o.t != null && GUNX[o.w]) for (const far of [true, false]) if (!gunGeos[o.w + far + k0(o)]) { prime(new THREE.Mesh(gunGeo(o.w, far, k0(o)), gunMat(k0(o)))); gunAt = performance.now() + 120; return true; }
+  const all = S.roster.concat((S.gs || []).map(([id, w, sk]) => ({ ...S.roster.find(o => o.id === id), w, sk }))); // 손에 든 총과 넣어 둔 총
+  for (const o of all) if (o.t != null && GUNX[o.w]) for (const far of [true, false]) if (!gunGeos[o.w + far + k0(o)]) { prime(new THREE.Mesh(gunGeo(o.w, far, k0(o)), gunMat(k0(o)))); gunAt = performance.now() + 120; return true; }
   if (S.left > 7000 || my?.t == null) return false; // 총을 다 고를 때쯤부터: 내 칼과 우리 편이 든 총(쓰러지면 그 사람의 눈으로 본다)
-  for (const [w, k, c] of [['knife', bag.eq.knife || 0, my.c], ...S.roster.filter(o => o.t === my.t && GUNX[o.w]).map(o => [o.w, k0(o), o.c])]) if (!heldCache.has(c + w + k)) { prime(heldGun(w, k, c)); gunAt = performance.now() + 120; return true; }
+  for (const [w, k, c] of [['knife', bag.eq.knife || 0, my.c], ...all.filter(o => o.t === my.t && GUNX[o.w]).map(o => [o.w, k0(o), o.c])]) if (!heldCache.has(c + w + k)) { prime(heldGun(w, k, c)); gunAt = performance.now() + 120; return true; }
   return false;
 }
 function warmModels() { if (!warpTex && S.roster.some(o => o.c === 'nacre')) drawWarp(0, 0); warmKit(); if (S.ph === 'prep') FEAT.warm(renderer.domElement.width, renderer.domElement.height); if (primes.length && performance.now() > primeAt) return drawPrimes(); const fks = [...[...others.values(), S.my || {}].map(q => q.sk), ...S.kn || []].filter(k => SKINS[k - 1]?.t > 1), ap = fks.find(k => SKINS[k - 1].t > 4 && !APEX.warm(SKINS[k - 1].deco, scene, camera)), low = fks.filter(k => SKINS[k - 1].t < 5), fk = low.find(k => !finCache.has(k)); for (const k of low) { const p = PUPS[SKINS[k - 1].n]; if (p?.form && S.ph !== 'lobby') formTex(p.form); const x = 'x_' + SKINS[k - 1].deco; if (SND[x] && !(x in SB)) bakeApex(SKINS[k - 1].deco, 0); } if (S.ph !== 'lobby' && ap) { bakeApex(SKINS[ap - 1].deco); return; } if (S.ph !== 'lobby' && fk && low.filter(k => finCache.has(k)).length < FINS_KEPT) { flareGeo(fk); return prime(finModel(fk).root, ...finModel(fk).q?.warm || [], killDust(fk, 0), ...PET[SKINS[fk - 1].deco] ? [spiritOf(fk)] : []); } const sk = [bag.eq.knife, S.my?.sk].find(k => SHOWS[SKINS[k - 1]?.n] && !shows.has(k)); if (S.ph !== 'lobby' && sk) return prime(showOf(sk).root, ...showOf(sk).q.warm || []); if (warmGuns()) return; const o = S.roster && S.roster.find(o => o.t != null && SUIT[o.c] && !bakedModels[o.c + hue(o.t)]); if (o) bakedModel(o.c, hue(o.t)); else if (!compiled && models.size) { compiled = true; fxWarm(); renderer.render(scene, camera); } } // 셰이더도 미리 준비한다
@@ -4622,7 +4638,7 @@ let ping = 0; // 서버에 보내고 답을 받기까지 걸린 시간(ms), 최�
 function loop() {
   if (tut) tutTick(); if (LAB) labTick();
   const evs = outbox.splice(0), t0 = performance.now();
-  call(room, myId, ADMIN ? { key: adminKey, q: lastSeq, tok: acct?.tok, cv: cupV?.v, tv: TV ? 1 : undefined } : { ...(room === CUP && { tok: acct?.tok, cv: cupV?.v }), x: Math.round(me.x), y: Math.round(me.y), a: +yaw.toFixed(2), z: Math.round(me.z), sp: me.sp, q: lastSeq, pg: Math.round(ping), c: me.cr ? 1 : 0, pi: Math.round(pitch * 50), hs: me.ammo * 16 + (aiming() ? 1 : 0) + (me.rl > 0 ? 2 : 0) + (me.knife ? 4 : 0) + (insT ? 8 : 0) }, evs)
+  call(room, myId, ADMIN ? { key: adminKey, q: lastSeq, tok: acct?.tok, cv: cupV?.v, tv: TV ? 1 : undefined } : { ...(room === CUP && { tok: acct?.tok, cv: cupV?.v }), x: Math.round(me.x), y: Math.round(me.y), a: +yaw.toFixed(2), z: Math.round(me.z), sp: me.sp, q: lastSeq, pg: Math.round(ping), c: me.cr ? 1 : 0, pi: Math.round(pitch * 50), hs: me.ammo * 16 + (aiming() ? 1 : 0) + (me.rl > 0 ? 2 : 0) + (me.knife ? 4 : 0) + (insT ? 8 : 0), w: me.w, gv: me.gn ?? 0 }, evs)
     .then(r => { const dt = performance.now() - t0; ping = ping ? ping * 0.8 + dt * 0.2 : dt; fails = 0; if (evs.some(e => e.t === 'bye')) return goOut(); if (r.gone) return nav('?q=0'); if (r.mv || r.wait) { outbox.unshift(...evs); if (r.mv) hangUp(); if (room !== 'main') updMove(); return setTimeout(loop, r.mv ? 200 : 500); } if (r.shut) { cupShut(); return setTimeout(loop, 3000); } apply(r); updTick(r); setTimeout(loop, gs ? 250 : 40); }) // Apps Script는 하루 사용량 제한이 있어 천천히 부른다
     .catch(() => { if (gs && ADMIN && !adminKey) return; if (++fails > 3) $('status').textContent = '서버 응답이 없습니다. 잠시 뒤 다시 시도합니다…'; outbox.unshift(...evs.filter(e => e.t !== 'shot' && e.t !== 'hit')); setTimeout(loop, 1000); });
 }
@@ -4681,6 +4697,7 @@ function apply(r) {
   }
   for (const id of others.keys()) if (!seen.has(id)) others.delete(id);
   if (S.my && r.sp !== me.sp) { // 새 라운드: 서버가 정한 시작 위치로
+    me.bag = {}; me.gn = r.gn[0];
     Object.assign(me, { x: S.my.x, y: S.my.y, sp: r.sp, w: S.my.w, ammo: WEAPONS[S.my.w].mag, rl: 0, fire: 0, cds: { Q: 0, E: 0, C: 0 }, dashT: 0, speedT: 0, rapidT: 0, aimT: 0, slowT: 0, blindT: 0, armT: 0, z: 0, vz: 0, prog: 0, done: false, knife: false });
     Object.assign(me, NEWROUND); me.ks = 0; links.length = 0; holes.clear(); scorches.length = 0;
     yaw = S.my.a; pitch = 0;
@@ -4731,8 +4748,11 @@ function apply(r) {
     }
   }
   M.ref = me.z;
-  const took = r.gn[0] !== (me.gn ?? 0); me.gn = r.gn[0]; // 바닥에서 주웠으면 그 총에 남아 있던 탄 그대로
-  if (S.my && (took || S.my.w !== me.w)) { me.w = S.my.w; me.ammo = Math.min(WEAPONS[me.w].mag, (took ? r.gn[1] : null) ?? 99); me.rl = 0; me.bq = 0; if (took) play('pickup', 0.9); } // 총을 샀거나 잃었거나 주웠을 때
+  if (S.my && r.gn[0] !== (me.gn ?? 0)) { // 서버가 총을 바꿨다: 샀거나, 잃었거나, 주웠을 때. 주운 총에는 남아 있던 탄 그대로
+    const [v, m, w, floor] = r.gn; me.gn = v; keepGun(); if (w) me.bag[w] = [Math.min(WEAPONS[w].mag, m ?? 99), 0];
+    for (const k in me.bag) if (!haveGun(k)) delete me.bag[k];
+    if (S.my.w !== me.w || w === me.w) drawGun(S.my.w); if (floor) play('pickup', 0.9);
+  } else if (S.my && S.my.w !== me.w) { if (S.g2?.[0] === me.w) flipMine(); else drawGun(S.my.w); } // 바꿔 들었다는 신호가 아직 서버에 닿지 않았다
   if(r.kit && S.my?.al){
     if(r.kit.lift && r.kit.lift!==me.lift)me.vz=245;
     if(r.kit.supply && r.kit.supply!==me.supply){me.ammo=WEAPONS[me.w].mag;me.rl=0;}
@@ -4740,6 +4760,7 @@ function apply(r) {
     if(r.kit.blind)me.blindT=Math.max(.68,me.blindT||0);
   }
   if (!ctlOn()) worldSound(now);
+  document.body.classList.toggle('car', S.ph === 'live' && !!S.car && S.car === myId);
   phWas = S.ph; devWas = S.dev || devWas;
   if (r.rw) { earn(...r.rw); if (recGid !== r.rw[0]) { recGid = r.rw[0]; setTimeout(loadRec, 2000); } } // 경기가 끝나면 쌓인 전적을 다시 받는다
   cardTick(now); countTick(r, now); shopUI(); seekTick();
@@ -5456,7 +5477,7 @@ $('modeBtn').textContent=local||gs?'조작 안내':'AI 연습전';
 $('modeBtn').onclick=()=>{if(local||gs)openView('guide');else $('tosolo').click();};
 if(!local)$('console').style.display='none';
 if(local)$('enter').firstChild.textContent='연습 플레이';
-for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift · Ctrl','사격 · 조준|좌클릭 · 우클릭','재장전 · 총 버리기|R · G','총 살펴보기|Y','떨어진 총 바꿔 들기|총 앞에서 F','총 · 근접 무기|1 2 · 3 (휠로도 전환)','위치 핑|Z · 휠 클릭','무기고 여닫기 · 큰 지도|B · M','산 총 되팔기|무기고에서 G','총 요청 · 사 주기|무기고에서 T 누르고 숫자 · H','스킬 · 필살기|Q E C · X','장치 설치 · 해체|4 또는 F 길게 · F 길게','점수판|Tab','메뉴 · 경기 나가기|Esc','팀 신호 · 항복 투표|. 누르고 1~4 · P','감도 조절 · 시점 회전|[ ] · ← →']){
+for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift · Ctrl','사격 · 조준|좌클릭 · 우클릭','재장전 · 총 버리기|R · G','장치 버리기|T','총 살펴보기|Y','떨어진 총 바꿔 들기|총 앞에서 F','주무기 · 권총 · 칼|1 · 2 · 3 (휠로도 전환)','위치 핑|Z · 휠 클릭','무기고 여닫기 · 큰 지도|B · M','산 총 되팔기|무기고에서 G','총 요청 · 사 주기|무기고에서 T 누르고 숫자 · H','스킬 · 필살기|Q E C · X','장치 설치 · 해체|4 또는 F 길게 · F 길게','점수판|Tab','메뉴 · 경기 나가기|Esc','팀 신호 · 항복 투표|. 누르고 1~4 · P','감도 조절 · 시점 회전|[ ] · ← →']){
   const [label,key]=pair.split('|');const row=document.createElement('div');row.innerHTML=label+'<b>'+key+'</b>';document.querySelector('.manual').append(row);
 }
 openView(/[?&]q=/.test(location.search)?'play':!/[?&]room=/.test(location.search)?'home':local?'draft':'room');
@@ -5773,7 +5794,7 @@ $('sell').onclick = () => send({ t: 'sell' });
 let asking = false; const askSeen = new Set(); // 요청할 총을 고르는 중인지, 이미 알린 요청
 const myAsk = () => (S.ask || []).find(a => a[0] === myId), asksOf = () => (S.ask || []).filter(a => a[0] !== myId);
 function shopPick(id, gift) {
-  if (asking && WEAPONS[id]) { if (!SHOP[id].price || id === S.my.w) return; asking = false; send({ t: 'ask', w: id }); }
+  if (asking && WEAPONS[id]) { if (!SHOP[id].price || haveGun(id)) return; asking = false; send({ t: 'ask', w: id }); }
   else send(gift && WEAPONS[id] ? { t: 'buy', w: id, gift: 1 } : { t: 'buy', w: id });
 }
 function askKey() { if (myAsk()) send({ t: 'ask' }); else asking = !asking; shopUI(); }
@@ -5795,18 +5816,18 @@ function shopUI() {
   const open = shopOn(), nameOf = id => S.roster.find(p => p.id === id)?.n || '팀원'; if (!open) asking = false;
   if (S.ph !== 'prep') askSeen.clear();
   else if (S.my?.t != null) for (const [id, w] of asksOf()) if (!askSeen.has(id + w)) { askSeen.add(id + w); note(`${nameOf(id)}: ${WEAPONS[w].name} 사 주세요! (H 키)`); play('radio', 0.9); }
-  const state = open ? [S.my.cr,S.my.w,S.my.ar,S.sl,...S.sk,asking,S.ask].join('|') : '';
+  const state = open ? [S.my.cr,S.my.w,S.g2,S.my.ar,S.sl,...S.sk,asking,S.ask].join('|') : '';
   if (state === shopState) return;
   shopState = state;
   $('shop').style.display = open ? 'block' : 'none';
   if (open !== document.body.classList.contains('shopping')) shopMouse(open);
   if (!open) return;
   $('credits').textContent = '무기고　 /　 '+S.my.cr+' CR　　　 1–0 무기　 Y U 방탄복　 J K L 스킬　 Shift + 숫자 선물　 T 요청　 H 사 주기　 G 되팔기　 B 닫기　 Esc 메뉴';
-  const [w, cr, was] = S.sl || []; $('sell').hidden = !w; if (w) $('sell').textContent = cr ? `G. ${WEAPONS[w].name} 되팔기　 +${cr} CR` : `G. ${WEAPONS[was].name} 다시 들기`;
+  const [w, cr, was] = S.sl || []; $('sell').hidden = !w; if (w) $('sell').textContent = cr ? `G. ${WEAPONS[w].name} 되팔기　 +${cr} CR` : `G. ${was ? WEAPONS[was].name + ' 다시 들기' : WEAPONS[w].name + ' 돌려놓기'}`;
   const mine = myAsk(); $('ask').classList.toggle('on', asking); $('ask').textContent = mine ? `T. ${WEAPONS[mine[1]].name} 요청 중　 취소` : asking ? '요청할 총을 고르세요　 T 취소' : 'T. 팀원에게 총 요청';
   $('asks').replaceChildren(...asksOf().map(([id, w]) => { const b = document.createElement('button'); b.textContent = `H. ${nameOf(id)}에게 ${WEAPONS[w].name} 사 주기　 -${WEAPONS[w].price} CR`; b.disabled = WEAPONS[w].price > S.my.cr; b.onclick = () => send({ t: 'askbuy', to: id, w }); return b; }));
   for (const b of document.querySelectorAll('[data-w]')) {
-    const id = b.dataset.w, own = id === S.my.w || (ARMOR[id] && S.my.ar === ARMOR[id].ar);
+    const id = b.dataset.w, own = WEAPONS[id] && haveGun(id) || (ARMOR[id] && S.my.ar === ARMOR[id].ar);
     b.classList.toggle('on', !!own);
     b.disabled = asking && WEAPONS[id] ? own || !SHOP[id].price : !own && (SHOP[id].price > S.my.cr || (ARMOR[id] && S.my.ar >= ARMOR[id].ar) || (SKBUY[id] && S.sk['QEC'.indexOf(id[2])] >= 3));
   }
@@ -6544,7 +6565,8 @@ const scoped = () => aiming() && (me.w === 'sniper' || me.w === 'dmr'); // 조�
 cv.addEventListener('contextmenu', e => e.preventDefault());
 let radio = false, bigMap = false; // 팀 신호 목록, 큰 지도가 열려 있는지
 function say(i) { if (S && S.my && S.my.t != null && S.ph !== 'lobby') { send({ t: 'say', i }); play('radio', 0.9); note(S.my.n + ': ' + SAYS[i]); } }
-cv.addEventListener('wheel', e => { e.preventDefault(); if (Math.abs(e.deltaY) >= 50) me.knife = e.deltaY > 0; }, { passive: false }); // 휠 아래 근접 무기, 위 총. 트랙패드가 살짝 밀린 것은 무시
+let wheelAt = 0; cv.addEventListener('wheel', e => { e.preventDefault(); if (Math.abs(e.deltaY) < 50 || performance.now() - wheelAt < 120) return; wheelAt = performance.now();
+  const n = slotNow() + Math.sign(e.deltaY); if (n < 4 && n > (gunIn(1) ? 0 : 1)) hold(n); }, { passive: false }); // 휠 아래로 주무기, 권총, 칼 차례. 트랙패드가 살짝 밀린 것은 무시
 const MOVE = { KeyW: [1, 0], KeyS: [-1, 0], KeyD: [0, 1], KeyA: [0, -1], ArrowUp: [1, 0], ArrowDown: [-1, 0] };
 const TURN = { ArrowLeft: -1, ArrowRight: 1 }; // 트랙패드로 돌리기 불편할 때를 위한 키보드 회전
 function inspect() { insT = me.rl > 0 ? 0 : performance.now(); const n = SKINS[((me.knife ? bag.eq.knife : S?.my?.sk) || 0) - 1]; if (n?.snd && n.deco !== 'ram') setTimeout(() => insT && tone(.14, .5, n.snd[0], n.snd[1], n.snd[2]), 900); if (n && insT && SB['x_' + n.deco + 'show']) { showing?.stop(); showing = play('x_' + n.deco + 'show', 1.1); } else if (n?.deco === 'dragon') setTimeout(() => insT && play('roar', 1.1), 3300); } // 총 살펴보기 (Y)
@@ -6565,7 +6587,7 @@ addEventListener('keydown', e => {
   const num = e.code.startsWith('Digit') ? +e.code[5] : 0;
   if (e.code === 'Period' || e.code === 'Comma') radio = !radio; // 팀 신호 목록 여닫기
   if (radio && num) { radio = false; if (num <= SAYS.length) say(num - 1); return; }
-  if (num && !shopOn()) { if (num < 3) me.knife = false; else if (num === 3) me.knife = true; } // 1 2 총, 3 근접 무기
+  if (num && num < 4 && !shopOn()) hold(num); // 1 주무기, 2 권총, 3 칼
   if (e.code === 'KeyZ') mark();
   if (e.code === 'Enter' && tut && !tut.end) tutGo();
   if (e.code === 'KeyM') bigMap = !bigMap;
@@ -6577,7 +6599,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'Space' && me.gnd && playing() && S.my && S.my.al && me.prog === 0 && !me.braced && !(myFl() & (FL.root | FL.hvy))) { me.vz = 150; play('jump', 0.6, 0, { rate: jit() }); } // 점프 (무게 추에 맞으면 못 뜀)
   const buy = Object.keys(SHOP)[SHOPKEY.indexOf(e.code)]; // 총은 숫자 키 1~9, 0, 방탄복은 Y U, 스킬은 J K L (Shift를 누르고 있어도 같은 키)
   if (buy && shopOn()) shopPick(buy, e.shiftKey);
-  if (e.code === 'KeyT' && shopOn()) askKey();
+  if (e.code === 'KeyT') { if (shopOn()) askKey(); else if (S && S.car === myId && S.ph === 'live') send({ t: 'ddrop' }); } // 경기 중에는 장치 버리기
   if (e.code === 'KeyH' && S && S.ph === 'prep' && S.my && S.my.t != null) giveKey(); // 무기고를 닫아 두어도 된다
   if (e.code === 'KeyP' && S && S.my && S.my.t != null && S.ph !== 'lobby') { // 항복 투표
     if (S.rd >= 4 && S.sc[S.my.t] < S.sc[1 - S.my.t]) send({ t: 'ff' }); else note('항복 투표는 4라운드부터, 지고 있을 때만 할 수 있습니다');
@@ -6599,7 +6621,7 @@ const press = (k, down) => {
   if (k === 'fire') { mouse.down = down; if (down) audio(); }
   else if (k === 'zoom') mouse.right = down;
   else if (k === 'mark') { if (down) mark(); }
-  else if (k === 'knife') { if (down) me.knife = !me.knife; }
+  else if (k === 'knife') { if (down) hold(slotNow() % 3 + 1 === 1 && !gunIn(1) ? 2 : slotNow() % 3 + 1); }
   else if (k === 'help') { if (down) say(1); }
   else if (k === 'inspect') { if (down) inspect(); }
   else if (k === 'bendL' || k === 'bendR') { if (down) bendGo(k === 'bendL' ? -1 : 1); }
@@ -7485,7 +7507,7 @@ function simulate(dt) {
   if (me.gnd) { if (me.vz < -110) play('land', Math.min(1, me.vz / -260)); me.z = fl; me.vz = 0; }
   for (const k in me.cds) me.cds[k] = Math.max(0, me.cds[k] - dt);
   for (const k of ['speedT', 'rapidT', 'aimT', 'slowT', 'blindT', 'armT', 'slideT', 'overT', 'shieldT', 'trackT', 'xrayT', 'flipT', 'darkT', 'fireT', 'markT']) me[k] = Math.max(0, me[k] - dt);
-  me.fire -= dt; me.heat = Math.max(0, me.heat - dt * 5); if (me.heat <= 0) me.burst = 0;
+  me.fire -= dt; for (const k in me.bag) me.bag[k][1] -= dt; me.heat = Math.max(0, me.heat - dt * 5); if (me.heat <= 0) me.burst = 0;
   const wp = WEAPONS[me.w], trig = mouse.down, fresh = trig && !me.held;
   me.held = trig;
   if (me.rl > 0 && (me.rl -= dt) <= 0) me.ammo = wp.mag;
@@ -7510,7 +7532,7 @@ function simulate(dt) {
   }
   if (!acting) me.prog = 0;
   const fDown = keys.has('KeyF'); if (fDown && !me.fWas && !acting && !nearDev()) { // 짧게 F: 앞에 떨어진 총으로 바꾸기, 없으면 셔터 문 여닫기
-    const g = nearGun(); if (g) { send({ t: 'take', x: g[0], y: g[1], w: g[2], m: me.ammo }); me.knife = false; } else if (nearCannon() >= 0) { if (!S.gt?.[nearCannon()] && !me.braced) send({ t: 'gun', i: nearCannon() }); } else if (nearDoor() >= 0) send({ t: 'door', i: nearDoor() }); else if (me.rope) me.rope = null; else { const n = nearRope(); if (n && !me.braced && !(myFl() & FL.root)) { me.rope = { i: n[0], k: n[1] }; me.vz = 0; me.slideT = 0; play('jump', 0.5, 0, { rate: 1.3 }); } } // 로프는 F로 잡고 놓는다
+    const g = nearGun(); if (g) { const old = gunIn(isSide(g[2]) ? 2 : 1); send({ t: 'take', x: g[0], y: g[1], w: g[2], m: old === me.w ? me.ammo : me.bag[old]?.[0] }); if (old === me.w || !isSide(g[2])) me.knife = false; } else if (nearCannon() >= 0) { if (!S.gt?.[nearCannon()] && !me.braced) send({ t: 'gun', i: nearCannon() }); } else if (nearDoor() >= 0) send({ t: 'door', i: nearDoor() }); else if (me.rope) me.rope = null; else { const n = nearRope(); if (n && !me.braced && !(myFl() & FL.root)) { me.rope = { i: n[0], k: n[1] }; me.vz = 0; me.slideT = 0; play('jump', 0.5, 0, { rate: 1.3 }); } } // 로프는 F로 잡고 놓는다
   }
   me.fWas = fDown;
   let f = 0, r = 0;
@@ -7761,7 +7783,7 @@ function frame() {
   M.ref = me.z;
   for (const [x, y, w, h, id, hp, , fold, bz = 0, team, left = 20, mir] of sightWalls) { if (mir) continue; const K = WALK[fold], ice = !K && (w === 180 || h === 180), [kind, a, b, full] = K || (ice ? [1, '#5fb4e6', '#f2fbff', 250] : foeOf(team) ? [0, '#b03a48', '#ffd6d6', 250] : [0, '#1fa890', '#c8fff0', 250]), m = fxMesh(unitBox, 'wal', newWal, kind, a, b, 1, hp < full / 2 ? 1 - hp / full * 2 : 0, -10), rise = K ? 1 - (1 - Math.min(1, (now - (wallAt[id] ??= now)) / 260 + .15)) ** 3 : 1, height = (M.boxes ? 66 : WALLH + M.floor(x+w/2,y+h/2)) * rise; m.scale.set(w,height,h); m.position.set(x+w/2,(M.boxes ? bz : 0)+height/2,y+h/2); m.material.uniforms.sz.value.set(w, height, h); { const e = reMesh(unitBox, rimMat[foeOf(team)]), k = left / 20; e.scale.set(w > h ? w * k : w + .6, 1.6, w > h ? h + .6 : h * k); e.position.set(x + w / 2, (M.boxes ? bz : 0) + height + .4, y + h / 2); dyn.add(e); } } // 위쪽 띠: 우리 편은 초록, 적은 빨강이고 남은 시간만큼 짧아진다. 길이 180은 프로스트의 빙벽, 종이와 방파제는 플리트와 킬, 나머지는 육각 무늬 방벽. 절반 넘게 닳으면 금이 간다
   const aim = S.my && S.my.al && playing() && !nearDev() ? nearGun() : null;
-  for (const [x, y, w, k0, z] of S.dr || []) { // 떨어진 총: 그 총 모양이 노란 고리 위에서 돈다 (권총만 들고 밟으면 줍고, F로 바꿔 든다). 지금 F로 들 수 있는 총은 고리가 크다
+  for (const [x, y, w, k0, z] of S.dr || []) { // 떨어진 총: 그 총 모양이 노란 고리 위에서 돈다 (그 칸이 비어 있을 때 밟으면 줍고, F로 바꿔 든다). 지금 F로 들 수 있는 총은 고리가 크다
     const k = SKINS[k0 - 1] ? k0 : 0, g = classic() ? new THREE.Mesh(gunGeo(GUNX[w] ? w : 'pistol', true, k), gunMat(k)) : gunModel(GUNX[w] ? w : 'pistol', 4), f = M.floor(x, y, z);
     g.scale.setScalar(2.4);
     g.position.set(x, f + 8 + Math.sin(now / 300), y); g.rotation.y = now / 600; dyn.add(g);
@@ -7998,7 +8020,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     const sw=Math.min(CW-(compact?16:468),520), cw=sw/4;
     const baseline=compact?sy-12:CH-27;
     const height = compact ? 220 : 145;
-    const stripKey = [CW,CH,my.c,alive,my.hp,my.ar,my.u,me.w,me.knife,me.ammo,me.rl>0,...S.sk,
+    const stripKey = [CW,CH,my.c,alive,my.hp,my.ar,my.u,me.w,S.g2,gunIn(1),me.knife,me.ammo,me.rl>0,...S.sk,
       ...['Q','E','C'].map(k=>Math.ceil(me.cds[k]*10)),faceSheets[sheetIndex(my.c)]?.naturalWidth].join('|');
     if (stripKey !== lastStrip) {
       lastStrip = stripKey;
@@ -8028,6 +8050,10 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       for(let j=0;j<10;j++){
         ctx.fillStyle='#ffffff42';ctx.fillRect(leftX+j*12,baseline,10,5);
         ctx.fillStyle=health;ctx.fillRect(leftX+j*12,baseline,Math.min(10,Math.max(0,hp-10*j)),5);
+      }
+      let sx=CW-pad; for(const n of [3,2,1]){ // 가진 무기: 지금 든 것은 노랗게
+        const w=n<3&&gunIn(n), t=n===3?'3 칼':w?n+' '+WEAPONS[w].name.split(' ')[0]:''; if(!t) continue;
+        paintText(ctx, t,sx,baseline-64,13,n===slotNow()?'#ffd166':'#9fb6c2','right'); sx-=ctx.measureText(t).width+14;
       }
       paintText(ctx, me.knife?'근접 무기':wp.name,CW-pad,baseline-42,14,'#fff','right');
       paintText(ctx, me.knife?'1':me.rl>0?'재장전':String(me.ammo),CW-pad-46,baseline-10,me.rl>0?20:31,me.ammo<4?'#ff997d':'#fff','right');
@@ -8105,11 +8131,11 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       const carrier = S.roster.find(o => o.id === S.car);
       const tip = atk && S.ph === 'live' ? (S.dd ? '장치 회수　/　미니맵의 노란 표식으로 이동'
           : S.car !== myId ? `장치는 ${carrier ? carrier.n : '팀원'} 님이 들고 있습니다. 함께 거점으로 가세요`
-          : inSite ? '[4] 또는 [F] 길게 눌러 장치 설치' : '장치 운반 중　/　거점 ' + SITES.map(s => s.n).join(', ') + ' 중 한 곳에 설치')
+          : inSite ? '[4] 또는 [F] 길게 눌러 장치 설치' : '장치 운반 중　/　거점 ' + SITES.map(s => s.n).join(', ') + ' 중 한 곳에 설치　/　[T] 버리기')
         : atk ? '장치가 터질 때까지 지키세요'
         : S.ph === 'planted' ? (atDev() ? '[F] 길게 눌러 장치 해체' : nearDev() ? '[F] 장치에 더 다가가서 길게 눌러 해체' : '장치가 설치됐습니다! 미니맵의 깜빡이는 곳으로 가서 해체하세요')
         : '거점 방어　/　장치 설치 저지';
-      const di = nearDoor(), gi = nearCannon(), fg = nearGun(); let tip2 = tip[0] === '[' ? tip : fg ? `[F] ${WEAPONS[fg[2]].name} ${me.w === 'pistol' ? '줍기' : '바꿔 들기'}` : me.fly ? '날아가는 중　/　내리면 바로 싸울 수 있습니다' : gi >= 0 ? S.gt?.[gi] ? `대포 준비 중　${Math.ceil(S.gt[gi] / 1000)}초` : `[F] 인간 대포 타기 (${M.gunN[gi]})` : M.turn?.includes(di) && !S.dw[di] && circRect(me.x, me.y, R, M.doors[di]) ? '문턱에서 비키면 회전목마를 돌릴 수 있습니다' : M.turn?.includes(di) ? '[F] 회전목마 돌리기 (열린 문과 닫힌 문이 바뀝니다)' : di >= 0 ? `[F] 셔터 ${S.dw && S.dw[di] ? '열기' : '닫기'}` : me.rope ? (M.ropes[me.rope.i].zip ? '[W] 바라보는 쪽으로 이동　[Space] 놓기' : '[W] 오르기　[S] 내려가기　[Space] 놓기') : nearRope() ? '[F] 로프 타기' : S.br.some(b => b[11] && Math.hypot(b[0] + b[2] / 2 - me.x, b[1] + b[3] / 2 - me.y) < 130) ? '요술 거울　/　총으로 깨면 길이 열립니다' : tip;
+      const di = nearDoor(), gi = nearCannon(), fg = nearGun(); let tip2 = tip[0] === '[' ? tip : fg ? `[F] ${WEAPONS[fg[2]].name} ${[undefined, 'pistol'].includes(gunIn(isSide(fg[2]) ? 2 : 1)) ? '줍기' : '바꿔 들기'}` : me.fly ? '날아가는 중　/　내리면 바로 싸울 수 있습니다' : gi >= 0 ? S.gt?.[gi] ? `대포 준비 중　${Math.ceil(S.gt[gi] / 1000)}초` : `[F] 인간 대포 타기 (${M.gunN[gi]})` : M.turn?.includes(di) && !S.dw[di] && circRect(me.x, me.y, R, M.doors[di]) ? '문턱에서 비키면 회전목마를 돌릴 수 있습니다' : M.turn?.includes(di) ? '[F] 회전목마 돌리기 (열린 문과 닫힌 문이 바뀝니다)' : di >= 0 ? `[F] 셔터 ${S.dw && S.dw[di] ? '열기' : '닫기'}` : me.rope ? (M.ropes[me.rope.i].zip ? '[W] 바라보는 쪽으로 이동　[Space] 놓기' : '[W] 오르기　[S] 내려가기　[Space] 놓기') : nearRope() ? '[F] 로프 타기' : S.br.some(b => b[11] && Math.hypot(b[0] + b[2] / 2 - me.x, b[1] + b[3] / 2 - me.y) < 130) ? '요술 거울　/　총으로 깨면 길이 열립니다' : tip;
       if ((tut || LAB) && tip2[0] !== '[') tip2 = ''; // 튜토리얼에서는 할 일을 카드가 알려 준다
       const active=tip2[0]==='[',y=active?CH*.63:locked||TOUCH?80:123;
       const width=Math.min(CW-24,tip2.length*13+25);
@@ -8262,7 +8288,8 @@ if (LAB) {
   const mine = () => local.s.pl[myId];
   window.endRound = window.finish = window.botMove = () => {}; // 규칙에서 라운드 끝과 봇의 걸음만 뺀다: 인형은 labWalk가 걷게 한다
   const put = (q, x, y, o) => { for (const k of CLEAN) q[k] = 0; q.lk = q.bm = q.anc = q.fx = q.tr = q.mb = q.rp = null; q.cq = []; q.kitCD = []; Object.assign(q, { x, y, ox: x, oy: y, z: 0, gz: 0, al: true, rs: (q.rs || 0) + 1 }, o); };
-  const putMe = () => { put(mine(), X, Y, { c: cur, a: 0, hp: 100, w: gun, wk: null }); hp0 = 100; hpT = 0; };
+  const arm = () => { const p = mine(); p.o = p.wk = null; p.w = 'pistol'; giveGun(p, gun); }; // 고른 총을 종류에 맞는 칸에 넣고 든다. giveGun은 rules.js
+  const putMe = () => { put(mine(), X, Y, { c: cur, a: 0, hp: 100 }); arm(); hp0 = 100; hpT = 0; };
   const putDoll = d => { d.busy = 0; d.q.c = d.c; if (d.nm) d.q.n = d.nm; put(d.q, d.x, d.y, { a: d.foe ? Math.PI : 0, hp: d.hp, w: d.foe ? 'pistol' : 'rifle' }); d.back = 0; d.was = d.hp; };
   const begin = () => {
     const s = local.s, run = evs => step(s, '', { key: ADMIN_KEY }, evs, Date.now()), all = [...LAB_AT.pals, ...LAB_AT.foes], n = LAB_AT.pals.length;
@@ -8293,7 +8320,7 @@ if (LAB) {
     if (mode !== 2 || hit && now < hit.end) s.bk = Infinity; else if (s.bk === Infinity) s.bk = now; // 봇이 생각할 차례는 공격할 때만 온다
     p.sk = [3, 3, 3]; p.u = ULT; p.cr = 9000; p.dv = 0; if (!wait) { p.kitCD = []; for (const k in me.cds) me.cds[k] = Math.min(me.cds[k], .3); }
     if (!p.al && !(hit && now < hit.end)) putMe();
-    if (p.c === 'hawk' && p.w === 'sniper' && gun !== 'sniper') { if (!gunT) gunT = now + 10000; else if (now > gunT) p.w = gun; } else gunT = 0; // 명사수의 총은 10초 뒤 돌려받아 다시 써 볼 수 있게 한다
+    if (p.c === 'hawk' && p.w === 'sniper' && gun !== 'sniper') { if (!gunT) gunT = now + 10000; else if (now > gunT) arm(); } else gunT = 0; // 명사수의 총은 10초 뒤 돌려받아 다시 써 볼 수 있게 한다
     const full = p.c === 'iron' && !(hit && now < hit.end) ? 60 : 100; // 아이언은 다친 채로 두어야 응급 주사를 쓸 수 있다
     if (p.hp !== hp0 || hit && now < hit.end) { hp0 = p.hp; hpT = now; } else if (now - hpT > 3000 && (p.hp < full || p.c === 'iron' && p.hp > full)) p.hp = hp0 = full;
     for (const d of dolls) {
@@ -8359,7 +8386,7 @@ if (LAB) {
   const open = () => { $('lab').hidden = false; $('lab').classList.remove('hit'); $('labSk').hidden = true; $('labT').textContent = T0; $('labP').textContent = P0; keys.clear(); mouse.down = mouse.right = false; mouse.nx = 0; if (document.pointerLockElement) document.exitPointerLock(); marks(); };
   const marks = () => { for (const b of $('labGrid').children) b.classList.toggle('on', b.dataset.id === ($('labSk').hidden ? cur : who)); for (const b of $('labGuns').children) b.ariaPressed = b.dataset.id === gun; };
   const back = () => { $('lab').hidden = true; draw(); audio(); grab({ target: cv }); };
-  const pickGun = id => { gun = id; marks(); burst = null; drawShots(); if (cur) { mine().w = id; gunT = 0; back(); } }; // 처음에는 표시만 하고, 캐릭터를 고르면 들어간다
+  const pickGun = id => { gun = id; marks(); burst = null; drawShots(); if (cur) { arm(); gunT = 0; back(); } }; // 처음에는 표시만 하고, 캐릭터를 고르면 들어간다
   const choose = id => {
     if (!S || !mine()) return; const first = !cur, s = local.s; cur = id; if (first) begin(); hitDone(); $('labhit').hidden = true;
     wipe(s); extra.length = 0; holes.clear(); burst = null; drawShots(); putMe(); warmTill = performance.now() + 6000;
