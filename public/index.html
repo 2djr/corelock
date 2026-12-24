@@ -218,6 +218,7 @@
   .draw>div{text-align:right}#coreN,#coreC{display:block;font-size:24px;color:#ffd984;font-variant-numeric:tabular-nums}.draw small{color:#a0beca}
   #panel .draw .cta{gap:14px;padding:13px 20px}#panel .cta:disabled{background:#41525c;opacity:.75}
   .gift{display:flex;align-items:center;gap:22px;padding:10px 22px 10px 12px;color:#fff;border-left:5px solid #ffd984;background:radial-gradient(circle at 12px 14px,#ffffff59 2px,#0000 2.6px) 0 0/54px 46px,radial-gradient(circle at 38px 34px,#ffffff40 1.4px,#0000 2px) 0 0/72px 58px,linear-gradient(100deg,#0d5a35,#0f6e41 26%,#b3142a 60%,#8a0f22)}
+  #backP{margin:0 0 10px;padding:9px 14px;border-left:5px solid #7df4e5;background:#0a1c27e0;color:#fff;font-size:15px;word-break:keep-all}
   .gift[hidden]{display:none}.gift>div{flex:1;min-width:0}.gift small{color:#ffe28a;font-weight:800}.gift b{display:block;font-size:25px;margin:1px 0 2px}.gift p{margin:0;font-size:15px;word-break:keep-all}
   .gift canvas{position:static;width:190px;height:auto;display:block;background:#2b0a12;border:1px solid #ffd984}#panel .gift .cta{background:#ffd984;color:#3b0610;padding:15px 24px}#panel .gift .cta.on{background:#fff}
   .gift.ram{border-left-color:#ff2f45;background:repeating-linear-gradient(90deg,#efe8df 0 18px,#15171d 18px 36px) 0 100%/100% 7px no-repeat,linear-gradient(100deg,#15171d,#3a0c14 40%,#a30f22 78%,#d3142c)}.gift.ram small{color:#ffb3ba}.gift.ram canvas{background:#15171d;border-color:#ff5a66}#panel .gift.ram .cta{background:#efe8df;color:#7d0a18}
@@ -554,7 +555,7 @@ dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max
 <section id="armory" class="screen">
 <div class="vault"><div><div class="eyeline"><em></em> ARMORY</div><h2>무기고 <small id="ownN"></small></h2></div>
 <div class="draw"><div><b id="coreN"></b><small>경기에서 이기면 100, AI 상대는 20</small></div><button class="cta" id="draw1"></button><button class="cta" id="draw10"></button></div></div>
-<div class="gift" id="gift" hidden><canvas id="giftPic"></canvas><div><small>한정판 신화 스킨</small><b id="giftName"></b><p id="giftDesc"></p></div><button class="cta" id="claim">무료로 받기</button></div>
+<p id="backP" role="status" hidden></p><div class="gift" id="gift" hidden><canvas id="giftPic"></canvas><div><small>한정판 신화 스킨</small><b id="giftName"></b><p id="giftDesc"></p></div><button class="cta" id="claim">무료로 받기</button></div>
 <div class="racks"><div id="lines"></div>
 <div class="show"><div id="gunView"></div><div class="plate"><div><b id="gunName"></b><p id="gunDesc"></p></div><button id="wear"></button></div><div id="gunRow"></div></div></div>
 <div id="odds"></div>
@@ -1593,18 +1594,18 @@ const matCache = {}, mc = c => matCache[c] || (matCache[c] = new THREE.MeshLambe
 const glossy = (c, rough, metal) => { const k = c + rough + metal; if (!matCache[k]) { matCache[k] = new THREE.MeshLambertMaterial({ color: c }); matCache[k].userData.gloss = Math.min(1, (1 - rough) * 0.75 + metal * 0.5); } return matCache[k]; };
 const pmCache = {}, pm = (c, rough = 0.6, metal = 0.15) => GFX !== 'high' ? glossy(c, rough, metal) : pmCache[c + rough + metal] || (pmCache[c + rough + metal] = new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal }));
 // SKINS-BEGIN (test.js도 이 구간을 읽는다)
-// 총 스킨: 컨셉 하나가 무기 11종 전부에 있다. 번호 = 배열 순서 + 1이고 저장되므로 새 컨셉은 맨 뒤에만 붙인다.
+// 총 스킨: 컨셉 하나가 무기 11종 전부에 있다. 번호 = 배열 순서 + 1이고 저장되므로 새 컨셉은 맨 뒤에만 붙인다. t: -1은 없앤 스킨: 줄은 지우지 않고 rules.js의 SKIN_GONE에도 적는다. 가진 사람은 takeBack이 코어로 돌려준다
 // gift(마지막 날)가 있으면 기간 한정 스킨: 받는 기간과 그 뒤에도 뽑기에서 늘 빠진다. 기간 한정은 꼭 gift를 적는다. cup이면 대회 상품(뽑기에서 빠지고 서버의 prize.js가 from부터 준다), guns 있는 무기가 정해진 스킨, t 등급, c [쇠, 어두운 부분, 장식, 빛(예광탄, 총구 불꽃)], pat 무늬(PATTERN), deco 덧붙이는 모양(DECO), snd 총소리에 얹는 음 [처음, 끝, 종류, 길이], flow 무늬가 흐르는 빠르기
 // p 뽑기 확률, cost 골라서 바로 사는 값(없으면 뽑기로만). 그 등급 아무거나 하나를 뽑는 데 드는 평균(210, 330, 670, 1820)보다 비싸게 둔다
 const TIERS = [{ n: '일반', c: '#9db2c0', p: 47.5, cost: 250 }, { n: '희귀', c: '#45a6ff', p: 30, cost: 500 }, { n: '영웅', c: '#b16cff', p: 15, cost: 1000 }, { n: '전설', c: '#ffb52e', p: 5.5, cost: 2500 }, { n: '신화', c: '#ff4a70', p: 1.5 }, { n: '초월', c: '#7df4ff', p: .5 }];
 const SKINS = [
   { n: '모래바람', t: 0, c: ['#8d7b5e', '#4b4032', '#e2c98f', '#ffe2a0'], d: '바짝 마른 사막의 얼룩무늬' },
-  { n: '숲그늘', t: 0, c: ['#56614a', '#23291f', '#9fb46a', '#e4ffa8'], d: '나뭇잎 사이로 빛이 떨어진 얼룩무늬' },
-  { n: '칠판', t: 0, c: ['#8a6a43', '#4a3724', '#f4f1e4', '#ffffff'], d: '분필 낙서가 남은 교실 칠판' },
+  { n: '숲그늘', t: -1, c: ['#56614a', '#23291f', '#9fb46a', '#e4ffa8'], d: '나뭇잎 사이로 빛이 떨어진 얼룩무늬' },
+  { n: '칠판', t: -1, c: ['#8a6a43', '#4a3724', '#f4f1e4', '#ffffff'], d: '분필 낙서가 남은 교실 칠판' },
   { n: '체크 담요', t: 0, c: ['#5c6470', '#262b33', '#f0d9a8', '#ffd9b0'], d: '겨울 무릎 담요의 체크무늬' },
   { n: '형광펜', t: 0, c: ['#4f5866', '#20242c', '#ff5fa2', '#f6ff5a'], d: '시험 전날의 밑줄 자국' },
   { n: '벚꽃길', t: 1, c: ['#a5828d', '#4a2f3b', '#ff9dbd', '#ffc3d8'], d: '꽃잎이 흩날리는 봄 등굣길', deco: 'blossom' },
-  { n: '파도결', t: 1, c: ['#7f93a8', '#142c52', '#f2f6fa', '#8fd8ff'], d: '겹겹이 밀려오는 푸른 물결', deco: 'wave' },
+  { n: '파도결', t: -1, c: ['#7f93a8', '#142c52', '#f2f6fa', '#8fd8ff'], d: '겹겹이 밀려오는 푸른 물결', deco: 'wave' },
   { n: '과자가게', t: 1, c: ['#8fd9d0', '#7a4a34', '#ff5d7e', '#ffb7e0'], d: '사탕 줄무늬와 알록달록 가루', deco: 'candy' },
   { n: '픽셀', t: 1, c: ['#39406b', '#14172e', '#53f2a0', '#53f2a0'], d: '오락실 화면에서 튀어나온 네모들', deco: 'pixel' },
   { n: '수박화채', t: 1, c: ['#e8445a', '#1f4d2b', '#f5fbe9', '#ff8d98'], d: '한여름 평상 위의 수박', deco: 'melon' },
@@ -1621,16 +1622,16 @@ const SKINS = [
   { n: '불새', t: 4, c: ['#ffb03a', '#5a1208', '#ffe07a', '#ff7a1c'], d: '날갯짓할 때마다 깃털 끝이 타오른다', deco: 'phoenix', snd: [240, 700, 'sawtooth', .18], flow: .03 },
   { n: '화이트 크리스마스', t: 4, c: ['#e9bf55', '#123c2a', '#e3243b', '#ffe9a3'], d: '루돌프가 빨간 코를 밝히고 꼬마 썰매가 총열을 도는 성탄 한정판', deco: 'xmas', snd: [1318, 1568, 'triangle', .22], dots: ['#ffffff', '#ffe28a'], gift: '2026-12-25', // 뽑기에는 나오지 않고, 이날(한국 시간)이 끝날 때까지 무기고에서 무료로 받는다
     song: [[4, 0], [4, 1], [4, 2], [4, 4], [4, 5], [4, 6], [4, 8], [7, 9], [0, 10], [2, 11.5], [4, 12]] },
-  { n: '청바지', t: 0, c: ['#7b8794', '#22304f', '#f0a040', '#ffc46b'], d: '주황 실로 두 번 박은 튼튼한 청바지' },
-  { n: '신문지', t: 0, c: ['#8f8b80', '#2b2925', '#e9e2cf', '#fff3cf'], d: '어제의 기사를 둘둘 만 신문지' },
+  { n: '청바지', t: -1, c: ['#7b8794', '#22304f', '#f0a040', '#ffc46b'], d: '주황 실로 두 번 박은 튼튼한 청바지' },
+  { n: '신문지', t: -1, c: ['#8f8b80', '#2b2925', '#e9e2cf', '#fff3cf'], d: '어제의 기사를 둘둘 만 신문지' },
   { n: '택배 상자', t: 0, c: ['#a9a093', '#5e4226', '#d8483a', '#ffd79a'], d: '테이프로 꽁꽁 싸맨 골판지 상자' },
-  { n: '장마', t: 0, c: ['#7c93a8', '#24364a', '#ffd23f', '#b8e6ff'], d: '노란 우산 위로 떨어지는 빗방울' },
+  { n: '장마', t: -1, c: ['#7c93a8', '#24364a', '#ffd23f', '#b8e6ff'], d: '노란 우산 위로 떨어지는 빗방울' },
   { n: '바둑판', t: 0, c: ['#8c6a3c', '#3a2a17', '#f5f2ea', '#ffe6ae'], d: '나무판 위에서 겨루는 흑돌과 백돌' },
-  { n: '금붕어', t: 1, c: ['#8fb9c4', '#10404a', '#ff6a3c', '#ffb38a'], d: '연못을 유유히 헤엄치는 금붕어', deco: 'koi' },
+  { n: '금붕어', t: -1, c: ['#8fb9c4', '#10404a', '#ff6a3c', '#ffb38a'], d: '연못을 유유히 헤엄치는 금붕어', deco: 'koi' },
   { n: '라면 한 그릇', t: 1, c: ['#e8c25a', '#7a2318', '#fff1cf', '#ffd45a'], d: '김이 모락모락 나는 야식', deco: 'ramen' },
   { n: '야광별', t: 1, c: ['#5a6cae', '#151b3d', '#b9ff7a', '#c8ff8a'], d: '불을 끄면 빛나는 천장의 별 스티커', deco: 'glowstar' },
   { n: '결승골', t: 1, c: ['#8d99a3', '#16181d', '#ffffff', '#9dffb0'], d: '골망을 흔드는 마지막 한 방', deco: 'soccer' },
-  { n: '무당벌레', t: 1, c: ['#6a7078', '#17181c', '#ff3b30', '#ff8a7a'], d: '등딱지를 열고 날아오르는 무당벌레', deco: 'bug' },
+  { n: '무당벌레', t: -1, c: ['#6a7078', '#17181c', '#ff3b30', '#ff8a7a'], d: '등딱지를 열고 날아오르는 무당벌레', deco: 'bug' },
   { n: '청자', t: 2, c: ['#d9b35c', '#2f5a50', '#eef6ec', '#a8ffe0'], d: '학이 나는 비취빛 도자기, 깨진 금은 황금으로 이었다', deco: 'celadon' },
   { n: '독버섯', t: 2, c: ['#8a6bb0', '#2a1838', '#ff4fa0', '#9dff5c'], d: '밤마다 포자를 뿜는 숲의 버섯', deco: 'shroom' },
   { n: '로켓 발사', t: 2, c: ['#dfe5ea', '#2a3442', '#ff5a36', '#ffb03a'], d: '카운트다운이 끝나면 불을 뿜는다', deco: 'rocket' },
@@ -1640,22 +1641,22 @@ const SKINS = [
   { n: '젖소', t: 0, c: ['#b9b2ad', '#2a2524', '#f3a7b0', '#ffe0e4'], d: '목장에서 막 나온 얼룩덜룩한 무늬' },
   { n: '떡볶이', t: 0, c: ['#c8b59a', '#5a1410', '#ffd9a8', '#ff9a6b'], d: '매콤달콤한 국물에 빠진 떡과 어묵' },
   { n: '계란후라이', t: 0, c: ['#9fb0b4', '#1d4a4c', '#ffb62e', '#ffe08a'], d: '아침 프라이팬 위의 반숙 노른자' },
-  { n: '김밥', t: 0, c: ['#c2a878', '#1c2420', '#ffd23f', '#fff3c0'], d: '소풍 가는 날 아침의 꽁다리까지' },
-  { n: '노선도', t: 0, c: ['#98a2ac', '#25303c', '#2f7de0', '#9fd0ff'], d: '어디로 돌아가도 이어지는 도시의 지하철' },
+  { n: '김밥', t: -1, c: ['#c2a878', '#1c2420', '#ffd23f', '#fff3c0'], d: '소풍 가는 날 아침의 꽁다리까지' },
+  { n: '노선도', t: -1, c: ['#98a2ac', '#25303c', '#2f7de0', '#9fd0ff'], d: '어디로 돌아가도 이어지는 도시의 지하철' },
   { n: '공사장', t: 0, c: ['#8c8f92', '#1d1d1f', '#ffcc1a', '#ffe36b'], d: '들어오지 마시오, 노랑과 검정의 경고 띠' },
-  { n: '모눈종이', t: 0, c: ['#a7b4c2', '#2b3d5c', '#e2503c', '#bfe0ff'], d: '수학 시간에 그리다 만 포물선' },
-  { n: '바코드', t: 0, c: ['#a0a4a8', '#17181a', '#e2303a', '#ffffff'], d: '삑, 계산대를 지나온 총' },
+  { n: '모눈종이', t: -1, c: ['#a7b4c2', '#2b3d5c', '#e2503c', '#bfe0ff'], d: '수학 시간에 그리다 만 포물선' },
+  { n: '바코드', t: -1, c: ['#a0a4a8', '#17181a', '#e2303a', '#ffffff'], d: '삑, 계산대를 지나온 총' },
   { n: '뭉게구름', t: 0, c: ['#b7cbdc', '#3c6f9e', '#ffffff', '#fff3c4'], d: '운동장에 누워 올려다본 여름 하늘' },
-  { n: '고양이 발자국', t: 0, c: ['#c7a988', '#6a4630', '#f58a9a', '#ffd0d6'], d: '새벽 다섯 시에 이불 위를 지나간 흔적' },
-  { n: '네모 위장', t: 0, c: ['#7f8a94', '#262d36', '#b8c4cf', '#d6e8ff'], d: '도시 한복판에서 사라지는 회색 네모들' },
-  { n: '대나무숲', t: 0, c: ['#8fa06a', '#1d3a22', '#d8e8a0', '#d9ffb0'], d: '바람이 불면 사각거리는 초록 숲' },
+  { n: '고양이 발자국', t: -1, c: ['#c7a988', '#6a4630', '#f58a9a', '#ffd0d6'], d: '새벽 다섯 시에 이불 위를 지나간 흔적' },
+  { n: '네모 위장', t: -1, c: ['#7f8a94', '#262d36', '#b8c4cf', '#d6e8ff'], d: '도시 한복판에서 사라지는 회색 네모들' },
+  { n: '대나무숲', t: -1, c: ['#8fa06a', '#1d3a22', '#d8e8a0', '#d9ffb0'], d: '바람이 불면 사각거리는 초록 숲' },
   { n: '단풍길', t: 0, c: ['#b08a5a', '#4a2318', '#ffb52e', '#ffd98a'], d: '책갈피에 끼워 두려고 주운 가을' },
   { n: '장난감 블록', t: 0, c: ['#c3c8cc', '#33383e', '#ffd23f', '#fff0b0'], d: '맨발로 밟으면 지는 알록달록 블록' },
   { n: '회로판', t: 0, c: ['#c9a24a', '#0c3526', '#e9c65a', '#8dffb0'], d: '납땜 냄새가 가시지 않은 초록 기판' },
-  { n: '등고선', t: 0, c: ['#9a9478', '#3d3a2a', '#f2ead0', '#fff2c0'], d: '꼭대기까지 몇 걸음인지 적힌 산길 지도' },
-  { n: '조각보', t: 0, c: ['#c9b48a', '#4a3340', '#f5e9cf', '#ffe9c0'], d: '할머니가 자투리 천으로 이어 붙인 보자기' },
+  { n: '등고선', t: -1, c: ['#9a9478', '#3d3a2a', '#f2ead0', '#fff2c0'], d: '꼭대기까지 몇 걸음인지 적힌 산길 지도' },
+  { n: '조각보', t: -1, c: ['#c9b48a', '#4a3340', '#f5e9cf', '#ffe9c0'], d: '할머니가 자투리 천으로 이어 붙인 보자기' },
   { n: '물감 범벅', t: 0, c: ['#b9bcc2', '#2c2c34', '#ff4f8a', '#ffffff'], d: '미술실에서 넘어진 뒤 생긴 작품' },
-  { n: '악보', t: 0, c: ['#a89878', '#2a221a', '#8c2f2f', '#fff0cf'], d: '한 번도 끝까지 못 친 피아노 소곡' },
+  { n: '악보', t: -1, c: ['#a89878', '#2a221a', '#8c2f2f', '#fff0cf'], d: '한 번도 끝까지 못 친 피아노 소곡' },
   ...[58].map(i => ({ n: '빈 번호 ' + i, t: -1, c: ['#888888', '#333333', '#ffffff', '#ffffff'], d: '' })), // 없앤 스킨의 번호는 다시 쓰지 않는다. 59와 60은 새 초월 두 종의 자리
   { n: '문폴', t: 5, c: ['#e9ecf2', '#141a26', '#2f7bff', '#a9d4ff'], d: '개기일식을 문 백자, 금으로 이은 틈마다 흐르는 푸른 기운', deco: 'moon', snd: [392, 1176, 'sine', .3], dots: ['#ffd98a', '#9dbcff'] },
   { n: '태양 불사조', t: 5, c: ['#e0a23a', '#2a0c10', '#d3203a', '#ffb53a'], d: '유리 깃털 사이로 용암이 흐르는, 꼬리에 작은 태양을 품은 불사조', deco: 'sun', snd: [294, 1176, 'triangle', .3], dots: ['#ffb347', '#ff4a14'] },
@@ -1694,6 +1695,13 @@ function drawSkin(own, rnd = Math.random) {
 const giftSoon = (s, now = Date.now()) => now < Date.parse(s.from + 'T00:00:00+09:00'), giftOf = (now = Date.now()) => SKINS.findIndex(s => s.gift && !giftSoon(s, now) && now < Date.parse(s.gift + 'T00:00:00+09:00') + 864e5) + 1;
 // 모을 수 있는 수: 선물은 받은 것만 센다
 const skinTotal = own => SKINS.reduce((n, s, i) => n + (s.t < 0 ? 0 : SKIN_GUNS.filter(w => !s.gift && !s.cup || own[i + 1 + w]).length), 0), skinLive = k => SKINS[parseInt(k) - 1]?.t >= 0;
+// 없앤 스킨을 가진 것과 끼운 것에서 빼고 하나에 SKIN_BACK씩 돌려준다. 빼면서 함께 주므로 몇 번을 불러도 한 번만 받는다. 뺀 수를 준다
+const SKIN_BACK = 100;
+function takeBack(bag) {
+  const dead = k => SKINS[parseInt(k) - 1]?.t < 0, ks = Object.keys(bag.own).filter(dead);
+  for (const k of ks) delete bag.own[k]; for (const w in bag.eq) if (dead(bag.eq[w])) delete bag.eq[w];
+  bag.c += SKIN_BACK * ks.length; return ks.length;
+}
 // 처음부터 쓰는 캐릭터: 직업마다 하나. rules.js CD_OK의 앞 여섯 명과 같아야 한다(같은 팀에서 겹치면 서버가 앞에서부터 빈 캐릭터를 준다)
 const FREE_CHARS = ['bolt', 'haze', 'lumi', 'sona', 'gard', 'ember'], CHAR_COST = 500;
 // 골라서 바로 사는 값. 0이면 팔지 않는다: 신화와 초월, 기간 한정, 대회 상품, 없앤 번호
@@ -4940,8 +4948,9 @@ async function buyChar(id) {
 }
 let acct = store('acct'); // 로그인한 계정 { id, tok, up: 아직 서버에 못 올린 변화가 있음 }
 const bagKey = () => acct ? 'bag:' + acct.id : 'bag';
+let gaveBack = 0; // 이번에 없앤 스킨을 코어로 돌려받은 수. 무기고에 알린다
 let ctDirty = false; // bag.n에 아직 저장하지 않은 것이 있나
-const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, ch: b.ch || {}, eq: b.eq || {}, cs: b.cs || {}, n: ctDirty ? bag.n : b.n || {}, cd: b.cd || 1, tt: b.tt || 1, last: b.last || 0, fu: b.fu || 0 }); for (const w in bag.eq) if (!skinLive(bag.eq[w])) delete bag.eq[w]; }, ownList = () => Object.keys(bag.own).filter(skinLive), saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
+const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, ch: b.ch || {}, eq: b.eq || {}, cs: b.cs || {}, n: ctDirty ? bag.n : b.n || {}, cd: b.cd || 1, tt: b.tt || 1, last: b.last || 0, fu: b.fu || 0 }); const n = takeBack(bag); if (n) { gaveBack = n; store(bagKey(), bag); } for (const w in bag.eq) if (!skinLive(bag.eq[w])) delete bag.eq[w]; }, ownList = () => Object.keys(bag.own).filter(skinLive), saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
 loadBag();
 const dev = store('dev') || Math.random().toString(36).slice(2) + Date.now().toString(36); store('dev', dev); // 이 브라우저의 번호: 창 둘로 양 팀에 들어가면 서버가 한 사람으로 센다
 const sendSkins = () => { send({ t: 'skin', eq: bag.eq, cd: bag.cd, tt: bag.tt, rq: bag.n.rq }); if (!local && !gs) send({ t: 'acct', tok: acct && acct.tok, dev }); }; // 로그인한 사람은 누구인지도 알려야 전적이 계정에 쌓인다
@@ -5001,7 +5010,7 @@ function armoryFrame() {
 let skinSure = ''; // 사기를 한 번 누른 스킨: 한 번 더 눌러야 산다
 function armoryUI() {
   const T = SKINS[look.k - 1], has = bag.own[look.k + look.w], worn = bag.eq[look.w] === look.k, all = skinTotal(bag.own), left = all - ownList().length;
-  $('ownN').textContent = `${ownList().length} / ${all}`; $('coreN').textContent = `코어 ${bag.c}`;
+  $('ownN').textContent = `${ownList().length} / ${all}`; $('coreN').textContent = `코어 ${bag.c}`; $('backP').hidden = !gaveBack; $('backP').textContent = `스킨 종류를 줄이면서 가지고 있던 ${gaveBack}개가 없어졌고, 하나에 ${SKIN_BACK}씩 코어 ${gaveBack * SKIN_BACK}을 돌려드렸습니다.`;
   $('draw1').textContent = freeLeft(bag) > 0 ? `무료 1번 뽑기 · ${freeLeft(bag)}번 남음` : `1번 뽑기 · ${DRAW_COST}`; $('draw10').textContent = freeLeft(bag) >= 10 ? '무료 10번 뽑기' : `10번 뽑기 · ${DRAW10_COST}`; $('draw1').disabled = !canDraw(1) || left < 1; $('draw10').disabled = !canDraw(10) || left < 10;
   const gift = giftUI(); if (!$('gift').hidden) { const c = photo(gift, 'rifle'); c.id = 'giftPic'; $('giftPic').replaceWith(c); } $('lines').textContent = '';
   for (let t = TIERS.length - 1; t >= 0; t--) { // 높은 등급부터
@@ -5408,9 +5417,9 @@ function questUI(msg) {
 $('questGo').onclick = () => acct ? $('enter').click() : openLogin();
 setInterval(() => { if (acct && lobbyOpen && socOpen() && !document.hidden) social(); }, 8000); // 누가 접속했는지는 이 화면을 보는 동안에만 새로 받는다
 $('mineCard').onclick = () => openView('card'); $('minePlay').onclick = () => $('enter').click(); $('mineGuns').onclick = () => openView('armory');
-function signIn(r) { acct = { id: r.id, tok: r.tok, up: 0 }; store('acct', acct); setBag(r.bag); $('name').value = r.id; sendName(); acctUI(); $('mineP').textContent = r.kept ? '새 아이디를 만들었습니다. 로그인 없이 모은 코어와 스킨은 너무 많아 옮기지 못했고, 이 브라우저에 그대로 있습니다. 선생님이나 관리자에게 알려 주세요.' : r.fresh ? '처음 쓰는 아이디라 새로 만들었습니다. 원래 쓰던 아이디가 있다면 로그아웃하고 아이디를 다시 확인하세요.' : '다시 오셨네요.'; openView('mine');
+function signIn(r) { if (!r.fresh) gaveBack = 0; acct = { id: r.id, tok: r.tok, up: 0 }; store('acct', acct); setBag(r.bag); $('name').value = r.id; sendName(); acctUI(); $('mineP').textContent = r.kept ? '새 아이디를 만들었습니다. 로그인 없이 모은 코어와 스킨은 너무 많아 옮기지 못했고, 이 브라우저에 그대로 있습니다. 선생님이나 관리자에게 알려 주세요.' : r.fresh ? '처음 쓰는 아이디라 새로 만들었습니다. 원래 쓰던 아이디가 있다면 로그아웃하고 아이디를 다시 확인하세요.' : '다시 오셨네요.'; openView('mine');
   social('', { name: '' }).then(r => { if (r && r.named) { $('name').value = r.nm; sendName(); } }); } // 전에 정한 이름을 다시 쓴다
-function signOut(msg) { store(bagKey(), null); acct = soc = socN = found = null; store('acct', null); setBag(); acctUI(); $('lid').value = ''; $('name').value = '플레이어' + Math.floor(Math.random() * 900 + 100); sendName(); // 같이 쓰는 기기에 앞사람 이름을 남기지 않는다
+function signOut(msg) { gaveBack = 0; store(bagKey(), null); acct = soc = socN = found = null; store('acct', null); setBag(); acctUI(); $('lid').value = ''; $('name').value = '플레이어' + Math.floor(Math.random() * 900 + 100); sendName(); // 같이 쓰는 기기에 앞사람 이름을 남기지 않는다
   if (lobbyPanel.dataset.view === 'mine') openView('home'); if (lobbyOpen) openLogin(msg); else note(msg); }
 function openLogin(msg = '') { $('lpw').value = ''; $('lerr').textContent = msg; if (!$('login').open) $('login').showModal(); $('lid').focus(); }
 $('lguest').onclick = () => $('login').close();
