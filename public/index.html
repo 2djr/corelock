@@ -4172,10 +4172,10 @@ function richModel(o, fine = true) {
     for (let i = 0; i < n; i++) { const t = (i + .5) / n, c = cv.getPoint(t), T = cv.getTangent(t), s = i % 2 ? 1 : -1, rr = r * mixN(1, tip, t), side = new THREE.Vector3(0, 0, 1).cross(T).normalize().multiplyScalar(rr * .3 * s), q = put(Sp(1, 7, 5), band && i % band === band - 1 ? gold : m, c.x + side.x, c.y + side.y, c.z + side.z + s * rr * .28, parent); q.scale.set(rr * 1.08, cv.getLength() / n * 1.02, rr); q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), T); q.rotateZ(s * .5); q.rotateX(s * .3); }
   }
   // 천 한 장: 높이별 타원 단면 rows([y, 앞뒤, 옆, 중심x, 중심z])를 각도 a0~a1만큼 둘러 늘어뜨린다. 겉과 안의 색이 다르고, 주름과 들쭉날쭉한 밑단, 테두리 줄을 넣을 수 있다
-  function drape(rows, a0, a1, out, inn, { parent = ub, fold = 0, k = 7, hem = 0, hk = 3, hp = 0, trim = null, tw = .07, edge = null, ew = .05, flat = false, res = 4, div = 2, paint = null } = {}) {
+  function drape(rows, a0, a1, out, inn, { parent = ub, fold = 0, k = 7, hem = 0, hk = 3, hp = 0, trim = null, tw = .07, edge = null, ew = .05, flat = false, res = 4, far = 1.5, tear = 0, div = 2, paint = null } = {}) {
     const N = rows.length - 1, dy = parent === ub ? 20 : 0;
     const P = (q, v, off) => { const a = a0 + (a1 - a0) * q, r0 = v * N, i = Math.min(N - 1, Math.floor(r0)), t = r0 - i, at = c => mixN(rows[i][c] || 0, rows[i + 1][c] || 0, t), wave = (Math.sin(k * a + v * 1.7) + .35 * Math.sin(k * 2.3 * a + 1)) * v ** .7, r = 1 + fold * wave;
-      return [at(3) + (at(1) * r + off) * Math.cos(a), at(0) - dy - hem * v * v * Math.abs(Math.sin(hk * a + hp)), (at(4) || 0) + (at(2) * r + off) * Math.sin(a), fold ? .86 + .2 * wave : 1]; };
+      return [at(3) + (at(1) * r + off) * Math.cos(a), at(0) - dy - v * v * (hem * Math.abs(Math.sin(hk * a + hp)) - tear * (Math.sin(a * 5.3 + 1) + Math.sin(a * 13.7) * .8)), (at(4) || 0) + (at(2) * r + off) * Math.sin(a), fold ? .86 + .2 * wave : 1]; };
     const patch = (u0, u1, v0, v1, nu, nv, m, off, back) => {
       const pos = [], shade = [], index = [];
       for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const [x, y, z, w] = P(u0 + (u1 - u0) * i / nu, v0 + (v1 - v0) * j / nv, off); pos.push(x, y, z); shade.push(back ? w * .66 : w); if (i && j) { const q = j * (nu + 1) + i, s = q - 1, r = q - nu - 1, t = r - 1; back ? index.push(t, s, r, r, s, q) : index.push(t, r, s, r, q, s); } }
@@ -4184,7 +4184,7 @@ function richModel(o, fine = true) {
         if (paint && !off) { const col = []; for (let t = 0; t < index.length; t += 3) { const c = lin3(paint(t / 3, k)); col.push(c.r, c.g, c.b, c.r, c.g, c.b, c.r, c.g, c.b); } geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); } q.geometry = geo; old.dispose(); }
       else if (paint && !off) { const cells = [], w1 = nu + 1; for (let j = 1; j <= nv; j++) for (let i = 1; i <= nu; i++) { const c = j * w1 + i; cells.push([c - w1 - 1, c - w1, c, c - 1]); } patchwork(q, cells, i => [u0 + (u1 - u0) * (i % w1) / nu, Math.floor(i / w1) / nv], paint); }
     };
-    const nu = Math.max(4, Math.ceil((a1 - a0) * (fine ? flat ? 3 : res : 1.5))), nv = flat ? N : N * (fine ? div : 1);
+    const nu = Math.max(4, Math.ceil((a1 - a0) * (fine ? flat ? 3 : res : far))), nv = flat ? N : N * (fine ? div : 1);
     patch(0, 1, 0, 1, nu, nv, out, 0, false); patch(0, 1, 0, 1, nu, nv, inn, -.12, true);
     if (trim) patch(0, 1, 1 - tw, 1, nu, 1, trim, .09, false);
     if (edge) { patch(0, ew, 0, 1, 1, nv, edge, .1, false); patch(1 - ew, 1, 0, 1, 1, nv, edge, .1, false); }
@@ -4703,17 +4703,9 @@ function richModel(o, fine = true) {
         form([[-2.75, 1.4, 1.4], [-2.73, 1.86, 1.78], [-2.2, 1.86, 1.78], [-2.18, 1.4, 1.4]], dk, { parent: kn, n: 12, div: 1 });
         if (s > 0) { form([[-5.2, 1.5, 1.4], [-5.18, 2.06, 1.94], [-4.3, 2.12, 1.98], [-4.28, 1.5, 1.4]], pm('#9c8b79', .6, .1), { parent: leg, n: 14, div: 1 }); box(.3, 1.1, 1, st, 2.05, -4.75, .3, leg, .2); }
         const ft = kn.children.find(q => q.isGroup); box(.7, 1.2, 1.5, dk, -1, -1.35, 0, ft, .2); }); break; }
-    case 'ferro': { // 끝이 쇳가루와 자석 가시로 흩어지는 새까만 망토, 각진 건메탈 갑옷, 가슴을 가르는 푸른 빛줄기
-      const gun = pm('#4d5564', .34, .6), pale2 = pm('#8d97a8', .28, .7), dark = pm('#22252d', .45, .5), lit = gmat('#6db4ff'), filing = gmat('#ffffff');
-      const C = [[33.2, 2.7, 3.5, -.5], [31.6, cd + 1.1, sw + 1.5, -.4], [27, cd + 2.4, sw + 2.9, -1.2], [20, cd + 3.8, sw + 4.9, -2.8], [12, cd + 5.8, sw + 7.8, -4.8], [3.4, cd + 7.8, sw + 10.8, -7.2]], A0 = 1.05, A1 = TAU - 1.05;
-      const at = (a, y, off) => { const v = along([...C].reverse(), y), k = 1 + .05 * Math.sin(a * 7) * Math.min(1, (33 - y) / 12); return [v(3) + (v(1) * k + off) * Math.cos(a), y - 20, (v(2) * k + off) * Math.sin(a)]; };
-      drape(C.slice(0, 5), A0, A1, pm('#191b23', .62, .12), pm('#22437c', .7, .05), { fold: .06, k: 7, hem: 2.4, hk: 9, res: 6 });
-      { const pos = [], idx = [], col = [], N = fine ? 300 : 110, cs = ['#101218', '#1b1e27', '#0c0d12'].map(lin3), ce = ['#59637a', '#343b4a', '#1d2029', '#4f86c4'].map(lin3); // 가시: 밑동 세 점과 끝 한 점
-        for (let i = 0; i < N; i++) { const q = Math.abs(Math.sin(i * 12.9898) * 43758.5) % 1, w = Math.abs(Math.sin(i * 78.233) * 12543.1) % 1, a = A0 + (A1 - A0) * ((i * .618034) % 1), y = 9.6 + 13 * q ** 3 - 1.6 * w, low = 1 - q, l = (fine ? 1.4 : 2.2) + 6.4 * low * (.3 + w), r = .15 + .26 * low + (fine ? 0 : .16), o = at(a, y, .05), tip = at(a + (w - .5) * .22, y - l * .82, .3 + l * (.2 + .5 * q * w + .16 * low)), n = pos.length / 3, t = [-Math.sin(a), 0, Math.cos(a)];
-          pos.push(o[0] + t[0] * r, o[1] + .3, o[2] + t[2] * r, o[0] - t[0] * r, o[1] + .3, o[2] - t[2] * r, o[0] + Math.cos(a) * r * 1.3, o[1] + r, o[2] + Math.sin(a) * r * 1.3, ...tip); idx.push(n, n + 3, n + 2, n + 2, n + 3, n + 1, n + 1, n + 3, n); const c = cs[i % 3], e = ce[i % 11 ? i % 3 : 3]; for (const k of [c, c, c, e]) col.push(k.r, k.g, k.b); }
-        mesh(pos, idx, filing, ub, { color: col }); } // 빛을 안 받는 재질: 얇은 가시마다 편 색 테두리가 번쩍이지 않게
-      const chip = (v, k, i, p = ub) => { const q = put(new THREE.TetrahedronGeometry(k), i % 4 ? dark : pale2, 0, 0, 0, p); q.position.set(...v); q.rotation.set(i * 1.3, i * 2.1, i); q.scale.set(.5, 1.5, .8); };
-      if (fine) for (let i = 0; i < 22; i++) chip(at(A0 + (A1 - A0) * ((i * .618) % 1), 4 + 12 * ((i * .37) % 1), 1.6 + (i % 5) * .7), .28 + (i % 3) * .12, i); // 흩날리는 쇳가루
+    case 'ferro': { // 날개처럼 크게 펼쳐진 새까만 망토, 각진 건메탈 갑옷, 가슴을 가르는 푸른 빛줄기
+      const gun = pm('#4d5564', .34, .6), pale2 = pm('#8d97a8', .28, .7), dark = pm('#22252d', .45, .5), lit = gmat('#6db4ff'), A0 = 1, A1 = TAU - 1, hk = Math.PI * 7 / (A1 - A0);
+      drape([[33.2, 2.7, 3.5, -.5], [31.6, cd + 1.1, sw + 1.5, -.4], [27, cd + 2.8, sw + 4, -1.4], [20, cd + 4.6, sw + 8, -3.6], [11, cd + 7.4, sw + 13.6, -6.8], [4.4, cd + 10.2, sw + 19.5, -10]], A0, A1, pm('#191b23', .62, .12), pm('#22437c', .7, .05), { fold: .07, k: 7, hem: -5.4, tear: 1.3, hk, hp: -A0 * hk, res: 14, far: 3.3 }); // 밑단은 길이가 제각각인 일곱 갈래로 찢겨 있다
       drape([[35.6, 3.9, 4.7, -.9], [33.9, 2.8, 3.6, -.55], [32, cd + .7, sw + .6, -.3]], .95, TAU - .95, pm('#191b23', .6, .12), pm('#22437c', .7, .05), { edge: gun, ew: .03, res: 4 }); // 높이 선 깃
       { const pl = top.filter(v => v[0] > 26 && v[0] < 32).map(v => [v[0], v[1] + .32, v[2] + .28, v[3]]), v0 = a => 26.6 + 1.7 * Math.min(1, Math.abs(a) / 1.2), tip = pl[0]; // 각진 가슴판: 아래가 브이로 모이고 가장자리만 밝다
         form([[25.6, tip[1] * .96, tip[2] * .92, tip[3]], ...pl], pm('#ffffff', .34, .55), { n: 24, div: 3, bump: chest, paint: (a, y) => { const q = Math.abs(a), e = v0(a); return y < e - .45 ? '#20232b' : y < e ? '#98a2b3' : Math.abs(y - 29.3 + q * 1.3) < .22 ? '#20232b' : y > 29.3 - q * 1.3 ? '#4d5564' : '#5d6677'; } });
@@ -4722,8 +4714,7 @@ function richModel(o, fine = true) {
       for (const s of [-1, 1]) { const g2 = new THREE.Group(); g2.position.set(-.2, 12.2, s * (sw + .8)); g2.rotation.x = s * .42; ub.add(g2); for (let i = 0; i < 3; i++) { const k = (1 - i * .1) * (s > 0 ? 1.12 : .92), y = 1.1 - i * 1.25, z = s * i * .6; form([[y - 1.3, 2.85 * k, 1.5, 0, z + s * .8], [y - .5, 3 * k, 1.75, 0, z + s * .4], [y + .4, 2.2 * k, 1.3, 0, z], [y + .75, .3, .3, 0, z - s * .1]], i % 2 ? gun : pm('#ffffff', .34, .6), { parent: g2, n: 10, sq: .55, div: 2, paint: i % 2 ? undefined : (a, h) => h < y - .8 ? '#a3adbd' : '#59616f' }); } }
       for (const y of [-3.4, -5.4]) form([[y - .3, 1.8, 1.8], [y - .28, 2.55 * b.leg, 2.42 * b.leg], [y + .28, 2.55 * b.leg, 2.42 * b.leg], [y + .3, 1.8, 1.8]], beltM, { parent: u.legs[1], n: 12, div: 1 }); { const h = new THREE.Group(); h.position.set(.1, -4.2, 2.7 * b.leg); u.legs[1].add(h); box(1.9, 3.6, 1, dark, 0, 0, 0, h, .25); const g2 = box(1.1, 2.1, .7, gun, -.5, 2.3, 0, h, .2); g2.rotation.z = .35; box(2, .5, 1.1, pale2, 0, 1.2, 0, h, 0); } // 허벅지 권총집
       for (const x of [-1, -.6, .62, 1.02]) pouch(x, 21.4, '#2b2f39', 1.35, 2.3);
-      both((s, e, up, leg) => { form([[-8.2, .2, .4, 1.25], [-7.7, .55, 1, 1.35], [-3.2, .62, 1.42, 1.5], [-2.1, .3, .7, 1.55]], gun, { parent: leg.userData.kn, n: 8, sq: .5, div: 1 }); box(.3, 4.6, .42, pale2, 2.12, -5.2, 0, leg.userData.kn, 0); form([[.7, 1, .95], [.72, 1.75, 1.65], [1.5, 1.5, 1.4], [3.7, 1.24, 1.18], [3.72, .9, .9]].map(v => [v[0], v[1] * am, v[2] * am]), pm('#ffffff', .34, .6), { parent: limb(e), n: 9, div: 1, paint: (a, y) => y < 1.1 ? '#a3adbd' : '#4d5564' }); band2(e, 2.6, 1.36, .22, dark);
-        if (fine && s < 0) for (let i = 0; i < 9; i++) chip([.6 + i * .42, 2.2 * Math.cos(i * 1.1), 2.2 * Math.sin(i * 1.1)], .3, i, e); }); // 오른팔을 감고 도는 쇳조각
+      both((s, e, up, leg) => { form([[-8.2, .2, .4, 1.25], [-7.7, .55, 1, 1.35], [-3.2, .62, 1.42, 1.5], [-2.1, .3, .7, 1.55]], gun, { parent: leg.userData.kn, n: 8, sq: .5, div: 1 }); box(.3, 4.6, .42, pale2, 2.12, -5.2, 0, leg.userData.kn, 0); form([[.7, 1, .95], [.72, 1.75, 1.65], [1.5, 1.5, 1.4], [3.7, 1.24, 1.18], [3.72, .9, .9]].map(v => [v[0], v[1] * am, v[2] * am]), pm('#ffffff', .34, .6), { parent: limb(e), n: 9, div: 1, paint: (a, y) => y < 1.1 ? '#a3adbd' : '#4d5564' }); band2(e, 2.6, 1.36, .22, dark); });
       break; }
   }
   u.body = body; u.ub = ub; u.bare = [skin, hair]; return g; // 뼈대와 조각만 필요하다: bakedModel이 구워서 쓴다
