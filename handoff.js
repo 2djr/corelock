@@ -11,7 +11,7 @@ const handStore = q => ({
     WHERE lead.id = excluded.id OR lead.at < now() - interval '6 seconds' OR lead.want BETWEEN now() - interval '60 seconds' AND now() - interval '20 seconds' RETURNING xmax <> 0 AS took`, [id, met]); return r ? { ok: true, took: r.took } : { at: (await q("SELECT at::text FROM lead WHERE k = 'game'")).rows[0]?.at }; },
   sentBack: () => q("UPDATE lead SET want = now() WHERE k = 'game' AND (want IS NULL OR want < now() - interval '60 seconds')"),
   unlead: id => q('DELETE FROM lead WHERE id = $1', [id]),
-  takeRooms: async () => (await q("DELETE FROM handoff RETURNING k, s, at > now() - interval '3 minutes' AS ok")).rows.filter(r => r.ok), // 가져가면서 지운다: 두 서버가 같은 방을 맡지 않는다. 오래된 것은 버린다
+  takeRooms: async all => (await q("DELETE FROM handoff WHERE $1::boolean OR k NOT LIKE '!%' RETURNING k, s, at > now() - interval '3 minutes' AS ok", [all])).rows.filter(r => r.ok), // 가져가면서 지운다: 두 서버가 같은 방을 맡지 않는다. 오래된 것은 버린다
 });
 // 로그인 열쇠(tok)는 적지 않는다. JSON 대신 v8: Infinity와, 여러 곳에서 함께 가리키는 것을 그대로 둔다
 function pack(s, now) {
