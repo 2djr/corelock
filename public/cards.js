@@ -89,9 +89,9 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
   // 시즌 패스에서 받는 것(pass): 받으면 산 것처럼 bag.cs에 적힌다. 번호는 pass.js의 보상표와 같다
   [['깨어난 코어', 'awake', 3, 'spark', 5], ['서른한 번째 신호', 'signal', 4, 'snow', 13]].forEach(([n, a, t, p, w], i) => { CARDS[311 + i] = { n, a, t, p, b: 'on', pass: 1, how: `시즌 1 패스 ${w}승` }; });
   [['정전을 본 사람', 2, 3], ['3초를 세는 사람', 3, 9]].forEach(([n, t, w], i) => { TITLES[921 + i] = { n, t, pass: 1, how: `시즌 1 패스 ${w}승`, gr: 'pass' }; });
-  const from = '2027-01-01T00:00:00+09:00'; // 이때부터 프로필에 보인다
-  CARDS[313] = { n: '켜진 창문', a: 'window', t: 4, p: 'spark', b: 'on', pass: 1, from, how: '시즌 2 패스 13승' };
-  [['문 앞에 선 사람', 2, 3], ['거꾸로 걷는 사람', 3, 9]].forEach(([n, t, w], i) => { TITLES[923 + i] = { n, t, pass: 1, from, how: `시즌 2 패스 ${w}승`, gr: 'pass' }; });
+  const from = '2026-12-30T00:00:00+09:00'; // 이때부터 프로필에 보인다
+  CARDS[313] = { n: '켜진 창문', a: 'window', t: 4, p: 'spark', b: 'on', pass: 1, from, how: '시즌 2 패스 8승' };
+  [['문 앞에 선 사람', 2, 3], ['거꾸로 걷는 사람', 3, 7]].forEach(([n, t, w], i) => { TITLES[923 + i] = { n, t, pass: 1, from, how: `시즌 2 패스 ${w}승`, gr: 'pass' }; });
   // 칭호의 배지: art/card-badges.webp에서 몇 번째 칸인지(docs/game-art의 연결 목록과 같다). 상점 칭호는 도전 과제가 아니라 배지가 없다
   const BADGES = 'a cards cb char cl collection d df dm dr dy far fb fin g gf gh gun hs jp k k_knife ks low m2 m3 m4 m5 map mastery mk mv nd ob ot pf pl pw r rv sk speed sv tk tp ul w ws'.split(' '), KIND = { k: 'gun', wm: 'map', wc: 'char' },
     ONE = { 18: 'mv', 25: 'hs', 26: 'hs', 27: 'sv', 28: 'char', 29: 'char', 30: 'char', 31: 'collection', 32: 'collection', 33: 'collection', 34: 'collection', 35: 'gf', 36: 'cards', 37: 'cards', 38: 'cards', 202: 'speed', 911: 'r', 912: 'w' };
