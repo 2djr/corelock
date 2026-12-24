@@ -3,6 +3,12 @@
 브라우저에서 주소만 열면 되는 팀 슈팅 게임입니다. 설치가 필요 없습니다.
 서버와 실시간(WebSocket)으로 연결되어 1초에 약 20번 상태를 주고받습니다.
 
+## 지금 게임이 있는 곳
+
+- 화면과 그림: GitHub Pages (https://2djr.github.io/corelock/). main에 합치면 `.github/workflows/pages.yml`이 `build-site.js`로 만들어 올립니다.
+- 게임 서버와 계정 저장소: Neon Functions의 `corelock` 함수. 켜질 때 Pages의 `server.json`을 내려받아 돌고(`neon.js`), 새 버전이 올라오면 1분 안에 하던 경기를 넘기고 새로 켜집니다.
+- 옛 Render 주소는 새 주소로 보내기만 합니다. 아래는 다른 곳에 따로 올릴 때의 방법입니다. Render에 다시 올리려면 `server.js` 위쪽의 `process.env.RENDER` 줄을 지웁니다.
+
 ## 인터넷에 올리기 (Render 무료 요금제)
 
 1. 이 폴더의 파일을 GitHub 저장소에 올립니다.
