@@ -18,7 +18,7 @@ const live = { // 친구와 클랜(social.js)이 지금 누가 어느 방에 있
     if (rooms.size >= 190) return null; let k; do k = 'p-' + crypto.randomInt(1000, 10000); while (rooms.has(k));
     const s = newRoom(); s.free = true; s.war = { no: [a.no, b.no], n: [a.nm, b.nm] }; rooms.set(k, { s, at: Date.now() }); return k;
   },
-  boss: BOSS, grad: () => rules.GRAD_OPEN, cup() { const c = rooms.get(CUP)?.s.cup; return c ? { c, champ: rules.cupChamp(c) } : null; },
+  boss: BOSS, grad: () => page.includes('const GRAD_OPEN = true;'), cup() { const c = rooms.get(CUP)?.s.cup; return c ? { c, champ: rules.cupChamp(c) } : null; },
   won(id, ks) { for (const r of rooms.values()) for (const pid in r.s.pl) if (r.s.pl[pid].acct === id) r.s.pl[pid].won = ks; }, // 받은 대회 상품이 바뀌었다
   gear(id, g) { for (const r of rooms.values()) for (const pid in r.s.pl) if (r.s.pl[pid].acct === id) Object.assign(r.s.pl[pid], g); }, // 가진 것이나 코어가 바뀌었다: { own, no, co }
   poke(id) { news.set(id, (news.get(id) || 0) + 1); },
@@ -26,7 +26,7 @@ const live = { // 친구와 클랜(social.js)이 지금 누가 어느 방에 있
 const store = process.env.DATABASE_URL ? pgStore(process.env.DATABASE_URL) : null, members = store && accounts(store, live), account = handler(members);
 
 const rules = vm.createContext({ Math, JSON, Date, String, isFinite });
-vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), rules); rules.LOCK_PRIZE = rules.STRICT = 1; rules.ZERO_AT = Date.parse(require('./prize').END + 'T00:00:00+09:00'); rules.HARU_AT = Date.parse('2027-01-06T00:00:00+09:00');
+vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), rules); rules.LOCK_PRIZE = rules.STRICT = 1; rules.ZERO_AT = Date.parse(require('./prize').END + 'T00:00:00+09:00'); rules.HARU_AT = Date.parse('2027-01-06T00:00:00+09:00'); rules.SUMBI_AT = Date.parse('2027-01-13T00:00:00+09:00');
 
 // 벽 모양은 화면 파일에 한 번만 적혀 있다. 그 구간을 읽어 규칙에 넘겨 주면 서버가 이동과 사격을 검사하고 봇이 길을 찾는다.
 const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
@@ -61,14 +61,14 @@ const server = http.createServer((req, res) => {
   const file = req.url.split("?")[0];
   if (file === '/ver') { res.setHeader('Cache-Control', 'no-store'); return res.end(VER); }
   if (file.startsWith('/api/')) return account(req, res);
-  if (/^\/((cards|feat|season[23]?|story|bios|news|champfin|champion|relief|relief16|relief8|hero8|durian|skins16|acts16|skins88|acts88|snd16|forms|fin3d|finacts|apex|apexfin|apexkit|apexland|apexshow|hands|moonfall|moonfin|paradox|graduation|graduationfin|park|tower|market|paradoxfin|reaper|requiem|solar|solarfin|sync|syncfin|zero|zerofin|inverse|inversefin|dusk|duskfin)\.js|season[23]\.css|art\/(gun|fin|form|card|full|thumb|season[23]?)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|1[0-9])\.webp|art\/intro\/[a-z]+\.webp|art\/season3-film\.webm|rules\.js)$/.test(file)) return sendCast(req, res, file);
+  if (/^\/((cards|feat|season[234]?|story|bios|news|champfin|champion|relief|relief16|relief8|hero8|durian|skins16|acts16|skins88|acts88|snd16|forms|fin3d|finacts|apex|apexfin|apexkit|apexland|apexshow|hands|moonfall|moonfin|paradox|graduation|graduationmesh|graduationfin|park|tower|market|isle|paradoxfin|reaper|requiem|solar|solarfin|sync|syncfin|zero|zerofin|inverse|inversefin|dusk|duskfin|trident|tridentfin)\.js|season[234]\.css|art\/(gun|fin|form|card|full|thumb|season[234]?)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|1[0-9])\.webp|art\/intro\/[a-z]+\.webp|art\/season[34]-film\.webm|rules\.js)$/.test(file)) return sendCast(req, res, file);
   sendCast(req, res, '/index.html');
 });
 // 압축: 26명이 1시간이면 1GB를 넘는데, Render가 한 달에 보내 주는 양이 5GB라서. WebSocket에 원래 있는 압축은 Render 앞단이 꺼 버려서 직접 한다
 // 연결마다 하나의 압축 흐름(답마다 줄바꿈으로 끝남)이라 앞의 답과 같은 부분은 거의 안 보낸다. 화면이 주소에 ?z를 붙여야 켜진다
 new WebSocketServer({ server, maxPayload: 16384 }).on('connection', (ws, req) => {
   ws.ver = /[?&]v=([0-9a-f]{8})/.exec(req.url)?.[1]; first = first || Date.now(); met = true; // 이 화면의 버전
-  const z = req.url.startsWith('/?z') && zlib.createDeflate({ level: 1 }), reply = s => { if (!z) ws.send(s); else if (!z.destroyed) { z.write(s + '\n'); z.flush(zlib.constants.Z_SYNC_FLUSH); } };
+  const z = req.url.startsWith('/?z') && zlib.createDeflate({ level: 9 }), reply = s => { if (!z) ws.send(s); else if (!z.destroyed) { z.write(s + '\n'); z.flush(zlib.constants.Z_SYNC_FLUSH); } };
   if (z) { z.on('data', b => ws.send(b)).on('error', () => ws.close()); ws.on('close', () => z.destroy()); }
   ws.on('message', async data => {
     try {
