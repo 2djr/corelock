@@ -37,6 +37,7 @@ function prizes(store, whois, live, refuse, now = Date.now) {
   const drop = async rows => { for (const r of rows) await store.dropPrize(r.id, r.k); for (const id of new Set(rows.map(r => r.id))) await tell(id); };
   async function grad(d) { // 졸업: my 내 상태(관리자에게는 모두의 목록), ask 요청, ok 허락, no 거절(다시 요청할 수 있다), back 거두기
     const me = await whois(d.tok), boss = !!me && me === live.boss; if (!me) throw refuse(401, '로그인하면 요청할 수 있습니다.');
+    if (d.op !== 'my' && !live.grad()) throw refuse(403, '아직 열리지 않았습니다.');
     if (d.op === 'ask') { if (!(await store.grads(me)).length) await store.addPrize(me, 'ask93', 0); }
     else if (d.op !== 'my') {
       if (!boss) throw refuse(403, '관리자만 할 수 있습니다.');
