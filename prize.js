@@ -1,6 +1,7 @@
 // 대회 상품: 챔피언 권총은 우승팀, 싱크 검은 팀에 든 참가자 모두. 관리자가 대회방에서 "상품 주기"를 눌러야 나가므로 연습 대회에서는 나가지 않는다
 // 우승 배너와 칭호는 권총, 참가 배너와 칭호는 검을 받으면 저절로 열린다(cards.js의 prize)
 // 누가 받았는지는 화면이 덮어쓸 수 있는 bag이 아니라 prizes 표에만 적는다. 표에 없는 사람은 화면을 고쳐도 끼울 수 없다(rules.js wears)
+const { kin } = require('./shop');
 const CHAMP = '65pistol', ALL = '66knife', KEYS = [CHAMP, ALL];
 const ZERO = '83sniper', WINS = 15, END = '2026-12-30'; // 시즌 보상 제로: 시즌이 끝나기 전(한국 시간 END 0시 전)에 순위표의 승리 수(stats의 w 합)가 15면 prizes 표에 저절로 적힌다. 끝난 뒤에는 새로 적지 않고, 적힌 사람은 계속 가진다. END는 화면의 SKINS till 다음 날이다(test.js)
 const INVERSE = '84shotgun', DUSK = '85lmg', BREATH = '86rifle', SEASON = [ZERO, INVERSE, DUSK, BREATH]; // 시즌 2부터의 마지막 보상은 pass.js가 적는다
@@ -19,7 +20,7 @@ const prizeStore = q => ({
 // 저장된 bag에 받은 상품을 얹는다. 안 받은 상품을 끼우고 있으면 뺀다
 function withPrizes(bag, won) {
   for (const k of won) bag.own[k] = 1;
-  for (const w in bag.eq) if ([...KEYS, ...SEASON, ...GRAD].includes(bag.eq[w] + w) && !won.includes(bag.eq[w] + w)) delete bag.eq[w];
+  for (const w in bag.eq) if ([...KEYS, ...SEASON, ...GRAD].includes(bag.eq[w] + kin(w)) && !won.includes(bag.eq[w] + kin(w))) delete bag.eq[w];
   if (bag.cd === 301 && !won.includes(CHAMP) || bag.cd === 302 && !won.includes(ALL)) bag.cd = 1; // 번호는 rules.js의 CUP_PAPER와 같다(test.js)
   if (bag.tt === 912 && !won.includes(CHAMP) || bag.tt === 911 && !won.includes(ALL)) bag.tt = 1;
   return bag;
