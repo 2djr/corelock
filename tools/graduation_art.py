@@ -64,6 +64,9 @@ R={'cloth':[36,8,k,0,0],'metal':[686,115,km,4,Y]}
 x=4+mw+14; lw,lh=236,460
 q=(LET[0]-[20,0])*4; Mx=cv2.getPerspectiveTransform(q.astype('f'),np.array([[3,3],[lw-3,3],[lw-3,lh-3],[3,lh-3]],'f')); le=cv2.warpPerspective(S4,Mx,(lw,lh),flags=cv2.INTER_AREA,borderMode=cv2.BORDER_REPLICATE); AT[Y:Y+lh,x:x+lw,:3]=le; AT[Y:Y+lh,x:x+lw,3]=1; R['let']=[x,Y,lw,lh]
 x+=lw+14; ww,wh=330,hh; wn=cut(G4,4,161,552-527,172,392,(ww,wh)); AT[Y:Y+wh,x:x+ww,:3]=wn; AT[Y:Y+wh,x:x+ww,3]=1; R['win']=[x,Y,ww,wh]
+# 창밖의 하늘만 남긴다: 테는 안쪽 그림을 늘려 덮고, 책상은 입체로 따로 놓으니 구름으로 지운다
+w8=np.clip(wn*255,0,255).astype('u1'); fy,fx=np.mgrid[0:wh,0:ww].astype('f'); hw=np.interp(fy,[74,80,100,150,200,620,640,674],[26,36,62,112,152,165,150,60]); w8=cv2.remap(w8,(165+(fx-165)*hw/165).astype('f'),np.clip(fy,74,668).astype('f'),cv2.INTER_LINEAR)
+pa=w8[505:665,80:275][:,::-1]; w8=cv2.seamlessClone(pa,w8,np.ones(pa.shape,'u1')*255,(176,443),cv2.NORMAL_CLONE); AT[Y:Y+wh,x:x+ww,:3]=w8/255.
 x+=ww+14; bw,bh=300,420; be=cut(S4,4,108-20,186,54,60,(bw,bh)); AT[Y:Y+bh,x:x+bw,:3]=be; AT[Y:Y+bh,x:x+bw,3]=1; R['bell']=[x,Y,bw,bh]
 u=(AT*255+.5).astype('u1'); cv2.imwrite('atlas.png',u); cv2.imwrite('atlas.webp',u,[cv2.IMWRITE_WEBP_QUALITY,88]); print(u.shape,R)
 pv=np.full((1344,W2,3),[.45,.35,.3],'f'); al=AT[...,3:]; pv=AT[...,:3]*al+pv*(1-al); cv2.imwrite('pv.jpg',(pv*255).astype('u1')[:hc])
