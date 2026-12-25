@@ -6477,7 +6477,7 @@ function shopUI() {
   $('shop').style.display = open ? 'block' : 'none';
   if (open !== document.body.classList.contains('shopping')) shopMouse(open);
   if (!open) return;
-  $('credits').textContent = '무기고　 /　 '+S.my.cr+' CR　　　 1–0 무기　 Y U 방탄복　 J K L 스킬　 Shift + 숫자 선물　 T 요청　 H 사 주기　 G 되팔기　 B 닫기　 Esc 메뉴\n' + (S.nx ? `이대로 지면 다음 라운드에 ${Math.min(9000, S.my.cr + S.nx)} CR　 (살아서 지면 ${Math.min(9000, S.my.cr + 1000)} CR)` : S.nx === 0 ? '다음 라운드에는 크레딧과 총이 처음으로 돌아갑니다. 지금 다 쓰세요' : '');
+  $('credits').textContent = '무기고　 /　 '+S.my.cr+' CR　　　 1–0 무기　 Y U 방탄복　 J K L 스킬　 Shift + 숫자 선물　 T 요청　 H 사 주기　 G 되팔기　 B 닫기　 Esc 메뉴\n' + (S.nx ? `이대로 지면 다음 라운드에 ${Math.min(9000, S.my.cr + S.nx)} CR` + (S.rd === 6 ? '' : `　 (살아서 지면 ${Math.min(9000, S.my.cr + 1000)} CR)`) : S.nx === 0 ? '다음 라운드에는 크레딧과 총이 처음으로 돌아갑니다. 지금 다 쓰세요' : '');
   const [w, cr, was] = S.sl || []; $('sell').hidden = !w; if (w) $('sell').textContent = cr ? `G. ${WEAPONS[w].name} 되팔기　 +${cr} CR` : `G. ${was ? WEAPONS[was].name + ' 다시 들기' : WEAPONS[w].name + ' 돌려놓기'}`;
   const mine = myAsk(); $('ask').classList.toggle('on', asking); $('ask').textContent = mine ? `T. ${WEAPONS[mine[1]].name} 요청 중　 취소` : asking ? '요청할 총을 고르세요　 T 취소' : 'T. 팀원에게 총 요청';
   $('asks').replaceChildren(...asksOf().map(([id, w]) => { const b = document.createElement('button'); b.textContent = `H. ${nameOf(id)}에게 ${WEAPONS[w].name} 사 주기　 -${WEAPONS[w].price} CR`; b.disabled = WEAPONS[w].price > S.my.cr; b.onclick = () => send({ t: 'askbuy', to: id, w }); return b; }));
