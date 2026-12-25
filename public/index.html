@@ -5805,7 +5805,7 @@ function profUI(open) {
   $('bigCard').replaceChildren(cardEl(prof.c, prof.t, $('name').value, true));
   $('pickN').replaceChildren(tab === 't' ? badge(o) : '', o.n); $('pickN').style.color = TIERS[o.t].c;
   const goal = o.goal ? o.how + (o.prize ? '' : ` (지금 ${Math.floor(o.now(st) * 10) / 10})`) : o.how || '';
-  $('pickD').textContent = TIERS[o.t].n + (tab === 'c' ? ' 배너' : ' 칭호') + (got ? '' : (goal && ' · ' + goal) + (o.goal && !o.prize && !acct && tab === 'c' ? ', 숙련도는 로그인해야 쌓입니다' : ''));
+  $('pickD').textContent = TIERS[o.t].n + (tab === 'c' ? ' 배너' : ' 칭호') + (got ? '' : (goal && ' · ' + goal) + (o.goal && !o.prize && !acct && tab === 'c' && o.how.startsWith('숙련도') ? ', 숙련도는 로그인해야 쌓입니다' : ''));
   const b = $('pickB'); b.className = worn ? 'on' : ''; b.disabled = worn || !got && !(o.cost <= bag.c); b.textContent = worn ? '장착 중' : got ? '장착' : o.cost ? '코어 ' + o.cost + '로 받기' : '아직 잠김';
   const box = $('cardGrid'), at = box.scrollTop, focus = box.contains(document.activeElement) && document.activeElement.dataset.k; box.textContent = '';
   const chips = $('titleGr'); chips.hidden = tab === 'c';
