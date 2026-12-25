@@ -264,11 +264,11 @@ function endRound(s, team, why, now) {
   win.forEach(function (m) { ct(s, m, 'r'); if (!m.al) return; ct(s, m, 'sv'); if (win.length > 1 && up.length === win.length) ct(s, m, 'pf'); if (win.length > 1 && up.length === 1) ct(s, m, 'cl'); });
   s.sc[team]++; s.gap = s.gap || [0, 0]; s.gap[1 - team] = Math.max(s.gap[1 - team], s.sc[team] - s.sc[1 - team]); // 가장 크게 뒤졌던 차이
   var ft = feat(s, team), fin = now - (s.fin || 0) < 1000; if (ft) s.ev.push({ q: ++s.seq, t: 'feat', by: '', v: ft });
-  var saved = s.ph !== 'planted' || team === atkTeam(s); // 진 팀이 할 일을 못 하고 살아남았나. 설치까지 한 공격팀은 아니다
+  var pistol = s.rd === SWAP, saved = !pistol && (s.ph !== 'planted' || team === atkTeam(s)); // pistol: 후반 권총전은 진 팀도, 살아서 져도 이긴 팀만큼 받는다. // 진 팀이 할 일을 못 하고 살아남았나. 설치까지 한 공격팀은 아니다
   s.rd++; s.ph = 'end'; s.end = now + (fin ? s.fsec * 1000 : 0) + (ft ? 4700 : fin ? 1500 : 4000); // 막킬로 끝났으면 연출을 다 보여 주고, 에이스나 클러치면 그것까지 이어서 보여 준 뒤 다음 라운드로
   s.msg = teamN(s, team) + ' 라운드 승리 (' + why + ')';
   s.ls = s.ls || [0, 0]; s.ls[team] = 0; s.ls[1 - team]++;
-  var lose = loseCr(s.ls[1 - team]); // 연패 보너스: 연달아 질수록 더 받는다
+  var lose = pistol ? WIN_CR : loseCr(s.ls[1 - team]); // 연패 보너스: 연달아 질수록 더 받는다
   for (var i in s.pl) if (s.pl[i].t != null) s.pl[i].cr = Math.min(MAX_CR, s.pl[i].cr + (s.pl[i].t === team ? WIN_CR : saved && s.pl[i].al ? SAVE_CR : lose));
 }
 
@@ -1776,7 +1776,7 @@ function step(s, id, me, evs, now) {
     rv: s.rv.map(function (o) { return [o.x, o.y, o.r, o.team]; }),
     orb: s.orb || [], tp: pads(s) || [], dw: s.dw || [], hd: s.hd && s.ph !== 'lobby' ? [s.hd.i, Math.max(0, s.hd.at - (s.pz || now)), Math.max(0, s.hd.was + HAND_CD - (s.pz || now))] : undefined, sea: s.sea && (s.ph === 'live' || s.ph === 'planted') ? s.sea.at - (s.pz || now) : undefined, tn: s.tn && (s.ph === 'live' || s.ph === 'planted') && trainMs(s, s.pz || now) >= 0 ? trainMs(s, s.pz || now) : undefined, hg: s.hg ? s.hg.at - (s.pz || now) > HANG_WARN + 500 ? [s.hg.k] : [s.hg.k, Math.max(0, s.hg.at - (s.pz || now))] : undefined, gt: s.gnT && s.gnT.length ? s.gnT.map(function (t) { return Math.max(0, t - (s.pz || now)); }) : undefined, lv: s.lv ? s.lv.ph === 1 || s.lv.ph === 2 ? [s.lv.op, s.lv.k, s.lv.i, s.lv.ph] : [s.lv.op] : undefined, sk: p && p.sk ? p.sk : [0, 0, 0], sl: s.ph === 'prep' && p && p.bl && p.bl.length ? p.bl[p.bl.length - 1].slice(0, 3) : null, gn: (p && p.gn) || [0, null], g2: p && stow(p) ? [stow(p)[0], gunSkin(p, stow(p)), tallyOf(p, gunSkin(p, stow(p)))] : null, // 넣어 둔 총 [총, 스킨, 총에 뜨는 킬수]
     gs: s.ph === 'prep' ? Object.keys(s.pl).filter(function (k) { return s.pl[k].t != null && stow(s.pl[k]); }).map(function (k) { var g = stow(s.pl[k]); return [k, g[0], gunSkin(s.pl[k], g)]; }) : undefined, // 모두의 넣어 둔 총: 화면이 미리 구워 두도록 준비 시간에만
-    nx: s.ph === 'prep' && p && p.t != null ? freshAt(s.rd + 1) ? 0 : loseCr((s.ls ? s.ls[p.t] : 0) + 1) : undefined, // 이번 라운드를 지면 받을 크레딧. 0이면 다음 라운드에 처음으로 돌아간다
+    nx: s.ph === 'prep' && p && p.t != null ? freshAt(s.rd + 1) ? 0 : s.rd === SWAP ? WIN_CR : loseCr((s.ls ? s.ls[p.t] : 0) + 1) : undefined, // 이번 라운드를 지면 받을 크레딧. 0이면 다음 라운드에 처음으로 돌아간다
     ask: s.ph === 'prep' && p && p.t != null ? Object.keys(s.pl).filter(function (k) { return s.pl[k].t === p.t && s.pl[k].ask; }).map(function (k) { return [k, s.pl[k].ask]; }) : undefined, // 우리 팀의 총 요청 [누가, 무엇을]. 준비 시간에만 보낸다
     kn: s.ph === 'prep' ? Object.keys(s.pl).map(function (k) { return wears(s.pl[k], 'knife'); }).filter(function (k, i, a) { return FIN_SEC[k] && a.indexOf(k) === i; }) : undefined, // 이 방의 마무리 있는 칼 스킨. 손에 든 총과 달리 줄에 없어, 화면이 미리 준비하도록 준비 시간에만 알린다
     ff: p && p.t != null ? [teamOf(s, p.t).filter(function (m) { return !m.bot && m.ff; }).length, teamOf(s, p.t).filter(function (m) { return !m.bot; }).length, p.ff ? 1 : 0] : [0, 0, 0],

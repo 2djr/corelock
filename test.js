@@ -359,12 +359,13 @@ use(MAPS1);
   // 발로란트 방식 돈: 살아서 지면 1000, 설치하면 공격팀 모두 +300, 공수 교대와 연장전에는 처음으로
   const M = { a: { t: 0 }, a2: { t: 0 }, b: { t: 1 } }, R = sb.newRoom(), T = 1e6, end = (ph, win, dead) => { for (const k in M) R.pl[k] = Object.assign(R.pl[k] || {}, { n: k, t: M[k].t, c: 'bolt', al: !dead.includes(k), hp: 100, cr: 0, x: 0, y: 0, w: 'pistol' }); R.ls = [0, 0]; R.ph = ph; sb.endRound(R, win, '점검', T); return ['a', 'a2', 'b'].map(k => R.pl[k].cr).join(); };
   R.map = 'depot'; R.rd = 0; assert.strictEqual(end('live', 1, ['a']), '1900,1000,3000', '설치 못 하고 살아서 진 공격');
+  R.rd = 5; assert.strictEqual(end('live', 1, ['a']), '3000,3000,3000', '후반 권총전은 져도 3000');
   R.rd = 0; assert.strictEqual(end('planted', 1, ['a']), '1900,1900,3000', '설치하고 해체당하면 살아도 온전히');
   R.rd = 0; assert.strictEqual(end('planted', 0, []), '3000,3000,1000', '폭발을 못 막고 살아남은 수비');
   R.rd = 0; R.ph = 'live'; R.pl.a.cr = 8900; R.pl.b.cr = 0; sb.plant(R, R.pl.a, T); assert.strictEqual(['a', 'a2', 'b'].map(k => R.pl[k].cr).join(), '9000,3300,0');
   const next = rd => { R.rd = rd; R.sc = [rd >> 1, rd - (rd >> 1)]; R.ph = 'end'; R.end = 0; R.ls = [0, 2]; Object.assign(R.pl.a, { cr: 7000, w: 'rifle', wk: ['rifle', 0], o: ['magnum', 0], ar: 50, sk: [3, 1, 1], seen: T }); R.pl.a2.seen = R.pl.b.seen = T; const o = sb.step(R, 'a', {}, [], T), p = R.pl.a; assert.strictEqual(R.ph, 'prep'); return [p.cr, p.w, p.o && p.o[0], p.ar, p.sk[0], R.ls[1], o.nx].join(); };
   assert.strictEqual(next(3), '7000,rifle,magnum,50,3,2,1900', '살아남으면 총과 돈이 그대로'); assert.strictEqual(next(4), '7000,rifle,magnum,50,3,2,0', '전반 마지막 라운드');
-  assert.strictEqual(next(5), '800,pistol,,0,1,0,1900', '공수 교대'); assert.strictEqual(next(10), '5000,pistol,,0,1,0,0', '연장전');
+  assert.strictEqual(next(5), '800,pistol,,0,1,0,3000', '공수 교대'); assert.strictEqual(next(10), '5000,pistol,,0,1,0,0', '연장전');
 }
 use(MAPS);
 for (const bm of ['cross', 'harbor', 'summit', 'mill', 'park', 'tower', 'market', 'isle']) for (let tries = 0, ok = false; !ok; tries++) { // 거점 2개 맵과 3개 맵(항구). 무작위 싸움이라 설치 없이 끝나는 경기가 가끔 있어 세 번까지 다시 해 본다
