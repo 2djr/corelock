@@ -593,8 +593,8 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <section id="play" class="screen pane"><div class="eyeline"><em></em> PLAY</div><h2>어디서 할까요?</h2>
 <div class="ways">
 <div class="way" id="quickW"><div><h3>빠른 매칭 <small>랭크</small></h3><p id="quickP" aria-live="polite">방 코드 없이 비슷한 실력끼리 만납니다. 이기면 랭크 점수가 오르고 지면 내려갑니다.</p></div><div id="quickR"></div><button class="cta" id="quickB">상대 찾기</button></div>
-<div class="way" id="proom"><h3>친구와 대전</h3><p>방을 만들고 코드를 알려 주거나, 받은 코드로 들어갑니다.</p>
-<div class="row"><button class="cta" id="pnew">방 만들기</button><form id="pform"><input id="pcode" aria-label="방 코드" placeholder="방 코드" maxlength="4" inputmode="numeric" autocomplete="off"><button id="pjoin">참여</button></form></div></div>
+<div class="way" id="proom"><h3>친구와 대전</h3><p>방을 만들고 코드를 알려 주거나, 받은 코드로 들어갑니다. 친구로 등록한 사람은 코드 없이 초대할 수 있습니다.</p>
+<div class="row"><button class="cta" id="pnew">방 만들기</button><form id="pform"><input id="pcode" aria-label="방 코드" placeholder="방 코드" maxlength="4" inputmode="numeric" autocomplete="off"><button id="pjoin">참여</button></form><button class="cta" data-go="social">친구 초대</button></div></div>
 <div class="way"><h3>대회</h3><p>참가 코드는 602입니다. 관리자가 대회를 열면 들어갈 수 있습니다.</p><button class="cta" id="pmain">대회방 들어가기</button></div>
 <div class="way" id="solohint"><h3>AI 연습전</h3><p>혼자서 AI와 2 대 2로 연습합니다.</p><a id="tosolo" class="cta" href="?solo=1">연습하기</a></div>
 <div class="way" id="storyW"><h3>스토리 모드</h3><p>시즌 1 「깨어난 코어」 여섯 화를 혼자 플레이합니다.</p><button class="cta" data-go="story">이야기 고르기</button></div>
@@ -5175,7 +5175,7 @@ function apply(r) {
   if (room === CUP) { if (!!r.boss !== ADMIN) { ADMIN = !!r.boss; lastSig = ''; $('admin').style.display = ctlOn() ? 'block' : 'none'; $('actl').hidden = !ADMIN; } if (r.cup && r.cup !== 1) { cupV = r.cup; lastSig = ''; } r.cup = cupV; }
   if (r.map !== curMap) buildMap(r.map);
   if ((!S || r.id !== myId) && !ADMIN) { sendSkins(); sendName(); } // 새로 들어왔거나 서버가 나를 잊었으면 이름과 끼운 스킨을 다시 알린다
-  if (r.nw != null && r.nw !== socN) { socN = r.nw; social(); loadQuest(); loadPass(); } // 친구 요청, 초대, 클랜 소식이 왔다
+  if (r.nw != null && r.nw !== socN) { socN = r.nw; social().then(callPal); loadQuest(); loadPass(); } // 친구 요청, 초대, 클랜 소식이 왔다
   if (r.won) setWon(r.won);
   if (r.co != null && acct) gotBag({ c: r.co });
   S = r; myId = r.id; lastSeq = r.seq; leftAt = performance.now();
@@ -5913,7 +5913,11 @@ const goalRow = (g, wait, claim) => { // 과제 한 줄. wait: 다 채웠어도 
   d.className = 'goal'; s.textContent = `${g.at} / ${g.to}`; n.append(g.n, s); b.disabled = g.got || g.at < g.to || !!wait; d.append(n, b, clanBar(g.at / g.to)); return d; };
 const headed = (t, rows, none) => { const h = document.createElement('h3'), p = document.createElement('p'); h.textContent = t; p.className = 'none'; p.textContent = none || ''; return rows.length ? [h, ...rows] : none ? [h, p] : []; };
 const ONS = ['접속 안 함', '접속 중', '대기방에 있음', '경기 중'], byOn = (a, b) => !!b.on - !!a.on;
-const inviteBtn = o => mineRoom() && o.on && !o.pid && doBtn('초대', 'invite', { code: o.code }, 'go');
+const newRoomNo = () => 'p-' + (1000 + Math.floor(Math.random() * 9000));
+const inviteBtn = o => o.on && !o.pid && (mineRoom() ? doBtn('초대', 'invite', { code: o.code }, 'go') : (local || room === 'main') && socBtn('초대', () => callFrom(newRoomNo(), o.code), 'go'));
+function callFrom(r, code) { try { sessionStorage.setItem('pal', JSON.stringify({ r, code, at: Date.now() })); } catch {} nav('?room=' + r); } // 방 밖에서 초대: 새 방을 열고 들어가서 부른다
+async function callPal() { // 서버가 이 방에 있는 나를 알아본 뒤에 부른다
+  let o; try { o = JSON.parse(sessionStorage.getItem('pal')); sessionStorage.removeItem('pal'); } catch {} if (o && o.r === room && Date.now() - o.at < 60000) await social('invite', { code: o.code }); }
 function goRoom(r) { social('seen').then(() => nav('?room=' + r)); }
 function callUI() { // 초대 알림. 싸우는 중에는 대기실이 가려져 있어 보이지 않고, 끝나면 보인다
   if (callEnd && performance.now() < callEnd - 50) return; callEnd = 0;
@@ -6261,7 +6265,7 @@ function mmText() { // 매칭 방의 안내 한 줄
   return M.st === 1 ? (S.rr ? rrText(S.rr) + '. ' : '경기가 끝났습니다. ') + '한 판 더 하려면 다시 찾기를 누르세요.' : M.st === 2 ? '상대가 들어오지 않아 취소되었습니다. 랭크 점수는 그대로입니다.' : M.me < 0 ? '이 경기에 뽑힌 사람만 들어올 수 있습니다.'
     : !M.at ? `${wait > 0 ? wait + '명이 들어오는 중입니다. ' : ''}모두 들어오면 밴을 시작합니다.` : M.at === 1 ? '막고 싶은 캐릭터를 누르세요. 우리 팀에서 표가 가장 많은 한 명을 두 팀 모두 못 씁니다.' : me?.ok ? '모두 고르면 바로 시작합니다.' : '캐릭터를 고르고 선택 완료를 눌러 주세요.';
 }
-$('pnew').onclick = () => nav('?room=p-' + (1000 + Math.floor(Math.random() * 9000)));
+$('pnew').onclick = () => nav('?room=' + newRoomNo());
 $('pform').onsubmit = e => { e.preventDefault(); const c = $('pcode').value.replace(/\D/g, ''); if (c.length === 4 || 'p-' + c === CUP) nav('?room=p-' + c); else $('pcode').focus(); };
 $('pmain').onclick = () => nav('?room=' + CUP);
 $('rleave').onclick = () => nav('?');
