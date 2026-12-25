@@ -1090,10 +1090,11 @@ console.log('규칙 점검 통과');
 }
 
 { // 뛰는 사람에게는 어느 팀이든 우리 편이 파랑(1), 상대가 빨강(0). 관전자에게는 팀 색 그대로
-  const ctx = vm.createContext({ S: null, TEAMN: ['레드', '블루'] });
-  vm.runInContext(html.match(/^const hue = .*/m)[0].replace('const', 'var') + '\n' + html.match(/^const sideName = .*/m)[0].replace('const', 'var'), ctx);
+  const ctx = vm.createContext({ S: null, TEAMN: ['레드', '블루'], cupAt: () => [2, 0] });
+  vm.runInContext(html.match(/^const hue = .*/m)[0].replace('const', 'var') + '\n' + html.match(/^const teamCall = .*/m)[0].replace('const', 'var') + '\n' + html.match(/^const sideName = .*/m)[0].replace('const', 'var'), ctx);
   const see = t => [0, 1].map(q => (ctx.S = { my: { t } }, ctx.hue(q) + ctx.sideName(q))).join();
   assert.equal(see(0), '1우리 팀,0상대 팀'); assert.equal(see(1), '0상대 팀,1우리 팀'); assert.equal(see(null), '0레드 팀,1블루 팀');
+  ctx.S = { my: { t: 0 }, cup: { now: 1, teams: ['1팀', '2팀', '3팀'] } }; assert.equal(ctx.teamCall(0) + ctx.teamCall(1), '3팀1팀'); // 대회에서는 뛰는 사람에게도 알림 글의 이름
   console.log('편 색 점검 통과');
 }
 
