@@ -144,6 +144,10 @@ def build(name, g, art):
     zone = np.zeros(shape, bool); zone[:, x0:x1] = 1
     for cx, cy, r, up in g.get('raise', []):
         Y, X = np.mgrid[:shape[0], :shape[1]]; d = np.hypot(X - cx * 2, Y - cy * 2 - TOP * 2) / (r * 2); k = np.clip((1.04 - d) * r * .5, 0, 1); H += k * up * PX * 2 * (1 - .35 * np.clip(d, 0, 1) ** 2); zone |= d < 1.1
+    for pts, r, up in g.get('coil', []):  # 총을 감은 뱀: 그림에 그려진 길을 따라 둥글게 돋운다. up: 돋우는 높이(길이 단위)
+        q = np.zeros(shape, np.uint8); cv2.polylines(q, [np.round((np.array(pts, np.float32) + [0, TOP]) * 2).astype(np.int32)], False, 1); d = cv2.distanceTransform(1 - q, cv2.DIST_L2, 5) / (r * 2); H = np.where((d < 1) & body, H * (.8 + .2 * d) + np.sqrt(np.clip(1 - d * d, 0, 1)) * up * PX * 2, H)
+    for pts, up in g.get('plate', []):  # 겉에 덧댄 판이나 자물쇠: 모양대로 돋우고 가장자리만 깎는다
+        d = cv2.distanceTransform((poly(shape, pts, 2) & body).astype(np.uint8), cv2.DIST_L2, 5); H += np.minimum(d / 8, 1) * up * PX * 2
     for cx, cy, r in g.get('ball', []):
         Y, X = np.mgrid[:shape[0], :shape[1]]; H = np.maximum(H, np.sqrt(np.maximum((r * 2) ** 2 - (X - cx * 2) ** 2 - (Y - cy * 2 - TOP * 2) ** 2, 0)))
     H *= body; near = cv2.dilate(H, np.ones((5, 5), np.uint8)); edge[zone] = near[zone]; edge[:, :x0 + 4] = cv2.dilate(H, np.ones((1, 9), np.uint8))[:, :x0 + 4]
