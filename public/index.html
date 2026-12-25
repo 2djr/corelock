@@ -674,6 +674,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <script defer src="skins16.js"></script>
 <script defer src="skins88.js"></script>
 <script defer src="acts16.js"></script>
+<script defer src="acts88.js"></script>
 <script defer src="snd16.js"></script>
 <script defer src="apex.js"></script>
 <script defer src="apexland.js"></script>
@@ -3181,9 +3182,9 @@ function finFloor(R, c1, c2, draw) {
 }
 const WATER = `vec4 draw( vec2 p, float r, float a ) { vec2 w = vW; float f = 1. - r / R, s = max( 0., 1. - abs( w.x * 1.6 + w.y * .7 - .18 ) ); s *= s; s *= s; s *= s; float e = ( p.x - k.x + w.x * 26. ) / 34.;
   vec3 c = c2 * ( .55 + .45 * f + w.y * .25 ) + c1 * ( s * .16 + clamp( length( w ) - .35, 0., 1. ) * .5 ) + vec3( 1., .95, .85 ) * exp( - e * e ) * smoothstep( - 30., 60., p.y ) * k.y * ( .35 + .65 * s ); return vec4( c, 1. ) * ( .72 + .2 * f ); }`; // 물: 파문과 달빛 기둥. k.x 달의 자리, k.y 밝기
-const FORM_ART = { fox: 'art/form-fox.webp', bird: 'art/form-bird.webp', deer: 'art/form-deer.webp', dragon: 'art/form-dragon.webp', octopus: 'art/form-octopus.webp', tiger: 'art/form-tiger.webp', jade: 'art/form-jade.webp', museum: 'art/form-museum.webp', theatre: 'art/form-theatre.webp', garden: 'art/form-garden.webp' }, formTexs = {}, formTex = n => formTexs[n] || (formTexs[n] = Object.assign(new THREE.TextureLoader().load(FORM_ART[n], t => renderer.initTexture(t)), { flipY: false, colorSpace: THREE.NoColorSpace, anisotropy: 4 }));
+const FORM_ART = { fox: 'art/form-fox.webp', bird: 'art/form-bird.webp', deer: 'art/form-deer.webp', dragon: 'art/form-dragon.webp', octopus: 'art/form-octopus.webp', tiger: 'art/form-tiger.webp', jade: 'art/form-jade.webp', museum: 'art/form-museum.webp', theatre: 'art/form-theatre.webp', garden: 'art/form-garden.webp', gorgon: 'art/form-gorgon.webp', swordgrave: 'art/form-swordgrave.webp' }, formTexs = {}, formTex = n => formTexs[n] || (formTexs[n] = Object.assign(new THREE.TextureLoader().load(FORM_ART[n], t => renderer.initTexture(t)), { flipY: false, colorSpace: THREE.NoColorSpace, anisotropy: 4 }));
 const F3 = window.fin3d(THREE), { PUPS, SHOWS } = window.finActs(THREE, F3, { finFloor, WATER, art: formTex });
-{ const A = window.acts16(THREE, F3, { finFloor, art: formTex, U: S16.U }); Object.assign(PUPS, A.PUPS); Object.assign(SHOWS, A.SHOWS); } // 스킨 68~82
+{ const A = window.acts16(THREE, F3, { finFloor, art: formTex, U: S16.U }), B = window.acts88(THREE, F3, { ...A.H, horn: S16.U.horn, art: formTex }); Object.assign(PUPS, A.PUPS, B.PUPS); Object.assign(SHOWS, A.SHOWS, B.SHOWS); } // 스킨 68~82, 88~92
 // 총 둘러보기: 총의 가운데가 (0, 0)이고 x 오른쪽, y 위, z 카메라 쪽. G.at(l, r, th)는 총열을 따라 l(-1 꼬리, 1 총구)만큼 간 곳에서 r만큼 떨어진 점. T는 초
 const shows = new Map(); let onShow = null;
 function showOf(k) { // 셋까지만 들고 있는다. 판이 시작되기 전에 warmModels가 만들어 둔다

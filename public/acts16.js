@@ -469,5 +469,5 @@ window.acts16 = (THREE, F3, { finFloor, art, U: { horn } }) => {
     SHOWS[name] = { make() { const glow = glows(1, true), n = t0 * 31 | 0; return { q: mold().done(white('plain16'), { glow: '#ffffff', key: [0, 1, 0], keyC: [1, 1, 1], sky: [1, 1, 1], gnd: [1, 1, 1], rim: [0, 0, 0] }, { air: true }), glow, x: [glow, flakes(geo(), many(26, n + 3, (r, i) => ({ p: [r(-70, 50), r(0, 40), r(10, 50)], v: [r(-170, 170), r(30, 190), r(-40, 60)], b: t0 + r(0, .12) + (i % 3 ? 0 : r(0, .9)), l: r(.6, 1.1), s: r(2.4, 5), turn: r(1, 3), col: cols[i % 3] })), { g: -160, drag: 1.8, air: true }), sparks(many(40, n + 9, (r, i) => ({ p: [r(-170, 150), r(-40, 70), r(0, 40)], v: ball(r, r(8, 40)), b: r(.6, 2.9), l: r(.5, 1), s: i % 6 ? r(1.2, 2.6) : r(6, 10), star: i % 6 === 0, col: c })), { drag: 1, air: true })] }; },
       pose({ glow }, T, G) { const p = G.at(0, 0, 0); glow.set(0, [p[0], p[1] + 20, -40], 130, c, .28 * hump(T, t0 - .05, t0, t0 + .1, t0 + .6)); } };
 
-  return { PUPS, SHOWS };
+  return { PUPS, SHOWS, H: { lerp, cl, sm, hump, eo, ei, back, after, mul, mat, rb, kit, ground, hits, many, ball, ink, steel, shiny, SR, hall, MIRROR, lump, white, knot, beamOf, TAU, P2 } }; // H: acts88.js도 쓰는 손
 };
