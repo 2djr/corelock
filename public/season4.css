@@ -1,0 +1,31 @@
+/* 시즌 4 「가라앉은 하늘」: 색은 index.html의 dusk가 깊은 초록으로 옮기고, 여기에는 그림과 모양만 적는다. 누를 것만 야광처럼 연두로 빛난다 */
+#panel:before{background:url(art/season4-key.webp) 100% 30%/cover}
+#panel:after{background:linear-gradient(90deg,#04130fe8,#04130f8f 36%,transparent 62%),linear-gradient(#04130fc7,transparent 17%,transparent 74%,#020d0bd9)}
+/* 안쪽 화면은 미리 흐려 둔 그림이라 backdrop-filter가 없다 */
+#panel:not([data-view=home]):before,#panel[data-view=armory]:before{background:url(art/season4-in.webp) 100% 0/cover}
+#panel:not([data-view=home]):after{backdrop-filter:none;background:none}
+#panel:is([data-view=room],[data-view=play]):before{background:url(art/season4-room.webp) 50% 40%/cover}
+#panel:is([data-view=room],[data-view=play]):after{background:#04130f80}
+#pass{background:linear-gradient(90deg,#04130ff2,#04130fb0 34%,#04130f22 60%,#04130f55),linear-gradient(0deg,#04130f 8%,#04130fd9 38%,transparent 62%),url(art/season4-key.webp) 100% 20%/cover}
+#admin.board,#tvB{background:url(art/season4-in.webp) 100% 0/cover}
+
+/* 제목 앞에는 떠 있는 테왁, 지금 메뉴에는 물방울 */
+.eyeline em{width:18px;height:18px;transform:none;border-radius:50%;background:radial-gradient(circle at 34% 30%,#ffd2a6,#ff7a1f 46%,#b4480c);box-shadow:0 0 0 2px #efe4c866;clip-path:none}
+#bar nav button.active:after{bottom:-1px;height:9px;inset-inline:calc(50% - 5px);background:#c8ff9a;border-radius:0 50% 50% 50%;transform:rotate(45deg)}
+#bar{border-color:#5fe0b84d;background:#04130f59}
+
+/* 단추 */
+#lobby{--red:#12806c;--ice:#a8ffe0}
+#panel .cta{background-color:#b8f58a;color:#06201a}
+#panel #enter,#login #lgo{background:linear-gradient(100deg,#8fe88a,#b9f59a 62%,#dcffc4 62.2%,#c8f8a8);color:#06201a;box-shadow:inset 5px 0 #f4ffe8}
+#panel .cta:hover,#panel #enter:hover,#login #lgo:hover{background:#f4ffec;color:#06201a}
+#skills kbd{background:#a8ffe01f}
+
+/* 로그인: 하늘을 헤엄치는 고래의 빛이 숨처럼 밝아졌다 어두워진다. .key i는 그림 속 고래의 자리 */
+#login .key{--x:1;aspect-ratio:16/9;top:calc((100vh - var(--w)*.5625)*.3);background-image:url(art/season4-key.webp)}
+#login .key i{left:40%;top:4%;width:56%;height:46%;background:radial-gradient(closest-side,#a8ffe05c,#5fe0b824 52%,transparent)}
+#login:before{background:linear-gradient(90deg,#04130ff2,#04130fc4 max(30%,380px),transparent max(56%,600px))}
+.scene .say{border-color:#a8ffe0}.scene .say b{color:#a8ffe0}
+.scene img[src*="season4-haru"]{height:66dvh}
+@media(max-width:650px){#panel:before{background-position:88% 10%}#panel:after{background:linear-gradient(0deg,#04130ff7,#04130fa1 45%,transparent 72%,#04130fb5)}}
+@media(max-aspect-ratio:1/1){#login:before{background:linear-gradient(#04130f59,#04130fd9 34%,#04130ff2)}}

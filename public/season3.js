@@ -9,7 +9,7 @@ const says = {
   ember: '그래도 보내야죠. 저 위에서 아이가 기다리잖아요.', fuse: '시계탑은 안 터뜨릴게. 진짜로, 약속!', howser: '하늘에서 뭐가 내려오든, 어디 소속인지부터 묻는다.', mirror: '저 도시에 거울을 비추면 어디가 위일까?',
   pleat: '종이학을 접어 올려 보냈어. 저 창문 안으로 들어가더라.', tally: '3초를 빌려주는 건 좋아. 장부에 꼭 적어 둘게.', nacre: '잠망경을 하늘로 돌렸어. 저쪽에서도 나를 보고 있던데.', kiln: '부러진 바늘도 금으로 이으면 됩니다.',
   spindle: '하늘까지 닿는 줄이라니, 내가 안 걸면 누가 걸어?', ratchet: '백 년 된 시계라. 태엽만 봐도 심장이 뛰네.', chime: '하루가 두드린 소리와 바다 밑 소리는 음이 달라요.', ink: '하루가 벽에 그림을 그려 놨어. 나보다 잘 그리면 곤란한데.',
-  keel: '하늘에 뜬 도시라. 배를 댈 곳이 있으면 좋겠군.', moth: '등불을 세 번 가렸더니 대답이 왔어요. 세 번.', zero: '내일이 있으면 또 만날 수 있어.', haru: '똑똑똑. 들어가도 돼? 벌써 들어왔지만.', ferro: '바늘도 쇠라면, 내가 한번 당겨 볼게.', ordo: '해가 지지 않으면 석상의 그림자도 움직이지 않는다.',
+  keel: '하늘에 뜬 도시라. 배를 댈 곳이 있으면 좋겠군.', moth: '등불을 세 번 가렸더니 대답이 왔어요. 세 번.', zero: '내일이 있으면 또 만날 수 있어.', haru: '똑똑똑. 들어가도 돼? 벌써 들어왔지만.', ferro: '바늘도 쇠라면, 내가 한번 당겨 볼게.', ordo: '해가 지지 않으면 석상의 그림자도 움직이지 않는다.', sumbi: '저녁이 끝났다고? 나는 아직 숨을 안 쉬었는데.',
 };
 const eps = [
   ['summit', '거기 몇 시야?', [
@@ -205,6 +205,6 @@ window.seasonNext = {
   n: '시즌 3', name: '끝나지 않는 저녁', end: '2027-01-12', key: 'season3', own: 'art/season3-', pics: ['key', 'street', 'tower', 'morning', 'rope', 'haru', 'dawn'], names: { haru: '하루', dawn: '0번' }, ink: INK, last: '시즌 3 끝. 일곱 번째 코어는 누가 만들었을까요?',
   about: '하늘에 거꾸로 매달린 도시는 백 년째 저녁입니다. 시계가 열두 시 3초 전에 멈췄기 때문입니다. 그런데 모두가 멈춘 그 도시에서 불 하나가 깜빡입니다. 세 번 깜빡이고, 잠깐 쉬고, 다시 세 번. 누군가 우리를 부르고 있습니다.',
   map: { depot: '하늘로 보낼 짐을 싸는 곳', cross: '3초를 돌려받은 거리', garden: '빌려줄지 지킬지 다툰 곳', harbor: '도시가 내려앉을 바다', mill: '하늘로 가는 줄을 짠 곳', park: '멈추지 않는 음악이 흐르는 곳', summit: '등불로 하늘에 대답한 곳', tower: '하늘의 집이 그대로 남은 곳', market: '열두 시 3초 전에 멈춘 시장' },
-  says, eps, scenes: ['rope', 'street', 'tower', 'key', 'haru', 'mill', 'summit', 'garden', 'cross', 'park', 'harbor'], cast: Object.keys(says).filter(k => k !== 'zero' && k !== 'haru' && k !== 'ordo'), draw, score, lay, LOOP, len: 57, film: 'art/season3-film.webm', cuts: CUTS,
+  says, eps, scenes: ['rope', 'street', 'tower', 'key', 'haru', 'mill', 'summit', 'garden', 'cross', 'park', 'harbor'], cast: Object.keys(says).filter(k => !['zero', 'haru', 'sumbi', 'ordo'].includes(k)), draw, score, lay, LOOP, len: 57, film: 'art/season3-film.webm', cuts: CUTS,
 };
 }
