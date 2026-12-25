@@ -18,7 +18,7 @@ const live = { // 친구와 클랜(social.js)이 지금 누가 어느 방에 있
     if (rooms.size >= 190) return null; let k; do k = 'p-' + crypto.randomInt(1000, 10000); while (rooms.has(k));
     const s = newRoom(); s.free = true; s.war = { no: [a.no, b.no], n: [a.nm, b.nm] }; rooms.set(k, { s, at: Date.now() }); return k;
   },
-  boss: BOSS, cup() { const c = rooms.get(CUP)?.s.cup; return c ? { c, champ: rules.cupChamp(c) } : null; },
+  boss: BOSS, grad: () => rules.GRAD_OPEN, cup() { const c = rooms.get(CUP)?.s.cup; return c ? { c, champ: rules.cupChamp(c) } : null; },
   won(id, ks) { for (const r of rooms.values()) for (const pid in r.s.pl) if (r.s.pl[pid].acct === id) r.s.pl[pid].won = ks; }, // 받은 대회 상품이 바뀌었다
   gear(id, g) { for (const r of rooms.values()) for (const pid in r.s.pl) if (r.s.pl[pid].acct === id) Object.assign(r.s.pl[pid], g); }, // 가진 것이나 코어가 바뀌었다: { own, no, co }
   poke(id) { news.set(id, (news.get(id) || 0) + 1); },
@@ -61,7 +61,7 @@ const server = http.createServer((req, res) => {
   const file = req.url.split("?")[0];
   if (file === '/ver') { res.setHeader('Cache-Control', 'no-store'); return res.end(VER); }
   if (file.startsWith('/api/')) return account(req, res);
-  if (/^\/((cards|feat|season[234]?|story|bios|news|champfin|champion|relief|relief16|relief8|hero8|durian|skins16|acts16|skins88|acts88|snd16|forms|fin3d|finacts|apex|apexfin|apexkit|apexland|apexshow|hands|moonfall|moonfin|paradox|park|tower|market|isle|paradoxfin|reaper|requiem|solar|solarfin|sync|syncfin|zero|zerofin|inverse|inversefin|dusk|duskfin|trident|tridentfin)\.js|season[234]\.css|art\/(gun|fin|form|card|full|thumb|season[234]?)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|1[0-9])\.webp|art\/intro\/[a-z]+\.webp|art\/season[34]-film\.webm|rules\.js)$/.test(file)) return sendCast(req, res, file);
+  if (/^\/((cards|feat|season[234]?|story|bios|news|champfin|champion|relief|relief16|relief8|hero8|durian|skins16|acts16|skins88|acts88|snd16|forms|fin3d|finacts|apex|apexfin|apexkit|apexland|apexshow|hands|moonfall|moonfin|paradox|graduation|graduationfin|park|tower|market|isle|paradoxfin|reaper|requiem|solar|solarfin|sync|syncfin|zero|zerofin|inverse|inversefin|dusk|duskfin|trident|tridentfin)\.js|season[234]\.css|art\/(gun|fin|form|card|full|thumb|season[234]?)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|1[0-9])\.webp|art\/intro\/[a-z]+\.webp|art\/season[34]-film\.webm|rules\.js)$/.test(file)) return sendCast(req, res, file);
   sendCast(req, res, '/index.html');
 });
 // 압축: 26명이 1시간이면 1GB를 넘는데, Render가 한 달에 보내 주는 양이 5GB라서. WebSocket에 원래 있는 압축은 Render 앞단이 꺼 버려서 직접 한다

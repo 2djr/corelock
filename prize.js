@@ -5,18 +5,21 @@ const CHAMP = '65pistol', ALL = '66knife', KEYS = [CHAMP, ALL];
 const ZERO = '83sniper', WINS = 15, END = '2026-12-30'; // 시즌 보상 제로: 시즌이 끝나기 전(한국 시간 END 0시 전)에 순위표의 승리 수(stats의 w 합)가 15면 prizes 표에 저절로 적힌다. 끝난 뒤에는 새로 적지 않고, 적힌 사람은 계속 가진다. END는 화면의 SKINS till 다음 날이다(test.js)
 const INVERSE = '84shotgun', DUSK = '85lmg', BREATH = '86rifle', SEASON = [ZERO, INVERSE, DUSK, BREATH]; // 시즌 2부터의 마지막 보상은 pass.js가 적는다
 const earn = who => `INSERT INTO prizes (id, k) SELECT id, '${ZERO}' FROM stats WHERE ${who} AND now() < '${END}T00:00:00+09:00' GROUP BY id HAVING sum(w) >= ${WINS} ON CONFLICT DO NOTHING`, SEAL = earn('true'); // SEAL: 서버가 켜질 때 이미 15승인 사람을 모두 적는다
+// 졸업(93번): 요청한 사람 가운데 관리자가 허락한 사람만 받는다. prizes 표에 'ask93'이면 기다리는 중, '93'이면 허락받아 열한 자루 모두 가진 것
+const GRAD = ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper', 'knife'].map(w => '93' + w);
 const OPEN = '2026-12-28'; // 대회 날. 한국 시간으로 이날 0시부터 저절로 줄 수 있다. 화면의 SKINS from과 같아야 한다(test.js)
 const TABLE = 'CREATE TABLE IF NOT EXISTS prizes (id text NOT NULL, k text NOT NULL, cup bigint NOT NULL DEFAULT 0, at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, k))';
 const prizeStore = q => ({
-  prizesOf: async id => (await q(`WITH z AS (${earn('id = $1')} RETURNING k) SELECT k FROM prizes WHERE id = $1 UNION SELECT k FROM z ORDER BY k`, [id])).rows.map(r => r.k),
-  prizes: async () => (await q(`SELECT id, k, cup::float8 AS cup FROM prizes WHERE k NOT IN ('${SEASON.join("', '")}') ORDER BY cup DESC, k, id`)).rows,
+  prizesOf: async id => (await q(`WITH z AS (${earn('id = $1')} RETURNING k) SELECT k FROM prizes WHERE id = $1 UNION SELECT k FROM z ORDER BY k`, [id])).rows.flatMap(r => r.k === '93' ? GRAD : r.k === 'ask93' ? [] : [r.k]),
+  grads: async id => (await q(`SELECT z.id, z.k, p.nm FROM prizes z LEFT JOIN profiles p ON p.id = z.id WHERE z.k IN ('93', 'ask93')${id ? ' AND z.id = $1' : ''} ORDER BY z.at`, id ? [id] : [])).rows, // nm: 친구 창에서 쓰는 이름
+  prizes: async () => (await q(`SELECT id, k, cup::float8 AS cup FROM prizes WHERE k NOT IN ('${[...SEASON, '93', 'ask93'].join("', '")}') ORDER BY cup DESC, k, id`)).rows,
   addPrize: (id, k, cup) => q('INSERT INTO prizes (id, k, cup) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [id, k, cup]),
   dropPrize: (id, k) => q('DELETE FROM prizes WHERE id = $1 AND k = $2', [id, k]),
 });
 // 저장된 bag에 받은 상품을 얹는다. 안 받은 상품을 끼우고 있으면 뺀다
 function withPrizes(bag, won) {
   for (const k of won) bag.own[k] = 1;
-  for (const w in bag.eq) if ([...KEYS, ...SEASON].includes(bag.eq[w] + w) && !won.includes(bag.eq[w] + w)) delete bag.eq[w];
+  for (const w in bag.eq) if ([...KEYS, ...SEASON, ...GRAD].includes(bag.eq[w] + w) && !won.includes(bag.eq[w] + w)) delete bag.eq[w];
   if (bag.cd === 301 && !won.includes(CHAMP) || bag.cd === 302 && !won.includes(ALL)) bag.cd = 1; // 번호는 rules.js의 CUP_PAPER와 같다(test.js)
   if (bag.tt === 912 && !won.includes(CHAMP) || bag.tt === 911 && !won.includes(ALL)) bag.tt = 1;
   return bag;
@@ -32,9 +35,21 @@ function prizes(store, whois, live, refuse, now = Date.now) {
       m.got = ks.length; try { for (const k of ks) await store.addPrize(m.acct, k, q.c.id); await tell(m.acct); } catch (e) { m.got = had; throw e; } }
   }
   const drop = async rows => { for (const r of rows) await store.dropPrize(r.id, r.k); for (const id of new Set(rows.map(r => r.id))) await tell(id); };
+  async function grad(d) { // 졸업: my 내 상태(관리자에게는 모두의 목록), ask 요청, ok 허락, no 거절(다시 요청할 수 있다), back 거두기
+    const me = await whois(d.tok), boss = !!me && me === live.boss; if (!me) throw refuse(401, '로그인하면 요청할 수 있습니다.');
+    if (d.op !== 'my' && !live.grad()) throw refuse(403, '아직 열리지 않았습니다.');
+    if (d.op === 'ask') { if (!(await store.grads(me)).length) await store.addPrize(me, 'ask93', 0); }
+    else if (d.op !== 'my') {
+      if (!boss) throw refuse(403, '관리자만 할 수 있습니다.');
+      const id = String(d.id || ''), has = (await store.grads(id)).map(r => r.k); if (!has.includes(d.op === 'back' ? '93' : 'ask93')) throw refuse(400, '이미 처리한 요청입니다.');
+      if (d.op === 'ok') await store.addPrize(id, '93', 0); await store.dropPrize(id, d.op === 'back' ? '93' : 'ask93'); if (d.op !== 'no') await tell(id);
+    }
+    const mine = (await store.grads(me)).map(r => r.k); return { st: mine.includes('93') ? 'ok' : mine.length ? 'ask' : '', ...boss && { list: await store.grads() } };
+  }
   return {
     settle, wonOf: id => store.prizesOf(id),
     async prize(d) {
+      if (['my', 'ask', 'ok', 'no', 'back'].includes(d.op)) return grad(d);
       if (await whois(d.tok) !== live.boss) throw refuse(403, '대회 관리자만 할 수 있습니다.');
       if (soon() && (d.op === 'pay' || d.op === 'give')) throw refuse(400, '대회 상품은 12월 28일부터 줄 수 있습니다.');
       const q = live.cup();
@@ -56,4 +71,4 @@ function prizes(store, whois, live, refuse, now = Date.now) {
     },
   };
 }
-module.exports = { prizes, prizeStore, withPrizes, TABLE, SEAL, KEYS, OPEN, ZERO, INVERSE, DUSK, BREATH, WINS, END };
+module.exports = { prizes, prizeStore, withPrizes, TABLE, SEAL, KEYS, GRAD, OPEN, ZERO, INVERSE, DUSK, BREATH, WINS, END };
