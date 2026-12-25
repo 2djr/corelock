@@ -37,7 +37,7 @@ function pgStore(url) {
 async function hash(pw, salt = crypto.randomBytes(16).toString('hex')) { return salt + ':' + (await scrypt(pw, salt, 32)).toString('hex'); }
 async function same(pw, saved) { return crypto.timingSafeEqual(Buffer.from(await hash(pw, saved.split(':')[0])), Buffer.from(saved)); }
 
-// 모양만 다듬는다. 코어와 가진 것(c, own, ch, cs)은 서버가 정하고(accounts의 change), 화면에서는 끼운 것(eq, cd, tt)과 도전 과제에서 센 것(n)만 받는다
+// 모양만 다듬는다. 코어와 가진 것(c, own, ch, cs)은 서버가 정하고(accounts의 change), 화면에서는 끼운 것(eq, cd, tt)과 도전 과제에서 센 것(n), 본 업데이트 소식(nw)만 받는다
 // v: 1이면 서버가 코어를 맡은 계정, so: 연습전 보상 [날, 횟수, 마지막 때], fu: 무료 뽑기를 쓴 횟수, tk: 쓴 뽑기권(0번 비트는 튜토리얼 보상을 받은 표시), 시즌 패스에서 받은 것(pass.js): dr 뽑기 횟수, pk 캐릭터 선택권, tg 뽑기권 { 등급: 장수 }, sp 받은 칸 { 시즌: 비트 }
 function cleanBag(b) {
   b = obj(b); const own = {}, ch = {}, eq = {}, no = k => Number.isInteger(k) && k > 0 && k < 100;
@@ -48,7 +48,7 @@ function cleanBag(b) {
   const n = {}; for (const [k, v] of Object.entries(obj(b.n)).slice(0, 300)) if (/^[a-z][a-z0-9]{0,2}(_[a-z]{1,12})?$/.test(k) && v > 0) n[k] = Math.min(1e9, Math.floor(v)); // 도전 과제에서 센 것
   const cnt = (o, max) => Object.fromEntries(Object.entries(obj(o)).filter(([k, v]) => /^\d$/.test(k) && Number.isInteger(v) && v > 0 && v <= max)), dr = Number.isInteger(b.dr) && b.dr > 0 ? b.dr : 0;
   const got = { c: Math.min(1e7, Math.max(0, Math.floor(+b.c) || 0)), own, eq }; S.takeBack(got); // 없앤 스킨은 코어로 바뀐다
-  return { c: Math.min(1e7, got.c), own, ch, eq, cs, n, cd: card(b.cd), tt: card(b.tt), last: typeof b.last === 'string' ? b.last.slice(0, 40) : Number.isFinite(b.last) ? b.last : 0, v: b.v === 1 ? 1 : 0, so: Array.isArray(b.so) ? b.so : [0, 0, 0], fu: Math.min(S.FREE_DRAWS + dr, Math.max(0, Math.floor(+b.fu) || 0)), tk: Number.isInteger(b.tk) ? b.tk : 0, dr, pk: Number.isInteger(b.pk) && b.pk > 0 ? b.pk : 0, tg: cnt(b.tg, 999), sp: cnt(b.sp, 32767) };
+  return { c: Math.min(1e7, got.c), own, ch, eq, cs, n, cd: card(b.cd), tt: card(b.tt), last: typeof b.last === 'string' ? b.last.slice(0, 40) : Number.isFinite(b.last) ? b.last : 0, v: b.v === 1 ? 1 : 0, so: Array.isArray(b.so) ? b.so : [0, 0, 0], fu: Math.min(S.FREE_DRAWS + dr, Math.max(0, Math.floor(+b.fu) || 0)), tk: Number.isInteger(b.tk) ? b.tk : 0, dr, pk: Number.isInteger(b.pk) && b.pk > 0 ? b.pk : 0, tg: cnt(b.tg, 999), sp: cnt(b.sp, 32767), nw: (Array.isArray(b.nw) ? b.nw : []).filter(t => typeof t === 'string').slice(0, 100).map(t => t.slice(0, 40)) };
 }
 // 화면이 들고 온 것을 받는 때는 두 번뿐이다: 새 아이디에 로그인 전에 모은 것을 옮길 때, 이 업데이트 전에 못 올린 것을 계정에 한 번 올릴 때. 잃는 것이 없고 값어치가 BRING 안에서 늘 때만 받는다
 // shortcut: BRING까지는 고친 것인지 알 수 없다. 새 아이디를 만들어 그만큼 얻는 사람이 생기면 로그인 전에 모으는 것도 서버가 센다
@@ -137,8 +137,8 @@ function accounts(store, live) {
       return { on: true, id: a.id, bag: P.withPrizes(await take(a.id, d.bag), await store.prizesOf(a.id)) };
     },
     async save(d) {
-      const id = await mine(d.tok), { eq, n, cd, tt } = obj(d.bag); await take(id, d.bag);
-      await change(id, b => { Object.assign(b, cleanBag({ ...b, eq, n, cd, tt })); }); return {};
+      const id = await mine(d.tok), { eq, n, cd, tt, nw } = obj(d.bag); await take(id, d.bag);
+      await change(id, b => { Object.assign(b, cleanBag({ ...b, eq, n, cd, tt, nw: nw || b.nw })); }); return {};
     },
     async logout(d) { const a = await store.byTok(sha(String(d.tok || ''))); if (a) await store.setTok(a.id, null); return {}; },
   };

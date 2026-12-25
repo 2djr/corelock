@@ -5349,7 +5349,7 @@ function showBio(id) {
 }
 const lobbyPanel=$('panel');
 // ---- 무기고: 코어, 뽑기, 스킨 장착, 산 캐릭터. 로그인했으면 코어와 가진 것은 서버가 정하고 여기에는 보여 줄 사본만 둔다. 아니면 이 브라우저(localStorage)에 둔다 ----
-const bag = { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0, dr: 0, tg: {}, pk: 0 }; // cs: 산 카드와 칭호('c2', 't5'), cd와 tt: 끼운 카드와 칭호, n: 도전 과제에서 센 것
+const bag = { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0, dr: 0, tg: {}, pk: 0, nw: [] }; // nw: 본 업데이트 소식(newsUI), cs: 산 카드와 칭호('c2', 't5'), cd와 tt: 끼운 카드와 칭호, n: 도전 과제에서 센 것
 const owned = id => FREE_CHARS.includes(id) || !!bag.ch[id];
 const taken = id => S?.my?.t != null && S.roster.some(o => o.t === S.my.t && o.id !== myId && o.c === id); // 같은 팀이 이미 고른 캐릭터
 const banning = () => S?.ph === 'lobby' && S.mm?.at === 1 && !S.mm.st && S.my?.t != null, banned = id => !!S?.mm?.ban?.includes(id); // 빠른 매칭의 밴 차례, 막힌 캐릭터
@@ -5371,7 +5371,7 @@ let acct = store('acct'); // 로그인한 계정 { id, tok, up: 아직 서버에
 const bagKey = () => acct ? 'bag:' + acct.id : 'bag';
 let gaveBack = 0; // 이번에 없앤 스킨을 코어로 돌려받은 수. 무기고에 알린다
 let ctDirty = false; // bag.n에 아직 저장하지 않은 것이 있나
-const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, ch: b.ch || {}, eq: b.eq || {}, cs: b.cs || {}, n: ctDirty ? bag.n : b.n || {}, cd: b.cd || 1, tt: b.tt || 1, last: b.last || 0, fu: b.fu || 0, tk: b.tk || 0, dr: b.dr || 0, tg: b.tg || {}, pk: b.pk || 0 }); const n = takeBack(bag); if (n) { gaveBack = n; store(bagKey(), bag); } for (const w in bag.eq) if (!skinLive(bag.eq[w])) delete bag.eq[w]; }, ownList = () => Object.keys(bag.own).filter(skinLive), saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
+const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, ch: b.ch || {}, eq: b.eq || {}, cs: b.cs || {}, n: ctDirty ? bag.n : b.n || {}, cd: b.cd || 1, tt: b.tt || 1, last: b.last || 0, fu: b.fu || 0, tk: b.tk || 0, dr: b.dr || 0, tg: b.tg || {}, pk: b.pk || 0, nw: b.nw || [] }); const n = takeBack(bag); if (n) { gaveBack = n; store(bagKey(), bag); } for (const w in bag.eq) if (!skinLive(bag.eq[w])) delete bag.eq[w]; }, ownList = () => Object.keys(bag.own).filter(skinLive), saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
 loadBag();
 const dev = store('dev') || Math.random().toString(36).slice(2) + Date.now().toString(36); store('dev', dev); // 이 브라우저의 번호: 창 둘로 양 팀에 들어가면 서버가 한 사람으로 센다
 const sendSkins = () => { send({ t: 'skin', eq: bag.eq, cd: bag.cd, tt: bag.tt, rq: bag.n.rq }); if (!local && !gs) send({ t: 'acct', tok: acct && acct.tok, dev }); }; // 로그인한 사람은 누구인지도 알려야 전적이 계정에 쌓인다
@@ -5610,7 +5610,7 @@ async function pushBag() { // 끼운 것과 도전 과제가 바뀔 때마다 �
   }
   pushing = false;
 }
-function setBag(b) { peek = null; ctDirty = false; lastSig = ''; Object.assign(bag, { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0, dr: 0, tg: {}, pk: 0 }, b); if (b) store(bagKey(), bag); else loadBag(); rec = rk = null; recUI(); loadRec(); quest = null; loadQuest(); passV = null; passSn = undefined; loadPass(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); storyUI(); tutEnd(); tutClaim(); }
+function setBag(b) { peek = null; ctDirty = false; lastSig = ''; Object.assign(bag, { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0, dr: 0, tg: {}, pk: 0, nw: [] }, b); if (b) store(bagKey(), bag); else loadBag(); rec = rk = null; recUI(); loadRec(); quest = null; loadQuest(); passV = null; passSn = undefined; loadPass(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); storyUI(); tutEnd(); tutClaim(); }
 // ---- 전적과 순위: 서버가 센 값을 받아 보여 주기만 한다 ----
 // 랭크: 빠른 매칭에서만 오르내린다(match.js, rules.js의 ranked). 1000점에서 시작하고 800점 아래로는 안 내려간다. 50점마다 한 칸, 마스터는 칸이 없다
 const RANKS = [['브론즈', '#d79a6a'], ['실버', '#c3d2dc'], ['골드', '#ffd166'], ['플래티넘', '#5fe3d0'], ['다이아', '#93a9ff'], ['마스터', '#ff7f9c']], TIER0 = 800, TIER1 = 50;
@@ -5926,21 +5926,27 @@ $('mineOut').onclick = async () => {
 };
 let meDone; if (!gs && !new URLSearchParams(location.search).get('admin')) meDone = api('me', { tok: acct && acct.tok, bag: acct?.up ? bag : undefined }).then(r => {
   if (!r.on) return; acctUI(); if (local) social();
-  if (!acct) { if (!seeking && !room.startsWith('p-m')) openLogin(); } else if (acct.up) { const { c, own, ch, cs, fu, tk, dr, tg, pk } = r.bag; gotBag({ c, own, ch, cs, fu, tk, dr, tg, pk }); pushBag(); loadRec(); loadQuest(); loadPass(); tutClaim(); } else setBag(r.bag);
+  if (!acct) { if (!seeking && !room.startsWith('p-m')) openLogin(); } else if (acct.up) { const { c, own, ch, cs, fu, tk, dr, tg, pk, nw = [] } = r.bag, [d = ''] = nw, [e = ''] = bag.nw; gotBag({ c, own, ch, cs, fu, tk, dr, tg, pk, nw: d > e || d === e && nw.length > bag.nw.length ? nw : bag.nw }); pushBag(); loadRec(); loadQuest(); loadPass(); tutClaim(); } else setBag(r.bag);
 }).catch(e => { if (e.code === 401) signOut(e.message); else if (e.code === 503) { acctUI(); if (acct && acct.up) pushBag(); } }).finally(() => { newsOk = true; });
-// 업데이트 내역(글은 news.js): 들어와서 로그인까지 마치면 한 번 뜬다. 아이디마다 본 것을 적어 두고, 내역이 늘면 다시 뜬다
+// 업데이트 내역(글은 news.js): 들어와서 로그인까지 마치면 아직 안 본 소식만 뜬다. 소식 하나는 한 사람에게 한 번만 저절로 뜬다. 본 것은 계정(bag.nw)에 적어 다른 기기에서도 다시 안 뜨고, 로그인하지 않은 사람은 브라우저에 적는다
 let newsOk = gs, newsFor = null; // 로그인 확인이 끝났나, 이미 살펴본 아이디
-const newsId = NEWS[0].d + '/' + Object.values(NEWS[0].in).flat().length;
-function openNews() {
-  $('newsL').replaceChildren(...NEWS.flatMap(({ d, in: groups }) => { const [, m, day] = d.split('-'); return [tag('h3', '', `${+m}월 ${+day}일`), ...Object.entries(groups).map(([name, rows]) => {
+const newsTop = NEWS[0].d, newsBig = n => Object.values(n.in).flat().map(r => r[0]);
+// 본 기록 [날짜, 그날 본 굵은 글...]을 뺀 나머지 소식. 그날보다 앞의 소식은 모두 본 것으로 친다
+const newsLeft = (news, [day = '', ...saw]) => news.filter(n => n.d >= day).map(({ d, in: g }) => ({ d, in: d > day ? g : Object.fromEntries(Object.entries(g).map(([k, rows]) => [k, rows.filter(r => !saw.includes(r[0]))]).filter(([, rows]) => rows.length)) })).filter(n => Object.keys(n.in).length);
+function openNews(news) {
+  $('newsL').replaceChildren(...news.flatMap(({ d, in: groups }) => { const [, m, day] = d.split('-'); return [tag('h3', '', `${+m}월 ${+day}일`), ...Object.entries(groups).map(([name, rows]) => {
     const box = document.createElement('section'), ul = document.createElement('ul'); ul.append(...rows.map(([big, small]) => { const li = document.createElement('li'); li.append(tag('b', '', big), small); return li; })); box.append(tag('h4', '', name), ul); return box; })]; }));
   $('news').showModal(); $('newsL').scrollTop = 0; $('newsOk').focus();
 }
 function newsUI() { // 대기 화면에 있는 동안 계속 불린다. 방에 초대받아 온 사람, 대회 방, 튜토리얼은 가리지 않는다
   const key = 'news:' + (acct?.id || ''); if (!newsOk || newsFor === key || room !== 'main' && !local || seeking || tut || pull || !['home', 'mine'].includes(lobbyPanel.dataset.view) || document.querySelector('dialog[open]') || $('reveal').classList.contains('open')) return;
-  newsFor = key; if (store(key) === newsId) return; store(key, newsId); openNews();
+  newsFor = key; loadBag(); const old = r => typeof r === 'string' ? [r.split('/')[0], ...NEWS.flatMap(newsBig)] : r || [], was = acct ? bag.nw : old(store(key)); // 글자로 된 기록('날짜/줄 수')은 2026-12-25까지 쓰던 것
+  const left = [was, ...acct ? [old(store(key)), old(store('news:'))] : []].reduce(newsLeft, NEWS), saw = [...new Set([newsTop, ...was[0] === newsTop ? was : [], ...newsBig(NEWS[0])])];
+  if (acct) { store(key, null); store('news:', null); } // 로그인하기 전에 본 것은 이 사람이 본 것으로 치고, 다음 사람에게는 남기지 않는다
+  if (!(was[0] > newsTop)) if (!acct) store(key, saw); else if (was[0] !== newsTop || saw.length > was.length) { bag.nw = saw; saveBag(); }
+  if (left.length) openNews(left);
 }
-$('newsBtn').onclick = openNews; $('newsOk').onclick = () => $('news').close();
+$('newsBtn').onclick = () => openNews(NEWS); $('newsOk').onclick = () => $('news').close();
 const selection=document.querySelector('.selection');
 function openView(name){
   lobbyPanel.dataset.view=name;
