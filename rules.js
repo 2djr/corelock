@@ -24,7 +24,12 @@ var WEAPONS = { pistol: { mag: 12, rl: 1.4, price: 0, dmg: 26, per: 7, range: 10
   // fo = [거리, 배수]: 그 거리보다 멀면 피해가 줄어든다. wall = 방벽에 주는 피해 배수
   burst: { mag: 18, rl: 1.6, price: 500, dmg: 16, per: 10, range: 800, fo: [500, 0.7] }, magnum: { mag: 6, rl: 2.2, price: 900, dmg: 55, per: 3, range: 1200, fo: [700, 0.6] }, carbine: { mag: 25, rl: 1.7, price: 2050, dmg: 27, per: 22, range: 1000, fo: [600, 0.7] },
   dmr: { mag: 10, rl: 2.2, price: 3200, dmg: 60, per: 5, range: 1600 }, lmg: { mag: 60, rl: 3.6, price: 3600, dmg: 30, per: 22, range: 1200, wall: 2 },
-  smg: { mag: 30, rl: 1.8, price: 1600, dmg: 17, per: 28, range: 800 }, shotgun: { mag: 5, rl: 2.2, price: 1850, dmg: 14, per: 20, range: 450 }, rifle: { mag: 25, rl: 2.0, price: 2900, dmg: 34, per: 20, range: 1200 }, sniper: { mag: 5, rl: 2.6, price: 5000, dmg: 120, per: 2, range: 1800 } };
+  smg: { mag: 30, rl: 1.8, price: 1600, dmg: 17, per: 28, range: 800 }, shotgun: { mag: 5, rl: 2.2, price: 1850, dmg: 14, per: 20, range: 450, n: 8 }, rifle: { mag: 25, rl: 2.0, price: 2900, dmg: 34, per: 20, range: 1200 }, sniper: { mag: 5, rl: 2.6, price: 5000, dmg: 120, per: 2, range: 1800 },
+  // 같은 종류의 두 번째 총: 이름은 짝이 되는 총에 b를 붙인다. n = 한 발에 나가는 탄알
+  smgb: { mag: 24, rl: 2.0, price: 1100, dmg: 20, per: 20, range: 1000, fo: [650, 0.75] }, shotgunb: { mag: 7, rl: 2.6, price: 2200, dmg: 9, per: 40, range: 400, n: 6 }, rifleb: { mag: 30, rl: 2.2, price: 2900, dmg: 29, per: 22, range: 1200, fo: [600, 0.7] },
+  lmgb: { mag: 45, rl: 3.0, price: 1600, dmg: 21, per: 22, range: 1000, fo: [500, 0.75], wall: 1.5 }, sniperb: { mag: 5, rl: 2.4, price: 950, dmg: 80, per: 3, range: 1500 } };
+var TWIN = { smgb: 'smg', shotgunb: 'shotgun', rifleb: 'rifle', lmgb: 'lmg', sniperb: 'sniper' }; // 두 번째 총의 짝. 스킨은 짝이 되는 총의 것을 함께 쓰고, 둘에 같은 스킨은 못 끼운다
+function kin(w) { return TWIN[w] || w; }
 var PARTS = { head: 2.5, body: 1, legs: 0.75 }; // 맞은 부위별 피해 배수
 // 방탄복: 수치만큼 피해를 체력 대신 받는다. 죽으면 사라진다. 방벽 내구도: 이만큼 총에 맞으면 깨진다.
 var ARMOR = { vest1: { price: 400, ar: 25 }, vest2: { price: 1000, ar: 50 } }, WALL_HP = 250;
@@ -84,7 +89,7 @@ function loseGun(p, w) { // 그 칸을 비운다
 function holdGun(p, w, v) { var o = stow(p); if (v === gunVer(p) && o && o[0] === w) swapGun(p); } // v: 화면이 마지막으로 들은 번호. 그 사이 서버가 총을 바꿨으면 무시하고, 화면이 서버를 따른다
 function layGun(s, p, g, o) { o.w = g[0]; o.k = gunSkin(p, g); (s.dr = s.dr || []).push(o); } // 바닥에 놓는다
 var PRIZES = [65, 66, 83, 84, 85, 86, 93], LOCK_PRIZE = 0; // 대회 상품(챔피언 권총, 싱크 검)과 시즌 보상(제로, 인버스, 돌아가는 시계, 심해왕의 삼지창). 진짜 서버는 LOCK_PRIZE를 켜고, 받은 계정(p.won)만 끼울 수 있다
-function wears(p, w) { var k = (p.eq && p.eq[w]) || 0; return LOCK_PRIZE && PRIZES.indexOf(k) >= 0 && (p.won || []).indexOf(k + w) < 0 || p.own && PRIZES.indexOf(k) < 0 && !p.own[k + w] ? 0 : k; } // p.own: 로그인한 사람이 가진 스킨(server.js가 적는다). 화면이 끼웠다고 해도 없으면 기본 총이다
+function wears(p, w) { var k = (p.eq && p.eq[w]) || 0, g = k + kin(w); return LOCK_PRIZE && PRIZES.indexOf(k) >= 0 && (p.won || []).indexOf(g) < 0 || p.own && PRIZES.indexOf(k) < 0 && !p.own[g] ? 0 : k; } // p.own: 로그인한 사람이 가진 스킨(server.js가 적는다). 화면이 끼웠다고 해도 없으면 기본 총이다
 var CUP_PAPER = { c301: '65pistol', c302: '66knife', t911: '66knife', t912: '65pistol' }; // 대회 배너와 칭호(cards.js의 prize): 그 상품을 받은 계정만 낄 수 있다
 function paper(p, f, key) { var n = p[f] || 1, z = CUP_PAPER[key + n]; return p.no && p.no[key + n] || LOCK_PRIZE && z && (p.won || []).indexOf(z) < 0 ? 1 : n; } // 끼운 배너와 칭호. p.no: 코어로 사는 것 가운데 아직 안 산 것
 var GROW = [83, 84, 85, 86], ZERO_RESET = 'match'; // 시즌 총(제로, 인버스, 돌아가는 시계, 심해왕의 삼지창): 이 총으로 쓰러뜨린 수만큼 총의 모습이 자란다. 수는 총마다 따로 센다(p.zk = { 스킨 번호: 수 }). 성능에는 쓰지 않는다. ZERO_RESET: 'match' 경기, 'round' 라운드, 'death' 쓰러질 때 처음으로
@@ -215,7 +220,7 @@ function startRound(s, now) {
     p.inv = p.shd = p.und = p.sil = p.root = p.brn = p.hsh = p.mkT = p.hop = p.rg = p.hvy = p.tst = p.flp = 0; p.lk = p.bm = p.anc = p.fx = p.tr = null; // 스킬로 걸린 상태는 라운드마다 지운다
     p.sk = (p.sk || [0, 0, 0]).map(function (n) { return Math.max(1, n); }); // 스킬(Q, E, C)은 라운드마다 한 번씩은 무료, 더 쓰려면 상점에서 산다 (안 쓴 것은 남는다)
     p.dv = 0; p.bl = []; p.ask = null; if (isSide(p.w)) swapGun(p); gunNews(p); // 라운드는 주무기를 들고 시작한다
-    if (p.bot) { p.cq = []; p.cd = 0; p.fs = 0; p.g = (n + s.rd) % (GEO && GEO[s.map] ? GEO[s.map].sites.length : 2); p.rp = null; p.via = !def && gm0 && gm0.via && n % 2 ? gm0.via[p.g % gm0.via.length] : null; p.hold = def && gm0 && gm0.hold && n < gm0.sites.length ? 1 : 0; p.pt = 0; p.dh = 0; p.rt = 0; if (p.w === 'pistol') { var buy = p.cr >= WEAPONS.rifle.price ? 'rifle' : p.cr >= WEAPONS.smg.price ? 'smg' : null; if (buy) { p.cr -= WEAPONS[buy].price; giveGun(p, buy); } } }
+    if (p.bot) { p.cq = []; p.cd = 0; p.fs = 0; p.g = (n + s.rd) % (GEO && GEO[s.map] ? GEO[s.map].sites.length : 2); p.rp = null; p.via = !def && gm0 && gm0.via && n % 2 ? gm0.via[p.g % gm0.via.length] : null; p.hold = def && gm0 && gm0.hold && n < gm0.sites.length ? 1 : 0; p.pt = 0; p.dh = 0; p.rt = 0; if (p.w === 'pistol') { var buy = p.cr >= WEAPONS.rifle.price ? 'rifle' : p.cr >= WEAPONS.smg.price ? 'smg' : null; if (buy) { if (Math.random() < 0.5) buy += 'b'; p.cr -= WEAPONS[buy].price; giveGun(p, buy); } } }
   }
   // 필살기 구슬: 두 거점 사이와 맵 한가운데 근처의 빈 땅에 하나씩. 먼저 밟은 사람이 +1
   var g = GEO && GEO[s.map]; s.orb = [];
@@ -1172,7 +1177,7 @@ function botThink(s, id, p, dt, now) {
     if (!p.rt) p.rt = now + 450;
     if (now >= p.rt && now >= (p.nf || 0) && !(p.jammed>now || p.dazzle>now)) {
       if (botCast(s, id, p, foe, fd, 'foe', now)) { p.nf = now + 500; return; } // 스킬을 쓰는 동안은 못 쏜다
-      p.report=now; if(p.c==='ordo')domeOff(s,id); p.nf = now + (p.w === 'pistol' ? 500 : p.w === 'sniper' ? 2000 : 260); p.inv = 0;
+      p.report=now; if(p.c==='ordo')domeOff(s,id); p.nf = now + (p.w === 'pistol' ? 500 : p.w === 'sniper' ? 2000 : p.w === 'sniperb' ? 1200 : 260); p.inv = 0;
       var hit = Math.random() < (0.45 - 0.25 * fd / 900) * (p.warp > now || p.flp > now || p.coil > now || p.press > now ? 0.4 : p.fgt > now ? 0.6 : 1), miss = hit ? 0 : (Math.random() < 0.5 ? 30 : -30);
       var fz = (foe.z || 0) + 30; if (miss && !clear(s, p.x, p.y, foe.x + miss, foe.y + miss, ez, fz)) miss = clear(s, p.x, p.y, foe.x - miss, foe.y - miss, ez, fz) ? -miss : 0; // 빗나간 총알이 벽을 뚫고 그려지지 않게
       var ice = hang(s, id, p, p.x, p.y, ez - 6, foe.x + miss, foe.y + miss, fz - 8, now) || tideCut(s, p, p.x, p.y, ez - 6, foe.x + miss, foe.y + miss, fz - 8, now), to = ice || [foe.x + miss, foe.y + miss];
@@ -1304,11 +1309,11 @@ function allow(p, e, now) {
 // 탄창: 장전 신호가 따로 없어서, 장전할 만큼 쉬었으면 가득 찼다고 본다. 모자란 시간은 인터넷이 흔들린 몫(b, 최대 4초, 1초에 25ms씩 참)에서 뺀다
 function fire(s, p, e, now) {
   var wp = WEAPONS[p.w], c = p.clip || (p.clip = { b: 4000, t: now }), k = [p.supply || 0, tok(s, p)].join(), g = c.g || (c.g = {}), m = g[p.w] || (g[p.w] = { n: 0, t: 0 }); // m: 이 총의 탄창. 총을 바꿔도 남은 탄은 그대로다
-  if (e.i && p.w === 'shotgun') return c.ok; // 산탄의 나머지 알은 첫 알을 따른다
+  if (e.i && kin(p.w) === 'shotgun') return c.ok; // 산탄의 나머지 알은 첫 알을 따른다
   var gap = now - c.t, idle = now - m.t, need = wp.rl * 1000 - idle;
   if (m.k !== k || idle >= wp.rl * 850) { m.k = k; m.n = wp.mag; }
   if (m.n <= 0) { if (c.b < need) return c.ok = c.pl = 0; c.b -= need; m.n = wp.mag; }
-  m.n--; c.b = Math.min(4000, c.b + gap * 0.025); m.t = c.t = now; c.w = p.w; c.pl = p.w === 'shotgun' ? 8 : 1; // pl: 이 한 발로 맞힐 수 있는 수
+  m.n--; c.b = Math.min(4000, c.b + gap * 0.025); m.t = c.t = now; c.w = p.w; c.pl = wp.n || 1; // pl: 이 한 발로 맞힐 수 있는 수
   return c.ok = 1;
 }
 function spend(p) { var c = p.clip; if (!c || !(c.pl > 0) || c.w !== p.w) return false; c.pl--; return true; }
@@ -1400,7 +1405,7 @@ function step(s, id, me, evs, now) {
     if (e.t === 'bye' && p) { p.bye = 1; continue; } // 경기 나가기: 다음 차례에 바로 자리를 비운다
     if (s.pz) continue; // 일시정지 중에는 아무것도 할 수 없다
     var ez0 = p ? flAt(s, p.x, p.y, p.z) : 0; e.z = evz = num(e.z) ? clamp(e.z, 0, 200) : ez0; // 겨눈 자리의 높이. 말하지 않으면 내가 선 바닥
-    if (e.t === 'skin') { p.eq = {}; for (var sw in WEAPONS) p.eq[sw] = skinNo(e.eq, sw); p.eq.knife = skinNo(e.eq, 'knife'); p.cd = cardNo(e.cd); p.tt = cardNo(e.tt); p.rq = num(e.rq) && e.rq > 0 ? Math.min(999999, Math.floor(e.rq)) : 0; } // 총마다 끼운 스킨 번호
+    if (e.t === 'skin') { p.eq = {}; for (var sw in WEAPONS) p.eq[sw] = skinNo(e.eq, sw); for (sw in TWIN) if (p.eq[sw] === p.eq[TWIN[sw]]) p.eq[sw] = 0; p.eq.knife = skinNo(e.eq, 'knife'); p.cd = cardNo(e.cd); p.tt = cardNo(e.tt); p.rq = num(e.rq) && e.rq > 0 ? Math.min(999999, Math.floor(e.rq)) : 0; } // 총마다 끼운 스킨 번호
     else if (e.t === 'acct') p.dev = String(e.dev || '').slice(0, 40); // 로그인 열쇠(tok)는 server.js가 본다
     else if (e.t === 'join') p.n = String(e.name || '').trim().slice(0, 12) || '플레이어';
     else if (e.t === 'team') { var cm = s.cup && !cupLock(s.cup) && s.cup.men.filter(function (o) { return o.pid === id; })[0]; if (cm) { cupTeam(s.cup, cm, e.tm); s.cup.at = 0; } } // 대회: 첫 경기 전에는 학생이 팀을 고른다

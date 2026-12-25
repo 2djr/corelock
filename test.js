@@ -776,10 +776,10 @@ console.log('규칙 점검 통과');
     assert(!sees(), '봇이 투명한 적을 봄'); foe.x = 400; assert(sees(), '코앞의 투명한 적은 보여야 함'); foe.x = 600; foe.inv = 0; assert(sees(), '투명이 아니면 보여야 함'); }
   console.log('스킬 개편 점검 통과'); }
 
-// 총 10종: 화면과 서버의 가격·피해가 같고, 거리별 피해와 방벽 피해가 총마다 다르다
+// 총 15종: 화면과 서버의 가격·피해가 같고, 거리별 피해와 방벽 피해가 총마다 다르다
 { const W = new Function(html.slice(html.indexOf('const WEAPONS = {'), html.indexOf('// 방탄복:')) + '; return WEAPONS;')();
   const visuals = new Function(html.slice(html.indexOf('const GUNX = {'),html.indexOf('function gunModel('))+';return {series,GUNX}')();
-  assert.strictEqual(Object.keys(sb.WEAPONS).length, 10); for (const id in sb.WEAPONS) { assert(W[id], id + ' 총이 화면에 없음'); assert.strictEqual(W[id].price, sb.WEAPONS[id].price, id + ' 가격'); assert.strictEqual(W[id].dmg, sb.WEAPONS[id].dmg, id + ' 피해'); assert(visuals.series[id]?.length===3 && visuals.series[id][2]>0 && visuals.GUNX[id]?.[0]<0, id + ' 총 모델 설정이 없음'); }
+  assert.strictEqual(Object.keys(sb.WEAPONS).length, 15); for (const id in sb.WEAPONS) { assert(W[id], id + ' 총이 화면에 없음'); assert.strictEqual(W[id].price, sb.WEAPONS[id].price, id + ' 가격'); assert.strictEqual(W[id].dmg, sb.WEAPONS[id].dmg, id + ' 피해'); assert(visuals.series[id]?.length===3 && visuals.series[id][2]>0 && visuals.GUNX[id]?.[0]<0, id + ' 총 모델 설정이 없음'); }
   use(MAPS1); const r = sb.newRoom(); let tt = 1000; const a = sb.step(r, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }], tt).id, b = sb.step(r, '', {}, [{ t: 'pick', team: 1, char: 'gard' }], tt).id;
   sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], tt); sb.step(r, a, {}, [{ t: 'buy', w: 'burst' }], tt); assert.strictEqual(r.pl[a].w, 'burst'); assert.strictEqual(r.pl[a].cr, 300);
   while (r.ph !== 'live') { tt += 500; sb.step(r, a, {}, [], tt); sb.step(r, b, {}, [], tt); }
@@ -787,7 +787,14 @@ console.log('규칙 점검 통과');
   assert.strictEqual(hit('carbine', 300), 27); assert.strictEqual(hit('carbine', 700), 19, '경소총은 멀면 피해가 줄어듦'); assert.strictEqual(hit('rifle', 700), 34, '소총은 그대로');
   assert.strictEqual(hit('magnum', 300, 'head'), 138, '대구경 권총 머리 한 방'); assert.strictEqual(hit('dmr', 700), 60); assert.strictEqual(hit('burst', 300), 16);
   sb.step(r, b, {}, [{ t: 'wall', r: [400, 600, 18, 150], d: 9 }], tt); const w0 = r.br[0].hp; A.w = 'lmg'; sb.step(r, a, {}, [{ t: 'bhit', id: r.br[0].id }], tt); assert.strictEqual(w0 - r.br[0].hp, 60, '기관총은 방벽 피해 두 배');
-  console.log('총 10종 점검 통과'); }
+  // 같은 종류의 두 번째 총: 탄알 수, 스킨 함께 쓰기, 같은 스킨은 한 총에만
+  for (const id in sb.WEAPONS) assert.strictEqual(sb.WEAPONS[id].n || 1, W[id].n, id + ' 탄알 수'); assert.deepStrictEqual(Object.keys({ ...sb.TWIN }).map(w => [w, sb.WEAPONS[sb.TWIN[w]] && w === sb.TWIN[w] + 'b']), Object.keys({ ...sb.TWIN }).map(w => [w, true]));
+  r.br = []; assert.strictEqual(hit('rifleb', 300), 29); assert.strictEqual(hit('rifleb', 700), 20, '소음 소총은 멀면 약해진다'); assert.strictEqual(hit('sniperb', 700, 'head'), 200); assert.strictEqual(hit('sniperb', 700), 80, '몸은 두 발');
+  sb.step(r, a, {}, [{ t: 'skin', eq: { rifle: 33, rifleb: 33, smg: 33, smgb: 34 } }], tt); assert.deepStrictEqual([A.eq.rifle, A.eq.rifleb, A.eq.smg, A.eq.smgb], [33, 0, 33, 34], '두 총에 같은 스킨은 못 끼운다');
+  A.own = { '33rifle': 1, '34rifle': 1 }; A.eq = { rifle: 33, rifleb: 34, smgb: 34 }; assert.deepStrictEqual([sb.wears(A, 'rifle'), sb.wears(A, 'rifleb'), sb.wears(A, 'smgb')], [33, 34, 0], '짝이 되는 총의 스킨을 함께 쓴다');
+  { const { TWIN, twinOf, putOn, kin } = new Function(html.slice(html.indexOf('// SKINS-BEGIN'), html.indexOf('// SKINS-END')) + '; return { TWIN, twinOf, putOn, kin };')(), bag = { eq: { rifle: 33 } }; assert.deepStrictEqual(TWIN, { ...sb.TWIN }); putOn(bag, 'rifleb', 34); assert.deepStrictEqual(bag.eq, { rifle: 33, rifleb: 34 }); putOn(bag, 'rifleb', 33); assert.deepStrictEqual(bag.eq, { rifleb: 33 }, '옮겨 끼우기'); putOn(bag, 'pistol', 33); assert.deepStrictEqual([bag.eq.rifleb, twinOf('pistol'), twinOf('smg'), kin('smgb')], [33, '', 'smgb', 'smg']);
+    const c = require('./accounts').cleanBag; assert.deepStrictEqual(c({ own: { '33rifle': 1, '34rifle': 1 }, eq: { rifle: 33, rifleb: 33, smgb: 33 } }).eq, { rifle: 33 }); }
+  console.log('총 15종 점검 통과'); }
 
 { // 놀이공원의 놀이기구: 회전목마 문, 꼬마 열차, 인간 대포, 요술 거울
   use(MAPS); const g = MAPS.park, K = { key: sb.ADMIN_KEY }, s = sb.newRoom(); let t = 1000, a = sb.step(s, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }], t).id, b = sb.step(s, '', {}, [{ t: 'pick', team: 1, char: 'sona' }], t).id;
@@ -1375,7 +1382,7 @@ console.log('규칙 점검 통과');
 
 { // 총 움직임: 꺼내기, 살펴보기, 장전, 발사가 끝나면 어느 총이든 제자리로 돌아온다
   const m = vm.createContext({ Math, TAU: Math.PI * 2, P2: Math.PI / 2, mixN: (a, b, t) => a + (b - a) * t }), cut = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
-  vm.runInContext((cut('const GUNX =', '\n') + '\n' + cut('const REST =', '\n') + '\n' + cut('const FIN_S =', '\n') + '\n' + cut('const eo =', '\n') + '\n' + cut('const SKINS =', '\n];') + '\n];\n' + cut('const EQ =', '\nconst tmpV =')).replace(/^const /gm, 'var '), m);
+  vm.runInContext((cut('const GUNX =', '\n') + '\n' + cut('const TWIN =', '\n') + '\n' + cut('const REST =', '\n') + '\n' + cut('const FIN_S =', '\n') + '\n' + cut('const eo =', '\n') + '\n' + cut('const SKINS =', '\n];') + '\n];\n' + cut('const EQ =', '\nconst tmpV =')).replace(/^const /gm, 'var '), m);
   for (const w of Object.keys(m.GUNX)) for (let k = 0; k <= m.SKINS.length; k++) { const T = k ? m.SKINS[k - 1].t : 0; if (T < 0 || T > 5) continue; /* 시즌 총은 zero.js가 움직이고 three.js가 있어야 돈다 */ const at = o => m.gunMotion(w, T, { k, ...o }), rest = at({}), id = k ? m.SKINS[k - 1].n : '기본', near = (o, why) => { const q = at(o); ['pose', 'body', 'right', ...m.GUNX[w][1] ? ['left'] : []].forEach(k => q[k].forEach((v, i) => assert(Math.abs(k === 'body' && i < 3 ? Math.sin((v - rest[k][i]) / 2) : v - rest[k][i]) < .12, `${w} ${id} ${why} ${k}[${i}] ${v}`))); };
     near({ eq: .9999 }, '꺼내기 끝'); near({ ins: .0001 }, '살펴보기 처음'); near({ ins: .9999 }, '살펴보기 끝'); near({ rl: .0001 }, '장전 처음'); near({ rl: .9999 }, '장전 끝'); near({ since: 3 }, '발사 뒤');
     for (let i = 1; i < 20; i++) for (const o of [{ eq: i / 20 }, { ins: i / 20 }, { rl: i / 20 }, { since: i / 20, kick: .5, shots: 3 }]) assert(at(o).pose.every(Number.isFinite), w + ' 움직임 값'); }
