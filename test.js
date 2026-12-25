@@ -254,7 +254,7 @@ assert.strictEqual(r.ph, 'end'); assert.strictEqual(sb.step(s, b, {}, [], t).log
 assert.strictEqual(s.pl[a].cr, 800 + 200 + 3000); assert.strictEqual(s.pl[b].cr, 800 + 1900);
 wait(4500); assert.strictEqual(s.ph, 'prep');
 sb.step(s, a, {}, [{ t: 'buy', w: 'rifle' }], t); sb.step(s, b, {}, [{ t: 'buy', w: 'sniper' }, { t: 'buy', w: 'vest1' }], t);
-assert.strictEqual(s.pl[a].w, 'rifle'); assert.strictEqual(s.pl[a].cr, 1300); assert.strictEqual(s.pl[b].ar, 25); assert.strictEqual(s.pl[b].w, 'pistol');
+assert.strictEqual(s.pl[a].w, 'rifle'); assert.strictEqual(s.pl[a].cr, 1100); assert.strictEqual(s.pl[b].ar, 25); assert.strictEqual(s.pl[b].w, 'pistol');
 wait(12500); assert.strictEqual(s.ph, 'live');
 put(b, 1510, 450);
 put(a, 1500, 450); sb.step(s, a, { sp: sp(a), x: 1500, y: 450, a: 0 }, [{ t: 'hit', target: b, part: 'head' }, { t: 'plant' }], t);
@@ -354,8 +354,17 @@ use(MAPS1);
   sb.step(s, b, at(b), [{ t: 'plant' }], t += 50); assert.strictEqual(s.ph, 'live', '장치가 없으면 설치할 수 없음');
   sb.step(s, a, at(a), [], t += 50); assert.strictEqual(s.pl[a].dv, 1, '공격팀이 밟으면 주움'); assert.strictEqual(s.dd, null);
   // 연패 보너스: 블루가 연달아 지면 1900, 2400, 2900
-  const cr = []; for (let i = 0; i < 3; i++) { const c0 = s.pl[b].cr; s.ph = 'live'; sb.endRound(s, 0, '점검', t); cr.push(s.pl[b].cr - c0); s.pl[b].cr = 0; }
+  const cr = []; for (let i = 0; i < 3; i++) { const c0 = s.pl[b].cr; s.ph = 'live'; s.pl[b].al = false; sb.endRound(s, 0, '점검', t); cr.push(s.pl[b].cr - c0); s.pl[b].cr = 0; }
   assert.strictEqual(String(cr), '1900,2400,2900');
+  // 발로란트 방식 돈: 살아서 지면 1000, 설치하면 공격팀 모두 +300, 공수 교대와 연장전에는 처음으로
+  const M = { a: { t: 0 }, a2: { t: 0 }, b: { t: 1 } }, R = sb.newRoom(), T = 1e6, end = (ph, win, dead) => { for (const k in M) R.pl[k] = Object.assign(R.pl[k] || {}, { n: k, t: M[k].t, c: 'bolt', al: !dead.includes(k), hp: 100, cr: 0, x: 0, y: 0, w: 'pistol' }); R.ls = [0, 0]; R.ph = ph; sb.endRound(R, win, '점검', T); return ['a', 'a2', 'b'].map(k => R.pl[k].cr).join(); };
+  R.map = 'depot'; R.rd = 0; assert.strictEqual(end('live', 1, ['a']), '1900,1000,3000', '설치 못 하고 살아서 진 공격');
+  R.rd = 0; assert.strictEqual(end('planted', 1, ['a']), '1900,1900,3000', '설치하고 해체당하면 살아도 온전히');
+  R.rd = 0; assert.strictEqual(end('planted', 0, []), '3000,3000,1000', '폭발을 못 막고 살아남은 수비');
+  R.rd = 0; R.ph = 'live'; R.pl.a.cr = 8900; R.pl.b.cr = 0; sb.plant(R, R.pl.a, T); assert.strictEqual(['a', 'a2', 'b'].map(k => R.pl[k].cr).join(), '9000,3300,0');
+  const next = rd => { R.rd = rd; R.sc = [rd >> 1, rd - (rd >> 1)]; R.ph = 'end'; R.end = 0; R.ls = [0, 2]; Object.assign(R.pl.a, { cr: 7000, w: 'rifle', wk: ['rifle', 0], o: ['magnum', 0], ar: 50, sk: [3, 1, 1], seen: T }); R.pl.a2.seen = R.pl.b.seen = T; const o = sb.step(R, 'a', {}, [], T), p = R.pl.a; assert.strictEqual(R.ph, 'prep'); return [p.cr, p.w, p.o && p.o[0], p.ar, p.sk[0], R.ls[1], o.nx].join(); };
+  assert.strictEqual(next(3), '7000,rifle,magnum,50,3,2,1900', '살아남으면 총과 돈이 그대로'); assert.strictEqual(next(4), '7000,rifle,magnum,50,3,2,0', '전반 마지막 라운드');
+  assert.strictEqual(next(5), '800,pistol,,0,1,0,1900', '공수 교대'); assert.strictEqual(next(10), '5000,pistol,,0,1,0,0', '연장전');
 }
 use(MAPS);
 for (const bm of ['cross', 'harbor', 'summit', 'mill', 'park', 'tower', 'market', 'isle']) for (let tries = 0, ok = false; !ok; tries++) { // 거점 2개 맵과 3개 맵(항구). 무작위 싸움이라 설치 없이 끝나는 경기가 가끔 있어 세 번까지 다시 해 본다
@@ -500,13 +509,13 @@ for (const map of Object.keys(MAPS)) { // 필살기 구슬: 맵마다 빈 땅에
   // 되팔기: 이번에 산 총만 낸 값 그대로, 사기 전에 들고 있던 총(스킨까지)으로 돌아간다
   { const sell = { t: 'sell' }, buy = w => ({ t: 'buy', w }); U.cr = 5000; U.w = 'smg'; U.wk = ['smg', 3];
     assert.strictEqual(at(u, null, null, [sell]).sl, null); assert.strictEqual(U.cr, 5000, '들고 온 총은 못 판다'); assert.strictEqual(U.w, 'smg');
-    assert.strictEqual(String(at(u, null, null, [buy('rifle')]).sl), 'rifle,2700,smg'); assert.strictEqual(at(w).sl, null, '남이 산 총은 안 보인다');
+    assert.strictEqual(String(at(u, null, null, [buy('rifle')]).sl), 'rifle,2900,smg'); assert.strictEqual(at(w).sl, null, '남이 산 총은 안 보인다');
     at(u, null, null, [buy('burst'), sell, sell, sell]); assert.strictEqual(U.cr, 5000, '여러 번 눌러도 낸 만큼만'); assert.strictEqual(U.w, 'smg'); assert.strictEqual(String(U.wk), 'smg,3');
-    at(u, null, null, [buy('rifle')]); r.dr.push({ x: U.x, y: U.y, z: 0, w: 'magnum', t: 0 }); at(u); assert.strictEqual(U.w, 'rifle'); assert.strictEqual(U.o[0], 'magnum', '권총 칸이 기본 권총이면 밟아서 줍는다'); U.w = 'smg'; U.o = null; at(u, null, null, [sell]); assert.strictEqual(U.w, 'smg', '주운 뒤에는 못 판다'); assert.strictEqual(U.cr, 2300);
+    at(u, null, null, [buy('rifle')]); r.dr.push({ x: U.x, y: U.y, z: 0, w: 'magnum', t: 0 }); at(u); assert.strictEqual(U.w, 'rifle'); assert.strictEqual(U.o[0], 'magnum', '권총 칸이 기본 권총이면 밟아서 줍는다'); U.w = 'smg'; U.o = null; at(u, null, null, [sell]); assert.strictEqual(U.w, 'smg', '주운 뒤에는 못 판다'); assert.strictEqual(U.cr, 2100);
     U.w = 'pistol'; U.wk = null; U.cr = 4600; r.dr = []; }
   // 총 사 주기: 내 총은 그대로, 바닥에 놓이고 팀원이 줍는다
   at(u, null, null, [{ t: 'buy', w: 'rifle', gift: 1 }]);
-  assert.strictEqual(U.w, 'pistol'); assert.strictEqual(U.cr, 1900); assert.strictEqual(r.dr.length, 1);
+  assert.strictEqual(U.w, 'pistol'); assert.strictEqual(U.cr, 1700); assert.strictEqual(r.dr.length, 1);
   at(u); assert.strictEqual(U.w, 'pistol', '산 사람은 바로 못 줍는다');
   at(w, r.dr[0].x, r.dr[0].y); assert.strictEqual(W.w, 'rifle', '팀원이 주움');
   // 총 요청: 우리 팀만 보고, 팀원이 자기 크레딧으로 사 주면 바로 손에 들어온다
@@ -514,8 +523,8 @@ for (const map of Object.keys(MAPS)) { // 필살기 구슬: 맵마다 빈 땅에
     at(u, null, null, [ask('pistol')]); assert(!U.ask, '무료 총은 요청 못 한다'); at(u, null, null, [ask('constructor')]); assert(!U.ask);
     at(u, null, null, [ask('rifle')]); assert.strictEqual(JSON.stringify(at(w).ask), JSON.stringify([[u, 'rifle']])); assert.strictEqual(at(v).ask.length, 0, '상대는 못 본다');
     at(v, null, null, [give('rifle')]); assert.strictEqual(V.cr, 9000, '상대는 못 사 준다'); at(u, null, null, [give('rifle')]); assert.strictEqual(U.w, 'pistol');
-    at(w, null, null, [give('smg')]); assert.strictEqual(W.cr, 3000, '본 것과 다른 총은 안 산다'); W.cr = 2699; at(w, null, null, [give('rifle')]); assert.strictEqual(U.w, 'pistol', '모자라면 못 산다'); W.cr = 3000;
-    const seen = at(w, null, null, [give('rifle'), give('rifle')]); assert.strictEqual(W.cr, 300, '두 번 눌러도 한 번만'); assert.strictEqual(U.w, 'rifle'); assert.strictEqual(seen.ask.length, 0); assert.strictEqual(U.cr, 100);
+    at(w, null, null, [give('smg')]); assert.strictEqual(W.cr, 3000, '본 것과 다른 총은 안 산다'); W.cr = 2899; at(w, null, null, [give('rifle')]); assert.strictEqual(U.w, 'pistol', '모자라면 못 산다'); W.cr = 3000;
+    const seen = at(w, null, null, [give('rifle'), give('rifle')]); assert.strictEqual(W.cr, 100, '두 번 눌러도 한 번만'); assert.strictEqual(U.w, 'rifle'); assert.strictEqual(seen.ask.length, 0); assert.strictEqual(U.cr, 100);
     assert.strictEqual(at(u).ev.filter(e => e.t === 'gave').length, 1);
     at(u, null, null, [{ t: 'sell' }]); assert.strictEqual(U.cr, 100, '받은 총은 돈이 안 된다'); assert.strictEqual(U.w, 'pistol');
     at(u, null, null, [ask('smg'), ask()]); assert.strictEqual(U.ask, null, '취소'); U.cr = 5000; at(u, null, null, [ask('smg'), { t: 'buy', w: 'burst' }]); assert.strictEqual(U.ask, 'smg', '권총을 사도 주무기 요청은 남는다'); at(u, null, null, [{ t: 'buy', w: 'shotgun' }]); assert.strictEqual(U.ask, null, '직접 사면 요청이 사라진다'); U.w = 'pistol'; U.o = null; }
@@ -523,7 +532,7 @@ for (const map of Object.keys(MAPS)) { // 필살기 구슬: 맵마다 빈 땅에
   at(u, null, null, [{ t: 'say', i: 1 }]);
   assert.strictEqual(at(w).ev.filter(e => e.t === 'say').length, 1); assert.strictEqual(at(v).ev.filter(e => e.t === 'say').length, 0);
   U.cr = 5000; at(u, null, null, [{ t: 'buy', w: 'smg' }]); while (r.ph !== 'live') { tt += 500; all(); }
-  at(u, null, null, [{ t: 'sell' }]); assert.strictEqual(U.w, 'smg', '경기가 시작되면 못 판다'); assert.strictEqual(U.cr, 3900); U.w = 'pistol';
+  at(u, null, null, [{ t: 'sell' }]); assert.strictEqual(U.w, 'smg', '경기가 시작되면 못 판다'); assert.strictEqual(U.cr, 3400); U.w = 'pistol';
   at(u, null, null, [{ t: 'use', k: 0 }]); assert.strictEqual(U.sk[0], 2, '쓰면 줄어든다');
   // 순간이동 통로: 밟으면 반대쪽으로, 6초 동안은 다시 안 탄다
   const tp = at(u).tp; assert.strictEqual(tp.length, 2);
@@ -1796,7 +1805,7 @@ console.log('규칙 점검 통과');
   { // 두 자루 들기와 장치 버리기 (진짜 서버의 검사를 켠 채)
     sb.STRICT = 1; use(MAPS); const g = game('hawk'), { s, S, p, q, a, b } = g, sw = w => ({ t: 'sw', w, v: p.gn[0] }), shot = { t: 'shot', x1: 0, y1: 0, x2: 1, y2: 1, i: 0 }, hit = [shot, { t: 'hit', target: b, part: 'body' }], slots = () => [p.w, p.o && p.o[0]].join();
     s.ph = 'prep'; s.end = 1e12; p.cr = 9000; const v0 = p.gn[0];
-    S(a, [{ t: 'buy', w: 'magnum' }]); assert.strictEqual(slots(), 'magnum,', '권총은 권총 칸에'); S(a, [{ t: 'buy', w: 'rifle' }]); assert.strictEqual(slots(), 'rifle,magnum'); S(a, [{ t: 'buy', w: 'rifle' }, { t: 'buy', w: 'magnum' }]); assert.strictEqual(p.cr, 5400, '가진 총은 다시 안 산다');
+    S(a, [{ t: 'buy', w: 'magnum' }]); assert.strictEqual(slots(), 'magnum,', '권총은 권총 칸에'); S(a, [{ t: 'buy', w: 'rifle' }]); assert.strictEqual(slots(), 'rifle,magnum'); S(a, [{ t: 'buy', w: 'rifle' }, { t: 'buy', w: 'magnum' }]); assert.strictEqual(p.cr, 5200, '가진 총은 다시 안 산다');
     S(a, [{ t: 'buy', w: 'burst' }]); assert.strictEqual(slots(), 'rifle,burst', '주무기를 든 채 산 권총은 넣어 둔다'); const out = S(a); assert.deepStrictEqual(JSON.parse(JSON.stringify([out.g2, out.sl])), [['burst', 0, 0], ['burst', 500, 'magnum']]); assert(out.gs.some(x => x[0] === a && x[1] === 'burst')); assert.strictEqual(S(b).gs.length, S(a).gs.length);
     S(a, [{ t: 'sell' }]); assert.strictEqual(slots(), 'rifle,magnum'); S(a, [{ t: 'sell' }]); assert.strictEqual(slots(), 'magnum,'); S(a, [{ t: 'sell' }, { t: 'sell' }]); assert.strictEqual(slots(), 'pistol,'); assert.strictEqual(p.cr, 9000, '모두 되팔면 처음 돈');
     S(a, [{ t: 'buy', w: 'rifle' }, { t: 'sw', w: 'pistol', v: v0 }]); assert.strictEqual(p.w, 'rifle', '서버가 총을 바꾸기 전에 누른 것은 무시'); S(a, [sw('sniper'), sw('constructor')]); assert.strictEqual(p.w, 'rifle', '없는 총으로는 못 바꾼다');

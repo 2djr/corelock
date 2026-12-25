@@ -22,13 +22,16 @@ var WIN = 6, SWAP = 5, MAXTEAM = 5, PREP = 12000, SKILL_CR = 200;
 // mag = 탄창, rl = 장전하는 초 (index.html의 WEAPONS와 같다). per = 1초에 인정하는 최대 명중 수(연사 2배 스킬까지 감안), range = 사거리. 이보다 빠르거나 먼 명중은 무시한다.
 var WEAPONS = { pistol: { mag: 12, rl: 1.4, price: 0, dmg: 26, per: 7, range: 1000 },
   // fo = [거리, 배수]: 그 거리보다 멀면 피해가 줄어든다. wall = 방벽에 주는 피해 배수
-  burst: { mag: 18, rl: 1.6, price: 500, dmg: 16, per: 10, range: 800, fo: [500, 0.7] }, magnum: { mag: 6, rl: 2.2, price: 900, dmg: 55, per: 3, range: 1200, fo: [700, 0.6] }, carbine: { mag: 25, rl: 1.7, price: 1900, dmg: 27, per: 22, range: 1000, fo: [600, 0.7] },
+  burst: { mag: 18, rl: 1.6, price: 500, dmg: 16, per: 10, range: 800, fo: [500, 0.7] }, magnum: { mag: 6, rl: 2.2, price: 900, dmg: 55, per: 3, range: 1200, fo: [700, 0.6] }, carbine: { mag: 25, rl: 1.7, price: 2050, dmg: 27, per: 22, range: 1000, fo: [600, 0.7] },
   dmr: { mag: 10, rl: 2.2, price: 3200, dmg: 60, per: 5, range: 1600 }, lmg: { mag: 60, rl: 3.6, price: 3600, dmg: 30, per: 22, range: 1200, wall: 2 },
-  smg: { mag: 30, rl: 1.8, price: 1100, dmg: 17, per: 28, range: 800 }, shotgun: { mag: 5, rl: 2.2, price: 1400, dmg: 14, per: 20, range: 450 }, rifle: { mag: 25, rl: 2.0, price: 2700, dmg: 34, per: 20, range: 1200 }, sniper: { mag: 5, rl: 2.6, price: 5000, dmg: 120, per: 2, range: 1800 } };
+  smg: { mag: 30, rl: 1.8, price: 1600, dmg: 17, per: 28, range: 800 }, shotgun: { mag: 5, rl: 2.2, price: 1850, dmg: 14, per: 20, range: 450 }, rifle: { mag: 25, rl: 2.0, price: 2900, dmg: 34, per: 20, range: 1200 }, sniper: { mag: 5, rl: 2.6, price: 5000, dmg: 120, per: 2, range: 1800 } };
 var PARTS = { head: 2.5, body: 1, legs: 0.75 }; // 맞은 부위별 피해 배수
 // 방탄복: 수치만큼 피해를 체력 대신 받는다. 죽으면 사라진다. 방벽 내구도: 이만큼 총에 맞으면 깨진다.
-var ARMOR = { vest1: { price: 400, ar: 25 }, vest2: { price: 900, ar: 50 } }, WALL_HP = 250;
-var START_CR = 800, WIN_CR = 3000, LOSE_CR = 1900, KILL_CR = 200, MAX_CR = 9000, LOSE_STREAK = 500; // 2연패 +500, 3연패부터 +1000
+var ARMOR = { vest1: { price: 400, ar: 25 }, vest2: { price: 1000, ar: 50 } }, WALL_HP = 250;
+var START_CR = 800, WIN_CR = 3000, LOSE_CR = 1900, KILL_CR = 200, MAX_CR = 9000, LOSE_STREAK = 500, PLANT_CR = 300, SAVE_CR = 1000, OT_CR = 5000; // 2연패 +500, 3연패부터 +1000. 설치하면 공격팀 모두 +300. SAVE_CR: 살아서 진 사람(설치 못 한 공격, 폭발을 못 막은 수비). OT_CR: 연장전 라운드마다
+function loseCr(n) { return LOSE_CR + Math.min(2, n - 1) * LOSE_STREAK; } // n번째로 연달아 진 팀이 받는 크레딧
+function freshAt(rd) { return rd === SWAP || rd >= 2 * SWAP; } // 공수가 바뀌는 라운드와 연장전 라운드는 크레딧, 총, 방탄복, 산 스킬이 처음으로 돌아간다
+function fresh(s) { s.ls = [0, 0]; for (var i in s.pl) { var p = s.pl[i]; p.cr = s.rd >= 2 * SWAP ? OT_CR : START_CR; p.w = 'pistol'; p.wk = p.o = null; p.ar = 0; p.sk = null; } }
 var CD_OK = { bolt: '볼트', haze: '헤이즈', lumi: '루미', sona: '소나', gard: '가드', ember: '엠버', frost: '프로스트', spark: '스파크', iron: '아이언', veil: '베일', arc: '아크', mist: '미스트', fuse: '퓨즈', warden: '워든', howser: '하우저', mirror: '미러', hawk: '호크', grav: '그래비', blink: '블링크', scout: '스카우트', moth: '모스', keel: '킬', ink: '잉크', chime: '차임', ratchet: '래칫', kiln: '킬른', spindle: '스핀들', nacre: '네이커', tally: '탤리', pleat: '플리트', zero: '제로', haru: '하루', ferro: '페로', ordo: '오르도', sumbi: '숨비' }; // 앞 여섯 명은 처음부터 쓰는 캐릭터(index.html의 FREE_CHARS와 짝).  캐릭터 목록. 스킬 내용은 index.html의 CHARS
 var ZERO_AT = typeof S2 !== 'undefined' && S2 ? 0 : Infinity; // 제로(시즌 2에서 5승하면 받는다)를 고를 수 있는 때. 화면은 시즌 2 스위치를, 서버는 prize.js END를 따른다(server.js)
 var HARU_AT = typeof S3 !== 'undefined' && S3 ? 0 : Infinity; // 하루(시즌 3에서 5승): 서버는 pass.js의 시즌 3 시작을 따른다
@@ -261,11 +264,12 @@ function endRound(s, team, why, now) {
   win.forEach(function (m) { ct(s, m, 'r'); if (!m.al) return; ct(s, m, 'sv'); if (win.length > 1 && up.length === win.length) ct(s, m, 'pf'); if (win.length > 1 && up.length === 1) ct(s, m, 'cl'); });
   s.sc[team]++; s.gap = s.gap || [0, 0]; s.gap[1 - team] = Math.max(s.gap[1 - team], s.sc[team] - s.sc[1 - team]); // 가장 크게 뒤졌던 차이
   var ft = feat(s, team), fin = now - (s.fin || 0) < 1000; if (ft) s.ev.push({ q: ++s.seq, t: 'feat', by: '', v: ft });
+  var saved = s.ph !== 'planted' || team === atkTeam(s); // 진 팀이 할 일을 못 하고 살아남았나. 설치까지 한 공격팀은 아니다
   s.rd++; s.ph = 'end'; s.end = now + (fin ? s.fsec * 1000 : 0) + (ft ? 4700 : fin ? 1500 : 4000); // 막킬로 끝났으면 연출을 다 보여 주고, 에이스나 클러치면 그것까지 이어서 보여 준 뒤 다음 라운드로
   s.msg = teamN(s, team) + ' 라운드 승리 (' + why + ')';
   s.ls = s.ls || [0, 0]; s.ls[team] = 0; s.ls[1 - team]++;
-  var lose = LOSE_CR + Math.min(2, s.ls[1 - team] - 1) * LOSE_STREAK; // 연패 보너스: 연달아 질수록 더 받는다
-  for (var i in s.pl) if (s.pl[i].t != null) s.pl[i].cr = Math.min(MAX_CR, s.pl[i].cr + (s.pl[i].t === team ? WIN_CR : lose));
+  var lose = loseCr(s.ls[1 - team]); // 연패 보너스: 연달아 질수록 더 받는다
+  for (var i in s.pl) if (s.pl[i].t != null) s.pl[i].cr = Math.min(MAX_CR, s.pl[i].cr + (s.pl[i].t === team ? WIN_CR : saved && s.pl[i].al ? SAVE_CR : lose));
 }
 
 function hostOf(s) { return s.free && !s.cup && !s.mm ? Object.keys(s.pl).filter(function (k) { return !s.pl[k].bot && (!s.war || warSide(s, s.pl[k]) >= 0); })[0] || '' : ''; } // 방장: 학생 방에 가장 먼저 들어온 사람. 나가면 그다음 사람 (번호는 들어온 순서라 키도 그 순서로 나온다)
@@ -369,7 +373,7 @@ function cupDo(s, e, now) { // 관리자가 하는 일
 function mapIds() { return Object.keys(MAPS).filter(function (k) { return !(GEO && GEO[k] && GEO[k].from > Date.now()); }); } // 지금 열려 있는 맵. 시즌 맵은 index.html MAPS의 from(여는 때)이 지나야 나온다
 function begin(s, want, now) { // 경기 시작. 없는 맵이나 빈 값이면 아무 맵이나
   var ids = mapIds(); s.map = ids.indexOf(want) >= 0 ? want : ids[Math.floor(Math.random() * ids.length)];
-  s.sc = [0, 0]; s.rd = 0; s.gid = now; s.gap = [0, 0]; s.vs = 0; s.gone = []; s.men = [[], []];
+  s.sc = [0, 0]; s.ls = [0, 0]; s.rd = 0; s.gid = now; s.gap = [0, 0]; s.vs = 0; s.gone = []; s.men = [[], []];
   for (var j in s.pl) { s.pl[j].ok = 0; s.pl[j].rc = null; s.pl[j].k = 0; s.pl[j].zk = {}; s.pl[j].d = 0; s.pl[j].as = 0; s.pl[j].sn = s.pl[j].hn = 0; s.pl[j].hw = 1; s.pl[j].cr = START_CR; s.pl[j].w = 'pistol'; s.pl[j].wk = s.pl[j].o = null; s.pl[j].u = 0; s.pl[j].ar = 0; s.pl[j].sk = null; }
   startRound(s, now); // 캐릭터는 대기실에서 고르고, 시작하면 바로 1라운드 준비 시간
 }
@@ -1286,7 +1290,7 @@ function spend(p) { var c = p.clip; if (!c || !(c.pl > 0) || c.w !== p.w) return
 function onSite(s, p) { var g = GEO && GEO[s.map]; return !g || !g.sites || ((p.z || 0) < 44 && g.sites.some(function (o) { return p.x > o.x - 20 && p.x < o.x + o.w + 20 && p.y > o.y - 20 && p.y < o.y + o.h + 20; })); }
 function canWork(s, p) { return p.dive > (s.zt || 0) ? false : p.t === atkTeam(s) ? s.ph === 'live' && !!p.dv && onSite(s, p) : s.ph === 'planted' && on(s, p, s.dev, 60); }
 function workDone(s, p, now) { return now - p.wkS >= (s.ph === 'live' ? 2800 : p.wkH ? 2300 : 4800); }
-function plant(s, p, now) { p.dv = 0; p.wkS = p.wkP = 0; s.hold = null; s.dev = { x: p.x, y: p.y, z: flAt(s, p.x, p.y, p.z) }; s.ph = 'planted'; ct(s, p, 'pl'); s.end = now + 35000; say(s, p.n + ' 님이 장치를 설치했습니다', now); }
+function plant(s, p, now) { p.dv = 0; p.wkS = p.wkP = 0; s.hold = null; s.dev = { x: p.x, y: p.y, z: flAt(s, p.x, p.y, p.z) }; s.ph = 'planted'; ct(s, p, 'pl'); teamOf(s, p.t).forEach(function (m) { m.cr = Math.min(MAX_CR, m.cr + PLANT_CR); }); s.end = now + 35000; say(s, p.n + ' 님이 장치를 설치했습니다', now); }
 function defuse(s, p, now) { p.wkS = p.wkP = 0; ct(s, p, 'df'); endRound(s, p.t, '장치 해체', now); }
 function halfDone(s, now) { s.dev.half = 1; say(s, '장치 해체 절반 완료', now); }
 
@@ -1734,7 +1738,7 @@ function step(s, id, me, evs, now) {
       if (now >= s.end) {
         var top = Math.max(s.sc[0], s.sc[1]), w = top >= WIN && (Math.abs(s.sc[0] - s.sc[1]) >= 2 || s.rd >= 17) ? (s.sc[0] > s.sc[1] ? 0 : 1) : -1; // 5대5가 되면 연장전: 2점 차가 날 때까지, 길어도 17라운드
         if (w >= 0) finish(s, w, '', now);
-        else startRound(s, now);
+        else { if (freshAt(s.rd)) fresh(s); startRound(s, now); if (s.rd === SWAP) say(s, '공수 교대: 크레딧과 총이 처음으로 돌아갑니다', now); }
       }
     }
     else if (s.ph === 'over') { if (now >= s.end) { s.ph = 'lobby'; s.msg = ''; if (s.war || s.mm) dropBots(s); } }
@@ -1772,6 +1776,7 @@ function step(s, id, me, evs, now) {
     rv: s.rv.map(function (o) { return [o.x, o.y, o.r, o.team]; }),
     orb: s.orb || [], tp: pads(s) || [], dw: s.dw || [], hd: s.hd && s.ph !== 'lobby' ? [s.hd.i, Math.max(0, s.hd.at - (s.pz || now)), Math.max(0, s.hd.was + HAND_CD - (s.pz || now))] : undefined, sea: s.sea && (s.ph === 'live' || s.ph === 'planted') ? s.sea.at - (s.pz || now) : undefined, tn: s.tn && (s.ph === 'live' || s.ph === 'planted') && trainMs(s, s.pz || now) >= 0 ? trainMs(s, s.pz || now) : undefined, hg: s.hg ? s.hg.at - (s.pz || now) > HANG_WARN + 500 ? [s.hg.k] : [s.hg.k, Math.max(0, s.hg.at - (s.pz || now))] : undefined, gt: s.gnT && s.gnT.length ? s.gnT.map(function (t) { return Math.max(0, t - (s.pz || now)); }) : undefined, lv: s.lv ? s.lv.ph === 1 || s.lv.ph === 2 ? [s.lv.op, s.lv.k, s.lv.i, s.lv.ph] : [s.lv.op] : undefined, sk: p && p.sk ? p.sk : [0, 0, 0], sl: s.ph === 'prep' && p && p.bl && p.bl.length ? p.bl[p.bl.length - 1].slice(0, 3) : null, gn: (p && p.gn) || [0, null], g2: p && stow(p) ? [stow(p)[0], gunSkin(p, stow(p)), tallyOf(p, gunSkin(p, stow(p)))] : null, // 넣어 둔 총 [총, 스킨, 총에 뜨는 킬수]
     gs: s.ph === 'prep' ? Object.keys(s.pl).filter(function (k) { return s.pl[k].t != null && stow(s.pl[k]); }).map(function (k) { var g = stow(s.pl[k]); return [k, g[0], gunSkin(s.pl[k], g)]; }) : undefined, // 모두의 넣어 둔 총: 화면이 미리 구워 두도록 준비 시간에만
+    nx: s.ph === 'prep' && p && p.t != null ? freshAt(s.rd + 1) ? 0 : loseCr((s.ls ? s.ls[p.t] : 0) + 1) : undefined, // 이번 라운드를 지면 받을 크레딧. 0이면 다음 라운드에 처음으로 돌아간다
     ask: s.ph === 'prep' && p && p.t != null ? Object.keys(s.pl).filter(function (k) { return s.pl[k].t === p.t && s.pl[k].ask; }).map(function (k) { return [k, s.pl[k].ask]; }) : undefined, // 우리 팀의 총 요청 [누가, 무엇을]. 준비 시간에만 보낸다
     kn: s.ph === 'prep' ? Object.keys(s.pl).map(function (k) { return wears(s.pl[k], 'knife'); }).filter(function (k, i, a) { return FIN_SEC[k] && a.indexOf(k) === i; }) : undefined, // 이 방의 마무리 있는 칼 스킨. 손에 든 총과 달리 줄에 없어, 화면이 미리 준비하도록 준비 시간에만 알린다
     ff: p && p.t != null ? [teamOf(s, p.t).filter(function (m) { return !m.bot && m.ff; }).length, teamOf(s, p.t).filter(function (m) { return !m.bot; }).length, p.ff ? 1 : 0] : [0, 0, 0],
