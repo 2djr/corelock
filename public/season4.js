@@ -117,10 +117,10 @@ function draw(x, t, K) {
   const rain = (a, slow = 1) => { x.save(); x.strokeStyle = `rgba(226,255,246,${.55 * a})`; x.lineWidth = 2; x.beginPath(); bits(150, (i, p, q, r) => { const y = ((t * (.55 + r * .5) * slow + q) % 1) * 840 - 60, X = p * 1400 - 40; x.moveTo(X, y); x.lineTo(X - 4, y + 26 + r * 26); }); x.stroke(); x.restore(); };
   const buoy = (px, py, r) => { x.save(); x.translate(px, py); const g = x.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r * 1.05); g.addColorStop(0, '#ffc08a'); g.addColorStop(.45, '#ff7a1f'); g.addColorStop(1, '#a63f08'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); x.strokeStyle = 'rgba(246,234,206,.85)'; x.lineWidth = Math.max(1.2, r * .05); for (const k of [-.62, 0, .62]) { x.beginPath(); x.ellipse(0, 0, Math.abs(k) * r + .1, r, 0, 0, 7); x.stroke(); x.beginPath(); x.ellipse(0, k * r, r * Math.sqrt(1 - k * k), r * .16, 0, 0, 7); x.stroke(); } x.restore(); };
 
-  if (t >= 200) { // 마무리 「숨비소리」
+  if (t >= 200) { // 마무리 「심해왕의 행성」
     if (!K.film()) { bg('whale', 1.3 + (t - 200) * .05, .4, .5); deep(.5); sea(1, 260); bubbles(.8); } fill(INK, 1 - S(t, 200, 200.3)); fade(205.35, 205.6);
   } else if (t >= 105.4) { // 소총 「심해왕의 삼지창」이 0에서 5까지 깨어난다
-    const on = K.film(); if (!on) { bg('heart', 1.3, .5, .4); night(.6); } bubbles(.4, 20); shade(); say('심해왕의 삼지창', 588, 58, { in: 105.7, w: 900, col: ICE }); say('처치할 때마다, 바다가 차오른다', 650, 30, { in: 106.3, w: 700 }); fade(109.15, 109.4);
+    const on = K.film(); if (!on) { bg('heart', 1.3, .5, .4); night(.6); } bubbles(.4, 20); shade(); say('심해왕의 삼지창', 588, 58, { in: 105.7, w: 900, col: ICE }); say('처치할 때마다, 행성이 깨어난다', 650, 30, { in: 106.3, w: 700 }); fade(109.15, 109.4);
   } else if (t >= 100) { // 숨비의 스킬 셋
     const [a, name, txt] = t < 101.6 ? [100, '테왁', '숨어도 부표가 떠오른다'] : t < 103.2 ? [101.6, '깊은 수압', '발밑이 바다 밑이 된다'] : [103.2, '만조', '하늘의 바다가 내려앉는다'];
     if (!K.film()) { bg('heart', 1.2, .5, .4); man('sumbi', 890, 800, 800, { a: 1 }); } shade(); flash(a, .2, '#d8fff0', .5); say(name, 590, 56, { in: a + .05, x: 84, al: 'left', w: 900, col: ICE }); say(txt, 650, 30, { in: a + .2, x: 86, al: 'left', w: 700 });
@@ -167,7 +167,7 @@ function score(put) { // 숨처럼 느리게 부풀었다 가라앉는 낮은 �
   const at = (t, ...a) => put(late(t), ...a); // 50초 기준의 때를 진짜 때로
   put(19, 'pad', 5.6, .07, n(39), n(46), n(55)); [19, 20.6, 22.2].forEach((t, i) => { put(t, 'boom', .7); put(t + .1, 'pluck', .2, n([75, 79, 82][i])); put(t + .4, 'drum', .5); put(t + .8, 'drum', .5); put(t + 1.2, 'drum', .6); }); put(22.4, 'wind', 2, .24, 900); // 스킬 셋
   put(24.4, 'heart', .9); put(24.4, 'pad', 4.2, .09, n(44), n(51), n(60)); for (let i = 1; i < 6; i++) { put(24.65 + i * .6, 'boom', .3 + i * .12); [0, 7, 12].forEach((k, j) => put(24.65 + i * .6 + j * .07, 'pluck', .16, n(67 + i * 2 + k))); } // 소총이 한 단계씩 깨어난다
-  put(56, 'heart', .6); put(56.4, 'wind', 3, .3, 700); put(56.6, 'fall', .5); put(56.8, 'pad', 3, .1, n(36), n(43), n(51), n(55)); put(58.4, 'rise', .9, .35); put(59.3, 'boom', 1.1); put(59.42, 'heart', 1); put(59.88, 'heart', 1); put(60.4, 'boom', .9); put(60.4, 'wind', 1.2, .42, 3000); put(60.4, 'pad', 1.6, .12, n(44), n(56), n(60), n(63)); [80, 84, 87, 92].forEach((k, i) => put(60.5 + i * .2, 'pluck', .18, n(k))); // 마무리: 바다가 내려오고, 삼키고, 심장이 두 번, 숨이 터진다
+  put(56, 'heart', .6); put(56.4, 'fall', 1.2); put(56.4, 'pad', 4.2, .1, n(36), n(43), n(51), n(55)); put(56.9, 'rise', .8, .3); [57.7, 57.95, 58.2].forEach((t, i) => { put(t, 'boom', .8 + i * .15); put(t, 'knock', .8); }); put(58.4, 'wind', 1.7, .42, 1400); put(58.4, 'boom', .6); put(59.2, 'heart', .9); put(60, 'rise', .55, .5); put(60.55, 'boom', 1.2); put(60.55, 'wind', 1, .42, 3000); put(60.55, 'pad', 1.4, .12, n(44), n(56), n(60), n(63)); [80, 84, 87, 92].forEach((k, i) => put(60.65 + i * .18, 'pluck', .18, n(k))); // 마무리: 행성이 내려오고, 가시 셋이 꽂히고, 바다가 쏟아지고, 거꾸로 빨려 올라가 구슬이 된다
   const drip = (t, step, ...ks) => ks.forEach((k, i) => k && at(t + i * step, 'pluck', .15, n(k)));
   at(0, 'pad', 5.4, .06, n(39), n(46), n(51)); at(.3, 'wind', 4.5, .06, 420); drip(1.1, .46, 82, 0, 87, 0, 84, 0, 79);
   at(4.6, 'rise', .4, .2); at(5, 'boom', .8); at(5, 'pad', 4.7, .08, n(44), n(51), n(60)); at(5.2, 'wind', 4, .22, 900); drip(5.6, .4, 75, 80, 84, 87, 0, 84, 80, 0, 82);

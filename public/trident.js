@@ -172,13 +172,13 @@ window.trident = (THREE, H) => {
     // 가시 총열은 처치할수록 벌어지고, 꼬리의 삼지창은 펼쳐진다. 조준하면 눈앞을 비운다
     const fl = P.tail + (z.tail || 0), beat = .015 * Math.sin(t * 1.5) * P.tail, fold = .75 * (1 - fl) + (z.tuck ? mix(.35, 1.1, ads) : 0), sp = .055 * (1 - fl) - (z.jaw || 0); put(PU, mat4([0, .25, -4.4], [0, 0, 0, -sp, 0, 0])); put(PL, mat4([0, .1, -4.4], [0, 0, 0, sp, 0, 0])); put(UP, mat4([0, .06, 1.12], [0, 0, 0, fold + beat, 0, 0])); put(LOW, mat4([0, -.8, 1.4], [0, 0, 0, -.5 * (1 - fl) - beat, 0, 0])); }
   // ---- 훑어보기 ---- 심해왕이 바다 행성을 부린다. 왼손이 구슬을 들어 올려 놓아주면 삼지창이 그것을 붙들고, 처치할수록 같은 의식이 커진다. 총구는 언제나 앞을 본다
-  // 모든 단계: 들어 올림 → 손가락으로 돌림 → 총열에서 번개 세 번 → 바다가 뜯겨 나옴 → 되돌아와 박힘. 번개 때 1 땅이 솟고, 돌림 때 2 돌 껍질이 띠가 되고, 바다가 뜯길 때 3 고래가 뛰어오르고, 4 물이 고리가 되며 작은 행성 셋이 태어나고, 5 행성이 하늘로 날아가 달보다 크게 뜬다
-  const BEAT = { lift: .5, spin: 1.35, zap: [2.15, 2.5, 2.85], sea: 3.3, home: 5.4, back: 6.1 }, SIZE = [1.6, 1.62, 1.62, 1.62, 1.55, 1.55];
+  // 모든 단계: 들어 올림 → 손가락으로 돌림 → 총열에서 번개 세 번 → 바다가 뜯겨 나옴 → 되돌아와 박힘. 번개 때 1 땅이 솟고, 돌림 때 2 돌 껍질이 띠가 되고, 바다가 뜯길 때 1 물기둥이 병풍처럼 서고, 2 물고기 떼가 돌고, 3 고래가 뛰어오르고, 4 물이 고리가 되며 작은 행성 셋이 태어나고, 5 행성이 하늘로 날아가 달보다 크게 뜬다
+  const BEAT = { lift: .5, spin: 1.35, zap: [2.15, 2.5, 2.85], sea: 3.3, home: 5.4, back: 6.1 }, SIZE = [1.5, 2, 2.35, 2.7, 2.7, 1.55]; // SIZE: 바다가 뜯겨 나올 때 행성이 부푸는 크기
   const caught = (z, u, pose, T, a, n) => { const dip = hump(T, a - .02, a + .06, a + .1, a + .6); [.02, -.3, .55, .07, .02, .05].forEach((v, i) => { pose[i] += v * dip; }); z.hit.push([a, .8 + .16 * n]); wave(z, a, 2.8 + .7 * n, VC); wave(z, a + .1, 2 + .5 * n, VC); u.pulse += (1 + .12 * n) * hump(T, a, a + .04, a + .16, a + .8); z.flare = (.55 + .12 * n) * hump(T, a, a + .05, a + .12, a + .6); };
   function rite(n, T, z, u, pose, light) {
-    const B = BEAT, up = hump(T, .1, .7, 5.7, 6.5), big = SIZE[n], far = n > 4 ? sm(T, 3.3, 4.15) * (1 - sm(T, B.home, B.back)) : 0, free = hump(T, B.lift, 1.15, B.home + .1, B.back), bob = free * (1 - far) * Math.sin(T * 2.1) * .05, spun = T - B.spin;
+    const B = BEAT, up = hump(T, .1, .7, 5.7, 6.5), swell = hump(T, 3.2, 3.6, 4.9, 5.4), big = mix(1.5, SIZE[n], swell), more = big - 1.5, far = n > 4 ? sm(T, 3.3, 4.15) * (1 - sm(T, B.home, B.back)) : 0, free = hump(T, B.lift, 1.15, B.home + .1, B.back), bob = free * (1 - far) * Math.sin(T * 2.1) * .05, spun = T - B.spin;
     [-.42, .22, .55, -.05, .02, .05].forEach((v, i) => { pose[i] += v * up; }); pose[3] += .09 * far; z.held = up; // 총구는 앞으로 둔 채 화면 가운데로 온다
-    z.off = [mix(-.35 * free, -1.6, far), mix(1.55 * free + bob, 9.6, far), mix(-.35 * free, -25, far)]; z.size = mix(mix(1, big, free), 10.5, far * far); u.away = free;
+    z.off = [mix(-(.35 + .35 * more) * free, -1.6, far), mix((1.55 + .72 * more) * free + bob, 9.6, far), mix(-(.35 + 1.7 * more) * free, -25, far)]; z.size = mix(mix(1, big, free), 10.5, far * far); u.away = free;
     if (spun > 0) u.slosh = 9 * (1 - Math.exp(-spun * 1.3)); u.life += .25 * free; u.glow += .55 * free; z.more += .8 * hump(T, .3, .6, 1, 1.5);
     wave(z, B.lift, 2); wave(z, B.spin, 2.4 + n * .3);
     // 번개: 총열 끝 둘과 가늠쇠에서 구슬로
@@ -187,10 +187,10 @@ window.trident = (THREE, H) => {
     if (n > 0) u.level = mix(u.level, u.level * .1, hump(T, .6, 1.2, 2.15, 2.95)) + .12 * hump(T, 2.9, 3.1, 3.3, 3.8);
     if (n > 1) { z.belt = hump(T, B.spin, 1.95, B.home - .1, B.back - .1); z.turn = spun * 2.4 + 2 * sm(T, B.home, B.back); }
     // 바다가 뜯겨 나온다: 물방울이 터져 나가 둘레를 돌다가 끌려 돌아온다
-    if (T > B.sea && T < B.back) z.drops = T < 4.7 || n > 3 ? { m: [0, 1], x: sm(T, 3.45, 4.2), k: T - B.sea, n: 150 + n * 22, a: n > 3 ? 1 - sm(T, 4.1, 4.6) : 1 } : { m: [1, 2], x: sm(T, 4.7, B.back), k: T - B.sea, n: 150 + n * 22 }; else if (T > B.spin && T < B.sea) z.drops = { m: [0, 0], x: 0, k: spun * .9, n: 50 + n * 15, a: 1 - sm(T, 2.3, 2.7) };
-    wave(z, B.sea, 4 + n * .6); wave(z, B.sea + .14, 2.8 + n * .4); u.pulse += 1.1 * hump(T, B.sea, B.sea + .05, B.sea + .2, B.sea + .7); z.rays = [(.7 + .16 * n) * hump(T, B.sea, B.sea + .1, 4.1, 5.2), T, 5 + n * .6];
-    if (n > 1) z.shoal = T > 3.4 && T < 6 && { a: hump(T, 3.4, 3.8, 5.4, 5.9), k: T, r: 2.1, x: sm(T, 5.2, 5.9), n: 60 + n * 14 };
-    if (n > 2) { const a = n > 4 ? 3.75 : B.sea; z.whale = T > a && T < 5.45 && { path: LEAP(a, 5.45 - a), T, s: n > 4 ? .95 : .66, a: 1 }; if (n < 5) u.pup = 1 - hump(T, a - .02, a, 5.44, 5.5); z.trail = T > a + .2 && [T, .8 * hump(T, a + .2, a + .6, 5, 5.4)]; }
+    if (T > B.sea && T < B.back) z.drops = T < 4.7 || n > 1 ? { m: [0, 1], x: sm(T, 3.45, 4.2), k: T - B.sea, n: 150 + n * 22, long: n === 1 ? 1 : 0, a: n > 1 ? 1 - sm(T, 3.9, 4.5) : 1 } : { m: [1, 2], x: sm(T, 4.7, B.back), k: T - B.sea, n: 150 + n * 22, long: n === 1 ? 1 : 0 }; else if (T > B.spin && T < B.sea) z.drops = { m: [0, 0], x: 0, k: spun * .9, n: 50 + n * 15, a: 1 - sm(T, 2.3, 2.7) };
+    wave(z, B.sea, 4 + n * .6); wave(z, B.sea + .14, 2.8 + n * .4); u.pulse += 1.1 * hump(T, B.sea, B.sea + .05, B.sea + .2, B.sea + .7); z.rays = [[.3, .55, .8, 1, 1.2, 1.5][n] * hump(T, B.sea, B.sea + .1, 4.1, 5.2), T, 5 + n * .6];
+    if (n === 2 || n > 4) z.shoal = T > 3.4 && T < 6 && { a: hump(T, 3.4, 3.8, 5.4, 5.9), k: T, r: 2.1, x: sm(T, 5.2, 5.9), n: 60 + n * 14 };
+    if (n > 2) { const a = n > 4 ? 3.75 : B.sea; z.whale = T > a && T < 5.45 && { path: LEAP(a, 5.45 - a), T, s: n > 4 ? .95 : n > 3 ? .7 : .95, a: 1 }; if (n < 5) u.pup = 1 - hump(T, a - .02, a, 5.44, 5.5); z.trail = T > a + .2 && [T, .8 * hump(T, a + .2, a + .6, 5, 5.4)]; }
     if (n > 3) { z.p.ring = Math.max(z.p.ring * (1 - free), 0) + (n > 4 ? 1.35 : 1.1) * hump(T, 3.6, 4.4, B.home, B.back); z.worlds = { a: hump(T, 3.5, 4.1, B.home, B.back - .1), k: T }; }
     if (far > 0 || T > 3.2 && n > 4) { z.p.big = 0; const go = hump(T, 3.15, 3.35, 3.5, 3.9); pose[2] -= .5 * go; pose[3] -= .03 * go; z.arc = Math.max(z.arc, hump(T, 4.95, 5.15, B.back - .15, B.back)); z.flare = Math.max(z.flare, 1.1 * go + .8 * hump(T, 4.95, 5.2, 5.9, 6.1)); wave(z, 3.32, 7, MUZ); }
     if (n > 4) z.p.big = 1 - hump(T, .2, .6, 6.5, 7.2); u.storm += .8 * hump(T, 4.95, 5.2, 5.8, 6.1) * (n > 2);
