@@ -1123,10 +1123,11 @@ console.log('규칙 점검 통과');
 }
 
 { // 뛰는 사람에게는 어느 팀이든 우리 편이 파랑(1), 상대가 빨강(0). 관전자에게는 팀 색 그대로
-  const ctx = vm.createContext({ S: null, TEAMN: ['레드', '블루'] });
-  vm.runInContext(html.match(/^const hue = .*/m)[0].replace('const', 'var') + '\n' + html.match(/^const sideName = .*/m)[0].replace('const', 'var'), ctx);
+  const ctx = vm.createContext({ S: null, TEAMN: ['레드', '블루'], cupAt: () => [2, 0] });
+  vm.runInContext(html.match(/^const hue = .*/m)[0].replace('const', 'var') + '\n' + html.match(/^const teamCall = .*/m)[0].replace('const', 'var') + '\n' + html.match(/^const sideName = .*/m)[0].replace('const', 'var'), ctx);
   const see = t => [0, 1].map(q => (ctx.S = { my: { t } }, ctx.hue(q) + ctx.sideName(q))).join();
   assert.equal(see(0), '1우리 팀,0상대 팀'); assert.equal(see(1), '0상대 팀,1우리 팀'); assert.equal(see(null), '0레드 팀,1블루 팀');
+  ctx.S = { my: { t: 0 }, cup: { now: 1, teams: ['1팀', '2팀', '3팀'] } }; assert.equal(ctx.teamCall(0) + ctx.teamCall(1), '3팀1팀'); // 대회에서는 뛰는 사람에게도 알림 글의 이름
   console.log('편 색 점검 통과');
 }
 
@@ -1727,6 +1728,8 @@ console.log('규칙 점검 통과');
     sb.step(s, id.d, {}, [{ t: 'cup', op: 'cam', id: p, v: 'top' }], t); assert.notStrictEqual(see()[1], 'top', '관리자만 고른다');
     assert.deepStrictEqual([...cup('cam', { id: p, v: 'eye' }) && see()], [p, 'eye', 0]); for (let i = 0; i < 30; i++) at(500); assert.strictEqual(see()[0], p, '고른 선수는 그대로');
     cup('cam', { id: 'constructor', v: 'x' }); assert.deepStrictEqual([...see()], [p, 'eye', 0]);
+    cup('cam', { v: 'free', f: [1, 2, 3, .5, -1] }); assert.strictEqual(JSON.stringify(see().slice(1)), '["free",0,[1,2,3,0.5,-1]]', '자유 카메라 자리'); cup('cam', { f: [1, 'x', 3, 4, 5] }); assert.strictEqual(see()[3][1], 2); cup('cam', { v: 'eye' }); assert.strictEqual(see().length, 3);
+    assert.strictEqual(adm().pl.find(o => o[0] === p)[30].length, 3, '관전자는 남은 스킬도 받는다'); assert(sb.step(s, id.a, {}, [], t).pl.every(o => o.length < 31), '뛰는 사람은 받지 않는다');
     s.pl[p].al = false; s.pl[p].kb = q; s.pl[q].al = true; at(500); assert.strictEqual(see()[0], p); at(2000); assert.strictEqual(see()[0], q, '쓰러지면 쓰러뜨린 선수로');
     Object.assign(s.pl[p], { al: true, kb: null }); cup('cam', { auto: 1 }); at(5000); Object.assign(s.pl[p2], { x: s.pl[q].x + 60, y: s.pl[q].y }); s.pl[q].al = true; at(5000); assert([p2, q].includes(see()[0]), '맞붙은 선수로');
     assert.strictEqual(adm().tv, 0); assert.strictEqual(sb.step(s, '', { ...K, tv: 1 }, [], t).tv, 1); sb.step(s, id.d, { tv: 1 }, [], t += 9000); assert.strictEqual(adm().tv, 0, '학생은 중계 창이 될 수 없음');
@@ -1750,7 +1753,7 @@ console.log('규칙 점검 통과');
   use(MAPS); const c = sb, s = c.newRoom(), join = (n, t) => { const id = c.step(s, null, {}, [], 0).id; s.pl[id].t = t; return id; }, A = join('a', 0), B = join('b', 0), C = join('c', 1), V = join('v', null);
   c.begin(s, 'depot', 0); const see = (me, id, o = {}) => c.step(s, me, o, [], 100).pl.find(r => r[0] === id).slice(27), my = c.step(s, A, {}, [], 50), at = s.pl[A];
   c.step(s, A, { sp: my.sp, x: at.x, y: at.y, a: 0, pi: 999, hs: 12 * 16 + 5 }, [], 60);
-  assert.deepStrictEqual([...see(B, A)], [65, 197, 0], '같은 편은 다 본다'); assert.deepStrictEqual([...see(V, A)], [65, 197, 0], '관전자도 다 본다'); assert.deepStrictEqual([...see(C, A)], [65], '적은 탄약을 못 본다');
+  assert.deepStrictEqual([...see(B, A)], [65, 197, 0], '같은 편은 다 본다'); assert.strictEqual(JSON.stringify(see(V, A)), '[65,197,0,[1,1,1]]', '관전자는 남은 스킬까지 다 본다'); assert.deepStrictEqual([...see(C, A)], [65], '적은 탄약을 못 본다');
 }
 { // 장치 위에 떨어진 총: 손이 닿는 거리(75) 어디서든 수비팀의 F는 해체에만 쓰이고, 공격팀은 그대로 바꿔 든다
   const c = vm.createContext({ me: { x: 0, y: 0, z: 0 }, S: { ph: 'planted', atk: 0, my: { t: 1 }, dev: { x: 0, y: 0, z: 0 } }, onIt: (x, y, r) => Math.hypot(x - c.me.x, y - c.me.y) < r });
