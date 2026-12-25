@@ -210,14 +210,14 @@
   .manual div{display:flex;justify-content:space-between;border-bottom:1px solid #ffffff24;padding:10px 0;font-size:14px}
   .manual b{color:var(--ice)}
   .pane .cta{align-self:flex-start}
-  #shop{box-sizing:border-box;width:min(1040px,96vw);border-radius:0;background:#041620ed;border:1px solid #8ccac544;border-top:3px solid #7af6e3;bottom:130px;max-height:calc(100dvh - 212px);overflow:auto}
+  #shop{box-sizing:border-box;width:min(1240px,96vw);border-radius:0;background:#041620ed;border:1px solid #8ccac544;border-top:3px solid #7af6e3;bottom:130px;max-height:calc(100dvh - 212px);overflow:auto}
   #credits{color:#adf9ec;line-height:1.6;white-space:pre-line}
   #sell{margin:6px 0 2px;padding:9px 16px;background:#4a3512;border:1px solid #ffd984;border-radius:1px;color:#ffe6a8;font-weight:700}#sell:hover{background:#6b4d18}
   #ask,#asks button{margin:6px 6px 2px 0;padding:9px 16px;background:#173444;border:1px solid #7af6e3;border-radius:1px;color:#adf9ec;font-weight:700}#ask.on,#asks button{background:#0f5a4c;color:#fff}#asks button:disabled{opacity:.5}
   #guns{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
-  #guns button{text-align:left;background:#173444;border:1px solid #7ef5f127;border-radius:1px;padding:10px}
+  #guns div{display:grid;gap:2px}#guns button{text-align:left;align-content:start;background:#173444;border:1px solid #7ef5f127;border-radius:1px;padding:7px 10px;line-height:1.35}
   #guns button:hover,#guns button.on{background:#245e64;border-color:var(--ice,#74ffdc)}
-  #guns i,#guns span{display:block;font-style:normal;font-size:12px;margin-top:5px;color:#bed1da}
+  #guns i,#guns span{font-style:normal;font-size:12px;color:#bed1da}#guns i{margin-left:8px;white-space:nowrap}#guns span{display:block}
   #guns i{color:#79ffe4}
   #armory{padding:2.4vh var(--pad) 0;gap:1.6vh}
   .vault,.draw,.plate{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
@@ -248,7 +248,7 @@
   .plate b{font-size:22px}.plate p{margin:2px 0 0;color:#cbd9df;font-size:14px;word-break:keep-all}
   #panel #wear{padding:12px 26px;border:1px solid var(--ice);font-weight:800}#panel #wear:disabled{border-color:#5b7480;color:#8fa6b1;opacity:1}#panel #wear.on{background:var(--ice);color:#071927}
   #gunView canvas{position:absolute;object-fit:contain}#gunView #c,#reveal #c{pointer-events:none}
-  #steps{display:flex;gap:5px}#steps[hidden]{display:none}#panel #steps button{flex:1;padding:8px 4px;border:1px solid #ffffff40;background:#0b0b0d;color:#d9d7d3;font-size:13px;white-space:nowrap}#panel #steps [aria-pressed=true]{background:#f1efeb;color:#0b0b0d;border-color:#f1efeb}
+  #steps,#pair{display:flex;gap:5px}#steps[hidden],#pair[hidden]{display:none}#pair small{display:block;opacity:.75;font-size:11px;margin-top:2px;overflow:hidden;text-overflow:ellipsis}#panel #steps button,#panel #pair button{flex:1;padding:8px 4px;border:1px solid #ffffff40;background:#0b0b0d;color:#d9d7d3;font-size:13px;white-space:nowrap}#panel #steps [aria-pressed=true],#panel #pair [aria-pressed=true]{background:#f1efeb;color:#0b0b0d;border-color:#f1efeb}
   #gunRow{display:grid;grid-template-columns:repeat(11,1fr);gap:5px}
   #panel #gunRow button{border:1px solid #91cadd40;background:#0a1c27;font-size:11px;padding-bottom:4px;position:relative;min-width:0;overflow:hidden;white-space:nowrap}
   #gunRow .lock canvas{filter:grayscale(.85) brightness(.45)}#panel #gunRow .on{border-color:#fff}#gunRow .worn:after{content:"장착";position:absolute;top:2px;left:2px;background:var(--ice);color:#071927;font-size:10px;padding:1px 4px}
@@ -610,7 +610,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <div class="draw"><div><b id="coreN"></b><small>경기에서 이기면 100, AI 상대는 20</small></div><button class="cta tk" id="tick2"></button><button class="cta tk" id="tick3"></button><button class="cta tk" id="tick4"></button><button class="cta tk" id="tick5"></button><button class="cta" id="draw1"></button><button class="cta" id="draw10"></button></div></div>
 <p id="backP" role="status" hidden></p><div class="gift" id="gift" hidden><canvas id="giftPic"></canvas><div><small>한정판 신화 스킨</small><b id="giftName"></b><p id="giftDesc"></p></div><button class="cta" id="claim">무료로 받기</button></div>
 <div class="racks"><div id="lines"></div>
-<div class="show"><div id="gunView"></div><div id="steps" role="group" aria-label="단계와 마무리 미리 보기" hidden></div><div class="plate"><div><b id="gunName"></b><p id="gunDesc"></p></div><button id="wear"></button></div><div id="gradBox" hidden></div><div id="gunRow"></div></div></div>
+<div class="show"><div id="gunView"></div><div id="steps" role="group" aria-label="단계와 마무리 미리 보기" hidden></div><div class="plate"><div><b id="gunName"></b><p id="gunDesc"></p></div><button id="wear"></button></div><div id="pair" role="group" aria-label="같은 종류의 두 총" hidden></div><div id="gradBox" hidden></div><div id="gunRow"></div></div></div>
 <div id="odds"></div>
 </section>
 <div id="reveal" role="dialog" aria-modal="true" aria-label="뽑기 결과"><canvas id="pull"></canvas><div id="pullName"></div><button class="cta" id="pullSkip">건너뛰기</button><div id="cards"></div><div class="actions"><button class="cta" id="again"></button><button class="cta" id="revealOk">확인</button></div></div>
@@ -684,6 +684,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <script defer src="apexfin.js"></script>
 <script defer src="apexshow.js"></script>
 <script defer src="hands.js"></script>
+<script defer src="twins.js"></script>
 <script defer src="park.js"></script><script defer src="tower.js"></script><script defer src="market.js"></script><script defer src="isle.js"></script>
 <script defer src="reaper.js"></script>
 <script defer src="requiem.js"></script>
@@ -1565,7 +1566,7 @@ const SRC = { burn: '화염', boom: '폭발', knife: '칼', fall: '잔해', ferr
 
 // 총 성능. 가격과 피해량은 rules.js의 WEAPONS와 같아야 한다 (실제 판정은 서버 값).
 // gap: 발사 간격(초), auto: 누르고 있으면 연사, n: 한 번에 나가는 탄알 수, len: 화면 속 총 길이
-const WEAPONS = { // 상점에 값이 싼 순서로 나온다 (숫자 키 1~9, 0)
+const WEAPONS = { // 상점에 값이 싼 순서로 나온다 (숫자 키 1~9, 0). b로 끝나는 다섯은 같은 종류의 두 번째 총(TWIN)이고 짝과 한 칸, 한 키를 함께 쓴다
   // 총마다 다른 특징: b = 한 번 당기면 나가는 발수(점사), kick = 한 발마다 총구가 튀는 정도, mv = 움직일 때 퍼짐 배수, heavy = 들었을 때 이동 속도 배수, settle = 쏠수록 탄이 모임. 거리별 피해(fo)와 방벽 피해(wall)는 rules.js
   pistol:  { name: '스팅 권총',   price: 0,    dmg: 26,  gap: 0.35, auto: false, mag: 12, rl: 1.4, spread: 0.02,  range: 1000, n: 1, len: 0.6, kick: 0.018, desc: '기본 총. 한 발씩 끊어 쏜다' },
   burst:   { name: '스피터 점사 권총', price: 500, dmg: 16, gap: 0.45, auto: false, mag: 18, rl: 1.6, spread: 0.035, range: 800, n: 1, len: 0.7, b: 3, kick: 0.012, desc: '한 번 당기면 3발이 연달아 나간다. 싸고 빠르지만 한 발은 약하고 멀면 더 약해진다' },
@@ -1576,6 +1577,11 @@ const WEAPONS = { // 상점에 값이 싼 순서로 나온다 (숫자 키 1~9, 0
   rifle:   { name: '랜서 소총',   price: 2900, dmg: 34,  gap: 0.13, auto: true,  mag: 25, rl: 2.0, spread: 0.03,  range: 1200, n: 1, len: 1.1, desc: '정확한 연사. 세 발이면 처치' },
   dmr:     { name: '마크스맨 반자동 저격총', price: 3200, dmg: 60, gap: 0.4, auto: false, mag: 10, rl: 2.2, spread: 0.05, range: 1600, n: 1, len: 1.3, kick: 0.036, desc: '조준경이 달렸고 빠르게 이어 쏜다. 몸 두 발, 머리 한 발. 정지하면 조준경 없이도 정확' },
   lmg:     { name: '불워크 기관총',  price: 3600, dmg: 30, gap: 0.1, auto: true, mag: 60, rl: 3.6, spread: 0.1, range: 1200, n: 1, len: 1.4, heavy: 0.85, settle: 1, desc: '60발을 오래 퍼붓는다. 이동 사격 시 처음엔 퍼지지만 쏠수록 탄이 모이고 방벽을 두 배로 빨리 부순다. 무거워서 느리고 장전이 길다' },
+  sniperb: { name: '핀치 경량 저격총', price: 950, dmg: 80, gap: 1.1, auto: false, mag: 5, rl: 2.4, spread: 0.08, range: 1500, n: 1, len: 1.3, kick: 0.05, desc: '싸고 이어 쏘기가 빠르다. 머리는 한 발, 몸은 두 발' },
+  smgb:    { name: '호넷 정밀 기관단총', price: 1100, dmg: 20, gap: 0.12, auto: true, mag: 24, rl: 2, spread: 0.05, range: 1000, n: 1, len: 0.9, desc: '느리게 쏘지만 더 멀리까지 정확하다' },
+  lmgb:    { name: '테리어 경기관총', price: 1600, dmg: 21, gap: 0.1, auto: true, mag: 45, rl: 3, spread: 0.11, range: 1000, n: 1, len: 1.2, heavy: 0.93, settle: 1, desc: '싸고 가볍다. 쏠수록 탄이 모인다. 한 발은 약하다' },
+  shotgunb: { name: '래틀 연발 산탄총', price: 2200, dmg: 9, gap: 0.32, auto: true, mag: 7, rl: 2.6, spread: 0.2, range: 400, n: 6, len: 1, kick: 0.03, desc: '누르고 있으면 이어서 나간다. 한 발은 약하다' },
+  rifleb:  { name: '위스퍼 소음 소총', price: 2900, dmg: 29, gap: 0.1, auto: true, mag: 30, rl: 2.2, spread: 0.028, range: 1200, n: 1, len: 1.2, hush: 1, desc: '조용해서 멀면 총소리가 안 들린다. 빠르지만 멀면 약해진다' },
   sniper:  { name: '롱샷 저격총',  price: 5000, dmg: 120, gap: 2.0,  auto: false, mag: 5,  rl: 2.6, spread: 0.07,  range: 1800, n: 1, len: 1.5, kick: 0.07, desc: '한 발에 처치. 오른쪽 클릭으로 조준경 (정지하면 조준경 없이도 정확)' },
 };
 
@@ -2041,6 +2047,9 @@ function trade(bag, d, BOOK, st, ids, rnd = Math.random, now = Date.now()) {
   }
   return null;
 }
+// 같은 종류의 두 번째 총. 스킨은 짝이 되는 총의 것(own의 열쇠)을 함께 쓰고, 같은 스킨을 둘에 함께 끼우지는 못한다. rules.js의 TWIN과 같다
+const TWIN = { smgb: 'smg', shotgunb: 'shotgun', rifleb: 'rifle', lmgb: 'lmg', sniperb: 'sniper' }, kin = w => TWIN[w] || w, twinOf = w => TWIN[w] || (w + 'b' in TWIN ? w + 'b' : '');
+const putOn = (bag, w, k) => { if (bag.eq[twinOf(w)] === k) delete bag.eq[twinOf(w)]; bag.eq[w] = k; };
 // SKINS-END
 
 // ---- 스킨 무늬: 사방으로 이어지는 512칸 그림 한 장. 두 번째 판(gl)에 흰색으로 칠한 곳은 그늘에서도 스스로 빛난다 ----
@@ -2436,13 +2445,14 @@ function skinKill(x, y, k, age, life, e) {
   }
   const n = 4 + T * 2, geo = T > 1 ? octGeo : unitBox; for (let i = 0; i < n; i++) { const a = i * TAU / n + age * (T > 2 ? 3 : 1), r = 8 + out * (T > 2 ? 34 : 24), m = reMesh(geo, gmat(c[i % 2 ? 2 : 3])), w = (1.6 + T * .3) * op + .01; m.scale.set(w, T > 1 ? w * 3.4 : w, w); m.position.set(x + Math.cos(a) * r, f + 8 + (T > 2 ? t * 70 : Math.sin(Math.min(1, t * 1.1) * Math.PI) * (16 + i % 3 * 8)) + (i % 3) * 5, y + Math.sin(a) * r); m.rotation.set(T > 2 ? 0 : age * 6, a, 0); dyn.add(m); }
 }
-const GUNX = { burst: [-5.3], magnum: [-6.6], carbine: [-6.8, -4], dmr: [-9.1, -4.5], lmg: [-9.6, -5], pistol: [-4.2], smg: [-6, -3.4], shotgun: [-7.8, -4], rifle: [-8.5, -4.5], sniper: [-10.6, -4.6], knife: [0] }; // [총구 위치, 왼손이 받치는 위치]
+const GUNX = { smgb: [-7.4, -3.4], shotgunb: [-8.6, -4], rifleb: [-10.2, -4.5], lmgb: [-10.4, -5], sniperb: [-11.4, -4.6], burst: [-5.3], magnum: [-6.6], carbine: [-6.8, -4], dmr: [-9.1, -4.5], lmg: [-9.6, -5], pistol: [-4.2], smg: [-6, -3.4], shotgun: [-7.8, -4], rifle: [-8.5, -4.5], sniper: [-10.6, -4.6], knife: [0] }; // [총구 위치, 왼손이 받치는 위치]
 // 길이, 손 위치와 발사 원점은 게임 규칙과 독립된 시각 좌표.
 const series={
   pistol:['#dddacc','#ff5536',.86],burst:['#506777','#77ffde',.88],magnum:['#a88a62','#ffd976',1.05],
   rifle:['#5d6a78','#ff7a22',1],smg:['#335261','#25eadc',.92],carbine:['#657375','#acff54',.93],
   shotgun:['#952e24','#ffab31',1.12],dmr:['#566553','#ffc749',.94],sniper:['#cad5d6','#56c7fb',1.03],
-  lmg:['#b4894f','#ffb234',1.24],knife:['#dae6e8','#ff4e27',1]
+  lmg:['#b4894f','#ffb234',1.24],
+  smgb:['#7a5f34','#ffd447',.9],shotgunb:['#5b6a4a','#ff6a3d',1.1],rifleb:['#3d4450','#8f9dff',.98],lmgb:['#6d5a4a','#ff9b4a',1.12],sniperb:['#7c8a6a','#ffe08a',.96],knife:['#dae6e8','#ff4e27',1]
 };
 // ---- 사진 총: 기준 그림에서 뜬 입체 조각(relief.js, tools/relief.py가 만든다)을 총마다 길이에 맞춰 늘이고 줄여 붙인다. 좌표는 그림의 픽셀이고 83픽셀이 길이 1 ----
 const unpack = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
@@ -2601,6 +2611,7 @@ function castGun(w, R, k, detail, { g, part, slab, tube, moving, end, grip, len 
 }
 const castSkins = {}, castSkin = k => castSkins[k] || (castSkins[k] = Object.assign(new THREE.MeshLambertMaterial({ color: SKINS[k - 1].c[0] }), { userData: { gloss: .3, pat: 1 } }));
 function gunModel(w,n=99,k=0){ // n: 99 내 손, 50 가까이 있는 남의 총, 4 멀리 있는 총
+  if(TWIN[w])return twinModel(w,n,k);
   const sk=SKINS[k-1],g=new THREE.Group(),[paint,stripe,width]=series[w], [end,grip]=GUNX[w],len=-end, long=!!grip, detail=n>50?2:n>4?1:0, shell=sk&&SHELL[sk.deco], h=shell&&shellOf(w,shell);
   const dark=pm(sk?sk.c[1]:'#16212a',.44,.42),steel=pm(sk&&sk.t>4?'#30363d':sk?sk.c[0]:'#465563',.32,.7),ceramic=sk?patMats[sk.t]:pm(paint,.39,.35),body=sk?ceramic:dark,mark=sk?.t>4?ceramic:pm(sk?sk.c[2]:stripe,.3,.25),rubber=pm(shell?mixC(sk.c[1],'#10131c',.5):'#10131c',.82,0),magM=sk&&sk.t?ceramic:steel,light=sk&&sk.t>2?pulseMat(sk.c[3]):gmat(sk?sk.c[3]:stripe),inlay=sk&&sk.t>4?steel:light,brass=pm(sk&&sk.t<5?sk.c[2]:'#c8954a',.28,.7),frame=w==='smg'||w==='carbine'||w==='dmr';
   let into=g;
@@ -2722,6 +2733,14 @@ function gunModel(w,n=99,k=0){ // n: 99 내 손, 50 가까이 있는 남의 총,
     if(!shell)for(let i=0;i<3;i++)slab(steel,.98,.06,.16,0,.59,2.05+i*.23);
   }
   return g;
+}
+const twinGun = window.twinGuns(THREE), tipless = k => SKINS[k - 1]?.t > 5, endOf = (w, k) => GUNX[tipless(k) ? kin(w) : w][0]; // 시즌 총은 처치할 때마다 모양이 자라므로 장치를 달지 않고 그대로 쓴다. endOf: 총구 위치
+function twinModel(w, n, k) { // 두 번째 총: 기본과 일반 스킨은 새 몸, 희귀부터는 짝의 스킨 모형에 총구 장치만 단다
+  const sk = SKINS[k - 1], own = !(sk?.t > 0), g = own ? new THREE.Group() : gunModel(kin(w), n, k), [paint, stripe, width] = series[w], [end, grip] = GUNX[w], detail = n > 50 ? 2 : n > 4 ? 1 : 0; let into = g; if (own) { g.scale.x = width; g.userData.movers = []; }
+  const part = (geo, m, x, y, z) => { const a = new THREE.Mesh(geo, m); a.position.set(x, y, z); into.add(a); return a; }, slab = (m, a, b, d, x, y, z, r = .12) => part(rbox(a, b, d, r), m, x, y, z), tube = (m, r, d, x, y, z) => { const t = part(detail ? discGeo : unitCyl, m, x, y, z); t.scale.set(r, r, d); return t; };
+  const moving = (name, p, fn) => { const o = new THREE.Group(), was = into; o.position.set(...p); g.add(o); into = o; fn(); into = was; for (const c of o.children) c.position.sub(o.position); Object.assign(o.userData, { anim: PARTS[name], fit: 1 }); g.userData.movers.push(o); };
+  const m = { dark: pm(sk ? mixC(sk.c[1], '#10131c', .35) : '#1a1f28', .44, .42), steel: pm(sk ? mixC(sk.c[0], '#3a424c', .5) : '#4a5562', .32, .7), mark: pm(sk ? sk.c[2] : stripe, .3, .25), rubber: pm('#12151c', .82, 0), light: gmat(sk ? sk.c[3] : stripe), brass: pm('#c8954a', .28, .7), glass: pm('#187887', .09, .32), paint: own && (sk ? patMats[0] : pm(paint, .39, .35)) };
+  if (!tipless(k)) twinGun(w, { part, slab, tube, moving, end, grip, detail, m }); return g;
 }
 const vm = new THREE.Group(), flashM = new THREE.Mesh(smokeGeo, tracerMat); camera.add(vm); vm.scale.setScalar(.64);
 let insT=0,slashAt=-1e9,slashHit=0,slashN=0,shotAt=-1e9,shotN=0,gunPose=[0,0,0,0,0,0],held1P; const HIP = .03; // 총을 들었을 때의 돌림: 총구가 멀리 조준점에서 만난다
@@ -2857,7 +2876,7 @@ function bakeParts(root, bones, skip, minSize = 0, keep) { // minSize보다 작�
         if (painted) { // 무늬 좌표: 면이 향한 쪽에서 곧게 비춘 자리 (4칸마다 되풀이)
           const e = positions.length - 3, X = positions[e], Y = positions[e+1], Z = positions[e+2], nx = Math.abs(normals[e]), ny = Math.abs(normals[e+1]), nz = Math.abs(normals[e+2]);
           if (own2 && o.geometry.userData.uv) uvs.push(a.uv.getX(i), a.uv.getY(i)); else uvs.push((nz > nx && nz > ny ? X : Z)/4, (ny > nx && ny >= nz ? X : -Y)/4); pat.push(o.material.userData.pat || 0);
-          if (own2 && (own2.requiem || own2.sun || own2.edge)) { const q = a.fe; fe.push(q ? q.getX(i) : 0, q ? q.getY(i) : 0, q ? q.getZ(i) : 0, q ? q.getW(i) : 0); if (own2.pivot) pv.push(a.pv.getX(i), a.pv.getY(i), a.pv.getZ(i), a.pv.getW(i)); } // 레퀴엠과 태양 불사조의 깃털이 움직이는 자리
+          if (own2 && (own2.requiem || own2.sun || own2.edge)) { const q = a.fe, z = own2.edge ? 1 : 0; fe.push(q ? q.getX(i) : z, q ? q.getY(i) : z, q ? q.getZ(i) : z, q ? q.getW(i) : z); if (own2.pivot) pv.push(a.pv.getX(i), a.pv.getY(i), a.pv.getZ(i), a.pv.getW(i)); } // 레퀴엠과 태양 불사조의 깃털이 움직이는 자리
         }
       }
       const count = index ? index.count : a.position.count, flip = m.determinant() < 0;
@@ -2899,11 +2918,11 @@ const coronaFor = (deco, [at, size, wide]) => { const [, , key, R, a, b, o1] = C
 // 화소가 무거운 초월 총은 늘 화면에 보이는 왼쪽 겉면의 삼각형부터 그려, 가려질 안쪽을 칠하지 않는다. back: 뒤에서 비스듬히 보는 총은 뒤쪽(+z)도 그만큼 먼저
 const nearFirst = (g, back = 0) => { const I = g.index.array, p = g.attributes.position, at = i => p.getX(i) - back * p.getZ(i), x = i => at(I[i]) + at(I[i + 1]) + at(I[i + 2]); g.setIndex(Array.from({ length: I.length / 3 }, (_, i) => [x(i * 3), i * 3]).sort((a, b) => a[0] - b[0]).flatMap(([, i]) => [I[i], I[i + 1], I[i + 2]])); return g; };
 function bakeGun(w, k) {
-  const g = gunModel(w, 99, k), root = painted(new THREE.Group(), k, castOf(k)), movers = g.userData.movers.map(o => { o.parent.remove(o); return o; }), held = new THREE.Group(), wide = g.scale.x, bake = castOf(k)?.apex ? o => nearFirst(bakeParts(o), castOf(k).back) : bakeParts; root.add(g);
+  const g = gunModel(w, 99, k), root = painted(new THREE.Group(), k, castOf(k)), movers = g.userData.movers.map(o => { o.parent.remove(o); return o; }), held = new THREE.Group(), wide = g.scale.x, bake = castOf(k)?.apex ? o => nearFirst(bakeParts(o), castOf(k).back) : bakeParts, w0 = kin(w); root.add(g);
   const gun = new THREE.Mesh(bake(root), k ? handMat(k) : heldMaterial); held.add(gun); held.userData.gun = gun;
   for (const o of movers) { const u = o.userData, p = o.position.clone(); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(u.fit ? wide : 1, 1, 1); if (u.fit) p.x *= wide; const m = new THREE.Mesh(bake(painted(o, k, castOf(k))), gun.material); m.userData = { anim: u.anim, base: p, thin: u.thin || 1, pearl: u.pearl }; if (castOf(k)?.moon) m.geometry.setAttribute('bz', new THREE.Float32BufferAttribute(new Float32Array(m.geometry.attributes.position.count).fill(p.z), 1)); gun.add(m); }
-  if (k && SKINS[k - 1].t > 1) gun.add(auraFor(gun, k)); for (const m of kitOf(k)?.extra?.(w) || []) gun.add(m); if (g.userData.eye) gun.add(coronaFor(SKINS[k - 1].deco, g.userData.eye));
-  held.userData.eye = g.userData.eye?.[0]; if (castOf(k)?.requiem) gun.add(RQ.panel(w), RQ.vial(w));
+  if (k && SKINS[k - 1].t > 1) gun.add(auraFor(gun, k)); for (const m of kitOf(k)?.extra?.(w0) || []) gun.add(m); if (g.userData.eye) gun.add(coronaFor(SKINS[k - 1].deco, g.userData.eye));
+  held.userData.end = endOf(w, k); held.userData.eye = g.userData.eye?.[0]; if (castOf(k)?.requiem) gun.add(RQ.panel(w0), RQ.vial(w0));
   held.userData.at = g.userData.at && ((...a) => { const p = g.userData.at(...a); p[0] *= wide; return p; });
   held.userData.hands = []; held.userData.hold = (i, base) => (held.userData.grips ||= gripGun(held, w, SUIT.bolt, k))[i][base ? 'hold' : 'now']; // 무기고에는 손이 없으니 둘러볼 때 처음 센다
   return held;
@@ -3103,8 +3122,8 @@ const APEX_SHOW = {
     light.surge = T > 6.5 ? sweep((T - 6.5) * 1.4) : T < 1 ? sweep(T) : 99;
   },
 };
-function gunMotion(w, T, { k = 0, eq = 1, ins = 0, rl = 0, since = 9, shots = 0, kick = 0, ads = 0, pow = 5, sk = '', kill = 9, ammo, ev, zh, show }) {
-  const long = !!GUNX[w][1], knife = w === 'knife', end = knife ? -5.3 : GUNX[w][0], grip = GUNX[w][1] || -1, st = { ...REST, mag: [0, 0, 0, 0, 0, 0, 1], kick, ads, pow, eq, rl, since, shots, kill, sec: ins * INS[T] }, pose = [0, 0, 0, 0, 0, 0], body = [0, 0, 0, 0, 0, 0], left = [0, 0, 0, 0], right = [0, 0, 0], light = { surge: 99, cut: -99 }, add = (a, b) => b.forEach((v, i) => { a[i] += v; }), sweep = t => 3.5 + (end - 4.5) * t; // body [돌림 셋, 옮김 셋]
+function gunMotion(gun, T, { k = 0, eq = 1, ins = 0, rl = 0, since = 9, shots = 0, kick = 0, ads = 0, pow = 5, sk = '', kill = 9, ammo, ev, zh, show }) {
+  const w = kin(gun), long = !!GUNX[w][1], knife = w === 'knife', end = knife ? -5.3 : GUNX[T > 5 ? w : gun][0], grip = GUNX[w][1] || -1, st = { ...REST, mag: [0, 0, 0, 0, 0, 0, 1], kick, ads, pow, eq, rl, since, shots, kill, sec: ins * INS[T] }, pose = [0, 0, 0, 0, 0, 0], body = [0, 0, 0, 0, 0, 0], left = [0, 0, 0, 0], right = [0, 0, 0], light = { surge: 99, cut: -99 }, add = (a, b) => b.forEach((v, i) => { a[i] += v; }), sweep = t => 3.5 + (end - 4.5) * t; // body [돌림 셋, 옮김 셋]
   let showLeft = !knife;
   if (T > 5) return kitOf(k).motion({ w, st, keyAt, bump, eq, ins, rl, since, shots, kick, ads, kill, ammo, ev, zh, show, end, M: [-.4, -.8, -2.2 - grip], B: [-.5, 1.1, -1.2 - grip] }); // 시즌 총은 단계마다 제 움직임이 있다(zero.js, inverse.js)
   st.drum = shots * TAU / 6 - Math.max(0, 1 - since / .18) * TAU / 6;
@@ -3146,7 +3165,7 @@ function gunMotion(w, T, { k = 0, eq = 1, ins = 0, rl = 0, since = 9, shots = 0,
     if (T > 1) { const m = bump(ins, .26, .8); st.open = 1 + m * .06 * T; st.wing = m * .16 * T; st.burst = m * (T - 1) * .5; light.surge = sweep(((ins * (T + 1)) % 1) * 1.3 - .1); } L.fx?.(ins, s, st, light, sweep);
   }
   if (!rl && !ins && eq >= 1) { // 쏜 뒤의 손동작: 산탄총 펌프, 저격총 노리쇠
-    if (w === 'shotgun') st.rack = bump(since, .16, .52); if (w === 'sniper') { st.rack = bump(since, .3, .95); st.lift = bump(since, .2, 1.05); add(right, [.35 * st.lift, .95 * st.lift, -.8 * st.lift + st.rack]); add(pose, [0, .1 * st.lift, 0, .1 * st.lift, 0, .16 * st.lift]); }
+    if (gun === 'shotgun') st.rack = bump(since, .16, .52); if (w === 'sniper') { const q = gun === w ? 1 : .8; st.rack = bump(since, .3 * q, .95 * q); st.lift = bump(since, .2 * q, 1.05 * q); add(right, [.35 * st.lift, .95 * st.lift, -.8 * st.lift + st.rack]); add(pose, [0, .1 * st.lift, 0, .1 * st.lift, 0, .16 * st.lift]); }
     if (T > 4 && since < .34) light.surge = 3.5 + (end - 4.5) * since / .3; // 쏠 때마다 빛이 꼬리에서 총구로 달린다
     if (T > 1 && kick > .02) add(body, [0, 0, Math.sin(shots * 2.4) * kick * .05 * T]);
   }
@@ -3273,11 +3292,11 @@ function showOf(k) { // 셋까지만 들고 있는다. 판이 시작되기 전�
   const f = p.make(), root = new THREE.Group(); root.add(f.q.mesh, ...f.x.map(o => o.m)); root.matrixAutoUpdate = false; shows.set(k, s = { p, f, q: f.q, root }); return s;
 }
 const GQ = new THREE.Quaternion(), GP = new THREE.Vector3(), GS = new THREE.Vector3(), GA = new THREE.Vector3(), GU = new THREE.Vector3(), GV = new THREE.Vector3();
-function showFrame(held, k, w, T, cam) { const kit = held.userData.kit || k && (T > 0 || kitOf(k)?.own) && kitOf(k); if (kit?.stage) { kit.stage(held, w, k ? T : kit.own ? -1 : 0, cam, cam === boothCam, SUIT[heldCharacter] || SUIT.bolt); held.userData.kit = k && (T > 0 || kit.own) ? kit : null; } // 총의 가운데에 화면을 바라보게 세운다. T가 0이면 치운다
+function showFrame(held, k, w, T, cam) { const kit = held.userData.kit || k && (T > 0 || kitOf(k)?.own) && kitOf(k); if (kit?.stage) { kit.stage(held, kin(w), k ? T : kit.own ? -1 : 0, cam, cam === boothCam, SUIT[heldCharacter] || SUIT.bolt); held.userData.kit = k && (T > 0 || kit.own) ? kit : null; } // 총의 가운데에 화면을 바라보게 세운다. T가 0이면 치운다
   const s = T > 0 && k ? showOf(k) : null; if (onShow && (onShow !== s || s.root.parent !== held)) { onShow.root.removeFromParent(); onShow = null; } if (!s) return; if (!onShow) { held.add(s.root); onShow = s; }
   const gun = held.userData.gun, end = w === 'knife' ? -5.3 : GUNX[w][0], tail = GUNX[w][1] ? 3.6 : 1.2, len = tail - end, px = .0262 * Math.max(.66, Math.min(1.05, len / 11.5)); held.updateWorldMatrix(true, false); gun.updateWorldMatrix(false, false); cam.updateWorldMatrix(true, false);
   cam.getWorldQuaternion(GQ); GP.set(0, 0, (end + tail) / 2).applyMatrix4(gun.matrixWorld); const u = px * GS.setFromMatrixScale(held.matrixWorld).x; s.root.matrix.copy(held.matrixWorld).invert().multiply(M4a.compose(GP, GQ, GS.set(u, u, u))); s.root.matrixWorldNeedsUpdate = true;
-  GQ.invert(); const spot = (X, Y, e = 1) => held.userData.at ? GS.set(...held.userData.at(X, Y, e)).applyMatrix4(gun.matrixWorld).sub(GP).applyQuaternion(GQ).divideScalar(u).toArray() : [0, 0, 0]; GA.set(0, 0, -1).transformDirection(gun.matrixWorld).applyQuaternion(GQ); GU.set(0, 1, 0).addScaledVector(GA, -GA.y).normalize(); GV.crossVectors(GA, GU); const L = len / px, G = { L, spot, ...(kit?.marks?.(w)), eye: held.userData.eye, pt: (x, y, z) => GS.set(x, y, z).applyMatrix4(gun.matrixWorld).sub(GP).applyQuaternion(GQ).divideScalar(u).toArray(), k: L / 440, a: GA, u: GU, at: (l, r, th) => { const c = Math.cos(th) * r, d = Math.sin(th) * r; return [GA.x * l * L / 2 + GU.x * c + GV.x * d, GA.y * l * L / 2 + GU.y * c + GV.y * d, GA.z * l * L / 2 + GU.z * c + GV.z * d]; } };
+  GQ.invert(); const spot = (X, Y, e = 1) => held.userData.at ? GS.set(...held.userData.at(X, Y, e)).applyMatrix4(gun.matrixWorld).sub(GP).applyQuaternion(GQ).divideScalar(u).toArray() : [0, 0, 0]; GA.set(0, 0, -1).transformDirection(gun.matrixWorld).applyQuaternion(GQ); GU.set(0, 1, 0).addScaledVector(GA, -GA.y).normalize(); GV.crossVectors(GA, GU); const L = len / px, G = { L, spot, ...(kit?.marks?.(kin(w))), eye: held.userData.eye, pt: (x, y, z) => GS.set(x, y, z).applyMatrix4(gun.matrixWorld).sub(GP).applyQuaternion(GQ).divideScalar(u).toArray(), k: L / 440, a: GA, u: GU, at: (l, r, th) => { const c = Math.cos(th) * r, d = Math.sin(th) * r; return [GA.x * l * L / 2 + GU.x * c + GV.x * d, GA.y * l * L / 2 + GU.y * c + GV.y * d, GA.z * l * L / 2 + GU.z * c + GV.z * d]; } };
   s.q.reset(); s.p.pose(s.f, T, G); s.q.pose(); for (const o of s.f.x) o.u.T.value = T;
 }
 const freeGun = held => { if (onShow?.root.parent === held || held.userData.kit) showFrame(held, 0); held.traverse(m => m.geometry?.dispose()); };
@@ -3311,7 +3330,7 @@ const GRASP = {
   dmr: [RIGHT, under([.74, .08, -.66], [-.2, -.98, 0], 0, [-.5, -.3, 0, -.2, .2])],
   sniper: [RIGHT, under([.8, .06, -.6], [-.12, -.99, 0], 0, [-.5, -.3, 0, -.2, .2])],
   lmg: [RIGHT, under([.78, .1, -.62], [-.22, -.97, 0], 0, [-.5, -.3, 0, -.2, .2])],
-}; GRASP.burst = GRASP.magnum = GRASP.pistol;
+}; GRASP.burst = GRASP.magnum = GRASP.pistol; for (const w in TWIN) GRASP[w] = GRASP[TWIN[w]];
 const HAND = 1.28, PALM = new THREE.Vector3(0, -.3, -.62).multiplyScalar(HAND); // 총을 쥐는 손의 크기, 손목에서 손바닥 가운데까지
 const FIRM = Object.values(PARTS), gunTris = (gun, p, r = 3.4) => { const o = []; for (const m of [gun, ...gun.children]) { const g = m.geometry, a = g?.attributes.position, I = g?.index?.array; if (!m.isMesh || !I || !a || m.userData.fx || !g.attributes.normal || m !== gun && !FIRM.includes(m.userData.anim)) continue; const b = m === gun ? [0, 0, 0] : m.userData.base.toArray(), A = a.array; for (let i = 0; i < I.length; i += 3) { const x = I[i] * 3; if (g.attributes.pv && (g.attributes.fe.getX(I[i]) > 4 || g.attributes.gloss.getX(I[i]) < 0)) continue; /* 5단계의 칼날과 빛줄은 쥐는 자리가 아니다 */ if (Math.abs(A[x] + b[0] - p.x) > r || Math.abs(A[x + 1] + b[1] - p.y) > r || Math.abs(A[x + 2] + b[2] - p.z) > r) continue; for (let j = 0; j < 3; j++) { const q = I[i + j] * 3; o.push(A[q] + b[0], A[q + 1] + b[1], A[q + 2] + b[2]); } } } return o; };
 // 이 총을 쥔 두 손 [오른손, 왼손]. hand.hold: 쥔 자세, hand.now: 지금 자세(초월 둘러보기의 손이 여기서 이어받는다)
@@ -3344,7 +3363,7 @@ function knifeSwing(held, s, n, home, cuts = CUTS) {
 const HQ1 = new THREE.Quaternion(), HQ2 = new THREE.Quaternion(), HV1 = new THREE.Vector3(), HV2 = new THREE.Vector3(), HV3 = new THREE.Vector3(), HV4 = new THREE.Vector3(), HM1 = new THREE.Matrix4(), handTo = (f, n) => KITH.fx.face(new THREE.Vector3(...f), new THREE.Vector3(...n)), AWAY = { 1: [handTo([.3, .25, -.9], [-.95, .1, -.3]), [.55, .5, .62]], 2: [handTo([.5, .4, -.8], [-.35, -.9, -.2]), [.4, .4, .5]], 0: [handTo([.35, .35, -.87], [-.9, .35, -.2]), [.15, .16, .34]], free: [handTo([.1, .1, -1], [1, .3, 0]), [.2, .3, .45]] };
 const fistTurn = (h, elbow) => { HV4.copy(PALM).applyQuaternion(h.q).add(h.p).sub(elbow); return HQ2.setFromAxisAngle(HV2.set(0, 0, 1), Math.atan2(HV4.y, HV4.x) - Math.atan2(h.f.y, h.f.x)); };
 function poseHands(held, w, mo) { // 총이 제자리를 잡은 뒤에 부른다. mo.left, mo.right: 쥔 자리에서 옮긴 거리. 멀어질수록 쥔 손이 풀리고, 돌아오면 다시 감싼다
-  if (!held.userData.grips || !mo) return; const [R, L] = held.userData.grips, r = mo.right, l = mo.left, knife = w === 'knife', pump = w === 'shotgun' ? mo.st.rack * 1.1 : 0, far = (x, y, z) => { const u = Math.min(1, Math.hypot(x, y, z) / 1.3); return u * u * (3 - 2 * u); }; held.updateMatrix(); HM1.copy(held.matrix).invert();
+  if (!held.userData.grips || !mo) return; const [R, L] = held.userData.grips, r = mo.right, l = mo.left, knife = w === 'knife', pump = kin(w) === 'shotgun' ? mo.st.rack * 1.1 : 0, far = (x, y, z) => { const u = Math.min(1, Math.hypot(x, y, z) / 1.3); return u * u * (3 - 2 * u); }; held.updateMatrix(); HM1.copy(held.matrix).invert();
   // 팔꿈치는 몸에 붙어 있다: 총이 어디로 돌든 팔은 늘 같은 어깨 쪽에서 뻗어 온다
   const move = (hand, m, dx, dy, dz, g, [q, c], extra) => { const h = hand.hold; HV3.copy(h.elbow); HV3.x *= m; HV3.y += Math.min(0, dy) * .9; HV3.applyMatrix4(HM1); HV3.x *= m; HQ1.copy(h.q); HV1.copy(PALM).applyQuaternion(h.q).add(h.p);
     if (knife) { // 주먹은 손잡이를 축으로 돌아 팔이 뻗은 쪽을 따라간다. 날이 어디를 향해도 손목이 꺾이지 않는다
@@ -4314,7 +4333,7 @@ function bakedModel(c, t) {
   return bakedModels[key] = { near: near.geo, mid: mid.geo, far: far.geo, scale: near.g.scale.x, rig: near.bones.map(b => ({ up: near.bones.indexOf(b.parent), p: b.position.clone(), r: b.rotation.clone() })), gunScale: near.g.userData.gun.scale.x, pose: near.g.userData.pose };
 }
 function makeModel(o) {
-  const w = GUNX[o.w] ? o.w : 'pistol', sk = SKINS[o.sk - 1] ? o.sk : 0, side = hue(o.t) ? 1 : 0, kit = bakedModel(SUIT[o.c] ? o.c : 'bolt', side), g = new THREE.Group(), u = g.userData;
+  const w = GUNX[o.w] ? o.w : 'pistol', sk = SKINS[o.sk - 1] ? o.sk : 0, tipZ = endOf(w, sk), side = hue(o.t) ? 1 : 0, kit = bakedModel(SUIT[o.c] ? o.c : 'bolt', side), g = new THREE.Group(), u = g.userData;
   const bones = kit.rig.map(({ p, r }) => { const b = new THREE.Group(); b.position.copy(p); b.rotation.copy(r); return b; });
   kit.rig.forEach(({ up }, i) => (up < 0 ? g : bones[up]).add(bones[i])); g.scale.setScalar(kit.scale);
   const skel = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())), still = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(0, 21, 0), 34);
@@ -4322,9 +4341,9 @@ function makeModel(o) {
   const skinMesh = skinned(saga?.ghost(o.id) ? ghostBody : (pale[o.c] ? paleMat : bodyMat)[side]), sil = skinned(classicGlow); skinMesh.renderOrder = -2; sil.geometry = kit.far; sil.visible = false; sil.renderOrder = 10;
   const [body, ub, l0, k0, l1, k1, a0, e0, a1, e1] = bones; l0.userData.kn = k0; l1.userData.kn = k1; a0.userData.el = e0; a1.userData.el = e1;
   const gun = new THREE.Mesh(gunGeo(w, true, sk), grows(sk) ? castMat(sk, 'of' + o.id) : gunMat(sk)); /* 시즌 총은 사람마다 단계가 달라 재질도 따로 */ gun.scale.setScalar(kit.gunScale); ub.add(gun); const rq = SKINS[sk - 1]?.deco === 'requiem' && RQ.badge(w); if (rq) gun.add(rq);
-  const flash = new THREE.Mesh(flashGeo, gmat(sk ? SKINS[sk - 1].c[3] : '#ffd27a')); flash.position.set(7.4 - GUNX[w][0] * kit.gunScale, 6.8, 0); flash.visible = false; ub.add(flash);
+  const flash = new THREE.Mesh(flashGeo, gmat(sk ? SKINS[sk - 1].c[3] : '#ffd27a')); flash.position.set(7.4 - tipZ * kit.gunScale, 6.8, 0); flash.visible = false; ub.add(flash);
   const tag = label(o.n, COL[side]); tag.position.y = 52; g.add(tag);
-  Object.assign(u, { pose: kit.pose, body, ub, legs: [l0, l1], arms: [a0, a1], gun, flash, muz: -GUNX[w][0] * kit.gunScale, tag, sil, skel, sig: sigOf(o), lod: d => { skinMesh.geometry = d < 125 ? kit.near : d < 300 ? kit.mid : kit.far; gun.geometry = gunGeo(w, d > 125, sk); if (rq && (rq.visible = d < 420)) rq.set(others.get(o.id)?.rq); } });
+  Object.assign(u, { pose: kit.pose, body, ub, legs: [l0, l1], arms: [a0, a1], gun, flash, muz: -tipZ * kit.gunScale, tag, sil, skel, sig: sigOf(o), lod: d => { skinMesh.geometry = d < 125 ? kit.near : d < 300 ? kit.mid : kit.far; gun.geometry = gunGeo(w, d > 125, sk); if (rq && (rq.visible = d < 420)) rq.set(others.get(o.id)?.rq); } });
   scene.add(g); return g;
 }
 const flashGeo = new THREE.SphereGeometry(1.6, 8, 6);
@@ -5267,7 +5286,7 @@ function apply(r) {
       const by = others.get(e.by); if (by && dist(by, { x, y }) > 40) fx.push({ z0: by.z, v: ['toss', by.x, by.y, x, y], t: now, c: by.c });
     } else {
       fx.push({ v: [e.t, ...e.v], t: now, c: others.get(e.by)?.c, by: e.by, k: e.t === 'shot' ? others.get(e.by)?.sk : 0 });
-      if (e.t === 'shot' && now - lastGun > 40) { lastGun = now; const from = { x: e.v[0], y: e.v[1] }, o = others.get(e.by); gunSound(dist(me, from), o && o.w, panOf(from), o && o.sk, o?.rq); if (o && S.my && o.t !== S.my.t) lastShot = { ...from, t: now }; flySound(e.v, o && S.my && o.t !== S.my.t); } // 산탄은 한 번만
+      if (e.t === 'shot' && now - lastGun > 40) { lastGun = now; const from = { x: e.v[0], y: e.v[1] }, o = others.get(e.by), hush = WEAPONS[o?.w]?.hush; gunSound(dist(me, from) * (hush ? 2.6 : 1), o && o.w, panOf(from), o && o.sk, o?.rq); if (o && S.my && o.t !== S.my.t && !hush) lastShot = { ...from, t: now }; flySound(e.v, o && S.my && o.t !== S.my.t); } // 산탄은 한 번만
     }
   }
   M.ref = me.z;
@@ -5543,20 +5562,21 @@ function armoryFrame() {
 }
 let skinSure = ''; // 사기를 한 번 누른 스킨: 한 번 더 눌러야 산다
 function armoryUI() {
-  const T = SKINS[look.k - 1], has = bag.own[look.k + look.w], worn = bag.eq[look.w] === look.k, all = skinTotal(bag.own), left = all - ownList().length;
+  const T = SKINS[look.k - 1], has = bag.own[look.k + kin(look.w)], worn = bag.eq[look.w] === look.k, two = twinOf(look.w), all = skinTotal(bag.own), left = all - ownList().length;
   $('ownN').textContent = `${ownList().length} / ${all}`; $('coreN').textContent = `코어 ${bag.c}`; $('backP').hidden = !gaveBack; $('backP').textContent = `스킨 종류를 줄이면서 가지고 있던 ${gaveBack}개가 없어졌고, 하나에 ${SKIN_BACK}씩 코어 ${gaveBack * SKIN_BACK}을 돌려드렸습니다.`;
   $('draw1').textContent = freeLeft(bag) > 0 ? `무료 1번 뽑기 · ${freeLeft(bag)}번 남음` : `1번 뽑기 · ${DRAW_COST}`; $('draw10').textContent = freeLeft(bag) >= 10 ? '무료 10번 뽑기' : `10번 뽑기 · ${DRAW10_COST}`; $('draw1').disabled = !canDraw(1) || left < 1; $('draw10').disabled = !canDraw(10) || left < 10;
   for (const t of TICKETS) { const b = $('tick' + t); b.hidden = !hasTicket(bag, t) || !tierLeft(bag.own, t).length || !acct && $('acct').hidden; b.style.setProperty('--c', TIERS[t].c); b.textContent = `${TIERS[t].n} 뽑기권 ${ticketsOf(bag, t)}장`; }
   const gift = giftUI(); if (!$('gift').hidden) { const c = photo(gift, 'rifle'); c.id = 'giftPic'; $('giftPic').replaceWith(c); } $('lines').textContent = '';
   for (let t = TIERS.length - 1; t >= 0; t--) for (const own of [...new Set(SKINS.filter(s => s.t === t && s.grade && (GRAD_OPEN || !s.ask)).map(s => s.grade)), undefined]) { // 높은 등급부터. 제 이름의 등급(grade)이 있는 스킨은 따로 묶는다
     const h = document.createElement('h3'); h.textContent = (own || TIERS[t].n) + (TIERS[t].cost ? ` · 코어 ${TIERS[t].cost}` : ''); h.className = 't' + t; h.style.setProperty('--c', TIERS[t].c); $('lines').append(h);
-    SKINS.forEach((s, i) => { if (s.t !== t || s.grade !== own || s.t > 5 && giftSoon(s) && !gunsOf(s).some(w => bag.own[i + 1 + w]) || s.gift && gift !== i + 1 && !giftSoon(s) && !SKIN_GUNS.some(w => bag.own[i + 1 + w])) return; const b = document.createElement('button'), n = document.createElement('small'); n.textContent = giftSoon(s) ? `${+s.from.slice(8)}일부터` : `${SKIN_GUNS.filter(w => bag.own[i + 1 + w]).length}/${s.pick ? 1 : gunsOf(s).length}`; const nm = document.createElement('span'); const [nm1, sn] = s.n.split(' 시즌 '); nm.textContent = nm1; if ((s.gift || s.cup) && s.grade !== '대회') { const g = document.createElement('i'); g.textContent = s.t > 5 ? sn ? '시즌 ' + sn : '시즌' : s.ask ? '허락' : s.cup ? '대회' : '한정'; nm.append(g); } b.append(nm, n); b.style.setProperty('--c', TIERS[t].c); b.classList.toggle('on', look.k === i + 1); b.onclick = () => { look.k = i + 1; look.fin = 0; look.n = look.n0 = 5; if (!gunsOf(s).includes(look.w)) look.w = gunsOf(s)[0]; photoJobs.length = 0; const y = $('lines').scrollTop; armoryUI(); $('lines').scrollTop = y; }; $('lines').append(b); });
+    SKINS.forEach((s, i) => { if (s.t !== t || s.grade !== own || s.t > 5 && giftSoon(s) && !gunsOf(s).some(w => bag.own[i + 1 + w]) || s.gift && gift !== i + 1 && !giftSoon(s) && !SKIN_GUNS.some(w => bag.own[i + 1 + w])) return; const b = document.createElement('button'), n = document.createElement('small'); n.textContent = giftSoon(s) ? `${+s.from.slice(8)}일부터` : `${SKIN_GUNS.filter(w => bag.own[i + 1 + w]).length}/${s.pick ? 1 : gunsOf(s).length}`; const nm = document.createElement('span'); const [nm1, sn] = s.n.split(' 시즌 '); nm.textContent = nm1; if ((s.gift || s.cup) && s.grade !== '대회') { const g = document.createElement('i'); g.textContent = s.t > 5 ? sn ? '시즌 ' + sn : '시즌' : s.ask ? '허락' : s.cup ? '대회' : '한정'; nm.append(g); } b.append(nm, n); b.style.setProperty('--c', TIERS[t].c); b.classList.toggle('on', look.k === i + 1); b.onclick = () => { look.k = i + 1; look.fin = 0; look.n = look.n0 = 5; if (!gunsOf(s).includes(kin(look.w))) look.w = gunsOf(s)[0]; photoJobs.length = 0; const y = $('lines').scrollTop; armoryUI(); $('lines').scrollTop = y; }; $('lines').append(b); });
   }
   const G = TIERS[T.t]; $('gunView').style.setProperty('--c', G.c); $('gunName').textContent = sname(look.k, look.w); $('gunName').className = $('gunView').className = 't' + T.t; $('gunDesc').textContent = `${gradeOf(T)} · ${T.d}` + (T.cup ? `. 받는 방법: ${T.how}. 뽑기에서는 나오지 않습니다.` : '');
-  const cost = has ? 0 : skinCost(look.k, look.w), short = cost - bag.c; if (!cost || short > 0 || skinSure !== look.k + look.w) skinSure = '';
-  $('wear').textContent = cost ? short > 0 ? `코어 ${cost} · ${short} 부족` : skinSure ? `한 번 더 누르면 구매 · ${cost}` : `코어 ${cost}으로 사기` : !has ? giftSoon(T) ? `${+T.from.slice(5, 7)}월 ${+T.from.slice(8)}일부터 획득 가능` : T.win ? until(T.till) ? `${until(T.till)} ${T.win}승` : `시즌 ${T.from ? 2 : 1} 종료` : T.ask ? !acct ? '로그인하고 요청하기' : gradSt?.st === 'ask' ? '요청함 · 허락을 기다리는 중' : '요청하기' : T.cup ? '대회 상품' : T.gift ? '아직 없음' : '뽑기로만 획득' : worn ? '장착 해제' : '장착'; $('wear').disabled = !has && (T.ask ? !acct || gradSt?.st === 'ask' || gradBusy : !cost || short > 0); gradUI(T); $('wear').classList.toggle('on', !!worn || !!skinSure);
+  const cost = has ? 0 : skinCost(look.k, kin(look.w)), short = cost - bag.c; if (!cost || short > 0 || skinSure !== look.k + look.w) skinSure = '';
+  $('wear').textContent = cost ? short > 0 ? `코어 ${cost} · ${short} 부족` : skinSure ? `한 번 더 누르면 구매 · ${cost}` : `코어 ${cost}으로 사기` : !has ? giftSoon(T) ? `${+T.from.slice(5, 7)}월 ${+T.from.slice(8)}일부터 획득 가능` : T.win ? until(T.till) ? `${until(T.till)} ${T.win}승` : `시즌 ${T.from ? 2 : 1} 종료` : T.ask ? !acct ? '로그인하고 요청하기' : gradSt?.st === 'ask' ? '요청함 · 허락을 기다리는 중' : '요청하기' : T.cup ? '대회 상품' : T.gift ? '아직 없음' : '뽑기로만 획득' : worn ? '장착 해제' : two && bag.eq[two] === look.k ? '이 총으로 옮겨 끼우기' : '장착'; $('wear').disabled = !has && (T.ask ? !acct || gradSt?.st === 'ask' || gradBusy : !cost || short > 0); gradUI(T); $('wear').classList.toggle('on', !!worn || !!skinSure);
   $('gunRow').textContent = ''; $('steps').hidden = !grows(look.k); [...$('steps').children].forEach((b, i) => b.setAttribute('aria-pressed', i === look.n));
-  for (const w of gunsOf(T)) { const b = document.createElement('button'); b.append(photo(look.k, w, true), T.as || wname(w)); b.title = sname(look.k, w); b.className = (bag.own[look.k + w] ? '' : 'lock ') + (w === look.w ? 'on ' : '') + (bag.eq[w] === look.k ? 'worn' : ''); b.onclick = () => { look.w = w; photoJobs.length = 0; armoryUI(); }; $('gunRow').append(b); }
+  for (const w of gunsOf(T)) { const b = document.createElement('button'); b.append(photo(look.k, w, true), T.as || wname(w)); b.title = sname(look.k, w); b.className = (bag.own[look.k + w] ? '' : 'lock ') + (w === kin(look.w) ? 'on ' : '') + (bag.eq[w] === look.k || bag.eq[twinOf(w)] === look.k ? 'worn' : ''); b.onclick = () => { look.w = w; photoJobs.length = 0; armoryUI(); }; $('gunRow').append(b); }
+  $('pair').hidden = !two; $('pair').replaceChildren(...!two ? [] : [kin(look.w), twinOf(kin(look.w))].map(w => { const b = document.createElement('button'), k = bag.eq[w], s = document.createElement('small'); s.textContent = k ? SKINS[k - 1].n + ' 장착 중' : '기본 모습'; b.append(WEAPONS[w].name, s); b.setAttribute('aria-pressed', w === look.w); b.onclick = () => { look.w = w; photoJobs.length = 0; armoryUI(); }; return b; }));
 }
 const giftDone = k => SKIN_GUNS[SKINS[k - 1].pick ? 'some' : 'every'](w => bag.own[k + w]), giftLeft = () => { const k = giftOf(); return k && !giftDone(k) ? k : 0; }; // pick: 11종 가운데 하나만 받는 선물이라 하나라도 있으면 끝
 const gradWait = () => gradSt?.list?.filter(r => r.k === 'ask93').length || 0; // 관리자가 답할 요청
@@ -5587,7 +5607,7 @@ setInterval(() => { if (gradSt?.list && lobbyOpen && !document.hidden) askGrad()
 // 대회 상품: 누가 받았는지는 서버만 안다. 접속할 때와 바뀔 때 알려 주면(r.won) 그대로 맞추고, 처음 보는 상품은 대기실에 있을 때 보여 준다
 let wonNew = false;
 function setWon(ks) {
-  if (!acct) return; gradSt = null; loadBag(); SKINS.forEach((s, i) => { if (s.cup) for (const w of gunsOf(s)) { const k = i + 1 + w; if (ks.includes(k)) bag.own[k] = 1; else { delete bag.own[k]; if (bag.eq[w] === i + 1) delete bag.eq[w]; } } });
+  if (!acct) return; gradSt = null; loadBag(); SKINS.forEach((s, i) => { if (s.cup) for (const w of gunsOf(s)) { const k = i + 1 + w; if (ks.includes(k)) bag.own[k] = 1; else { delete bag.own[k]; for (const o of [w, twinOf(w)]) if (bag.eq[o] === i + 1) delete bag.eq[o]; } } });
   { const st = cardStat(); if (CARDS[bag.cd]?.prize && !cardGot('c', bag.cd, st)) bag.cd = 1; if (TITLES[bag.tt]?.prize && !cardGot('t', bag.tt, st)) bag.tt = 1; }
   store(bagKey(), bag); wonNew = true; if (lobbyPanel.dataset.view === 'armory') armoryUI(); if (lobbyPanel.dataset.view === 'card') profUI();
 }
@@ -5596,7 +5616,7 @@ function showWon() {
   if (ADMIN || pull || spec || S.my?.t != null && S.ph !== 'lobby' || $('pick').open || $('news').open || document.querySelector('.scene, .trailer') || $('reveal').classList.contains('open')) return; wonNew = false; if (!acct) return;
   const key = 'won:' + acct.id, seen = store(key) || [], got = wonList().filter(k => !seen.includes(k) && (!SKINS[parseInt(k) - 1].ask || k.endsWith('rifle'))).flatMap(k => [{ k: parseInt(k), w: k.replace(/^\d+/, '') }, ...Object.keys(CARDS).filter(c => CARDS[c].prize === k).map(c => ({ cd: +c }))]); store(key, wonList()); if (!got.length) return;
   const words = Object.keys(TITLES).filter(t => got.some(g => g.k && TITLES[t].prize === g.k + g.w)).map(Number); wonQ.push(...words.map(t => TITLES[t])); // 칭호는 상품 화면을 닫으면 알림으로 뜬다. 우승 칭호가 뒤라 모두 장착하면 그것을 낀다
-  startPull(got, () => showGot(got, got.length, got.length + words.length > 1 ? '모두 장착' : '장착', false, () => { loadBag(); for (const g of got) if (g.cd) { if (cardGot('c', g.cd, cardStat()) && !(bag.cd === 301 && g.cd === 302)) bag.cd = g.cd; } else if (bag.own[g.k + g.w]) bag.eq[g.w] = g.k; for (const t of words) if (cardGot('t', t, cardStat())) bag.tt = t; saveBag(); sendSkins(); $('reveal').classList.remove('open'); photoJobs.length = 0; armoryUI(); }));
+  startPull(got, () => showGot(got, got.length, got.length + words.length > 1 ? '모두 장착' : '장착', false, () => { loadBag(); for (const g of got) if (g.cd) { if (cardGot('c', g.cd, cardStat()) && !(bag.cd === 301 && g.cd === 302)) bag.cd = g.cd; } else if (bag.own[g.k + g.w]) putOn(bag, g.w, g.k); for (const t of words) if (cardGot('t', t, cardStat())) bag.tt = t; saveBag(); sendSkins(); $('reveal').classList.remove('open'); photoJobs.length = 0; armoryUI(); }));
 }
 function pickGift(k) { // 11종 가운데 하나를 고르고, 한 번 더 확인한 뒤에 받는다
   let sel = ''; const box = $('pickGuns'), say = () => { $('pickSay').textContent = sel ? `선택: ${sname(k, sel)}. 한 번 받으면 다른 무기로 바꿀 수 없습니다.` : '11종 가운데 하나만 받을 수 있습니다. 받을 무기를 고르세요.'; $('pickOk').disabled = !sel; $('pickOk').textContent = sel ? wname(sel) + ' 받기' : '무기를 고르세요'; };
@@ -5606,22 +5626,22 @@ function pickGift(k) { // 11종 가운데 하나를 고르고, 한 번 더 확�
 $('pickNo').onclick = () => $('pick').close();
 async function takeGift(k, w) {
   const got = await buy({ op: 'gift', w }), one = !!w; if (!got) return armoryUI();
-  startPull(one ? got : got.filter(g => g.w === 'rifle'), () => { showGot(got, one ? 1 : 6, one ? '장착' : '모두 장착', false, () => { loadBag(); for (const w of SKIN_GUNS) if (bag.own[k + w]) bag.eq[w] = k; saveBag(); sendSkins(); $('reveal').classList.remove('open'); photoJobs.length = 0; armoryUI(); }); if (!one) look.w = 'rifle'; });
+  startPull(one ? got : got.filter(g => g.w === 'rifle'), () => { showGot(got, one ? 1 : 6, one ? '장착' : '모두 장착', false, () => { loadBag(); for (const w of SKIN_GUNS) if (bag.own[k + w]) putOn(bag, w, k); saveBag(); sendSkins(); $('reveal').classList.remove('open'); photoJobs.length = 0; armoryUI(); }); if (!one) look.w = 'rifle'; });
 }
 $('odds').textContent = '한 번 뽑을 때 확률'; for (const T of TIERS) { if (!T.p) continue; const b = document.createElement('b'); b.textContent = `${T.n} ${T.p}%`; b.className = 't' + TIERS.indexOf(T); b.style.setProperty('--c', T.c); $('odds').append(b); }
 $('odds').append('　이미 가진 스킨과 기간 한정 스킨은 나오지 않습니다. 전설까지는 골라서 바로 살 수도 있습니다. 성능은 모두 같습니다.');
 $('gunView').onclick = () => { look.fin = 0; lookI = performance.now() / 1000; };
 for (let i = 0; i < 7; i++) { const b = document.createElement('button'); b.textContent = i < 6 ? i + '단계' : '마무리 보기'; b.onclick = () => { const t = performance.now() / 1000, d = SKINS[look.k - 1].deco; lookI = 0; if (i > 5) { look.fin = t; bakeApex(d); play('x_' + d + 'fin', .8); } else { look.fin = 0; look.n0 = i === look.n + 1 ? look.n : i; look.n = i; look.up = t; if (look.n0 !== i) play('x_' + d + 'up' + i, .8); } armoryUI(); }; $('steps').append(b); }
-$('wear').onclick = () => { loadBag(); if (!bag.own[look.k + look.w]) return SKINS[look.k - 1].ask ? askGrad('ask') : buySkin(look.k, look.w); if (bag.eq[look.w] === look.k) delete bag.eq[look.w]; else bag.eq[look.w] = look.k; saveBag(); sendSkins(); photoJobs.length = 0; armoryUI(); };
+$('wear').onclick = () => { loadBag(); if (!bag.own[look.k + kin(look.w)]) return SKINS[look.k - 1].ask ? askGrad('ask') : buySkin(look.k, look.w); if (bag.eq[look.w] === look.k) delete bag.eq[look.w]; else putOn(bag, look.w, look.k); saveBag(); sendSkins(); photoJobs.length = 0; armoryUI(); };
 async function buySkin(k, w) { // 처음 누르면 값을 다시 보여 주고, 한 번 더 누르면 사서 바로 끼운다
   if (skinSure !== k + w) { skinSure = k + w; return armoryUI(); }
-  skinSure = ''; if (await buy({ op: 'skin', k, w })) { play('coins'); loadBag(); bag.eq[w] = k; saveBag(); sendSkins(); photoJobs.length = 0; }
+  skinSure = ''; if (await buy({ op: 'skin', k, w: kin(w) })) { play('coins'); loadBag(); putOn(bag, w, k); saveBag(); sendSkins(); photoJobs.length = 0; }
   armoryUI();
 }
 for (const t of TICKETS) $('tick' + t).onclick = async () => { // 로그인해야 쓴다: 브라우저를 바꿔 가며 계속 받지 못하게
   if (!acct) return openLogin('뽑기권은 아이디로 들어와야 쓸 수 있습니다.');
   const got = await buy({ op: 'ticket', t }); if (!got) return armoryUI(); const [g] = got;
-  startPull(got, () => showGot(got, 1, '장착', false, () => { loadBag(); if (bag.own[g.k + g.w]) bag.eq[g.w] = g.k; saveBag(); sendSkins(); $('reveal').classList.remove('open'); photoJobs.length = 0; armoryUI(); }));
+  startPull(got, () => showGot(got, 1, '장착', false, () => { loadBag(); if (bag.own[g.k + g.w]) putOn(bag, g.w, g.k); saveBag(); sendSkins(); $('reveal').classList.remove('open'); photoJobs.length = 0; armoryUI(); }));
 };
 const canDraw = n => freeLeft(bag) >= n || bag.c >= (n === 10 ? DRAW10_COST : DRAW_COST);
 async function draw(n) { // free를 밝혀 보낸다: 다른 창에서 무료를 다 썼을 때 모르고 코어를 쓰지 않게
@@ -5783,7 +5803,7 @@ function mineUI() { // 개인 페이지: 내 코어, 등급별로 모은 스킨,
   $('mineW').replaceChildren(...worn.map(([w, k]) => cell(wname(w), SKINS[k - 1].n, TIERS[SKINS[k - 1].t].c))); if (!worn.length) $('mineW').textContent = '아직 없습니다. 무기고에서 뽑아 끼워 보세요.';
 }
 // ---- 프로필 카드와 칭호: 목록은 cards.js. 기록으로 얻는 것은 저장하지 않고 볼 때마다 전적에서 센다 ----
-const BOOK = window.cardBook(rosterIds, id => CHARS[id].name, ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper'].map(w => [w, WEAPONS[w].name]), ['depot', 'cross', 'garden', 'harbor', 'summit', 'mill', 'park', 'tower', 'market', 'isle'].map(m => [m, MAPS[m].name, MAPS[m].from])), { CARDS, TITLES } = BOOK, prof = { tab: 'c', c: 1, t: 1, gr: 'near' };
+const BOOK = window.cardBook(rosterIds, id => CHARS[id].name, ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper', 'smgb', 'shotgunb', 'rifleb', 'lmgb', 'sniperb'].map(w => [w, WEAPONS[w].name]), ['depot', 'cross', 'garden', 'harbor', 'summit', 'mill', 'park', 'tower', 'market', 'isle'].map(m => [m, MAPS[m].name, MAPS[m].from])), { CARDS, TITLES } = BOOK, prof = { tab: 'c', c: 1, t: 1, gr: 'near' };
 const cardSum = () => { const st = { ...NOREC, n: bag.n }; for (const o of Object.values(rec || {})) for (const k in NOREC) st[k] += o[k]; return st; };
 const cardStat = () => {
   const own = ownList(), rows = Object.values(rec || {}), st = cardSum();
@@ -6445,21 +6465,33 @@ for (const b of document.querySelectorAll('.tvopen')) b.onclick = () => { // noo
 $('tvgo').onclick = () => { audio(); document.documentElement.requestFullscreen?.().catch(() => {}); };
 
 // ---- 상점: 준비 시간 동안 화면 아래에 뜬다. 카드를 누르거나 SHOPKEY의 키로 구매 ----
-Object.entries(SHOP).forEach(([id, w], i) => {
-  const b = document.createElement('button'); b.className = 'char'; b.dataset.w = id;
-  for (const [tag, text] of [['b', `${SHOPKEY[i].slice(-1)}. ${w.name}`], ['i', w.price ? w.price + ' 크레딧' : '무료'], ['span', w.desc]]) {
-    const el = document.createElement(tag); el.textContent = text; b.append(el);
+const SHELF = Object.keys(SHOP).filter(id => !TWIN[id]); // 상점의 칸. 두 번째 총은 짝과 한 칸에 든다
+SHELF.forEach((id0, i) => {
+  const cell = document.createElement('div'), two = [id0, twinOf(id0)].filter(id => WEAPONS[id] || id === id0); if (two[1]) cell.className = 'two'; $('guns').append(cell);
+  for (const id of two) {
+    const b = document.createElement('button'), w = SHOP[id]; b.className = 'char'; b.dataset.w = id;
+    for (const [tag, text] of [['b', `${id === id0 ? SHOPKEY[i].slice(-1) + '. ' : ''}${w.name}`], ['i', w.price ? w.price + ' 크레딧' : '무료'], ['span', w.desc]]) {
+      const el = document.createElement(tag); el.textContent = text; b.append(el);
+    }
+    b.onclick = e => shopPick(id, e.shiftKey); cell.append(b);
   }
-  b.onclick = () => shopPick(id);
-  $('guns').append(b);
 });
 $('sell').onclick = () => send({ t: 'sell' });
 // 총 요청(T): 누르고 총을 고르면 팀에 알린다. 팀원은 H나 단추로 자기 크레딧을 내고 사 준다
 let asking = false; const askSeen = new Set(); // 요청할 총을 고르는 중인지, 이미 알린 요청
 const myAsk = () => (S.ask || []).find(a => a[0] === myId), asksOf = () => (S.ask || []).filter(a => a[0] !== myId);
+const swapBack = id => { const [w, cr] = S.sl || []; return w && cr && w === twinOf(id) ? cr : 0; }; // 방금 산 총의 짝을 고르면 산 것을 되팔고 산다: 돌려받을 돈
 function shopPick(id, gift) {
+  if (!asking && !gift && swapBack(id) && SHOP[id].price <= S.my.cr + swapBack(id)) send({ t: 'sell' });
   if (asking && WEAPONS[id]) { if (!SHOP[id].price || haveGun(id)) return; asking = false; send({ t: 'ask', w: id }); }
   else send(gift && WEAPONS[id] ? { t: 'buy', w: id, gift: 1 } : { t: 'buy', w: id });
+}
+// 숫자 키: 이어서 한 번 더 누르면 같은 칸의 다른 총. 첫 구매의 답이 오기 전에 눌렀으면 기다렸다가(want) 바꾼다
+let tap = ['', 0], want = '';
+function shopTap(id) {
+  const two = twinOf(id), t = performance.now(), again = two && !asking && !haveGun(two) && (tap[0] === id && t - tap[1] < 1500 || haveGun(id) && swapBack(two));
+  tap = [asking ? '' : id, t]; want = '';
+  if (!again) shopPick(id); else if (haveGun(id) || SHOP[id].price > S.my.cr) shopPick(two); else want = two;
 }
 function askKey() { if (myAsk()) send({ t: 'ask' }); else asking = !asking; shopUI(); }
 function giveKey() { // 가장 먼저 보이는, 살 수 있는 요청부터
@@ -6478,6 +6510,7 @@ function shopMouse(open) { // 무기고가 열리면 커서를 돌려주고 시�
 function shopUI() {
   if (S.ph !== 'prep') shopShut = false; // 다음 준비 시간에는 다시 저절로 열린다
   const open = shopOn(), nameOf = id => S.roster.find(p => p.id === id)?.n || '팀원'; if (!open) asking = false;
+  if (want && (!open || performance.now() - tap[1] > 1500)) want = ''; if (want && swapBack(want)) { const w = want; want = ''; shopPick(w); }
   if (S.ph !== 'prep') askSeen.clear();
   else if (S.my?.t != null) for (const [id, w] of asksOf()) if (!askSeen.has(id + w)) { askSeen.add(id + w); note(`${nameOf(id)}: ${WEAPONS[w].name} 사 주세요! (H 키)`); play('radio', 0.9); }
   const state = open ? [S.my.cr,S.my.w,S.g2,S.my.ar,S.nx,S.sl,...S.sk,asking,S.ask].join('|') : '';
@@ -6486,14 +6519,14 @@ function shopUI() {
   $('shop').style.display = open ? 'block' : 'none';
   if (open !== document.body.classList.contains('shopping')) shopMouse(open);
   if (!open) return;
-  $('credits').textContent = '무기고　 /　 '+S.my.cr+' CR　　　 1–0 무기　 Y U 방탄복　 J K L 스킬　 Shift + 숫자 선물　 T 요청　 H 사 주기　 G 되팔기　 B 닫기　 Esc 메뉴\n' + (S.nx ? `이대로 지면 다음 라운드에 ${Math.min(9000, S.my.cr + S.nx)} CR` + (S.rd === 6 ? '' : `　 (살아서 지면 ${Math.min(9000, S.my.cr + 1000)} CR)`) : S.nx === 0 ? '다음 라운드에는 크레딧과 총이 처음으로 돌아갑니다. 지금 다 쓰세요' : '');
+  $('credits').textContent = '무기고　 /　 '+S.my.cr+' CR　　　 1–0 무기 (한 번 더 누르면 아래 총)　 Y U 방탄복　 J K L 스킬　 Shift + 숫자 선물　 T 요청　 H 사 주기　 G 되팔기　 B 닫기　 Esc 메뉴\n' + (S.nx ? `이대로 지면 다음 라운드에 ${Math.min(9000, S.my.cr + S.nx)} CR` + (S.rd === 6 ? '' : `　 (살아서 지면 ${Math.min(9000, S.my.cr + 1000)} CR)`) : S.nx === 0 ? '다음 라운드에는 크레딧과 총이 처음으로 돌아갑니다. 지금 다 쓰세요' : '');
   const [w, cr, was] = S.sl || []; $('sell').hidden = !w; if (w) $('sell').textContent = cr ? `G. ${WEAPONS[w].name} 되팔기　 +${cr} CR` : `G. ${was ? WEAPONS[was].name + ' 다시 들기' : WEAPONS[w].name + ' 돌려놓기'}`;
   const mine = myAsk(); $('ask').classList.toggle('on', asking); $('ask').textContent = mine ? `T. ${WEAPONS[mine[1]].name} 요청 중　 취소` : asking ? '요청할 총을 고르세요　 T 취소' : 'T. 팀원에게 총 요청';
   $('asks').replaceChildren(...asksOf().map(([id, w]) => { const b = document.createElement('button'); b.textContent = `H. ${nameOf(id)}에게 ${WEAPONS[w].name} 사 주기　 -${WEAPONS[w].price} CR`; b.disabled = WEAPONS[w].price > S.my.cr; b.onclick = () => send({ t: 'askbuy', to: id, w }); return b; }));
   for (const b of document.querySelectorAll('[data-w]')) {
     const id = b.dataset.w, own = WEAPONS[id] && haveGun(id) || (ARMOR[id] && S.my.ar === ARMOR[id].ar);
     b.classList.toggle('on', !!own);
-    b.disabled = asking && WEAPONS[id] ? own || !SHOP[id].price : !own && (SHOP[id].price > S.my.cr || (ARMOR[id] && S.my.ar >= ARMOR[id].ar) || (SKBUY[id] && S.sk['QEC'.indexOf(id[2])] >= 3));
+    b.disabled = asking && WEAPONS[id] ? own || !SHOP[id].price : !own && (SHOP[id].price > S.my.cr + swapBack(id) || (ARMOR[id] && S.my.ar >= ARMOR[id].ar) || (SKBUY[id] && S.sk['QEC'.indexOf(id[2])] >= 3));
   }
 }
 
@@ -6548,7 +6581,8 @@ function sndKit(c, dst, seed) { // 소리 재료. 앞의 세 값은 늘 [시작,
   return K;
 }
 // 총: [찢는 소리, 밝기, 길이, 낮은 울림, 울림 크기, 노리쇠 높이]
-const GUNS = { pistol: [1, 6200, 0.13, 105, 1, 2900], burst: [1, 7600, 0.09, 125, 0.8, 3400], magnum: [1.3, 5200, 0.26, 72, 1.7, 2000], smg: [0.8, 7200, 0.085, 130, 0.8, 3200], shotgun: [0.9, 4200, 0.3, 62, 1.9, 0], carbine: [1.1, 7000, 0.12, 110, 1, 2700], rifle: [1.2, 6400, 0.16, 90, 1.3, 2400], dmr: [1.4, 5800, 0.24, 78, 1.5, 2100], lmg: [1, 5000, 0.15, 78, 1.5, 1700], sniper: [1.7, 5600, 0.4, 52, 2.1, 0] };
+const GUNS = { pistol: [1, 6200, 0.13, 105, 1, 2900], burst: [1, 7600, 0.09, 125, 0.8, 3400], magnum: [1.3, 5200, 0.26, 72, 1.7, 2000], smg: [0.8, 7200, 0.085, 130, 0.8, 3200], shotgun: [0.9, 4200, 0.3, 62, 1.9, 0], carbine: [1.1, 7000, 0.12, 110, 1, 2700], rifle: [1.2, 6400, 0.16, 90, 1.3, 2400], dmr: [1.4, 5800, 0.24, 78, 1.5, 2100], lmg: [1, 5000, 0.15, 78, 1.5, 1700], sniper: [1.7, 5600, 0.4, 52, 2.1, 0],
+  smgb: [0.95, 8200, 0.11, 118, 0.9, 3600], shotgunb: [1, 5200, 0.2, 76, 1.5, 1900], rifleb: [0.55, 2300, 0.075, 150, 0.45, 3000], lmgb: [0.9, 5700, 0.12, 92, 1.2, 2100], sniperb: [1.5, 7000, 0.26, 70, 1.6, 0] };
 const maj = [523, 659, 784, 1047], NT = s => 440 * 2 ** (s / 12);
 // 이름: [길이(초), 울림, 울림 크기, 거칠기, 크기, 만드는 법, 잔향까지 뚝 끊기는 정적 [[처음, 끝], ...]]
 // 관중의 함성, 금관
@@ -7020,7 +7054,7 @@ const panOf = p => Math.sin(Math.atan2(p.y - me.y, p.x - me.x) - yaw) * Math.min
 let gunN = 0;
 const gunSound = (d, w, pan, k, rq = 0) => { if (!GUNS[w]) w = 'pistol'; const v = Math.max(0, 1 - d / 1600), near = Math.max(0, 1 - d / 900) ** 1.4, s = SKINS[k - 1]?.snd;
   play((gunN++ & 1 ? 'g_' : 'h_') + w, 0.95 * near, pan, { rate: jit(0.035), lp: d ? 15000 * near + 900 : 0 }); if (d > 150) play('f_' + w, 0.9 * v * Math.min(1, d / 700), pan, { rate: jit(0.04) });
-  if (!d && w === 'shotgun') play('pump', 0.7, 0, { at: 0.36 }); if (!d && w === 'sniper') play('bolt', 0.8, 0, { at: 0.65 });
+  if (!d && w === 'shotgun') play('pump', 0.7, 0, { at: 0.36 }); if (!d && kin(w) === 'sniper') play('bolt', 0.8, 0, { at: w === 'sniper' ? 0.65 : 0.36, rate: w === 'sniper' ? 1 : 1.2 });
   const x = 'x_' + SKINS[k - 1]?.deco + 'shot' + (grows(k) ? rq : ''); if (SB[x]) play(x, .55 * near, pan, { rate: x === 'x_organshot' ? [1, 1.26, 1.5, 2, 1.5, 1.26][gunN % 6] : jit(.05) }); else if (s) tone(0.16 * v, s[3], s[0], s[1], s[2], pan); };
 let stepN = 0;
 const stepSound = (d, pan = 0, p = me) => { const v = Math.max(0, 1 - d / 500), k = M && M.floor(p.x, p.y, p.z) > 10 ? M.boxes ? 'step' : 'metal' : curMap === 'summit' ? 'snow' : seaIn() > 0 && Math.hypot(p.x - M.sea[0], p.y - M.sea[1]) < M.sea[2] ? 'puddle' : curMap === 'garden' ? 'grass' : 'step'; play(k + (1 + stepN++ % (k === 'step' ? 3 : 2)), 1.1 * v, pan, { rate: jit(0.07), lp: d > 260 ? 4000 : 0 }); }; // 바닥에 따라 다른 발소리: 콘크리트, 눈, 풀, 2층 철판
@@ -7070,8 +7104,8 @@ let workOn = '', workS = null, rlS = [], heldWas = '';
 function mySound() { // 매 장면: 내 손에서 나는 소리(설치·해체, 장전, 총 꺼내기)
   const w = me.prog > 0 && !me.done ? S.ph === 'planted' ? 'defusing' : 'planting' : '';
   if (w !== workOn) { workS?.stop(); workS = w ? play(w, 1, 0, { from: w === 'defusing' ? me.prog * 5 : me.prog * 3 }) : null; send({ t: 'work', on: w ? 1 : 0 }); workOn = w; }
-  if (me.rl > 0 !== rlOn) { rlOn = me.rl > 0; if (rlOn) { const T = me.rl, one = me.w === 'shotgun'; rlS = one ? [0.15, 0.32, 0.49, 0.66, 0.83].map(u => play('shell', 0.8, 0, { at: T * u, rate: jit() })) : [play('magout', 0.8, 0, { at: T * 0.14 }), play('magin', 0.9, 0, { at: T * 0.58 })]; rlS.push(play(one ? 'pump' : 'slide', 0.8, 0, { at: T - (one ? 0.05 : 0.16) })); } else if (me.ammo < WEAPONS[me.w].mag) rlS.forEach(s => s?.stop()); } // 탄창 빼기, 끼우기, 노리쇠. 장전이 끊기면 소리도 끊는다
-  const h = !S.my || !S.my.al ? '' : me.knife ? 'knife' : me.w; if (h !== heldWas) { if (h && heldWas) play(h === 'knife' ? 'blade' : 'draw', 0.7, 0, { rate: h === 'sniper' || h === 'lmg' ? 0.85 : jit() }); heldWas = h; }
+  if (me.rl > 0 !== rlOn) { rlOn = me.rl > 0; if (rlOn) { const T = me.rl, one = kin(me.w) === 'shotgun'; rlS = one ? [0.15, 0.32, 0.49, 0.66, 0.83].map(u => play('shell', 0.8, 0, { at: T * u, rate: jit() })) : [play('magout', 0.8, 0, { at: T * 0.14 }), play('magin', 0.9, 0, { at: T * 0.58 })]; rlS.push(play(one ? 'pump' : 'slide', 0.8, 0, { at: T - (one ? 0.05 : 0.16) })); } else if (me.ammo < WEAPONS[me.w].mag) rlS.forEach(s => s?.stop()); } // 탄창 빼기, 끼우기, 노리쇠. 장전이 끊기면 소리도 끊는다
+  const h = !S.my || !S.my.al ? '' : me.knife ? 'knife' : me.w; if (h !== heldWas) { if (h && heldWas) play(h === 'knife' ? 'blade' : 'draw', 0.7, 0, { rate: kin(h) === 'sniper' || kin(h) === 'lmg' ? 0.85 : jit() }); heldWas = h; }
 }
 function flySound(v, foe) { // 적의 총알이 귀 옆을 스치거나 가까운 벽에 박히는 소리
   const dx = v[2] - v[0], dy = v[3] - v[1], L = dx * dx + dy * dy || 1, k = Math.max(0, Math.min(1, ((me.x - v[0]) * dx + (me.y - v[1]) * dy) / L)), p = { x: v[0] + dx * k, y: v[1] + dy * k }, end = { x: v[2], y: v[3] };
@@ -7154,7 +7188,7 @@ const podiumSpot = (x, y) => { // 시상대가 벽에 박히지 않게, 처치�
   for (let c = 0; c < 25; c++) { const d = c ? [35, 65, 95][(c - 1) >> 3] : 0, a = c * TAU / 8, X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d; if (d && (openWay(x, y, a, d + 14, near) < d || Math.abs(M.floor(X, Y) - M.floor(x, y)) > 2)) continue;
     let v = 62; for (let i = 0; i < 12; i++) v = Math.min(v, openWay(X, Y, i * TAU / 12, 62, near)); v -= d * .3; if (!best || v > best[0]) best = [v, X, Y]; }
   return best.slice(1); };
-const heroGun = by => { const o = by === myId ? me : others.get(by), w = o?.knife ? 'knife' : o?.w; return SKIN_GUNS.includes(w) ? w : 'rifle'; };
+const heroGun = by => { const o = by === myId ? me : others.get(by), w = o?.knife ? 'knife' : kin(o?.w); return SKIN_GUNS.includes(w) ? w : 'rifle'; };
 function startFin([x, y, k, by, n = 0]) {
   const now = finT = performance.now(), sk = SKINS[k - 1], T = sk.t; finLife = lifeOf(k); if (grows(k)) { finT = -1e9; zeros.set(by, { k, from: n, to: n, at: -1e9 }); if (by === (S.my?.al ? myId : eyeId)) insT = 0; const v = zeroSky(k).shoot ? hourStage(x, y, by) : apexView(x, y); finGroup.clear(); finNow = { life: 6.5, t: now, x, y, k, T, by, sky: 1, five: n > 4, at: new THREE.Vector3(x, v.f, y), box: [-x / 24, -y / 24, (W - x) / 24, (H - y) / 24], ...v }; $('fin').className = ''; return apexSound(sk.deco); }
   if (PUPS[sk.n]) { startPup([x, y, k, by]); finNow.life = finLife; finShow(k, by, { x, y }); return; }
@@ -7316,9 +7350,9 @@ document.addEventListener('mousedown', grab); document.addEventListener('keydown
 document.addEventListener('mouseleave', e => { if ($('menu').open || shopOn() || pickOn()) return; if (e.clientX <= 0) mouse.nx = -1; else if (e.clientX >= innerWidth - 1) mouse.nx = 1; }); // 밖으로 나간 쪽으로 계속 회전
 addEventListener('mouseup', e => { if (e.button === 2) mouse.right = false; else mouse.down = false; });
 // 조준(오른쪽 버튼, 터치는 줌 버튼): 모든 총에서 된다. 화면이 확대되고 탄이 덜 퍼지는 대신 느리게 걷는다. 저격총만 조준경이 뜬다.
-const AIMFOV = { pistol: 62, burst: 62, magnum: 56, smg: 58, shotgun: 64, carbine: 50, rifle: 46, dmr: 32, lmg: 54, sniper: 22 }; // 총마다 다른 확대 (기본 시야각 75)
+const AIMFOV = { pistol: 62, burst: 62, magnum: 56, smg: 58, shotgun: 64, carbine: 50, rifle: 46, dmr: 32, lmg: 54, sniper: 22, smgb: 52, shotgunb: 64, rifleb: 48, lmgb: 56, sniperb: 30 }; // 총마다 다른 확대 (기본 시야각 75)
 const aiming = () => mouse.right && !finNow?.sky && !me.knife && me.rl <= 0 && S && S.my && S.my.al && playing();
-const scoped = () => aiming() && (me.w === 'sniper' || me.w === 'dmr'); // 조준경 달린 총
+const hasScope = w => kin(w) === 'sniper' || w === 'dmr', scoped = () => aiming() && hasScope(me.w); // 조준경 달린 총
 cv.addEventListener('contextmenu', e => e.preventDefault());
 let radio = false, bigMap = false; // 팀 신호 목록, 큰 지도가 열려 있는지
 function say(i) { if (S && S.my && S.my.t != null && S.ph !== 'lobby') { send({ t: 'say', i }); play('radio', 0.9); note(S.my.n + ': ' + SAYS[i]); } }
@@ -7354,8 +7388,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyR' && me.rl <= 0 && me.ammo < WEAPONS[me.w].mag) me.rl = WEAPONS[me.w].rl;
   if (e.code === 'Space' && me.rope) { me.rope = null; me.vz = 60; }
   else if (e.code === 'Space' && me.gnd && playing() && S.my && S.my.al && me.prog === 0 && !me.braced && !(myFl() & (FL.root | FL.hvy | FL.knl | FL.press))) { me.vz = 150; play('jump', 0.6, 0, { rate: jit() }); } // 점프 (무게 추에 맞으면 못 뜀)
-  const buy = Object.keys(SHOP)[SHOPKEY.indexOf(e.code)]; // 총은 숫자 키 1~9, 0, 방탄복은 Y U, 스킬은 J K L (Shift를 누르고 있어도 같은 키)
-  if (buy && shopOn()) shopPick(buy, e.shiftKey);
+  const buy = SHELF[SHOPKEY.indexOf(e.code)]; // 총은 숫자 키 1~9, 0, 방탄복은 Y U, 스킬은 J K L (Shift를 누르고 있어도 같은 키)
+  if (buy && shopOn()) { if (e.shiftKey) shopPick(buy, true); else shopTap(buy); }
   if (e.code === 'KeyT') { if (shopOn()) askKey(); else if (S && S.car === myId && S.ph === 'live') send({ t: 'ddrop' }); } // 경기 중에는 장치 버리기
   if (e.code === 'KeyH' && S && S.ph === 'prep' && S.my && S.my.t != null) giveKey(); // 무기고를 닫아 두어도 된다
   if (e.code === 'KeyP' && S && S.my && S.my.t != null && S.ph !== 'lobby') { // 항복 투표
@@ -8743,7 +8777,7 @@ function miniMap(ctx, ms, now, alive, at) { // 지도 하나: 경기 화면의 �
 // ---- 총알의 빛줄기 ---- 판정은 눈에서 바로 하고, 보이는 빛줄기는 총구에서 맞은 자리까지 날아간다
 const tracerGeo = new THREE.CylinderGeometry(.5, .06, 1, 4).rotateZ(-P2), MUZ = new THREE.Vector3(); // 앞(+x)이 굵고 총구 쪽은 가늘다
 // 손에 든 총의 총구 (세상 좌표). 총구는 모든 총과 스킨에서 GUNX의 끝, 높이 .15
-const heldMuzzle = key => { const gun = vm.children[0].userData.gun; gun.updateWorldMatrix(true, false); return MUZ.set(0, .15, held1P?.st?.tip || GUNX[key][0]).applyMatrix4(gun.matrixWorld); };
+const heldMuzzle = key => { const gun = vm.children[0].userData.gun; gun.updateWorldMatrix(true, false); return MUZ.set(0, .15, held1P?.st?.tip || vm.children[0].userData.end).applyMatrix4(gun.matrixWorld); };
 function muzzleAt(f, h1, key) { // key: 지금 손에 든 총. 쏜 사람의 총구 [x, 높이, y]. 모습이 없으면 서버가 준 자리
   const v = f.v, m = models.get(f.by);
   if (key && (eyeId ? f.by === eyeId : f.own)) return heldMuzzle(key).toArray();
@@ -8962,7 +8996,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   const seen = !alive && !cine && inEye && others.get(watch) || null; if (eyeId !== (seen && watch)) { eyeId = seen && watch; kick = 0; insT = 0; } // 관전: 이 사람의 손과 총을 그린다
   const hand = seen ? { w: seen.w, knife: !!(seen.hs & 4), ads: !!(seen.hs & 1), sk: seen.hs & 4 ? seen.kk : seen.sk, t: seen.t, c: seen.c, k: seen.k, rq: seen.rq, id: watch, mov: seen.spd > 20, gnd: true, rl: seen.rlT && now >= seen.rlT && now - seen.rlT < seen.rlMs ? 1 - (now - seen.rlT) / seen.rlMs : 0 }
     : { w: me.w, knife: me.knife, ads: alive && aiming(), sk: my && (me.knife ? bag.eq.knife : my.sk), t: my?.t, c: my?.c, k: my?.k, rq: my?.rq, id: myId, mov: me.mov, gnd: me.gnd, rl: Math.max(0, me.rl) / WEAPONS[me.w].rl };
-  const zoom = seen ? hand.ads && (hand.w === 'sniper' || hand.w === 'dmr') : scoped(), ads = hand.ads, rush = alive && (me.dashT > 0 || me.launchT > 0) ? 8 : 0, fov = cine && finNow?.lens || (ads ? AIMFOV[hand.w] : 75 + rush); // 돌진할 때 시야가 살짝 넓어져 빨라 보인다
+  const zoom = seen ? hand.ads && hasScope(hand.w) : scoped(), ads = hand.ads, rush = alive && (me.dashT > 0 || me.launchT > 0) ? 8 : 0, fov = cine && finNow?.lens || (ads ? AIMFOV[hand.w] : 75 + rush); // 돌진할 때 시야가 살짝 넓어져 빨라 보인다
   const near = finNow?.f?.q && cine ? 55 * finNow.s : insT && kitOf(+vmKey.slice(-2)) || +vmKey.slice(-2) > 66 ? .7 : 2; /* 초월을 둘러볼 때 손과 까마귀가 눈앞에서 잘리지 않게 */ // 마무리를 찍는 카메라 코앞에 걸리는 등이나 난간은 건너뛴다
   if (camera.fov !== fov || camera.near !== near) { camera.fov = fov; camera.near = near; camera.updateProjectionMatrix(); }
   const gkey = hand.knife ? 'knife' : hand.w, gk = SKINS[hand.sk - 1] ? hand.sk : 0; if (hand.c && gkey + hand.t + hand.c + gk !== vmKey) { viewGun(gkey, hand.t, gk, hand.c); if (seen && eyeGun !== eyeId) drawT = -1e9; } eyeGun = eyeId; // 다른 사람으로 막 바꿨을 때는 꺼내는 동작을 건너뛴다
@@ -9362,7 +9396,7 @@ const LAB_HITS = (() => {
   };
 })();
 if (LAB) {
-  const LAB_MODE = ['걸어 다님', '가만히 있음', '나를 공격함'], ids = Object.keys(CHARS).filter(inSeason), guns = Object.keys(WEAPONS); let spot = 0, X, Y, gun = 'rifle'; const goSpot = i => { spot = i; yaw = pitch = 0; [X, Y] = LAB_AT.starts[i].map(big); }; goSpot(0); // 자리 0은 사격장, 1은 스킬 마당
+  const LAB_MODE = ['걸어 다님', '가만히 있음', '나를 공격함'], ids = Object.keys(CHARS).filter(inSeason), guns = Object.keys(WEAPONS).sort((a, b) => !!TWIN[a] - !!TWIN[b]); let spot = 0, X, Y, gun = 'rifle'; const goSpot = i => { spot = i; yaw = pitch = 0; [X, Y] = LAB_AT.starts[i].map(big); }; goSpot(0); // 자리 0은 사격장, 1은 스킬 마당
   MAPS.range = RANGE; window.MAPS.range = { atk: [...RANGE.atk, 0], def: [...RANGE.def, Math.PI] }; // 규칙(rules.js)에도 연습장에서만 알려 준다
   const CLEAN = ['jammed', 'reflect', 'prism', 'shell', 'glaze', 'gear', 'plate', 'echo', 'chorus', 'paint', 'hull', 'stain', 'trail', 'tar', 'dazzle', 'warp', 'flow', 'rain', 'freeRun', 'ride', 'lift', 'report', 'moving', 'reshell', 'inv', 'shd', 'und', 'sil', 'root', 'brn', 'hsh', 'mkT', 'hop', 'rg', 'hvy', 'tst', 'flp', 'arm', 'ar', 'fs', 'rt', 'tpT', 'dv', 'debt', 'hung', 'coil', 'plateT', 'knl', 'fgt', 'dive', 'press']; // startRound가 지우는 상태들
   let cur = null, dolls = [], mode = 0, wait = false, brief = false, warmTill = 0, last = 0, gunT = 0, hp0 = 100, hpT = 0;
@@ -9483,7 +9517,7 @@ if (LAB) {
   };
   for (const id of ids) { const f = el('i'); artwork(f, id); const b = el('button', { onclick: () => $('labSk').hidden ? choose(id) : (pickWho(id), $('lab').scrollTo({ top: 0, behavior: 'smooth' })) }, f, el('b', { textContent: CHARS[id].name }), el('small', { textContent: CHARS[id].role })); b.dataset.id = id; $('labGrid').append(b); }
   for (const r of ['전체', ...new Set(ids.map(id => CHARS[id].role))]) $('labRoles').append(el('button', { textContent: r, ariaPressed: r === '전체', onclick: e => { for (const b of $('labRoles').children) b.ariaPressed = b === e.target; for (const b of $('labGrid').children) b.hidden = r !== '전체' && CHARS[b.dataset.id].role !== r; } }));
-  guns.forEach((id, i) => { const b = el('button', { textContent: (TOUCH ? '' : (i + 1) % 10 + '　') + WEAPONS[id].name, onclick: () => pickGun(id) }); b.dataset.id = id; $('labGuns').append(b); });
+  guns.forEach((id, i) => { const b = el('button', { textContent: (TOUCH || i > 9 ? '' : (i + 1) % 10 + '　') + WEAPONS[id].name, onclick: () => pickGun(id) }); b.dataset.id = id; $('labGuns').append(b); });
   // 반동 기록: 이어 쏜 탄마다 그 순간의 조준점을 첫 발 자리에서 잰다. at = 실제 자리, up = 마우스를 안 움직였다면 튀었을 자리
   let burst = null, best = {};
   window.labShot = (y, p, dy, dp) => {

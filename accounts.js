@@ -1,7 +1,7 @@
 // 계정: 아이디와 비밀번호를 넣으면 들어온다(처음이면 저절로 만들어진다). 코어와 스킨, 산 캐릭터(bag)를 계정에 보관해 어느 기기에서나 이어진다.
 // Postgres 주소(DATABASE_URL)가 있어야 켜진다. 없으면 화면은 로그인 없이 예전처럼 돈다.
 const crypto = require('crypto'), { promisify } = require('util');
-const { social, socialStore, TABLES } = require('./social'), D = require('./daily'), P = require('./prize'), M = require('./match'), S = require('./shop'), H = require('./handoff'), Q = require('./pass');
+const { social, socialStore, TABLES } = require('./social'), D = require('./daily'), P = require('./prize'), M = require('./match'), S = require('./shop'), { kin } = S, H = require('./handoff'), Q = require('./pass');
 const scrypt = promisify(crypto.scrypt), sha = t => crypto.createHash('sha256').update(t).digest('hex');
 const refuse = (code, msg) => Object.assign(new Error(msg), { code, msg });
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -46,7 +46,8 @@ function cleanBag(b) {
   b = obj(b); const own = {}, ch = {}, eq = {}, no = k => Number.isInteger(k) && k > 0 && k < 100;
   for (const k of Object.keys(obj(b.own)).slice(0, 2000)) if (/^\d{1,2}[a-z]{1,12}$/.test(k) && !P.KEYS.includes(k) && !P.GRAD.includes(k)) own[k] = 1; // 대회 상품은 prize.js의 표에만 있다
   for (const k of Object.keys(obj(b.ch)).slice(0, 100)) if (/^[a-z]{1,12}$/.test(k)) ch[k] = 1;
-  for (const [w, k] of Object.entries(obj(b.eq)).slice(0, 30)) if (/^[a-z]{1,12}$/.test(w) && no(k) && (own[k + w] || P.KEYS.includes(k + w))) eq[w] = k;
+  for (const [w, k] of Object.entries(obj(b.eq)).slice(0, 30)) if (/^[a-z]{1,12}$/.test(w) && no(k) && (own[k + kin(w)] || P.KEYS.includes(k + kin(w)))) eq[w] = k;
+  for (const w in eq) if (w !== kin(w) && eq[w] === eq[kin(w)]) delete eq[w]; // 같은 종류의 두 총에 같은 스킨은 못 끼운다
   const cs = {}, card = k => Number.isInteger(k) && k > 0 && k < 1000 ? k : 1; for (const k of Object.keys(obj(b.cs)).slice(0, 500)) if (/^[ct]\d{1,3}$/.test(k)) cs[k] = 1; // 카드와 칭호
   const n = {}; for (const [k, v] of Object.entries(obj(b.n)).slice(0, 300)) if (/^[a-z][a-z0-9]{0,2}(_[a-z]{1,12})?$/.test(k) && v > 0) n[k] = Math.min(1e9, Math.floor(v)); // 도전 과제에서 센 것
   const cnt = (o, max) => Object.fromEntries(Object.entries(obj(o)).filter(([k, v]) => /^\d$/.test(k) && Number.isInteger(v) && v > 0 && v <= max)), dr = Number.isInteger(b.dr) && b.dr > 0 ? b.dr : 0;
@@ -170,4 +171,4 @@ function handler(api) {
     });
   };
 }
-module.exports = { accounts, handler, pgStore };
+module.exports = { accounts, handler, pgStore, cleanBag };
