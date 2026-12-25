@@ -5,8 +5,8 @@ const CHAMP = '65pistol', ALL = '66knife', KEYS = [CHAMP, ALL];
 const ZERO = '83sniper', WINS = 15, END = '2026-12-30'; // 시즌 보상 제로: 시즌이 끝나기 전(한국 시간 END 0시 전)에 순위표의 승리 수(stats의 w 합)가 15면 prizes 표에 저절로 적힌다. 끝난 뒤에는 새로 적지 않고, 적힌 사람은 계속 가진다. END는 화면의 SKINS till 다음 날이다(test.js)
 const INVERSE = '84shotgun', DUSK = '85lmg', SEASON = [ZERO, INVERSE, DUSK]; // 시즌 2와 3의 마지막 보상은 pass.js가 적는다
 const earn = who => `INSERT INTO prizes (id, k) SELECT id, '${ZERO}' FROM stats WHERE ${who} AND now() < '${END}T00:00:00+09:00' GROUP BY id HAVING sum(w) >= ${WINS} ON CONFLICT DO NOTHING`, SEAL = earn('true'); // SEAL: 서버가 켜질 때 이미 15승인 사람을 모두 적는다
-// 졸업(93번): 요청한 사람 가운데 관리자가 허락한 사람만 받는다. prizes 표에 'ask93'이면 기다리는 중, '93'이면 허락받아 열한 자루 모두 가진 것
-const GRAD = ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper', 'knife'].map(w => '93' + w);
+// 졸업(93번): 요청한 사람 가운데 관리자가 허락한 사람만 받는다. prizes 표에 'ask93'이면 기다리는 중, '93'이면 허락받아 마크스맨 반자동 저격총을 가진 것
+const GRAD = ['93dmr'];
 const OPEN = '2026-12-28'; // 대회 날. 한국 시간으로 이날 0시부터 저절로 줄 수 있다. 화면의 SKINS from과 같아야 한다(test.js)
 const TABLE = 'CREATE TABLE IF NOT EXISTS prizes (id text NOT NULL, k text NOT NULL, cup bigint NOT NULL DEFAULT 0, at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, k))';
 const prizeStore = q => ({
