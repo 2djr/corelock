@@ -316,7 +316,7 @@ function cupSync(s, now) { // 들어온 사람을 명단과 맞추고, 부른 �
     if (t >= 0 && p.t == null && teamOf(s, t).length < MAXTEAM) { p.t = t; p.c = freeChar(s, t, p.c, p); } } // 경기 중에 돌아온 사람은 다음 라운드부터
   var g = JSON.stringify(cupView(c)); if (g !== c.sig) { c.sig = g; c.v++; }
 }
-var CAMV = ['back', 'eye', 'top']; // 중계 시점: 등 뒤, 선수의 눈, 위에서
+var CAMV = ['back', 'eye', 'top', 'free']; // 중계 시점: 등 뒤, 선수의 화면, 위에서, 자유 카메라
 function camSync(s, now) { // 중계 화면이 누구를 비출지 (0.4초마다). 관리자가 고른 선수는 쓰러질 때까지 두고, 자동이면 적과 맞붙은 선수를 찾아간다
   var cam = s.cup.cam, cur = s.pl[cam.id], on = Object.keys(s.pl).filter(function (i) { return s.pl[i].t != null && s.pl[i].al; }), go = function (i) { cam.id = i; cam.at = now; cam.dead = 0; };
   if (s.ph === 'lobby') { cam.id = null; cam.dead = 0; return; }
@@ -345,7 +345,7 @@ function cupDo(s, e, now) { // 관리자가 하는 일
   if (op === 'name') c.n = txt(e.n, 40);
   else if (op === 'fill') c.fill = e.on ? 1 : 0;
   else if (op === 'put') { var m = c.men.filter(function (o) { return o.no === e.no; })[0]; if (m) cupTeam(c, m, e.tm); }
-  else if (op === 'cam') { var cam = c.cam; if (CAMV.indexOf(e.v) >= 0) cam.v = e.v; if (e.auto != null) { cam.auto = e.auto ? 1 : 0; cam.at = 0; } if (typeof e.id === 'string' && s.pl[e.id] && s.pl[e.id].t != null && s.pl[e.id].al) { cam.id = e.id; cam.at = now; cam.dead = 0; cam.auto = 0; } }
+  else if (op === 'cam') { var cam = c.cam; if (CAMV.indexOf(e.v) >= 0) cam.v = e.v; if (Array.isArray(e.f) && e.f.length === 5 && e.f.every(num)) cam.f = e.f.map(function (n) { return +clamp(n, -9999, 9999).toFixed(2); }); if (e.auto != null) { cam.auto = e.auto ? 1 : 0; cam.at = 0; } if (typeof e.id === 'string' && s.pl[e.id] && s.pl[e.id].t != null && s.pl[e.id].al) { cam.id = e.id; cam.at = now; cam.dead = 0; cam.auto = 0; } }
   else if (s.ph !== 'lobby') return; // 아래는 경기가 없을 때만
   else if (op === 'split') { // 지금 들어온 사람을 무작위로 고르게 나눈다
     var on = mix(c.men.filter(function (o) { return o.pid; })), k = Math.max(2, Math.ceil(on.length / clamp(Math.floor(+e.size) || 1, 1, MAXTEAM))); if (on.length < 2 || k > 32) return;
@@ -1749,11 +1749,11 @@ function step(s, id, me, evs, now) {
   if (s.cup && now - s.cup.at >= 400) { cupSync(s, now); camSync(s, now); }
   if (s.cup && admin && me.tv) s.cup.tv = now; // 중계 창이 이어져 있다
   var pl = [];
-  for (i in s.pl) { var m = s.pl[i]; pl.push([i, m.n, m.t, m.c, Math.round(m.x), Math.round(m.y), +m.a.toFixed(2), m.hp, m.al, m.k, m.d, m.w, m.cr, m.u || 0, m.ar || 0, m.z || 0, m.pg || 0, m.cz || 0, m.as || 0, flags(m, s.pz || now), skinOf(m), m.bot ? -1 : paper(m, 'cd', 'c'), paper(m, 'tt', 't'), m.ok || 0, m.acct ? m.tg || '' : 0, m.tl || 0, tallyOf(m, skinOf(m)), m.pi || 0].concat(!m.bot && (!p || p.t == null || p.t === m.t) ? [m.hs || 0, m.hs & 4 ? wears(m, 'knife') : 0] : [])); } // 탄약과 칼 스킨은 같은 편과 관전자에게만 보낸다
+  for (i in s.pl) { var m = s.pl[i]; pl.push([i, m.n, m.t, m.c, Math.round(m.x), Math.round(m.y), +m.a.toFixed(2), m.hp, m.al, m.k, m.d, m.w, m.cr, m.u || 0, m.ar || 0, m.z || 0, m.pg || 0, m.cz || 0, m.as || 0, flags(m, s.pz || now), skinOf(m), m.bot ? -1 : paper(m, 'cd', 'c'), paper(m, 'tt', 't'), m.ok || 0, m.acct ? m.tg || '' : 0, m.tl || 0, tallyOf(m, skinOf(m)), m.pi || 0].concat(!p || p.t == null ? [m.bot ? null : m.hs || 0, m.hs & 4 ? wears(m, 'knife') : 0, m.sk || [0, 0, 0]] : !m.bot && p.t === m.t ? [m.hs || 0, m.hs & 4 ? wears(m, 'knife') : 0] : [])); } // 탄약과 칼 스킨은 같은 편과 관전자에게만, 남은 스킬은 관전자에게만 보낸다
   if (p && p.ctN) { p.ctN = 0; p.ctT = now; }
   var since = num(me.q) ? me.q : s.seq;
   return {
-    id: id, free: s.free ? 1 : 0, host: hostOf(s), war: s.war ? { n: s.war.n, me: p ? warSide(s, p) : -1 } : null, mm: s.mm ? mmView(s, p, now) : undefined, rr: p && p.rr || undefined, cup: s.cup ? (me.cv === s.cup.v ? 1 : Object.assign(cupView(s.cup), { v: s.cup.v })) : null, cam: s.cup && s.ph !== 'lobby' && (!p || p.t == null) ? [s.cup.cam.id, s.cup.cam.v, s.cup.cam.auto] : undefined, tv: s.cup && admin ? (now - (s.cup.tv || -1e9) < 5000 ? 1 : 0) : undefined, pick: s.pick || '', ph: s.ph, left: Math.max(0, s.end - Math.max(s.pz || now, s.hold ? s.hold.end : 0)), pz: s.pz ? 1 : 0, fix: p ? fix : null,
+    id: id, free: s.free ? 1 : 0, host: hostOf(s), war: s.war ? { n: s.war.n, me: p ? warSide(s, p) : -1 } : null, mm: s.mm ? mmView(s, p, now) : undefined, rr: p && p.rr || undefined, cup: s.cup ? (me.cv === s.cup.v ? 1 : Object.assign(cupView(s.cup), { v: s.cup.v })) : null, cam: s.cup && s.ph !== 'lobby' && (!p || p.t == null) ? [s.cup.cam.id, s.cup.cam.v, s.cup.cam.auto].concat(s.cup.cam.v === 'free' && s.cup.cam.f ? [s.cup.cam.f] : []) : undefined, tv: s.cup && admin ? (now - (s.cup.tv || -1e9) < 5000 ? 1 : 0) : undefined, pick: s.pick || '', ph: s.ph, left: Math.max(0, s.end - Math.max(s.pz || now, s.hold ? s.hold.end : 0)), pz: s.pz ? 1 : 0, fix: p ? fix : null,
     car: (function () { if (p && p.t !== atkTeam(s)) return null; for (var c in s.pl) if (s.pl[c].dv) return c; return null; })(), // 누가 장치를 들었는지는 공격팀과 관리자만 안다
     dd: s.dd ? [Math.round(s.dd.x), Math.round(s.dd.y), Math.round(s.dd.z || 0)] : null,
     dr: (s.dr || []).map(function (o) { return [Math.round(o.x), Math.round(o.y), o.w, o.k || 0, Math.round(o.z || 0)]; }), sc: s.sc, rd: s.rd + 1, atk: atkTeam(s), msg: s.msg, sp: p ? tok(s, p) : s.sp, dev: s.dev, seq: s.seq,
