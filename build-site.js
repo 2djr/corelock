@@ -5,10 +5,21 @@ const rules = fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), { outpu
 // 버전: 화면이나 서버 가운데 하나라도 바뀌면 달라진다. 켜 둔 화면은 새로고침하고, 돌던 서버는 새 서버로 넘긴다(neon.js)
 const h = crypto.createHash('sha1').update(fs.readFileSync(__filename)).update(rules).update(js.text); for (const f of fs.readdirSync(out, { recursive: true }).sort()) if (fs.statSync(path.join(out, f)).isFile()) h.update(f).update(fs.readFileSync(path.join(out, f)));
 const VER = h.digest('hex').slice(0, 8), sum = b => crypto.createHash('sha1').update(b).digest('hex').slice(0, 8);
+// 브라우저가 받는 코드는 뜻을 바꾸지 않고 줄인다(설명과 빈칸, 긴 이름). 저장소의 파일과 서버가 읽는 파일은 그대로 둔다
+const { transformSync, buildSync } = require('esbuild'), mini = (s, o) => transformSync(s, { minify: true, charset: 'utf8', ...o }).code, raw = fs.readFileSync(path.join(out, 'index.html'), 'utf8').replace('__VER__', VER);
+fs.writeFileSync(path.join(out, 'rules.js'), rules); for (const f of fs.readdirSync(out)) if (f.endsWith('.js')) fs.writeFileSync(path.join(out, f), mini(fs.readFileSync(path.join(out, f), 'utf8')));
+// three.js도 줄여서 함께 올린다. 남의 서버(jsdelivr)가 막혀도 켜지고, 받는 양이 절반이다
+const CDN = `https://cdn.jsdelivr.net/npm/three@${require('./package.json').devDependencies.three}/build/three.module.js`; if (raw.split(CDN).length !== 2) throw Error('index.html과 package.json의 three 버전이 다르다 (함께 바꾸고 npm install)');
+buildSync({ stdin: { contents: "export * from 'three'", resolveDir: __dirname }, bundle: true, minify: true, format: 'esm', outfile: path.join(out, 'three.js'), logLevel: 'error' });
+const M0 = raw.indexOf('<script type="module">') + 22, M1 = raw.indexOf('</script>', M0), threeUrl = 'three.js?' + sum(fs.readFileSync(path.join(out, 'three.js')));
+// 먼저 받아 두기: 코드를 다 읽은 뒤에야 찾는 파일들
+const early = `<link rel="modulepreload" href="${threeUrl}">` + ['7', '8'].map(n => `<link rel="preload" as="image" href="art/${n}.webp" crossorigin>`).join('');
+const slim = raw.slice(0, M0).replace('</head>', () => early + '</head>') + mini(raw.slice(M0, M1).replace(CDN, './' + threeUrl), { format: 'esm' }) + raw.slice(M1);
+if (!slim.includes(early) || slim.includes('cdn.jsdelivr.net/npm/three')) throw Error('화면을 줄이지 못했다');
 // GitHub Pages는 받은 파일을 10분 동안 다시 묻지 않고 쓰게 한다. 업데이트로 새로고침한 화면에 옛 파일이 섞이지 않게 주소 뒤에 내용의 지문을 붙인다(안 바뀐 파일은 다시 받지 않는다). season${SN}처럼 이름이 정해지지 않은 것은 버전을 붙인다
-const page = fs.readFileSync(path.join(out, 'index.html'), 'utf8').replace('__VER__', VER).replace(/(src|href)="([\w${}]+\.(?:js|css))"/g, (_, k, f) => `${k}="${f}?${f === 'rules.js' ? sum(rules) : f.includes('$') ? VER : sum(fs.readFileSync(path.join(out, f)))}"`);
-fs.writeFileSync(path.join(out, 'index.html'), page); fs.writeFileSync(path.join(out, 'rules.js'), rules); fs.writeFileSync(path.join(out, 'ver'), VER);
-const files = { 'server.js': js.text, 'rules.js': rules, 'public/index.html': page, 'public/cards.js': fs.readFileSync(path.join(out, 'cards.js'), 'utf8') };
+const page = slim.replace(/(src|href)="([\w${}]+\.(?:js|css))"/g, (_, k, f) => `${k}="${f}?${f.includes('$') ? VER : sum(fs.readFileSync(path.join(out, f)))}"`);
+fs.writeFileSync(path.join(out, 'index.html'), page); fs.writeFileSync(path.join(out, 'ver'), VER);
+const files = { 'server.js': js.text, 'rules.js': rules, 'public/index.html': raw, 'public/cards.js': fs.readFileSync(path.join(__dirname, 'public', 'cards.js'), 'utf8') };
 fs.writeFileSync(path.join(out, 'server.json'), JSON.stringify(files));
 // 서버가 이 파일들만으로 켜지는지 본다. 서버가 public의 다른 파일도 읽게 바꾸면 여기서 멈추니 files에 더할 것
 const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'site-')); for (const [k, v] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(dir, k)), { recursive: true }); fs.writeFileSync(path.join(dir, k), v); }

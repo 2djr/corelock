@@ -68,7 +68,7 @@ const server = http.createServer((req, res) => {
 // 연결마다 하나의 압축 흐름(답마다 줄바꿈으로 끝남)이라 앞의 답과 같은 부분은 거의 안 보낸다. 화면이 주소에 ?z를 붙여야 켜진다
 new WebSocketServer({ server, maxPayload: 16384 }).on('connection', (ws, req) => {
   ws.ver = /[?&]v=([0-9a-f]{8})/.exec(req.url)?.[1]; first = first || Date.now(); met = true; // 이 화면의 버전
-  const z = req.url.startsWith('/?z') && zlib.createDeflate({ level: 1 }), reply = s => { if (!z) ws.send(s); else if (!z.destroyed) { z.write(s + '\n'); z.flush(zlib.constants.Z_SYNC_FLUSH); } };
+  const z = req.url.startsWith('/?z') && zlib.createDeflate({ level: 9 }), reply = s => { if (!z) ws.send(s); else if (!z.destroyed) { z.write(s + '\n'); z.flush(zlib.constants.Z_SYNC_FLUSH); } };
   if (z) { z.on('data', b => ws.send(b)).on('error', () => ws.close()); ws.on('close', () => z.destroy()); }
   ws.on('message', async data => {
     try {
