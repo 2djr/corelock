@@ -149,7 +149,7 @@ npm start    # http://localhost:3000
 - `shop.js`: 뽑기, 사기, 선물을 서버에서 처리. 값과 확률은 `public/index.html`의 SKINS 구간(`trade`)과 `public/cards.js`를 그대로 읽습니다. 연습전(?solo=1) 보상은 로그인한 사람에게 2분에 한 번, 하루 30번까지
 - `social.js`: 친구와 클랜 (실제 Postgres로 시험하려면 빈 저장소를 만들어 `TEST_DATABASE_URL=주소 node test.js`. 친구와 클랜 표를 지우고 시작하니 실제 게임 저장소는 넣지 않습니다)
 - `rules.js`: 게임 규칙 (팀, 체력, 라운드, 상점, 스킬 효과)
-- `public/index.html`: 게임 화면 전부 (three.js는 CDN에서 불러옴)
+- `public/index.html`: 게임 화면 전부 (three.js는 저장소에서 열면 CDN, 올릴 때는 `build-site.js`가 줄여서 함께 올림. 버전은 `package.json`과 같아야 함)
 - `public/requiem.js`: 레퀴엠 총의 모양, 둘러보기의 까마귀, 숫자판, 깃털 셰이더
 - `public/reaper.js`: 레퀴엠의 마무리 "사신의 장례식"과 처치 효과
 - `public/hands.js`: 1인칭의 두 손과 팔. 손가락 마디가 따로 굽고, `fit`이 총의 겉면에 닿을 때까지 손가락을 감싸 무기와 스킨마다 맞는 자세를 만듦(무기마다 손을 두는 자리는 `index.html`의 `GRASP`)

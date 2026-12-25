@@ -4059,7 +4059,7 @@ function buildMap(id) {
     const rects = M.walls.slice(4).concat(M.plats.filter(q => !q[5] && q[4] >= 40)).concat(M.walls.slice(0, 4));
     for (const [x, y, w, h] of rects) { quad([[x, y, 0], [x + w, y, 0], [x + w, y - A, 1], [x, y - A, 1]]); quad([[x + w, y + h, 0], [x, y + h, 0], [x, y + h + A, 1], [x + w, y + h + A, 1]]); quad([[x, y + h, 0], [x, y, 0], [x - A, y, 1], [x - A, y + h, 1]]); quad([[x + w, y, 0], [x + w, y + h, 0], [x + w + A, y + h, 1], [x + w + A, y, 1]]); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-    const ao = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: dtex('ao'), transparent: true, depthWrite: false, side: THREE.DoubleSide })); ao.renderOrder = 1; mapGroup.add(ao);
+    const ao = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: dtex('ao'), transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true })); ao.renderOrder = 1; mapGroup.add(ao);
   }
   { // 바닥 그림: 얼룩, 금, 하수구, 웅덩이(높음에서는 하늘이 비침), 정원은 낙엽. 납작해서 판정과 상관없다
     const inWall = (px, pz, r) => (M.doors || []).concat(M.walls).some(([x, y, w, h]) => px > x - r && px < x + w + r && pz > y - r && pz < y + h + r) || M.plats.some(([x, y, w, h]) => px > x - r && px < x + w + r && pz > y - r && pz < y + h + r);
@@ -5358,8 +5358,9 @@ xhShow();
 const sendName = () => { try { localStorage.name = $('name').value; } catch {} send({ t: 'join', name: $('name').value }); };
 $('name').onchange = sendName;
 const artSheets = ['art/1.webp','art/2.webp','art/3.webp','art/4.webp','art/5.webp','art/9.webp','art/10.webp','art/11.webp','art/12.webp','art/13.webp','art/14.webp','art/15.webp'];
-const faceSheets=artSheets.map(src=>{const face=new Image();face.src=src;return face});
 const rosterIds = Object.keys(SUIT);
+const FACES = 35, faceSheets = {}; // 얼굴만 모은 작은 그림(tools/faces.py). 새 요원은 여기 넣기 전까지 artSheets의 원본을 쓴다
+const faceImg = src => faceSheets[src] ||= Object.assign(new Image(), { src });
 const sheetIndex = id => {
   const n = rosterIds.indexOf(id);
   return n < 20 ? Math.floor(n/4) : n < 30 ? 5 + Math.floor((n-20)/5) : n - 23; // 제로부터는 한 명에 한 장
@@ -5374,9 +5375,14 @@ const portraitFrames={
   gard:[19,200],warden:[389,204],hawk:[786,212],lumi:[1154,201],
   ember:[8,196],fuse:[388,213],howser:[735,186],mirror:[1143,201]
 };
+const faceAt = id => { // 얼굴 [그림, 왼쪽, 얼굴 너비, 그림 너비]
+  const [left,width] = portraitFrames[id], n = rosterIds.indexOf(id);
+  return n < FACES ? [`art/thumb-face-${'abcd'[Math.floor(n/10)]}.webp`, n%10*250, width, Math.min(10, FACES-Math.floor(n/10)*10)*250] : [artSheets[sheetIndex(id)], left, width, n >= 30 ? 300 : n < 20 ? 1536 : 1774];
+};
+for (const id of rosterIds) faceImg(faceAt(id)[0]);
 function artwork(el,id) { // 얼굴. 각 얼굴과 영문 이름 사이에 여백을 남긴다
-  const [left,width] = portraitFrames[id], W = rosterIds.indexOf(id) >= 30 ? 300 : rosterIds.indexOf(id) < 20 ? 1536 : 1774; // 원본 그림의 너비
-  el.style.backgroundImage = 'url('+artSheets[sheetIndex(id)]+')';
+  const [src,left,width,W] = faceAt(id);
+  el.style.backgroundImage = 'url('+src+')';
   el.style.backgroundSize = W*100/width+'% auto';
   el.style.backgroundPosition = 100*left/(W-width)+'% 0%';
 }
@@ -7463,7 +7469,7 @@ let shake = 0;
 const POOL = {}, poolN = {}, pooled = (key, make) => { const a = POOL[key] || (POOL[key] = []), i = poolN[key] || 0; poolN[key] = i + 1; return a[i] || (a[i] = make()); };
 // 한 장면만 쓰는 모형: 재질처럼 물체도 돌려 쓴다. 매 장면 새로 만들면 크롬북에서 메모리 정리 때문에 멈칫한다
 const reMesh = (geo, mat) => { const m = pooled('mesh', () => new THREE.Mesh()); m.geometry = geo; m.material = mat; m.position.set(0, 0, 0); m.rotation.set(0, 0, 0, 'XYZ'); m.scale.set(1, 1, 1); m.renderOrder = 0; m.visible = m.frustumCulled = true; m.name = ''; if (m.children.length) m.clear(); return m; };
-const addM = (geo, tex, col, op) => { const mat = pooled(tex ? 'addT' : 'add', () => new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false })); mat.map = tex; mat.blending = THREE.NormalBlending; mat.forceSinglePass = !!geo.isPlaneGeometry; mat.color.set(col ?? '#ffffff'); mat.opacity = op; return reMesh(geo, mat); };
+const addM = (geo, tex, col, op) => { const mat = pooled(tex ? 'addT' : 'add', () => new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false })); /* 두 번에 나눠 그리면 three.js가 장면마다 셰이더를 다시 고른다. 빛깔이 하나라 한 번에 그려도 같은 그림이다 */ mat.map = tex; mat.blending = THREE.NormalBlending; mat.color.set(col ?? '#ffffff'); mat.opacity = op; return reMesh(geo, mat); };
 const faceGeo = new THREE.PlaneGeometry(2, 2), beamGeo = new THREE.PlaneGeometry(2, 1).translate(0, .5, 0), flatGeo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), domeGeo = new THREE.SphereGeometry(1, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), colGeo = new THREE.CylinderGeometry(1, 1, 1, 24, 1, true).translate(0, 0.5, 0), spikeGeo = new THREE.ConeGeometry(1, 1, 5).translate(0, 0.5, 0);
 const rockGeo = new THREE.DodecahedronGeometry(1, 0);
 const voidMat = new THREE.MeshBasicMaterial({ color: '#0d0618' }), weightMat = new THREE.MeshStandardMaterial({ color: '#3a3542', roughness: 0.45, metalness: 0.8, emissive: '#3b1a7a', emissiveIntensity: 0.4 });
@@ -7520,7 +7526,7 @@ const waveGeo = new THREE.RingGeometry(.62, 1, 48).rotateX(-Math.PI / 2), puffGe
 function fxMesh(geo, key, make, kind, c1, c2, op, k = 0, order = 1) { const m = reMesh(geo, pooled(key, make)), u = m.material.uniforms; u.kind.value = kind; u.op.value = op; u.k.value = k; u.c1.value.fromArray(rgb(c1)); u.c2.value.fromArray(rgb(c2)); m.renderOrder = order; dyn.add(m); return m; }
 const disc = (kind, x, y, r, c1, c2, op, k, h = 1.2) => { const m = fxMesh(flatGeo, 'flr', newFlr, FLRK[kind], c1, c2, op, k); m.scale.setScalar(r); m.position.set(x, fl0(x, y) + h, y); m.material.uniforms.sz.value.set(r, (x * 7 + y) % 13, 0); return m; };
 const vol = (kind, x, y, h, sx, sy, c1, c2, op, k, spd = .5) => { const m = fxMesh(kind === 'dome' ? domeGeo : kind === 'col' ? colGeo : kind === 'fire' ? ballGeo : iceGeo, 'vol', newVol, VOLK[kind], c1, c2, op, k, 4); m.scale.set(sx, sy, sx); m.position.set(x, fl0(x, y) + h, y); m.material.uniforms.sz.value.set(sx, sy, spd); return m; };
-const fxWarm = () => { disc('dark', 0, 0, 1, '#000000', '#000000', 0, 0); vol('fire', 0, 0, 0, 1, 1, '#000000', '#000000', 0, 0); fxMesh(unitBox, 'wal', newWal, 0, '#000000', '#000000', 1); fxMesh(puffGeo, 'smk', newSmk, 0, '#000000', '#000000', 1); dyn.add(addM(flatGeo, runeTex, '#000000', 0), addM(flatGeo, handTex, '#000000', 0)); prop('wave', 0, 0, 0, 0, 1e-3, seaMat); prop('sheet', 0, 0, 0, 0, 1e-3, veilMat); dyn.add(new THREE.Mesh(unitBox, shieldMaterial)); VX.mesh.visible = true; for (const m of dyn.children) m.frustumCulled = false; }; // 경기 전에 셰이더를 미리 준비해 첫 스킬에서 멈칫하지 않게
+const fxWarm = () => { disc('dark', 0, 0, 1, '#000000', '#000000', 0, 0); vol('fire', 0, 0, 0, 1, 1, '#000000', '#000000', 0, 0); fxMesh(unitBox, 'wal', newWal, 0, '#000000', '#000000', 1); fxMesh(puffGeo, 'smk', newSmk, 0, '#000000', '#000000', 1); dyn.add(addM(flatGeo, runeTex, '#000000', 0), addM(flatGeo, handTex, '#000000', 0), addM(unitBox, null, '#000000', 0)); prop('wave', 0, 0, 0, 0, 1e-3, seaMat); prop('sheet', 0, 0, 0, 0, 1e-3, veilMat); dyn.add(new THREE.Mesh(unitBox, shieldMaterial)); VX.mesh.visible = true; for (const m of dyn.children) m.frustumCulled = false; }; // 경기 전에 셰이더를 미리 준비해 첫 스킬에서 멈칫하지 않게
 // ---- 신규 요원 10명의 스킬 그림: 스킬마다 바닥 그림 한 장과 모형 하나. 처음 쓸 때(준비 시간에는 미리) 한 번만 만들고, 장판 하나에 그리기 서너 번이면 된다 ----
 const kitRnd = seed => { let s = seed; return (a = 1, b = 0) => b + (a - b) * ((s = s * 16807 % 2147483647) / 2147483647); };
 const KITART = (() => { // c = 캔버스(가운데가 0, 0), R = 바깥 반지름
@@ -8972,7 +8978,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     const baseline=compact?sy-12:CH-27;
     const height = compact ? 220 : 145;
     const stripKey = [CW,CH,my.c,alive,my.hp,my.ar,me.owe,my.u,me.w,S.g2,gunIn(1),me.knife,me.ammo,me.rl>0,lost,...S.sk,
-      ...['Q','E','C'].map(k=>Math.ceil(me.cds[k]*10)),faceSheets[sheetIndex(my.c)]?.naturalWidth].join('|');
+      ...['Q','E','C'].map(k=>Math.ceil(me.cds[k]*10)),faceImg(faceAt(my.c)[0]).naturalWidth].join('|');
     if (stripKey !== lastStrip) {
       lastStrip = stripKey;
       if (statusStrip.width !== CW || statusStrip.height !== height) {
@@ -8988,8 +8994,8 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       ctx.fillStyle=grad;ctx.fillRect(0,CH-(compact?220:145),CW,compact?220:145);
       const hp=my.al?my.hp:0, health=hp<=30?'#ff6256':S4?'#d9fff0':S3?'#efe6ff':S2?'#fff1e6':'#79ffe1', leftX=pad+(compact?0:72);
       if(!compact){
-        const face=faceSheets[sheetIndex(my.c)], [src,size]=portraitFrames[my.c];
-        if(face?.naturalWidth){
+        const [file,src,size]=faceAt(my.c), face=faceImg(file);
+        if(face.naturalWidth){
           ctx.save();ctx.beginPath();ctx.moveTo(pad,baseline-57);ctx.lineTo(pad+62,baseline-57);
           ctx.lineTo(pad+62,baseline-4);ctx.lineTo(pad+52,baseline+6);ctx.lineTo(pad,baseline+6);ctx.closePath();ctx.clip();
           ctx.drawImage(face,src,0,size,size*.83,pad,baseline-57,62,63);ctx.restore();
