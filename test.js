@@ -1070,6 +1070,8 @@ console.log('규칙 점검 통과');
   const ids = Object.keys(table('SUIT')).sort();
   assert.equal(ids.length, 33);
   for (const n of ['SCULPT', 'COSTUME']) assert.deepEqual(Object.keys(table(n)).sort(), ids, n);
+  const sheets = vm.runInNewContext(html.match(/^const artSheets = (.*);/m)[1]), order = Object.keys(sb.CD_OK).length, file = /art\\\/\(\[1-9\]\|1\[0-9\]\)/; // 얼굴 그림: 마지막 캐릭터의 장까지 있고, 서버도 내준다
+  assert.equal(sheets.length, order - 23, '얼굴 그림 목록이 모자람'); for (const f of sheets) assert(fs.existsSync(path.join(__dirname, 'public', f)), f); assert(file.test(fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8')), '서버가 얼굴 그림을 안 줌');
   console.log('캐릭터 체형·옷 표 점검 통과');
 }
 

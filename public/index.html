@@ -5182,7 +5182,7 @@ const xhSet = () => { store('opt', OPT); xhShow(); };
 xhShow();
 const sendName = () => { try { localStorage.name = $('name').value; } catch {} send({ t: 'join', name: $('name').value }); };
 $('name').onchange = sendName;
-const artSheets = ['art/1.webp','art/2.webp','art/3.webp','art/4.webp','art/5.webp','art/9.webp','art/10.webp','art/11.webp','art/12.webp'];
+const artSheets = ['art/1.webp','art/2.webp','art/3.webp','art/4.webp','art/5.webp','art/9.webp','art/10.webp','art/11.webp','art/12.webp','art/13.webp'];
 const faceSheets=artSheets.map(src=>{const face=new Image();face.src=src;return face});
 const rosterIds = Object.keys(SUIT);
 const sheetIndex = id => {
