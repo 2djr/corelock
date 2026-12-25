@@ -9,7 +9,7 @@ const says = {
   ember: '저 안에 사람이 있잖아요. 깨워야죠.', fuse: '하늘에 문이 있다고? 여는 건 내 전문인데!', howser: '하늘에서 내려오는 도시는 몇 번 부두에 대라고 해야 하나.', mirror: '다섯 번째로 뛴 게 누구였는지 이제 알아. 인사도 없이 가더라.',
   pleat: '종이비행기를 날렸더니 저 도시 지붕에 거꾸로 앉았어.', tally: '0번 총이 장부에서 빠져나갔어. 반납한 총이 도망가면 뭐라고 적지?', nacre: '잠망경을 뒤집어서 봤어. 그래야 저 도시가 똑바로 보이거든.', kiln: '멈춘 것은 깨진 것보다 어렵습니다. 어디를 이어야 할지 안 보이거든요.',
   spindle: '저 탑 끝에 줄을 걸면 올라가는 걸까, 내려가는 걸까?', ratchet: '백 년 동안 안 풀린 태엽이라니. 열어 보고 싶어서 손이 근질거려.', chime: '회전목마가 부르는 건 백 년 전 노래예요. 이상하게 저도 가사를 알아요.', ink: '거꾸로 선 도시를 그렸는데, 종이를 돌려도 거꾸로야.',
-  keel: '탑이 더 내려오면 닻을 하늘에 던져야겠군.', moth: '등불을 비춰도 저 위의 그림자는 안 움직여요. 딱 하나만 빼고요.', zero: '문은 내가 잡고 있어. 이번에는 3초로 안 끝날 거야.', haru: '창문에 불 켜 뒀어. 보이면 손 흔들어 줘.', sumbi: '물 위가 거꾸로 보인다고? 여기서는 늘 그래.',
+  keel: '탑이 더 내려오면 닻을 하늘에 던져야겠군.', moth: '등불을 비춰도 저 위의 그림자는 안 움직여요. 딱 하나만 빼고요.', zero: '문은 내가 잡고 있어. 이번에는 3초로 안 끝날 거야.', haru: '창문에 불 켜 뒀어. 보이면 손 흔들어 줘.', ferro: '뒤집힌 도시라. 철근이 어디에 박혀 있는지는 알겠어.', ordo: '거꾸로 선 도시라. 저곳의 왕좌는 천장에 있겠군.', sumbi: '물 위가 거꾸로 보인다고? 여기서는 늘 그래.',
 };
 const eps = [
   ['newyear', '셋, 둘, 하나', [
@@ -162,6 +162,6 @@ window.seasonNext = {
   n: '시즌 2', name: '거꾸로 선 도시', end: '2027-01-05', key: 'season2', own: 'art/season2-', pics: ['key', 'newyear', 'carousel', 'dinner', 'sea', 'door', 'window', 'dawn'], names: { dawn: '0번' }, ink: INK, last: '시즌 2 끝. 문을 두드린 사람은 누구일까요?',
   about: '새해를 세던 밤, 사라졌던 3초가 돌아왔습니다. 그리고 하늘에 도시 하나가 거꾸로 매달렸습니다. 백 년 전에 시간이 멈춘 도시입니다. 여는 쪽은 그 안의 사람들을 깨우려 하고, 잠그는 쪽은 이 세상까지 멈추기 전에 문을 닫으려 합니다.',
   map: { depot: '0번 총이 사라진 창고', cross: '새해 3초가 멈췄던 거리', garden: '깨울지 닫을지 갈라선 곳', harbor: '탑 끝이 바다에 닿을 듯한 곳', mill: '끊긴 발소리가 천장에 남은 곳', park: '백 년 전 노래가 흐르는 곳', summit: '하늘의 문이 열린 곳', tower: '하늘의 도시가 처음 땅에 닿은 곳' },
-  says, eps, scenes: ['newyear', 'key', 'dinner', 'carousel', 'door', 'sea', 'window', 'inverse', 'garden', 'harbor', 'summit', 'mill', 'cross', 'dawn'], cast: Object.keys(says).filter(k => !['zero', 'haru', 'sumbi'].includes(k)), draw, score, lay, LOOP,
+  says, eps, scenes: ['newyear', 'key', 'dinner', 'carousel', 'door', 'sea', 'window', 'inverse', 'garden', 'harbor', 'summit', 'mill', 'cross', 'dawn'], cast: Object.keys(says).filter(k => !['zero', 'haru', 'sumbi', 'ordo'].includes(k)), draw, score, lay, LOOP,
 };
 }
