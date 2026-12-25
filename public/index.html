@@ -62,7 +62,7 @@
   #tv .pr i, #tv .card i { flex: none; width: calc(var(--u) * 6); height: calc(var(--u) * 5.6); background-repeat: no-repeat; } #tv .pr div { flex: 1; min-width: 0; } #tv .pr b { display: flex; gap: calc(var(--u) * .6); font-size: calc(var(--u) * 2.4); line-height: 1.2; } #tv .pr b span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #tv .hp { display: block; height: calc(var(--u) * .8); margin: calc(var(--u) * .3) 0; background: #ffffff33; } #tv .pr.on .hp { background: #07192744; } #tv .hp u { display: block; height: 100%; background: var(--c); } #tv .pr.on .hp u { background: #071927; } #tv .pr small { display: flex; justify-content: space-between; font-size: calc(var(--u) * 1.8); line-height: 1.2; opacity: .9; } #tv kbd { flex: none; font: inherit; font-size: calc(var(--u) * 1.8); opacity: .7; } body.tv #tv kbd { display: none; }
   #tv .card { position: absolute; left: 50%; bottom: calc(var(--u) * 3); transform: translateX(-50%); display: flex; align-items: center; gap: calc(var(--u) * 2); min-width: calc(var(--u) * 56); padding: calc(var(--u) * 1.1) calc(var(--u) * 2.4) calc(var(--u) * 1.1) calc(var(--u) * 1.4); background: #051720e6; border-bottom: calc(var(--u) * .8) solid var(--c); } #tv .card i { width: calc(var(--u) * 10); height: calc(var(--u) * 9.4); } #tv .card b { display: block; font-size: calc(var(--u) * 4); line-height: 1.15; max-width: calc(var(--u) * 34); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #tv .card small { font-size: calc(var(--u) * 2.1); color: #b9d7da; } #tv .card em { margin-left: auto; font-style: normal; font-weight: 900; font-size: calc(var(--u) * 5.6); line-height: 1; text-align: right; } #tv .card em small { display: block; margin-top: calc(var(--u) * .5); font-weight: 600; }
   #tv .feed { position: absolute; top: calc(var(--u) * 2); right: calc(var(--u) * 2); display: grid; justify-items: end; gap: calc(var(--u) * .5); max-width: calc(50vw - var(--u) * 48); min-width: calc(var(--u) * 30); } #tv .feed span { padding: calc(var(--u) * .4) calc(var(--u) * 1); background: #051720cc; border-left: calc(var(--u) * .4) solid #ffd166; font-weight: 600; font-size: calc(var(--u) * 1.9); }
-  #tv .bar { position: absolute; left: 50%; top: calc(var(--u) * 9); transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: max-content; max-width: calc(100vw - var(--u) * 66); } #tv .bar button { padding: calc(var(--u) * .8) calc(var(--u) * 1.5); border-radius: 0; background: #0b2a38f2; border: 1px solid #91cadd88; font-weight: 700; font-size: max(13px, calc(var(--u) * 2)); } #tv .bar button:hover { border-color: #7df4e5; } #tv .bar button.on { background: #cefff3; color: #071927; } body.tv #tv .bar, body.ctl #tv .card { display: none; } body.tv #tv .pr { pointer-events: none; }
+  #tv .bar { position: absolute; left: 50%; top: calc(var(--u) * 9); transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: max-content; max-width: calc(100vw - var(--u) * 66); } #tv .bar button { padding: calc(var(--u) * .8) calc(var(--u) * 1.5); border-radius: 0; background: #0b2a38f2; border: 1px solid #91cadd88; font-weight: 700; font-size: max(13px, calc(var(--u) * 2)); } #tv .bar button:hover { border-color: #7df4e5; } #tv .bar button.on { background: #cefff3; color: #071927; } body.tv #tv .bar, body.ctl #tv .card { display: none; } body.tv #tv .pr { pointer-events: none; } body.eye:not(.ctl) #tv .side { bottom: 15vh; } #freeT { position: absolute; left: 50%; bottom: calc(var(--u) * 2); transform: translateX(-50%); padding: calc(var(--u) * .6) calc(var(--u) * 1.6); background: #051720d9; color: #cfe6ea; font-size: max(13px, calc(var(--u) * 1.9)); white-space: nowrap; z-index: 1; } body.tv #freeT { display: none; }
   #ctlmap { display: none; } body.ctl #ctlmap { display: block; background: #061620; pointer-events: auto; } body.ctl #c, body.ctl #h { display: none; } body.ctl #tv .side, body.ctl #tv .top, body.ctl #tv .bar, body.ctl #tv .card, body.ctl #tv .feed { z-index: 1; } #ctlmsg { position: absolute; top: calc(var(--u) * 14.5); left: 50%; transform: translateX(-50%); font-weight: 900; font-size: calc(var(--u) * 3); color: #ffd166; z-index: 1; white-space: nowrap; } body:not(.ctl) #ctlmsg { display: none; }
   #tvB { overflow: hidden; display: flex; flex-direction: column; gap: calc(var(--u) * 3); padding: calc(var(--u) * 5) calc(var(--u) * 7); box-sizing: border-box; background: linear-gradient(120deg, #061923f2, #092635c9 56%, #051620ee), #061620 url(art/intro/lobby.webp) center / cover; } #tvB h1 { margin: 0; font-size: calc(var(--u) * 6); line-height: 1.15; word-break: keep-all; } #tvB .hd { display: flex; align-items: center; justify-content: space-between; gap: 3vw; } #tvB .ccode { flex: none; font-size: calc(var(--u) * 6.5); } #tvB .ccode small { font-size: calc(var(--u) * 2.4); vertical-align: middle; } #tvB .gr { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 34vw; gap: 4vw; } #tvB h2 { margin: 0 0 calc(var(--u) * 2); font-size: calc(var(--u) * 3.4); color: #7df4e5; }
   #tvB .tree, #tvB .tree > div { display: flex; flex-direction: column; min-height: 0; flex: 1; } #tvB .brk { flex: 1; overflow: hidden; } #tvB .brk > div { max-width: none; } #tvB .brk h4 { font-size: calc(var(--u) * 2.6); } #tvB .bm span { font-size: calc(var(--u) * 3); padding: calc(var(--u) * 1) calc(var(--u) * 1.6); } #tvB .champ { font-size: calc(var(--u) * 9); line-height: 1.1; } #tvB .champ small { font-size: calc(var(--u) * 3); } #tvB .vs { gap: calc(var(--u) * 2); } #tvB .vs > div { padding: calc(var(--u) * 1.6) calc(var(--u) * 2.4); border-left-width: calc(var(--u) * 1); } #tvB .vs b { font-size: calc(var(--u) * 5); } #tvB .vs p { margin-top: calc(var(--u) * .8); font-size: calc(var(--u) * 2.9); color: #dcebf0; }
@@ -536,8 +536,8 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
   </div>
 </div>
 <div id="tv" hidden><canvas id="ctlmap"></canvas><div class="top"><b></b><i></i><div class="clk"><b></b><small></small></div><i></i><b></b></div><div class="side l"></div><div class="side r"></div>
-  <div class="bar"><button data-b="auto"></button><button data-b="next">다음 선수</button><button data-v="back">등 뒤</button><button data-v="eye">선수 눈</button><button data-v="top">위에서</button><button data-b="pause" class="adm">일시정지</button><button data-b="stop" class="adm">경기 중지</button><button class="tvopen adm">TV 화면 열기</button><button data-b="out" class="stu">대기방으로</button></div>
-  <div class="card"><i></i><div><b></b><small></small></div><em></em></div><div class="feed"></div><div id="ctlmsg"></div></div>
+  <div class="bar"><button data-b="auto"></button><button data-b="next">다음 선수</button><button data-v="back">등 뒤</button><button data-v="eye">개인 화면</button><button data-v="top">위에서</button><button data-v="free">자유 카메라</button><button data-b="pause" class="adm">일시정지</button><button data-b="stop" class="adm">경기 중지</button><button class="tvopen adm">TV 화면 열기</button><button data-b="out" class="stu">대기방으로</button></div>
+  <div class="card"><i></i><div><b></b><small></small></div><em></em></div><div class="feed"></div><div id="ctlmsg"></div><div id="freeT" hidden>맵을 누르면 그곳으로 · 끌어서 둘러보기 · W A S D 이동 · E 위로 · Q 아래로 · Shift 빠르게</div></div>
 <div id="tvB" hidden></div><button id="tvgo" hidden>눌러서 전체 화면과 소리 켜기</button>
 <dialog id="menu" aria-labelledby="menuT" aria-describedby="menuP"><h2 id="menuT">메뉴</h2><p id="menuP"></p><div class="xhr" style="font-size:14px"><label style="grid-template-columns:92px 1fr 64px">감도<input data-sens type="range" min="0.2" max="3" step="0.01"><input data-sens type="number" min="0.2" max="3" step="0.01" aria-label="감도 숫자로 쓰기" style="box-sizing:border-box;width:64px;padding:4px 6px;border:1px solid #8ccac566;background:#00121e;color:#ffd166;font:inherit;font-weight:700"></label></div><div class="snd" role="group" aria-label="소리 크기"></div><details><summary>조준점 바꾸기</summary><div class="xh" role="group" aria-label="조준점"></div></details><button id="mback">계속하기</button><button id="mquit">경기 나가기</button></dialog>
 <dialog id="login" aria-label="들어가기"><form method="dialog">
@@ -5089,7 +5089,7 @@ function apply(r) {
     if (rect && S.br.some(b => !b[6] && rect.every((n,k)=>b[k]===n))) extra.splice(i,1);
   }
   const seen = new Set();
-  S.roster = r.pl.map(([id, n, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt, ok, tg, tl, rq, pi, hs, kk]) => ({ id, n: tg ? `[${tg}] ${n}` : n, tg, tl, lg: tg !== 0, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt, ok, rq, pi, hs, kk }));
+  S.roster = r.pl.map(([id, n, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt, ok, tg, tl, rq, pi, hs, kk, sk3]) => ({ id, n: tg ? `[${tg}] ${n}` : n, tg, tl, lg: tg !== 0, t, c, x, y, a, hp, al, k, d, w, cr, u, ar, z, pg, cz, as, fl, sk, cd, tt, ok, rq, pi, hs, kk, sk3 }));
   if (r.fix) { me.x = r.fix[0]; me.y = r.fix[1]; me.rope = null; if (M.boxes && r.fix[2] != null) { me.z = r.fix[2]; me.vz = 0; } } // 서버가 이동을 받아들이지 않음: 서버가 아는 자리로 돌아간다
   S.my = S.roster.find(o => o.id === myId); if (wonNew) showWon();
   { const owe = S.kit?.owe || 0; if (!S.kit?.buffs.includes('debt')) me.debtAt = me.owe = 0; else { me.debtAt ||= now; if (owe > me.owe) { me.oweT = now; play('zowe', .7, 0, { rate: 1 + Math.min(1, owe / 120) * .5 }); } me.owe = owe; } } // 제로의 밀린 3초
@@ -5109,6 +5109,7 @@ function apply(r) {
     if (o.hs & 2 && !(q.hs & 2)) { q.rlT = now; q.rlMs = WEAPONS[o.w].rl * 1000; } else if (o.hs != null && !(o.hs & 2) && q.hs & 2) q.rlT = 0; // 같은 편과 관전자는 장전을 어림하지 않고 받은 대로 본다
     if (o.id === eyeId && o.hs & 8 && !(q.hs & 8)) insT = now;
     if (Math.hypot(o.x - q.x, o.y - q.y) > 260) { q.x = o.x; q.y = o.y; } // 순간이동과 새 라운드는 미끄러지지 않고 바로 옮긴다
+    if (o.sk3) { if (S.ph === 'prep') q.cd = null; else o.sk3.forEach((n, i) => { if (q.sk3 && n < q.sk3[i]) (q.cd ||= [0, 0, 0])[i] = now + CHARS[o.c].ab['QEC'[i]][1] * 1000; }); q.sk3 = o.sk3; } // 관전: 스킬을 쓴 때부터 재사용 시간을 센다
     q.lt = now; q.k = o.k; q.kk = o.kk; q.hs = o.hs; q.tpi = (o.pi || 0) / 50;
     Object.assign(q, { tx: o.x, ty: o.y, ta: o.a, z: M.boxes || M.guns ? q.z ?? o.z : o.z, tz: o.z, cz: o.cz, hp: o.hp, t: o.t, n: o.n, c: o.c, w: o.w, sk: o.sk, rq: o.rq, fl: o.fl || 0 }); others.set(o.id, q);
   }
@@ -6223,18 +6224,41 @@ function adminUI() {
 // ---- 대회 관전: 누구를 어떻게 비출지는 서버의 s.cup.cam이 정한다(자동 중계는 rules.js의 camSync). 조종 창에서 고르면 같은 컴퓨터의 중계 창에는 서버를 거치지 않고 바로 닿는다
 const camLine = window.BroadcastChannel && new BroadcastChannel('corelock-cup'); let camMine = null, camAt = -1e9, camEye = { id: null, a: 0, d: 0 }, specView = 'back', tvNote = '', uiT = 0, boardSig = '';
 const camOf = () => camMine && performance.now() - camMine.t < 1500 ? camMine : { id: S.cam?.[0], v: S.cam?.[1] || 'back', auto: S.cam?.[2] ?? 1 }; // 방금 고른 것은 서버의 답이 올 때까지 이 창의 것을 쓴다
-if (camLine) camLine.onmessage = e => { camMine = { ...e.data, t: performance.now() }; };
+if (camLine) camLine.onmessage = e => { const { f, ...c } = e.data; if (f) { freeT = f; freeAt = performance.now(); } if (c.v) camMine = { ...c, t: performance.now() }; };
+// 자유 카메라 [x, y, 높이, 방향, 위아래]. 관리자 창 둘 중 어디서 움직여도 서로에게는 바로, 다른 컴퓨터와 학생에게는 서버를 거쳐 간다
+let freeC = null, freeT = null, freeAt = -1e9, freeSent = 0, freeOut = null, freeV = [0, 0, 0], lookDrag = null;
+const isFree = () => seeing() && S?.ph !== 'lobby' && watchView() === 'free', freeMine = () => ADMIN || !!follow;
+const freeFit = f => [Math.max(-300, Math.min(W + 300, f[0])), Math.max(-300, Math.min(H + 300, f[1])), Math.max(14, Math.min(1500, f[2])), f[3], Math.max(-1.5, Math.min(1.2, f[4]))];
+const freeLook = (x, y, z = 0, a = freeC?.[3] ?? -Math.PI / 2) => { const p = Math.atan((WALLH + 150) / 150); return freeFit([x - Math.cos(a) * 150, y - Math.sin(a) * 150, z + WALLH + 150, a, -p]); }; // 벽 너머 위에서 그 자리를 내려다보는 곳
+function freeSet(f) { f = freeFit(f); if (f[2] < WALLH + 12 && WALLS.some(r => circRect(f[0], f[1], 8, r))) f[2] = WALLH + 12; freeC = freeT = f; /* 벽 속은 깜깜하니 벽 위로 올린다 */ freeAt = performance.now(); if (ADMIN) { freeOut = freeC; camLine?.postMessage({ f: freeC }); } }
+function freeGo(x, y) { const f = freeLook(x, y); if (watchView() !== 'free') pickView('free', f); else freeSet(f); }
+function freeStep(now, dt) { // 이 창에서 움직이거나, 다른 곳에서 움직인 자리로 부드럽게 따라간다
+  const far = S.cam?.[3]; if (far && (!freeMine() || now - freeAt > 2000)) freeT = far; freeC ||= freeT || freeLook(W / 2, H / 2);
+  const on = (...k) => k.some(k => keys.has(k)) ? 1 : 0, go = [on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown'), on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'), on('KeyE', 'Space') - on('KeyQ')], sp = on('ShiftLeft', 'ShiftRight') ? 1300 : 520;
+  freeV = freeV.map((v, i) => { const to = freeMine() ? go[i] * sp : 0, n = v + (to - v) * Math.min(1, dt * 9); return Math.abs(n) < 2 && !to ? 0 : n; });
+  const [f, r, u] = freeV, [x, y, z, a, p] = freeC, c = Math.cos(a), s = Math.sin(a);
+  if (f || r || u) freeSet([x + (c * f - s * r) * dt, y + (s * f + c * r) * dt, z + u * dt, a, p]);
+  else if (freeT !== freeC && freeT) { const k = Math.hypot(freeT[0] - x, freeT[1] - y) > 900 ? 1 : Math.min(1, dt * 12); freeC = freeC.map((v, i) => i === 3 ? v + Math.atan2(Math.sin(freeT[3] - v), Math.cos(freeT[3] - v)) * k : v + (freeT[i] - v) * k); }
+  if (freeOut && now - freeSent > 150) { freeSent = now; cupDo('cam', { f: freeOut }); freeOut = null; }
+}
+addEventListener('pointerdown', e => { if (!seeing() || S?.ph === 'lobby' || e.target.closest('button, dialog, input') || e.button) return; lookDrag = { x: e.clientX, y: e.clientY, far: 0 }; });
+addEventListener('pointermove', e => { if (!lookDrag) return; const dx = e.clientX - lookDrag.x, dy = e.clientY - lookDrag.y; if (!lookDrag.far && Math.hypot(dx, dy) < 6) return; lookDrag = { x: e.clientX, y: e.clientY, far: 1 }; if (isFree() && freeMine() && freeC) freeSet([freeC[0], freeC[1], freeC[2], freeC[3] - dx * .004, freeC[4] + dy * .004]); });
+addEventListener('pointercancel', () => { lookDrag = null; });
+addEventListener('pointerup', e => { const d = lookDrag; lookDrag = null; if (!d || d.far || !seeing() || S.ph === 'lobby') return; // 끌지 않고 눌렀다: 맵 위면 그곳으로
+  const [x0, y0, m] = ctlBox, x = (e.clientX - x0) / m, y = (e.clientY - y0) / m, on = m && x >= 0 && y >= 0 && x <= W && y <= H; if (!on) { if (spec && !isFree()) nextWatch(1); return; }
+  const near = [...others].map(([id, q]) => [Math.hypot(q.x - x, q.y - y), id]).sort((a, b) => a[0] - b[0])[0]; if (near && near[0] < 60) pickWatch(near[1]); else freeGo(x, y); });
 function camSet(o) { camMine = { ...camOf(), ...(o.id && { auto: 0 }), ...o, t: performance.now() }; if (o.auto) camMine = null; else camLine?.postMessage(camMine); cupDo('cam', o); uiT = 0; }
 const watchId = () => spec && follow ? follow : camOf().id, watchView = () => spec && follow ? specView : camOf().v;
-const pickWatch = id => { if (!S.roster.some(o => o.id === id && o.al)) return; if (spec) follow = id; else camSet({ id }); uiT = 0; };
-const pickView = v => { if (spec) { follow = follow || watchId(); specView = v; } else camSet({ v }); uiT = 0; };
-const pickAuto = () => { if (spec) follow = null; else camSet({ auto: camOf().auto ? 0 : 1 }); uiT = 0; };
+const pickWatch = id => { if (!S.roster.some(o => o.id === id && o.al)) return; const v = watchView() === 'free' ? 'back' : null; if (spec) { if (v) specView = v; follow = id; } else camSet({ id, ...(v && { v }) }); uiT = 0; }; // 자유 카메라에서 선수를 고르면 그 선수의 등 뒤로
+const pickView = (v, at) => { const o = v === 'free' ? {} : null; if (o) { const q = others.get(watchId()); freeSet(at || (q ? freeLook(q.x, q.y, q.z || 0, q.a) : freeC || freeLook(W / 2, H / 2))); o.f = freeC; } if (spec) { follow = follow || watchId() || '-'; specView = v; } else camSet({ v, ...o }); uiT = 0; };
+const pickAuto = () => { if (spec) follow = null; else camSet(camOf().v === 'free' ? { auto: 1, v: 'back' } : { auto: camOf().auto ? 0 : 1 }); uiT = 0; };
 const nextWatch = d => { const on = S.roster.filter(o => o.t != null && o.al).sort((p, q) => p.t - q.t).map(o => o.id); if (on.length) pickWatch(on[(on.indexOf(watchId()) + d + on.length) % on.length]); };
-function watchKey(e) { // 관전할 때의 키: 1~5 왼쪽 팀, 6~0 오른쪽 팀, 스페이스 다음 선수, V 시점, A 자동
-  const n = /^Digit\d$/.test(e.code) ? (+e.code[5] + 9) % 10 : -1, v = ['back', 'eye', 'top'];
+function watchKey(e) { // 관전할 때의 키: 1~5 왼쪽 팀, 6~0 오른쪽 팀, 스페이스 다음 선수, V 시점, A 자동. 자유 카메라에서는 WASD와 E, Q로 움직인다
+  const n = /^Digit\d$/.test(e.code) ? (+e.code[5] + 9) % 10 : -1, v = ['back', 'eye', 'top', 'free'];
+  if (isFree() && /^(Key[WASDEQ]|Arrow.*|Space|Shift.*)$/.test(e.code)) { keys.add(e.code); e.preventDefault(); return; }
   if (n >= 0) { const o = S.roster.filter(o => o.t === (n > 4 ? 1 : 0))[n % 5]; if (o) pickWatch(o.id); }
   else if (e.code === 'Space' || e.code === 'ArrowRight') nextWatch(1); else if (e.code === 'ArrowLeft') nextWatch(-1);
-  else if (e.code === 'KeyV') pickView(v[(v.indexOf(watchView()) + 1) % 3]); else if (e.code === 'KeyA') pickAuto(); else return;
+  else if (e.code === 'KeyV') pickView(v[(v.indexOf(watchView()) + 1) % 4]); else if (e.code === 'KeyA') pickAuto(); else return;
   e.preventDefault();
 }
 function watchCam(id, q, view, dt, walls) { // 선수의 등 뒤나 눈에 카메라를 둔다. 위치는 1초에 몇 번만 오므로 도는 것을 부드럽게 잇는다. 눈에 두었으면 true
@@ -6252,14 +6276,15 @@ function watchUI(now) { // 1초에 10번이면 넉넉하다
   if (now < uiT) return; uiT = now + 100;
   const on = seeing() && S.ph !== 'lobby', B = document.body.classList; B.toggle('tv', tvOn()); B.toggle('ctl', ctlOn() && on);
   $('tv').hidden = !on; $('tvB').hidden = !(tvOn() && !on); $('tvgo').hidden = !tvOn() || !!document.fullscreenElement; if (tvOn() && !on) tvBoard(); if (!on) return;
-  const id = watchId(), view = watchView(), auto = spec ? !follow : !!camOf().auto, [n0, s0, , s1, n1] = tvQ('.top').children, clk = tvQ('.clk'), left = Math.max(0, Math.ceil((S.left - (S.hold ? 0 : now - leftAt)) / 1000));
+  const id = watchId(), view = watchView(), auto = spec ? !follow : !!camOf().auto && view !== 'free', [n0, s0, , s1, n1] = tvQ('.top').children, clk = tvQ('.clk'), left = Math.max(0, Math.ceil((S.left - (S.hold ? 0 : now - leftAt)) / 1000));
   [[n0, s0], [n1, s1]].forEach(([n, s], t) => { n.style.setProperty('--c', COL[t]); s.style.setProperty('--c', COL[t]); put(n, sideName(t)); put(s, String(S.sc[t])); });
   put(clk.children[0], S.pz ? '멈춤' : Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')); put(clk.children[1], (S.ph === 'over' ? '' : `${S.ph === 'end' ? S.rd - 1 : S.rd}라운드 · `) + ({ prep: '준비', live: sideName(S.atk) + ' 공격', planted: '장치 설치됨', end: '라운드 끝', over: '경기 끝' })[S.ph]); clk.classList.toggle('hot', S.ph === 'planted' || S.ph === 'live' && left <= 10);
   seats.forEach((row, t) => { const list = S.roster.filter(o => o.t === t); row.forEach((b, i) => { const o = list[i]; b.hidden = !o; if (!o) return;
-    b.dataset.id = o.id; b.disabled = !o.al; b.classList.toggle('dead', !o.al); b.classList.toggle('on', o.id === id && view !== 'top'); faceOn(b.children[1], o.c);
+    b.dataset.id = o.id; b.disabled = !o.al; b.classList.toggle('dead', !o.al); b.classList.toggle('on', o.id === id && view !== 'top' && view !== 'free'); faceOn(b.children[1], o.c);
     const [n, h, s] = b.lastChild.children; put(n.firstChild, o.n); put(n.lastChild, S.car === o.id ? '장치' : ''); n.lastChild.style.cssText = 'font-style:normal;font-size:.75em'; h.firstChild.style.width = (o.al ? Math.min(100, o.hp) : 0) + '%'; put(s.firstChild, o.al ? `${o.hp} · ${WEAPONS[o.w]?.name || ''}` : '쓰러짐'); put(s.lastChild, `${o.k} / ${o.d}`); }); });
-  const o = S.roster.find(o => o.id === id), card = tvQ('.card'); card.hidden = !o || view === 'top';
+  const o = S.roster.find(o => o.id === id), card = tvQ('.card'); card.hidden = !o || view !== 'back'; B.toggle('eye', view === 'eye');
   if (o) { card.style.setProperty('--c', COL[o.t] || '#fff'); faceOn(card.children[0], o.c); const [n, s] = card.children[1].children; put(n, o.n); put(s, `${sideName(o.t)} · ${CHARS[o.c].name} · ${WEAPONS[o.w]?.name || ''}${o.u >= ULT ? ' · 필살기 준비됨' : ''}`); const em = card.lastChild, k = `${o.k} / ${o.d} / ${o.as}`; if (em.dataset.k !== k + o.hp + o.al) { em.dataset.k = k + o.hp + o.al; em.replaceChildren(o.al ? String(o.hp) : '쓰러짐', tag('small', '', '킬 / 데스 / 도움 ' + k)); } }
+  $('freeT').hidden = view !== 'free' || !freeMine();
   const f = S.feed.join('\n'), fe = tvQ('.feed'); if (fe.dataset.f !== f) { fe.dataset.f = f; fe.replaceChildren(...S.feed.map(v => tag('span', '', v))); }
   for (const b of tvQ('.bar').children) { if (b.classList.contains('adm')) b.hidden = !ctlOn(); if (b.classList.contains('stu')) b.hidden = !spec; if (b.dataset.v) b.classList.toggle('on', b.dataset.v === view); }
   const a = tvQ('[data-b=auto]'); put(a, spec ? '중계 따라가기' : '자동 중계'); a.classList.toggle('on', auto); put(tvQ('[data-b=pause]'), S.pz ? '다시 시작' : '일시정지'); const to = tvQ('.tvopen'); put(to, S.tv ? 'TV 연결됨' : tvNote || 'TV 화면 열기'); to.disabled = !!S.tv; put($('ctlmsg'), S.msg || '');
@@ -6285,15 +6310,17 @@ function topMarks(CW, CH) { // 위에서 볼 때: 사람이 작아서 팀 색 �
     for (let i = 0; i < put.length; i++) if (Math.abs(put[i][0] - x) < (put[i][2] + w) / 2 + 4 && Math.abs(put[i][1] - ny) < 17) { ny = put[i][1] - 17; i = -1; } // 이름끼리 겹치면 위로 쌓는다
     put.push([x, ny, w]); text(n, x, ny, 15, '#fff'); }
 }
+function freeMark(c) { // 지도에 자유 카메라의 자리와 보는 쪽
+  const [x, y, , a] = freeC; c.fillStyle = '#ffd16655'; c.beginPath(); c.moveTo(x, y); c.arc(x, y, 330, a - .6, a + .6); c.fill(); c.fillStyle = '#ffd166'; c.strokeStyle = '#041b25'; c.lineWidth = 8; c.beginPath(); c.arc(x, y, 34, 0, 7); c.fill(); c.stroke();
+}
 let ctlT = 0, ctlBox = [0, 0, 1];
 function ctlFrame(now) { // 조종 창: 3D 없이 지도와 선수 목록만. 1초에 20번 그린다
-  if (now - ctlT < 45) return; const dt = Math.min(.25, (now - ctlT) / 1000); ctlT = now; watchUI(now); if (S.ph === 'lobby') return;
+  if (now - ctlT < 45) return; const dt = Math.min(.25, (now - ctlT) / 1000); ctlT = now; watchUI(now); if (S.ph === 'lobby') return; if (isFree()) freeStep(now, dt);
   for (const q of others.values()) { const k = Math.min(1, dt * 7); q.x += (q.tx - q.x) * k; q.y += (q.ty - q.y) * k; q.z = q.tz; q.a = q.ta; q.vis = true; } me.z = others.get(watchId())?.z || 0;
   const cv = $('ctlmap'), r = devicePixelRatio || 1, w = Math.round(innerWidth * r), h = Math.round(innerHeight * r), u = Math.min(h / 100, w * .006), c = cv.getContext('2d'); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   const x0 = u * 37, y0 = u * 19, ms = Math.min((w - x0 * 2) / W, (h - y0 - u * 3) / H), ox = (w - W * ms) / 2; ctlBox = [ox / r, y0 / r, ms / r];
-  c.clearRect(0, 0, w, h); c.save(); c.translate(ox, y0); c.scale(ms, ms); miniMap(c, ms, now, false, watchId()); c.restore();
+  c.clearRect(0, 0, w, h); c.save(); c.translate(ox, y0); c.scale(ms, ms); miniMap(c, ms, now, false, isFree() ? null : watchId()); if (isFree()) freeMark(c); c.restore();
 }
-$('ctlmap').onclick = e => { const [x, y, m] = ctlBox, near = [...others].map(([id, q]) => [Math.hypot(q.x - (e.clientX - x) / m, q.y - (e.clientY - y) / m), id]).sort((a, b) => a[0] - b[0])[0]; if (near && near[0] < 160) pickWatch(near[1]); }; // 지도에서 선수를 눌러도 된다
 for (const b of tvQ('.bar').children) if (b.dataset.v) b.onclick = () => pickView(b.dataset.v);
 tvQ('[data-b=auto]').onclick = pickAuto; tvQ('[data-b=next]').onclick = () => nextWatch(1); tvQ('[data-b=pause]').onclick = () => send({ t: 'pause' }); tvQ('[data-b=out]').onclick = () => openMenu();
 tvQ('[data-b=stop]').onclick = e => sure(e.target, () => send({ t: 'stop' }), true, '정말 중지할까요? 한 번 더');
@@ -7141,7 +7168,7 @@ cv.addEventListener('mousedown', e => {
   if (e.button === 2) mouse.right = true; // 오른쪽 버튼을 누르고 있는 동안 저격총 줌
   if (e.button !== 0) return;
   mouse.down = true; audio();
-  if (spec) return nextWatch(1);
+  if (spec) return; // 관전하는 창의 누르기는 위의 pointerup이 맡는다
   if (!ADMIN && S && S.my && !S.my.al) { // 죽어 있으면 클릭으로 다음 팀원 화면
     const m = [...others].filter(([, q]) => q.t === S.my.t).map(([id]) => id);
     follow = m[(m.indexOf(follow) + 1) % m.length] ?? null;
@@ -8404,6 +8431,62 @@ function paintText(ctx, s, x, y, size = 18, color = '#e8edf5', align = 'center',
 function text(...args) { paintText(ctx, ...args); }
 const statusStrip = document.createElement('canvas');
 let lastStrip = '';
+function paintStrip(o, CW, CH) { // 화면 아래의 체력, 스킬, 탄약: 뛰는 사람과, 그 사람의 화면을 보는 관전자가 같은 그림을 쓴다
+    const c=CHARS[o.c], wp=WEAPONS[o.w], sy=CH-91, compact=CW<850, pad=compact?10:28, sw=Math.min(CW-(compact?16:468),520), cw=sw/4, baseline=compact?sy-12:CH-27, height=compact?220:145;
+    const stripKey = [CW,CH,JSON.stringify({ ...o, cds: ['Q','E','C'].map(k=>Math.ceil(o.cds[k]*10)) }),faceImg(faceAt(o.c)[0]).naturalWidth].join('|');
+    if (stripKey !== lastStrip) {
+      lastStrip = stripKey;
+      if (statusStrip.width !== CW || statusStrip.height !== height) {
+        statusStrip.width = CW;
+        statusStrip.height = height;
+      }
+      const ctx = statusStrip.getContext('2d');
+      ctx.clearRect(0,0,CW,height);
+      ctx.save();
+      ctx.translate(0,height-CH);
+      const grad=ctx.createLinearGradient(0,CH-(compact?220:145),0,CH);
+      grad.addColorStop(0,S3?'rgba(11,8,23,0)':S2?'rgba(14,15,26,0)':'rgba(3,13,21,0)');grad.addColorStop(1,S3?'rgba(11,8,23,.89)':S2?'rgba(14,15,26,.89)':'rgba(3,13,21,.89)');
+      ctx.fillStyle=grad;ctx.fillRect(0,CH-(compact?220:145),CW,compact?220:145);
+      const hp=o.al?o.hp:0, health=hp<=30?'#ff6256':S3?'#efe6ff':S2?'#fff1e6':'#79ffe1', leftX=pad+(compact?0:72);
+      if(!compact){
+        const [file,src,size]=faceAt(o.c), face=faceImg(file);
+        if(face.naturalWidth){
+          ctx.save();ctx.beginPath();ctx.moveTo(pad,baseline-57);ctx.lineTo(pad+62,baseline-57);
+          ctx.lineTo(pad+62,baseline-4);ctx.lineTo(pad+52,baseline+6);ctx.lineTo(pad,baseline+6);ctx.closePath();ctx.clip();
+          ctx.drawImage(face,src,0,size,size*.83,pad,baseline-57,62,63);ctx.restore();
+        }
+      }
+      paintText(ctx, o.c.toUpperCase(),leftX,baseline-43,12,'#b4f9ec','left');
+      paintText(ctx, String(hp),leftX,baseline-9,32,'#ffffff','left');
+      paintText(ctx, '방탄 '+(o.ar||0),leftX+68,baseline-11,13,'#dcf2ff','left');
+      for(let j=0;j<10;j++){
+        ctx.fillStyle='#ffffff42';ctx.fillRect(leftX+j*12,baseline,10,5);
+        ctx.fillStyle=health;ctx.fillRect(leftX+j*12,baseline,Math.min(10,Math.max(0,hp-10*j)),5);
+        const owed=Math.max(0,hp-Math.max(0,(o.owe||0)-(o.ar||0)));if(owed<hp){ctx.fillStyle='#ff8f78';const a=Math.max(0,Math.min(10,owed-10*j)),b=Math.max(0,Math.min(10,hp-10*j));ctx.fillRect(leftX+j*12+a,baseline,b-a,5);} // 제로의 밀린 피해
+      }
+      let sx=CW-pad; for(const n of [3,2,1]){ // 가진 무기: 지금 든 것은 노랗게
+        const w=n<3&&o.guns[n-1], t=n===3?'3 칼':w?n+' '+WEAPONS[w].name.split(' ')[0]:''; if(!t) continue;
+        paintText(ctx, t,sx,baseline-64,13,n===o.slot?'#ffd166':'#9fb6c2','right'); sx-=ctx.measureText(t).width+14;
+      }
+      paintText(ctx, o.knife?'근접 무기':wp.name,CW-pad,baseline-42,14,'#fff','right');
+      paintText(ctx, o.knife?'1':o.rl?'재장전':o.lost?'?':String(o.ammo),CW-pad-46,baseline-10,o.rl?20:31,!o.lost&&o.ammo<4?'#ff997d':'#fff','right');
+      paintText(ctx, o.knife?'전환':'/ '+wp.mag,CW-pad,baseline-10,16,'#b6dcdf','right');
+      Object.entries(c.ab).forEach(([k,[name,cd]],i)=>{
+        const ult=k==='X',total=ult?ULT:3,left=ult?o.u:o.sk[i],delay=ult?0:o.cds[k],ready=ult?left>=ULT:delay<=0&&left>0;
+        const x=CW/2+(i-1.5)*cw, tint=ult?'#ffd48d':S3?'#dccbff':S2?'#f3e6f2':'#7cf8db';
+        ctx.fillStyle=hued(ready?'#0e2430bd':'#08101ab0');ctx.fillRect(x-cw/2+3,sy,cw-6,72);
+        ctx.save();ctx.translate(x,sy+22);if(S2)ctx.scale(.86,1.16);ctx.rotate(Math.PI*.25);
+        ctx.fillStyle=ready?tint:hued('#243441');ctx.fillRect(-12,-12,24,24);
+        if(delay>0){ctx.fillStyle=hued('#86baba66');ctx.fillRect(-12,-12,24,24*Math.min(1,delay/(a4(c.ab[k]) ? .5 : cd||1)));}
+        ctx.restore();ctx.font='900 15px "Pretendard Variable", "Noto Sans KR", sans-serif';ctx.textAlign='center';ctx.fillStyle=ready?'#021720':'#fff';
+        ctx.fillText(delay>0?Math.ceil(delay):k,x,sy+27);
+        paintText(ctx, (delay>0?k+' ':'')+name,x,sy+55,14,ready?'#fff':'#b5c2ce','center',cw-16);
+        const dx=(cw-26)/total;
+        for(let j=0;j<total;j++){ctx.fillStyle=j<left?tint:'#ffffff35';ctx.fillRect(x-cw/2+14+j*dx,sy+64,dx-2,3);}
+      });
+      ctx.restore();
+    }
+}
 // 30 FPS 아래로 떨어지기 전에 장식 효과를 줄이고 충분히 회복된 뒤만 복구한다.
 let leanEffects = chromebook, slowWindows = 0, fastWindows = 0;
 function trackFrameBudget(rate) {
@@ -8541,9 +8624,9 @@ function frame() {
   mySound();
   const my = S.my; let alive = my && my.al && my.t != null;
   // 카메라: 살아 있으면 1인칭, 죽으면 위에서 내려다보기
-  if (spec && follow && !others.has(follow) && now - camAt > 1400) follow = null; // 고른 선수가 쓰러지면 중계로 돌아간다
-  const view = seeing() ? watchView() : 'eye';
-  let watch = seeing() ? view === 'top' ? null : watchId() : ADMIN ? follow : null; // 누구 눈으로 보는가: 관리자가 고른 학생, 또는 죽은 뒤 살아 있는 팀원
+  if (spec && follow && !others.has(follow) && now - camAt > 1400 && specView !== 'free') follow = null; // 고른 선수가 쓰러지면 중계로 돌아간다
+  const view = seeing() ? watchView() : 'eye', roam = view === 'free' && S.ph !== 'lobby', far = view === 'top' || view === 'free'; if (roam) freeStep(now, dt);
+  let watch = seeing() ? far ? null : watchId() : ADMIN ? follow : null; // 누구 눈으로 보는가: 관리자가 고른 학생, 또는 죽은 뒤 살아 있는 팀원
   if (!ADMIN && !alive && my && my.t != null && (playing() || finNow && !finNow.apex)) {
     const mates = [...others].filter(([, q]) => q.t === my.t).map(([id]) => id);
     if (!mates.includes(follow)) follow = mates[0] ?? null;
@@ -8685,7 +8768,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   }
   M.ref = me.z;
 
-  let inEye = true; const hold = seeing() && view !== 'top' && !others.has(watch) && now - camAt < 1600;
+  let inEye = true; const hold = seeing() && !far && !others.has(watch) && now - camAt < 1600;
   if (alive) {
     camera.position.set(me.x, eye(), me.y);
     camera.lookAt(me.x + Math.cos(yaw) * Math.cos(pitch), eye() + Math.sin(pitch), me.y + Math.sin(yaw) * Math.cos(pitch));
@@ -8697,15 +8780,16 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   } else if (others.has(watch)) {
     const q = others.get(watch), qe = EYE - (q.cz ? 10 : 0) + q.z;
     camera.position.set(q.x, qe, q.y); camera.lookAt(q.x + Math.cos(q.va), qe + Math.tan(q.pi), q.y + Math.sin(q.va));
+  } else if (roam) { const [x, y, z, a, p] = freeC; camera.position.set(x, z, y); camera.lookAt(x + Math.cos(a) * Math.cos(p), z + Math.sin(p), y + Math.sin(a) * Math.cos(p)); Object.assign(me, { x, y, z: Math.max(0, z - EYE), vz: 0 }); yaw = a; // 소리도 그 자리에서
   } else { camera.position.set(W / 2, Math.max(H, W / camera.aspect) / 1.45, H / 2 + 1); camera.lookAt(W / 2, 0, H / 2); }
   const hourT = finNow?.sky ? (now - finNow.t) / 1000 : 0, hourFx = hourT && zeroSky(finNow.k); if (hourFx?.shoot && !alive && !others.has(watch)) { camera.position.copy(finNow.eye.position); camera.quaternion.copy(finNow.eye.quaternion); }
   const cine = hourT ? hourFx.shoot ? hourFx.shoot(finNow, hourT, camera) : hourT > HOUR_IN && hourT < HOUR_OUT : !!finNow && (now - finNow.t > FIN_CUT && apexT(now) < (finNow.apex === 'requiem' ? 5.2 : 5.5) || !finNow.apex && !alive && !others.has(watch)); if (cine) alive = false; // 어디에 있든 모두 같은 장면으로 본다. 볼 눈이 없는 사람은 처음부터
-  finFrame(now, !cine); const fp = alive || others.has(watch) || hold || !!finNow;
+  finFrame(now, !cine); const fp = alive || others.has(watch) || hold || roam || !!finNow;
   scene.fog.far = fp ? 3200 : 1e6; scene.fog.near = fp ? 900 : 1e6 - 1; liveSky(now, dt, fp && !cine); seasonMove(now);
   for (const o of mapGroup.children) if (o.name === 'site') o.visible = !cine && !finNow?.apex && !finNow?.sky; // 거점 글자가 마무리를 가리지 않게
-  if (mapGroup.userData.roofs) mapGroup.userData.roofs.visible = fp; // 위에서 내려다볼 때는 집 지붕을 걷어 안이 보이게 한다
+  if (mapGroup.userData.roofs) mapGroup.userData.roofs.visible = fp && !(roam && freeC[2] > WALLH); // 위에서 내려다볼 때는 집 지붕을 걷어 안이 보이게 한다
   if (!alive && inEye && others.has(watch) && models.has(watch)) models.get(watch).visible = false;
-  if (seeing() && view !== 'top' && !cine && others.has(watch)) { // 관전: 카메라와 비추는 선수 사이에 선 같은 편은 화면을 가리니 그리지 않는다
+  if (seeing() && !cine && others.has(watch)) { // 관전: 카메라와 비추는 선수 사이에 선 같은 편은 화면을 가리니 그리지 않는다
     const w = others.get(watch), c = camera.position, d = Math.hypot(w.x - c.x, w.y - c.z), ux = d > 1 ? (w.x - c.x) / d : Math.cos(camEye.a), uy = d > 1 ? (w.y - c.z) / d : Math.sin(camEye.a);
     for (const [id, q] of others) { if (id === watch || q.t !== w.t || !models.has(id) || Math.abs(q.z - w.z) > 40) continue; const dx = q.x - c.x, dy = q.y - c.z, on = dx * ux + dy * uy; if (on > -30 && on < Math.max(d - 12, 20) && Math.abs(dx * uy - dy * ux) < 30) models.get(id).visible = false; }
   }
@@ -8799,7 +8883,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   const big = (bigMap && !(me.darkT > 0) && !lost || !!pickMap) && !seeing(), ms = view === 'top' || lost ? 0 : big ? bigMs() : seeing() ? Math.min(CW * .26 / W, CH * .27 / H) : Math.min(.125, CW*.2/W,CH*.21/H); // M: 화면 가운데 큰 지도
   if (pickMap) { ctx.fillStyle = 'rgba(4,14,22,.72)'; ctx.fillRect(0, 0, CW, CH); } // 고르는 동안 지도가 잘 보이게 뒤를 어둡게
   ctx.save(); if (big) ctx.translate((CW - W * ms) / 2, (CH - H * ms) / 2); else ctx.translate(14, 14); ctx.scale(ms, ms);
-  if (ms) miniMap(ctx, ms, now, alive, seeing() ? watch : null);
+  if (ms) miniMap(ctx, ms, now, alive, seeing() ? watch : null); if (seeing()) { if (!ctlOn()) ctlBox = [14, 14, ms]; if (ms && roam) freeMark(ctx); }
   ctx.restore();
   if (seeing() && view === 'top' && !cine) topMarks(CW, CH);
   drawBend(CW, CH);
@@ -8839,65 +8923,11 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   if (S.ff && S.ff[0] > 0) text(`항복 투표 ${S.ff[0]}/${S.ff[1]} · P로 ${S.ff[2] ? '취소' : '찬성'}`, CW - 20, 160, 15, '#ff9a9a', 'right');
   if (my && my.t != null) {
     const c = CHARS[my.c];
-    const wp = WEAPONS[me.w];
     const sy=CH-91, gc=mySuit()[2], compact=CW<850, pad=compact?10:28;
     const sw=Math.min(CW-(compact?16:468),520), cw=sw/4;
     const baseline=compact?sy-12:CH-27;
     const height = compact ? 220 : 145;
-    const stripKey = [CW,CH,my.c,alive,my.hp,my.ar,me.owe,my.u,me.w,S.g2,gunIn(1),me.knife,me.ammo,me.rl>0,lost,...S.sk,
-      ...['Q','E','C'].map(k=>Math.ceil(me.cds[k]*10)),faceImg(faceAt(my.c)[0]).naturalWidth].join('|');
-    if (stripKey !== lastStrip) {
-      lastStrip = stripKey;
-      if (statusStrip.width !== CW || statusStrip.height !== height) {
-        statusStrip.width = CW;
-        statusStrip.height = height;
-      }
-      const ctx = statusStrip.getContext('2d');
-      ctx.clearRect(0,0,CW,height);
-      ctx.save();
-      ctx.translate(0,height-CH);
-      const grad=ctx.createLinearGradient(0,CH-(compact?220:145),0,CH);
-      grad.addColorStop(0,S3?'rgba(11,8,23,0)':S2?'rgba(14,15,26,0)':'rgba(3,13,21,0)');grad.addColorStop(1,S3?'rgba(11,8,23,.89)':S2?'rgba(14,15,26,.89)':'rgba(3,13,21,.89)');
-      ctx.fillStyle=grad;ctx.fillRect(0,CH-(compact?220:145),CW,compact?220:145);
-      const hp=my.al?my.hp:0, health=hp<=30?'#ff6256':S3?'#efe6ff':S2?'#fff1e6':'#79ffe1', leftX=pad+(compact?0:72);
-      if(!compact){
-        const [file,src,size]=faceAt(my.c), face=faceImg(file);
-        if(face.naturalWidth){
-          ctx.save();ctx.beginPath();ctx.moveTo(pad,baseline-57);ctx.lineTo(pad+62,baseline-57);
-          ctx.lineTo(pad+62,baseline-4);ctx.lineTo(pad+52,baseline+6);ctx.lineTo(pad,baseline+6);ctx.closePath();ctx.clip();
-          ctx.drawImage(face,src,0,size,size*.83,pad,baseline-57,62,63);ctx.restore();
-        }
-      }
-      paintText(ctx, my.c.toUpperCase(),leftX,baseline-43,12,'#b4f9ec','left');
-      paintText(ctx, String(hp),leftX,baseline-9,32,'#ffffff','left');
-      paintText(ctx, '방탄 '+(my.ar||0),leftX+68,baseline-11,13,'#dcf2ff','left');
-      for(let j=0;j<10;j++){
-        ctx.fillStyle='#ffffff42';ctx.fillRect(leftX+j*12,baseline,10,5);
-        ctx.fillStyle=health;ctx.fillRect(leftX+j*12,baseline,Math.min(10,Math.max(0,hp-10*j)),5);
-        const owed=Math.max(0,hp-Math.max(0,me.owe-(my.ar||0)));if(owed<hp){ctx.fillStyle='#ff8f78';const a=Math.max(0,Math.min(10,owed-10*j)),b=Math.max(0,Math.min(10,hp-10*j));ctx.fillRect(leftX+j*12+a,baseline,b-a,5);} // 제로의 밀린 피해
-      }
-      let sx=CW-pad; for(const n of [3,2,1]){ // 가진 무기: 지금 든 것은 노랗게
-        const w=n<3&&gunIn(n), t=n===3?'3 칼':w?n+' '+WEAPONS[w].name.split(' ')[0]:''; if(!t) continue;
-        paintText(ctx, t,sx,baseline-64,13,n===slotNow()?'#ffd166':'#9fb6c2','right'); sx-=ctx.measureText(t).width+14;
-      }
-      paintText(ctx, me.knife?'근접 무기':wp.name,CW-pad,baseline-42,14,'#fff','right');
-      paintText(ctx, me.knife?'1':me.rl>0?'재장전':lost?'?':String(me.ammo),CW-pad-46,baseline-10,me.rl>0?20:31,!lost&&me.ammo<4?'#ff997d':'#fff','right');
-      paintText(ctx, me.knife?'전환':'/ '+wp.mag,CW-pad,baseline-10,16,'#b6dcdf','right');
-      Object.entries(c.ab).forEach(([k,[name,cd]],i)=>{
-        const ult=k==='X',total=ult?ULT:3,left=ult?my.u:S.sk[i],delay=ult?0:me.cds[k],ready=ult?left>=ULT:delay<=0&&left>0;
-        const x=CW/2+(i-1.5)*cw, tint=ult?'#ffd48d':S3?'#dccbff':S2?'#f3e6f2':'#7cf8db';
-        ctx.fillStyle=hued(ready?'#0e2430bd':'#08101ab0');ctx.fillRect(x-cw/2+3,sy,cw-6,72);
-        ctx.save();ctx.translate(x,sy+22);if(S2)ctx.scale(.86,1.16);ctx.rotate(Math.PI*.25);
-        ctx.fillStyle=ready?tint:hued('#243441');ctx.fillRect(-12,-12,24,24);
-        if(delay>0){ctx.fillStyle=hued('#86baba66');ctx.fillRect(-12,-12,24,24*Math.min(1,delay/(a4(c.ab[k]) ? .5 : cd||1)));}
-        ctx.restore();ctx.font='900 15px "Pretendard Variable", "Noto Sans KR", sans-serif';ctx.textAlign='center';ctx.fillStyle=ready?'#021720':'#fff';
-        ctx.fillText(delay>0?Math.ceil(delay):k,x,sy+27);
-        paintText(ctx, (delay>0?k+' ':'')+name,x,sy+55,14,ready?'#fff':'#b5c2ce','center',cw-16);
-        const dx=(cw-26)/total;
-        for(let j=0;j<total;j++){ctx.fillStyle=j<left?tint:'#ffffff35';ctx.fillRect(x-cw/2+14+j*dx,sy+64,dx-2,3);}
-      });
-      ctx.restore();
-    }
+    paintStrip({ c: my.c, al: my.al, hp: my.hp, ar: my.ar, owe: me.owe, u: my.u, sk: S.sk, cds: me.cds, knife: me.knife, w: me.w, slot: slotNow(), guns: [gunIn(1), gunIn(2)], ammo: me.ammo, rl: me.rl > 0, lost }, CW, CH);
     if (!cine) { ctx.drawImage(statusStrip,0,CH-height);
     text(my.cr+' CR   /   '+Math.round(ping)+' ms',CW-pad,baseline+8,12,'#9ff3de','right'); }
     if (my.u >= ULT && (me.lastU ?? ULT) < ULT) { ultReadyT = now; play('ready'); } me.lastU = my.u; // 필살기가 막 준비됨
@@ -8994,7 +9024,11 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     }
   }
   if (!alive && !cine && !seeing() && others.has(watch)) text('관전 중: ' + others.get(watch).n + (ADMIN ? '' : ' (클릭하면 다음 팀원)'), CW / 2, 84, 20, '#ffd166');
-  if (seen) text(`체력 ${seen.hp} · ${hand.knife ? '근접 무기' : WEAPONS[hand.w].name + (hand.rl ? ' 재장전' : seen.hs == null ? '' : ' ' + (seen.hs >> 4))}`, CW / 2, seeing() ? CH - 150 : 110, 17, '#dcf2ff');
+  if (seen && seeing() && view === 'eye') { // 개인 화면: 그 선수의 화면 아래 칸을 그대로. 큰 TV에서는 멀리서도 읽히게 키운다
+    const z = Math.max(1, CH / 760), vw = Math.round(CW / z), vh = Math.round(CH / z), o = S.roster.find(o => o.id === watch), sl = hand.knife ? 3 : isSide(hand.w) ? 2 : 1, cd = i => Math.max(0, ((seen.cd?.[i] || 0) - now) / 1000);
+    if (o) { paintStrip({ c: o.c, al: o.al, hp: o.hp, ar: o.ar, u: o.u, sk: o.sk3 || [0, 0, 0], cds: { Q: cd(0), E: cd(1), C: cd(2) }, knife: hand.knife, w: hand.w, slot: sl, guns: isSide(hand.w) ? [0, hand.w] : [hand.w, 0], ammo: seen.hs == null ? '-' : seen.hs >> 4, rl: !!hand.rl }, vw, vh);
+      ctx.drawImage(statusStrip, 0, CH - statusStrip.height * z, CW, statusStrip.height * z); text(`${o.n} 님의 화면`, CW / 2, CH - 106 * z, 19 * z, '#ffd166'); text(o.cr + ' CR', CW - (vw < 850 ? 10 : 28) * z, CH - 19 * z, 12 * z, '#9ff3de', 'right'); }
+  } else if (seen) text(`체력 ${seen.hp} · ${hand.knife ? '근접 무기' : WEAPONS[hand.w].name + (hand.rl ? ' 재장전' : seen.hs == null ? '' : ' ' + (seen.hs >> 4))}`, CW / 2, seeing() ? CH - 150 : 110, 17, '#dcf2ff');
   document.body.classList.toggle('play', !ADMIN && !spec && !lobbyOpen);
   if (!ADMIN && !lobbyOpen && !locked && !shopOn() && !pickMap && alive && !TOUCH) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(CW/2-149,70,298,30);text('클릭하여 조준　 /　 ESC 메뉴 · 나가기',CW/2,90,13,'#d5f6f0'); }
   if (S.pz) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, CH / 2 - 60, CW, 90); text('일시정지', CW / 2, CH / 2, 44, '#ffd166'); }
