@@ -160,7 +160,7 @@ npm start    # http://localhost:3000
 - `public/relief16.js`, `public/skins16.js`, `public/acts16.js`, `public/snd16.js`: 컨셉아트 16장(`docs/skins/corelock-16/`)의 스킨 67~82. 차례로 몸통 모양(`tools/relief.py`), 움직이는 부품과 둘러보기, 신화·전설·영웅의 마무리, 소리
 - `public/skins88.js`, `public/acts88.js`: 컨셉아트 5장(`docs/skins/new-6/`)의 스킨 88~92(메두사, 쇠먹는 짐승, 야간열차, 레드라인, 악몽 인형). 앞은 모양과 움직이는 부품, 뒤는 마무리와 둘러보기. 몸통 모양은 `relief16.js`, 소리는 `snd16.js`에 함께 있음
 - `public/relief8.js`, `public/hero8.js`: 예전 영웅 총 8종(서리결정, 용암굴, 태엽공방, 단청, 청자, 독버섯, 로켓 발사, 해적선)을 컨셉아트(`docs/skins/hero-8/concept.jpg`)대로 다시 만든 것. 앞은 부품 모양, 뒤는 총 종류마다 조립하고 핵심 장치를 움직이는 코드. 부품은 `tools/hero.py`가 만든다(`pip install bpy` 뒤 `cd tools && python3 hero.py /tmp/w ice`, 스킨마다 `tools/hero_이름.py`)
-- `public/graduation.js`, `public/graduationfin.js`: 졸업의 모양과 둘러보기(졸업식 디데이는 `dday`), 마무리. 하늘 그림은 `art/gun-graduation.webp`. 총의 겉면(`art/gun-graduation-n.webp`)과 모형 자료(`public/graduationmesh.js`)는 `tools/graduation_art.py`가 컨셉아트 `docs/skins/graduation.jpg`에서 떠냄
+- `public/graduation.js`, `public/graduationfin.js`: 졸업의 모양과 둘러보기(졸업식 디데이는 `dday`), 마무리. 하늘 그림은 `art/gun-graduation.webp`. 총의 겉면(`art/gun-graduation-n.webp`)과 모형 자료(`public/graduationmesh.js`)는 `tools/graduation_art.py`가 컨셉아트 `docs/skins/graduation.jpg`에서, 큰 문(`art/gun-graduation-d.webp`)은 `tools/graduation_door.py`가 `docs/skins/graduation-door.jpg`에서 떠냄
 - `public/paradox.js`, `public/paradoxfin.js`: 초월 패러독스의 모양과 둘러보기, 마무리. 그림은 `tools/paradox_art.py`가 만듦
 - `public/durian.js`: 영웅 근접무기 두리안 철퇴의 모양과 움직임(다섯 쪽이 벌어지는 껍질, 과육). 마무리는 `acts16.js`가 같은 모양을 다시 쓴다
 - `public/zero.js`, `public/zerofin.js`: 시즌 제로의 모양과 킬 진화, 훑어보기 6종, 마무리 「제로 아워」(그 순간의 화면을 색과 깊이로 떠서 조각내, 온 맵이 사라졌다가 한 칸씩 다시 맞춰진다). 모두 코드로 만들어 그림 파일은 무기고에 쓰는 것뿐
