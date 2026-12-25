@@ -1905,8 +1905,8 @@ const SKINS = [
   { n: '서리맥', t: 3, c: ['#a9b8dc', '#141a3a', '#cdbcff', '#b9a4ff'], d: '얼어붙은 쇠 속에서 자수정 맥이 심장처럼 뛴다', deco: 'frost', snd: [1800, 900, 'sine', .24] },
   { n: '레퀴엠', t: 5, c: ['#a9a4b4', '#15121f', '#7a3cff', '#b684ff'], d: '쓰러뜨린 수를 모래시계에 새기는 흑요석 까마귀. 옆면에 누적 킬수가 뜬다', deco: 'requiem', snd: [147, 1175, 'sine', .32], dots: ['#8a5cff', '#4a3488'] },
   { n: '붉은 양', t: 4, gift: '2027-01-01', from: '2026-12-26', pick: 1, c: ['#efe8df', '#23252b', '#d3142c', '#ff2f45'], d: '상아빛 장갑을 두른 붉은 기계 양이 2027년의 출발선에 섰다', deco: 'ram', snd: [220, 880, 'sawtooth', .2], dots: ['#ff5a66', '#fff1ea'] },
-  { n: '챔피언', t: 5, cup: 1, from: '2026-12-28', guns: ['pistol'], how: '신재혁배 e스포츠 대회에서 우승한 팀이 모두 받습니다', c: ['#e2ad45', '#0b1a52', '#f6d27a', '#4f8dff'], d: '6-2 사파이어 위에 왕관이 떠 있는 우승자의 권총', deco: 'champion', snd: [392, 1568, 'triangle', .3], dots: ['#ffd36a', '#5a9bff'] },
-  { n: '싱크', t: 5, cup: 1, from: '2026-12-28', guns: ['knife'], how: '신재혁배 e스포츠 대회에 참가한 모두가 받습니다', c: ['#c9cbe6', '#101a4a', '#8a5cff', '#6fe3ff'], d: '함께한 순간이 은하수로 흐르는 유리 검. 여섯 수정과 두 줄기 빛이 6학년 2반을 잇는다', deco: 'sync', snd: [659, 1318, 'sine', .3], dots: ['#7deaff', '#b07cff'] },
+  { n: '챔피언', t: 5, cup: 1, from: '2026-12-28', guns: ['pistol'], how: '신재혁배 e스포츠 대회에서 우승한 팀이 모두 받습니다', grade: '대회', c: ['#e2ad45', '#0b1a52', '#f6d27a', '#4f8dff'], d: '6-2 사파이어 위에 왕관이 떠 있는 우승자의 권총', deco: 'champion', snd: [392, 1568, 'triangle', .3], dots: ['#ffd36a', '#5a9bff'] },
+  { n: '싱크', t: 5, cup: 1, from: '2026-12-28', guns: ['knife'], how: '신재혁배 e스포츠 대회에 참가한 모두가 받습니다', grade: '대회', c: ['#c9cbe6', '#101a4a', '#8a5cff', '#6fe3ff'], d: '함께한 순간이 은하수로 흐르는 유리 검. 여섯 수정과 두 줄기 빛이 6학년 2반을 잇는다', deco: 'sync', snd: [659, 1318, 'sine', .3], dots: ['#7deaff', '#b07cff'] },
   { n: '패러독스', t: 5, c: ['#e8e6ee', '#1c1a26', '#ff4fc0', '#4fe8e0'], d: '청록 문으로 들어간 계단이 분홍 문에서 다시 시작되는 총', deco: 'paradox', snd: [440, 880, 'sine', .3], dots: ['#5ff0e6', '#ff6ad0'] },
   { n: '리바이어던의 척추', t: 4, c: ['#d6bd92', '#2a1c12', '#ff9d2e', '#4ff0dc'], d: '호박 속에 잠든 바다 괴물의 뼈가 총신을 감쌌다', deco: 'leviathan', snd: [73, 220, 'triangle', .4], dots: ['#54eedb', '#ffb04a'] },
   { n: '매드 하우스', t: 4, c: ['#4a1f5c', '#160c1e', '#e9dfc9', '#b45cff'], d: '검은 해가 웃는 상자에서 카드가 끝없이 나오는 유랑 극장', deco: 'madhouse', snd: [311, 1245, 'triangle', .24], dots: ['#c07aff', '#f3e6c8'] },
@@ -1935,7 +1935,7 @@ const SKINS = [
   { n: '악몽 인형', t: 3, c: ['#8a6fae', '#231f26', '#b9a68b', '#b56bff'], d: '버려진 토끼 인형이 가위를 물고 돌아왔다. 태엽은 스스로 감긴다', deco: 'stitches', snd: [523, 740, 'triangle', .24], dots: ['#c58aff', '#a9dcb8'] },
   { n: '졸업', t: 5, c: ['#f0c8b8', '#1b1b30', '#ff9a4a', '#ffb27a'], d: '마지막 노을이 드는 교실의 커튼. 창문 너머에는 빈 책상 하나가 남아 있다', deco: 'graduation', snd: [523, 784, 'sine', .3], dots: ['#ffd2a0', '#ff9ab0'], cup: 1, ask: 1, guns: ['dmr'], how: '요청하고 허락받기', grade: 'GRADUATION 2026 문산초 6-2' },
 ];
-const gradeOf = s => s.grade || TIERS[s.t].n; // 등급 이름. 졸업은 초월과 같지만 제 이름(grade)을 쓴다. 그 글자는 위의 표 한 곳에만 있다
+const gradeOf = s => s.grade || TIERS[s.t].n; // 등급 이름. 졸업과 대회 상품은 초월과 같지만 제 이름(grade)을 쓴다. 그 글자는 위의 표 한 곳에만 있다
 const gunsOf = s => s.guns || SKIN_GUNS, DRAW_COST = 100, DRAW10_COST = 900, FREE_DRAWS = 10, freeLeft = b => FREE_DRAWS + (b.dr || 0) - (b.fu || 0), SKIN_GUNS = ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper', 'knife'];
 // 한 번 뽑기: 등급을 확률대로 정하고 그 등급에서 아직 없는 것을 준다. 다 모은 등급은 빼고 나머지로 확률을 나눈다. own = { '번호+무기': 1 }
 const tierLeft = (own, t) => SKINS.flatMap((s, i) => s.t === t && !s.gift && !s.cup ? gunsOf(s).filter(w => !own[i + 1 + w]).map(w => ({ k: i + 1, w })) : []);
@@ -5352,7 +5352,7 @@ function showBio(id) {
 }
 const lobbyPanel=$('panel');
 // ---- 무기고: 코어, 뽑기, 스킨 장착, 산 캐릭터. 로그인했으면 코어와 가진 것은 서버가 정하고 여기에는 보여 줄 사본만 둔다. 아니면 이 브라우저(localStorage)에 둔다 ----
-const bag = { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0, dr: 0, tg: {}, pk: 0 }; // cs: 산 카드와 칭호('c2', 't5'), cd와 tt: 끼운 카드와 칭호, n: 도전 과제에서 센 것
+const bag = { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0, dr: 0, tg: {}, pk: 0, nw: [] }; // nw: 본 업데이트 소식(newsUI), cs: 산 카드와 칭호('c2', 't5'), cd와 tt: 끼운 카드와 칭호, n: 도전 과제에서 센 것
 const owned = id => FREE_CHARS.includes(id) || !!bag.ch[id];
 const taken = id => S?.my?.t != null && S.roster.some(o => o.t === S.my.t && o.id !== myId && o.c === id); // 같은 팀이 이미 고른 캐릭터
 const banning = () => S?.ph === 'lobby' && S.mm?.at === 1 && !S.mm.st && S.my?.t != null, banned = id => !!S?.mm?.ban?.includes(id); // 빠른 매칭의 밴 차례, 막힌 캐릭터
@@ -5374,7 +5374,7 @@ let acct = store('acct'); // 로그인한 계정 { id, tok, up: 아직 서버에
 const bagKey = () => acct ? 'bag:' + acct.id : 'bag';
 let gaveBack = 0; // 이번에 없앤 스킨을 코어로 돌려받은 수. 무기고에 알린다
 let ctDirty = false; // bag.n에 아직 저장하지 않은 것이 있나
-const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, ch: b.ch || {}, eq: b.eq || {}, cs: b.cs || {}, n: ctDirty ? bag.n : b.n || {}, cd: b.cd || 1, tt: b.tt || 1, last: b.last || 0, fu: b.fu || 0, tk: b.tk || 0, dr: b.dr || 0, tg: b.tg || {}, pk: b.pk || 0 }); const n = takeBack(bag); if (n) { gaveBack = n; store(bagKey(), bag); } for (const w in bag.eq) if (!skinLive(bag.eq[w])) delete bag.eq[w]; }, ownList = () => Object.keys(bag.own).filter(skinLive), saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
+const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, ch: b.ch || {}, eq: b.eq || {}, cs: b.cs || {}, n: ctDirty ? bag.n : b.n || {}, cd: b.cd || 1, tt: b.tt || 1, last: b.last || 0, fu: b.fu || 0, tk: b.tk || 0, dr: b.dr || 0, tg: b.tg || {}, pk: b.pk || 0, nw: b.nw || [] }); const n = takeBack(bag); if (n) { gaveBack = n; store(bagKey(), bag); } for (const w in bag.eq) if (!skinLive(bag.eq[w])) delete bag.eq[w]; }, ownList = () => Object.keys(bag.own).filter(skinLive), saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
 loadBag();
 const dev = store('dev') || Math.random().toString(36).slice(2) + Date.now().toString(36); store('dev', dev); // 이 브라우저의 번호: 창 둘로 양 팀에 들어가면 서버가 한 사람으로 센다
 const sendSkins = () => { send({ t: 'skin', eq: bag.eq, cd: bag.cd, tt: bag.tt, rq: bag.n.rq }); if (!local && !gs) send({ t: 'acct', tok: acct && acct.tok, dev }); }; // 로그인한 사람은 누구인지도 알려야 전적이 계정에 쌓인다
@@ -5442,9 +5442,9 @@ function armoryUI() {
   $('draw1').textContent = freeLeft(bag) > 0 ? `무료 1번 뽑기 · ${freeLeft(bag)}번 남음` : `1번 뽑기 · ${DRAW_COST}`; $('draw10').textContent = freeLeft(bag) >= 10 ? '무료 10번 뽑기' : `10번 뽑기 · ${DRAW10_COST}`; $('draw1').disabled = !canDraw(1) || left < 1; $('draw10').disabled = !canDraw(10) || left < 10;
   for (const t of TICKETS) { const b = $('tick' + t); b.hidden = !hasTicket(bag, t) || !tierLeft(bag.own, t).length || !acct && $('acct').hidden; b.style.setProperty('--c', TIERS[t].c); b.textContent = `${TIERS[t].n} 뽑기권 ${ticketsOf(bag, t)}장`; }
   const gift = giftUI(); if (!$('gift').hidden) { const c = photo(gift, 'rifle'); c.id = 'giftPic'; $('giftPic').replaceWith(c); } $('lines').textContent = '';
-  for (let t = TIERS.length - 1; t >= 0; t--) for (const own of [...SKINS.filter(s => s.t === t && s.grade && (GRAD_OPEN || !s.ask)), null]) { // 높은 등급부터. 제 이름의 등급(grade)이 있는 스킨은 따로 묶는다
-    const h = document.createElement('h3'); h.textContent = (own ? own.grade : TIERS[t].n) + (TIERS[t].cost ? ` · 코어 ${TIERS[t].cost}` : ''); h.className = 't' + t; h.style.setProperty('--c', TIERS[t].c); $('lines').append(h);
-    SKINS.forEach((s, i) => { if (own ? s !== own : s.t !== t || s.grade || s.t > 5 && giftSoon(s) && !gunsOf(s).some(w => bag.own[i + 1 + w]) || s.gift && gift !== i + 1 && !giftSoon(s) && !SKIN_GUNS.some(w => bag.own[i + 1 + w])) return; const b = document.createElement('button'), n = document.createElement('small'); n.textContent = giftSoon(s) ? `${+s.from.slice(8)}일부터` : `${SKIN_GUNS.filter(w => bag.own[i + 1 + w]).length}/${s.pick ? 1 : gunsOf(s).length}`; const nm = document.createElement('span'); const [nm1, sn] = s.n.split(' 시즌 '); nm.textContent = nm1; if (s.gift || s.cup) { const g = document.createElement('i'); g.textContent = s.t > 5 ? sn ? '시즌 ' + sn : '시즌' : s.ask ? '허락' : s.cup ? '대회' : '한정'; nm.append(g); } b.append(nm, n); b.style.setProperty('--c', TIERS[t].c); b.classList.toggle('on', look.k === i + 1); b.onclick = () => { look.k = i + 1; look.fin = 0; look.n = look.n0 = 5; if (!gunsOf(s).includes(look.w)) look.w = gunsOf(s)[0]; photoJobs.length = 0; const y = $('lines').scrollTop; armoryUI(); $('lines').scrollTop = y; }; $('lines').append(b); });
+  for (let t = TIERS.length - 1; t >= 0; t--) for (const own of [...new Set(SKINS.filter(s => s.t === t && s.grade && (GRAD_OPEN || !s.ask)).map(s => s.grade)), undefined]) { // 높은 등급부터. 제 이름의 등급(grade)이 있는 스킨은 따로 묶는다
+    const h = document.createElement('h3'); h.textContent = (own || TIERS[t].n) + (TIERS[t].cost ? ` · 코어 ${TIERS[t].cost}` : ''); h.className = 't' + t; h.style.setProperty('--c', TIERS[t].c); $('lines').append(h);
+    SKINS.forEach((s, i) => { if (s.t !== t || s.grade !== own || s.t > 5 && giftSoon(s) && !gunsOf(s).some(w => bag.own[i + 1 + w]) || s.gift && gift !== i + 1 && !giftSoon(s) && !SKIN_GUNS.some(w => bag.own[i + 1 + w])) return; const b = document.createElement('button'), n = document.createElement('small'); n.textContent = giftSoon(s) ? `${+s.from.slice(8)}일부터` : `${SKIN_GUNS.filter(w => bag.own[i + 1 + w]).length}/${s.pick ? 1 : gunsOf(s).length}`; const nm = document.createElement('span'); const [nm1, sn] = s.n.split(' 시즌 '); nm.textContent = nm1; if ((s.gift || s.cup) && s.grade !== '대회') { const g = document.createElement('i'); g.textContent = s.t > 5 ? sn ? '시즌 ' + sn : '시즌' : s.ask ? '허락' : s.cup ? '대회' : '한정'; nm.append(g); } b.append(nm, n); b.style.setProperty('--c', TIERS[t].c); b.classList.toggle('on', look.k === i + 1); b.onclick = () => { look.k = i + 1; look.fin = 0; look.n = look.n0 = 5; if (!gunsOf(s).includes(look.w)) look.w = gunsOf(s)[0]; photoJobs.length = 0; const y = $('lines').scrollTop; armoryUI(); $('lines').scrollTop = y; }; $('lines').append(b); });
   }
   const G = TIERS[T.t]; $('gunView').style.setProperty('--c', G.c); $('gunName').textContent = sname(look.k, look.w); $('gunName').className = $('gunView').className = 't' + T.t; $('gunDesc').textContent = `${gradeOf(T)} · ${T.d}` + (T.cup ? `. 받는 방법: ${T.how}. 뽑기에서는 나오지 않습니다.` : '');
   const cost = has ? 0 : skinCost(look.k, look.w), short = cost - bag.c; if (!cost || short > 0 || skinSure !== look.k + look.w) skinSure = '';
@@ -5613,7 +5613,7 @@ async function pushBag() { // 끼운 것과 도전 과제가 바뀔 때마다 �
   }
   pushing = false;
 }
-function setBag(b) { peek = null; ctDirty = false; lastSig = ''; Object.assign(bag, { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0, dr: 0, tg: {}, pk: 0 }, b); if (b) store(bagKey(), bag); else loadBag(); rec = rk = null; recUI(); loadRec(); quest = null; loadQuest(); passV = null; passSn = undefined; loadPass(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); storyUI(); tutEnd(); tutClaim(); }
+function setBag(b) { peek = null; ctDirty = false; lastSig = ''; Object.assign(bag, { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0, dr: 0, tg: {}, pk: 0, nw: [] }, b); if (b) store(bagKey(), bag); else loadBag(); rec = rk = null; recUI(); loadRec(); quest = null; loadQuest(); passV = null; passSn = undefined; loadPass(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); storyUI(); tutEnd(); tutClaim(); }
 // ---- 전적과 순위: 서버가 센 값을 받아 보여 주기만 한다 ----
 // 랭크: 빠른 매칭에서만 오르내린다(match.js, rules.js의 ranked). 1000점에서 시작하고 800점 아래로는 안 내려간다. 50점마다 한 칸, 마스터는 칸이 없다
 const RANKS = [['브론즈', '#d79a6a'], ['실버', '#c3d2dc'], ['골드', '#ffd166'], ['플래티넘', '#5fe3d0'], ['다이아', '#93a9ff'], ['마스터', '#ff7f9c']], TIER0 = 800, TIER1 = 50;
@@ -5662,7 +5662,7 @@ function mineUI() { // 개인 페이지: 내 코어, 등급별로 모은 스킨,
   const cell = (k, v, c) => { const d = document.createElement('div'), t = document.createElement('dt'), n = document.createElement('dd'); t.textContent = k; n.textContent = v; if (c) d.style.borderColor = c; d.append(t, n); return d; };
   const own = ownList(), worn = Object.entries(bag.eq);
   $('mineT').textContent = acct.id; $('mineCard').replaceChildren(cardEl(bag.cd, bag.tt, $('name').value, true));
-  $('mineN').replaceChildren(cell('코어', bag.c), cell('캐릭터', rosterIds.filter(owned).length + ' / ' + rosterIds.filter(inSeason).length), cell('모은 스킨', own.length + ' / ' + skinTotal(bag.own)), ...TIERS.map((T, t) => cell(T.n, own.filter(k => SKINS[parseInt(k) - 1] && SKINS[parseInt(k) - 1].t === t && !SKINS[parseInt(k) - 1].grade).length, T.c)).reverse(), ...SKINS.flatMap((s, i) => s.grade && own.some(k => parseInt(k) === i + 1) ? [cell(s.grade, own.filter(k => parseInt(k) === i + 1).length, TIERS[s.t].c)] : []));
+  $('mineN').replaceChildren(cell('코어', bag.c), cell('캐릭터', rosterIds.filter(owned).length + ' / ' + rosterIds.filter(inSeason).length), cell('모은 스킨', own.length + ' / ' + skinTotal(bag.own)), ...TIERS.map((T, t) => cell(T.n, own.filter(k => SKINS[parseInt(k) - 1] && SKINS[parseInt(k) - 1].t === t && !SKINS[parseInt(k) - 1].grade).length, T.c)).reverse(), ...[...new Set(SKINS.map(s => s.grade))].flatMap(g => { const mine = g ? own.filter(k => SKINS[parseInt(k) - 1]?.grade === g) : []; return mine.length ? [cell(g, mine.length, TIERS[SKINS[parseInt(mine[0]) - 1].t].c)] : []; }));
   const all = Object.entries(rec || {}).map(([ch, o]) => ({ ch, ...o })).sort((a, b) => b.pt - a.pt || b.g - a.g), sum = all.reduce((s, o) => { for (const k in NOREC) s[k] += o[k]; return s; }, { ...NOREC });
   $('mineR').replaceChildren(cell('랭크', rk ? `${tierOf(rk.rt).n} (${rk.rt}점)` : '아직 없음', rk && tierOf(rk.rt).c), ...COLS.map(([t, f]) => cell(t, f(sum)))); $('mineC').replaceChildren(...all.length ? [board([['캐릭터', o => CHARS[o.ch]?.name || o.ch, 'l'], ...COLS], all)] : []);
   $('mineW').replaceChildren(...worn.map(([w, k]) => cell(wname(w), SKINS[k - 1].n, TIERS[SKINS[k - 1].t].c))); if (!worn.length) $('mineW').textContent = '아직 없습니다. 무기고에서 뽑아 끼워 보세요.';
@@ -5930,21 +5930,27 @@ $('mineOut').onclick = async () => {
 };
 let meDone; if (!gs && !new URLSearchParams(location.search).get('admin')) meDone = api('me', { tok: acct && acct.tok, bag: acct?.up ? bag : undefined }).then(r => {
   if (!r.on) return; acctUI(); if (local) social();
-  if (!acct) { if (!seeking && !room.startsWith('p-m')) openLogin(); } else if (acct.up) { const { c, own, ch, cs, fu, tk, dr, tg, pk } = r.bag; gotBag({ c, own, ch, cs, fu, tk, dr, tg, pk }); pushBag(); loadRec(); loadQuest(); loadPass(); tutClaim(); } else setBag(r.bag);
+  if (!acct) { if (!seeking && !room.startsWith('p-m')) openLogin(); } else if (acct.up) { const { c, own, ch, cs, fu, tk, dr, tg, pk, nw = [] } = r.bag, [d = ''] = nw, [e = ''] = bag.nw; gotBag({ c, own, ch, cs, fu, tk, dr, tg, pk, nw: d > e || d === e && nw.length > bag.nw.length ? nw : bag.nw }); pushBag(); loadRec(); loadQuest(); loadPass(); tutClaim(); } else setBag(r.bag);
 }).catch(e => { if (e.code === 401) signOut(e.message); else if (e.code === 503) { acctUI(); if (acct && acct.up) pushBag(); } }).finally(() => { newsOk = true; });
-// 업데이트 내역(글은 news.js): 들어와서 로그인까지 마치면 한 번 뜬다. 아이디마다 본 것을 적어 두고, 내역이 늘면 다시 뜬다
+// 업데이트 내역(글은 news.js): 들어와서 로그인까지 마치면 아직 안 본 소식만 뜬다. 소식 하나는 한 사람에게 한 번만 저절로 뜬다. 본 것은 계정(bag.nw)에 적어 다른 기기에서도 다시 안 뜨고, 로그인하지 않은 사람은 브라우저에 적는다
 let newsOk = gs, newsFor = null; // 로그인 확인이 끝났나, 이미 살펴본 아이디
-const newsId = NEWS[0].d + '/' + Object.values(NEWS[0].in).flat().length;
-function openNews() {
-  $('newsL').replaceChildren(...NEWS.flatMap(({ d, in: groups }) => { const [, m, day] = d.split('-'); return [tag('h3', '', `${+m}월 ${+day}일`), ...Object.entries(groups).map(([name, rows]) => {
+const newsTop = NEWS[0].d, newsBig = n => Object.values(n.in).flat().map(r => r[0]);
+// 본 기록 [날짜, 그날 본 굵은 글...]을 뺀 나머지 소식. 그날보다 앞의 소식은 모두 본 것으로 친다
+const newsLeft = (news, [day = '', ...saw]) => news.filter(n => n.d >= day).map(({ d, in: g }) => ({ d, in: d > day ? g : Object.fromEntries(Object.entries(g).map(([k, rows]) => [k, rows.filter(r => !saw.includes(r[0]))]).filter(([, rows]) => rows.length)) })).filter(n => Object.keys(n.in).length);
+function openNews(news) {
+  $('newsL').replaceChildren(...news.flatMap(({ d, in: groups }) => { const [, m, day] = d.split('-'); return [tag('h3', '', `${+m}월 ${+day}일`), ...Object.entries(groups).map(([name, rows]) => {
     const box = document.createElement('section'), ul = document.createElement('ul'); ul.append(...rows.map(([big, small]) => { const li = document.createElement('li'); li.append(tag('b', '', big), small); return li; })); box.append(tag('h4', '', name), ul); return box; })]; }));
   $('news').showModal(); $('newsL').scrollTop = 0; $('newsOk').focus();
 }
 function newsUI() { // 대기 화면에 있는 동안 계속 불린다. 방에 초대받아 온 사람, 대회 방, 튜토리얼은 가리지 않는다
   const key = 'news:' + (acct?.id || ''); if (!newsOk || newsFor === key || room !== 'main' && !local || seeking || tut || pull || !['home', 'mine'].includes(lobbyPanel.dataset.view) || document.querySelector('dialog[open]') || $('reveal').classList.contains('open')) return;
-  newsFor = key; if (store(key) === newsId) return; store(key, newsId); openNews();
+  newsFor = key; loadBag(); const old = r => typeof r === 'string' ? [r.split('/')[0], ...NEWS.flatMap(newsBig)] : r || [], was = acct ? bag.nw : old(store(key)); // 글자로 된 기록('날짜/줄 수')은 2026-12-25까지 쓰던 것
+  const left = [was, ...acct ? [old(store(key)), old(store('news:'))] : []].reduce(newsLeft, NEWS), saw = [...new Set([newsTop, ...was[0] === newsTop ? was : [], ...newsBig(NEWS[0])])];
+  if (acct) { store(key, null); store('news:', null); } // 로그인하기 전에 본 것은 이 사람이 본 것으로 치고, 다음 사람에게는 남기지 않는다
+  if (!(was[0] > newsTop)) if (!acct) store(key, saw); else if (was[0] !== newsTop || saw.length > was.length) { bag.nw = saw; saveBag(); }
+  if (left.length) openNews(left);
 }
-$('newsBtn').onclick = openNews; $('newsOk').onclick = () => $('news').close();
+$('newsBtn').onclick = () => openNews(NEWS); $('newsOk').onclick = () => $('news').close();
 const selection=document.querySelector('.selection');
 function openView(name){
   lobbyPanel.dataset.view=name;

@@ -1369,7 +1369,7 @@ console.log('규칙 점검 통과');
   const no = (p, code) => assert.rejects(p, e => e.code === code && !!e.msg);
   const bag = { c: 300, own: { '19rifle': 1, '<b>': 1 }, ch: { iron: 1, '<b>': 1 }, eq: { rifle: 19, knife: 4 }, cs: { c2: 1, '<b>': 1 }, n: { k: 7.5, k_rifle: 3, sw: 0, k_x9: 1, w: '<b>', '<b>': 1 }, cd: 2, tt: 1e9, last: 'g1' };
   const a = await api.enter({ id: ' Hong1 ', pw: 'secret1', bag });
-  assert.strictEqual(a.id, 'hong1'); assert.deepStrictEqual(a.bag, { c: 300, own: { '19rifle': 1 }, ch: { iron: 1 }, eq: { rifle: 19 }, cs: { c2: 1 }, n: { k: 7, k_rifle: 3 }, cd: 2, tt: 1, last: 0, v: 1, so: [0, 0, 0], fu: 0, tk: 0, dr: 0, pk: 0, tg: {}, sp: {} });
+  assert.strictEqual(a.id, 'hong1'); assert.deepStrictEqual(a.bag, { c: 300, own: { '19rifle': 1 }, ch: { iron: 1 }, eq: { rifle: 19 }, cs: { c2: 1 }, n: { k: 7, k_rifle: 3 }, cd: 2, tt: 1, last: 0, v: 1, so: [0, 0, 0], fu: 0, tk: 0, dr: 0, pk: 0, tg: {}, sp: {}, nw: [] });
   assert(!JSON.stringify([...rows]).includes('secret1') && !JSON.stringify([...rows]).includes(a.tok), '비밀번호와 열쇠를 그대로 저장하면 안 됨');
   assert(a.fresh); await no(api.enter({ id: '<b>', pw: 'secret1' }), 400); await no(api.enter({ id: 'kim', pw: '123' }), 400);
   await no(api.enter({ id: 'hong1', pw: 'wrong-pw' }), 401);
@@ -1378,6 +1378,9 @@ console.log('규칙 점검 통과');
   // 코어와 가진 것은 서버만 바꾼다: 화면이 고쳐서 보내도 끼운 것과 과제만 받는다
   await api.save({ tok: b.tok, bag: { ...bag, c: 9e6, own: { '19rifle': 1, '59rifle': 1 }, ch: { grav: 1 }, cs: { c21: 1 }, eq: { rifle: 59, knife: 4 }, n: { k: 9 }, v: 0, so: [0, -99, 0], fu: -90, dr: 500, tg: { 4: 9 }, sp: {} } });
   { const m = (await api.me({ tok: b.tok, bag: { c: 2000, own: { '19rifle': 1 }, ch: { iron: 1 }, cs: { c2: 1 } } })).bag; assert.deepStrictEqual([m.c, m.own['59rifle'], m.ch, m.cs, m.eq, m.n], [300, undefined, { iron: 1 }, { c2: 1 }, {}, { k: 9 }]); }
+  // 본 업데이트 소식은 계정에 남고, 그것을 모르는 옛 화면이 저장해도 지워지지 않는다
+  await api.save({ tok: b.tok, bag: { n: { k: 9 }, nw: ['2026-12-25', '가', 7] } }); await api.save({ tok: b.tok, bag: { n: { k: 9 } } });
+  assert.deepStrictEqual((await api.me({ tok: b.tok })).bag.nw, ['2026-12-25', '가']);
   { // 상점: 값이 맞게 빠지고, 못 사는 것은 그대로다. 한꺼번에 눌러도 가진 코어만큼만
     const buy = d => api.shop({ tok: b.tok, ...d }), row = rows.get('hong1'); await no(api.shop({ op: 'draw' }), 401);
     for (const d of [{}, { op: '__proto__' }, { op: 'draw', n: 10 }, { op: 'char', id: 'bolt' }, { op: 'char', id: 'iron' }, { op: 'char', id: 'toString' }, { op: 'char', id: 'grav' }, { op: 'card', tab: 'c', k: 2 }, { op: 'card', tab: 'c', k: 201 }, { op: 'card', tab: 'c', k: 'constructor' }, { op: 'card', tab: 't', k: 201 }, { op: 'card', tab: 'c', k: 102 }]) await no(buy(d), 400);
@@ -1829,6 +1832,11 @@ console.log('규칙 점검 통과');
   }
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', 'news.js'), 'utf8'), { window: w }); // 업데이트 내역: 새 날짜가 위, 빈칸 없음
   w.news.forEach(({ d, in: groups }, i) => { assert(/^\d{4}-\d\d-\d\d$/.test(d) && (!i || d < w.news[i - 1].d), '업데이트 내역 날짜 ' + d); for (const row of Object.values(groups).flat()) assert(row.length === 2 && row.every(t => typeof t === 'string' && t.trim()), '업데이트 내역 ' + d + ' ' + row); });
+  { // 저절로 뜨는 팝업은 안 본 소식만: 계정에 적히는 길이 안에 들고, 본 기록을 빼면 새 줄만 남는다
+    for (const { d, in: g } of w.news) { const t = Object.values(g).flat().map(r => r[0]); assert(t.length < 100 && new Set(t).size === t.length && t.every(s => s.length <= 40), '업데이트 내역의 굵은 글이 길거나 겹침 ' + d); }
+    const left = vm.runInNewContext(html.match(/const newsLeft = (.*);/)[1]), N = [{ d: '2026-12-25', in: { a: [['가', ''], ['나', '']], b: [['다', '']] } }, { d: '2026-12-24', in: { a: [['라', '']] } }], say = r => left(N, r).flatMap(n => Object.values(n.in).flat().map(x => x[0])).join('');
+    assert.deepStrictEqual([[], ['2026-12-24', '라'], ['2026-12-25', '가', '다'], ['2026-12-25', '가', '나', '다'], ['2026-12-26']].map(say), ['가나다라', '가나다', '나', '', '']);
+  }
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', 'bios.js'), 'utf8'), { window: w }); const { rows, ...bios } = w.bios; // 캐릭터 소개: 빠진 사람, 빈칸, 겹치는 글, 이름이 바뀐 스킬
   assert.deepStrictEqual(Object.keys(bios).sort(), chars.sort(), '소개가 없는 캐릭터'); assert.strictEqual(new Set(Object.values(bios).flatMap(b => b.slice(1))).size, chars.length * (rows.length - 1), '소개 글이 서로 겹침');
   for (const id of chars) { const at = html.indexOf(`\n  ${id}: { name: '`), skill = bios[id][4].split('.')[0]; assert(bios[id].length === rows.length && bios[id].every(t => t.trim()), id); assert(html.slice(at, html.indexOf('\n  ', html.indexOf('\n    X: [', at) + 1)).includes(`: ['${skill}', `), id + '에게 없는 스킬: ' + skill); }
