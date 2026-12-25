@@ -8,6 +8,7 @@ const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
 // 전적: 아이디와 캐릭터마다 한 줄. pt 숙련도 점수, g 경기, w 승리, k 킬, d 데스, a 도움, sn 쏜 횟수, hn 맞힌 횟수
 const COLS = ['pt', 'g', 'w', 'k', 'd', 'a', 'sn', 'hn'];
+const SIDES = 'CREATE TABLE IF NOT EXISTS sides (map text, day integer, bot boolean, atk integer NOT NULL DEFAULT 0, def integer NOT NULL DEFAULT 0, PRIMARY KEY (map, day, bot))'; // 맵 밸런스: 맵, 날(daily.js dayOf), AI가 섞였는지마다 공격과 수비가 이긴 라운드 수
 const SORT = { pt: 'pt', w: 'w', kd: 'k::float / greatest(d, 1)', acc: 'hn::float / greatest(sn, 1)' }, MIN_G = 3; // 킬뎃과 명중률 순위는 3경기부터 (한 판만 잘한 사람이 1등이 되지 않게)
 
 function pgStore(url) {
@@ -15,7 +16,7 @@ function pgStore(url) {
   pool.on('error', e => console.error('계정 저장소 연결 끊김:', e.message)); // 쉬던 연결이 끊겨도 게임 서버는 죽지 않는다
   let ready;
   const q = async (sql, v) => {
-    ready = ready || pool.query("CREATE TABLE IF NOT EXISTS accounts (id text PRIMARY KEY, pw text NOT NULL, tok text UNIQUE, bag jsonb NOT NULL DEFAULT '{}', at timestamptz NOT NULL DEFAULT now()); CREATE TABLE IF NOT EXISTS stats (id text, ch text, nm text NOT NULL, " + COLS.map(c => c + ' integer NOT NULL DEFAULT 0').join(', ') + ", at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, ch)); " + D.TABLE + "; " + P.TABLE + "; " + P.SEAL + "; " + Q.TABLE + "; " + Q.SEAL + "; " + M.TABLE + "; " + H.TABLE + "; " + TABLES);
+    ready = ready || pool.query("CREATE TABLE IF NOT EXISTS accounts (id text PRIMARY KEY, pw text NOT NULL, tok text UNIQUE, bag jsonb NOT NULL DEFAULT '{}', at timestamptz NOT NULL DEFAULT now()); CREATE TABLE IF NOT EXISTS stats (id text, ch text, nm text NOT NULL, " + COLS.map(c => c + ' integer NOT NULL DEFAULT 0').join(', ') + ", at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, ch)); " + D.TABLE + "; " + P.TABLE + "; " + P.SEAL + "; " + Q.TABLE + "; " + Q.SEAL + "; " + M.TABLE + "; " + H.TABLE + "; " + SIDES + "; " + TABLES);
     try { await ready; } catch (e) { ready = null; throw e; }
     return pool.query(sql, v);
   };
@@ -27,6 +28,8 @@ function pgStore(url) {
     setTok: (id, tok) => q('UPDATE accounts SET tok = $2 WHERE id = $1', [id, tok]),
     swapBag: async (id, was, bag) => (await q('UPDATE accounts SET bag = $3 WHERE id = $1 AND bag = $2::jsonb', [id, JSON.stringify(was), bag])).rowCount > 0, // 읽은 뒤에 다른 일이 바꿨으면 바꾸지 않는다
     addStat: r => q(`INSERT INTO stats (id, ch, nm, ${COLS}) VALUES ($1, $2, $3, ${COLS.map((c, i) => '$' + (i + 4))}) ON CONFLICT (id, ch) DO UPDATE SET nm = excluded.nm, at = now(), ${COLS.map(c => `${c} = stats.${c} + excluded.${c}`)}`, [r.id, r.ch, r.nm, ...COLS.map(c => r[c])]),
+    addSide: (map, day, bot, a, d) => q('INSERT INTO sides (map, day, bot, atk, def) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (map, day, bot) DO UPDATE SET atk = sides.atk + excluded.atk, def = sides.def + excluded.def', [map, day, bot, a, d]),
+    sides: async from => (await q('SELECT map, bot, sum(atk)::int AS atk, sum(def)::int AS def FROM sides WHERE day >= $1 GROUP BY map, bot', [from])).rows,
     stats: async id => (await q(`SELECT ch, ${COLS} FROM stats WHERE id = $1`, [id])).rows,
     rank: async (id, ch, by) => (await q(`WITH t AS (SELECT id, (array_agg(nm ORDER BY at DESC))[1] AS nm, ${COLS.map(c => `sum(${c})::int AS ${c}`)} FROM stats WHERE $2 = '' OR ch = $2 GROUP BY id),
       o AS (SELECT *, rank() OVER (ORDER BY ${SORT[by]} DESC)::int AS n FROM t WHERE ${by === 'pt' ? 'true' : by === 'w' ? 'g > 0' : 'g >= ' + MIN_G})
@@ -73,6 +76,7 @@ function accounts(store, live) {
     return [id, pw];
   };
   const mine = async tok => { const a = await store.byTok(sha(String(tok || ''))); if (!a) throw refuse(401, '다른 기기에서 로그인했거나 로그인이 끝났습니다.'); return a.id; };
+  const isBoss = id => !!live && id === live.boss;
   const whois = async tok => { const a = tok && await store.byTok(sha(String(tok))); return a ? a.id : null; }; // 서버 안에서만 쓴다
   async function gear(id, b) { const st = S.stat(await store.stats(id)); return { own: b.own, no: S.lack(b, st), co: b.c }; }
   async function change(id, f) { // 계정의 bag을 바꾸는 단 하나의 길: 읽고, f가 고치고, 그사이 아무도 안 바꿨을 때만 적는다. f가 false를 주면 그대로 둔다
@@ -91,7 +95,12 @@ function accounts(store, live) {
   if (live) { apis.social = paid(apis.social); apis.daily = paid(apis.daily); }
   return {
     ...apis,
-    async stats(d) { const id = await mine(d.tok); return { rows: await store.stats(id), rk: await store.rankOf(id) }; },
+    async stats(d) { const id = await mine(d.tok); return { rows: await store.stats(id), rk: await store.rankOf(id), boss: isBoss(id) || undefined }; },
+    async sides(d) { // 맵마다 공격과 수비가 이긴 라운드 수. 관리자만 본다. from: 이 날부터(YYYY-MM-DD), 없으면 전부
+      if (!isBoss(await mine(d.tok))) throw refuse(403, '관리자만 볼 수 있습니다.');
+      const t = Date.parse(d.from + 'T00:00:00+09:00'); return { rows: await store.sides(t ? D.dayOf(t) : 0) };
+    },
+    addSide: r => again(() => store.addSide(r.map, D.dayOf(Date.now()), r.bot, +r.atk, +!r.atk), '맵 기록'), // r: rules.js sideWon()
     async rank(d) { // 순위표: 로그인한 사람만 보고, 아이디 대신 게임에서 쓰는 이름을 준다
       const id = await mine(d.tok); if (d.by === 'rr') return { rows: await store.ranks(id) };
       return { rows: await store.rank(id, String(d.ch || ''), Object.hasOwn(SORT, d.by) ? d.by : 'pt') };
@@ -151,7 +160,7 @@ function handler(api) {
     const name = req.url.split('?')[0].slice(5); let body = '';
     if (req.method !== 'POST') return reply(405, { err: 'POST만 됩니다.' });
     if (!api) return reply(200, { on: false });
-    if (!['enter', 'me', 'save', 'logout', 'stats', 'rank', 'social', 'daily', 'prize', 'shop', 'pass'].includes(name)) return reply(404, { err: '없는 주소입니다.' });
+    if (!['enter', 'me', 'save', 'logout', 'stats', 'rank', 'sides', 'social', 'daily', 'prize', 'shop', 'pass'].includes(name)) return reply(404, { err: '없는 주소입니다.' });
     req.setEncoding('utf8');
     req.on('data', s => { body += s; if (body.length > 65536) req.destroy(); });
     req.on('end', async () => {
