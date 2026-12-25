@@ -41,7 +41,7 @@ async function same(pw, saved) { return crypto.timingSafeEqual(Buffer.from(await
 // v: 1이면 서버가 코어를 맡은 계정, so: 연습전 보상 [날, 횟수, 마지막 때], fu: 무료 뽑기를 쓴 횟수, tk: 쓴 뽑기권(0번 비트는 튜토리얼 보상을 받은 표시), 시즌 패스에서 받은 것(pass.js): dr 뽑기 횟수, pk 캐릭터 선택권, tg 뽑기권 { 등급: 장수 }, sp 받은 칸 { 시즌: 비트 }
 function cleanBag(b) {
   b = obj(b); const own = {}, ch = {}, eq = {}, no = k => Number.isInteger(k) && k > 0 && k < 100;
-  for (const k of Object.keys(obj(b.own)).slice(0, 2000)) if (/^\d{1,2}[a-z]{1,12}$/.test(k) && !P.KEYS.includes(k)) own[k] = 1; // 대회 상품은 prize.js의 표에만 있다
+  for (const k of Object.keys(obj(b.own)).slice(0, 2000)) if (/^\d{1,2}[a-z]{1,12}$/.test(k) && !P.KEYS.includes(k) && !P.GRAD.includes(k)) own[k] = 1; // 대회 상품은 prize.js의 표에만 있다
   for (const k of Object.keys(obj(b.ch)).slice(0, 100)) if (/^[a-z]{1,12}$/.test(k)) ch[k] = 1;
   for (const [w, k] of Object.entries(obj(b.eq)).slice(0, 30)) if (/^[a-z]{1,12}$/.test(w) && no(k) && (own[k + w] || P.KEYS.includes(k + w))) eq[w] = k;
   const cs = {}, card = k => Number.isInteger(k) && k > 0 && k < 1000 ? k : 1; for (const k of Object.keys(obj(b.cs)).slice(0, 500)) if (/^[ct]\d{1,3}$/.test(k)) cs[k] = 1; // 카드와 칭호
