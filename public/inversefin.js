@@ -1,4 +1,4 @@
-// 인버스의 마무리 「두 세상」 6초: 위아래가 뒤집힌다.
+// 인버스의 마무리 「두 세상」 6.5초(아래의 초는 6초 장면의 것, 끝의 PACE가 늘인다): 위아래가 뒤집힌다.
 // 0~.6 모든 것이 멈추고 바닥에 시계가 뜬다 / .6~1.8 하늘이 거울처럼 깨지고 그 너머에 거꾸로 선 도시가 보인다 / 1.75~3.2 땅과 건물이 뜯겨 위로 떨어지고, 도시가 내려온다
 // 3.2 시계탑의 첨탑이 쓰러진 자리에 꽂힌다. 퍼지는 물결을 따라 도시가 뒤집혀 바로 선다 / 3.7~4.8 불 켜진 도시의 하늘에 원래 맵이 거꾸로 매달려 있다 / 4.8~5.5 시계가 되감기며 맵이 통째로 떨어져 발밑에 쿵 / 5.5~6 하늘이 아문다
 // 카메라: CUT(.85초)에 빛이 번쩍이며 모두의 화면이 처치한 자리로 바뀌고, 낮게 다가가다 뜯기는 땅과 함께 솟구쳐 도시를 돌아본 뒤 LAND(맵이 내려앉는 순간)에 제 눈으로 돌아온다(CAM, shoot). 거꾸로 매달린 맵은 그림이 아니라 진짜 맵을 바닥에 비친 눈으로 한 번 더 그린 것이다. 한 장면에 맵은 한 번만 그린다. 길이는 미터, 처치한 자리가 원점
@@ -124,5 +124,6 @@ window.inverseFin = (THREE, renderer) => {
     flash.material.uniforms.a.value = .5 * hump(T, 3.16, 3.2, 3.23, 3.5) + .45 * hump(T, 5.42, 5.5, 5.52, 5.72) + (n.room ? .55 * hump(T, .74, .84, .86, 1.06) + .4 * hump(T, 5.36, 5.48, 5.52, 5.8) : 0); flash.visible = flash.material.uniforms.a.value > .004;
     renderer.render(back, cam); renderer.render(world, cam); folk(); renderer.autoClear = auto;
   }
-  return { LEN, draw, shoot, back, world, cam, HIT, LAND };
+  const PACE = LEN / 6.5; // 위의 초는 모두 6초짜리 장면의 것이다. 시즌 총의 마무리 길이(6.5초)에 맞춰 통째로 늘여 보인다
+  return { LEN: 6.5, draw: (n, T, ...rest) => draw(n, T * PACE, ...rest), shoot: (n, T, camera) => shoot(n, T * PACE, camera), back, world, cam, HIT: HIT / PACE, LAND: LAND / PACE };
 };
