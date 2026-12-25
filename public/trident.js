@@ -94,7 +94,9 @@ window.trident = (THREE, H) => {
     for (const [id, e] of [[WR2, 1], [WL2, -1]]) wing(id, e, [.12, .12, .35], [[1.5, 1.35, .95, .12], [2.0, .72, 1.55, .18], [1.5, .10, 1.95, .12]], .8);
     return q; }
   const mats = {}, matOf = m => mats[m] ||= Object.assign(new THREE.MeshLambertMaterial(), { userData: { gloss: m === 4 ? -1 : .4, pat: m } }), cache = {};
-  const gun = (w, cast, k, detail, { part }) => { const lo = detail < 2, Q = cache[lo] ||= build(lo); for (const [m, B] of Object.entries(Q.M)) { const g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', B.P, 3], ['normal', B.N, 3], ['color', new Array(B.P.length).fill(1), 3], ['fe', B.F, 4], ['pv', B.Q, 1], ['uv', B.U, 2]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); g.setIndex(B.I); g.userData.uv = 1; part(g, matOf(+m), 0, 0, 0); } };
+  // 든 사람의 눈에 가까운 면부터 그려서, 뒤에 가려질 겉면(특히 행성)을 헛되이 칠하지 않는다
+  const FRONT1ST = [6, 2, 3, 4, 9, 1, 5], nearest = ({ P, I }) => { const T = []; for (let i = 0; i < I.length; i += 3) T.push([P[I[i] * 3 + 2] + P[I[i + 1] * 3 + 2] + P[I[i + 2] * 3 + 2], I[i], I[i + 1], I[i + 2]]); return T.sort((a, b) => b[0] - a[0]).flatMap(q => q.slice(1)); };
+  const gun = (w, cast, k, detail, { part }) => { const lo = detail < 2, Q = cache[lo] ||= build(lo); for (const [m, B] of Object.entries(Q.M).sort(([a], [b]) => FRONT1ST.indexOf(+a) - FRONT1ST.indexOf(+b))) { const g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', B.P, 3], ['normal', B.N, 3], ['color', new Array(B.P.length).fill(1), 3], ['fe', B.F, 4], ['pv', B.Q, 1], ['uv', B.U, 2]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); g.setIndex(nearest(B)); g.userData.uv = 1; part(g, matOf(+m), 0, 0, 0); } };
   window.tridentBuild = build;
 
   // ---- 겉면 셰이더 ----
@@ -156,7 +158,7 @@ window.trident = (THREE, H) => {
   const VARY = 'varying vec3 vC, vE, vO, vG, vW; varying vec2 vA; varying mat3 vM; ';
   const vertex = s => s.replace('attribute float gloss,', `attribute vec4 fe; attribute float pv; uniform mat4 part[ ${NP} ]; ${VARY} attribute float gloss,`).replace('vN = transformedNormal;', 'vN = normalMatrix * turned;').replace('vZ = position.z;', 'vZ = position.z; vC = position; vO = normal; vA = fe.zw;').replace('#include <begin_vertex>', `#include <begin_vertex>
         int id = int( pv + 0.5 ); vec3 turned = normal;
-        mat4 PM = part[ id ]; transformed = ( PM * vec4( transformed, 1.0 ) ).xyz; turned = mat3( PM ) * turned; mat4 MV = modelViewMatrix * PM; vM = mat3( MV ); vE = ( inverse( MV ) * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz; vG = ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz * mat3( MV ); vW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz / length( modelMatrix[ 0 ].xyz );`);
+        mat4 PM = part[ id ]; transformed = ( PM * vec4( transformed, 1.0 ) ).xyz; turned = mat3( PM ) * turned; mat4 MV = modelViewMatrix * PM; vM = mat3( MV ); vE = vec3( 0.0 ); if ( abs( pat - 5.0 ) < 0.5 ) vE = ( inverse( MV ) * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz; vG = ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz * mat3( MV ); vW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz / length( modelMatrix[ 0 ].xyz );`);
   const fragment = s => s.replace('uniform vec3 sunDir, glowCol;', `${VARY} uniform sampler2D skin, studio, sea; uniform float glow, life, level, wet, pup, pulse, slosh, away, storm; uniform vec3 sunDir, glowCol;`).replace('void main() {', `${LIB}\n void main() {`);
   // 가만히 있을 때의 값. 매 장면 여기서 시작하므로 언제 끊어도 제 모습으로 돌아온다. level 떠오른 땅, wet 행성의 물(탄이 줄면 마른다), pup 구슬 속 작은 고래, slosh 행성이 더 돈 각도, away 구슬이 총에서 떠난 정도, storm 구름 속 번개
   const CALM = { glow: 1, life: 1, level: .8, wet: 1, pup: 0, pulse: 0, slosh: 0, away: 0, storm: 0 };
