@@ -18,7 +18,7 @@ const live = { // 친구와 클랜(social.js)이 지금 누가 어느 방에 있
     if (rooms.size >= 190) return null; let k; do k = 'p-' + crypto.randomInt(1000, 10000); while (rooms.has(k));
     const s = newRoom(); s.free = true; s.war = { no: [a.no, b.no], n: [a.nm, b.nm] }; rooms.set(k, { s, at: Date.now() }); return k;
   },
-  boss: BOSS, grad: () => rules.GRAD_OPEN, cup() { const c = rooms.get(CUP)?.s.cup; return c ? { c, champ: rules.cupChamp(c) } : null; },
+  boss: BOSS, grad: () => page.includes('const GRAD_OPEN = true;'), cup() { const c = rooms.get(CUP)?.s.cup; return c ? { c, champ: rules.cupChamp(c) } : null; },
   won(id, ks) { for (const r of rooms.values()) for (const pid in r.s.pl) if (r.s.pl[pid].acct === id) r.s.pl[pid].won = ks; }, // 받은 대회 상품이 바뀌었다
   gear(id, g) { for (const r of rooms.values()) for (const pid in r.s.pl) if (r.s.pl[pid].acct === id) Object.assign(r.s.pl[pid], g); }, // 가진 것이나 코어가 바뀌었다: { own, no, co }
   poke(id) { news.set(id, (news.get(id) || 0) + 1); },
