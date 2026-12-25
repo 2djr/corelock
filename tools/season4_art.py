@@ -1,4 +1,4 @@
-"""시즌 4 그림을 만든다: public/art/season4-*.webp, full-sumbi, season-sumbi, season-trident, card-tide(-b), card-breath(-b), card-sumbi, 13.webp(숨비 얼굴)
+"""시즌 4 그림을 만든다: public/art/season4-*.webp, full-sumbi, season-sumbi, season-trident, card-tide(-b), card-breath(-b), card-sumbi, 15.webp(숨비 얼굴)
 필요한 것: numpy pillow scipy. python3 tools/season4_art.py <원화 폴더: 대표 마른-항구 고래-섬 고래의-심장 비 숨비 고래(자홍 배경) 배너-바다 배너-숨 총-검정 총-하양>
 dawn(0번)과 haru(하루) 전신은 시즌 3의 그림을 그대로 쓴다"""
 import os, sys
@@ -55,7 +55,7 @@ sp = np.clip(np.minimum(c[..., 0], c[..., 2]) - c[..., 1], 0, 1)[..., None]; c =
 c = c * .55 + lum * np.array([.25, .62, .58], np.float32) * .6; f = np.dstack([c, m]); save(pic(f).resize((1024, 576), Image.LANCZOS), 'city', 82, alpha_quality=82)
 
 FONT = os.environ.get('FONT', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf')  # 숨비의 얼굴 그림과 캐릭터 배너
-bust = cut.crop((0, 0, cut.width, round(cut.height * .46))); b = tall(bust, 460); o = Image.new('RGB', (300, 480), man.getpixel((6, 6))); face = arr(tall(cut, 1000).getchannel('A'))[:120]; mid = round(float((face * np.arange(face.shape[1])).sum() / face.sum()) * b.height / (1000 * bust.height / cut.height)); o.paste(b, (150 - mid, 20), b); out(o, '13', 90)
+bust = cut.crop((0, 0, cut.width, round(cut.height * .46))); b = tall(bust, 460); o = Image.new('RGB', (300, 480), man.getpixel((6, 6))); face = arr(tall(cut, 1000).getchannel('A'))[:120]; mid = round(float((face * np.arange(face.shape[1])).sum() / face.sum()) * b.height / (1000 * bust.height / cut.height)); o.paste(b, (150 - mid, 20), b); out(o, '15', 90)
 y, x = np.mgrid[:250, :800].astype(np.float32); g = np.exp(-(((x - 640) / 190) ** 2 + ((y - 110) / 150) ** 2))[..., None]; c = pic(np.array([.02, .085, .075], np.float32) * (1.2 - y[..., None] / 400) + g * np.array([.10, .46, .38], np.float32)).convert('RGBA'); lay = Image.new('RGBA', c.size); d = ImageDraw.Draw(lay)
 d.polygon([(470, 0), (530, 0), (380, 250), (320, 250)], fill=(40, 150, 122, 150)); d.polygon([(560, 0), (574, 0), (424, 250), (410, 250)], fill=(255, 138, 46, 230)); d.polygon([(735, 0), (765, 0), (745, 40), (715, 40)], fill=(40, 150, 122, 110)); d.text((36, -14), 'SUMBI', font=ImageFont.truetype(FONT, 128), fill=(168, 255, 224, 92))
 c = Image.alpha_composite(c, lay); b = tall(bust, 330); shade = Image.new('RGBA', c.size); shade.paste((0, 14, 12, 190), (640 - mid * 330 // 460 + 6, 16), b); c = Image.alpha_composite(c, shade.filter(ImageFilter.GaussianBlur(9))); c.paste(b, (640 - mid * 330 // 460, 10), b); out(c.convert('RGB'), 'card-sumbi', 88)
