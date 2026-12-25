@@ -17,6 +17,8 @@
 /* 단추 */
 #lobby{--red:#12806c;--ice:#a8ffe0}
 #panel .cta{background-color:#b8f58a;color:#06201a}
+#panel .way .cta:not(.on,:disabled){color:#06201a}
+#panel .cta:disabled{color:#fff}
 #panel #enter,#login #lgo{background:linear-gradient(100deg,#8fe88a,#b9f59a 62%,#dcffc4 62.2%,#c8f8a8);color:#06201a;box-shadow:inset 5px 0 #f4ffe8}
 #panel .cta:hover,#panel #enter:hover,#login #lgo:hover{background:#f4ffec;color:#06201a}
 #skills kbd{background:#a8ffe01f}
