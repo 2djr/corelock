@@ -1307,6 +1307,7 @@ console.log('규칙 점검 통과');
     for (const k in want) assert.strictEqual(B[TITLES[k].bd], want[k].badge, '배지가 연결 목록과 다름: ' + k); for (const k in TITLES) assert.strictEqual(TITLES[k].bd >= 0, !!TITLES[k].goal, '배지 없는 도전 과제: ' + k); }
   { const T = Object.values(TITLES), names = T.map(o => o.n); assert.strictEqual(new Set(names).size, names.length, '이름이 같은 칭호: ' + names.filter((n, i) => names.indexOf(n) !== i)); assert(T.every(o => o.gr && !/#/.test(o.how || '')));
     const rules = fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'); for (const o of T) if (o.key) assert(/^(k|wm|wc)_/.test(o.key) || rules.includes(`'${o.key}'`) || html.includes(`addCount('${o.key}'`) || /^m[2-5]$/.test(o.key), '아무도 세지 않는 과제: ' + o.key); }
+  assert.strictEqual(got(CARDS, 'c', { w: 50, n: { hs: 200, dy: 19 } }), '1,321,322', '도전 과제로 얻는 배너'); { const n = Object.fromEntries(GUNS.map(g => ['k_' + g, 10])); n.k_knife = 500; const t = got(TITLES, 't', { n }).split(','); assert(t.includes('51') && t.includes('52') && !t.includes('53')); }
   assert.strictEqual(got(CARDS, 'c', { clan: 5 }), '1,201,202'); assert.strictEqual(got(TITLES, 't', { clan: 4, cw: 1 }), '1,901,902,906');
   { const f = vm.runInNewContext(((f) => fs.readFileSync(__dirname + '/public/' + f, 'utf8'))('graduation.js').match(/const DAY = .*?;(?= \/\/)/)[0] + ' dday', { Date, Math }), at = t => f(Date.parse(t + '+09:00')); assert.deepStrictEqual(['2026-12-25T00:00:00', '2026-12-25T23:59:59', '2027-01-05T23:59:59', '2027-01-06T00:00:00', '2027-01-06T23:59:59', '2027-01-07T00:00:00'].map(at), [12, 12, 1, 0, 0, -1], '졸업식 디데이는 한국 날짜로 센다'); }
   { const P = require('./prize'), own = ks => ({ won: Object.fromEntries(ks.map(k => [k, 1])) }), of = (L, x) => Object.keys(L).filter(k => L[k].prize).map(k => [x + k, L[k].prize]), all = [...of(CARDS, 'c'), ...of(TITLES, 't')];
@@ -1334,6 +1335,13 @@ console.log('규칙 점검 통과');
   assert.strictEqual(ct(a, 4000), null, '바뀐 것이 없으면 보내지 않는다');
   for (let i = 0; i < 5; i++) { live(); sb.endRound(s, i < 3 ? 1 : 0, '', 5000); } assert.strictEqual(ct(a, 5000).pf, 2); s.sc = [6, 0]; sb.finish(s, 0, '', 6000);
   const w = ct(a, 6000); assert.deepStrictEqual([w.g, w.w, w.wm_depot, w.wc_bolt, w.nd, w.pw, w.cb, w.mv], [1, 1, 1, 1, 1, 1, undefined, 1]); assert.deepStrictEqual([ct(b, 6000).g, ct(b, 6000).w], [1, undefined]);
+  { const s = sb.newRoom(), join = (team, char) => sb.step(s, '', {}, [{ t: 'pick', team, char }], 0).id, a = join(0, 'bolt'), a2 = join(0, 'iron'), b = join(1, 'lumi'), b2 = join(1, 'sona'), P = s.pl, up = () => { for (const i in P) Object.assign(P[i], { al: true, hp: 100, ar: 0, und: 0, x: 500, y: 500 }); };
+    sb.step(s, '', K, [{ t: 'start', map: 'depot' }], 1000); s.ph = 'live'; s.end = 1e9; up(); const c = i => P[i].cnt || {};
+    sb.hurt(s, P[b], P[a], 500, 'rifle', 'body', 2000); assert.deepStrictEqual([c(b).nr, c(b).rg, c(b).tr], [1, undefined, undefined]);
+    sb.hurt(s, P[a2], P[b], 500, 'rifle', 'body', 4900); assert.deepStrictEqual([c(a2).tr, c(a2).rg], [1, undefined], '3초 안에 갚기');
+    up(); s.ph = 'planted'; P[b].x = 700; sb.hurt(s, P[a], P[b], 500, 'rifle', 'body', 9000); assert.deepStrictEqual([c(a).rg, c(a).pk, c(a).nr, c(a).tr], [1, 1, undefined, undefined], '되갚기는 한 번, 늦으면 팀원의 것은 아니다');
+    up(); sb.hurt(s, P[a], P[b], 500, 'rifle', 'body', 9500); assert.strictEqual(c(a).rg, 1); up(); s.end = 20000; sb.defuse(s, P[a2], 14000); assert.strictEqual(c(a2).dl, undefined); assert.deepStrictEqual([c(a).fh, c(a2).fh], [1, 1]);
+    s.end = 20000; P[a].hp = 99; sb.defuse(s, P[a2], 15000); assert.deepStrictEqual([c(a2).dl, c(a).fh, c(a2).fh], [1, 1, 2], '터지기 5초 전'); P[a].k = 15; P[a2].k = 14; sb.finish(s, 0, '', 16000); assert.deepStrictEqual([c(a).bk, c(a2).bk], [1, undefined]); }
   s.ph = 'lobby'; sb.step(s, '', K, [{ t: 'start', map: 'depot' }], 9000); assert.strictEqual(ct(a, 9000), null); sb.hurt(s, P[a], P[b], 500, 'knife', 'body', 9100); const n = ct(a, 9100); assert.deepStrictEqual([n.id, n.k, n.k_knife, n.g], [9000, 1, 1, undefined]);
   console.log('도전 과제 점검 통과');
 }
