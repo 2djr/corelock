@@ -62,6 +62,6 @@ c = Image.alpha_composite(c, lay); b = tall(bust, 330); shade = Image.new('RGBA'
 
 # 시즌 패스의 총 그림: 게임 모형을 검은 배경과 흰 배경에서 한 장씩 찍어(총-검정, 총-하양) 투명도를 얻고 밤바다 위에 띄운다
 k, w = arr(src('총-검정')), arr(src('총-하양')); m = np.clip(1 - (w - k).mean(-1), 0, 1); f = Image.fromarray((np.dstack([np.clip(k / np.maximum(m[..., None], .05), 0, 1), m]) * 255).astype(np.uint8)).resize((900, round(900 * k.shape[0] / k.shape[1])), Image.LANCZOS)
-W, H, S = 960, 576, 352; a = arr(src('고래-섬').resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(7))) * np.array([.30, .42, .40], np.float32); y, x = np.mgrid[:H, :W].astype(np.float32); a += np.exp(-(((x - 480) / 420) ** 2 + ((y - 230) / 170) ** 2))[..., None] * np.array([.03, .20, .16], np.float32)
+W, H, S = 960, 576, 352; a = arr(src('고래-섬').resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(7))) * np.array([.30, .42, .40], np.float32); y, x = np.mgrid[:H, :W].astype(np.float32); a *= 1 - .8 * np.exp(-(((x - 520) / 330) ** 2 + ((y - 180) / 190) ** 2))[..., None]
 c = pic(a).convert('RGBA'); c.alpha_composite(f, (30, S - f.height + 66 if f.height < S else 0)); top = arr(c.convert('RGB')); n = np.arange(H - S); r = top[np.clip(S - 1 - (n * 1.15).astype(int), 0, S - 1)]; r = np.stack([np.roll(q, int(3 * np.sin(i * .55) * (1 + i / 60)), 0) for i, q in enumerate(r)]); r = ndi.gaussian_filter(r, (1.6, 2.5, 0)) * (.62 - .45 * n / n.max())[:, None, None] * np.array([.75, 1, .95], np.float32); top[S:] = r; top[S - 1:S + 1] += .10
 out(pic(top), 'season-trident', 88)
