@@ -80,7 +80,6 @@ function loseGun(p, w) { // 그 칸을 비운다
 }
 function holdGun(p, w, v) { var o = stow(p); if (v === gunVer(p) && o && o[0] === w) swapGun(p); } // v: 화면이 마지막으로 들은 번호. 그 사이 서버가 총을 바꿨으면 무시하고, 화면이 서버를 따른다
 function layGun(s, p, g, o) { o.w = g[0]; o.k = gunSkin(p, g); (s.dr = s.dr || []).push(o); } // 바닥에 놓는다
-var GRAD_OPEN = false; // 졸업(93번) 스킨을 여는 스위치. false면 무기고와 첫 화면에 보이지 않고 서버도 요청을 받지 않는다. 열 때 여기만 true로 바꾸고 public/news.js에 한 줄을 더한다
 var PRIZES = [65, 66, 83, 84, 85, 86, 93], LOCK_PRIZE = 0; // 대회 상품(챔피언 권총, 싱크 검)과 시즌 보상(제로, 인버스, 돌아가는 시계, 심해왕의 삼지창). 진짜 서버는 LOCK_PRIZE를 켜고, 받은 계정(p.won)만 끼울 수 있다
 function wears(p, w) { var k = (p.eq && p.eq[w]) || 0; return LOCK_PRIZE && PRIZES.indexOf(k) >= 0 && (p.won || []).indexOf(k + w) < 0 || p.own && PRIZES.indexOf(k) < 0 && !p.own[k + w] ? 0 : k; } // p.own: 로그인한 사람이 가진 스킨(server.js가 적는다). 화면이 끼웠다고 해도 없으면 기본 총이다
 var CUP_PAPER = { c301: '65pistol', c302: '66knife', t911: '66knife', t912: '65pistol' }; // 대회 배너와 칭호(cards.js의 prize): 그 상품을 받은 계정만 낄 수 있다
