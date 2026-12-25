@@ -1,4 +1,4 @@
-"""시즌 4 그림을 만든다: public/art/season4-*.webp, full-sumbi, season-sumbi, season-breath, card-tide(-b), card-breath(-b), card-sumbi, 13.webp(숨비 얼굴)
+"""시즌 4 그림을 만든다: public/art/season4-*.webp, full-sumbi, season-sumbi, season-trident, card-tide(-b), card-breath(-b), card-sumbi, 13.webp(숨비 얼굴)
 필요한 것: numpy pillow scipy. python3 tools/season4_art.py <원화 폴더: 대표 마른-항구 고래-섬 고래의-심장 비 숨비 고래(자홍 배경) 배너-바다 배너-숨 총-검정 총-하양>
 dawn(0번)과 haru(하루) 전신은 시즌 3의 그림을 그대로 쓴다"""
 import os, sys
@@ -64,4 +64,4 @@ c = Image.alpha_composite(c, lay); b = tall(bust, 330); shade = Image.new('RGBA'
 k, w = arr(src('총-검정')), arr(src('총-하양')); m = np.clip(1 - (w - k).mean(-1), 0, 1); f = Image.fromarray((np.dstack([np.clip(k / np.maximum(m[..., None], .05), 0, 1), m]) * 255).astype(np.uint8)).resize((900, round(900 * k.shape[0] / k.shape[1])), Image.LANCZOS)
 W, H, S = 960, 576, 352; a = arr(src('고래-섬').resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(7))) * np.array([.30, .42, .40], np.float32); y, x = np.mgrid[:H, :W].astype(np.float32); a += np.exp(-(((x - 480) / 420) ** 2 + ((y - 230) / 170) ** 2))[..., None] * np.array([.03, .20, .16], np.float32)
 c = pic(a).convert('RGBA'); c.alpha_composite(f, (30, S - f.height + 66 if f.height < S else 0)); top = arr(c.convert('RGB')); n = np.arange(H - S); r = top[np.clip(S - 1 - (n * 1.15).astype(int), 0, S - 1)]; r = np.stack([np.roll(q, int(3 * np.sin(i * .55) * (1 + i / 60)), 0) for i, q in enumerate(r)]); r = ndi.gaussian_filter(r, (1.6, 2.5, 0)) * (.62 - .45 * n / n.max())[:, None, None] * np.array([.75, 1, .95], np.float32); top[S:] = r; top[S - 1:S + 1] += .10
-out(pic(top), 'season-breath', 88)
+out(pic(top), 'season-trident', 88)

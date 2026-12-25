@@ -8,7 +8,7 @@ const S1 = { sn: 1, end: P.END, R: [ // k: 종류, n: 코어나 횟수, t: 뽑�
   { k: 'core', n: 100 }, { k: 'draw', n: 2 }, { k: 'title', id: 921 }, { k: 'core', n: 200 }, { k: 'pick', and: { k: 'card', id: 311 } }, // pick: 캐릭터 선택권 한 장, and: 같은 칸에서 함께 주는 것
   { k: 'draw', n: 3 }, { k: 'tick', t: 2 }, { k: 'core', n: 300 }, { k: 'title', id: 922 }, { k: 'pick' },
   { k: 'core', n: 400 }, { k: 'draw', n: 5 }, { k: 'card', id: 312 }, { k: 'draw', n: 20 }, { k: 'gun', id: P.ZERO }] }; // 총은 prize.js가 15승이 되는 순간 저절로 준다
-// 시즌 2는 캐릭터 제로와 인버스가, 시즌 3은 하루와 돌아가는 시계가, 시즌 4는 숨비와 마지막 숨까지 게임에 들어 있을 때만 열린다. 없으면 앞 시즌이 끝난 채로 남는다. READY: 열 수 있는 마지막 시즌
+// 시즌 2는 캐릭터 제로와 인버스가, 시즌 3은 하루와 돌아가는 시계가, 시즌 4는 숨비와 심해왕의 삼지창까지 게임에 들어 있을 때만 열린다. 없으면 앞 시즌이 끝난 채로 남는다. READY: 열 수 있는 마지막 시즌
 const READY = !S.CHARS.includes('zero') || S.SKINS.length < parseInt(P.INVERSE) ? 1 : !S.CHARS.includes('haru') || S.SKINS.length < parseInt(P.DUSK) ? 2 : !S.CHARS.includes('sumbi') || S.SKINS.length < parseInt(P.BREATH) ? 3 : 4;
 const S2 = { sn: 2, from: P.END, end: '2027-01-06', R: [ // 열 칸
   { k: 'core', n: 100 }, { k: 'draw', n: 2 }, { k: 'title', id: 923 }, { k: 'core', n: 200 }, { k: 'char', id: 'zero' },

@@ -119,8 +119,8 @@ function draw(x, t, K) {
 
   if (t >= 200) { // 마무리 「숨비소리」
     if (!K.film()) { bg('whale', 1.3 + (t - 200) * .05, .4, .5); deep(.5); sea(1, 260); bubbles(.8); } fill(INK, 1 - S(t, 200, 200.3)); fade(205.35, 205.6);
-  } else if (t >= 105.4) { // 소총 「마지막 숨」이 0에서 5까지 깨어난다
-    const on = K.film(); if (!on) { bg('heart', 1.3, .5, .4); night(.6); } bubbles(.4, 20); shade(); say('마지막 숨', 588, 58, { in: 105.7, w: 900, col: ICE }); say('처치할 때마다, 바다가 차오른다', 650, 30, { in: 106.3, w: 700 }); fade(109.15, 109.4);
+  } else if (t >= 105.4) { // 소총 「심해왕의 삼지창」이 0에서 5까지 깨어난다
+    const on = K.film(); if (!on) { bg('heart', 1.3, .5, .4); night(.6); } bubbles(.4, 20); shade(); say('심해왕의 삼지창', 588, 58, { in: 105.7, w: 900, col: ICE }); say('처치할 때마다, 바다가 차오른다', 650, 30, { in: 106.3, w: 700 }); fade(109.15, 109.4);
   } else if (t >= 100) { // 숨비의 스킬 셋
     const [a, name, txt] = t < 101.6 ? [100, '테왁', '숨어도 부표가 떠오른다'] : t < 103.2 ? [101.6, '깊은 수압', '발밑이 바다 밑이 된다'] : [103.2, '만조', '하늘의 바다가 내려앉는다'];
     if (!K.film()) { bg('heart', 1.2, .5, .4); man('sumbi', 890, 800, 800, { a: 1 }); } shade(); flash(a, .2, '#d8fff0', .5); say(name, 590, 56, { in: a + .05, x: 84, al: 'left', w: 900, col: ICE }); say(txt, 650, 30, { in: a + .2, x: 86, al: 'left', w: 700 });
