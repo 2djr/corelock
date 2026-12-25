@@ -88,6 +88,7 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', (ws, req) =>
       if (!rooms.has(key)) { if (rooms.size >= 200) return ws.close(); rooms.set(key, { s: newRoom() }); rooms.get(key).s.free = key.startsWith('p-'); } // p-로 시작하는 방은 학생끼리 여는 팀 연습방
       const r = rooms.get(key); r.at = Date.now();
       const was = r.s.ph, out = rules.step(r.s, id, me || {}, Array.isArray(evs) ? evs.slice(0, 50) : [], r.at);
+      if (r.s.side) { if (members) members.addSide(r.s.side); r.s.side = null; }
       delete r.s.log; if (r.old || r.wait) gather(r, ws, out);
       if (members) {
         const who = Array.isArray(evs) && evs.findLast(e => e && e.t === 'acct'), p = r.s.pl[out.id];

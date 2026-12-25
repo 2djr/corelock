@@ -1331,6 +1331,26 @@ console.log('규칙 점검 통과');
   console.log('도전 과제 점검 통과');
 }
 
+{ // 맵 밸런스 기록: 공수가 바뀌어도 이긴 쪽이 맞고, 두 팀 모두 사람일 때만, 화면에는 안 보낸다
+  const K = { key: sb.ADMIN_KEY }, go = men => { const s = sb.newRoom(); for (const [team, dev] of men) sb.step(s, '', {}, [{ t: 'pick', team, char: 'bolt' }, { t: 'acct', dev }], 0); sb.step(s, '', K, [{ t: 'start', map: 'mill' }], 1000); return s; };
+  const won = (s, rd, team) => { s.rd = rd; s.ph = 'live'; sb.endRound(s, team, '', 2000); return s.side && [s.side.map, s.side.atk, s.side.bot].join(); };
+  const s = go([[0, 'd1'], [1, 'd2']]); assert.deepStrictEqual([[0, 0], [4, 1], [5, 0], [5, 1], [10, 0], [11, 0]].map(a => won(s, ...a)), ['mill,true,false', 'mill,false,false', 'mill,false,false', 'mill,true,false', 'mill,true,false', 'mill,false,false']);
+  assert(!('side' in sb.step(s, Object.keys(s.pl)[0], {}, [], 2000)), '학생 화면에 보내지 않는다'); sb.addBot(s, 0); assert.strictEqual(won(s, 0, 0), 'mill,true,true', 'AI가 섞인 라운드');
+  assert.strictEqual(won(go([[0, 'd1'], [1, 'd1']]), 0, 0), null, '한 사람이 양 팀에'); const b = go([[0, 'd1']]); sb.addBot(b, 1); assert.strictEqual(won(b, 0, 0), null, '상대가 AI뿐');
+  console.log('맵 밸런스 기록 점검 통과');
+}
+
+(async () => { // 맵 승률은 관리자만 본다
+  const got = [], ids = { b: 'boss1', k: 'kim01' }, crypto = require('crypto'), sha = t => crypto.createHash('sha256').update(t).digest('hex');
+  const pg = process.env.TEST_DATABASE_URL && require('./accounts').pgStore(process.env.TEST_DATABASE_URL), mem = { addSide: async (...a) => { got.push(a); }, sides: async from => [{ map: 'mill', bot: false, atk: got.filter(g => g[1] >= from && g[3]).length, def: got.filter(g => g[1] >= from && g[4]).length }] };
+  const api = require('./accounts').accounts({ ...(pg || mem), byTok: async h => { const k = Object.keys(ids).find(k => sha(k) === h); return k && { id: ids[k] }; }, stats: async () => [], rankOf: async () => null }, { boss: 'boss1', each() {}, all: () => new Map() });
+  if (pg) await (async () => { const p = new (require('pg').Pool)({ connectionString: process.env.TEST_DATABASE_URL }); await p.query('DROP TABLE IF EXISTS sides'); await p.end(); })();
+  for (const atk of [true, true, false]) await api.addSide({ map: 'mill', atk, bot: false });
+  assert.deepStrictEqual((await api.sides({ tok: 'b' })).rows, [{ map: 'mill', bot: false, atk: 2, def: 1 }]); assert(!((await api.sides({ tok: 'b', from: '2099-01-01' })).rows[0]?.atk));
+  for (const tok of ['k', 'x', undefined]) await assert.rejects(api.sides({ tok }), e => e.code === (tok === 'k' ? 403 : 401)); assert.strictEqual((await api.stats({ tok: 'b' })).boss, true); assert(!JSON.stringify(await api.stats({ tok: 'k' })).includes('boss'));
+  console.log('맵 승률 보기 점검 통과 (' + (pg ? 'Postgres' : '메모리') + ')');
+})().catch(e => { console.error(e); process.exit(1); });
+
 { // 숙련도와 전적: 이긴 사람의 캐릭터만 점수가 오르고, 전적은 두 팀 모두 사람일 때만, 로그인한 사람 것만 센다
   const K = { key: sb.ADMIN_KEY }, enter = (s, evs) => sb.step(s, '', {}, evs, 0).id;
   const s = sb.newRoom(), a = enter(s, [{ t: 'pick', team: 0, char: 'bolt' }]), b = enter(s, [{ t: 'pick', team: 1, char: 'lumi' }]), P = s.pl;

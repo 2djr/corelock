@@ -259,7 +259,14 @@ function feat(s, team) {
   });
   return ace != null ? [ace, cl && cl.id === ace ? 3 : 1, n, cl && cl.id === ace ? cl.n : 0] : cl ? [cl.id, 2, cl.n, cl.n] : null;
 }
+// 맵 밸런스 기록: 두 팀 모두 사람이 있던 라운드만. server.js가 가져가 저장하고 화면에는 보내지 않는다. atk: 공격이 이겼나, bot: AI가 섞였나
+function sideWon(s, team) {
+  var men = [0, 1].map(function (t) { return teamOf(s, t).filter(function (m) { return !m.bot; }); });
+  if (!men[0].some(function (a) { return men[1].some(function (b) { return !(a.dev || a.acct) || !sameMan(a, b); }); })) return null;
+  return { map: s.map, atk: team === atkTeam(s), bot: men[0].length + men[1].length < teamOf(s, 0).length + teamOf(s, 1).length };
+}
 function endRound(s, team, why, now) {
+  s.side = sideWon(s, team);
   var win = teamOf(s, team), up = win.filter(function (m) { return m.al; });
   win.forEach(function (m) { ct(s, m, 'r'); if (!m.al) return; ct(s, m, 'sv'); if (win.length > 1 && up.length === win.length) ct(s, m, 'pf'); if (win.length > 1 && up.length === 1) ct(s, m, 'cl'); });
   s.sc[team]++; s.gap = s.gap || [0, 0]; s.gap[1 - team] = Math.max(s.gap[1 - team], s.sc[team] - s.sc[1 - team]); // 가장 크게 뒤졌던 차이
