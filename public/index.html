@@ -1392,7 +1392,7 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     Q: ['연쇄 번개', 18, '바라보는 곳의 적에게 피해 40. 가까운 다른 적에게 튀어 30, 20', () => { const p = aimPt(450); toss(p, p => send({ t: 'chain', ...p })); }],
     E: ['귀환 표식', 14, '지금 자리에 표식을 놓음. 다시 누르면 그 자리로 돌아옴', () => { if (me.anchor) { send({ t: 'recall' }); me.anchor = null; } else { me.anchor = { x: Math.round(me.x), y: Math.round(me.y), z: me.z }; send({ t: 'anchor' }); } }, () => !!me.anchor],
     C: ['방해 전파', 20, '바라보는 곳 주변의 적이 4초간 스킬을 못 씀', () => { const p = aimPt(450); toss(p, p => { send({ t: 'aoe', k: 'sil', ...p }); ring('sil', p, 200); }); }],
-    X: ['낙뢰', 0, '바라보는 곳 넓은 범위에 경고가 뜨고 3초 뒤 번개가 떨어져 피해 99 (체력 100이면 1 남음)', () => { send({ t: 'strike', ...aimPt(600) }); }] } },
+    X: ['낙뢰', 0, '바라보는 곳 넓은 범위에 경고가 뜨고 3초 뒤 번개가 떨어져 누구나 피해 99 (체력 100이면 1 남음)', () => { send({ t: 'strike', ...aimPt(600) }); }] } },
   iron: { name: '아이언', role: '돌격', ab: {
     Q: ['방패 들기', 16, '5초간 방패를 들어 앞에서 오는 총알을 막음. 그동안 총을 못 쏨. 다시 누르면 내림', () => { if (me.shieldT > 0) { me.shieldT = 0; send({ t: 'st', k: 'shield', off: 1 }); } else { me.shieldT = 5; send({ t: 'st', k: 'shield' }); } }, () => me.shieldT > 0],
     E: ['들이받기', 12, '돌진해서 부딪힌 적을 밀쳐 내고 피해 20', () => { me.dashT = 0.15; me.ramT = 0.25; }],
@@ -1411,7 +1411,7 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
   veil: { name: '베일', role: '선도', ab: {
     Q: ['암전', 20, '바닥에 경고가 뜨고 0.5초 뒤, 둘레 18m 안의 적 화면이 2초간 깜깜해져 아무것도 안 보임', () => {}],
     E: ['가짜 발소리', 14, '바라보는 곳에서 뛰는 발소리가 2초간 남', () => { const p = aimPt(600); send({ t: 'fstep', ...p }); fakeSteps(p); }],
-    C: ['꼭두각시', 20, '바라보는 쪽으로 그림자를 길게 뻗음. 벽도 지나가고, 스친 적은 3초간 앞뒤와 좌우 이동이 거꾸로 됨', () => {}],
+    C: ['꼭두각시', 20, '바라보는 쪽으로 그림자를 길게 뻗음. 벽도 지나가고, 스치면 우리 편도 3초간 앞뒤와 좌우 이동이 거꾸로 됨', () => {}],
     X: ['투명화', 0, '4초간 적에게 안 보임. 총을 쏘면 풀리고, 아주 가까이 온 적에게는 보임', () => { me.invT = performance.now() + 4000; send({ t: 'st', k: 'cloak' }); }] } },
   haze: { name: '헤이즈', role: '차단', ab: {
     Q: ['연막', 18, '지도를 열고 클릭한 자리에 시야를 가리는 연막. 아무리 멀어도 됨', () => mapPick('Q', p => { send({ t: 'smoke', ...p, r: 90, d: 7 }); extra.push({ s: [p.x, p.y, 90, p.z], until: performance.now() + 1500 }); })],
@@ -1426,11 +1426,11 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
   frost: { name: '프로스트', role: '차단', ab: {
     Q: ['빙벽', 18, '넓은 얼음 벽을 5초간 세움', () => wallAhead(180, 5)],
     E: ['빙판', 18, '7초간 미끄러운 얼음 바닥. 그 위에서는 누구나 멈추거나 방향을 바꾸기 어려움', () => zone(aimPt(450), 'ice', 150, 7)],
-    C: ['얼리기', 20, '바라보는 곳 좁은 범위의 적을 1.2초간 꼼짝 못 하게 함', () => { const p = aimPt(400); toss(p, p => { send({ t: 'aoe', k: 'root', ...p }); ring('root', p, 110); }); }],
-    X: ['눈보라', 0, '아주 넓은 둔화 지대와 연막을 8초간 만듦', () => { const p = aimPt(500); zone(p, 'slow', 300, 8); smokeAt(p, 150, 8); }] } },
+    C: ['얼리기', 20, '바라보는 곳 좁은 범위의 모두를 1.2초간 꼼짝 못 하게 함', () => { const p = aimPt(400); toss(p, p => { send({ t: 'aoe', k: 'root', ...p }); ring('root', p, 110); }); }],
+    X: ['눈보라', 0, '누구나 느려지는 아주 넓은 지대와 연막을 8초간 만듦', () => { const p = aimPt(500); zone(p, 'slow', 300, 8); smokeAt(p, 150, 8); }] } },
   gard: { name: '가드', role: '수호', ab: {
     Q: ['방벽', 20, '총알과 시야를 막는 벽을 6초간 세움', () => wallAhead(130, 6)],
-    E: ['밀쳐내기', 16, '내 앞 가까이 있는 적을 뒤로 날려 보냄', () => { send({ t: 'aoe', k: 'push', x: Math.round(me.x), y: Math.round(me.y) }); ring('push', me, 180); }],
+    E: ['밀쳐내기', 16, '내 앞 가까이 있는 사람을 뒤로 날려 보냄 (우리 편도)', () => { send({ t: 'aoe', k: 'push', x: Math.round(me.x), y: Math.round(me.y) }); ring('push', me, 180); }],
     C: ['철갑', 20, '4초간 받는 피해 절반', armor],
     X: ['요새', 0, '내 둘레에 벽 4개를 8초간 세움', fortress] } },
   warden: { name: '워든', role: '수호', ab: {
@@ -1444,20 +1444,20 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     C: ['후퇴', 14, '바라보는 반대쪽으로 순식간에 물러남', () => { me.dashT = 0.15; me.dashA = Math.PI; }],
     X: ['명사수의 총', 0, '전용 저격총을 공짜로 받음 (가지고 있던 주무기는 바닥에 떨어짐)', () => !haveGun('sniper') && undefined] } },
   ember: { name: '엠버', role: '화력', ab: {
-    Q: ['화염병', 18, '5초간 그 위의 적이 계속 피해를 입는 불', () => zone(aimPt(450), 'burn', 100, 5)],
-    E: ['불길 벽', 20, '앞으로 길게 뻗는 불길을 5초간 깔고, 그 양옆에 시야를 가리는 불장벽을 세움. 불에 닿은 적은 계속 피해를 입음', () => { const w = { t: 'fwall', x: Math.round(me.x), y: Math.round(me.y), z: here().z, a: +yaw.toFixed(2) }; setTimeout(() => send(w), 300); for (const p of spread([90, 180, 270, 360, 450, 540].map(ahead), 60)) zone(p, 'burn', 48, 5); }],
+    Q: ['화염병', 18, '5초간 그 위에 있으면 나와 우리 편까지 누구나 계속 피해를 입는 불', () => zone(aimPt(450), 'burn', 100, 5)],
+    E: ['불길 벽', 20, '앞으로 길게 뻗는 불길을 5초간 깔고, 그 양옆에 시야를 가리는 불장벽을 세움. 불에 닿으면 우리 편도 계속 피해를 입음', () => { const w = { t: 'fwall', x: Math.round(me.x), y: Math.round(me.y), z: here().z, a: +yaw.toFixed(2) }; setTimeout(() => send(w), 300); for (const p of spread([90, 180, 270, 360, 450, 540].map(ahead), 60)) zone(p, 'burn', 48, 5); }],
     C: ['불타는 탄환', 20, '4초간 내 총에 맞은 적에게 불이 붙어 3초간 추가 피해', () => { me.fireT = 4; }],
-    X: ['불바다', 0, '아주 넓은 불을 7초간 깔아 둠', () => zone(aimPt(500), 'burn', 220, 7)] } },
+    X: ['불바다', 0, '나와 우리 편도 타는 아주 넓은 불을 7초간 깔아 둠', () => zone(aimPt(500), 'burn', 220, 7)] } },
   fuse: { name: '퓨즈', role: '화력', ab: {
-    Q: ['원격 폭탄', 18, '바라보는 곳에 폭탄을 던져 둠. 다시 누르면 터져 주변 적에게 피해 50 (적이 쏴서 부술 수 있음)', () => { if (myBomb()) send({ t: 'det' }); else { const p = aimPt(350); toss(p, p => send({ t: 'put', k: 'bomb', ...p })); } }, () => myBomb()],
-    E: ['지뢰', 20, '발밑에 지뢰를 숨김. 1초 뒤부터 밟은 적에게 피해 60. 적은 가까이 가야 보임', () => { send({ t: 'put', k: 'mine', x: Math.round(me.x), y: Math.round(me.y) }); }],
+    Q: ['원격 폭탄', 18, '바라보는 곳에 폭탄을 던져 둠. 다시 누르면 터져 주변의 모두에게 피해 50 (적이 쏴서 부술 수 있음)', () => { if (myBomb()) send({ t: 'det' }); else { const p = aimPt(350); toss(p, p => send({ t: 'put', k: 'bomb', ...p })); } }, () => myBomb()],
+    E: ['지뢰', 20, '발밑에 지뢰를 숨김. 1초 뒤부터 적이 밟으면 터져 주변의 모두에게 피해 60. 적은 가까이 가야 보임', () => { send({ t: 'put', k: 'mine', x: Math.round(me.x), y: Math.round(me.y) }); }],
     C: ['폭발 점프', 16, '발밑을 터뜨려 바라보는 쪽으로 아주 멀리 날아감 (내 피해 10)', () => { if (!me.gnd) return false; me.vz = 230; me.launchT = 0.92; me.launchA = yaw; send({ t: 'blast' }); ring('boom', me, 60); }],
-    X: ['연쇄 폭발', 0, '앞쪽 세 곳이 차례로 터지며 각각 피해 50', () => { for (const p of spread([200, 400, 600].map(ahead))) pulse('boom', p, 120); }] } },
+    X: ['연쇄 폭발', 0, '앞쪽 세 곳이 차례로 터지며 우리 편까지 모두에게 각각 피해 50', () => { for (const p of spread([200, 400, 600].map(ahead))) pulse('boom', p, 120); }] } },
   howser: { name: '하우저', role: '화력', ab: {
-    Q: ['대포', 22, '멀리 포탄을 쏴 넓은 범위의 적에게 피해 70', () => cannon(aimPt(700))],
+    Q: ['대포', 22, '멀리 포탄을 쏴 넓은 범위의 모두에게 피해 70', () => cannon(aimPt(700))],
     E: ['조명탄', 20, '멀리 조명탄을 쏴 아주 넓은 지역의 적을 4초간 드러냄', () => { const p = aimPt(900); toss(p, p => { send({ t: 'rv', ...p, r: 550, d: 4 }); ring('flash', p, 550); }); }],
     C: ['거치', 10, '자리를 잡음. 못 움직이는 대신 총알이 퍼지지 않고 반동이 없으며 연사가 빨라짐. 다시 누르면 풀림', () => { me.braced = !me.braced; }, () => me.braced],
-    X: ['집중 포격', 0, '지도를 열고 클릭한 곳과 그 둘레 바닥에 표시가 뜨고, 3초 뒤부터 포탄 5발이 차례로 떨어져 한 발에 피해 70', () => mapPick('X', p => send({ t: 'strike', ...p }))] } },
+    X: ['집중 포격', 0, '지도를 열고 클릭한 곳과 그 둘레 바닥에 표시가 뜨고, 3초 뒤부터 포탄 5발이 차례로 떨어져 한 발에 누구나 피해 70', () => mapPick('X', p => send({ t: 'strike', ...p }))] } },
   lumi: { name: '루미', role: '지원', ab: {
     Q: ['치유 광선', 22, '바라보는 팀원과 4초간 이어져 계속 회복시킴 (모두 40)', () => { const id = pickMate(450); if (!id) return false; send({ t: 'beam', id }); }],
     E: ['생명 나눔', 20, '내 체력 30을 내주고 바라보는 팀원의 체력을 45 회복', () => { if (S.my.hp <= 30) { note('체력이 30보다 많아야 합니다'); return false; } const id = pickMate(450); if (!id) return false; send({ t: 'give', id }); }],
@@ -1469,10 +1469,10 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     C: ['가짜 벽', 18, '진짜처럼 보이지만 사람도 총알도 그냥 지나가는 벽을 8초간 세움', () => wallAhead(150, 8, 1)],
     X: ['분신 부대', 0, '분신 셋이 부채꼴로 달려가고, 나는 4초간 이동 속도 1.5배', () => { for (const a of [-0.35, 0, 0.35]) decoy(a); me.speedT = 4; }] } },
   grav: { name: '그래비', role: '차단', ab: {
-    Q: ['중력 우물', 18, '바라보는 곳에 중력 구슬을 던져 주변 적을 가운데로 끌어당김', () => { const p = aimPt(450); toss(p, p => { send({ t: 'aoe', k: 'pull', ...p }); ring('pull', p, 220); }); }],
+    Q: ['중력 우물', 18, '바라보는 곳에 중력 구슬을 던져 주변의 모두를 가운데로 끌어당김', () => { const p = aimPt(450); toss(p, p => { send({ t: 'aoe', k: 'pull', ...p }); ring('pull', p, 220); }); }],
     E: ['무중력 구역', 20, '7초간 그 안에서는 누구나 저절로 떠오르고, 공중에 뜬 적은 조준이 흔들리고 총알이 크게 퍼짐 (앉기를 누르고 있으면 내려옴)', () => zone(aimPt(400), 'grav', 160, 7)],
-    C: ['무게 추', 18, '무거운 추를 던져 맞은 곳 주변의 적이 3초간 느려지고 점프를 못 함', () => { const p = aimPt(450); toss(p, p => { send({ t: 'aoe', k: 'hvy', ...p }); ring('hvy', p, 120); }); }],
-    X: ['중력 붕괴', 0, '넓은 범위의 적을 한 점으로 끌어모으고, 1.5초 뒤 그 자리가 터져 피해 60', () => { const p = aimPt(600); send({ t: 'aoe', k: 'crush', ...p }); ring('crush', p, 330); }] } },
+    C: ['무게 추', 18, '무거운 추를 던져 맞은 곳 주변의 모두가 3초간 느려지고 점프를 못 함', () => { const p = aimPt(450); toss(p, p => { send({ t: 'aoe', k: 'hvy', ...p }); ring('hvy', p, 120); }); }],
+    X: ['중력 붕괴', 0, '넓은 범위의 모두를 한 점으로 끌어모으고, 1.5초 뒤 그 자리가 터져 피해 60', () => { const p = aimPt(600); send({ t: 'aoe', k: 'crush', ...p }); ring('crush', p, 330); }] } },
   blink: { name: '블링크', role: '돌격', ab: {
     Q: ['되감기', 14, '3초 전에 있던 자리로 시간을 되감아 돌아감 (돌아갈 자리가 바닥에 보임)', () => { if (!(me.hist || []).length) return false; send({ t: 'rewind' }); ring('ping', me, 60); me.hist = null; }],
     E: ['순간 도약', 14, '바라보는 쪽으로 짧게 순간이동. 3초 안에 한 번 더 누르면 또 도약', () => { if (!blinkStep()) return false; me.blinkN = me.blinkN > 0 ? 0 : 1; me.blinkUntil = performance.now() + 3000; }, () => me.blinkN > 0 && performance.now() < me.blinkUntil],
@@ -1504,7 +1504,7 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     C: ['짚라인', 18, '6.5초간 줄을 걸어, 출발점(반경 2m)에 선 우리 팀을 겨눈 자리까지 한 번씩 끌어다 줌', kitAim],
     X: ['프리러닝', 0, '6.5초 동안 가속하고, 달리면서 쏴도 총알이 조준점으로 나가며, 이동 중 총탄 피해 40% 경감', kitAim] } },
   kiln: { name: '킬른', role: '수호', ab: {
-    Q: ['파편 지대', 12, '겨눈 자리에 6초간 반경 5m. 안에서 움직이는 적은 0.5초마다 피해 4를 받고 위치가 드러남', kitAim],
+    Q: ['파편 지대', 12, '겨눈 자리에 6초간 반경 5m. 안에서 움직이면 누구나 0.5초마다 피해 4를 받고, 적은 위치가 드러남', kitAim],
     E: ['금빛 복원', 16, '10m 안의 방벽 체력을 250으로 채우고 수명을 2초 연장', kitAim],
     C: ['백자 갑옷', 18, '9초 안에 처음 받는 피해를 최대 8로 줄임', kitAim],
     X: ['백자 군단', 0, '모든 아군에게 11초간 다음 피해를 최대 8로 줄이는 갑옷. 깨지면 2.2초 뒤 한 번 다시 생김', kitAim] } },
@@ -1512,26 +1512,26 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     Q: ['과열', 12, '6.5초간 세 번째 명중마다 추가 피해 22', kitAim],
     E: ['급정지', 16, '겨눈 자리에 6초간 톱니 덫(반경 5m). 안에서 처음 움직인 적을 0.85초간 붙듦', kitAim],
     C: ['보강판', 18, '6초 안에 처음 맞는 총탄 피해의 절반만큼 방탄복을 얻음 (최대 25)', kitAim],
-    X: ['분쇄기', 0, '겨눈 자리에 4.5초간 반경 6m로 도는 톱날. 닿을 때마다 피해 19', kitAim] } },
+    X: ['분쇄기', 0, '겨눈 자리에 4.5초간 반경 6m로 도는 톱날. 닿을 때마다 누구나 피해 19', kitAim] } },
   chime: { name: '차임', role: '지원', ab: {
     Q: ['반향', 12, '겨눈 자리에 5.5초간 반경 18m. 안에서 총을 쏜 적을 2.2초씩 공개', kitAim],
     E: ['치유종', 16, '겨눈 자리에 6초간 반경 5.4m. 1.2초 넘게 쏘지 않은 아군을 0.5초마다 잃은 체력의 8분의 1(최대 9)씩 회복', kitAim],
     C: ['잔향', 18, '6.5초 안에 처음 맞힌 적의 총을 1.3초간 잠금', kitAim],
     X: ['합주', 0, '6.5초간 아군이 총탄을 명중시킬 때마다 다른 팀원 체력 4 회복', kitAim] } },
   ink: { name: '잉크', role: '차단', ab: {
-    Q: ['먹구름', 12, '겨눈 자리에 5초간 반경 4.4m. 안에서 움직인 적의 화면 가운데를 1.5초간 먹물이 가림', kitAim],
-    E: ['끈끈이', 16, '겨눈 자리에 5초간 반경 3.8m. 밟은 적은 느려지고, 나간 뒤에도 1.8초간 이어짐', kitAim],
+    Q: ['먹구름', 12, '겨눈 자리에 5초간 반경 4.4m. 안에서 움직인 모두의 화면 가운데를 1.5초간 먹물이 가림', kitAim],
+    E: ['끈끈이', 16, '겨눈 자리에 5초간 반경 3.8m. 밟으면 누구나 느려지고, 나간 뒤에도 1.8초간 이어짐', kitAim],
     C: ['형광표식', 18, '6초 안에 처음 맞힌 적의 이동 경로를 3.7초간 노출', kitAim],
-    X: ['잉크폭풍', 0, '겨눈 자리에 7초간 반경 7m. 안의 적은 화면 가운데가 먹물로 가려지고 이동 경로에 형광 흔적이 남음', kitAim] } },
+    X: ['잉크폭풍', 0, '겨눈 자리에 7초간 반경 7m. 안에서는 누구나 화면 가운데가 먹물로 가려지고, 적은 이동 경로에 형광 흔적이 남음', kitAim] } },
   keel: { name: '킬', role: '수호', ab: {
-    Q: ['닻', 12, '겨눈 자리에 5.5초간 반경 5m. 가장자리로 나가려는 적을 가운데로 되감음', kitAim],
+    Q: ['닻', 12, '겨눈 자리에 5.5초간 반경 5m. 가장자리로 나가려는 모두를 가운데로 되감음', kitAim],
     E: ['방파제', 16, '겨눈 자리에 8초간 길이 6.6m의 얇은 방파제(체력 80) 설치', kitAim],
     C: ['선체장갑', 18, '5.5초간 등 뒤에서 받는 총탄 피해 75% 경감', kitAim],
-    X: ['해일', 0, '2.5초간 반경 6m의 파도가 앞으로 나아가며, 닿은 적을 0.5초마다 4m씩 밀어냄', kitAim] } },
+    X: ['해일', 0, '2.5초간 반경 6m의 파도가 앞으로 나아가며, 닿으면 우리 편도 0.5초마다 4m씩 밀어냄', kitAim] } },
   moth: { name: '모스', role: '기만', ab: {
-    Q: ['빛가루', 12, '겨눈 자리에 4초간 반경 7.6m. 처음으로 빛을 바라본 적의 눈을 1초간 부시게 함', kitAim],
+    Q: ['빛가루', 12, '겨눈 자리에 4초간 반경 7.6m. 나 말고 처음으로 빛을 바라본 사람(우리 편도)의 눈을 1초간 부시게 함', kitAim],
     E: ['밤안개', 16, '겨눈 자리에 5.5초간 반경 5.6m. 안에서 1.5초 넘게 쏘지 않은 아군은 은신', kitAim],
-    C: ['날갯짓', 18, '앞으로 7m 뛰며, 원래 자리에 바라본 적의 눈을 부시게 하는 잔상을 1.8초간 남김', kitAim],
+    C: ['날갯짓', 18, '앞으로 7m 뛰며, 원래 자리에 바라본 사람(우리 편도)의 눈을 부시게 하는 잔상을 1.8초간 남김', kitAim],
     X: ['등불', 0, '겨눈 자리에 6초간 반경 10m. 안의 적은 빛을 보면 눈이 부시고, 외면하면 위치가 드러남', kitAim] } },
   zero: { name: '제로', role: '차단', ab: { // 시즌 2에서 5승을 하면 받는다(시즌 패스). 그 전에는 shown이 숨긴다
     Q: ['멈춘 연막', 12, '겨눈 자리에 7초간 반경 4.8m 연막. 처음 3초는 들어온 총알이 모두 멈췄다가 한꺼번에 날아감 (한 사람에게 최대 70)', kitAim],
@@ -1545,18 +1545,18 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     X: ['무궁화 꽃이 피었습니다', 0, '3초간 모두에게 노래가 들린 뒤, 2초 동안 움직이거나 쏜 적은 위치가 드러나고 1.5초간 멈춤. 가만히 서 있으면 안전. 노래하는 동안 하루가 쓰러지면 끊김', kitAim] } },
   ferro: { name: '페로', role: '화력', ab: {
     Q: ['휘는 총열', 12, '조준점 가까이 있는 40m 안의 적의 총열을 3초간 휘게 함. 그 적이 쏘는 총알은 모두 오른쪽으로 비껴 나감', () => swapAim()],
-    E: ['돌아오는 고철', 16, '겨눈 자리에 고철을 박음. 1.5초 뒤 내가 선 자리로 곧게 날아오며, 사이에 있는 적에게 피해 50. 벽을 만나면 멈춤', kitAim],
+    E: ['돌아오는 고철', 16, '겨눈 자리에 고철을 박음. 1.5초 뒤 내가 선 자리로 곧게 날아오며, 사이에 있는 모두에게 피해 50. 벽을 만나면 멈춤', kitAim],
     C: ['철판 딛기', 18, '철판을 딛고 4초간 2.5m 높이로 떠오름. 걸을 때처럼 정확하게 쏘지만 조금 느려짐. 앉기를 누르고 있으면 내려옴', kitAim],
-    X: ['맞물리는 철벽', 0, '겨눈 자리 양쪽에서 길이 15m 철벽이 솟아 1.2초 뒤 맞물림. 사이에 있던 적에게 피해 90. 닫힌 벽은 5초간 남아 길을 막음', kitAim] } },
+    X: ['맞물리는 철벽', 0, '겨눈 자리 양쪽에서 길이 15m 철벽이 솟아 1.2초 뒤 맞물림. 사이에 있던 모두에게 피해 90. 닫힌 벽은 5초간 남아 길을 막음', kitAim] } },
   ordo: { name: '오르도', role: '수호', ab: {
-    Q: ['굴복', 12, '겨눈 자리 반경 4.8m에 문양. 0.8초 뒤 안에 서 있던 적은 무릎을 꿇고 2초간 못 일어남. 미리 앉은 적은 괜찮음', kitAim],
+    Q: ['굴복', 12, '겨눈 자리 반경 4.8m에 문양. 0.8초 뒤 안에 서 있으면 우리 편도 무릎을 꿇고 2초간 못 일어남. 미리 앉으면 괜찮음', kitAim],
     E: ['불가침', 16, '3초간 둘레 5.5m의 막이 따라다니며 밖에서 쏜 총알을 막음. 우리 팀도 지켜 주지만, 내가 총을 쏘면 꺼짐', kitAim],
-    C: ['기억 지우기', 18, '0.4초 뒤 앞쪽 20m 안의 적은 4초간 지도, 탄약 수, 이름표를 못 봄', kitAim],
+    C: ['기억 지우기', 18, '0.4초 뒤 앞쪽 20m 안의 모두(나는 빼고)가 4초간 지도, 탄약 수, 이름표를 못 봄', kitAim],
     X: ['가짜 최후', 0, '8초간 대리석 왕좌를 세움. 그동안 15m 안의 우리 팀 한 명이 쓰러지면 석상만 남고 체력 50으로 왕좌에서 일어남. 적이 왕좌를 부수면 끝', kitAim] } },
   sumbi: { name: '숨비', role: '선도', ab: { // 시즌 4에서 5승을 하면 받는다(시즌 패스)
     Q: ['테왁', 14, '바라보는 40m 안의 적에게 주황 부표를 걸어 머리 위 5m에 5초간 띄움. 우리 편은 벽 너머로도 부표를 봄. 적 편이 부표를 쏘면 터짐', () => swapAim()],
     E: ['잠수', 18, '2초간 바닥 밑으로 잠수해 맞지도 쏘지도 못함. 지나가는 자리에 물거품이 보이고, 올라올 때 숨 내쉬는 소리가 크게 들림', kitAim],
-    C: ['깊은 수압', 18, '겨눈 자리 둘레 5m를 5초간 깊은 바닷속처럼 짓누름. 안에 있는 적은 앉은 채로만 움직이고 뛰지 못함', kitAim],
+    C: ['깊은 수압', 18, '겨눈 자리 둘레 5m를 5초간 깊은 바닷속처럼 짓누름. 안에서는 누구나 앉은 채로만 움직이고 뛰지 못함', kitAim],
     X: ['만조', 0, '1초 뒤 겨눈 자리 둘레 16m에 7초간 바닷물이 차오름. 적의 총알은 물속에서 10m를 넘게 날아가지 못함', () => { if (S.tide) { note('이미 물이 차 있습니다'); return false; } return kitAim(); }] } }
 };
 const inSeason = id => (SN > 1 || id !== 'zero') && (SN > 2 || id !== 'haru') && (SN > 3 || id !== 'sumbi'); // 다음 시즌의 캐릭터는 고르는 화면마다 숨긴다. 서버도 그때까지 받지 않는다(rules.js HARU_AT)
@@ -7739,15 +7739,17 @@ const KITDRAW = {
 };
 const WALK = { pleat2: [2, '#e2cd9a', '#fff6de', 130], pleat3: [2, '#e2cd9a', '#fff6de', 145], keel1: [3, '#2b3563', '#ffe9c8', 80], ferro3: [3, '#2c303a', '#7ab8ff', 250] }, wallAt = {}, fireAt = {}; // fireAt = 불장벽 칸마다 [처음, 마지막]으로 그린 때. 요원의 벽: [모양, 색, 밝은 색, 처음 튼튼함], 벽이 처음 보인 때(솟아오르는 움직임)
 const rimGeo = new THREE.RingGeometry(.972, 1, 64).rotateX(-P2), rimMat = [tm('#6de38b', .95), tm('#ff4657', .95)]; // 테두리: 우리 편은 초록, 적은 빨강 (설치물과 같은 약속)
+const HARM = -1; // 우리 편도 다치거나 걸리는 자리: 누구 것이든 빨강 테두리
 const foeOf = team => team != null && S.my?.t != null && team !== S.my.t ? 1 : 0; // 0 우리 편, 1 적. 관전자에게는 모두 우리 편 빛깔
 function rim(x, y, r, team) { const m = reMesh(rimGeo, rimMat[foeOf(team)]); m.scale.setScalar(r); m.position.set(x, fl0(x, y) + 2.2, y); m.renderOrder = 2; dyn.add(m); }
+const KIT_HARM = ['moth0', 'moth2', 'keel3', 'kiln0', 'ratchet3', 'ink0', 'ink1', 'ink3', 'keel0', 'sumbi2', 'ordo0']; // 우리 편도 걸리는 장판 (rules.js의 KIT_ALL과 오르도의 굴복)
 function kitFields(dt, my) { // 신규 요원의 장판
   for (const [x0, y0, r, key, team, age, to, a, step, z] of S.tools || []) { const own = key === 'ordo1' && manOf(to), at1 = own && (own === me || own.vis) ? own : null; M.ref = z || 0; // 불가침은 쓴 사람을 따라다닌다
     const wait = performance.now() - leftAt, t = (age + (S.pz ? 0 : wait)) / 1000, go = step < 0 ? 0 : Math.min(85, (step + wait) * .17), x = at1 ? at1.x : x0 + Math.cos(a) * go, y = at1 ? at1.y : y0 + Math.sin(a) * go, g = 1 - (1 - Math.min(1, t / .3)) ** 3; // 나아가는 장판은 서버가 0.5초에 85씩 옮기므로 그 사이를 이어 그린다
     if (!KITDRAW[key]) continue; const far = Math.hypot(x - me.x, y - me.y) > 1800, n = k => far ? 0 : rate(k, dt);
     KITDRAW[key]({ x, y, r, a, t, g, to, f: fl0(x, y), n, P: (k, q, o) => { const m = far ? 0 : rate(q, dt); if (m) emit(k, m, { x, y, out: false, ...o }); } });
     if (key === 'mist0' || key === 'mist1' || key === 'haru0' || key === 'ferro1' || key === 'ferro3' || key === 'ordo2' || key === 'ordo0' && t > .8 || key === 'ordo1' && t > 3) continue; // 둥글지 않은 것에는 둥근 테두리를 안 그린다
-    rim(x, y, r * g, team);
+    rim(x, y, r * g, KIT_HARM.includes(key) ? HARM : team);
   }
   M.ref = me.z;
 }
@@ -7938,7 +7940,7 @@ function ferroFrame(now, dt) {
   for (const [x, y, r, key, team, age, to, a, , z, by] of S.tools || []) { const t = (age + wait) / 1000, foe = foeOf(team), id = x + ',' + y + ',' + team; M.ref = z || 0; const f = z || 0;
     if (key === 'ferro3') { if (t < 1.5) jaws(Math.min(t, 1.2), to, f, foe); if (t < 1) jawBit[id] = 0; else if (t >= 1.18 && !jawBit[id]) { jawBit[id] = 1; at('fbite', { x, y }, 1700, 1); shake = Math.max(shake, Math.max(0, 1 - Math.hypot(me.x - x, me.y - y) / 500)); const L = to[4]; for (let i = 0; i < 26; i++) { const u = Math.random() - .5; emit(i % 2 ? 'spark' : 'shard', 1, { x: x + (L ? u * to[2] : 0), y: y + (L ? 0 : u * to[3]), h: 6, hr: 52, v: 150, up: [20, 160], life: [.3, .7], s: [3.4, 1.2], c: [HOT, '#e6f1ff', '#8d8a88'], g: 420, spin: 8 }); } } }
     if (key !== 'ferro1' || t > 1.5) continue; const late = t > 1, d = Math.max(0, 1 - t * 4), shk = late ? 1.6 : 0, own = manOf(by); if (late && !jawBit[id]) { jawBit[id] = 1; at('fwarn', { x, y }, 900, .9); } else if (t < 1) jawBit[id] = 0;
-    prop('scrap', x + Math.sin(now / 17) * shk, f + d * 70 - 3, y + Math.cos(now / 13) * shk, x, .95); const m = reMesh(rimGeo, rimMat[foe]); m.scale.setScalar(r); m.position.set(x, f + 2.2, y); m.renderOrder = 2; dyn.add(m);
+    prop('scrap', x + Math.sin(now / 17) * shk, f + d * 70 - 3, y + Math.cos(now / 13) * shk, x, .95); const m = reMesh(rimGeo, rimMat[foeOf(HARM)]); m.scale.setScalar(r); m.position.set(x, f + 2.2, y); m.renderOrder = 2; dyn.add(m);
     const L = own && (by === myId || own.vis && !own.covered) ? Math.hypot(own.x - x, own.y - y) : 170, dx = own && L !== 170 ? Math.atan2(own.y - y, own.x - x) : a, l = Math.max(10, L - (by === myId ? 34 : 0)), g = addM(unitBox, null, foe ? '#ff4657' : '#6de38b', late ? .3 + .25 * Math.sin(now / 45) : .2); g.scale.set(l, .6, r * 2); g.position.set(x + Math.cos(dx) * l / 2, f + 1.6, y + Math.sin(dx) * l / 2); g.rotation.y = -dx; g.renderOrder = 1; dyn.add(g); // 돌아올 길. 주인이 안 보이면 방향만
   }
   M.ref = me.z;
@@ -8487,8 +8489,8 @@ function shoot() {
   if (LAB) labShot(y0, p0, yaw - y0, pitch - p0);
 }
 function armor() { send({ t: 'armor' }); me.armT = 4; } // 철갑: 효과는 서버가 계산하고, 여기서는 남은 시간만 보여 준다
-const inZone = kind => S.zn.find(([x, y, zr, k, team, z]) => k === kind && (kind === 'heal') === (team === S.my.t) && onIt(x, y, zr, z)); // 나에게 영향을 주는 장판 위인가
-const isSlowed = () => me.slowT > 0 || S.zn.some(([x, y, zr, kind, team, z]) => kind === 'slow' && team !== S.my.t && onIt(x, y, zr, z)); // 빙결탄에 맞았거나 둔화 지대 안
+const inZone = kind => S.zn.find(([x, y, zr, k, team, z]) => k === kind && (kind === 'burn' || (kind === 'heal') === (team === S.my.t)) && onIt(x, y, zr, z)); // 나에게 영향을 주는 장판 위인가
+const isSlowed = () => me.slowT > 0 || S.zn.some(([x, y, zr, kind, team, z, all]) => kind === 'slow' && (all || team !== S.my.t) && onIt(x, y, zr, z)); // 빙결탄에 맞았거나 둔화 지대 안
 // 내 캐릭터는 내 브라우저에서 바로 움직인다 (서버 응답을 기다리면 너무 느림)
 const onSite = () => !(M.boxes && me.z > 40) && SITES.some(s => me.x > s.x && me.x < s.x + s.w && me.y > s.y && me.y < s.y + s.h); // 설치할 수 있는 자리인가 (2층에서는 안 됨)
 const atDev = () => S.dev && onIt(S.dev.x, S.dev.y, 55, S.dev.z); // 서버는 60까지 받아 준다
@@ -8838,7 +8840,7 @@ function frame() {
   }
   for (const [x, y, r, z, fa, team, hold] of smokes()) { if (fa != null) continue; M.ref = z || 0; rim(x, y, r + 1, team); const zs = hold != null, m = fxMesh(M.boxes ? puffCap : puffGeo, zs ? 'smz' : 'smk', zs ? newSmz : newSmk, 0, zs ? '#ad9c86' : '#8d98a8', zs ? '#fffaf0' : '#e9eef5', 1, 0, 0); if (zs) zeroSmoke(m, x, y, r, z || 0, hold, dt, now); if (M.boxes) { m.scale.set(r, smokeH(M, x, y, r, z || 0), r); m.position.set(x, z || 0, y); } else { m.scale.setScalar(r); m.position.set(x, 10, y); } m.material.uniforms.sz.value.set(r % 7, r % 5, 0); } // 연막: 빈틈없이 가리는 공 겉면에서 구름이 천천히 흐른다
   kitFields(dt, my); kitStates(now, dt); rainFall(dt); zeroFrame(now, dt); haruFrame(now, dt); ferroFrame(now, dt); ordoFrame(now); sumbiFrame(now, dt);
-  for (const [x, y, r, kind, team, z] of S.zn) { M.ref = z || 0; rim(x, y, r, team); const [a, b] = ZONEHUE[kind]; disc(kind, x, y, r, a, b, 1, 0, 1); // 장판: 종류마다 다른 바닥 무늬
+  for (const [x, y, r, kind, team, z, all] of S.zn) { M.ref = z || 0; rim(x, y, r, kind === 'burn' || all ? HARM : team); const [a, b] = ZONEHUE[kind]; disc(kind, x, y, r, a, b, 1, 0, 1); // 장판: 종류마다 다른 바닥 무늬
     if (kind === 'grav') vol('dome', x, y, 0, r, r * .55, a, b, .6, 0).rotation.y = now / 4000; else if (kind === 'ward') vol('col', x, y, 0, r, 34, a, b, .5, 0, .6); }
   M.ref = me.z;
   for (const [x, y, w, h, id, hp, , fold, bz = 0, team, left = 20, mir] of sightWalls) { if (mir) continue; if (fold === 'ferro3') { jaws(9, [x, y, w, h, w > h], M.boxes ? bz : M.floor(x + w / 2, y + h / 2), foeOf(team)); if (Math.random() < .02 + .1 * (1 - hp / 250)) emit('spark', 2, { x: x + w / 2, y: y + h / 2, h: 40, r: Math.max(w, h) / 2, v: 60, up: [-20, 60], life: [.2, .5], s: [2.4, 1], c: [HOT, '#e6f1ff'], g: 300, st: 1 }); continue; } const K = WALK[fold], ice = !K && (w === 180 || h === 180), [kind, a, b, full] = K || (ice ? [1, '#5fb4e6', '#f2fbff', 250] : foeOf(team) ? [0, '#b03a48', '#ffd6d6', 250] : [0, '#1fa890', '#c8fff0', 250]), m = fxMesh(unitBox, 'wal', newWal, kind, a, b, 1, hp < full / 2 ? 1 - hp / full * 2 : 0, -10), rise = K ? 1 - (1 - Math.min(1, (now - (wallAt[id] ??= now)) / 260 + .15)) ** 3 : 1, height = (M.boxes ? 66 : WALLH + M.floor(x+w/2,y+h/2)) * rise; m.scale.set(w,height,h); m.position.set(x+w/2,(M.boxes ? bz : 0)+height/2,y+h/2); m.material.uniforms.sz.value.set(w, height, h); { const e = reMesh(unitBox, rimMat[foeOf(team)]), k = left / 20; e.scale.set(w > h ? w * k : w + .6, 1.6, w > h ? h + .6 : h * k); e.position.set(x + w / 2, (M.boxes ? bz : 0) + height + .4, y + h / 2); dyn.add(e); } } // 위쪽 띠: 우리 편은 초록, 적은 빨강이고 남은 시간만큼 짧아진다. 길이 180은 프로스트의 빙벽, 종이와 방파제는 플리트와 킬, 나머지는 육각 무늬 방벽. 절반 넘게 닳으면 금이 간다
@@ -9388,7 +9390,7 @@ if (LAB) {
     const q = d.q; if (d.busy || q.root > now || q.tst > now) return;
     const far = d.go && mode === 0, dx = (far ? d.ex : d.x) - q.x, dy = (far ? d.ey : d.y) - q.y, L = Math.hypot(dx, dy);
     if (L < 6) { d.go = !d.go; d.stuck = 0; if (mode || !d.foe) q.a = Math.atan2(mine().y - q.y, mine().x - q.x); return; }
-    const m = (q.flp > now ? -1 : 1) * Math.min(L, 85 * dt * (q.hvy > now || q.tar > now || s.zn.some(z => z.kind === 'slow' && z.team !== q.t && on(s, q, z, z.r)) ? .45 : 1)), nx = q.x + dx / L * m, ny = q.y + dy / L * m;
+    const m = (q.flp > now ? -1 : 1) * Math.min(L, 85 * dt * (q.hvy > now || q.tar > now || s.zn.some(z => z.kind === 'slow' && (z.all || z.team !== q.t) && on(s, q, z, z.r)) ? .45 : 1)), nx = q.x + dx / L * m, ny = q.y + dy / L * m;
     if (inWall(s, nx, ny, 10, 0) || s.br.some(b => !b.fake && inRect(nx, ny, 14, b.r))) { d.go = !d.go; if ((d.stuck = (d.stuck || 0) + dt) > 4) { q.x = d.x; q.y = d.y; d.stuck = 0; } return; }
     q.x = nx; q.y = ny; q.moving = now + 550; if (mode !== 2) q.a = Math.atan2(dy, dx);
   };
