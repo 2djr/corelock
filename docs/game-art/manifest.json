@@ -39,6 +39,11 @@
       "id": "tower",
       "name": "종탑",
       "path": "public/art/intro/tower.webp"
+    },
+    {
+      "id": "isle",
+      "name": "고래섬",
+      "path": "public/art/intro/isle.webp"
     }
   ],
   "lobby": "public/art/intro/lobby.webp",
