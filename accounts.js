@@ -1,7 +1,7 @@
 // 계정: 아이디와 비밀번호를 넣으면 들어온다(처음이면 저절로 만들어진다). 코어와 스킨, 산 캐릭터(bag)를 계정에 보관해 어느 기기에서나 이어진다.
 // Postgres 주소(DATABASE_URL)가 있어야 켜진다. 없으면 화면은 로그인 없이 예전처럼 돈다.
 const crypto = require('crypto'), { promisify } = require('util');
-const { social, socialStore, TABLES } = require('./social'), D = require('./daily'), P = require('./prize'), M = require('./match'), S = require('./shop'), { kin } = S, H = require('./handoff'), Q = require('./pass');
+const { social, socialStore, TABLES } = require('./social'), D = require('./daily'), P = require('./prize'), M = require('./match'), S = require('./shop'), { kin } = S, H = require('./handoff'), Q = require('./pass'), W = require('./weekly'), N = require('./den');
 const scrypt = promisify(crypto.scrypt), sha = t => crypto.createHash('sha256').update(t).digest('hex');
 const refuse = (code, msg) => Object.assign(new Error(msg), { code, msg });
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -9,6 +9,7 @@ const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 // 전적: 아이디와 캐릭터마다 한 줄. pt 숙련도 점수, g 경기, w 승리, k 킬, d 데스, a 도움, sn 쏜 횟수, hn 맞힌 횟수
 const COLS = ['pt', 'g', 'w', 'k', 'd', 'a', 'sn', 'hn'];
 const SIDES = 'CREATE TABLE IF NOT EXISTS sides (map text, day integer, bot boolean, atk integer NOT NULL DEFAULT 0, def integer NOT NULL DEFAULT 0, PRIMARY KEY (map, day, bot))'; // 맵 밸런스: 맵, 날(daily.js dayOf), AI가 섞였는지마다 공격과 수비가 이긴 라운드 수
+const DUELS = 'CREATE TABLE IF NOT EXISTS duels (win text, lose text, n integer NOT NULL, PRIMARY KEY (win, lose))'; // 라이벌: 누가(win) 누구를(lose) 몇 번 쓰러뜨렸는지
 const SORT = { pt: 'pt', w: 'w', kd: 'k::float / greatest(d, 1)', acc: 'hn::float / greatest(sn, 1)' }, MIN_G = 3; // 킬뎃과 명중률 순위는 3경기부터 (한 판만 잘한 사람이 1등이 되지 않게)
 
 function pgStore(url) {
@@ -16,12 +17,12 @@ function pgStore(url) {
   pool.on('error', e => console.error('계정 저장소 연결 끊김:', e.message)); // 쉬던 연결이 끊겨도 게임 서버는 죽지 않는다
   let ready;
   const q = async (sql, v) => {
-    ready = ready || pool.query("CREATE TABLE IF NOT EXISTS accounts (id text PRIMARY KEY, pw text NOT NULL, tok text UNIQUE, bag jsonb NOT NULL DEFAULT '{}', at timestamptz NOT NULL DEFAULT now()); CREATE TABLE IF NOT EXISTS stats (id text, ch text, nm text NOT NULL, " + COLS.map(c => c + ' integer NOT NULL DEFAULT 0').join(', ') + ", at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, ch)); " + D.TABLE + "; " + P.TABLE + "; " + Q.TABLE + "; " + P.SEAL + "; " + Q.SEAL + "; " + M.TABLE + "; " + H.TABLE + "; " + SIDES + "; " + TABLES);
+    ready = ready || pool.query("CREATE TABLE IF NOT EXISTS accounts (id text PRIMARY KEY, pw text NOT NULL, tok text UNIQUE, bag jsonb NOT NULL DEFAULT '{}', at timestamptz NOT NULL DEFAULT now()); CREATE TABLE IF NOT EXISTS stats (id text, ch text, nm text NOT NULL, " + COLS.map(c => c + ' integer NOT NULL DEFAULT 0').join(', ') + ", at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, ch)); " + D.TABLE + "; " + P.TABLE + "; " + Q.TABLE + "; " + N.TABLE + "; " + P.SEAL + "; " + Q.SEAL + "; " + M.TABLE + "; " + H.TABLE + "; " + SIDES + "; " + DUELS + "; " + W.TABLE + "; " + TABLES);
     try { await ready; } catch (e) { ready = null; throw e; }
     return pool.query(sql, v);
   };
   return {
-    ...socialStore(q), ...D.dailyStore(q), ...P.prizeStore(q), ...Q.passStore(q), ...M.rankStore(q), ...H.handStore(q),
+    ...socialStore(q), ...D.dailyStore(q), ...P.prizeStore(q), ...Q.passStore(q), ...N.denStore(q), ...M.rankStore(q), ...H.handStore(q), ...W.weeklyStore(q),
     add: async (id, pw, tok, bag) => (await q('INSERT INTO accounts (id, pw, tok, bag) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING', [id, pw, tok, bag])).rowCount > 0,
     byId: async id => (await q('SELECT id, pw, bag FROM accounts WHERE id = $1', [id])).rows[0],
     byTok: async tok => (await q('SELECT id, bag FROM accounts WHERE tok = $1', [tok])).rows[0],
@@ -30,6 +31,8 @@ function pgStore(url) {
     addStat: r => q(`INSERT INTO stats (id, ch, nm, ${COLS}) VALUES ($1, $2, $3, ${COLS.map((c, i) => '$' + (i + 4))}) ON CONFLICT (id, ch) DO UPDATE SET nm = excluded.nm, at = now(), ${COLS.map(c => `${c} = stats.${c} + excluded.${c}`)}`, [r.id, r.ch, r.nm, ...COLS.map(c => r[c])]),
     addSide: (map, day, bot, a, d) => q('INSERT INTO sides (map, day, bot, atk, def) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (map, day, bot) DO UPDATE SET atk = sides.atk + excluded.atk, def = sides.def + excluded.def', [map, day, bot, a, d]),
     sides: async from => (await q('SELECT map, bot, sum(atk)::int AS atk, sum(def)::int AS def FROM sides WHERE day >= $1 GROUP BY map, bot', [from])).rows,
+    addDuels: rows => q('INSERT INTO duels (win, lose, n) SELECT * FROM unnest($1::text[], $2::text[], $3::int[]) ON CONFLICT (win, lose) DO UPDATE SET n = duels.n + excluded.n', [0, 1, 2].map(i => rows.map(r => r[i]))),
+    duels: async ids => (await q('SELECT win, lose, n FROM duels WHERE win = ANY($1) AND lose = ANY($1)', [ids])).rows,
     stats: async id => (await q(`SELECT ch, ${COLS} FROM stats WHERE id = $1`, [id])).rows,
     rank: async (id, ch, by) => (await q(`WITH t AS (SELECT id, (array_agg(nm ORDER BY at DESC))[1] AS nm, ${COLS.map(c => `sum(${c})::int AS ${c}`)} FROM stats WHERE $2 = '' OR ch = $2 GROUP BY id),
       o AS (SELECT *, rank() OVER (ORDER BY ${SORT[by]} DESC)::int AS n FROM t WHERE ${by === 'pt' ? 'true' : by === 'w' ? 'g > 0' : 'g >= ' + MIN_G})
@@ -92,17 +95,21 @@ function accounts(store, live) {
   const paid = f => async d => { const r = await f(d); if (r.core) r.c = (await pay(await whois(d.tok), r.core))?.c; return r; }; // 퀘스트와 클랜 과제의 보상
   const pick = ({ c, own, ch, cs, fu, tk, dr, tg, pk, ds }) => ({ c, own, ch, cs, fu, tk, dr, tg, pk, ds }), full = async (id, b) => pick(P.withPrizes(b, await store.prizesOf(id))); // 화면에 주는 가진 것
   const apis = live ? { ...social(store, whois, live, refuse, { change, full }), ...D.daily(store, whois, live, refuse), ...P.prizes(store, whois, live, refuse) } : {}; // 친구와 클랜, 오늘의 퀘스트, 대회 상품
-  Object.assign(apis, Q.pass(store, whois, change, full, refuse));
+  Object.assign(apis, Q.pass(store, whois, change, full, refuse), N.den(store, whois, async id => P.withPrizes(cleanBag((await store.byId(id)).bag), await store.prizesOf(id)), refuse));
   if (live) { apis.social = paid(apis.social); apis.daily = paid(apis.daily); }
+  const paper = W.weekly(store, whois, refuse); // 주간 신문
   const season = async r => { await again(() => Q.win(store, r), '시즌 패스'); await again(async () => { live.won(r.id, await store.prizesOf(r.id)); live.poke(r.id); }, '시즌 보상'); }; // 이긴 경기 하나를 시즌 승리로
   return {
-    ...apis,
+    ...apis, weekly: paper.weekly,
+    addWeek: rows => again(() => paper.addWeek(rows), '주간 신문'), // rows: rules.js weekNews()
     async stats(d) { const id = await mine(d.tok); return { rows: await store.stats(id), rk: await store.rankOf(id), boss: isBoss(id) || undefined }; },
     async sides(d) { // 맵마다 공격과 수비가 이긴 라운드 수. 관리자만 본다. from: 이 날부터(YYYY-MM-DD), 없으면 전부
       if (!isBoss(await mine(d.tok))) throw refuse(403, '관리자만 볼 수 있습니다.');
       const t = Date.parse(d.from + 'T00:00:00+09:00'); return { rows: await store.sides(t ? D.dayOf(t) : 0) };
     },
     addSide: r => again(() => store.addSide(r.map, D.dayOf(Date.now()), r.bot, +r.atk, +!r.atk), '맵 기록'), // r: rules.js sideWon()
+    async addDuels(rows) { if (rows.length) await again(() => store.addDuels(rows), '상대 전적'); }, // rows: rules.js duels()
+    async past(ids) { return Object.fromEntries((await store.duels(ids)).map(r => [r.win + '>' + r.lose, r.n])); }, // 이 사람들끼리의 지난 전적: rules.js s.past
     async rank(d) { // 순위표: 로그인한 사람만 보고, 아이디 대신 게임에서 쓰는 이름을 준다
       const id = await mine(d.tok); if (d.by === 'rr') return { rows: await store.ranks(id) };
       return { rows: await store.rank(id, String(d.ch || ''), Object.hasOwn(SORT, d.by) ? d.by : 'pt') };
@@ -115,10 +122,10 @@ function accounts(store, live) {
       const b = await change(id, b => {
         if (d.op !== 'solo') return !!(got = S.trade(b, d, st, id));
         const now = Date.now(), day = D.dayOf(now), [on, n, at] = b.so, k = on === day ? n : 0; if (k >= SOLO_DAY || now - at < SOLO_GAP) return false;
-        b.so = [day, k + 1, now]; b.c = Math.min(1e7, b.c + SOLO); got = [];
+        b.so = [day, k + 1, now]; b.c = Math.min(1e7, b.c + (d.q ? SOLO / 2 : SOLO)); got = []; // q: 빠른 모드는 절반
       });
       if (!got) throw refuse(400, '코어가 모자라거나, 이미 받은 것이거나, 값이 바뀌었습니다. 화면을 새로고침해 주세요.');
-      if (live && d.op === 'solo') await season({ id, w: 0, pw: 1 }); // 연습전에서 이긴 것도 시즌 승리. 2분에 한 번, 하루 다섯 번까지(pass.js AI_DAY)
+      if (live && d.op === 'solo' && !d.q) await season({ id, w: 0, pw: 1 }); // 연습전에서 이긴 것도 시즌 승리. 2분에 한 번, 하루 다섯 번까지(pass.js AI_DAY)
       return { got, bag: await full(id, b) };
     },
     async rateOf(id) { return (await store.rankOf(id))?.rt ?? M.START; },
@@ -163,7 +170,7 @@ function handler(api) {
     const name = req.url.split('?')[0].slice(5); let body = '';
     if (req.method !== 'POST') return reply(405, { err: 'POST만 됩니다.' });
     if (!api) return reply(200, { on: false });
-    if (!['enter', 'me', 'save', 'logout', 'stats', 'rank', 'sides', 'social', 'daily', 'prize', 'shop', 'pass'].includes(name)) return reply(404, { err: '없는 주소입니다.' });
+    if (!['enter', 'me', 'save', 'logout', 'stats', 'rank', 'sides', 'weekly', 'social', 'daily', 'prize', 'shop', 'pass', 'den'].includes(name)) return reply(404, { err: '없는 주소입니다.' });
     req.setEncoding('utf8');
     req.on('data', s => { body += s; if (body.length > 65536) req.destroy(); });
     req.on('end', async () => {
