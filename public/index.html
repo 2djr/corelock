@@ -10,7 +10,7 @@
   html, body { margin: 0; height: 100%; background: #0b0f17; color: #e8edf5; font-family: "Pretendard Variable", "Noto Sans KR", sans-serif; overflow: hidden; }
   #boot { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; background: #0b0f17; text-align: center; } #boot b { font-size: 34px; } #boot p { margin: 0; color: #a9c0cc; } #boot i { width: min(320px, 70vw); height: 6px; background: #1b2a38; } #boot s { display: block; width: 0; height: 100%; background: #78ffdb; transition: width .2s; } #boot button { padding: 12px 26px; border: 0; background: #78ffdb; color: #06202a; font: inherit; font-weight: 700; cursor: pointer; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-  #h, #touch, #quick { transition: opacity .3s; } body:is(.apex,.last) :is(#h,#touch,#quick) { opacity: 0; } /* 초월 마무리에는 글자를 얹지 않는다 */
+  #h, #touch, #quick { transition: opacity .3s; } body:is(.apex,.last) :is(#h,#touch,#quick,#spree,#rally) { opacity: 0; } /* 초월 마무리에는 글자를 얹지 않는다 */
   body.play:not(.shopping) #c { cursor: none; } /* 고정이 안 되는 환경에서도 경기 화면 위에서는 커서를 숨긴다 */
   #h { pointer-events: none; }
   #gloom { position: fixed; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse 62% 74% at 50% 54%, #02050e22 0, #02050e8c 48%, #02050eea 100%); } #gloom.storm { background: radial-gradient(ellipse 70% 80% at 50% 50%, transparent 30%, var(--c) 130%); } /* 정전과 날씨: 3D 화면 위, 글자 아래 */
@@ -307,7 +307,7 @@
   #panel #pass .hero .t{height:200px;justify-content:flex-end;background-size:cover;background-position:72% center;padding:0;border-color:#8ccac599}#pass .hero:last-child .t{background-position:60% center}#pass .hero p{width:100%;font-size:17px;padding:28px 0 9px;background:linear-gradient(0deg,#04101a,#04101acc 60%,transparent)}
   #pass .n{font-size:14px;font-weight:800;color:#9db3bd;padding-top:8px;margin-top:9px;border-top:4px solid #ffffff2b}#pass .done .n{border-color:var(--ice);color:#fff}
   #pass .tag{position:absolute;inset:0 0 auto;padding:3px 0;font-size:12px;font-weight:800;color:#9fe9d6;background:#04101acc}#panel #pass .got .t{border-color:#8ccac522}#pass .got i,#pass .got .pic,#pass .got:not(.hero) p{opacity:.55}#panel #pass .can .t{border:2px solid var(--ice);background-color:#0f3440;cursor:pointer}#pass .can .tag{background:var(--ice);color:#071927;font-size:14px}#panel #pass .can .t:hover{background-color:#17505c}
-  @media(max-width:1400px){#bar{gap:2vw}}@media(max-width:900px){#panel #passBtn,#panel nav [data-go=home]{display:none}#panel #bar nav{gap:10px}}@media(max-width:1100px){#pass{justify-content:flex-start}#pass .top{flex-wrap:wrap}#pass ol{grid-template-columns:repeat(5,1fr)}#panel #pass .hero .t{height:136px}}@media(max-width:640px){#panel #pass .big{width:100%}}
+  @media(max-width:1400px){#bar{gap:2vw}}@media(max-width:1200px){#panel nav [data-go=home]{display:none}}@media(max-width:900px){#panel #passBtn{display:none}#panel #bar nav{gap:10px}}@media(max-width:1100px){#pass{justify-content:flex-start}#pass .top{flex-wrap:wrap}#pass ol{grid-template-columns:repeat(5,1fr)}#panel #pass .hero .t{height:136px}}@media(max-width:640px){#panel #pass .big{width:100%}}
   #panel #quest h2,#quest>p{margin:0 0 8px}#quest>#questL+p{margin-top:16px}#quest .goal{font-size:17px;padding:16px 0;gap:9px 16px}#quest .goal small{font-size:14px}#quest .cta{margin-top:20px}#panel .goal .btn{min-width:128px;padding:10px 14px;background:var(--ice);color:#071927;font-size:14px;font-weight:800;white-space:nowrap}#panel .goal .btn:disabled{background:#ffffff14;color:#c1d4dc;opacity:1}
   .slab.war{border-color:var(--red);margin-top:10px}.slab.war b{font-size:17px;letter-spacing:0}.palrow em{font-style:normal;font-weight:900;font-size:15px;color:#ffd984;min-width:30px;text-align:center}.palrow.we{background:#7df4e51f}.win{color:#7df4a8}.lose{color:#ff9a8f}
   #upd{position:fixed;right:14px;top:14px;z-index:60;display:grid;gap:3px;max-width:92vw;padding:13px 22px;background:#0a1c27f5;border:1px solid #8ccac566;border-left:5px solid #7df4e5;color:#fff9ec;text-align:left;word-break:keep-all;pointer-events:none}#upd[hidden]{display:none}#upd b{font-size:20px;color:#7df4e5}#upd span{font-size:15px;font-weight:700}
@@ -663,7 +663,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <div class="row"><button class="cta" id="pnew">방 만들기</button><form id="pform"><input id="pcode" aria-label="방 코드" placeholder="방 코드" maxlength="4" inputmode="numeric" autocomplete="off"><button id="pjoin">참여</button></form><button class="cta sub" data-go="social">친구 초대</button></div></div>
 <div class="way"><h3>대회</h3><p>참가 코드는 602입니다. 관리자가 대회를 열면 들어갈 수 있습니다.</p><button class="cta sub" id="pmain">대회방 들어가기</button></div>
 <div class="way" id="solohint"><h3>AI 연습전</h3><p>혼자서 AI와 2 대 2로 연습합니다.</p><a id="tosolo" class="cta sub" href="?solo=1">연습하기</a></div>
-<div class="way" id="fastW"><h3>빠른 모드 <small>5분</small></h3><p>쓰러져도 바로 살아나는 5분 난전과 총 릴레이입니다. 친구와 할 때는 대기방에서 고릅니다.</p><a class="cta" href="?solo=1&mode=dm">AI와 바로 하기</a></div>
+<div class="way" id="fastW"><h3>빠른 모드 <small>5분</small></h3><p>쓰러져도 바로 살아나는 5분 난전과 총 릴레이입니다. 친구와 할 때는 대기방에서 고릅니다.</p><a class="cta sub" href="?solo=1&mode=dm">AI와 바로 하기</a></div>
 <div class="way" id="storyW"><h3>스토리 모드</h3><p>시즌 1 「깨어난 코어」 여섯 화를 혼자 플레이합니다.</p><button class="cta sub" data-go="story">이야기 고르기</button></div>
 <div class="way" id="tutW"><h3>튜토리얼</h3><p>이동부터 장치 해체까지 아홉 단계를 하나씩 해 봅니다.<span id="tutGift"></span></p><button class="cta sub" data-tut>튜토리얼 하기</button></div>
 <div class="way"><h3>캐릭터 연습장</h3><p>전용 맵에서 총 반동을 잡고 스킬을 마음껏 써 봅니다.</p><a class="cta sub" data-lab href="?solo=1&lab=1">연습장 가기</a></div>
@@ -695,7 +695,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 </section>
 <section id="mine" class="screen pane"><div class="eyeline"><em></em> MY PAGE</div><h2 id="mineT"></h2><button id="mineCard" aria-label="프로필 배너 바꾸기"></button><p id="mineP"></p><dl id="mineN"></dl><h3>내 전적</h3><dl id="mineR"></dl><div class="board" id="mineC"></div>
 <h3>끼운 스킨</h3><dl id="mineW"></dl>
-<div class="row"><button class="cta" id="minePlay">플레이　→</button><button class="cta sub" id="mineGuns">무기고</button><button class="cta" id="mineDen">내 방</button><button id="mineOut">로그아웃</button></div></section>
+<div class="row"><button class="cta" id="minePlay">플레이　→</button><button class="cta sub" id="mineGuns">무기고</button><button class="cta sub" id="mineDen">내 방</button><button id="mineOut">로그아웃</button></div></section>
 <section id="quest" class="screen pane"><div class="eyeline"><em></em> DAILY QUEST</div><h2>오늘의 퀘스트</h2><p id="questP" aria-live="polite"></p><div id="questL"></div>
 <p>경기가 끝날 때 한꺼번에 셉니다. 방에서 AI와 한 경기도 세지만, 첫 화면의 AI 연습전과 중간에 나간 경기는 세지 않습니다.</p><button class="cta" id="questGo"></button></section>
 <section id="pass" class="screen"><div class="top"><div><div class="eyeline"><em></em> SEASON PASS</div><h2 id="passT"></h2><p id="passP"></p><div class="cnt"><b id="passN"></b><span>/ 15승</span></div><p class="next" id="passS" aria-live="polite"></p><button class="cta" id="passGo"></button> <button id="passOld" hidden></button></div>
@@ -6280,7 +6280,7 @@ const openDen = code => { openView('den'); DEN.open(code); };
 $('socDen').onclick = $('mineDen').onclick = () => openDen(); new ResizeObserver(() => { if (renderer.domElement.parentNode.id === 'denView') fitView(); }).observe($('denView'));
 const selection=document.querySelector('.selection');
 let seenView=false; // 뒤로 가기를 누르면 게임을 떠나지 않고 바로 앞 화면으로 돌아간다
-addEventListener('popstate',e=>openView(e.state?.v||'home',true));
+addEventListener('popstate',e=>{const v=e.state?.v||'home';openView(v,true);if(v==='den')DEN.open();});
 function openView(name,back){
   if(!back&&(!seenView||name!==lobbyPanel.dataset.view)) history[seenView?'pushState':'replaceState']({v:name},'');seenView=true;
   if(name!=='den')DEN.close();
