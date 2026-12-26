@@ -1967,6 +1967,24 @@ console.log('규칙 점검 통과');
   for (const id of chars) { const at = html.indexOf(`\n  ${id}: { name: '`), skill = bios[id][4].split('.')[0]; assert(bios[id].length === rows.length && bios[id].every(t => t.trim()), id); assert(html.slice(at, html.indexOf('\n  ', html.indexOf('\n    X: [', at) + 1)).includes(`: ['${skill}', `), id + '에게 없는 스킬: ' + skill); }
   console.log('캐릭터 소개 점검 통과');
 }
+{ // 숨은 비밀(secrets.js): 물건마다 공격 진영에서 걸어서 닿는지, 다른 F(문, 대포, 태엽)와 거점과 무너지거나 움직이는 것에서 떨어져 있는지, 글과 칭호가 맞는지
+  const w = {}; for (const f of ['secrets', 'cards']) new Function('window', fs.readFileSync(path.join(__dirname, 'public', f + '.js'), 'utf8'))(w);
+  const D = w.secretsOf(), ids = Object.keys(MAPS).filter(id => D.LIST[id]), C = 13, near = (r, x, y, p) => x > r[0] - p && x < r[0] + r[2] + p && y > r[1] - p && y < r[1] + r[3] + p, { TITLES, has } = w.cardBook(['bolt'], id => id, [], D.ids.map(id => [id, D.LIST[id].name]));
+  assert.deepStrictEqual(D.ids, Object.keys(MAPS), '숨은 물건이 없는 맵이 있거나 차례가 다르다'); assert.deepStrictEqual(D.ids, [...html.match(/WEAPONS\[w\]\.name\]\), \[([^\]]+)\]\.map/)[1].matchAll(/'(\w+)'/g)].map(m => m[1]), '칭호 번호는 맵 차례를 따른다');
+  ids.forEach((id, k) => {
+    const m = MAPS[id], L = D.LIST[id], up = z => m.boxes && z > 50 ? 1 : 0, at = v => Math.round(v / C) * C, q = [[at(sb.MAPS[id].atk[0]), at(sb.MAPS[id].atk[1]), 0]], seen = new Set();
+    for (let i = 0; i < q.length; i++) for (const [a, b] of [[C, 0], [-C, 0], [0, C], [0, -C]]) { const x = q[i][0] + a, y = q[i][1] + b, z0 = q[i][2], z = m.floor(x, y, z0), s = x + ',' + y + ',' + up(z); if (seen.has(s) || z - z0 > 12.5 || x < 14 || y < 14 || x > m.W - 14 || y > m.H - 14 || m.walls.concat(m.at(z)).some(r => near(r, x, y, 14))) continue; seen.add(s); q.push([x, y, z]); }
+    assert.strictEqual(L.items.length, 3); assert.strictEqual(L.name, m.name); assert.strictEqual(TITLES[931 + k].n, L.title); assert(['file', 'letter', 'diary', 'radio', 'night'].includes(L.page[0]));
+    for (const [n, say, hint, [x, y, z = 0]] of L.items) {
+      assert(n && say && hint); assert(q.some(c => Math.hypot(c[0] - x, c[1] - y) < 45 && Math.abs(c[2] - z) < 12), `걸어서 못 닿는 숨은 물건: ${id} ${n}`); assert(Math.abs(m.floor(x, y, z) - z) < 1 && !m.walls.concat(m.at(z)).some(r => near(r, x, y, 6)), `벽에 묻힌 숨은 물건: ${id} ${n}`);
+      assert(!m.sites.some(s => near([s.x, s.y, s.w, s.h], x, y, 30)) && ![...m.brk, ...m.fall].some(r => near(r, x, y, 30)), `거점이나 바뀌는 자리의 숨은 물건: ${id} ${n}`);
+      for (const [a, b] of [...m.doors.map(d => [d[0] + d[2] / 2, d[1] + d[3] / 2]), ...m.tp, ...m.jp, ...(m.guns || []), ...(m.key ? [m.key] : [])]) assert(Math.hypot(a - x, b - y) > 150, `문이나 장치와 겹치는 숨은 물건: ${id} ${n}`);
+    } });
+  const st = n => ({ n }), all = Object.fromEntries(D.OLD.map(id => [D.key(id), 7])), got = n => Object.keys(TITLES).filter(k => k > 930 && has(TITLES[k], 't' + k, st(n), {})).join(); assert.strictEqual(D.OLD.join(), Object.keys(MAPS).slice(0, 7).join());
+  assert.strictEqual(got({}), ''); assert.strictEqual(got({ sc_mill: 4 }), '941'); assert.strictEqual(got({ sc_depot: 7 }), '931,941'); assert.strictEqual(got(all), '931,932,933,934,935,936,937,941,942,943'); assert.strictEqual(got({ ...all, sc_park: 3, sc_isle: 7 }), '931,932,933,934,935,936,940,941,942', '21번째 칭호와 마지막 장은 시즌 1 맵 일곱 곳'); assert.deepStrictEqual(D.bits({ sc_mill: 5 }, 'mill'), [0, 2]);
+  assert.deepStrictEqual(require('./accounts.js').cleanBag({ n: all }).n, all, '찾은 것이 계정에 저장되지 않는다');
+  console.log('숨은 비밀 점검 통과');
+}
 { // 업데이트할 때 경기 넘기기: 5초 뒤에 이어받아도 남은 시간, 점수, 자리, 총이 그대로고 로그인 열쇠는 적지 않는다
   const { pack, unpack } = require('./handoff'), { step } = sb, s = sb.newRoom(); s.free = true; let t = Date.now(); const id = step(s, '', {}, [], t).id;
   step(s, id, {}, [{ t: 'pick', team: 0, char: 'bolt' }, { t: 'bot', team: 1 }], t); step(s, id, {}, [{ t: 'start', map: 'depot' }], t); assert.strictEqual(s.ph, 'prep'); t = s.end; step(s, id, {}, [], t); assert.strictEqual(s.ph, 'live');
