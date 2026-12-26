@@ -12,6 +12,40 @@ const real = Object.fromEntries(Object.keys(MAPS).map(id => [id, { atk: sb.MAPS[
 const use = geo => { sb.GEO = geo; for (const k in sb.NAV) delete sb.NAV[k]; for (const id in geo) for (const side of ['atk', 'def']) { const v = geo === MAPS ? real[id][side] : geo[id][side]; sb.MAPS[id][side][0] = v[0]; sb.MAPS[id][side][1] = v[1]; } };
 { const make = sb.newRoom; sb.newRoom = () => Object.assign(make(), { calm: 1 }); sb.liveRoom = make; } // 무작위로 바뀌는 맵은 아래 "살아 있는 맵"에서 따로 본다
 use(MAPS1);
+{ // 빠른 모드: 난전과 총 릴레이 (규칙, 다시 태어나기, 승패, 다른 방에는 안 켜짐)
+  const { step, newRoom, QK, RELAY } = sb, K = { key: '1234' }, warm = k => { // 학생 방: 사람 둘이 양 팀에, 방장이 모드를 고른다
+    const s = newRoom(); s.free = true; let t = 1e6; const h = step(s, '', {}, [{ t: 'join', name: '방장' }, { t: 'acct', dev: 'd1' }], t).id, g = step(s, '', {}, [{ t: 'join', name: '손님' }, { t: 'acct', dev: 'd2' }], t).id;
+    step(s, h, {}, [{ t: 'pick', team: 0, char: 'bolt' }], t); step(s, g, {}, [{ t: 'pick', team: 1, char: 'arc' }, { t: 'ok', on: 1 }, { t: 'mode', k }], t); assert(!s.md, '방장만 모드를 고른다');
+    step(s, h, {}, [{ t: 'mode', k }, { t: 'start', map: 'depot' }], t); const r = { s, h, g, H: s.pl[h], G: s.pl[g], get t() { return t; }, go: (ms, a = [], b = []) => { let o; for (const end = t + ms; t < end;) { t = Math.min(end, t + 500); step(s, g, {}, b, t); o = step(s, h, {}, a, t); a = b = []; } return o; }, kill: (by, q, src = by.w) => { q.safe = 0; q.hp = 1; q.ar = 0; sb.hurt(s, by, q, 50, src, 'body', t); assert(!q.al); } };
+    assert(s.qk?.k === k && s.ph === 'prep' && !s.H); return r; };
+  { const r = warm('dm'), { s, H, G } = r; assert.deepStrictEqual([H.w, H.o[0], H.ar, H.dv, String(H.sk)], ['rifle', 'pistol', 50, 0, '1,1,1']);
+    r.go(500, [{ t: 'buy', w: 'sniper' }, { t: 'buy', w: 'magnum' }, { t: 'buy', w: 'vest2' }]); assert.deepStrictEqual([H.w, H.o[0], H.cr], ['sniper', 'magnum', sb.START_CR], '총은 무료');
+    r.go(sb.LINE + QK.PREP); assert.strictEqual(s.ph, 'live'); assert(s.end - r.t > QK.MS - 1000);
+    r.go(500, [{ t: 'buy', w: 'smg' }, { t: 'drop' }, { t: 'ff' }]); assert.strictEqual(H.w, 'sniper', '싸우는 중에는 안 바뀐다'); assert(!s.dr.length && !H.ff);
+    r.kill(H, G); assert.deepStrictEqual([String(s.sc), s.ph, G.rsp, s.dr.length], ['1,0', 'live', 0, 0]); const rs = G.rs || 0, far = () => Math.hypot(G.x - H.x, G.y - H.y);
+    r.go(QK.WAIT + 1000); assert(G.al && G.rs === rs + 1 && G.hp === 100 && G.ar === 50 && G.w === 'rifle'); assert(far() > 400, '적 바로 옆에서 태어남 ' + far()); assert(!sb.inWall(s, G.x, G.y, 14, G.z));
+    G.safe = r.t + 1000; sb.hurt(s, H, G, 50, 'rifle', 'body', r.t); assert.strictEqual(G.hp + G.ar, 150, '보호'); step(s, r.g, {}, [{ t: 'shot', x1: G.x, y1: G.y, x2: H.x, y2: H.y }], r.t); assert.strictEqual(G.safe, 0, '쏘면 보호가 풀린다');
+    r.kill(G, H); r.go(QK.WAIT + 1000); assert.strictEqual(H.w, 'smg', '다음에 태어날 때 고른 총'); sb.hurt(s, null, H, 500, 'burn', 'body', H.safe + 1); assert.strictEqual(String(s.sc), '1,1', '혼자 쓰러지면 점수 없음');
+    // 도중에 온 사람도 바로 태어난다
+    const n = step(s, '', {}, [{ t: 'pick', team: 0, char: 'haze' }], r.t).id; for (let i = 0; i < 8; i++) step(s, n, {}, [], r.t + i), r.go(500); assert(s.pl[n].al && s.pl[n].w === 'rifle');
+    s.end = r.t; r.go(500); assert(s.qk.ot && s.ph === 'live', '비기면 연장'); H.sn = G.sn = 9; r.kill(G, H.al ? H : s.pl[n]); r.go(500); assert.deepStrictEqual([s.ph, s.qk.w], ['end', 1]); r.go(4000); assert(s.ph === 'over', s.ph);
+    assert.deepStrictEqual([s.win, G.rc[0], sb.tally(s).length, G.cnt.w, G.cnt.fb], [1, sb.WIN_CORE / 2, 0, 1, undefined], '코어 절반, 전적에는 안 넣음'); r.go(14000); assert.strictEqual(s.ph, 'lobby');
+    step(s, r.h, {}, [{ t: 'mode', k: '' }, { t: 'ok', on: 1 }], r.t); step(s, r.g, {}, [{ t: 'ok', on: 1 }], r.t); step(s, n, {}, [{ t: 'ok', on: 1 }], r.t); step(s, r.h, {}, [{ t: 'start', map: 'depot' }], r.t); assert(s.ph === 'prep' && s.qk === null && Object.values(s.pl).some(p => p.dv) && H.w === 'pistol' && H.ar === 0, '다음 경기는 원래대로'); }
+  { const r = warm('gg'), { s, H, G } = r; r.go(sb.LINE + QK.PREP + 500); assert.deepStrictEqual([H.w, H.ar, H.u, String(H.sk), s.orb.length], ['rifle', 0, 0, '0,0,0', 0]);
+    for (let i = 0; i < RELAY.length - 1; i++) { assert.strictEqual(H.w, RELAY[i]); r.kill(H, G); assert.strictEqual(H.u, 0); r.go(QK.WAIT + 1000); assert(G.al); } assert.strictEqual(String(s.sc), '9,0');
+    G.safe = 0; Object.assign(G, { x: H.x + 40, y: H.y, hp: 50 }); H.a = 0; r.go(1, [{ t: 'hit', target: r.g, part: 'head' }]); assert(G.al, '칼 차례에는 총이 안 나간다'); const o = r.go(500, [{ t: 'hit', target: r.g, melee: 1 }]); assert.deepStrictEqual([G.al, s.ph, s.qk.w, String(s.sc)], [false, 'end', 0, '10,0']); assert(/완주/.test(s.msg)); assert.strictEqual(o.qk.st[r.h], 10); }
+  { const r = warm('gg'), { s } = r; r.go(sb.LINE + QK.PREP + 500); s.end = r.t; r.go(500); assert(s.qk.ot); r.go(QK.OT + 500); assert.deepStrictEqual([s.ph, s.qk.w], ['end', -1]); r.go(3000); assert.deepStrictEqual([s.ph, s.win, s.msg], ['over', -1, '무승부!']); assert.strictEqual(String(step(s, r.h, {}, [], r.t).rw.slice(1)), '0,0'); }
+  { const r = warm('dm'), { s } = r; r.go(sb.LINE + QK.PREP + 500); r.go(500, [], [{ t: 'bye' }]); r.go(1000); assert.deepStrictEqual([s.ph, s.qk.w], ['end', 0], '상대가 모두 나가면 끝난다'); } // 끝없이 이어지지 않는다
+  for (const f of ['cup', 'mm', 'war']) { const s = newRoom(); s.md = 'dm'; s[f] = f === 'cup' ? sb.newCup(1) : f === 'mm' ? { men: [], st: 1 } : { no: [1, 2], n: ['가', '나'] }; s.pl = { a: { n: 'a', t: 0, c: 'bolt', k: 0 }, b: { n: 'b', t: 1, c: 'arc', k: 0 } }; sb.begin(s, 'depot', 1000); assert.strictEqual(s.qk, null, f + ' 방에서는 빠른 모드가 안 켜진다'); }
+  use(MAPS); QK.MS = 1e5; // 봇끼리: 모든 맵에서 두 모드가 끝까지 간다 (난전은 줄여서)
+  for (const map of Object.keys(MAPS)) for (const k of ['dm', 'gg']) {
+    const s = sb.liveRoom(); let t = 1000, max = 0, n = 0, near = 0, born = 0, seenBy = 0; step(s, '', K, [0, 0, 0, 1, 1, 1].map(team => ({ t: 'bot', team })).concat({ t: 'mode', k }, { t: 'start', map }), t); const was = {};
+    while (s.ph !== 'over' && n++ < 6000) { const a = Date.now(); step(s, '', K, [], t += 100); max = Math.max(max, Date.now() - a);
+      for (const i in s.pl) { const p = s.pl[i]; if ((p.rs || 0) !== (was[i] || 0) && p.al) { was[i] = p.rs; born++; assert(!sb.inWall(s, p.x, p.y, 12, p.z), map + ' 벽 속에서 태어남 ' + [p.x, p.y]); const f = sb.foes(s, p.t); if (f.some(q => Math.hypot(q.x - p.x, q.y - p.y) < 400)) near++; if (f.some(q => sb.clear(s, q.x, q.y, p.x, p.y, (q.z || 0) + 30, (p.z || 0) + 30))) seenBy++; } } }
+    assert.strictEqual(s.ph, 'over', map + ' ' + k); assert(born > 3, map + ' ' + k + ' 처치가 너무 적음 ' + born); assert(near <= Math.max(2, born * 0.05), map + ' 적 옆에서 태어남 ' + near + '/' + born);
+    console.log('빠른 모드 봇 경기(' + map + ', ' + k + '):', String(s.sc), '이긴 팀', s.win, '걸린 시간(초)', Math.round((t - 1000) / 1000), '태어남', born, '가까이', near, '적에게 보이는 자리', seenBy, '자리', sb.qkSpots(s).length, '가장 오래 걸린 한 번', max + 'ms'); }
+  use(MAPS1); QK.MS = 3e5; console.log('빠른 모드 점검 통과');
+}
 { // 화면 코드가 통째로 읽히는가: 같은 이름을 두 번 선언하면 게임이 아예 안 켜진다
   const m = html.indexOf('<script type="module">') + 22, r = require('child_process').spawnSync(process.execPath, ['--input-type=module', '--check', '-'], { input: html.slice(m, html.indexOf('</script>', m)), encoding: 'utf8' });
   assert.strictEqual(r.status, 0, r.stderr.slice(-400));
@@ -1164,7 +1198,7 @@ console.log('규칙 점검 통과');
   ctx.camera.fov = 15; assert.equal(seen(500), 100);
   ctx.camera.fov = 75; ctx.slowWindows = 2; assert.equal(seen(100), 200);
   const f0 = html.indexOf('function frame()'), fr = html.slice(f0, html.indexOf('renderer.render(scene, camera)', f0));
-  assert(!/bakeParts|bakedModel\(|gunModel\((?!GUNX)/.test(fr) && /if \(!playing\(\)\) warmModels\(\)/.test(fr), '교전 중에는 모형을 새로 굽지 않는다');
+  assert(!/bakeParts|bakedModel\(|gunModel\((?!GUNX)/.test(fr) && /if \(!playing\(\) \|\| S\.qk\?\.k === 'dm' && S\.my && !S\.my\.al\) warmModels\(\)/.test(fr), '교전 중에는 모형을 새로 굽지 않는다(난전에서 쓰러져 있는 동안은 굽는다)');
   console.log('캐릭터 모형 거리 조절 점검 통과');
 }
 
@@ -1528,7 +1562,7 @@ console.log('규칙 점검 통과');
       for (const [k, full] of [[1, 250], [6, 500], [11, 1000], [15, 2500]]) { const c = cost(k, 'knife'); assert(c === full || c < full && c >= full / 2); now(c - 1); await no(buy({ op: 'skin', k, w: 'knife' }), 400); now(c); const r = await buy({ op: 'skin', k, w: 'knife' }); assert.deepStrictEqual([r.got, r.bag.c, row.bag.own], [[{ k, w: 'knife' }], 0, { [k + 'knife']: 1 }]); }
       now(9000); const paid = cost(15, 'rifle'), twice = await Promise.allSettled([1, 2, 3].map(() => buy({ op: 'skin', k: 15, w: 'rifle' }))); assert.strictEqual(twice.filter(r => r.value).length, 1); assert.strictEqual(row.bag.c, 9000 - paid, '여러 번 눌러도 한 번만'); row.bag = keep;
     }
-    await buy({ op: 'solo' }); await no(buy({ op: 'solo' }), 400); assert.strictEqual(row.bag.c, 220); row.bag = { ...row.bag, so: [row.bag.so[0], 30, 0] }; await no(buy({ op: 'solo' }), 400);
+    await buy({ op: 'solo' }); await no(buy({ op: 'solo' }), 400); assert.strictEqual(row.bag.c, 220); { const keep = row.bag; row.bag = { ...keep, so: [0, 0, 0] }; assert.strictEqual((await buy({ op: 'solo', q: 1 })).bag.c, 230, '빠른 모드 연습은 절반'); row.bag = keep; } row.bag = { ...row.bag, so: [row.bag.so[0], 30, 0] }; await no(buy({ op: 'solo' }), 400);
     await api.payWins({ hong1: 100 }); assert.strictEqual(row.bag.c, 320); const g = await api.gearOf('hong1'); assert(g.co === 320 && g.own['19rifle'] && (g.no.c21 || row.bag.cs.c21) && !g.no.t2 && !g.no.c102);
     { // 튜토리얼 보상: 계정마다 캐릭터 선택권 한 장, 한 번만. 받은 표시는 화면이 지우지 못한다
       const keep = row.bag, r = await Promise.allSettled([1, 2, 3].map(() => buy({ op: 'tut' }))); assert.strictEqual(r.filter(o => o.value).length, 1); assert.deepStrictEqual([row.bag.pk, row.bag.tk, row.bag.c], [1, 1, keep.c]);

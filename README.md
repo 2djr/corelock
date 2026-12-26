@@ -165,6 +165,7 @@ npm start    # http://localhost:3000
 - `public/market.js`: 저녁 시장 맵의 벽과 바닥 무늬, 시계탑, 큰 바늘, 태엽 열쇠, 3초 문, 담 밖의 지붕
 - `public/park.js`: 놀이공원 맵의 벽 무늬, 회전목마, 열차, 대포, 거울, 무빙워크, 담 밖의 관람차와 롤러코스터
 - `public/secrets.js`: 맵마다 숨은 물건 셋(자리, 글, 실마리, 모형), 뒷이야기, 비밀 수첩. 찾은 것은 `bag.n`의 `sc_맵`에 비트로 적고, 칭호는 `cards.js`의 931번부터. 물건을 고치면 `tools/secretart.js`로 `art/secrets.webp`를 다시 찍는다
+- 빠른 모드(5분 난전 `dm`, 총 릴레이 `gg`): 규칙은 `rules.js`의 "빠른 모드" 묶음(시간 `QK`, 총 순서 `RELAY`), 화면은 `index.html`의 `MODES`와 `S.qk`. 방장이 대기방에서 고르고(`{t:'mode'}`), 대회, 매칭, 클랜전에서는 켜지지 않는다. 혼자 해 보기는 `?solo=1&mode=dm`
 - `public/isle.js`: 고래섬 맵의 무늬(`art/season4-isle.webp`), 갈비뼈와 심장, 밀물, 물살, 숨구멍, 바다유리, 등대, 담 밖의 고래 머리와 꼬리
 - `public/moonfall.js`, `public/solar.js`: 문폴과 태양 불사조 총의 모양, 둘러보기의 조각과 태양, 겉의 셰이더. 모양 자료는 `public/apex.js`(`tools/side.py`가 `docs/skins/`의 새 시안에서 만듦. 레퀴엠은 `tools/apex.py`)
 - `public/moonfin.js`, `public/solarfin.js`: 문폴의 마무리 "중력 붕괴", 태양 불사조의 마무리 "태양의 탄생"과 처치 효과. 진짜 전장을 한 번 그린 뒤 하늘과 빛을 갈아 끼우는 틀은 `public/apexland.js`
