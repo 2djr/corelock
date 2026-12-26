@@ -1708,6 +1708,12 @@ console.log('규칙 점검 통과');
   { const { s, A, B, kill } = room(2, 2); kill(A[0], B[0]); const late = sb.step(s, '', {}, [{ t: 'pick', team: 1, char: 'haze' }], 2000).id; s.pl[late].al = false; assert.strictEqual(kill(A[0], B[1]), [A[0], 1, 2, 0].join(), '도중에 들어온 사람은 빼고 센다'); }
   { const { s, A, B, kill } = room(3, 2); kill(A[0], B[0]); s.ph = 'planted'; const d = kill(A[0], B[1]); if (sb.atkTeam(s) === 0) assert.strictEqual(d, [A[0], 1, 2, 0].join()); else { assert.strictEqual(d, ''); s.end = 2500; } }
   console.log('에이스와 클러치 점검 통과');
+  // 첫 킬, 연속 킬, 복수
+  const { s, A, B } = room(3, 3), hit = (by, q) => { const n = s.ev.length; sb.hurt(s, s.pl[by], s.pl[q], 999, 'rifle', 'body', 2000); return s.ev.slice(n).filter(e => e.t === 'spree').map(e => e.v.join()).join(' '); };
+  assert.strictEqual(hit(A[0], A[1]), '', '우리 편은 세지 않는다'); assert.strictEqual(hit(A[0], B[0]), [A[0], 1, ''].join(), '첫 킬'); assert.strictEqual(hit(A[2], B[1]), '', '한 번뿐'); assert.strictEqual(hit(A[0], B[2]), [A[0], 2, ''].join(), '연속 킬');
+  s.ph = 'end'; s.end = 0; sb.step(s, '', {}, [], 3000); assert.strictEqual(s.ph, 'prep'); s.ph = 'live';
+  assert.strictEqual(hit(B[1], A[1]), [B[1], 1, ''].join(), '라운드마다 다시'); assert.strictEqual(hit(B[0], A[0]), [B[0], 0, A[0]].join(), '다음 라운드에 갚아도 복수'); assert.strictEqual(hit(B[1], A[2]), [B[1], 2, A[2]].join(), '연속 킬이면서 복수');
+  console.log('첫 킬, 연속 킬, 복수 점검 통과');
 }
 // 소리: 코드가 트는 이름이 모두 있는지, 캐릭터마다 시전 소리가 넷인지, 설치·해체 소리 신호가 규칙대로 나가는지
 {
@@ -1719,7 +1725,7 @@ console.log('규칙 점검 통과');
   for (const [n, s] of Object.entries(g.SND)) assert(g.ROOM[s[1]] && s[0] < (n.startsWith('x_') ? 8 : 6) && (s.length === 6 || s.length === 7 && s[6].every(([a, b]) => a < b && b < s[0])), n); // x_: 초월 총의 긴 소리. 일곱째 칸은 정적
   // 소리 설정: 갈래마다 맞게 나뉘고, '장치·알림'에는 아래 것만 남는다(새 소리를 넣고 갈래를 빠뜨리면 여기서 걸린다)
   for (const [n, k] of [['g_rifle', 'gun'], ['bolt', 'gun'], ['step1', 'step'], ['c_boltX', 'skill'], ['boom', 'skill'], ['x_moonfin', 'skin']]) assert(g.SND[n] && g.sndKind(n) === k, n);
-  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'ace beep beep2 bigbell blast blizzard buy calm cannon carousel clutch coins collapse creak defused defusing door flicker gust handgo handtick inhale lose mark mirror pad planted planting powerdown powerup radio ready round shard snapdoor spout train trainbell ui well win wind');
+  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'ace beep beep2 bigbell blast blizzard buy calm cannon carousel clutch coins collapse creak defused defusing door first flicker gust handgo handtick inhale lose mark mirror multi pad planted planting powerdown powerup radio ready revenge round shard snapdoor spout train trainbell ui well win wind');
   console.log('소리 점검 통과');
 }
 { // 조준점: 어떤 값이든 80칸 그림 안에 들어가고, 십자의 틈이 가운데를 사이에 두고 똑같다. T자는 위 줄이 없다

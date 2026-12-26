@@ -400,7 +400,7 @@ function mapIds() { return Object.keys(MAPS).filter(function (k) { return !(GEO 
 function begin(s, want, now) { // 경기 시작. 없는 맵이나 빈 값이면 아무 맵이나
   var ids = mapIds(); s.map = ids.indexOf(want) >= 0 ? want : ids[Math.floor(Math.random() * ids.length)];
   s.sc = [0, 0]; s.ls = [0, 0]; s.rd = 0; s.gid = now; s.gap = [0, 0]; s.vs = 0; s.gone = []; s.men = [[], []]; s.du = {}; s.past = null;
-  for (var j in s.pl) { s.pl[j].ok = 0; s.pl[j].rc = null; s.pl[j].k = 0; s.pl[j].zk = {}; s.pl[j].d = 0; s.pl[j].as = 0; s.pl[j].sn = s.pl[j].hn = 0; s.pl[j].hw = 1; s.pl[j].cr = START_CR; s.pl[j].run = 0; s.pl[j].w = 'pistol'; s.pl[j].wk = s.pl[j].o = null; s.pl[j].u = 0; s.pl[j].ar = 0; s.pl[j].sk = null; }
+  for (var j in s.pl) { s.pl[j].ok = 0; s.pl[j].rc = null; s.pl[j].k = 0; s.pl[j].zk = {}; s.pl[j].d = 0; s.pl[j].nem = null; s.pl[j].as = 0; s.pl[j].sn = s.pl[j].hn = 0; s.pl[j].hw = 1; s.pl[j].cr = START_CR; s.pl[j].run = 0; s.pl[j].w = 'pistol'; s.pl[j].wk = s.pl[j].o = null; s.pl[j].u = 0; s.pl[j].ar = 0; s.pl[j].sk = null; }
   startRound(s, now); // 캐릭터는 대기실에서 고르고, 시작하면 바로 1라운드 준비 시간
 }
 function quit(s, p, now) { if (p.t != null && s.ph !== 'lobby' && s.ph !== 'over') { seat(s, 0); if (p.acct) (s.gone = s.gone || []).push(record(s, p)); } dropDevice(s, p, now); } // 경기 중에 나간 사람: 쏜 횟수와 기록을 남기고 들고 있던 장치를 떨어뜨린다
@@ -483,12 +483,13 @@ function wound(s, by, q, dmg, src, part, now) { // 줄일 것을 다 줄인 피�
   if (by && by.t !== q.t) {
     if (fk === REQUIEM) { ct(s, by, 'rq'); by.rq = Math.min(999999, (by.rq || 0) + 1); }
     ct(s, by, 'k'); ct(s, by, gun ? 'k_' + src : 'ks'); if (part === 'head') ct(s, by, 'hs'); if (last) ct(s, by, 'fin'); if (!by.al) ct(s, by, 'gh'); else if (by.hp <= 20) ct(s, by, 'low');
-    if (WEAPONS[src] && Math.hypot(q.x - by.x, q.y - by.y) >= 900) ct(s, by, 'far'); if (s.fb !== s.sp) { s.fb = s.sp; ct(s, by, 'fb'); }
+    if (WEAPONS[src] && Math.hypot(q.x - by.x, q.y - by.y) >= 900) ct(s, by, 'far'); var first = s.fb !== s.sp; if (first) { s.fb = s.sp; ct(s, by, 'fb'); }
     for (k in s.pl) if (s.pl[k] === q) break; // k: 쓰러진 사람의 번호
-    if (by.nem === k) { by.nem = null; ct(s, by, 'rg'); } if (byId != null) q.nem = byId; // 되갚기
+    var back = by.nem === k; if (back) { by.nem = null; ct(s, by, 'rg'); } if (byId != null) q.nem = byId; // 되갚기
     if (by.al && q.won3 && now - q.won3 <= 3000) ct(s, by, 'tr'); by.won3 = now; q.won3 = 0; // 방금 우리 편을 쓰러뜨린 적
     if (s.ph === 'planted') ct(s, by, 'pk'); if (WEAPONS[src] && Math.hypot(q.x - by.x, q.y - by.y) <= 130) ct(s, by, 'nr');
     by.rk = (by.rk || 0) + 1; if (by.rk > 1 && by.rk < 6) ct(s, by, 'm' + by.rk);
+    if (byId != null && (first || back || by.rk > 1)) s.ev.push({ q: ++s.seq, t: 'spree', by: '', v: [byId, first || by.rk > 1 ? by.rk : 0, back ? k : ''] }); // [누구, 이번 라운드 몇 번째 처치(1은 라운드의 첫 킬, 0은 복수만), 되갚은 상대]
   }
   q.dm = null; q.kb = by && by !== q ? byId : null;
   say(s, (by ? by.n : '?') + (helps.length ? ' + ' + helps.join(', ') : '') + ' ▸ ' + q.n + (part === 'head' ? ' (머리)' : '') + (by === q ? ' (자기 스킬)' : by && by.t === q.t ? ' (우리 편)' : '') + (prize ? ' · 현상금 +' + prize : ''), now);
