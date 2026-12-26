@@ -10,7 +10,7 @@
   html, body { margin: 0; height: 100%; background: #0b0f17; color: #e8edf5; font-family: "Pretendard Variable", "Noto Sans KR", sans-serif; overflow: hidden; }
   #boot { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; background: #0b0f17; text-align: center; } #boot b { font-size: 34px; } #boot p { margin: 0; color: #a9c0cc; } #boot i { width: min(320px, 70vw); height: 6px; background: #1b2a38; } #boot s { display: block; width: 0; height: 100%; background: #78ffdb; transition: width .2s; } #boot button { padding: 12px 26px; border: 0; background: #78ffdb; color: #06202a; font: inherit; font-weight: 700; cursor: pointer; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-  #h, #touch, #quick { transition: opacity .3s; } body.apex #h, body.apex #touch, body.apex #quick { opacity: 0; } /* 초월 마무리에는 글자를 얹지 않는다 */
+  #h, #touch, #quick { transition: opacity .3s; } body:is(.apex,.last) :is(#h,#touch,#quick) { opacity: 0; } /* 초월 마무리에는 글자를 얹지 않는다 */
   body.play:not(.shopping) #c { cursor: none; } /* 고정이 안 되는 환경에서도 경기 화면 위에서는 커서를 숨긴다 */
   #h { pointer-events: none; }
   #gloom { position: fixed; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse 62% 74% at 50% 54%, #02050e22 0, #02050e8c 48%, #02050eea 100%); } #gloom.storm { background: radial-gradient(ellipse 70% 80% at 50% 50%, transparent 30%, var(--c) 130%); } /* 정전과 날씨: 3D 화면 위, 글자 아래 */
@@ -54,7 +54,7 @@
   #prize { margin-top: 18px; border-top: 1px solid #8ccac544; padding-top: 14px; } #prize .no { color: #ffb3ad; font-size: 14px; margin: 6px 0; } #pzPay { padding: 13px 20px; font-size: 16px; } #admin #pzId { flex: 1; min-width: 0; } #prize .cteam button { padding: 2px 8px; font-size: 12px; } #cup .my.warn { margin-top: 10px; border-color: #ffd166; font-size: 15px; } #cup .warn button { display: block; margin-top: 10px; }
   #cup .my { padding: 14px 16px; background: #0b2a38e6; border-left: 4px solid #7df4e5; } #cup .my small { color: #a0beca; font-size: 13px; } #cup .my b { display: block; font-size: 26px; } #cup .my p { margin: 6px 0 0; font-size: 15px; } #cup h3 { margin: 16px 0 8px; font-size: 14px; color: #7df4e5; } #panel #cup .tpick { display: grid; gap: 6px; } #panel #cup .tpick button { display: flex; justify-content: space-between; padding: 10px 14px; background: #88c3df19; border: 1px solid #91cadd55; } #panel #cup .tpick .on { background: #cefff3; color: #071927; } #panel #cup .see { width: 100%; padding: 14px; margin-top: 12px; background: #ff5345; color: #fff; font-size: 16px; font-weight: 900; }
   /* 대회 관전: 중계 창(TV), 관리자 조종 창, 쉬는 학생이 같은 화면을 쓴다. --u가 글자 단위라 큰 화면에서는 저절로 커진다 */
-  #tv, #tvB { --u: min(1vh, .6vw); position: fixed; inset: 0; z-index: 3; font-size: calc(var(--u) * 2.1); font-variant-numeric: tabular-nums; } #tv[hidden], #tvB[hidden], #tvgo[hidden], #tv [hidden] { display: none !important; } #tv * { box-sizing: border-box; } #tv { pointer-events: none; } #tv button { pointer-events: auto; } body.apex #tv, body:has(#pcards.line) #tv { visibility: hidden; }
+  #tv, #tvB { --u: min(1vh, .6vw); position: fixed; inset: 0; z-index: 3; font-size: calc(var(--u) * 2.1); font-variant-numeric: tabular-nums; } #tv[hidden], #tvB[hidden], #tvgo[hidden], #tv [hidden] { display: none !important; } #tv * { box-sizing: border-box; } #tv { pointer-events: none; } #tv button { pointer-events: auto; } body:is(.apex,.last) #tv, body:has(#pcards.line) #tv { visibility: hidden; }
   #tv .top { position: absolute; top: 0; left: 50%; transform: translateX(-50%); display: flex; align-items: stretch; font-weight: 900; white-space: nowrap; text-shadow: 0 1px 3px #000a; } #tv .top > b { width: calc(var(--u) * 27); padding: 0 calc(var(--u) * 2); background: #051720e6; border-top: calc(var(--u) * .7) solid var(--c); font-size: calc(var(--u) * 3.3); line-height: calc(var(--u) * 6.8); overflow: hidden; text-overflow: ellipsis; } #tv .top > b:first-child { text-align: right; } #tv .top > i { min-width: calc(var(--u) * 8); background: var(--c); color: #071927; text-shadow: none; font-style: normal; font-size: calc(var(--u) * 5.6); line-height: calc(var(--u) * 7.5); text-align: center; }
   #tv .clk { width: calc(var(--u) * 18); background: #051720f2; text-align: center; } #tv .clk b { display: block; font-size: calc(var(--u) * 4.4); line-height: calc(var(--u) * 4.7); } #tv .clk small { font-size: calc(var(--u) * 1.9); line-height: calc(var(--u) * 2.4); color: #b9d7da; } #tv .clk.hot b, #tv .clk.hot small { color: #ff776c; }
   #tv .side { position: absolute; bottom: calc(var(--u) * 3); width: calc(var(--u) * 33); display: grid; gap: calc(var(--u) * .8); } #tv .side.l { left: calc(var(--u) * 2); } #tv .side.r { right: calc(var(--u) * 2); }
@@ -422,6 +422,11 @@ body.touch #labhit{right:auto;left:184px;top:214px;width:190px;padding:5px 9px;f
 #labSk{position:sticky;top:-26px;z-index:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:0 0 16px;padding:12px 0;background:#051720}#labSk button{padding:10px 13px;text-align:left;font-size:13.5px;line-height:1.4;color:#c3d3da;border-color:#ff8a7a88;word-break:keep-all}#labSk b{display:block;font-size:17px;color:#fff}@media (max-height:560px){#labSk{grid-template-columns:repeat(4,1fr)}#labSk small{display:none}#labSk button{min-height:48px;padding:6px 10px}}
 #touch .bend{width:72px;height:72px;background:#ffd166;color:#1c1500;font-weight:700;z-index:6}body:not(.bend) #touch .bend,body:not(.car) #touch .dd{display:none}
 body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labshot{right:auto;left:184px;top:214px;width:190px;padding:5px 9px}body.touch #labshot b{font-size:15px}
+/* 결승점 느린 화면: 위아래 검은 띠와 이름. 시작할 때 잠깐 어두워진다 */
+#last{position:fixed;inset:0;pointer-events:none;display:none;z-index:4;color:#fff;text-align:center;--b:clamp(44px,12vh,120px)}#last.on{display:block}
+#last::before,#last::after,#last i{content:"";position:absolute;left:0;right:0;background:#04070d}#last::before{top:0;height:var(--b);animation:lastTop .45s both}#last::after{bottom:0;height:var(--b);animation:lastLow .45s both}#last i{inset:0;animation:lastDim .4s both}
+#last div{position:absolute;z-index:1;left:0;right:0;bottom:0;height:var(--b);display:flex;align-items:center;justify-content:center;gap:clamp(14px,2.4vw,34px);animation:lastIn .4s .25s both}#last h2{margin:0;font-size:clamp(20px,4.6vh,46px);font-weight:900;color:#ffd166;white-space:nowrap}#last p{margin:0;font-size:clamp(14px,2.6vh,25px);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#last em{font-style:normal;margin:0 .5em;color:#9fb4c4}
+@keyframes lastTop{from{transform:translateY(-100%)}}@keyframes lastLow{from{transform:translateY(100%)}}@keyframes lastDim{0%{opacity:1}100%{opacity:0}}@keyframes lastIn{from{opacity:0}}
 /* 에이스와 클러치: 문장(feat.js)은 화면 위쪽 32% 자리에, 글자와 그 사람의 카드는 그 아래에 */
 #feat{position:fixed;inset:0;pointer-events:none;display:none;z-index:4;color:#fff;text-align:center;--c:#ffd166;--g:linear-gradient(180deg,#fffbe6 18%,#ffd977 46%,#c9780f 54%,#ffe9a6 86%)}#feat.on{display:block;animation:ftOut .35s calc(var(--life) - .35s) both}
 #feat.k2{--c:#74f0ff;--g:linear-gradient(180deg,#fff 18%,#b6f8ff 46%,#2399b4 54%,#dcfdff 86%)}
@@ -486,7 +491,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <canvas id="c"></canvas><div id="gloom"></div><canvas id="h"></canvas>
 <div id="pcards" aria-hidden="true"></div><div id="won" role="status"><small></small><b></b></div>
 <div id="fin"><i></i><div><b>마무리</b><p><span id="finName"></span><em id="finSkin"></em></p></div></div>
-<div id="feat" role="status"></div>
+<div id="feat" role="status"></div><div id="last" role="status"><i></i><div><h2>마지막 처치</h2><p></p></div></div>
 <div id="touch">
   <div id="stick"><i></i></div>
   <button class="big" data-k="fire" style="right:30px;bottom:150px">사격</button>
@@ -668,6 +673,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <script>if (/[?&]solo=1/.test(location.search)) document.write('<script src="rules.js"><\/script>'); // AI와 연습: 규칙을 브라우저로 받아 서버 없이 혼자 돌린다 (다른 방에 영향 없음)</script>
 <script defer src="cards.js"></script>
 <script defer src="feat.js"></script>
+<script defer src="lastkill.js"></script>
 <script defer src="season.js"></script>
 <script defer src="story.js"></script>
 <script defer src="bios.js"></script>
@@ -5259,6 +5265,7 @@ function apply(r) {
     if (e.t === 'kfx') { const s = SKINS[e.v[2] - 1]; if (s?.t) { // 일반 등급은 무늬뿐
       fx.push({ v: ['kfx', ...e.v], t: now }); const n0 = s.snd || [520 + e.v[2] * 30, 780 + e.v[2] * 30, 'triangle'], p = { x: e.v[0], y: e.v[1] }, v = Math.max(0, 1 - dist(me, p) / 900); if (s.t === 5) cry(e.v[2], .35 * v, panOf(p)); for (let i = 0; i < 1 + Math.min(3, s.t); i++) chime(n0[0] * (1 + i * .3), (.35 + s.t * .08) * v, panOf(p), i * .07); } continue; } // 스킨 처치 효과
     if (e.t === 'fin') { startFin(e.v); continue; } // 막킬
+    if (e.t === 'last') { if (!tut && !SAGA) lastQ = { v: e.v, t: now }; continue; } // 결승점
     if (e.t === 'feat') { if (!tut && !SAGA) featQ = { v: e.v, t: now }; continue; } // 에이스, 클러치
     if (e.t === 'work') { workSound(e.by, e.v); continue; }
     if (e.t === 'mark') { showMark(e.v[0], e.v[1]); continue; }
@@ -5907,7 +5914,7 @@ function countTick(r, now) {
     loadBag(); ctDirty = false; store('ct', seenCt);
     if (S.ph === 'over' || S.ph === 'lobby') saveBag(); else { store(bagKey(), bag); if (acct) { acct.up = 1; store('acct', acct); } } // 계정에는 경기가 끝날 때 올린다. 그 전에 나가면 다음에 들어올 때 올라간다
   }
-  if (now > wonOff && !$('reveal').classList.contains('open') && !finNow && !featQ && !featNow && (wonQ.length || wonOff)) { const o = wonQ.shift(), el = $('won'); wonOff = o ? now + 3400 : 0; el.className = o ? 'on' : ''; if (!o) return;
+  if (now > wonOff && !$('reveal').classList.contains('open') && !finNow && !featQ && !featNow && !lastQ && (wonQ.length || wonOff)) { const o = wonQ.shift(), el = $('won'); wonOff = o ? now + 3400 : 0; el.className = o ? 'on' : ''; if (!o) return;
     el.style.setProperty('--c', TIERS[o.t].c); el.querySelector('small').textContent = (o.prize ? '대회 칭호 획득' : '도전 과제 달성') + (wonQ.length ? ' · ' + wonQ.length + '개 더' : ''); el.lastChild.textContent = '칭호 “' + o.n + '”'; if (el.children.length > 2) el.firstChild.remove(); el.prepend(badge(o)); play('coins'); }
 }
 function cardTick(now) { // 서버 답이 올 때마다
@@ -5920,8 +5927,8 @@ function cardTick(now) { // 서버 답이 올 때마다
     if (on && S.ph === 'over') { const o = bestOf(); showCards('mvp', 0, cardOf(o, true, '최우수 선수')); }
   }
   const by = S.my?.t != null && !S.my.al && S.ph !== 'over' && S.ph !== 'prep' && S.kb || null;
-  if (by !== killBy && !finNow && !featQ && !featNow) { killBy = by; const o = S.roster.find(o => o.id === by); if (o) showCards('kill', KILL_MS, labeled('나를 쓰러뜨린 상대', cardOf(o, true, CHARS[o.c].name))); else if ($('pcards').className === 'kill') showCards(); }
-  if (finNow && $('pcards').className === 'kill') { showCards(); killBy = null; } // 마무리 장면을 가리지 않고, 끝난 뒤에 다시 보여 준다
+  if (by !== killBy && !finNow && !featQ && !featNow && !lastQ) { killBy = by; const o = S.roster.find(o => o.id === by); if (o) showCards('kill', KILL_MS, labeled('나를 쓰러뜨린 상대', cardOf(o, true, CHARS[o.c].name))); else if ($('pcards').className === 'kill') showCards(); }
+  if ((finNow || lastNow) && $('pcards').className === 'kill') { showCards(); killBy = null; } // 마무리 장면을 가리지 않고, 끝난 뒤에 다시 보여 준다
   if (now > cardOff) { cardOff = Infinity; showCards(); }
 }
 // ---- 친구와 클랜: 서버의 social.js와 짝. 할 일을 보내면 지금 상태 전체(soc)가 돌아와 다시 그린다. 이름은 다른 사람이 적은 글이라 textContent로만 넣는다 ----
@@ -6701,6 +6708,7 @@ const SND = {
   // 라운드와 장치
   shard: [1, 'hall', 0.2, 1.4, 0.24, k => { k.f(0, 0.5, 0.7, 988, 2.76, 2.2); k.o(0, 0.4, 0.3, 2960); k.n(0, 0.02, 0.6, 'highpass', 3200); k.hit(0, 0.7, 95, 0.14); k.spk(0.02, 0.35, 0.16, 7, 3000, 8000); }], // 에이스와 클러치: 조각 하나가 부딪는 소리. 갈수록 높게 튼다
   ace: [3, 'hall', 0.36, 1.5, 0.3, k => { k.wh(0, 0.2, 0.6, 500, 6000, 1); k.boom(0.16, 0.6, 0.8); for (const s of [3, 7, 10, 15]) k.saw(0.16, 1.5, 0.34, NT(s - 12), NT(s - 12), 5200, 700, 0.008); k.bell(0.18, 0.5, [NT(3), NT(10), NT(15), NT(19), NT(22)], 1.2, 0.09); k.ah(0.2, 2, 0.5, [NT(-9), NT(-2), NT(3)], 0.15, 1.1); k.spk(0.3, 1.5, 0.12, 26); }],
+  final: [4.2, 'hall', 0.36, 1.5, 0.3, k => { k.wh(0, 0.85, 0.9, 5200, 180, 0.8, -0.4, 0.4); k.o(0.1, 0.8, 0.5, 220, 46, 'sine', 0.05); for (const [t, v] of [[0.8, 0.8], [1.2, 1]]) heart(k, t, v); k.hit(0.8, 0.5, 120, 0.14); k.wh(0.86, 0.68, 0.7, 700, 3400, 2.4, -0.7, 0.2); k.boom(1.55, 1.1, 1.2); k.hit(1.55, 1.2, 54, 0.5); k.clk(1.55, 0.9, 1700); k.pad(1.7, 2, 0.4, [NT(-21), NT(-14), NT(-9), NT(-5)], 0.5, 1500); }], // 결승점: 시간이 느려지고, 총알이 날아가고, 1.55초에 맞는다(lastkill.js의 HIT)
   clutch: [2.8, 'hall', 0.34, 1.5, 0.3, k => { k.wh(0, 0.18, 0.6, 5000, 500, 1); k.clk(0.12, 1.2, 1500); k.clk(0.17, 1, 1100); k.hit(0.16, 1.1, 58, 0.5); for (const s of [0, 7, 12]) k.saw(0.16, 1.4, 0.34, NT(s - 14), NT(s - 14), 3600, 420, 0.008); k.bell(0.24, 0.5, [NT(10), NT(17), NT(22)], 1.3, 0.16); k.pad(0.2, 1.9, 0.4, [NT(-14), NT(-7), NT(-2), NT(2)], 0.08, 2600); }],
   round: [1.8, 'hall', 0.3, 1.5, 0.27, k => { k.hit(0, 1, 60, 0.4); k.saw(0, 0.9, 0.5, NT(-12), NT(-12), 3000, 300, 0.005); k.saw(0.18, 1, 0.5, NT(-5), NT(-5), 3400, 300, 0.005); k.bell(0.18, 0.3, [NT(7), NT(12)], 0.8, 0.02); }],
   win: [3, 'hall', 0.35, 1.3, 0.28, k => { for (const [t, s] of [[0, 0], [0.16, 4], [0.32, 7], [0.5, 12]]) { k.saw(t, t > 0.4 ? 1.5 : 0.35, 0.4, NT(s - 9), NT(s - 9), 4200, 600, 0.006); k.bell(t, 0.3, [NT(s + 3)], 0.9); } k.hit(0.5, 1, 65, 0.4); k.pad(0.5, 1.8, 0.5, [NT(-9), NT(-5), NT(-2), NT(3)], 0.03, 3000); k.spk(0.55, 1.2, 0.1, 18); }],
@@ -7100,7 +7108,7 @@ function worldSound(now) { // 서버에서 새 상태가 올 때마다: 새로 �
     const won = seeing() ? true : !my || my.t == null ? null : (S.msg || '').startsWith(teamCall(my.t) + ' '), /* 관전하는 화면에서는 어느 팀이 이겨도 이긴 소리 */ mine = won && !seeing(), boom = /폭발/.test(S.msg || '');
     if (S.ph === 'live' && phWas === 'prep') play('round', 0.8);
     if (S.ph === 'planted' && S.dev) play('planted', devVol(S.dev), panOf(S.dev));
-    if (S.ph === 'end') { const d = devWas || me; if (phWas === 'planted' && /해체/.test(S.msg || '')) play('defused', devVol(d), panOf(d)); if (boom) play('blast', Math.max(0.35, devVol(d)), panOf(d)); if (won != null) { if (!(featQ && !finNow)) play(won ? 'win' : 'lose', 0.6, 0, { at: phWas === 'planted' ? 2 : 0.6, rate: 1.12 }); if (mine) CHAMP.win(); } }
+    if (S.ph === 'end') { const d = devWas || me; if (phWas === 'planted' && /해체/.test(S.msg || '')) play('defused', devVol(d), panOf(d)); if (boom) play('blast', Math.max(0.35, devVol(d)), panOf(d)); if (won != null) { if (!(featQ && !finNow) && !lastQ) play(won ? 'win' : 'lose', 0.6, 0, { at: phWas === 'planted' ? 2 : 0.6, rate: 1.12 }); if (mine) CHAMP.win(); } }
     if (S.ph === 'over' && won != null) { play(won ? 'win' : 'lose', 1, 0, { rate: 0.94 }); if (mine) CHAMP.win(); }
   }
   for (const [id, w] of works) { const q = others.get(id); if (!q || S.ph !== w.ph || Math.hypot(q.tx - w.x, q.ty - w.y) > 25) { w.s?.stop(); works.delete(id); } } // 하다가 죽거나 자리를 뜨면 끊긴다
@@ -7243,6 +7251,41 @@ function featShow(now) {
   el.className = ''; el.replaceChildren(); add('h2', ['', '에이스', '클러치', '에이스 클러치'][kind]); const p = add('p', ''); nameIn(p, o); const em = document.createElement('em'); em.textContent = [kind & 1 && ` 혼자서 ${n}명 모두 처치`, kind > 1 && ` 1 대 ${vs} 승리`].filter(Boolean).join(' ·'); p.append(em); el.append(cardOf(o, true, CHARS[o.c].name));
   el.style.setProperty('--b', b + 's'); el.style.setProperty('--life', FEAT.len(featNow.n) + 's'); void el.offsetWidth; el.className = 'on k' + kind;
   for (let i = 0; i < featNow.n; i++) play('shard', .75, 0, { at: FEAT.hitAt(i), rate: 2 ** ([0, 2, 4, 7, 9][i + 5 - featNow.n] / 12) }); play(kind & 1 ? 'ace' : 'clutch', .98, 0, { at: b - .16 }); if (kind === 3) play('clutch', .45, 0, { at: b - .16 });
+}
+// 결승점 느린 화면: 경기를 끝낸 처치를 테이프(lastkill.js)에서 다시 튼다. 마무리와 에이스가 있으면 그 뒤에 나오고, 경기 끝 화면이 뜰 때까지 이어진다
+const LAST = window.lastKill; let lastQ = null, lastNow = null; // lastQ: { v: [처치한 사람, 쓰러진 사람], t: 들은 때 }. 이 라운드가 끝날 때까지 남는다
+function lastTape(now) { // 모두의 자리를 적는다
+  if (S.ph === 'prep') return LAST.clear(); if (S.pz || !(playing() || S.ph === 'end') || lastQ && now - lastQ.t > 900 || !LAST.due(now)) return;
+  const men = {}; for (const [id, q] of others) men[id] = [q.x, q.y, q.z || 0, q.va ?? q.a, q.pi || 0, q.cz ? 1 : 0, q.w, q.sk]; if (S.my?.al && S.my.t != null) men[myId] = [me.x, me.y, me.z, yaw, pitch, me.cr ? 1 : 0, S.my.w, S.my.sk]; LAST.rec(now, men);
+}
+function lastOff() { for (const g of lastNow?.men.values() || []) dropModel(g); lastNow = null; $('last').className = ''; document.body.classList.remove('last'); }
+function lastTick(now) { // 틀 차례인지 본다. 도는 중이면 참
+  if (S.ph !== 'end') { if (lastNow) lastOff(); lastQ = null; return false; }
+  if (!lastQ || lastQ.no || lastNow || finNow || featQ || featNow || now - lastQ.t < 900) return !!lastNow;
+  const [by, who] = lastQ.v, c = LAST.cut(by, who, lastQ.t), of = id => S.roster.find(o => o.id === id), A = of(by), B = of(who); if (!c || !A || !B) { lastQ.no = 1; return false; }
+  const men = new Map(); for (const id of c.ids) { const o = of(id), p = LAST.look(id, c.t)?.p; if (!o || !p) continue; const g = makeModel({ ...o, w: p[6], sk: p[7] }); g.userData.tag.visible = false; men.set(id, g); }
+  const v = c.hit?.v, b = LAST.look(who, c.t).p, a = LAST.look(by, c.t)?.p, h = v ? Math.max(b[2] + 8, Math.min(b[2] + 40, v[5] ?? b[2] + 26)) : b[2] + 26, from = v ? [v[0], v[1], v[4] ?? (a ? a[2] : b[2]) + 24, 1] : a && [a[0], a[1], a[2] + 30, 0];
+  lastNow = { t: now, c, by, who, men, from, to: [b[0], b[1], h], col: SKINS[c.hit?.k - 1]?.c[3] || '#ffd27a', cam: LAST.path(from, [b[0], b[1], h], b[2], lastRoom(b[2]), calmEye), was: LAST.clock(0) };
+  const p = $('last').querySelector('p'), em = document.createElement('em'), n1 = document.createElement('span'), n2 = document.createElement('span'); nameIn(n1, A); nameIn(n2, B); em.textContent = '▸'; p.replaceChildren(n1, em, n2); $('last').className = 'on'; document.body.classList.add('last'); if ($('pcards').className === 'kill') showCards(); play('final', .95); return true;
+}
+const lastRoom = z => (x, y, a, far) => { const end = openWay(x, y, a, far, hard(z)); for (let d = 0; d < end; d += 14) if (M.floor(x + Math.cos(a) * d, y + Math.sin(a) * d, z) > z + 20) return d; return end; }; // 카메라 앞을 막는 것까지의 거리: 벽과 높은 단
+function lastFrame(now) { // 카메라와 사람들을 그 순간의 자리에 놓고 그린다
+  const n = lastNow, T = (now - n.t) / 1000, g = LAST.clock(T), at = n.c.t + g, step = Math.max(0, g - n.was) / 1000; n.was = g;
+  const { p, at: eye } = n.cam(T); camera.position.set(p[0], M.boxes ? Math.min(p[1], M.ceil(p[0], p[2], n.to[2]) - 5) : Math.max(p[1], M.floor(p[0], p[2]) + 8), p[2]); camera.lookAt(eye[0], eye[1], eye[2]);
+  dyn.clear(); // 지금의 연기와 장판은 그때의 것이 아니니 뺀다
+  for (const [id, m] of n.men) { const dead = id === n.who && g >= 0, o = LAST.look(id, dead ? n.c.t : at); m.visible = !!o; if (!o) continue; const [x, y, z, a, pi, cz, , sk] = o.p, u = m.userData; if (id !== n.who && Math.hypot(p[0] - x, p[2] - y) < 26 && Math.abs(p[1] - z - 25) < 40) m.visible = false; // 카메라가 몸속을 지나가지 않게
+    m.position.set(x, z, y); m.rotation.y = -a; m.rotation.z = 0; u.sil.visible = false; if (id === myId && grows(sk)) zeroWear(id, { sk, rq: S.my?.rq, x, y }, now); detailFor(m);
+    let shotT = 0; for (const s of LAST.shots()) if (s.by === id && s.t - LAST.FLY <= at) shotT = s.t - LAST.FLY; // 총알이 날아가는 만큼 먼저 쏜다
+    if (dead) { dieAnim(m, g); m.position.y += Math.min(1, g / 680) * 3; } else animModel(m, { spd: o.spd > 20 ? o.spd : 0, fwd: o.fwd, side: o.side, cz, pi, air: z - M.floor(x, y, z) > 3, shotT, hitT: 0 }, at, step); }
+  const [x1, y1, h1] = n.to, k = 1 + g / LAST.FLY; if (n.from?.[3] && k > 0 && k < 1) { // 날아가는 총알과 지나온 길. 총구에서 나간다
+    if (!n.muz) { const f = n.men.get(n.by)?.userData.flash; if (f) { n.men.get(n.by).updateMatrixWorld(true); f.getWorldPosition(MUZ); } n.muz = f && Math.hypot(MUZ.x - n.from[0], MUZ.z - n.from[1]) < 60 ? MUZ.toArray() : [n.from[0], n.from[2], n.from[1]]; }
+    const [x0, h0, y0] = n.muz, L = Math.hypot(x1 - x0, y1 - y0), put = (m, c, len, w) => { m.position.set(x0 + (x1 - x0) * c, h0 + (h1 - h0) * c, y0 + (y1 - y0) * c); m.rotation.set(0, -Math.atan2(y1 - y0, x1 - x0), Math.atan2(h1 - h0, L)); m.scale.set(len, w, w); dyn.add(m); };
+    put(addM(unitBox, null, n.col, .4), k / 2, L * k, .35); put(reMesh(tracerGeo, gmat(n.col)), k, 15, 1.7); put(reMesh(tracerGeo, gmat('#fffef4')), k, 11, 1.1); }
+  if (g >= 0 && !n.hit) { n.hit = 1; onLv(n.to[2] - 20, () => emit('spark', 26, { x: x1, y: y1, h: h1 - fl0(x1, y1), v: 70, up: [-10, 70], life: [.35, .8], s: [1.6, .5], c: [n.col, '#ffffff'], g: 60, st: 1 })); }
+  if (g >= 0 && T < LAST.HIT + .5) { const u = (T - LAST.HIT) / .5, m = addM(flatGeo, glowTex, n.col, .95 * (1 - u)); m.scale.setScalar(20 + 34 * u); m.position.set(x1, h1, y1); m.quaternion.copy(camera.quaternion); m.rotateX(P2); dyn.add(m); }
+}
+function lastDraw() { // 지금의 사람들은 감추고 그린 뒤 되돌린다(쓰러진 사람이 지워지지 않게)
+  const hid = [...models.values()].filter(g => g.visible); for (const g of hid) g.visible = false; renderer.render(scene, camera); for (const g of hid) g.visible = true;
 }
 // 신화의 무기고와 뽑기 뒤에 펼치는 하늘: [위에서 아래로 네 색, 안개, 구름빛]
 const SKY = {
@@ -8844,6 +8887,7 @@ function frame() {
   }
   // 다른 사람은 서버에서 온 위치로 부드럽게 따라간다
   for (const q of others.values()) { const k = Math.min(1, dt * 7); q.x += (q.tx - q.x) * k; q.y += (q.ty - q.y) * k; q.a = q.ta; q.pi = (q.pi || 0) + (q.tpi - (q.pi || 0)) * Math.min(1, dt * 14); q.va = (q.va ?? q.a) + Math.atan2(Math.sin(q.a - (q.va ?? q.a)), Math.cos(q.a - (q.va ?? q.a))) * Math.min(1, dt * 14); if (M?.boxes || M?.guns) q.z += (q.tz - q.z) * Math.min(1, dt * 14); }
+  lastTape(now);
   const viewer = alive ? me : others.get(watch);
   const sightWalls = extra.length ? S.br.concat(extra.filter(o=>o.r).map(o=>o.r)) : S.br;
   for (const q of others.values()) {
@@ -8958,6 +9002,7 @@ function frame() {
     const life = v[0] === 'shot' ? fly + 0.25 : v[0] === 'toss' ? 0.3 : v[0] === 'fuse' ? 1 : v[0] === 'mark' ? 4 : v[0] === 'warn' ? v[4] || 3 : v[0] === 'bolt' ? 0.35 : v[0] === 'boom' ? 0.9 : v[0] === 'crush' ? 1.5 : v[0] === 'stop' ? 2 : v[0] === 'flip' ? 1.1 : v[0] === 'scan' ? 1.2 : v[0] === 'kfx' ? KFX_LIFE[SKINS[v[3] - 1].t] : 0.6;
     if (!fx[i].go) { fx[i].go = 1; if (FXHUE[v[0]]) { fxStart(v, fx[i].c); if (v[0] === 'boom') scorch(v[1], v[2], v[3] * .8, boomKind(v[3], fx[i].c) === 'sky' ? ['#4fa8ff', '#e6f6ff'] : v[3] === 170 ? ['#7a1fff', '#e0c8ff'] : ['#ff5a14', '#ffd27a']); } } // 처음 나타날 때 입자를 뿜는다
     if (age > life) { fx.splice(i, 1); continue; }
+    if (v[0] === 'shot' && !fx[i].tape) { fx[i].tape = 1; LAST.shot(t, fx[i].own ? myId : fx[i].by, v.slice(1), fx[i].k); }
     if (v[0] === 'shot') shots.push([fx[i], age, h1, h2]); // 총을 이 장면의 자리에 놓은 뒤에 그린다
     else if (v[0] === 'kfx') skinKill(v[1], v[2], v[3], age, life, fx[i]);
     else if (v[0] === 'mark') { // 위치 핑: 벽 너머로도 보이는 노란 표시 (멀수록 크게 그려 같은 크기로 보인다)
@@ -8993,8 +9038,8 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   } else if (roam) { const [x, y, z, a, p] = freeC; camera.position.set(x, z, y); camera.lookAt(x + Math.cos(a) * Math.cos(p), z + Math.sin(p), y + Math.sin(a) * Math.cos(p)); Object.assign(me, { x, y, z: Math.max(0, z - EYE), vz: 0 }); yaw = a; // 소리도 그 자리에서
   } else { camera.position.set(W / 2, Math.max(H, W / camera.aspect) / 1.45, H / 2 + 1); camera.lookAt(W / 2, 0, H / 2); }
   const hourT = finNow?.sky ? (now - finNow.t) / 1000 : 0, hourFx = hourT && zeroSky(finNow.k); if (hourFx?.shoot && !alive && !others.has(watch)) { camera.position.copy(finNow.eye.position); camera.quaternion.copy(finNow.eye.quaternion); }
-  const cine = hourT ? hourFx.shoot ? hourFx.shoot(finNow, hourT, camera) : hourT > HOUR_IN && hourT < HOUR_OUT : !!finNow && (now - finNow.t > FIN_CUT && apexT(now) < (finNow.apex === 'requiem' ? 5.2 : 5.5) || !finNow.apex && !alive && !others.has(watch)); if (cine) alive = false; // 어디에 있든 모두 같은 장면으로 본다. 볼 눈이 없는 사람은 처음부터
-  finFrame(now, !cine); const fp = alive || others.has(watch) || hold || roam || !!finNow;
+  const last = lastTick(now), cine = hourT ? hourFx.shoot ? hourFx.shoot(finNow, hourT, camera) : hourT > HOUR_IN && hourT < HOUR_OUT : !!finNow && (now - finNow.t > FIN_CUT && apexT(now) < (finNow.apex === 'requiem' ? 5.2 : 5.5) || !finNow.apex && !alive && !others.has(watch)) || last; if (cine) alive = false; // 어디에 있든 모두 같은 장면으로 본다. 볼 눈이 없는 사람은 처음부터
+  finFrame(now, !cine); const fp = alive || others.has(watch) || hold || roam || !!finNow || last;
   scene.fog.far = fp ? 3200 : 1e6; scene.fog.near = fp ? 900 : 1e6 - 1; liveSky(now, dt, fp && !cine); seasonMove(now);
   for (const o of mapGroup.children) if (o.name === 'site') o.visible = !cine && !finNow?.apex && !finNow?.sky; // 거점 글자가 마무리를 가리지 않게
   if (mapGroup.userData.roofs) mapGroup.userData.roofs.visible = fp && !(roam && freeC[2] > WALLH); // 위에서 내려다볼 때는 집 지붕을 걷어 안이 보이게 한다
@@ -9006,7 +9051,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   const seen = !alive && !cine && inEye && others.get(watch) || null; if (eyeId !== (seen && watch)) { eyeId = seen && watch; kick = 0; insT = 0; } // 관전: 이 사람의 손과 총을 그린다
   const hand = seen ? { w: seen.w, knife: !!(seen.hs & 4), ads: !!(seen.hs & 1), sk: seen.hs & 4 ? seen.kk : seen.sk, t: seen.t, c: seen.c, k: seen.k, rq: seen.rq, id: watch, mov: seen.spd > 20, gnd: true, rl: seen.rlT && now >= seen.rlT && now - seen.rlT < seen.rlMs ? 1 - (now - seen.rlT) / seen.rlMs : 0 }
     : { w: me.w, knife: me.knife, ads: alive && aiming(), sk: my && (me.knife ? bag.eq.knife : my.sk), t: my?.t, c: my?.c, k: my?.k, rq: my?.rq, id: myId, mov: me.mov, gnd: me.gnd, rl: Math.max(0, me.rl) / WEAPONS[me.w].rl };
-  const zoom = seen ? hand.ads && hasScope(hand.w) : scoped(), ads = hand.ads, rush = alive && (me.dashT > 0 || me.launchT > 0) ? 8 : 0, fov = cine && finNow?.lens || (ads ? AIMFOV[hand.w] : 75 + rush); // 돌진할 때 시야가 살짝 넓어져 빨라 보인다
+  const zoom = seen ? hand.ads && hasScope(hand.w) : scoped(), ads = hand.ads, rush = alive && (me.dashT > 0 || me.launchT > 0) ? 8 : 0, fov = last ? 52 : cine && finNow?.lens || (ads ? AIMFOV[hand.w] : 75 + rush); // 돌진할 때 시야가 살짝 넓어져 빨라 보인다
   const near = finNow?.f?.q && cine ? 55 * finNow.s : insT && kitOf(+vmKey.slice(-2)) || +vmKey.slice(-2) > 66 ? .7 : 2; /* 초월을 둘러볼 때 손과 까마귀가 눈앞에서 잘리지 않게 */ // 마무리를 찍는 카메라 코앞에 걸리는 등이나 난간은 건너뛴다
   if (camera.fov !== fov || camera.near !== near) { camera.fov = fov; camera.near = near; camera.updateProjectionMatrix(); }
   const gkey = hand.knife ? 'knife' : hand.w, gk = SKINS[hand.sk - 1] ? hand.sk : 0; if (hand.c && gkey + hand.t + hand.c + gk !== vmKey) { viewGun(gkey, hand.t, gk, hand.c); if (seen && eyeGun !== eyeId) drawT = -1e9; } eyeGun = eyeId; // 다른 사람으로 막 바꿨을 때는 꺼내는 동작을 건너뛴다
@@ -9033,9 +9078,10 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   // 쏘는 순간의 총구 불꽃
   const grip = vm.children[0] && !hand.knife && (alive || seen) ? gkey : null; if (grip) flashM.position.copy(vm.worldToLocal(heldMuzzle(grip))); // 불꽃은 반동으로 움직인 총구를 따라간다
   for (const [f, age, h1, h2] of shots) drawShot(f, age, h1, h2, now, grip); M.ref = me.z;
+  if (last) lastFrame(now);
   camera.userData.sky.position.copy(camera.position);
   mapGroup.userData.sortWalls?.(camera.position); VX.flush();
-  if (apexT(now)) APEX.lean = leanEffects, APEX.draw(finNow, apexT(now), scene, camera); else if (finNow?.sky) hourDraw(finNow, Math.max(.001, hourT)); else renderer.render(scene, camera);
+  if (apexT(now)) APEX.lean = leanEffects, APEX.draw(finNow, apexT(now), scene, camera); else if (finNow?.sky) hourDraw(finNow, Math.max(.001, hourT)); else if (last) lastDraw(); else renderer.render(scene, camera);
   warpK += ((alive && S.kit?.warp ? 1 : 0) - warpK) * (1 - Math.exp(-dt * 7)); if (warpK > .02) drawWarp(warpK, now / 1000);
   featShow(now); if (featNow) FEAT.draw(featNow.kind, featNow.n, (now - featNow.t) / 1000, renderer.domElement.width, renderer.domElement.height);
 
