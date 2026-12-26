@@ -9,6 +9,7 @@ const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 // 전적: 아이디와 캐릭터마다 한 줄. pt 숙련도 점수, g 경기, w 승리, k 킬, d 데스, a 도움, sn 쏜 횟수, hn 맞힌 횟수
 const COLS = ['pt', 'g', 'w', 'k', 'd', 'a', 'sn', 'hn'];
 const SIDES = 'CREATE TABLE IF NOT EXISTS sides (map text, day integer, bot boolean, atk integer NOT NULL DEFAULT 0, def integer NOT NULL DEFAULT 0, PRIMARY KEY (map, day, bot))'; // 맵 밸런스: 맵, 날(daily.js dayOf), AI가 섞였는지마다 공격과 수비가 이긴 라운드 수
+const DUELS = 'CREATE TABLE IF NOT EXISTS duels (win text, lose text, n integer NOT NULL, PRIMARY KEY (win, lose))'; // 라이벌: 누가(win) 누구를(lose) 몇 번 쓰러뜨렸는지
 const SORT = { pt: 'pt', w: 'w', kd: 'k::float / greatest(d, 1)', acc: 'hn::float / greatest(sn, 1)' }, MIN_G = 3; // 킬뎃과 명중률 순위는 3경기부터 (한 판만 잘한 사람이 1등이 되지 않게)
 
 function pgStore(url) {
@@ -16,7 +17,7 @@ function pgStore(url) {
   pool.on('error', e => console.error('계정 저장소 연결 끊김:', e.message)); // 쉬던 연결이 끊겨도 게임 서버는 죽지 않는다
   let ready;
   const q = async (sql, v) => {
-    ready = ready || pool.query("CREATE TABLE IF NOT EXISTS accounts (id text PRIMARY KEY, pw text NOT NULL, tok text UNIQUE, bag jsonb NOT NULL DEFAULT '{}', at timestamptz NOT NULL DEFAULT now()); CREATE TABLE IF NOT EXISTS stats (id text, ch text, nm text NOT NULL, " + COLS.map(c => c + ' integer NOT NULL DEFAULT 0').join(', ') + ", at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, ch)); " + D.TABLE + "; " + P.TABLE + "; " + Q.TABLE + "; " + P.SEAL + "; " + Q.SEAL + "; " + M.TABLE + "; " + H.TABLE + "; " + SIDES + "; " + TABLES);
+    ready = ready || pool.query("CREATE TABLE IF NOT EXISTS accounts (id text PRIMARY KEY, pw text NOT NULL, tok text UNIQUE, bag jsonb NOT NULL DEFAULT '{}', at timestamptz NOT NULL DEFAULT now()); CREATE TABLE IF NOT EXISTS stats (id text, ch text, nm text NOT NULL, " + COLS.map(c => c + ' integer NOT NULL DEFAULT 0').join(', ') + ", at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, ch)); " + D.TABLE + "; " + P.TABLE + "; " + Q.TABLE + "; " + P.SEAL + "; " + Q.SEAL + "; " + M.TABLE + "; " + H.TABLE + "; " + SIDES + "; " + DUELS + "; " + TABLES);
     try { await ready; } catch (e) { ready = null; throw e; }
     return pool.query(sql, v);
   };
@@ -30,6 +31,8 @@ function pgStore(url) {
     addStat: r => q(`INSERT INTO stats (id, ch, nm, ${COLS}) VALUES ($1, $2, $3, ${COLS.map((c, i) => '$' + (i + 4))}) ON CONFLICT (id, ch) DO UPDATE SET nm = excluded.nm, at = now(), ${COLS.map(c => `${c} = stats.${c} + excluded.${c}`)}`, [r.id, r.ch, r.nm, ...COLS.map(c => r[c])]),
     addSide: (map, day, bot, a, d) => q('INSERT INTO sides (map, day, bot, atk, def) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (map, day, bot) DO UPDATE SET atk = sides.atk + excluded.atk, def = sides.def + excluded.def', [map, day, bot, a, d]),
     sides: async from => (await q('SELECT map, bot, sum(atk)::int AS atk, sum(def)::int AS def FROM sides WHERE day >= $1 GROUP BY map, bot', [from])).rows,
+    addDuels: rows => q('INSERT INTO duels (win, lose, n) SELECT * FROM unnest($1::text[], $2::text[], $3::int[]) ON CONFLICT (win, lose) DO UPDATE SET n = duels.n + excluded.n', [0, 1, 2].map(i => rows.map(r => r[i]))),
+    duels: async ids => (await q('SELECT win, lose, n FROM duels WHERE win = ANY($1) AND lose = ANY($1)', [ids])).rows,
     stats: async id => (await q(`SELECT ch, ${COLS} FROM stats WHERE id = $1`, [id])).rows,
     rank: async (id, ch, by) => (await q(`WITH t AS (SELECT id, (array_agg(nm ORDER BY at DESC))[1] AS nm, ${COLS.map(c => `sum(${c})::int AS ${c}`)} FROM stats WHERE $2 = '' OR ch = $2 GROUP BY id),
       o AS (SELECT *, rank() OVER (ORDER BY ${SORT[by]} DESC)::int AS n FROM t WHERE ${by === 'pt' ? 'true' : by === 'w' ? 'g > 0' : 'g >= ' + MIN_G})
@@ -103,6 +106,8 @@ function accounts(store, live) {
       const t = Date.parse(d.from + 'T00:00:00+09:00'); return { rows: await store.sides(t ? D.dayOf(t) : 0) };
     },
     addSide: r => again(() => store.addSide(r.map, D.dayOf(Date.now()), r.bot, +r.atk, +!r.atk), '맵 기록'), // r: rules.js sideWon()
+    async addDuels(rows) { if (rows.length) await again(() => store.addDuels(rows), '상대 전적'); }, // rows: rules.js duels()
+    async past(ids) { return Object.fromEntries((await store.duels(ids)).map(r => [r.win + '>' + r.lose, r.n])); }, // 이 사람들끼리의 지난 전적: rules.js s.past
     async rank(d) { // 순위표: 로그인한 사람만 보고, 아이디 대신 게임에서 쓰는 이름을 준다
       const id = await mine(d.tok); if (d.by === 'rr') return { rows: await store.ranks(id) };
       return { rows: await store.rank(id, String(d.ch || ''), Object.hasOwn(SORT, d.by) ? d.by : 'pt') };

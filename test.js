@@ -1367,6 +1367,19 @@ console.log('규칙 점검 통과');
   console.log('맵 밸런스 기록 점검 통과');
 }
 
+{ // 라이벌: 지난 경기까지 다섯 번 넘게 졌고 아직 못 갚은 상대 한 명. 이번 경기의 것을 더해 보여 주고, 아이디는 보내지 않는다
+  const K = { key: sb.ADMIN_KEY }, s = sb.newRoom(), join = (team, char, acct) => { const id = sb.step(s, '', {}, [{ t: 'pick', team, char }], 0).id; Object.assign(s.pl[id], { acct, dev: 'dev' + id }); return id; };
+  const a = join(0, 'bolt', 'kim01'), a2 = join(0, 'iron', 'lee02'), b = join(1, 'lumi', 'park03'), b2 = join(1, 'sona', 'choi04'), P = s.pl, riv = id => { const r = sb.step(s, id, {}, [], 1100).riv; return r && [...r]; };
+  sb.step(s, '', K, [{ t: 'start', map: 'depot' }], 1000); const kill = (x, y) => { s.ph = 'live'; s.end = 1e9; for (const i in P) Object.assign(P[i], { al: true, hp: 100, ar: 0, und: 0 }); sb.hurt(s, P[x], P[y], 500, 'rifle', 'body', 1100); };
+  assert.strictEqual(riv(a), undefined, '지난 전적을 아직 못 읽음'); s.past = { 'park03>kim01': 5, 'choi04>kim01': 4, 'lee02>kim01': 50, 'kim01>choi04': 9, 'park03>lee02': 7, 'lee02>park03': 7 };
+  assert.deepStrictEqual(riv(a), [b, 0, 5]); assert.deepStrictEqual(riv(b2), [a, 4, 9]); for (const i of [a2, b]) assert.strictEqual(riv(i), undefined, '다 갚은 상대와 같은 팀은 라이벌이 아니다');
+  kill(a, b); kill(a, b); kill(b, a); kill(a, a2); assert.deepStrictEqual(riv(a), [b, 2, 6]); s.past['choi04>kim01'] = 12; assert.deepStrictEqual(riv(a), [b2, 9, 12], '가장 많이 진 한 명만');
+  assert(!/kim01|park03|choi04/.test(JSON.stringify(sb.step(s, a, {}, [], 1100))), '아이디가 새어 나감');
+  P[b2].dev = P[a].dev; kill(a, b2); P[b].acct = null; kill(a, b); assert.deepStrictEqual(JSON.parse(JSON.stringify(sb.duels(s))), [['kim01', 'park03', 2], ['park03', 'kim01', 1]], '한 기기의 두 창, 로그인 안 한 사람, 우리 편은 세지 않는다');
+  s.ph = 'lobby'; assert.strictEqual(riv(a), undefined); sb.begin(s, 'depot', 5000); assert.deepStrictEqual([sb.duels(s).length, s.past], [0, null], '새 경기는 처음부터');
+  console.log('라이벌 점검 통과');
+}
+
 (async () => { // 맵 승률은 관리자만 본다
   const got = [], ids = { b: 'boss1', k: 'kim01' }, crypto = require('crypto'), sha = t => crypto.createHash('sha256').update(t).digest('hex');
   const pg = process.env.TEST_DATABASE_URL && require('./accounts').pgStore(process.env.TEST_DATABASE_URL), mem = { addSide: async (...a) => { got.push(a); }, sides: async from => [{ map: 'mill', bot: false, atk: got.filter(g => g[1] >= from && g[3]).length, def: got.filter(g => g[1] >= from && g[4]).length }] };
@@ -1375,6 +1388,10 @@ console.log('규칙 점검 통과');
   for (const atk of [true, true, false]) await api.addSide({ map: 'mill', atk, bot: false });
   assert.deepStrictEqual((await api.sides({ tok: 'b' })).rows, [{ map: 'mill', bot: false, atk: 2, def: 1 }]); assert(!((await api.sides({ tok: 'b', from: '2099-01-01' })).rows[0]?.atk));
   for (const tok of ['k', 'x', undefined]) await assert.rejects(api.sides({ tok }), e => e.code === (tok === 'k' ? 403 : 401)); assert.strictEqual((await api.stats({ tok: 'b' })).boss, true); assert(!JSON.stringify(await api.stats({ tok: 'k' })).includes('boss'));
+  if (pg) { // 라이벌: 상대 전적이 쌓이고, 물어본 사람들끼리의 것만 준다
+    const p = new (require('pg').Pool)({ connectionString: process.env.TEST_DATABASE_URL }); await p.query('DELETE FROM duels'); await p.end(); await api.addDuels([]);
+    await api.addDuels([['kim01', 'park03', 2], ['park03', 'kim01', 1]]); await api.addDuels([['park03', 'kim01', 4], ['park03', 'lee02', 3]]); assert.deepStrictEqual(await api.past(['kim01', 'park03']), { 'kim01>park03': 2, 'park03>kim01': 5 });
+  }
   console.log('맵 승률 보기 점검 통과 (' + (pg ? 'Postgres' : '메모리') + ')');
 })().catch(e => { console.error(e); process.exit(1); });
 

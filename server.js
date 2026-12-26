@@ -32,6 +32,10 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), rules
 const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
 rules.GEO = new Function(page.slice(page.indexOf('// MAPS-BEGIN'), page.indexOf('// MAPS-END')) + '; return MAPS;')();
 
+async function meet(s) { // 라이벌: 이 방 사람들의 지난 상대 전적을 읽는다. 경기가 시작될 때와 경기 중에 누가 들어왔을 때. 끝난 뒤에는 이번 경기가 저장소에 들어가 두 번 세게 되니 읽지 않는다
+  if (s.ph === 'lobby' || s.ph === 'over') return; const gid = s.gid, ids = Object.values(s.pl).map(p => p.acct).filter(Boolean); if (ids.length < 2) return;
+  try { const past = await members.past(ids); if (s.gid === gid && s.ph !== 'over') s.past = past; } catch (e) { console.error('상대 전적 읽기 실패:', e.message); }
+}
 const newRoom = () => { const s = rules.newRoom(); s.nid = crypto.randomInt(4000000) * 1000; return s; }; // 번호를 아무 데서나 시작한다: 1부터면 서버가 다시 켜진 뒤 옛 번호를 대는 사람이 남의 자리에 앉는다
 const rooms = new Map(); // 방 이름 -> { s: 방 상태, at: 마지막으로 쓴 시각 }
 setInterval(() => { for (const [k, r] of rooms) if (Date.now() - r.at > 600000) rooms.delete(k); }, 60000); // 10분간 빈 방은 지움
@@ -87,7 +91,7 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', (ws, req) =>
       if (key.startsWith('p-m') && !rooms.has(key)) return reply('{"gone":1}'); // 끝나서 없어진 매칭 방
       if (!rooms.has(key)) { if (rooms.size >= 200) return ws.close(); rooms.set(key, { s: newRoom() }); rooms.get(key).s.free = key.startsWith('p-'); } // p-로 시작하는 방은 학생끼리 여는 팀 연습방
       const r = rooms.get(key); r.at = Date.now();
-      const was = r.s.ph, out = rules.step(r.s, id, me || {}, Array.isArray(evs) ? evs.slice(0, 50) : [], r.at);
+      const was = r.s.ph, gid = r.s.gid, out = rules.step(r.s, id, me || {}, Array.isArray(evs) ? evs.slice(0, 50) : [], r.at);
       if (r.s.side) { if (members) members.addSide(r.s.side); r.s.side = null; }
       delete r.s.log; if (r.old || r.wait) gather(r, ws, out);
       if (members) {
@@ -97,11 +101,12 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', (ws, req) =>
             const a = await members.whois(who.tok); if (p.tok !== who.tok) return; if (key === 'main') p.rate = a ? await members.rateOf(a) : START;
             if (p.acct !== a) { p.won = null; ws.won = ws.co = null; p.own = a ? {} : null; p.no = p.co = null; } p.acct = a;
             if (a) { p.won = await members.wonOf(a); Object.assign(p, await members.gearOf(a)); }
-            live.mark(p, null); const c = a && await members.clanOf(a); if (c && p.acct === a) live.mark(p, c);
+            live.mark(p, null); const c = a && await members.clanOf(a); if (c && p.acct === a) live.mark(p, c); if (a) await meet(r.s);
           } catch (e) { console.error('계정 확인 실패:', e.message); if (n < 5) setTimeout(know, n * 2000, n + 1); } // 저장소가 잠깐 안 되면 이긴 코어를 못 받으니 다시 한다
         };
         if (who && p) { p.tok = who.tok; know(1); }
-        if (was !== 'over' && r.s.ph === 'over') { const rows = rules.tally(r.s), w = r.s.war; members.record(rows); members.earn(rows, w && { no: w.no, n: w.n, h: w.h, win: r.s.win }); members.addDaily(rules.daily(r.s)); members.payWins(rules.payout(r.s));
+        if (r.s.gid !== gid) meet(r.s);
+        if (was !== 'over' && r.s.ph === 'over') { const rows = rules.tally(r.s), w = r.s.war; members.record(rows); members.earn(rows, w && { no: w.no, n: w.n, h: w.h, win: r.s.win }); members.addDaily(rules.daily(r.s)); members.payWins(rules.payout(r.s)); members.addDuels(rules.duels(r.s));
           members.addRanked(rules.ranked(r.s), (o, rt) => { const p = r.s.pl[o.pid]; if (p && p.acct === o.id) p.rr = [o.d, rt]; }); }
       }
       const mine = r.s.pl[out.id];
