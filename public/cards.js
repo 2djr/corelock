@@ -13,12 +13,17 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
     ['붉은 일식', 'vista-wolf', 3, 'spark', 'on'], ['숲의 왕', 'vista-stag', 3, 'leaf', 'on'], ['물결의 춤', 'vista-koi', 3, 'petal', 'on'], ['검은 전령', 'vista-raven', 3, 'petal', 'on'], ['하늘고래', 'vista-whale', 3, 'star', 'on'], ['수정 나비', 'vista-iris', 3, 'spark', 'on'],
     ['벚꽃 야간열차', 'vista-train', 2, 'petal'], ['지구 너머', 'vista-orbit', 2, 'star'], ['네온 질주', 'vista-rider', 2, 'spark'], ['천공의 성', 'vista-citadel', 2, 'petal'], ['붉은 검객', 'vista-ronin', 2, 'leaf'], ['달빛 항해', 'vista-corsair', 2, 'star'],
     ['마법사 냥이', 'vista-witch', 2, 'spark'], ['초승달 토끼', 'vista-rabbit', 2, 'star'], ['가을 레서판다', 'vista-panda', 2, 'leaf'], ['웃는 우파루파', 'vista-axolotl', 2, 'bubble'], ['보물 지킴이', 'vista-hatchling', 2, 'spark'], ['구름잠 웰시코기', 'vista-corgi', 2, 'star'],
-    ['별을 읽는 천문의', 'vista-orrery', 4, 'star', 'on'], ['흑요석 장미', 'vista-thorn', 1, 'petal'], ['시간의 서고', 'vista-sands', 1, 'spark'], ['설야의 등불', 'vista-lantern', 1, 'snow'], ['잠든 왕국', 'vista-manta', 1, 'bubble'], ['별의 문', 'vista-portal', 1, 'star']].forEach(([n, a, t, p, b], i) => { CARDS[i + 1] = { n, a, t, p, b, cost: COST[t] }; });
+    ['별을 읽는 천문의', 'vista-orrery', 4, 'star', 'on'], ['흑요석 장미', 'vista-thorn', 1, 'petal'], ['시간의 서고', 'vista-sands', 1, 'spark'], ['설야의 등불', 'vista-lantern', 1, 'snow'], ['잠든 왕국', 'vista-manta', 1, 'bubble'], ['별의 문', 'vista-portal', 1, 'star'],
+    // 59~76: 전에 만든 그림을 잘라 만든 배너 (tools/banners25.py)
+    ['검은 태양', 'eclipse', 5, 'star', 'on'], ['메두사의 눈', 'gorgon', 4, 'spark', 'on'], ['쇠먹는 짐승', 'ironeater', 4, 'spark', 'on'], ['밤을 달리는 열차', 'nightexpress', 3, 'snow', 'on'], ['베놈 스트라이크', 'venom', 3, 'spark', 'on'], ['그랜드 오르간', 'organ', 3, 'spark', 'on'], ['악몽 인형', 'stitches', 3, 'petal', 'on'], ['레드라인', 'redline', 3, 'spark', 'on'],
+    ['노을 교실', 'classroom', 2, 'spark'], ['인형 뽑기', 'claw', 2, 'star'], ['벤딩 러시', 'vending', 2, 'bubble'], ['킥플립', 'kickflip', 2, 'leaf'], ['제네시스 랩', 'genesis', 2, 'bubble'], ['허니콤', 'honey', 2, 'spark'],
+    ['설산의 저녁', 'summit', 1, 'snow'], ['꽃 핀 골목', 'cross', 1, 'petal'], ['노을 지는 항구', 'harbor', 1], ['벚꽃 정원', 'garden', 1, 'petal']].forEach(([n, a, t, p, b], i) => { CARDS[i + 1] = { n, a, t, p, b, cost: COST[t] }; });
   // st: 지금까지의 기록 { g, w, k, d, a, sn, hn, wins 이겨 본 캐릭터 수, chars 가진 캐릭터 수, skins 가진 스킨 수, apex 초월 스킨 수, xmas, cards 가진 카드 수, pt(캐릭터), n 도전 과제에서 센 것 }
   // [이름, 등급, 값(숫자) 또는 [얻는 법, 지금 값, 목표]]
   const TITLES = {}, acc = st => st.sn ? st.hn / st.sn * 100 : 0;
   // 센 것 하나. 전적(g w k d a)은 로그인해서 사람과 겨룬 것만 쌓이므로 둘 중 큰 쪽을 쓴다
   const count = key => st => Math.max('gwkda'.includes(key) && st[key] || 0, st.n?.[key] || 0), wins = st => Math.max(st.wins, Object.keys(st.n || {}).filter(k => k.startsWith('wc_')).length);
+  const kinds = (pre, n) => st => Object.keys(st.n || {}).filter(k => k.startsWith(pre) && k !== 'k_knife' && st.n[k] >= n).length; // n번 넘게 한 총이나 맵의 수
   const GR = i => i < 14 ? 'shop' : i > 29 ? 'have' : i === 22 || i === 23 ? 'team' : i < 19 || i === 24 || i > 27 ? 'win' : 'fight';
   [['신입 요원', 0, 0], ['급식 1등', 0, 100], ['지각 대장', 0, 100], ['체육 부장', 0, 100], ['매점 단골', 0, 100], ['시험 기간', 1, 200], ['맨 뒷자리', 1, 200], ['야자 탈출', 1, 200], ['도서관의 유령', 1, 200], ['방과 후 영웅', 2, 400], ['전교 1등', 2, 400], ['졸업 예정자', 2, 400], ['전설의 전학생', 3, 800],
     ['첫 승리', 0, ['경기 1번 이기기', 'w', 1]], ['승리의 맛', 1, ['경기 10번 이기기', 'w', 10]], ['승부사', 2, ['경기 30번 이기기', 'w', 30]], ['우승 제조기', 3, ['경기 100번 이기기', 'w', 100]], ['살아 있는 전설', 4, ['경기 300번 이기기', 'w', 300]],
@@ -26,7 +31,10 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
     ['매의 눈', 2, ['10경기 넘게 하고 명중률 30% 넘기', st => st.g < 10 ? 0 : acc(st), 30]], ['명사수', 3, ['20경기 넘게 하고 명중률 40% 넘기', st => st.g < 20 ? 0 : acc(st), 40]], ['불사신', 3, ['20경기 넘게 하고 킬뎃 2 넘기', st => st.g < 20 ? 0 : st.k / Math.max(1, st.d), 2]],
     ['팔방미인', 2, ['캐릭터 10명으로 이기기', wins, 10]], ['만능 요원', 4, ['캐릭터 30명으로 이기기', wins, 30]], ['드림팀 감독', 4, ['캐릭터 30명 모으기', st => st.chars, 30]],
     ['수집가', 1, ['총 스킨 20개 모으기', st => st.skins, 20]], ['큰손', 2, ['총 스킨 100개 모으기', st => st.skins, 100]], ['박물관장', 3, ['총 스킨 300개 모으기', st => st.skins, 300]], ['초월자', 5, ['초월 스킨 얻기', st => st.apex, 1]], ['산타의 친구', 4, ['화이트 크리스마스 스킨 받기', st => st.xmas, 1]], ['배너 수집가', 3, ['배너 15장 모으기', st => st.cards, 15]], ['배너 부자', 3, ['배너 40장 모으기', st => st.cards, 40]], ['배너 박물관', 4, ['배너 80장 모으기', st => st.cards, 80]],
-  ].forEach(([n, t, how], i) => { TITLES[i + 1] = { n, t, ...(Array.isArray(how) ? { how: how[0], goal: how[2], ...(typeof how[1] === 'string' ? { key: how[1], now: count(how[1]) } : { now: how[1] }) } : { cost: how }), gr: GR(i + 1) }; });
+    ['우유 당번', 0, 100], ['쉬는 시간 달리기 선수', 0, 100], ['급식 두 번 먹는 사람', 0, 100], ['숙제는 내일', 1, 200], ['복도 끝의 사냥꾼', 1, 200], ['창가 자리 주인', 1, 200], ['짝꿍은 유령', 2, 400], ['방학 첫날의 기분', 2, 400], ['체육 대회의 전설', 2, 400], ['반장보다 높은 사람', 3, 800], ['운동장의 지배자', 3, 800], ['졸업해도 남는 이름', 4, 1500],
+    ['골고루 쏘는 사람', 2, ['총 5종으로 10킬씩 하기', kinds('k_', 10), 5], 'gun'], ['열 자루의 주인', 3, ['총 10종으로 10킬씩 하기', kinds('k_', 10), 10], 'gun'], ['무기 박사', 4, ['총 10종으로 100킬씩 하기', kinds('k_', 100), 10], 'gun'],
+    ['세 동네 나들이', 1, ['맵 3곳에서 이기기', kinds('wm_', 1), 3], 'map'], ['일곱 곳의 승자', 3, ['맵 7곳에서 이기기', kinds('wm_', 1), 7], 'map'], ['지도를 외운 사람', 4, ['맵 7곳에서 10번씩 이기기', kinds('wm_', 10), 7], 'map'], ['스무 명의 친구', 3, ['캐릭터 20명으로 이기기', wins, 20], 'win'], ['배너 전시관', 5, ['배너 100장 모으기', st => st.cards, 100], 'have'],
+  ].forEach(([n, t, how, gr], i) => { TITLES[i + 1] = { n, t, ...(Array.isArray(how) ? { how: how[0], goal: how[2], ...(typeof how[1] === 'string' ? { key: how[1], now: count(how[1]) } : { now: how[1] }) } : { cost: how }), gr: gr || (Array.isArray(how) ? GR(i + 1) : 'shop') }; });
   const steps = (id, gr, key, how, goals, names) => names.forEach((n, i) => { TITLES[id + i] = { n, t: i, how: how.replace('#', goals[i].toLocaleString('en')), goal: goals[i], key, now: count(key), gr }; }); // 다섯 단계짜리 과제 하나
   // 도전 과제. [묶음, 열쇠(rules.js의 ct가 세는 이름. ws와 dy는 화면이 센다), 하는 일, 목표 다섯, 칭호 다섯]
   [['fight', 'k', '#킬 하기', [10, 100, 500, 2000, 5000], ['초보 사냥꾼', '발 빠른 사냥꾼', '노련한 사냥꾼', '전장의 지배자', '코어록의 전설']],
@@ -70,6 +78,13 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
     ['play', 'jp', '점프 패드 #번 타기', [5, 40, 150, 500, 1500], ['폴짝', '높이뛰기 선수', '하늘을 나는 꿈', '중력을 잊은 자', '구름 위 산책']],
     ['play', 'dr', '셔터 문 #번 여닫기', [5, 40, 150, 500, 1500], ['문 열어 주세요', '문단속', '교문 지킴이', '자동문', '열쇠의 주인']],
     ['play', 'tk', '바닥의 총 #번 바꿔 들기', [3, 20, 80, 250, 700], ['이거 내 거', '알뜰살뜰', '재활용 박사', '바닥의 보물', '주운 총의 달인']],
+    ['fight', 'rg', '나를 쓰러뜨린 적에게 #번 되갚기', [1, 10, 40, 120, 300], ['두고 보자', '받은 만큼', '이자까지 쳐서', '복수의 화신', '잊지 않는 사람']],
+    ['fight', 'nr', '코앞에서 총으로 #킬 하기', [1, 10, 50, 150, 400], ['안녕, 반가워', '모퉁이 조심', '숨소리가 들리는 거리', '한 걸음 앞', '물러서지 않는 자']],
+    ['fight', 'bk', '한 경기에서 15킬 넘게 #번 하기', [1, 5, 20, 60, 150], ['오늘 컨디션 최고', '손이 풀린 날', '막을 수 없는 손', '혼자 다른 게임', '전설의 하루']],
+    ['win', 'fh', '체력 100으로 살아남아 라운드 #번 이기기', [3, 20, 80, 250, 700], ['멀쩡해요', '옷도 안 구겨짐', '먼지 한 톨 없이', '스치지도 못한 자', '다치지 않는 전설']],
+    ['team', 'tr', '팀원을 쓰러뜨린 적을 3초 안에 #번 잡기', [1, 10, 40, 120, 300], ['내 친구 건드리지 마', '뒤는 맡겨', '바로 갚아 줄게', '든든한 뒷자리', '친구의 이름으로']],
+    ['team', 'pk', '장치가 설치된 뒤에 #킬 하기', [3, 20, 80, 250, 700], ['지금부터 시작', '째깍째깍', '시간은 내 편', '초읽기의 고수', '카운트다운의 주인']],
+    ['team', 'dl', '터지기 5초 전에 장치 #번 해체하기', [1, 3, 10, 30, 80], ['휴, 살았다', '심장이 쿵쿵', '영화처럼', '오 초의 마술사', '시간을 멈춘 손']],
   ].forEach(([gr, key, how, goals, names], i) => steps(201 + i * 5, gr, key, how, goals, names));
   guns.forEach(([w, g], i) => steps(501 + i * 5, 'gun', 'k_' + w, g + '으로 #킬 하기', [10, 50, 200, 600, 1500], [' 입문', ' 애호가', ' 전문가', ' 달인', '의 전설'].map(e => g.split(' ')[0] + e)));
   maps.forEach(([m, g, from], i) => { steps(601 + i * 5, 'map', 'wm_' + m, g + ' 맵에서 #번 이기기', [1, 5, 20, 50, 120], [g + ' 탐험가', g + ' 지킴이', g + ' 정복자', g + '의 주인', g + '의 전설']); if (from) for (let k = 0; k < 5; k++) TITLES[601 + i * 5 + k].from = new Date(from).toISOString(); });
@@ -98,9 +113,12 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
   [['저녁을 걷는 사람', 2, 3], ['바늘을 이은 사람', 3, 7]].forEach(([n, t, w], i) => { TITLES[926 + i] = { n, t, pass: 1, from: from3, how: `시즌 3 패스 ${w}승`, gr: 'pass' }; });
   [['가라앉은 하늘', 'tide', 3, 'bubble', 5], ['숨비소리', 'breath', 4, 'bubble', 8]].forEach(([n, a, t, p, w], i) => { CARDS[316 + i] = { n, a, t, p, b: 'on', pass: 1, from: from4, how: `시즌 4 패스 ${w}승` }; });
   [['숨을 참아 본 사람', 2, 3], ['바다를 돌려준 사람', 3, 7]].forEach(([n, t, w], i) => { TITLES[928 + i] = { n, t, pass: 1, from: from4, how: `시즌 4 패스 ${w}승`, gr: 'pass' }; });
+  // 도전 과제로만 얻는 배너: 코어로 팔지 않고 뽑기에도 안 나온다. 얻었는지는 칭호처럼 볼 때마다 센다
+  [['파이널 컷', 'finalcut', 3, 'confetti', '경기 50번 이기기', count('w'), 50], ['스트라이크 텐', 'strike', 3, 'spark', '머리를 맞혀 200킬 하기', count('hs'), 200], ['잃어버린 유적', 'relic', 3, 'spark', '도움 300번 하기', count('a'), 300], ['스무 번의 노을', 'depot', 3, 'leaf', '20일 동안 경기하기', count('dy'), 20],
+    ['사신의 왕좌', 'reaper', 4, 'petal', '최우수 선수 30번 되기', count('mv'), 30], ['검의 언덕', 'swordgrave', 4, 'spark', '1,500킬 하기', count('k'), 1500], ['서른 개의 별자리', 'spiral', 5, 'star', '캐릭터 30명으로 이기기', wins, 30]].forEach(([n, a, t, p, how, now, goal], i) => { CARDS[321 + i] = { n, a, t, p, b: 'on', how, now, goal }; });
   // 칭호의 배지: art/card-badges.webp에서 몇 번째 칸인지(docs/game-art의 연결 목록과 같다). 상점 칭호는 도전 과제가 아니라 배지가 없다
-  const BADGES = 'a cards cb char cl collection d df dm dr dy far fb fin g gf gh gun hs jp k k_knife ks low m2 m3 m4 m5 map mastery mk mv nd ob ot pf pl pw r rv sk speed sv tk tp ul w ws'.split(' '), KIND = { k: 'gun', wm: 'map', wc: 'char' },
-    ONE = { 18: 'mv', 25: 'hs', 26: 'hs', 27: 'sv', 28: 'char', 29: 'char', 30: 'char', 31: 'collection', 32: 'collection', 33: 'collection', 34: 'collection', 35: 'gf', 36: 'cards', 37: 'cards', 38: 'cards', 202: 'speed', 911: 'r', 912: 'w', 925: 'sv' };
+  const BADGES = 'a cards cb char cl collection d df dm dr dy far fb fin g gf gh gun hs jp k k_knife ks low m2 m3 m4 m5 map mastery mk mv nd ob ot pf pl pw r rv sk speed sv tk tp ul w ws'.split(' '), KIND = { k: 'gun', wm: 'map', wc: 'char', rg: 'hs', nr: 'k', bk: 'mv', fh: 'nd', tr: 'pf', pk: 'pl', dl: 'df' },
+    ONE = { 18: 'mv', 25: 'hs', 26: 'hs', 27: 'sv', 28: 'char', 29: 'char', 30: 'char', 31: 'collection', 32: 'collection', 33: 'collection', 34: 'collection', 35: 'gf', 36: 'cards', 37: 'cards', 38: 'cards', 51: 'gun', 52: 'gun', 53: 'gun', 54: 'map', 55: 'map', 56: 'map', 57: 'char', 58: 'cards', 202: 'speed', 911: 'r', 912: 'w', 925: 'sv' };
   for (const [k, o] of Object.entries(TITLES)) if (o.goal) o.bd = BADGES.indexOf(ONE[k] || (BADGES.includes(o.key) ? o.key : o.key ? KIND[o.key.split('_')[0]] : 'mastery'));
   const pic = n => 'art/card-' + n + '.webp';
   const has = (o, key, st, cs) => o.cost === 0 || !!cs[key] || !!o.goal && o.now(st) >= o.goal;
