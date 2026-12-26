@@ -214,7 +214,8 @@
   #shop{box-sizing:border-box;width:min(1240px,96vw);border-radius:0;background:#041620f7;border:1px solid #8ccac544;border-top:3px solid #7af6e3;bottom:130px;max-height:calc(100dvh - 212px);overflow:auto}
   #credits{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 18px;color:#adf9ec;line-height:1.5}#credits b{font-size:22px;color:#ffd166;font-variant-numeric:tabular-nums}#credits small{font-size:13px;color:#a9c3cd}#credits small:last-child{flex-basis:100%}
   #sell{margin:6px 0 2px;padding:9px 16px;background:#4a3512;border:1px solid #ffd984;border-radius:1px;color:#ffe6a8;font-weight:700}#sell:hover{background:#6b4d18}
-  #ask,#asks button{margin:6px 6px 2px 0;padding:9px 16px;background:#173444;border:1px solid #7af6e3;border-radius:1px;color:#adf9ec;font-weight:700}#ask.on,#asks button{background:#0f5a4c;color:#fff}#asks button:disabled{opacity:.5}
+  #planbar{display:none}body.touch.planning #planbar{display:flex;gap:8px;position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:6}.planning #touch{visibility:hidden}
+  #ask,#planB,#planbar button,#asks button{margin:6px 6px 2px 0;padding:9px 16px;background:#173444;border:1px solid #7af6e3;border-radius:1px;color:#adf9ec;font-weight:700}#ask.on,#asks button{background:#0f5a4c;color:#fff}#asks button:disabled{opacity:.5}
   #guns{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
   #guns div{display:grid;gap:2px}#guns button{display:grid;grid-template-columns:1fr auto;align-content:start;gap:1px 8px;text-align:left;background:#173444;border:1px solid #7ef5f127;border-radius:1px;padding:7px 10px;line-height:1.35}
   #guns button:hover,#guns button.on{background:#245e64;border-color:var(--ice,#74ffdc)}
@@ -553,7 +554,8 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <section id="lab" role="dialog" aria-modal="true" aria-labelledby="labT" hidden><header><h2 id="labT">연습할 총과 캐릭터를 고르세요</h2><button id="labOut">첫 화면으로</button></header><p id="labP">아직 사지 않은 캐릭터까지 모두 쓸 수 있습니다. 누르면 바로 연습장에 들어가고, 언제든 다른 캐릭터로 바꿀 수 있습니다. 스킬과 필살기는 끝없이 쓸 수 있습니다.</p><div id="labGuns" role="group" aria-label="총"></div><div id="labSk" role="group" aria-label="맞을 스킬" hidden></div><div id="labRoles" role="group" aria-label="역할"></div><div id="labGrid"></div></section>
 <section id="labhit" aria-live="off" hidden></section>
 <div id="labshot" hidden><b id="labScore">반동 기록</b><small id="labBest"></small><canvas id="labPic" width="240" height="230"></canvas><p>점은 내 조준점, 붉은 선은 그냥 두었을 때 튀는 길입니다. 마우스를 반대로 당겨 점을 가운데에 모으세요.</p></div>
-<div id="shop"><div id="credits"></div><button id="sell" hidden></button><button id="ask"></button><span id="asks"></span><div class="row" id="guns"></div></div>
+<div id="planbar"><button id="planU">마지막 선 지우기</button><button id="planX">닫기</button></div>
+<div id="shop"><div id="credits"></div><button id="sell" hidden></button><button id="ask"></button><button id="planB">M. 지도에 작전 그리기</button><span id="asks"></span><div class="row" id="guns"></div></div>
 <div id="admin">
   <div id="akey" hidden><h3>관리자</h3><input id="apw" type="password" placeholder="관리자 암호" aria-label="관리자 암호"> <button id="ago">들어가기</button><div id="aerr"></div></div>
   <div id="actl" hidden>
@@ -5299,6 +5301,7 @@ function apply(r) {
     Object.assign(q, { tx: o.x, ty: o.y, ta: o.a, z: M.boxes || M.guns ? q.z ?? o.z : o.z, tz: o.z, cz: o.cz, hp: o.hp, t: o.t, n: o.n, c: o.c, w: o.w, sk: o.sk, rq: o.rq, fl: o.fl || 0 }); others.set(o.id, q);
   }
   for (const id of others.keys()) if (!seen.has(id)) others.delete(id);
+  if (r.pln) planGot(r.pln);
   if (S.my && r.sp !== me.sp) { // 새 라운드: 서버가 정한 시작 위치로
     me.bag = {}; me.gn = r.gn[0];
     Object.assign(me, { x: S.my.x, y: S.my.y, sp: r.sp, w: S.my.w, ammo: WEAPONS[S.my.w].mag, rl: 0, fire: 0, cds: { Q: 0, E: 0, C: 0 }, dashT: 0, speedT: 0, rapidT: 0, aimT: 0, slowT: 0, blindT: 0, armT: 0, z: 0, vz: 0, prog: 0, done: false, knife: false });
@@ -6251,7 +6254,7 @@ $('modeBtn').textContent=local||gs?'조작 안내':'AI 연습전';
 $('modeBtn').onclick=()=>{if(local||gs)openView('guide');else $('tosolo').click();};
 if(!local)$('console').style.display='none';
 if(local)$('enter').firstChild.textContent='연습 플레이';
-for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift · Ctrl','사격 · 조준|좌클릭 · 우클릭','재장전 · 총 버리기|R · G','장치 버리기|T','총 살펴보기|Y','떨어진 총 바꿔 들기|총 앞에서 F','주무기 · 권총 · 칼|1 · 2 · 3 (휠로도 전환)','위치 핑|Z · 휠 클릭','무기고 여닫기 · 큰 지도|B · M','산 총 되팔기|무기고에서 G','총 요청 · 사 주기|무기고에서 T 누르고 숫자 · H','스킬 · 필살기|Q E C · X','장치 설치 · 해체|4 또는 F 길게 · F 길게','점수판|Tab','메뉴 · 경기 나가기|Esc','팀 신호 · 항복 투표|. 누르고 1~4 · P','감도 조절 · 시점 회전|[ ] · ← →']){
+for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift · Ctrl','사격 · 조준|좌클릭 · 우클릭','재장전 · 총 버리기|R · G','장치 버리기|T','총 살펴보기|Y','떨어진 총 바꿔 들기|총 앞에서 F','주무기 · 권총 · 칼|1 · 2 · 3 (휠로도 전환)','위치 핑|Z · 휠 클릭','무기고 여닫기 · 큰 지도|B · M','팀 작전 그리기|준비 시간에 M','산 총 되팔기|무기고에서 G','총 요청 · 사 주기|무기고에서 T 누르고 숫자 · H','스킬 · 필살기|Q E C · X','장치 설치 · 해체|4 또는 F 길게 · F 길게','점수판|Tab','메뉴 · 경기 나가기|Esc','팀 신호 · 항복 투표|. 누르고 1~4 · P','감도 조절 · 시점 회전|[ ] · ← →']){
   const [label,key]=pair.split('|');const row=document.createElement('div');row.innerHTML=label+'<b>'+key+'</b>';document.querySelector('.manual').append(row);
 }
 openView(/[?&]q=/.test(location.search)?'play':/[?&]go=story/.test(location.search)?'story':!/[?&]room=/.test(location.search)?'home':local?'draft':'room');
@@ -6629,7 +6632,7 @@ function giveKey() { // 가장 먼저 보이는, 살 수 있는 요청부터
 }
 $('ask').onclick = askKey;
 let shopState = '', shopShut = false; // shopShut: 이번 준비 시간에 B로 닫았는지
-const shopOn = () => !!(S && S.ph === 'prep' && S.my && S.my.t != null && !shopShut && performance.now() > lineEnd);
+const shopOn = () => !!(S && S.ph === 'prep' && S.my && S.my.t != null && !shopShut && !plan && performance.now() > lineEnd);
 function shopMouse(open) { // 무기고가 열리면 커서를 돌려주고 시점을 멈춘다. 닫히면 다시 고정한다 (게임이 스스로 푼 고정은 클릭 없이도 다시 걸린다)
   document.body.classList.toggle('shopping', open);
   if (!open) { lockAt = performance.now() + 400; return grab({ target: cv }); } // 고정이 걸릴 때까지 커서 자리로 시점이 돌지 않게
@@ -6637,7 +6640,7 @@ function shopMouse(open) { // 무기고가 열리면 커서를 돌려주고 시�
   if (locked) freeMouse();
 }
 function shopUI() {
-  if (S.ph !== 'prep') shopShut = false; // 다음 준비 시간에는 다시 저절로 열린다
+  if (S.ph !== 'prep') { plan = null; planSeen.clear(); shopShut = false; } // 다음 준비 시간에는 다시 저절로 열린다
   const open = shopOn(), nameOf = id => S.roster.find(p => p.id === id)?.n || '팀원'; if (!open) asking = false;
   if (want && (!open || performance.now() - tap[1] > 1500)) want = ''; if (want && swapBack(want)) { const w = want; want = ''; shopPick(w); }
   if (S.ph !== 'prep') askSeen.clear();
@@ -7446,7 +7449,7 @@ document.addEventListener('pointerlockchange', () => { locked = document.pointer
 function openMenu() {
   if (spec) { spec = false; return lobbyUI(); }
   if (ADMIN || lobbyOpen || $('menu').open || saga?.busy) return;
-  pickMap = null; keys.clear(); mouse.down = mouse.right = false; mouse.nx = 0;
+  pickMap = plan = null; keys.clear(); mouse.down = mouse.right = false; mouse.nx = 0;
   $('menuP').textContent = tut ? '튜토리얼을 그만하고 나갈 수 있습니다.' : SAGA ? '잠시 멈췄습니다. 지금 나가면 이 화는 처음부터 다시 합니다.' : LAB ? '캐릭터와 총은 메뉴를 닫고 ' + (TOUCH ? '왼쪽 칸에서' : 'T를 눌러') + ' 바꿀 수 있습니다.' : (local ? '' : '메뉴를 열어도 경기는 계속됩니다. ') + (S.mm ? '지금 나가면 진 것으로 쳐서 랭크 점수가 내려갑니다.' : '지금 나가면 이번 경기의 승리 보상을 받지 못합니다.');
   $('menu').showModal();
 }
@@ -7458,8 +7461,8 @@ $('mquit').onclick = () => { if (local) { $('menu').close(); return goOut(); } $
 document.addEventListener('mousemove', e => {
   if ($('menu').open || shopOn()) return;
   if (performance.now() - lockAt < 120) return; // 고정이 걸리거나 풀리는 순간 브라우저가 보내는 튀는 값은 버린다
-  if (pickOn()) { // 지도에서 자리를 고르는 동안에는 시점 대신 커서가 움직인다
-    Object.assign(pickMap, locked ? { x: Math.max(0, Math.min(hud.width, pickMap.x + e.movementX)), y: Math.max(0, Math.min(hud.height, pickMap.y + e.movementY)) } : { x: e.clientX, y: e.clientY }); return;
+  const cur = pickOn() ? pickMap : plan; if (cur) { // 지도에서 자리를 고르거나 작전을 그리는 동안에는 시점 대신 커서가 움직인다
+    Object.assign(cur, locked ? { x: Math.max(0, Math.min(hud.width, cur.x + e.movementX)), y: Math.max(0, Math.min(hud.height, cur.y + e.movementY)) } : { x: e.clientX, y: e.clientY }); planMove(); return;
   }
   if (!locked) mouse.nx = e.clientX / innerWidth * 2 - 1;
   const lim = v => Math.max(-250, Math.min(250, v)) * (aiming() ? AIMFOV[me.w] / 75 : 1); // 조준 중에는 확대한 만큼 천천히 돈다
@@ -7470,6 +7473,7 @@ cv.addEventListener('mousedown', e => {
   if (bending() && e.button !== 1) return bendGo(e.button ? 1 : -1);
   if (e.button === 1) { e.preventDefault(); mark(); } // 휠 클릭: 바라보는 곳에 위치 핑
   if (pickOn() && e.button !== 1) { if (e.button === 0) { audio(); cast(pickMap.k); } else pickMap = null; return; } // 지도에서 왼쪽 클릭은 쓰기, 오른쪽 클릭은 닫기
+  if (plan && e.button !== 1) { audio(); if (e.button) send({ t: 'plan' }); else planDown(); return; } // 작전 지도에서 끌면 선, 오른쪽 클릭은 마지막 선 지우기
   if (e.button === 2) mouse.right = true; // 오른쪽 버튼을 누르고 있는 동안 저격총 줌
   if (e.button !== 0) return;
   mouse.down = true; audio();
@@ -7490,8 +7494,8 @@ function grab(e) {
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && shopOn() && !TOUCH && !tut && document.hasFocus()) openMenu(); }); // 전체 화면의 Esc도 브라우저가 가져간다. 무기고에서는 고정이 이미 풀려 있어 이것으로 안다
 addEventListener('beforeunload', e => { if (keys.has('ControlLeft')) e.preventDefault(); }); // 앉은 채 탭이 닫히려 하면 한 번 물어본다
 document.addEventListener('mousedown', grab); document.addEventListener('keydown', grab);
-document.addEventListener('mouseleave', e => { if ($('menu').open || shopOn() || pickOn()) return; if (e.clientX <= 0) mouse.nx = -1; else if (e.clientX >= innerWidth - 1) mouse.nx = 1; }); // 밖으로 나간 쪽으로 계속 회전
-addEventListener('mouseup', e => { if (e.button === 2) mouse.right = false; else mouse.down = false; });
+document.addEventListener('mouseleave', e => { if ($('menu').open || shopOn() || pickOn() || plan) return; if (e.clientX <= 0) mouse.nx = -1; else if (e.clientX >= innerWidth - 1) mouse.nx = 1; }); // 밖으로 나간 쪽으로 계속 회전
+addEventListener('mouseup', e => { if (e.button === 2) mouse.right = false; else { mouse.down = false; planUp(); } });
 // 조준(오른쪽 버튼, 터치는 줌 버튼): 모든 총에서 된다. 화면이 확대되고 탄이 덜 퍼지는 대신 느리게 걷는다. 저격총만 조준경이 뜬다.
 const AIMFOV = { pistol: 62, burst: 62, magnum: 56, smg: 58, shotgun: 64, carbine: 50, rifle: 46, dmr: 32, lmg: 54, sniper: 22, smgb: 52, shotgunb: 64, rifleb: 48, lmgb: 56, sniperb: 30 }; // 총마다 다른 확대 (기본 시야각 75)
 const aiming = () => mouse.right && !finNow?.sky && !me.knife && me.rl <= 0 && S && S.my && S.my.al && playing();
@@ -7508,6 +7512,7 @@ addEventListener('keydown', e => {
   if(lobbyOpen && !ADMIN){ if(e.code==='Escape'){if(pull)pullNext(true);else openView('home');}return; }
   if ($('menu').open || e.target.tagName === 'INPUT') return;
   if (pickOn() && !e.repeat && ['Escape', 'Key' + pickMap.k, 'KeyM'].includes(e.code)) { e.preventDefault(); pickMap = null; return; } // 고르는 지도 닫기
+  if (plan && !e.repeat && ['Escape', 'KeyM', 'KeyB'].includes(e.code)) { e.preventDefault(); if (e.code === 'KeyB') shopShut = false; return planClose(); } // 작전 지도 닫기. B는 바로 무기고로
   if (e.code === 'Escape') { e.preventDefault(); return openMenu(); } // 막지 않으면 같은 Esc가 방금 연 메뉴를 닫는다
   if (S && seeing() && S.ph !== 'lobby' && !e.ctrlKey && !e.metaKey && !e.altKey) { audio(); return watchKey(e); }
   audio();
@@ -7524,7 +7529,7 @@ addEventListener('keydown', e => {
   if (num && num < 4 && !shopOn()) hold(num); // 1 주무기, 2 권총, 3 칼
   if (e.code === 'KeyZ') mark();
   if (e.code === 'Enter' && tut && !tut.end) $('tutSkip').click();
-  if (e.code === 'KeyM') bigMap = !bigMap;
+  if (e.code === 'KeyM' && !planOpen()) bigMap = !bigMap; // 준비 시간에는 작전을 그리는 지도가 열린다
   if (e.code === 'KeyB' && S) { if (S.ph === 'prep') { shopShut = !shopShut; shopUI(); } else note('무기고는 준비 시간에만 열 수 있습니다'); }
   if (e.code === 'KeyY' && !shopOn()) inspect();
   if (e.code === 'KeyG') send(shopOn() ? { t: 'sell' } : { t: 'drop', m: me.ammo }); // 무기고에서는 방금 산 총 되팔기, 경기 중에는 총 버리기 (팀원에게 주기)
@@ -7540,7 +7545,7 @@ addEventListener('keydown', e => {
   }
 });
 addEventListener('keyup', e => keys.delete(e.code));
-addEventListener('blur', () => { keys.clear(); mouse.down = mouse.right = false; });
+addEventListener('blur', () => { planUp(); keys.clear(); mouse.down = mouse.right = false; });
 
 // ---- 터치 조작 (대기실에서 고른다): 버튼은 키보드를 누른 것과 똑같이 처리한다 ----
 let TOUCH = false;
@@ -7579,13 +7584,14 @@ for (const b of document.querySelectorAll('#touch button')) {
 { // 빈 화면을 끌면 시점이 돈다
   const last = new Map();
   cv.addEventListener('touchstart', e => { if (TOUCH) e.preventDefault(); }, { passive: false }); // 터치가 마우스 클릭(사격)으로 바뀌지 않게
-  cv.addEventListener('pointerdown', e => { if (TOUCH && e.pointerType !== 'mouse' && pickOn()) { Object.assign(pickMap, { x: e.clientX, y: e.clientY }); cast(pickMap.k); } else if (TOUCH && e.pointerType !== 'mouse') last.set(e.pointerId, [e.clientX, e.clientY]); });
+  cv.addEventListener('pointerdown', e => { if (TOUCH && e.pointerType !== 'mouse' && plan) { if (!plan.pts) { Object.assign(plan, { x: e.clientX, y: e.clientY, id: e.pointerId }); planDown(); } } else if (TOUCH && e.pointerType !== 'mouse' && pickOn()) { Object.assign(pickMap, { x: e.clientX, y: e.clientY }); cast(pickMap.k); } else if (TOUCH && e.pointerType !== 'mouse') last.set(e.pointerId, [e.clientX, e.clientY]); });
   cv.addEventListener('pointermove', e => {
+    if (plan?.pts && plan.id === e.pointerId) { Object.assign(plan, { x: e.clientX, y: e.clientY }); return planMove(); }
     const p = last.get(e.pointerId); if (!p) return;
     const k = 0.006 * OPT.sens * (aiming() ? AIMFOV[me.w] / 75 : 1); yaw += (e.clientX - p[0]) * k; pitch = Math.max(-1.3, Math.min(1.3, pitch - (e.clientY - p[1]) * k));
     last.set(e.pointerId, [e.clientX, e.clientY]);
   });
-  for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, e => last.delete(e.pointerId));
+  for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, e => { last.delete(e.pointerId); if (plan?.id === e.pointerId) planUp(); });
 }
 
 // ---- 스킬 ----
@@ -8510,6 +8516,47 @@ function mapPick(k, fn) { // 지도를 여는 첫 번째 누름은 false라서 �
   const { ok, ...p } = pickPt(); if (!ok) { note('벽 안이나 맵 밖에는 쓸 수 없습니다'); return false; }
   pickMap = null; fn(p);
 }
+// ---- 팀 작전 그리기 ---- 준비 시간에 M을 누르면 큰 지도가 열리고, 끌어서 선을 긋는다. 선은 우리 팀에게만 보이고 라운드가 끝날 때까지 지도에 남는다
+let plan = null, planLines = []; // plan: 지도가 열려 있는 동안의 { 커서 자리(화면 좌표), 긋는 중인 선의 점들 }. planLines: 우리 팀의 선 [누가, x, y, x, y, ...] (서버가 준다)
+const planSeen = new Set(), PLANCOL = ['#ffd84a', '#7af6e3', '#ff9be0', '#b8ff5c', '#ffffff']; // 사람마다 다른 색
+const planCol = id => PLANCOL[S.roster.filter(o => o.t === S.my?.t).findIndex(o => o.id === id)] || '#ffffff';
+const planPt = () => { const ms = bigMs(), f = (v, max) => Math.round(Math.max(0, Math.min(max, v))); return [f((plan.x - hud.width / 2) / ms + W / 2, W), f((plan.y - hud.height / 2) / ms + H / 2, H)]; };
+function planOpen() { // 열 수 있으면 열고 true
+  if (S?.ph !== 'prep' || S.my?.t == null || tut || seeing() || performance.now() <= lineEnd) return false;
+  const ms = bigMs(); plan = { x: hud.width / 2 + (me.x - W / 2) * ms, y: hud.height / 2 + (me.y - H / 2) * ms }; bigMap = false; mouse.down = mouse.right = false; mouse.nx = 0; shopUI(); return true;
+}
+function planClose() { plan = null; shopUI(); }
+function planDown() { plan.pts = [planPt()]; }
+function planMove() { if (!plan?.pts) return; const p = planPt(), q = plan.pts[plan.pts.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 20) plan.pts.push(p); }
+function planUp() {
+  const a = plan?.pts; if (!a) return; plan.pts = null; if (a.length < 2) return;
+  const n = Math.min(24, a.length), p = Array.from({ length: n }, (_, i) => a[Math.round(i * (a.length - 1) / (n - 1))]).flat(); // 24점까지만 보낸다 (rules.js의 PLAN_PTS)
+  send({ t: 'plan', p }); planLines.push([myId, ...p]); play('mark', .5);
+}
+function planGot(lines) {
+  planLines = lines;
+  if (S.ph === 'prep') for (const [id] of lines) if (id !== myId && !planSeen.has(id)) { planSeen.add(id); note(`${S.roster.find(o => o.id === id)?.n || '팀원'} 님이 지도에 작전을 그렸습니다 (M)`); play('radio', .9); }
+}
+function drawPlan(ctx, ms) { // 지도 좌표로 그린다. 끝에는 화살표
+  if (S.my?.t == null || S.ph === 'lobby') return;
+  ctx.save(); ctx.lineCap = ctx.lineJoin = 'round';
+  for (const [id, ...v] of plan?.pts?.length > 1 ? [...planLines, [myId, ...plan.pts.flat()]] : planLines) {
+    const n = v.length, X = v[n - 2], Y = v[n - 1], k = Math.max(0, n - 6), a = Math.atan2(Y - v[k + 1], X - v[k]), r = 11 / ms;
+    ctx.beginPath(); ctx.moveTo(v[0], v[1]);
+    for (let i = 2; i < n - 2; i += 2) ctx.quadraticCurveTo(v[i], v[i + 1], (v[i] + v[i + 2]) / 2, (v[i + 1] + v[i + 3]) / 2);
+    ctx.lineTo(X, Y); for (const s of [-1, 1]) { ctx.moveTo(X, Y); ctx.lineTo(X - Math.cos(a + s * .5) * r, Y - Math.sin(a + s * .5) * r); }
+    ctx.strokeStyle = '#04141ecc'; ctx.lineWidth = 5.5 / ms; ctx.stroke(); ctx.strokeStyle = planCol(id); ctx.lineWidth = 2.5 / ms; ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawPlanUI(CW, CH, ms) { // 안내, 누가 무슨 색인지, 커서
+  const y = (CH + H * ms) / 2 - 10, who = [...new Set([myId, ...planLines.map(l => l[0])])].map(id => [id === myId ? '나' : S.roster.find(o => o.id === id)?.n || '팀원', planCol(id)]);
+  text(TOUCH ? '팀 작전 그리기: 지도를 끌어서 그리세요' : '팀 작전 그리기: 끌어서 그리기 · 우클릭으로 지우기 · M으로 닫기', CW / 2, (CH - H * ms) / 2 - 12, 17, '#ffe7a8');
+  who.forEach(([n, c], i) => text('● ' + n, CW / 2 + (i - (who.length - 1) / 2) * 120, y, 15, c, 'center', 112));
+  if (TOUCH) return;
+  ctx.save(); for (const [c, w] of [['#04141e', 5], [planCol(myId), 2]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(plan.x - 9, plan.y); ctx.lineTo(plan.x + 9, plan.y); ctx.moveTo(plan.x, plan.y - 9); ctx.lineTo(plan.x, plan.y + 9); ctx.stroke(); } ctx.restore();
+}
+$('planB').onclick = planOpen; $('planX').onclick = planClose; $('planU').onclick = () => send({ t: 'plan' });
 function zone(p, kind, r, d) { toss(p, p => send({ t: 'zone', x: Math.round(p.x), y: Math.round(p.y), z: p.z, kind, r, d })); }
 const here = () => ({ x: me.x, y: me.y, z: M.boxes ? M.floor(me.x, me.y, me.z) : undefined }); // 내가 선 자리
 function cannon(p) { toss(p, p => { send({ t: 'boom', x: Math.round(p.x), y: Math.round(p.y), z: p.z, c: 1 }); ring('boom', p, 150); }); } // 하우저의 포탄
@@ -8926,6 +8973,7 @@ function miniMap(ctx, ms, now, alive, at) { // 지도 하나: 경기 화면의 �
   ctx.fillStyle = '#c77dff'; for (const [x, y] of S.orb || []) { ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.fill(); } // 필살기 구슬
   ctx.fillStyle = '#ffd84a'; for (const f of fx) if (f.v[0] === 'mark') { ctx.beginPath(); ctx.arc(f.v[1], f.v[2], 30 + Math.sin(now / 150) * 12, 0, 7); ctx.fill(); } // 위치 핑
   if (S.car) { const c = S.car === myId ? me : others.get(S.car); if (c) mark(c.x, c.y); }
+  drawPlan(ctx, ms);
   const dot = (x, y, a, col) => {
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * 55, y + Math.sin(a) * 55); ctx.stroke();
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.fill();
@@ -9247,14 +9295,15 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   }
 
   // 미니맵
-  const lost = forgot(); if (!pickOn() || lost) pickMap = null; document.body.classList.toggle('picking', !!pickMap); // 쓰러지거나 라운드가 끝나면 닫힌다
-  const big = (bigMap && !(me.darkT > 0) && !lost || !!pickMap) && !seeing(), ms = view === 'top' || lost ? 0 : big ? bigMs() : seeing() ? Math.min(CW * .26 / W, CH * .27 / H) : Math.min(.125, CW*.2/W,CH*.21/H); // M: 화면 가운데 큰 지도
-  if (pickMap) { ctx.fillStyle = 'rgba(4,14,22,.72)'; ctx.fillRect(0, 0, CW, CH); } // 고르는 동안 지도가 잘 보이게 뒤를 어둡게
+  const lost = forgot(); if (!pickOn() || lost) pickMap = null; document.body.classList.toggle('picking', !!(pickMap || plan)); document.body.classList.toggle('planning', !!plan); // 쓰러지거나 라운드가 끝나면 닫힌다
+  const big = (bigMap && !(me.darkT > 0) && !lost || !!(pickMap || plan)) && !seeing(), ms = view === 'top' || lost ? 0 : big ? bigMs() : seeing() ? Math.min(CW * .26 / W, CH * .27 / H) : Math.min(.125, CW*.2/W,CH*.21/H); // M: 화면 가운데 큰 지도
+  if (pickMap || plan) { ctx.fillStyle = 'rgba(4,14,22,.72)'; ctx.fillRect(0, 0, CW, CH); } // 고르는 동안 지도가 잘 보이게 뒤를 어둡게
   ctx.save(); if (big) ctx.translate((CW - W * ms) / 2, (CH - H * ms) / 2); else ctx.translate(14, 14); ctx.scale(ms, ms);
   if (ms) miniMap(ctx, ms, now, alive, seeing() ? watch : null); if (seeing()) { if (!ctlOn()) ctlBox = [14, 14, ms]; if (ms && roam) freeMark(ctx); }
   ctx.restore();
   if (seeing() && view === 'top' && !cine) topMarks(CW, CH);
   drawBend(CW, CH);
+  if (plan) drawPlanUI(CW, CH, ms);
   if (pickMap) { // 자리 고르기: 커서 둘레에 효과가 미치는 만큼 원. 쓸 수 없는 자리면 빨강
     const boom = pickMap.k === 'X', what = CHARS[pickMap.c].ab[pickMap.k][0]; ctx.save(); ctx.strokeStyle = pickPt().ok ? '#fff' : '#ff5a5a'; ctx.fillStyle = boom ? 'rgba(255,122,47,.28)' : 'rgba(200,208,220,.35)'; ctx.lineWidth = 2;
     for (const [dx, dy] of boom ? SHELLS : [[0, 0]]) { ctx.beginPath(); ctx.arc(pickMap.x + dx * ms, pickMap.y + dy * ms, (boom ? 150 : 90) * ms, 0, 7); ctx.fill(); ctx.stroke(); }
@@ -9404,9 +9453,9 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       ctx.drawImage(statusStrip, 0, CH - statusStrip.height * z, CW, statusStrip.height * z); text(`${o.n} 님의 화면`, CW / 2, CH - 106 * z, 19 * z, '#ffd166'); text(o.cr + ' CR', CW - (vw < 850 ? 10 : 28) * z, CH - 19 * z, 12 * z, '#9ff3de', 'right'); }
   } else if (seen) text(`체력 ${seen.hp} · ${hand.knife ? '근접 무기' : WEAPONS[hand.w].name + (hand.rl ? ' 재장전' : seen.hs == null ? '' : ' ' + (seen.hs >> 4))}`, CW / 2, seeing() ? CH - 150 : 110, 17, '#dcf2ff');
   document.body.classList.toggle('play', !ADMIN && !spec && !lobbyOpen);
-  if (!ADMIN && !lobbyOpen && !locked && !shopOn() && !pickMap && alive && !TOUCH && S.ph !== 'over') { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(CW/2-149,70,298,30);text('클릭하여 조준　 /　 ESC 메뉴 · 나가기',CW/2,90,13,'#d5f6f0'); }
+  if (!ADMIN && !lobbyOpen && !locked && !shopOn() && !pickMap && !plan && alive && !TOUCH && S.ph !== 'over') { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(CW/2-149,70,298,30);text('클릭하여 조준　 /　 ESC 메뉴 · 나가기',CW/2,90,13,'#d5f6f0'); }
   if (S.pz) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, CH / 2 - 60, CW, 90); text('일시정지', CW / 2, CH / 2, 44, '#ffd166'); }
-  if (S.ph === 'prep' && !seeing()) { if (!shopOn()) text(`${role} 준비! ${tm}`, CW / 2, CH / 2 - 80, 44, '#ffd166'); if (LV.op >= 0) text(`이번 라운드에 뚫린 벽: ${M.brkN[LV.op]}`, CW / 2, CH / 2 - 44, 18, '#7dffb0'); } liveHud(now, CW, CH);
+  if (S.ph === 'prep' && !seeing() && !plan) { if (!shopOn()) text(`${role} 준비! ${tm}`, CW / 2, CH / 2 - 80, 44, '#ffd166'); if (LV.op >= 0) text(`이번 라운드에 뚫린 벽: ${M.brkN[LV.op]}`, CW / 2, CH / 2 - 44, 18, '#7dffb0'); } liveHud(now, CW, CH);
   if (S.msg !== msgWas) { msgWas = S.msg; msgT = now; }
   if (!finNow?.apex && (my?.al || others.has(watch))) for (const t of [FIN_CUT, finLife * 1000]) { const a = 1 - Math.abs(now - finT - t) / 170; if (a > 0) { ctx.fillStyle = `rgba(4,12,20,${a})`; ctx.fillRect(0, 0, CW, CH); } } // 보던 눈과 마무리 장면을 오갈 때 잠깐 어두워진다
   const stay = finNow && !finNow.apex ? Math.max(0, Math.min(1, (1500 - now + msgT) / 300)) : featNow ? Math.max(0, 1 - (now - featNow.t) / 200) : 1; // 마무리나 에이스가 피어나면 알림 띠가 비켜 준다

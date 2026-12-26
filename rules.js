@@ -17,7 +17,7 @@ var MAPS = {
   isle: { atk: [234, 962, 0], def: [3302, 962, Math.PI] }
 };
 var LINE = 5000; // 첫 라운드 앞에 두 팀의 카드를 보여 주는 시간
-var WIN = 6, SWAP = 5, MAXTEAM = 5, PREP = 12000, SKILL_CR = 200;
+var WIN = 6, SWAP = 5, MAXTEAM = 5, PREP = 12000, PLAN_MAX = 6, PLAN_PTS = 24, SKILL_CR = 200;
 // 총: 가격과 한 발(산탄총은 탄알 하나)당 피해. 연사 속도 등 나머지 성능은 index.html의 WEAPONS에 있다.
 // mag = 탄창, rl = 장전하는 초 (index.html의 WEAPONS와 같다). per = 1초에 인정하는 최대 명중 수(연사 2배 스킬까지 감안), range = 사거리. 이보다 빠르거나 먼 명중은 무시한다.
 var WEAPONS = { pistol: { mag: 12, rl: 1.4, price: 0, dmg: 26, per: 7, range: 1000 },
@@ -238,7 +238,7 @@ function startRound(s, now) {
   seat(s, 1);
   if (ZERO_RESET === 'round') for (var zi in s.pl) s.pl[zi].zk = {};
   s.ph = 'prep'; s.end = now + PREP + (s.rd ? 0 : LINE); s.msg = ''; s.sp++;
-  s.tools = []; s.sm = []; s.br = []; s.rv = []; s.zn = []; s.dr = []; s.dev = null; s.dd = null; s.ob = []; s.dl = []; s.dc = []; s.solo = [null, null]; s.open = null; s.swp = []; s.tie = []; s.knk = []; s.hold = s.song = s.tide = null; s.flo = [];
+  s.tools = []; s.sm = []; s.br = []; s.rv = []; s.zn = []; s.dr = []; s.dev = null; s.dd = null; s.ob = []; s.dl = []; s.pln = []; s.plq = ++s.seq; s.dc = []; s.solo = [null, null]; s.open = null; s.swp = []; s.tie = []; s.knk = []; s.hold = s.song = s.tide = null; s.flo = [];
   var gm0 = GEO && GEO[s.map]; s.dw = gm0 && gm0.doors ? gm0.doors.map(function () { return 0; }) : []; s.dwT = [];
   rideStart(s, gm0, now); handStart(s, gm0, now);
   liveStart(s);
@@ -252,7 +252,7 @@ function startRound(s, now) {
     p.kitCD=[]; p.cdS = []; p.gr = []; p.wkS = p.wkP = p.wkOn = 0;
     p.inv = p.shd = p.und = p.sil = p.root = p.brn = p.hsh = p.mkT = p.hop = p.rg = p.hvy = p.tst = p.flp = 0; p.lk = p.bm = p.anc = p.fx = p.tr = null; // 스킬로 걸린 상태는 라운드마다 지운다
     p.sk = (p.sk || [0, 0, 0]).map(function (n) { return Math.max(1, n); }); // 스킬(Q, E, C)은 라운드마다 한 번씩은 무료, 더 쓰려면 상점에서 산다 (안 쓴 것은 남는다)
-    p.dv = 0; p.bl = []; p.ask = null; if (isSide(p.w)) swapGun(p); gunNews(p); // 라운드는 주무기를 들고 시작한다
+    p.dv = 0; p.bl = []; p.pn = 0; p.ask = null; if (isSide(p.w)) swapGun(p); gunNews(p); // 라운드는 주무기를 들고 시작한다
     if (p.bot) { p.cq = []; p.cd = 0; p.fs = 0; p.g = (n + s.rd) % (GEO && GEO[s.map] ? GEO[s.map].sites.length : 2); p.rp = null; p.via = !def && gm0 && gm0.via && n % 2 ? gm0.via[p.g % gm0.via.length] : null; p.hold = def && gm0 && gm0.hold && n < gm0.sites.length ? 1 : 0; p.pt = 0; p.dh = 0; p.rt = 0; if (p.w === 'pistol') { var buy = p.cr >= WEAPONS.rifle.price ? 'rifle' : p.cr >= WEAPONS.smg.price ? 'smg' : null; if (buy) { if (Math.random() < 0.5) buy += 'b'; p.cr -= WEAPONS[buy].price; giveGun(p, buy); } } }
   }
   // 필살기 구슬: 두 거점 사이와 맵 한가운데 근처의 빈 땅에 하나씩. 먼저 밟은 사람이 +1
@@ -1493,6 +1493,17 @@ function step(s, id, me, evs, now) {
     else if (e.t === 'sell') { // 되팔기: 이번 준비 시간에 산 총만, 낸 값 그대로. 사기 전에 들고 있던 총으로 돌아간다
       var sold = s.ph === 'prep' && p.bl && p.bl.pop(); if (sold) { p.cr += sold[1]; loseGun(p, sold[0]); if (sold[2]) giveGun(p, sold[2], sold[3]); }
     }
+    else if (e.t === 'plan') { // 팀 작전 그리기: 준비 시간에 지도에 그은 선 하나 [x, y, x, y, ...]. p가 없으면 내 마지막 선을 지운다
+      if (s.ph !== 'prep' || p.t == null) continue;
+      var pls = s.pln = s.pln || [], mine = pls.filter(function (o) { return o.by === id; }), pg = GEO && GEO[s.map];
+      if (e.p == null) { if (!mine.length) continue; pls.splice(pls.indexOf(mine[mine.length - 1]), 1); }
+      else {
+        if (!Array.isArray(e.p) || e.p.length < 4 || e.p.length > PLAN_PTS * 2 || e.p.length % 2 || !e.p.every(num) || (p.pn || 0) >= 30) continue; // 한 라운드에 30번까지: 장난으로 쏟아부어도 전송량이 안 는다
+        p.pn = (p.pn || 0) + 1; if (mine.length >= PLAN_MAX) pls.splice(pls.indexOf(mine[0]), 1); // 넘치면 가장 오래된 내 선부터 지운다
+        pls.push({ by: id, t: p.t, p: e.p.map(function (n, k) { return clamp(Math.round(n), 0, pg ? pg[k % 2 ? 'H' : 'W'] : 9999); }) });
+      }
+      s.plq = ++s.seq;
+    }
     else if (e.t === 'say') { // 빠른 말: 우리 팀에게만, 1.5초에 한 번
       if (p.t != null && s.ph !== 'lobby' && e.i >= 0 && e.i < 4 && now - (p.st || 0) >= 1500) { p.st = now; s.ev.push({ q: ++s.seq, t: 'say', by: id, team: p.t, v: [p.n, Math.floor(e.i)] }); }
     }
@@ -1827,7 +1838,7 @@ function step(s, id, me, evs, now) {
   var pl = [];
   for (i in s.pl) { var m = s.pl[i]; pl.push([i, m.n, m.t, m.c, Math.round(m.x), Math.round(m.y), +m.a.toFixed(2), m.hp, m.al, m.k, m.d, m.w, m.cr, m.u || 0, m.ar || 0, m.z || 0, m.pg || 0, m.cz || 0, m.as || 0, flags(m, s.pz || now), skinOf(m), m.bot ? -1 : paper(m, 'cd', 'c'), paper(m, 'tt', 't'), m.ok || 0, m.acct ? m.tg || '' : 0, m.tl || 0, tallyOf(m, skinOf(m)), m.pi || 0].concat(!p || p.t == null ? [m.bot ? null : m.hs || 0, m.hs & 4 ? wears(m, 'knife') : 0, m.sk || [0, 0, 0]] : !m.bot && p.t === m.t ? [m.hs || 0, m.hs & 4 ? wears(m, 'knife') : 0] : [])); } // 탄약과 칼 스킨은 같은 편과 관전자에게만, 남은 스킬은 관전자에게만 보낸다
   if (p && p.ctN) { p.ctN = 0; p.ctT = now; }
-  var since = num(me.q) ? me.q : s.seq;
+  var since0 = num(me.q) ? me.q : -1, since = num(me.q) ? me.q : s.seq; // since0: 막 들어온 화면은 아무것도 못 받은 것으로 본다
   return {
     id: id, free: s.free ? 1 : 0, host: hostOf(s), war: s.war ? { n: s.war.n, me: p ? warSide(s, p) : -1 } : null, mm: s.mm ? mmView(s, p, now) : undefined, rr: p && p.rr || undefined, cup: s.cup ? (me.cv === s.cup.v ? 1 : Object.assign(cupView(s.cup), { v: s.cup.v })) : null, cam: s.cup && s.ph !== 'lobby' && (!p || p.t == null) ? [s.cup.cam.id, s.cup.cam.v, s.cup.cam.auto].concat(s.cup.cam.v === 'free' && s.cup.cam.f ? [s.cup.cam.f] : []) : undefined, tv: s.cup && admin ? (now - (s.cup.tv || -1e9) < 5000 ? 1 : 0) : undefined, pick: s.pick || '', ph: s.ph, left: Math.max(0, s.end - Math.max(s.pz || now, s.hold ? s.hold.end : 0)), pz: s.pz ? 1 : 0, fix: p ? fix : null,
     car: (function () { if (p && p.t !== atkTeam(s)) return null; for (var c in s.pl) if (s.pl[c].dv) return c; return null; })(), // 누가 장치를 들었는지는 공격팀과 관리자만 안다
@@ -1851,6 +1862,7 @@ function step(s, id, me, evs, now) {
     orb: s.orb || [], tp: pads(s) || [], dw: s.dw || [], hd: s.hd && s.ph !== 'lobby' ? [s.hd.i, Math.max(0, s.hd.at - (s.pz || now)), Math.max(0, s.hd.was + HAND_CD - (s.pz || now))] : undefined, sea: s.sea && (s.ph === 'live' || s.ph === 'planted') ? s.sea.at - (s.pz || now) : undefined, tn: s.tn && (s.ph === 'live' || s.ph === 'planted') && trainMs(s, s.pz || now) >= 0 ? trainMs(s, s.pz || now) : undefined, hg: s.hg ? s.hg.at - (s.pz || now) > HANG_WARN + 500 ? [s.hg.k] : [s.hg.k, Math.max(0, s.hg.at - (s.pz || now))] : undefined, gt: s.gnT && s.gnT.length ? s.gnT.map(function (t) { return Math.max(0, t - (s.pz || now)); }) : undefined, lv: s.lv ? s.lv.ph === 1 || s.lv.ph === 2 ? [s.lv.op, s.lv.k, s.lv.i, s.lv.ph] : [s.lv.op] : undefined, sk: p && p.sk ? p.sk : [0, 0, 0], sl: s.ph === 'prep' && p && p.bl && p.bl.length ? p.bl[p.bl.length - 1].slice(0, 3) : null, gn: (p && p.gn) || [0, null], g2: p && stow(p) ? [stow(p)[0], gunSkin(p, stow(p)), tallyOf(p, gunSkin(p, stow(p)))] : null, // 넣어 둔 총 [총, 스킨, 총에 뜨는 킬수]
     gs: s.ph === 'prep' ? Object.keys(s.pl).filter(function (k) { return s.pl[k].t != null && stow(s.pl[k]); }).map(function (k) { var g = stow(s.pl[k]); return [k, g[0], gunSkin(s.pl[k], g)]; }) : undefined, // 모두의 넣어 둔 총: 화면이 미리 구워 두도록 준비 시간에만
     nx: s.ph === 'prep' && p && p.t != null ? freshAt(s.rd + 1) ? 0 : s.rd === SWAP ? WIN_CR : loseCr((s.ls ? s.ls[p.t] : 0) + 1) : undefined, // 이번 라운드를 지면 받을 크레딧. 0이면 다음 라운드에 처음으로 돌아간다
+    pln: p && p.t != null && s.plq && !(since0 >= s.plq) ? (s.pln || []).filter(function (o) { return o.t === p.t; }).map(function (o) { return [o.by].concat(o.p); }) : undefined, // 우리 팀이 그린 작전 선. 바뀌었을 때만 보낸다
     ask: s.ph === 'prep' && p && p.t != null ? Object.keys(s.pl).filter(function (k) { return s.pl[k].t === p.t && s.pl[k].ask; }).map(function (k) { return [k, s.pl[k].ask]; }) : undefined, // 우리 팀의 총 요청 [누가, 무엇을]. 준비 시간에만 보낸다
     kn: s.ph === 'prep' ? Object.keys(s.pl).map(function (k) { return wears(s.pl[k], 'knife'); }).filter(function (k, i, a) { return FIN_SEC[k] && a.indexOf(k) === i; }) : undefined, // 이 방의 마무리 있는 칼 스킨. 손에 든 총과 달리 줄에 없어, 화면이 미리 준비하도록 준비 시간에만 알린다
     ff: p && p.t != null ? [teamOf(s, p.t).filter(function (m) { return !m.bot && m.ff; }).length, teamOf(s, p.t).filter(function (m) { return !m.bot; }).length, p.ff ? 1 : 0] : [0, 0, 0],

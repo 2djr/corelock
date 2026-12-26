@@ -494,6 +494,23 @@ for (const map of Object.keys(MAPS)) { // 필살기 구슬: 맵마다 빈 땅에
   assert.strictEqual(got('', { key: sb.ADMIN_KEY }).length, 1, '관리자는 받음');
   sb.step(r, u, me, [{ t: 'mark', x: 'a', y: 2 }], tt += 2000); assert.strictEqual(got(w).length, 1, '숫자가 아니면 무시');
 }
+{ // 팀 작전 그리기: 준비 시간에만, 우리 팀에게만, 바뀌었을 때만 보낸다
+  const r = sb.newRoom(); let tt = 1000;
+  const pk = (team, char) => sb.step(r, '', {}, [{ t: 'pick', team, char }], tt).id, u = pk(0, 'bolt'), w = pk(0, 'haze'), v = pk(1, 'lumi');
+  const go = (i, evs, q) => sb.step(r, i, q == null ? {} : { q }, evs || [], tt += 50), seen = (i, q) => JSON.stringify(go(i, [], q).pln);
+  go(u, [{ t: 'plan', p: [1, 2, 3, 4] }]); assert(!r.pln?.length, '대기실에서는 안 된다');
+  sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], tt); assert.strictEqual(r.ph, 'prep');
+  const q0 = r.seq; assert.strictEqual(seen(w, q0), undefined, '바뀐 것이 없으면 안 보낸다'); assert.strictEqual(seen(w), '[]', '막 들어온 화면에는 보낸다');
+  go(u, [{ t: 'plan', p: [100.4, 200, 1e9, -5] }], q0); const want = JSON.stringify([[u, 100, 200, sb.GEO.depot.W, 0]]);
+  assert.strictEqual(seen(w, q0), want, '팀원이 받고, 맵 밖은 가장자리로'); assert.strictEqual(seen(u, q0), want); assert.strictEqual(seen(w), want, '새로고침해도 받는다');
+  assert.strictEqual(seen(v, q0), '[]', '상대 팀은 못 본다'); assert.strictEqual(seen('', q0), undefined); assert.strictEqual(sb.step(r, '', { key: sb.ADMIN_KEY }, [], tt).pln, undefined, '관전자도 못 본다');
+  for (const p of [[1, 2], [1, 2, 3], [1, 2, 'a', 4], Array(50).fill(1), 'abcd', {}, 5]) go(u, [{ t: 'plan', p }]); assert.strictEqual(r.pln.length, 1, '이상한 값은 무시');
+  go(w, [{ t: 'plan' }]); assert.strictEqual(r.pln.length, 1, '남의 선은 못 지운다'); go(u, [{ t: 'plan' }]); assert.strictEqual(r.pln.length, 0, '내 마지막 선 지우기');
+  for (let i = 0; i < 9; i++) go(w, [{ t: 'plan', p: [i, 0, 9, 9] }]); assert.strictEqual(r.pln.map(o => o.p[0]).join(''), '345678', '한 사람에 여섯 줄, 오래된 것부터 지운다');
+  for (let i = 0; i < 50; i++) go(w, [{ t: 'plan', p: [100 + i, 0, 9, 9] }]); assert.strictEqual(r.pln[5].p[0], 120, '한 라운드에 30번까지');
+  while (r.ph !== 'live') { tt += 500; for (const i of [u, w, v]) go(i); }
+  go(u, [{ t: 'plan', p: [1, 2, 3, 4] }]); assert.strictEqual(r.pln.length, 6, '경기 중에는 못 그리고, 그린 것은 남는다');
+}
 { // 도움: 쓰러지기 전 10초 안에 피해를 준 다른 팀원에게 1. 처치한 사람과 오래전에 때린 사람은 제외
   const r = sb.newRoom(), mk = (t, n) => { const id = sb.step(r, '', {}, [{ t: 'join', name: n }, { t: 'pick', team: t, char: 'bolt' }], 0).id; return r.pl[id]; };
   const A = mk(0, '가'), B = mk(0, '나'), C = mk(0, '다'), Q = mk(1, '라'); Q.hp = 100; Q.al = true; Q.w = 'pistol';
