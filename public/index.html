@@ -5535,7 +5535,7 @@ function shootGun(held, w, k, cv, turn, show = 0) { // show: 둘러보기를 시
   const W = cv.width, H = cv.height, [spin, len] = onStand(held, turn);
   booth.clear(); booth.add(spin); const sk = SKINS[k - 1]; booth.backgroundIntensity = sk.t > 4 ? .7 : 1; booth.background = sk.t > 4 && apexBack(sk.deco) || (sk.t === 4 ? skyReady(sk.deco) : boothBg.set(TIERS[sk.t].c).multiplyScalar(.13).lerp(new THREE.Color('#0a1c27'), .6));
   const wide = sk.t > 4 ? sm(show, .1, .9) * (1 - sm(show, 6.2, 7.2)) : 0; // 초월은 둘러보는 동안 물러나 문과 불사조를 다 담는다
-  boothCam.aspect = W / H; boothCam.position.set(-Math.max(len / 2 / (Math.tan(.209) * W / H), 3.1 / Math.tan(.209) / 2 * 1.25) * (sk.t > 4 ? (sk.deco === 'dusk' ? 1.28 : 1.12) + .56 * wide : 1), 1.2, 0); boothCam.lookAt(0, -.2 + 1.2 * wide, 0); boothCam.updateProjectionMatrix(); if (show || onShow?.root.parent === held || held.userData.kit) showFrame(held, k, w, show, boothCam);
+  boothCam.aspect = W / H; boothCam.position.set(-Math.max(len / 2 / (Math.tan(.209) * W / H), 3.1 / Math.tan(.209) / 2 * 1.25) * (sk.t > 4 ? 1.12 + .56 * wide : 1), 1.2, 0); boothCam.lookAt(0, -.2 + 1.2 * wide, 0); boothCam.updateProjectionMatrix(); if (show || onShow?.root.parent === held || held.userData.kit) showFrame(held, k, w, show, boothCam);
   const el = renderer.domElement, f = Math.min(1, el.width / W, el.height / H), w1 = Math.floor(W * f), h1 = Math.floor(H * f); // 창이 그림보다 작으면 줄여서 그린다
   renderer.setViewport(0, 0, w1, h1); renderer.setScissor(0, 0, w1, h1); renderer.setScissorTest(true); if (look.fin && cv === STAND) hourPreview(spin); else renderer.render(booth, boothCam);
   if (cv.getContext) cv.getContext('2d').drawImage(el, 0, el.height - h1, w1, h1, 0, 0, W, H);
