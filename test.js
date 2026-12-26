@@ -943,6 +943,7 @@ console.log('규칙 점검 통과');
       random: () => 0.9, tan: angle => { shots.push(angle); return Math.tan(angle); }
     })
   });
+  const drift = {}; // 총마다 12발 뒤의 [좌우, 위]
   const weapons = vm.runInContext(html.slice(html.indexOf('const WEAPONS ='), html.indexOf('// 방탄복:')) + 'WEAPONS', ctx);
   vm.runInContext(html.slice(html.indexOf('const RECOIL ='), html.indexOf('function armor()')), ctx);
   for (const [key, wp] of Object.entries(weapons)) {
@@ -965,7 +966,9 @@ console.log('규칙 점검 통과');
       if (still) assert.deepEqual([ctx.yaw, ctx.pitch], [0.31, 0.12]);
       else assert(ctx.pitch > 0.2, key + ' 반동'); // 모든 총이 쏠수록 위로 튄다
     }
+    drift[key] = [ctx.yaw, ctx.pitch].map(v => v.toFixed(4)).join();
   }
+  for (const w of ['smg', 'shotgun', 'rifle', 'lmg', 'sniper']) assert.notEqual(drift[w], drift[w + 'b'], w + ' 짝끼리 반동이 달라야 한다');
   ctx.me.w = 'pistol'; ctx.pitch = 0.12;
   for (const [gnd, pvx] of [[true, 80], [false, 0]]) {
     Object.assign(ctx.me, { gnd, pvx, mov: !!pvx });
