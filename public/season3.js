@@ -148,13 +148,13 @@ function draw(x, t, K) {
     half(false, OUT(t, 29, .5), () => { wall('garden', '#3f6fc0', '#04122c'); crowd(['frost', 'hawk', 'lumi', 'howser', 'tally'], 1240, -108, '#06142e', 30.6); man('warden', 965 + u * 5, 1070 - away * 290, 1030 - away * 390); });
     if (t < 30.6) shade(); say('“하루가 기다리잖아요.”', 610, 38, { in: 27.9, out: 30.6, x: 262 }); say('“이 세상도 멈춥니다.”', 610, 38, { in: 29.2, out: 30.6, x: 1000 });
     say('3초를 보내는 쪽', 84, 52, { in: 30.8, x: 270, col: '#ffb4a8', w: 900 }); say('3초를 지키는 쪽', 84, 52, { in: 30.8, x: 1010, col: '#b9d9ff', w: 900 }); flash(30.6, .3, '#fff', .6); fade(32.9, 33.2);
-  } else if (t < 43.3) { // 시즌 3 기관총: 가까이, 킬마다 깨어나는 모습, 쏘기, 마무리
+  } else if (t < 43.3) { // 시즌 3 기관총: 가까이, 킬마다 차오르는 모습, 쏘기, 마무리
     const [near, turn, fire, fin] = [33.7, 35.1, 38.5, 39.8]; fill('#0d0920');
     if (t < near) glow(640, 360, 500, Y, .1);
     else if (t < fire) { // 총만 찍은 필름은 배경이 검정이라 빛 위에 더해 그린다
       glow(640, 350, 620, V, .14); x.globalCompositeOperation = 'screen'; film(); x.globalCompositeOperation = 'source-over'; embers(.6, Y); if (t < turn) fill(INK, 1 - S(t, near, near + .35)); flash(turn, .25, '#fff1cf', .7); side();
-      if (t >= turn) { left('돌아가는 시계', 582, 62, turn + .15, { w: 900, col: GOLD }); left('시즌 3 기관총. 쓰러뜨릴 때마다 깨어난다', 640, 27, turn + .4, { w: 600 }); }
-    } else { reel(0); flash(fire, .2, '#fff1cf', .7); flash(fin, .25, '#fff1cf', .7); }
+      if (t >= turn) { left('다시 흐르는 물결', 582, 62, turn + .15, { w: 900, col: GOLD }); left('시즌 3 기관총. 쓰러뜨릴 때마다 차오른다', 640, 27, turn + .4, { w: 600 }); }
+    } else { reel(0); flash(fire, .2, '#fff1cf', .7); flash(fin, .25, '#fff1cf', .3); }
     fade(43, 43.3);
   } else if (t < 47.2) { // 하나, 둘, 셋: 도시의 불이 차례로 꺼진다
     const k = Math.min(2, Math.floor((t - 43.3) / 1.3)), a = 43.3 + k * 1.3, u = t - a; bg(['cross', 'park', 'harbor'][k], 1.15 - u * .02, .5, .5); dusk(1); const off = S(t, a + .55, a + .65); fill(INK, off * .94); jolt(a + .55, 7, .35);
@@ -185,8 +185,8 @@ function score(at) { // 태엽 오르골 같은 3박자. 멈춘 도시라 가락
   at(22.9, 'tick', .3, 900); at(23, 'tick', .3, 900); at(23.4, 'boom', .7); at(23.4, 'fall', .3); at(23.4, 'pad', 1.9, .06, n(42), n(54), n(61)); for (const t of [24, 24.6]) at(t, 'heart', .7);
   [[25.2, 76], [25.34, 74], [25.57, 76], [25.82, 74], [26.05, 69]].forEach(([t, k]) => { at(t, 'pluck', .34, n(k)); at(t, 'pluck', .2, n(k - 12)); }); at(26.25, 'boom', .8); at(26.7, 'heart', .8); at(27.2, 'heart', .7);
   at(27.6, 'boom', .6); at(27.6, 'pad', 3.2, .06, n(43), n(50), n(55)); at(29, 'boom', .6); at(30.6, 'boom', .8); at(30.6, 'pad', 2.7, .1, n(42), n(54), n(58), n(61)); for (let i = 0; i < 7; i++) at(30.6 + i / 3, 'drum', i % 3 ? .3 : .8);
-  // 기관총: 태엽이 감기고, 여섯 번 깨어나고, 쏘고, 하루가 한 바퀴 돈다
-  for (let i = 0; i < 12; i++) at(33.3 + i * .15, 'tick', .05 + i * .008, 500 + i * 60); at(33.6, 'pad', 1.8, .08, n(35), n(47), n(54)); at(35.1, 'boom', .8); at(35.1, 'pad', 3.6, .1, n(47), n(54), n(59), n(62)); for (let i = 0; i < 6; i++) { at(35.1 + i * .55, 'drum', .5 + i * .07); at(35.1 + i * .55, 'pluck', .18, n([71, 74, 78, 83, 86, 90][i])); at(35.1 + i * .55, 'tick', .14, 900); }
+  // 기관총: 태엽이 감기고, 여섯 번 차오르고, 쏘고, 노을 바다의 파도가 덮친다
+  for (let i = 0; i < 12; i++) at(33.3 + i * .15, 'tick', .05 + i * .008, 500 + i * 60); at(33.6, 'pad', 1.8, .08, n(35), n(47), n(54)); at(35.1, 'boom', .8); at(35.1, 'pad', 3.6, .1, n(47), n(54), n(59), n(62)); for (let i = 0; i < 6; i++) { at(35.1 + i * .46, 'drum', .5 + i * .07); at(35.1 + i * .46, 'pluck', .18, n([71, 74, 78, 83, 86, 90][i])); at(35.1 + i * .46, 'tick', .14, 900); }
   for (let i = 0; i < 12; i++) at(38.55 + i * .09, 'drum', .5); at(39.8, 'boom', 1); at(39.8, 'pad', 3.6, .12, n(43), n(50), n(59), n(62), n(66)); box(40, 78, 81, 86, 90, 86, 81, 86, 90); at(42.3, 'rise', .9, .35);
   for (const t of [43.3, 44.6, 45.9]) { at(t, 'boom', .75); at(t + .55, 'fall', .35); at(t + 1, 'tick', .2, 900); }
   at(47.2, 'pad', 2.3, .08, n(43), n(55), n(59), n(62)); box(47.4, 71, 74, 79, 78, 74); at(49.2, 'pad', 2.3, .11, n(45), n(57), n(61), n(64)); for (let i = 0; i < 7; i++) { at(49.2 + i * .27, 'pluck', .13, n([69, 73, 76, 81, 85, 88, 93][i])); at(49.2 + i * .27, 'drum', .25 + i * .06); } at(49.7, 'rise', 1.5, .45);
