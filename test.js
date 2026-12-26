@@ -356,6 +356,8 @@ use(MAPS1);
   let r = sb.step(s, a, { sp: sp(a), x: 1500, y: 525, a: 0 }, [], t += 50);
   assert.strictEqual(s.pl[a].x, 240); assert.strictEqual(String(r.fix), '240,540');
   r = sb.step(s, a, { sp: sp(a), x: 250, y: 540, a: 0 }, [], t += 50); assert.strictEqual(s.pl[a].x, 250); assert.strictEqual(r.fix, null);
+  { const P = s.pl[a], n = r.fn; P.x = P.ox = 300; P.fx = [300, 540]; r = sb.step(s, a, { sp: sp(a), x: 252, y: 540, a: 0, fn: n }, [], t += 50); assert.strictEqual(String(r.fix), '300,540'); assert.strictEqual(r.fn, n + 1); // 밀려난 뒤
+    r = sb.step(s, a, { sp: sp(a), x: 255, y: 540, a: 0, fn: n }, [], t += 50); assert.strictEqual(P.x, 300, '아직 못 본 화면의 옛 자리는 안 받는다'); assert.strictEqual(r.fix, null); r = sb.step(s, a, { sp: sp(a), x: 303, y: 540, a: 0, fn: n + 1 }, [], t += 50); assert.strictEqual(P.x, 303); P.x = P.ox = 250; P.mb = null; }
   s.pl[a].x = 400; s.pl[a].y = 500;
   sb.step(s, a, { sp: sp(a), x: 415, y: 500, a: 0 }, [], t += 50); assert.strictEqual(s.pl[a].x, 400, '벽 속으로는 못 들어감');
   // 사격 검사: 벽 뒤는 못 맞힘 (수비 진영 앞 벽 x 1860~1980)
@@ -2168,6 +2170,9 @@ console.log('규칙 점검 통과');
       { const z = new WebSocket(`ws://localhost:${port}/?z`), inf = require('zlib').createInflate(); let s = '', raw = 0, id = ''; z.on('message', b => { raw += b.length; inf.write(b); }); await new Promise(ok => z.once('open', ok)); // 압축한 답: 이어 붙여 풀면 한 줄에 답 하나
         const line = () => new Promise(ok => { const on = b => { s += b; const i = s.indexOf('\n'); if (i >= 0) { inf.off('data', on); const r = JSON.parse(s.slice(0, i)); s = s.slice(i + 1); ok(r); } }; inf.on('data', on); z.send(JSON.stringify(['p-1234', id, {}, []])); });
         let full = 0; for (let i = 0; i < 20; i++) { const r = await line(); assert(r.id && (!id || r.id === id)); id = r.id; full += JSON.stringify(r).length; } assert(raw < full / 3, `압축이 안 됨: ${raw} / ${full}`); z.close(); }
+      { const w = new WebSocket(`ws://localhost:${port}`), got = []; let id = ''; await new Promise(ok => w.once('open', ok)); const next = n => new Promise(ok => { const on = d => { got.push(JSON.parse(d)); if (!--n) { w.off('message', on); ok(got.at(-1)); } }; w.on('message', on); }); // 답을 안 기다리고 보내도 같은 일을 두 번 받지 않는다
+        const put = (me, ev) => w.send(JSON.stringify(['p-4321', id, me, ev])); let n = next(1); put({}, [{ t: 'pick', team: 0, char: 'bolt' }]); const r = await n; id = r.id; n = next(6); put({ q: r.seq }, [{ t: 'start', map: 'depot' }]); for (let i = 0; i < 5; i++) put({ q: r.seq }, [{ t: 'say', k: 0 }]); await n;
+        const qs = got.flatMap(r => r.ev.map(e => e.q)); assert.strictEqual(new Set(qs).size, qs.length, '같은 일이 두 번 옴'); w.close(); }
       console.log('서버 파일 점검 통과');
     } catch (e) { console.error(e); process.exitCode = 1; } finally { sv.kill(); }
   });

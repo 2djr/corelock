@@ -91,9 +91,10 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', (ws, req) =>
       if (key.startsWith('p-m') && !rooms.has(key)) return reply('{"gone":1}'); // 끝나서 없어진 매칭 방
       if (!rooms.has(key)) { if (rooms.size >= 200) return ws.close(); rooms.set(key, { s: newRoom() }); rooms.get(key).s.free = key.startsWith('p-'); } // p-로 시작하는 방은 학생끼리 여는 팀 연습방
       const r = rooms.get(key); r.at = Date.now();
+      if (ws.r === r && me.q < ws.q) me.q = ws.q; // 화면은 답을 기다리지 않고 보낸다: 이 연결로 이미 보낸 일을 두 번 보내지 않는다
       const was = r.s.ph, gid = r.s.gid, out = rules.step(r.s, id, me || {}, Array.isArray(evs) ? evs.slice(0, 50) : [], r.at);
       if (r.s.side) { if (members) members.addSide(r.s.side); r.s.side = null; }
-      delete r.s.log; if (r.old || r.wait) gather(r, ws, out);
+      ws.r = r; ws.q = out.seq; delete r.s.log; if (r.old || r.wait) gather(r, ws, out);
       if (members) {
         const who = Array.isArray(evs) && evs.findLast(e => e && e.t === 'acct'), p = r.s.pl[out.id];
         const know = async n => { // 누구의 전적과 코어로 쌓을지

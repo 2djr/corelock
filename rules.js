@@ -1509,6 +1509,7 @@ function step(s, id, me, evs, now) {
         if (jd < 40) { if (!(now < p.jpT)) ct(s, p, 'jp'); p.mb = null; p.jpT = now + 600; }
       }
       if (p.fx) { fix = p.fx; p.fx = null; p.mb = null; p.mt = now; } // 밀려났으면 서버가 정한 자리를 먼저 알려 준다
+      else if (num(me.fn) && me.fn !== (p.fn || 0)) {} // 서버가 자리를 옮긴 것을 아직 못 본 화면이 보낸 옛 자리: 받으면 되돌아간다
       else if (moveOk(s, p, me.x, me.y, now, me.z)) {
         if (!p.ot || now - p.ot > 150) { p.ox = p.x; p.oy = p.y; p.ot = now; } // 조금 전 위치 (명중 검사의 지연 보정용)
         if(p.x!==me.x||p.y!==me.y)p.moving=now+550;
@@ -1965,7 +1966,7 @@ function step(s, id, me, evs, now) {
   if (p && p.ctN) { p.ctN = 0; p.ctT = now; }
   var since0 = num(me.q) ? me.q : -1, since = num(me.q) ? me.q : s.seq; // since0: 막 들어온 화면은 아무것도 못 받은 것으로 본다
   return {
-    id: id, free: s.free ? 1 : 0, host: hostOf(s), war: s.war ? { n: s.war.n, me: p ? warSide(s, p) : -1 } : null, mm: s.mm ? mmView(s, p, now) : undefined, rr: p && p.rr || undefined, cup: s.cup ? (me.cv === s.cup.v ? 1 : Object.assign(cupView(s.cup), { v: s.cup.v })) : null, cam: s.cup && s.ph !== 'lobby' && (!p || p.t == null) ? [s.cup.cam.id, s.cup.cam.v, s.cup.cam.auto].concat(s.cup.cam.v === 'free' && s.cup.cam.f ? [s.cup.cam.f] : []) : undefined, tv: s.cup && admin ? (now - (s.cup.tv || -1e9) < 5000 ? 1 : 0) : undefined, pick: s.pick || '', md: s.md || '', qk: s.qk && s.ph !== 'lobby' ? qkView(s, p, now) : undefined, ph: s.ph, left: Math.max(0, s.end - Math.max(s.pz || now, s.hold ? s.hold.end : 0)), pz: s.pz ? 1 : 0, fix: p ? fix : null,
+    id: id, free: s.free ? 1 : 0, host: hostOf(s), war: s.war ? { n: s.war.n, me: p ? warSide(s, p) : -1 } : null, mm: s.mm ? mmView(s, p, now) : undefined, rr: p && p.rr || undefined, cup: s.cup ? (me.cv === s.cup.v ? 1 : Object.assign(cupView(s.cup), { v: s.cup.v })) : null, cam: s.cup && s.ph !== 'lobby' && (!p || p.t == null) ? [s.cup.cam.id, s.cup.cam.v, s.cup.cam.auto].concat(s.cup.cam.v === 'free' && s.cup.cam.f ? [s.cup.cam.f] : []) : undefined, tv: s.cup && admin ? (now - (s.cup.tv || -1e9) < 5000 ? 1 : 0) : undefined, pick: s.pick || '', md: s.md || '', qk: s.qk && s.ph !== 'lobby' ? qkView(s, p, now) : undefined, ph: s.ph, left: Math.max(0, s.end - Math.max(s.pz || now, s.hold ? s.hold.end : 0)), pz: s.pz ? 1 : 0, fix: p ? fix : null, fn: p ? fix ? p.fn = (p.fn || 0) + 1 : p.fn || 0 : undefined,
     car: (function () { if (p && p.t !== atkTeam(s)) return null; for (var c in s.pl) if (s.pl[c].dv) return c; return null; })(), // 누가 장치를 들었는지는 공격팀과 관리자만 안다
     dd: s.dd ? [Math.round(s.dd.x), Math.round(s.dd.y), Math.round(s.dd.z || 0)] : null,
     dr: (s.dr || []).map(function (o) { return [Math.round(o.x), Math.round(o.y), o.w, o.k || 0, Math.round(o.z || 0)]; }), sc: s.sc, rd: s.rd + 1, atk: atkTeam(s), msg: s.msg, sp: p ? tok(s, p) : s.sp, dev: s.dev, seq: s.seq,
