@@ -80,18 +80,18 @@ function accounts(store, live) {
   const isBoss = id => !!live && id === live.boss;
   const whois = async tok => { const a = tok && await store.byTok(sha(String(tok))); return a ? a.id : null; }; // 서버 안에서만 쓴다
   async function gear(id, b) { const st = S.stat(await store.stats(id)); return { own: b.own, no: S.lack(b, st), co: b.c }; }
-  async function change(id, f) { // 계정의 bag을 바꾸는 단 하나의 길: 읽고, f가 고치고, 그사이 아무도 안 바꿨을 때만 적는다. f가 false를 주면 그대로 둔다
+  async function change(id, f, put = store.swapBag) { // 계정의 bag을 바꾸는 단 하나의 길: 읽고, f가 고치고, 그사이 아무도 안 바꿨을 때만 적는다. f가 false를 주면 그대로 둔다. put: 다른 표도 같은 저장에서 함께 바꿀 때(선물)
     for (let n = 0; n < 20; n++) {
-      const was = (await store.byId(id)).bag, b = cleanBag(was); if (f(b) === false && Object.keys(b.own).length === Object.keys(obj(was.own)).length) return b; // 없앤 스킨을 돌려준 것은 f가 할 일이 없어도 적는다
-      if (await store.swapBag(id, was, b)) { if (live) try { live.gear(id, await gear(id, b)); } catch (e) { console.error('가진 것 알리기 실패:', e.message); } return b; }
+      const was = (await store.byId(id)).bag, b = cleanBag(was), off = f(b) === false; if (off && Object.keys(b.own).length === Object.keys(obj(was.own)).length) return b; // 없앤 스킨을 돌려준 것은 f가 할 일이 없어도 적는다
+      if (await (off ? store.swapBag : put)(id, was, b)) { if (live) try { live.gear(id, await gear(id, b)); } catch (e) { console.error('가진 것 알리기 실패:', e.message); } return b; }
     }
     throw refuse(503, '지금은 처리하지 못했습니다. 잠시 뒤 다시 해 주세요.');
   }
   const take = (id, d) => change(id, b => { if (b.v) return false; if (d) bring(b, d); b.v = 1; }); // 업데이트 뒤 처음 온 계정
   const pay = (id, core) => again(() => change(id, b => { b.c = Math.min(1e7, b.c + core); }), '코어');
   const paid = f => async d => { const r = await f(d); if (r.core) r.c = (await pay(await whois(d.tok), r.core))?.c; return r; }; // 퀘스트와 클랜 과제의 보상
-  const apis = live ? { ...social(store, whois, live, refuse), ...D.daily(store, whois, live, refuse), ...P.prizes(store, whois, live, refuse) } : {}; // 친구와 클랜, 오늘의 퀘스트, 대회 상품
   const pick = ({ c, own, ch, cs, fu, tk, dr, tg, pk }) => ({ c, own, ch, cs, fu, tk, dr, tg, pk }), full = async (id, b) => pick(P.withPrizes(b, await store.prizesOf(id))); // 화면에 주는 가진 것
+  const apis = live ? { ...social(store, whois, live, refuse, { change, full }), ...D.daily(store, whois, live, refuse), ...P.prizes(store, whois, live, refuse) } : {}; // 친구와 클랜, 오늘의 퀘스트, 대회 상품
   Object.assign(apis, Q.pass(store, whois, change, full, refuse));
   if (live) { apis.social = paid(apis.social); apis.daily = paid(apis.daily); }
   const season = async r => { await again(() => Q.win(store, r), '시즌 패스'); await again(async () => { live.won(r.id, await store.prizesOf(r.id)); live.poke(r.id); }, '시즌 보상'); }; // 이긴 경기 하나를 시즌 승리로
