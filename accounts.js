@@ -16,7 +16,7 @@ function pgStore(url) {
   pool.on('error', e => console.error('계정 저장소 연결 끊김:', e.message)); // 쉬던 연결이 끊겨도 게임 서버는 죽지 않는다
   let ready;
   const q = async (sql, v) => {
-    ready = ready || pool.query("CREATE TABLE IF NOT EXISTS accounts (id text PRIMARY KEY, pw text NOT NULL, tok text UNIQUE, bag jsonb NOT NULL DEFAULT '{}', at timestamptz NOT NULL DEFAULT now()); CREATE TABLE IF NOT EXISTS stats (id text, ch text, nm text NOT NULL, " + COLS.map(c => c + ' integer NOT NULL DEFAULT 0').join(', ') + ", at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, ch)); " + D.TABLE + "; " + P.TABLE + "; " + P.SEAL + "; " + Q.TABLE + "; " + Q.SEAL + "; " + M.TABLE + "; " + H.TABLE + "; " + SIDES + "; " + TABLES);
+    ready = ready || pool.query("CREATE TABLE IF NOT EXISTS accounts (id text PRIMARY KEY, pw text NOT NULL, tok text UNIQUE, bag jsonb NOT NULL DEFAULT '{}', at timestamptz NOT NULL DEFAULT now()); CREATE TABLE IF NOT EXISTS stats (id text, ch text, nm text NOT NULL, " + COLS.map(c => c + ' integer NOT NULL DEFAULT 0').join(', ') + ", at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, ch)); " + D.TABLE + "; " + P.TABLE + "; " + Q.TABLE + "; " + P.SEAL + "; " + Q.SEAL + "; " + M.TABLE + "; " + H.TABLE + "; " + SIDES + "; " + TABLES);
     try { await ready; } catch (e) { ready = null; throw e; }
     return pool.query(sql, v);
   };
@@ -94,6 +94,7 @@ function accounts(store, live) {
   const pick = ({ c, own, ch, cs, fu, tk, dr, tg, pk }) => ({ c, own, ch, cs, fu, tk, dr, tg, pk }), full = async (id, b) => pick(P.withPrizes(b, await store.prizesOf(id))); // 화면에 주는 가진 것
   Object.assign(apis, Q.pass(store, whois, change, full, refuse));
   if (live) { apis.social = paid(apis.social); apis.daily = paid(apis.daily); }
+  const season = async r => { await again(() => Q.win(store, r), '시즌 패스'); await again(async () => { live.won(r.id, await store.prizesOf(r.id)); live.poke(r.id); }, '시즌 보상'); }; // 이긴 경기 하나를 시즌 승리로
   return {
     ...apis,
     async stats(d) { const id = await mine(d.tok); return { rows: await store.stats(id), rk: await store.rankOf(id), boss: isBoss(id) || undefined }; },
@@ -117,10 +118,11 @@ function accounts(store, live) {
         b.so = [day, k + 1, now]; b.c = Math.min(1e7, b.c + SOLO); got = [];
       });
       if (!got) throw refuse(400, '코어가 모자라거나 이미 받은 것입니다.');
+      if (live && d.op === 'solo') await season({ id, w: 0, pw: 1 }); // 연습전에서 이긴 것도 시즌 승리. 코어와 같은 한도(2분에 한 번, 하루 30번)
       return { got, bag: await full(id, b) };
     },
     async rateOf(id) { return (await store.rankOf(id))?.rt ?? M.START; },
-    async record(rows) { for (const r of rows) await again(() => store.addStat(r), '전적'); const won = new Set(); if (live) for (const r of rows.filter(r => r.w && !won.has(r.id) && won.add(r.id))) { await again(() => Q.win(store, r), '시즌 패스'); await again(async () => { live.won(r.id, await store.prizesOf(r.id)); live.poke(r.id); }, '시즌 보상'); } },
+    async record(rows) { for (const r of rows) await again(() => store.addStat(r), '전적'); const won = new Set(); if (live) for (const r of rows.filter(r => (r.w || r.pw) && !won.has(r.id) && won.add(r.id))) await season(r); },
     async addRanked(rows, done) { for (const r of rows) { const rt = await again(() => store.addRank(r.id, r.nm, r.d, r.win), '랭크'); if (rt != null) done(r, rt); } }, // rows: rules.js ranked()
     async enter(d) { // 처음 쓰는 아이디면 그 자리에서 만들고, 있는 아이디면 비밀번호를 확인한다
       const [id, pw] = creds(d), now = Date.now();
