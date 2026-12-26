@@ -3,9 +3,10 @@
 // 누가 받았는지는 화면이 덮어쓸 수 있는 bag이 아니라 prizes 표에만 적는다. 표에 없는 사람은 화면을 고쳐도 끼울 수 없다(rules.js wears)
 const { kin } = require('./shop');
 const CHAMP = '65pistol', ALL = '66knife', KEYS = [CHAMP, ALL];
-const ZERO = '83sniper', WINS = 15, END = '2026-12-30'; // 시즌 보상 제로: 시즌이 끝나기 전(한국 시간 END 0시 전)에 순위표의 승리 수(stats의 w 합)가 15면 prizes 표에 저절로 적힌다. 끝난 뒤에는 새로 적지 않고, 적힌 사람은 계속 가진다. END는 화면의 SKINS till 다음 날이다(test.js)
+const ZERO = '83sniper', WINS = 15, END = '2026-12-30'; // 시즌 보상 제로: 시즌이 끝나기 전(한국 시간 END 0시 전)에 시즌 1의 승리 수(WON)가 15면 prizes 표에 저절로 적힌다. 끝난 뒤에는 새로 적지 않고, 적힌 사람은 계속 가진다. END는 화면의 SKINS till 다음 날이다(test.js)
 const INVERSE = '84shotgun', DUSK = '85lmg', BREATH = '86rifle', SEASON = [ZERO, INVERSE, DUSK, BREATH]; // 시즌 2부터의 마지막 보상은 pass.js가 적는다
-const earn = who => `INSERT INTO prizes (id, k) SELECT id, '${ZERO}' FROM stats WHERE ${who} AND now() < '${END}T00:00:00+09:00' GROUP BY id HAVING sum(w) >= ${WINS} ON CONFLICT DO NOTHING`, SEAL = earn('true'); // SEAL: 서버가 켜질 때 이미 15승인 사람을 모두 적는다
+const WON = '(SELECT id, w FROM stats UNION ALL SELECT id, w FROM pass WHERE sn = 0) z'; // 시즌 1의 승리: 순위표 + AI를 이긴 수(pass 표의 sn 0, pass.js addAi)
+const earn = who => `INSERT INTO prizes (id, k) SELECT id, '${ZERO}' FROM ${WON} WHERE ${who} AND now() < '${END}T00:00:00+09:00' GROUP BY id HAVING sum(w) >= ${WINS} ON CONFLICT DO NOTHING`, SEAL = earn('true'); // SEAL: 서버가 켜질 때 이미 15승인 사람을 모두 적는다
 // 졸업(93번): 요청한 사람 가운데 관리자가 허락한 사람만 받는다. prizes 표에 'ask93'이면 기다리는 중, '93'이면 허락받아 마크스맨 반자동 저격총을 가진 것
 const GRAD = ['93dmr'];
 const OPEN = '2026-12-28'; // 대회 날. 한국 시간으로 이날 0시부터 저절로 줄 수 있다. 화면의 SKINS from과 같아야 한다(test.js)
@@ -72,4 +73,4 @@ function prizes(store, whois, live, refuse, now = Date.now) {
     },
   };
 }
-module.exports = { prizes, prizeStore, withPrizes, TABLE, SEAL, KEYS, GRAD, OPEN, ZERO, INVERSE, DUSK, BREATH, WINS, END };
+module.exports = { prizes, prizeStore, withPrizes, TABLE, SEAL, KEYS, GRAD, OPEN, ZERO, INVERSE, DUSK, BREATH, WINS, END, WON };
