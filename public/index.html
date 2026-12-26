@@ -1446,7 +1446,7 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     X: ['명사수의 총', 0, '전용 저격총을 공짜로 받음 (가지고 있던 주무기는 바닥에 떨어짐)', () => !haveGun('sniper') && undefined] } },
   ember: { name: '엠버', role: '화력', ab: {
     Q: ['화염병', 18, '5초간 그 위에 있으면 나와 우리 편까지 누구나 계속 피해를 입는 불', () => zone(aimPt(450), 'burn', 100, 5)],
-    E: ['불길 벽', 20, '앞으로 길게 뻗는 불길을 5초간 깔고, 그 양옆에 시야를 가리는 불장벽을 세움. 불에 닿으면 우리 편도 계속 피해를 입음', () => { const w = { t: 'fwall', x: Math.round(me.x), y: Math.round(me.y), z: here().z, a: +yaw.toFixed(2) }; setTimeout(() => send(w), 300); for (const p of spread([90, 180, 270, 360, 450, 540].map(ahead), 60)) zone(p, 'burn', 48, 5); }],
+    E: ['불길 벽', 20, '앞으로 길게 뻗는 불장벽 두 줄을 5초간 세워 시야를 가림. 벽에 닿으면 우리 편도 계속 피해를 입고, 벽 사이 바닥은 안전함', () => { const w = { t: 'fwall', x: Math.round(me.x), y: Math.round(me.y), z: here().z, a: +yaw.toFixed(2) }; setTimeout(() => send(w), 300); }],
     C: ['불타는 탄환', 20, '4초간 내 총에 맞은 적에게 불이 붙어 3초간 추가 피해', () => { me.fireT = 4; }],
     X: ['불바다', 0, '나와 우리 편도 타는 아주 넓은 불을 7초간 깔아 둠', () => zone(aimPt(500), 'burn', 220, 7)] } },
   fuse: { name: '퓨즈', role: '화력', ab: {
@@ -7075,7 +7075,7 @@ function worldSound(now) { // 서버에서 새 상태가 올 때마다: 새로 �
   if (my && ac && my.c !== castsOf) bakeCasts(castsOf = my.c); bakeKits();
   if (had && had.sp === S.sp && playing()) {
     const fresh = (now2, old, same, name, far) => { const n = now2.filter(o => !old.some(q => same(o, q))).map(o => [o, name(o)]).filter(o => o[1]).sort((a, b) => dist(me, a[1][1]) - dist(me, b[1][1]))[0]; if (n) at(n[1][0], n[1][1], far); }; // 한꺼번에 여럿 생기면 가장 가까운 하나만
-    fresh(cur.sm, had.sm, (a, b) => a[2] === b[2] && Math.hypot(a[0] - b[0], a[1] - b[1]) < 40, o => o[4] == null && ['smoke', { x: o[0], y: o[1] }], 1100); // 불장벽은 함께 깔리는 불 장판 소리가 난다
+    fresh(cur.sm, had.sm, (a, b) => a[2] === b[2] && Math.hypot(a[0] - b[0], a[1] - b[1]) < 40, o => [o[4] == null ? 'smoke' : 'burn', { x: o[0], y: o[1] }], 1100); // 불장벽은 불 소리가 난다
     fresh(cur.zn, had.zn, (a, b) => a[0] === b[0] && a[1] === b[1] && a[3] === b[3], o => [ZNS[o[3]] || 'trap', { x: o[0], y: o[1] }], 1100);
     fresh(cur.br, had.br, (a, b) => a[4] === b[4], o => ['wall', { x: o[0] + o[2] / 2, y: o[1] + o[3] / 2 }], 1100);
     fresh(had.br.filter(o => o[5] < 70), cur.br, (a, b) => a[4] === b[4], o => ['crash', { x: o[0] + o[2] / 2, y: o[1] + o[3] / 2 }], 1100);
@@ -9371,7 +9371,7 @@ const LAB_HITS = (() => {
     gard: [{ ev: walls(130, 6) }, { d: 110, ev: me({ t: 'aoe', k: 'push' }) }, { ev: ev({ t: 'armor' }), tip: SHOOT + '. 피해가 절반입니다' }, { ev: o => [[-70, -70, 140, 16], [-70, 54, 140, 16], [-70, -70, 16, 140], [54, -70, 16, 140]].map(([x, y, w, h]) => ({ t: 'wall', r: [Math.round(o.q.x) + x, Math.round(o.q.y) + y, w, h], d: 8 })) }],
     warden: [{ mate: 1, ev: o => [{ t: 'link', id: o.mid }], tip: '이어진 상대 편을 쏴 보세요. 피해를 나눠 받습니다' }, { ev: o => { const b = o.at({}, 0, 0, -120); return [o.at({ t: 'put', k: 'wire', x2: b.x, y2: b.y }, 0, 0, 120)]; }, tip: '줄을 밟고 있으면 1초 뒤에 걸립니다' }, { pre: o => { o.q.hp = 60; }, ev: me({ t: 'zone', kind: 'heal', r: 90, d: 4 }) }, { ev: me({ t: 'zone', kind: 'ward', r: 150, d: 8 }), tip: SHOOT + '. 피해가 절반입니다' }],
     hawk: [{ ev: o => [o.at({ t: 'zone', kind: 'slow', r: 90, d: 8 }), o.at({ t: 'rv', r: 90, d: 8 })], tip: '걸어 보세요. 덫 안에서는 느려집니다' }, { ev: o => [o.shoot(400, { mk: 1 })] }, run(Math.PI, 150, .15), { ev: shoot(900) }],
-    ember: [{ ev: at({ t: 'zone', kind: 'burn', r: 100, d: 5 }, 0, 300), tip: '불에서 나오면 피해가 멈춥니다' }, { ev: o => [...row({ t: 'zone', kind: 'burn', r: 48, d: 5 }, [180, 90, 0, -90])(o), { ...o.at({ t: 'fwall' }, o.d, 300), a: o.q.a }], tip: '양옆이 불장벽입니다. 뚫고 나가면 피해가 멈춥니다' }, { ev: o => [o.shoot(400, { fb: 1 })] }, { ev: at({ t: 'zone', kind: 'burn', r: 220, d: 7 }, 0, 300), tip: '불에서 나오면 피해가 멈춥니다' }],
+    ember: [{ ev: at({ t: 'zone', kind: 'burn', r: 100, d: 5 }, 0, 300), tip: '불에서 나오면 피해가 멈춥니다' }, { ev: o => [{ ...o.at({ t: 'fwall' }, o.d, 300, 64), a: o.q.a }], tip: '불장벽 한 줄 위에 섰습니다. 옆으로 비키면 피해가 멈춥니다' }, { ev: o => [o.shoot(400, { fb: 1 })] }, { ev: at({ t: 'zone', kind: 'burn', r: 220, d: 7 }, 0, 300), tip: '불에서 나오면 피해가 멈춥니다' }],
     fuse: [{ ev: o => [o.at({ t: 'put', k: 'bomb' }, 0, 300), { t: 'det', in: 2000 }], tip: '2초 뒤에 터집니다. 그 전에 쏘면 부서집니다' }, { ev: at({ t: 'put', k: 'mine' }), tip: '밟고 있으면 1초 뒤에 터집니다' }, { d: 420, ...run(0, 370, .92, 53), ev: ev({ t: 'blast' }) }, { ev: row({ t: 'boom' }, [130, 0, -130], 300) }],
     howser: [{ ev: at({ t: 'boom', c: 1 }, 0, 500) }, { ev: at({ t: 'rv', r: 550, d: 4 }, 0, 300) }, {}, { ev: at({ t: 'strike' }), tip: '바닥에 표시가 뜨고 3초 뒤에 떨어집니다. 피해 보세요' }],
     lumi: [{ mate: 1, ev: o => [{ t: 'beam', id: o.mid }] }, { mate: 1, ev: o => [{ t: 'give', id: o.mid }] }, { ev: ev({ t: 'heal', amt: 20, over: true }) }, { mate: 1, pre: o => { o.m.al = false; }, ev: ev({ t: 'revive', in: 900 }) }],

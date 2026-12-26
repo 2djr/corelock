@@ -823,7 +823,7 @@ function field(s, gx, gy, gl) { // 목표 칸에서 각 칸까지의 걸음 수 
   var keys = Object.keys(NAV).filter(function (k) { return k.indexOf(':') > 0; }); if (keys.length > 160) delete NAV[keys[0]]; // 장치 위치마다 늘어나지 않게
   return NAV[key] = f;
 }
-var FW_SIDE = 64; // 불길 한가운데에서 양옆 불장벽까지
+var FW_SIDE = 64; // 한가운데에서 양옆 불장벽까지
 var UP = 76; // 2층 바닥 높이. index.html의 DECK과 같다
 function cellAt(f, q) { // [x, y, 높이]에 있는 사람이 서 있는 칸. 두 겹 가운데 높이가 가까운 쪽
   var n = Math.floor(q[0] / CELL) + Math.floor(q[1] / CELL) * f.W, N = f.W * f.H;
@@ -858,7 +858,7 @@ var BOTSK = {
     var end = function (k) { var q = o.p; for (var d = 20; d <= 300; d += 20) { var n = { x: Math.round(o.p.x - Math.sin(o.p.a) * k * d), y: Math.round(o.p.y + Math.cos(o.p.a) * k * d) }; if (inWall(o.s, n.x, n.y, 0)) break; q = n; } return q; }, b = end(-1);
     return [skAt({ t: 'put', k: 'wire', x2: b.x, y2: b.y }, end(1), 0)]; }], [3, 'foe', 900, skMe({ t: 'zone', kind: 'ward', r: 150, d: 8 })]],
   hawk: [[0, 'site', 0, function (o) { return [skAt({ t: 'zone', kind: 'slow', r: 90, d: 8 }, o.p, 0), skAt({ t: 'rv', r: 90, d: 8 }, o.p, 0)]; }], [3, 'go', 0, function (o) { return o.p.w === 'sniper' ? null : []; }]],
-  ember: [[0, 'foe', 450, skOn({ t: 'zone', kind: 'burn', r: 100, d: 5 })], [1, 'foe', 560, function (o) { return skRow(o, 90, 540, 90, function () { return { t: 'zone', kind: 'burn', r: 48, d: 5 }; }).concat(Object.assign(skAt({ t: 'fwall' }, o.p), { a: o.p.a })); }], [3, 'foe', 500, skOn({ t: 'zone', kind: 'burn', r: 220, d: 7 })]],
+  ember: [[0, 'foe', 450, skOn({ t: 'zone', kind: 'burn', r: 100, d: 5 })], [1, 'foe', 560, function (o) { return [Object.assign(skAt({ t: 'fwall' }, o.p), { a: o.p.a })]; }], [3, 'foe', 500, skOn({ t: 'zone', kind: 'burn', r: 220, d: 7 })]],
   fuse: [[0, 'foe', 350, function (o) { return [skAt({ t: 'put', k: 'bomb' }, o.foe), { t: 'det', in: 1500 }]; }], [1, 'site', 0, skMe({ t: 'put', k: 'mine' })], [3, 'foe', 650, function (o) { return o.row([200, 400, 600]).map(function (q, i) { return skAt({ t: 'boom' }, q, 300 + i * 100); }); }]],
   howser: [[0, 'foe', 700, skOn({ t: 'boom', c: 1 }, 500)], [1, 'site', 0, function (o) { return [skAt({ t: 'rv', r: 550, d: 4 }, o.ahead(600))]; }], [3, 'foe', 700, skOn({ t: 'strike' }, 0)]],
   lumi: [[3, 'dead', 0, skDo({ t: 'revive' })], [0, 'mate', 450, skMate('beam')], [1, 'mate', 450, function (o) { return o.p.hp > 60 ? [{ t: 'give', id: o.mate }] : null; }], [2, 'foe', 900, skDo({ t: 'heal', amt: 20, over: true })]],
@@ -1273,7 +1273,7 @@ var RIGHT = {
   gard: [[20, { wall: [1, 0, 6] }], [16, { 'aoe:push': [1] }], [20, { armor: [1] }], [0, { wall: [4, 0, 8] }]],
   warden: [[22, { link: [1] }], [20, { 'put:wire': [1] }], [26, { 'zone:heal': [1, 90, 4] }], [0, { 'zone:ward': [1, 150, 8] }]],
   hawk: [[22, { 'zone:slow': [1, 90, 8], rv: [1, 90, 8] }], [18, { mk: [1] }], [14, {}], [0, {}]],
-  ember: [[18, { 'zone:burn': [1, 100, 5] }], [20, { fwall: [1], 'zone:burn': [6, 48, 5] }], [20, { fb: [999, 0, 0, 0, 5500] }], [0, { 'zone:burn': [1, 220, 7] }]],
+  ember: [[18, { 'zone:burn': [1, 100, 5] }], [20, { fwall: [1] }], [20, { fb: [999, 0, 0, 0, 5500] }], [0, { 'zone:burn': [1, 220, 7] }]],
   fuse: [[0, { 'put:bomb': [1] }], [20, { 'put:mine': [1] }], [16, { blast: [1] }], [0, { boom: [3] }]],
   howser: [[22, { boom: [1] }], [20, { rv: [1, 550, 4] }], [0, {}], [0, { strike: [1, 0, 0, 9999] }]],
   lumi: [[22, { beam: [1] }], [20, { give: [1] }], [26, { heal: [1] }], [0, { revive: [1] }]],
@@ -1542,7 +1542,7 @@ function step(s, id, me, evs, now) {
       if (s.dc.length < dn) s.ev.push({ q: ++s.seq, t: 'dpop', by: id, v: [e.id] });
     }
     else if (e.t === 'smoke') { if (num(e.x) && num(e.y)) s.sm.push({ team: p.t, x: e.x, y: e.y, z: e.z, r: clamp(+e.r || 90, 40, 160), end: now + clamp(+e.d || 7, 1, 10) * 1000, vx: p.c === 'haze' ? clamp(+e.vx || 0, -80, 80) : 0, vy: p.c === 'haze' ? clamp(+e.vy || 0, -80, 80) : 0 }); }
-    else if (e.t === 'fwall') { // 엠버의 불길 벽: 불길 양옆에 불장벽을 세운다. 연막처럼 시야만 가리고(총알은 지나감), 닿으면 탄다. f = 벽이 뻗는 방향
+    else if (e.t === 'fwall') { // 엠버의 불길 벽: 앞으로 뻗는 불장벽 두 줄을 세운다. 사이 바닥은 안전하다. 연막처럼 시야만 가리고(총알은 지나감), 닿으면 탄다. f = 벽이 뻗는 방향
       if (p.c === 'ember' && num(e.x) && num(e.y) && num(e.a) && near(p, e.x, e.y, 200) && now >= (p.fwT || 0)) {
         p.fwT = now + 1000; var fz = flAt(s, e.x, e.y, num(e.z) ? e.z : p.z), fc = Math.cos(e.a), fs = Math.sin(e.a);
         for (var fd = 40; fd <= 520; fd += 60) {
