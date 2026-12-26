@@ -1172,7 +1172,7 @@ console.log('규칙 점검 통과');
   ctx.camera.fov = 15; assert.equal(seen(500), 100);
   ctx.camera.fov = 75; ctx.slowWindows = 2; assert.equal(seen(100), 200);
   const f0 = html.indexOf('function frame()'), fr = html.slice(f0, html.indexOf('renderer.render(scene, camera)', f0));
-  assert(!/bakeParts|bakedModel\(|gunModel\((?!GUNX)/.test(fr) && /if \(!playing\(\)\) warmModels\(\)/.test(fr), '교전 중에는 모형을 새로 굽지 않는다');
+  assert(!/bakeParts|bakedModel\(|gunModel\((?!GUNX)/.test(fr) && /if \(!playing\(\) \|\| S\.qk\?\.k === 'dm' && S\.my && !S\.my\.al\) warmModels\(\)/.test(fr), '교전 중에는 모형을 새로 굽지 않는다(난전에서 쓰러져 있는 동안은 굽는다)');
   console.log('캐릭터 모형 거리 조절 점검 통과');
 }
 
@@ -1509,7 +1509,7 @@ console.log('규칙 점검 통과');
       for (const [k, c] of [[1, 250], [6, 500], [11, 1000], [15, 2500]]) { now(c - 1); await no(buy({ op: 'skin', k, w: 'knife' }), 400); now(c); const r = await buy({ op: 'skin', k, w: 'knife' }); assert.deepStrictEqual([r.got, r.bag.c, row.bag.own], [[{ k, w: 'knife' }], 0, { [k + 'knife']: 1 }]); }
       now(9000); const twice = await Promise.allSettled([1, 2, 3].map(() => buy({ op: 'skin', k: 15, w: 'rifle' }))); assert.strictEqual(twice.filter(r => r.value).length, 1); assert.strictEqual(row.bag.c, 6500, '여러 번 눌러도 한 번만'); row.bag = keep;
     }
-    await buy({ op: 'solo' }); await no(buy({ op: 'solo' }), 400); assert.strictEqual(row.bag.c, 220); row.bag = { ...row.bag, so: [row.bag.so[0], 30, 0] }; await no(buy({ op: 'solo' }), 400);
+    await buy({ op: 'solo' }); await no(buy({ op: 'solo' }), 400); assert.strictEqual(row.bag.c, 220); { const keep = row.bag; row.bag = { ...keep, so: [0, 0, 0] }; assert.strictEqual((await buy({ op: 'solo', q: 1 })).bag.c, 230, '빠른 모드 연습은 절반'); row.bag = keep; } row.bag = { ...row.bag, so: [row.bag.so[0], 30, 0] }; await no(buy({ op: 'solo' }), 400);
     await api.payWins({ hong1: 100 }); assert.strictEqual(row.bag.c, 320); const g = await api.gearOf('hong1'); assert(g.co === 320 && g.own['19rifle'] && (g.no.c21 || row.bag.cs.c21) && !g.no.t2 && !g.no.c102);
     { // 튜토리얼 보상: 계정마다 캐릭터 선택권 한 장, 한 번만. 받은 표시는 화면이 지우지 못한다
       const keep = row.bag, r = await Promise.allSettled([1, 2, 3].map(() => buy({ op: 'tut' }))); assert.strictEqual(r.filter(o => o.value).length, 1); assert.deepStrictEqual([row.bag.pk, row.bag.tk, row.bag.c], [1, 1, keep.c]);

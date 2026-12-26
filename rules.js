@@ -66,7 +66,7 @@ function skinOf(p) { return gunSkin(p, [p.w, p.wk]); }
 function gunSkin(p, g) { return g[1] && g[1][0] === g[0] ? g[1][1] : wears(p, g[0]); }
 // 두 자루 들기: 주무기 한 칸(비어 있을 수 있음)과 권총 한 칸(비면 기본 권총). p.w와 p.wk는 언제나 손에 든 총이고, p.o = [총, 주운 스킨]은 넣어 둔 다른 칸의 총이다
 function isSide(w) { return w === 'pistol' || w === 'burst' || w === 'magnum'; }
-function stow(p) { return p.o && isSide(p.o[0]) !== isSide(p.w) ? p.o : isSide(p.w) ? null : ['pistol', null]; }
+function stow(p) { return p.one ? null : p.o && isSide(p.o[0]) !== isSide(p.w) ? p.o : isSide(p.w) ? null : ['pistol', null]; }
 function gunIn(p, side) { return isSide(p.w) === side ? [p.w, p.wk] : stow(p); }
 function hasGun(p, w) { var g = gunIn(p, isSide(w)); return !!g && g[0] === w; }
 function gunVer(p) { return p.gn ? p.gn[0] : 0; }
@@ -392,7 +392,7 @@ function mapIds() { return Object.keys(MAPS).filter(function (k) { return !(GEO 
 function begin(s, want, now) { // 경기 시작. 없는 맵이나 빈 값이면 아무 맵이나
   var ids = mapIds(); s.map = ids.indexOf(want) >= 0 ? want : ids[Math.floor(Math.random() * ids.length)];
   s.sc = [0, 0]; s.ls = [0, 0]; s.rd = 0; s.gid = now; s.gap = [0, 0]; s.vs = 0; s.gone = []; s.men = [[], []];
-  for (var j in s.pl) { s.pl[j].ok = 0; s.pl[j].rc = null; s.pl[j].k = 0; s.pl[j].zk = {}; s.pl[j].d = 0; s.pl[j].as = 0; s.pl[j].sn = s.pl[j].hn = 0; s.pl[j].hw = 1; s.pl[j].cr = START_CR; s.pl[j].w = 'pistol'; s.pl[j].wk = s.pl[j].o = null; s.pl[j].u = 0; s.pl[j].ar = 0; s.pl[j].sk = null; s.pl[j].gl = s.pl[j].rsp = 0; }
+  for (var j in s.pl) { s.pl[j].ok = 0; s.pl[j].rc = null; s.pl[j].k = 0; s.pl[j].zk = {}; s.pl[j].d = 0; s.pl[j].as = 0; s.pl[j].sn = s.pl[j].hn = 0; s.pl[j].hw = 1; s.pl[j].cr = START_CR; s.pl[j].w = 'pistol'; s.pl[j].wk = s.pl[j].o = null; s.pl[j].one = false; s.pl[j].u = 0; s.pl[j].ar = 0; s.pl[j].sk = null; s.pl[j].gl = s.pl[j].rsp = 0; }
   s.qk = s.md && !s.cup && !s.mm && !s.war ? { k: s.md } : null; if (s.qk) [0, 1].forEach(function (t) { if (!teamOf(s, t).length) while (teamOf(s, t).length < teamOf(s, 1 - t).length) addBot(s, t); }); // 상대가 없으면 AI가 맡는다
   startRound(s, now); // 캐릭터는 대기실에서 고르고, 시작하면 바로 1라운드 준비 시간
 }
@@ -1348,7 +1348,7 @@ var QK_NO = { ask: 1, askbuy: 1, sell: 1, ff: 1, drop: 1, take: 1 };
 function qkKnife(s, p) { return !!s.qk && s.qk.k === 'gg' && (p.gl || 0) === RELAY.length - 1; }
 function qkGear(s, p) { // 이 모드의 총을 쥐여 준다
   var gg = s.qk.k === 'gg', g = gg ? RELAY[p.gl || 0] : (p.lo = p.lo || [p.bot ? ['rifle', 'rifleb', 'smg', 'carbine', 'lmg'][Math.floor(Math.random() * 5)] : 'rifle', 'pistol'])[0];
-  p.w = g === 'knife' ? 'pistol' : g; p.wk = null; p.o = gg ? null : [p.lo[1], null]; p.ar = gg ? 0 : 50; if (gg) { p.u = 0; p.sk = [0, 0, 0]; }
+  p.w = g === 'knife' ? 'pistol' : g; p.wk = null; p.o = gg ? null : [p.lo[1], null]; p.one = gg; p.ar = gg ? 0 : 50; if (gg) { p.u = 0; p.sk = [0, 0, 0]; }
   if (p.clip) p.clip.g = {}; gunNews(p, p.w);
 }
 function qkBuy(s, p, w, now) { // 난전의 총은 모두 무료다. 싸우는 중에 고르면 다음에 태어날 때 든다
@@ -1424,6 +1424,9 @@ function qkRoam(s, id, p, dt, now) { // 안 보이는 적을 찾아다닌다: �
   if (!G) return;
   if (s.qk.k === 'dm') botCast(s, id, p, null, 0, e && near(p, e.x, e.y, 400) ? 'site' : 'go', now);
   if (!(p.root > now)) botMove(s, p, G[0], G[1], botStep(p, dt, now), now, G[2]);
+}
+function qkGuns(s, id) { // 릴레이에서 앞으로 나올 총 [누가, 총, 스킨]: 내 것은 모두, 남의 것은 겹치지 않게
+  var seen = {}, out = []; Object.keys(s.pl).filter(function (k) { return s.pl[k].t != null; }).sort(function (a, b) { return (b === id) - (a === id); }).forEach(function (k) { RELAY.slice(1, -1).forEach(function (w) { var g = gunSkin(s.pl[k], [w]); if (!seen[w + g]) { seen[w + g] = 1; out.push([k, w, g]); } }); }); return out;
 }
 function qkView(s, p, now) { // 화면에 보내는 것. me 내 총 번호, st 사람마다 몇 번째 총인가, rs 다시 태어나기까지, sf 보호가 남은 시간, lo 다음에 들 총
   var at = s.pz || now, o = { k: s.qk.k, ot: s.qk.ot ? 1 : 0 }; if (s.qk.k === 'gg') { o.g = RELAY; o.st = {}; for (var i in s.pl) if (s.pl[i].t != null) o.st[i] = s.pl[i].gl || 0; }
@@ -1916,7 +1919,7 @@ function step(s, id, me, evs, now) {
     open: s.open ? s.open.r.concat(s.open.on, Math.max(0, (s.open.on ? s.open.end : s.open.at) - (s.pz || now))) : undefined, // 제로의 모두 열림 [왼쪽, 위, 오른쪽, 아래, 열렸나, 그 단계의 남은 시간]
     rv: s.rv.map(function (o) { return [o.x, o.y, o.r, o.team]; }),
     orb: s.orb || [], tp: pads(s) || [], dw: s.dw || [], hd: s.hd && s.ph !== 'lobby' ? [s.hd.i, Math.max(0, s.hd.at - (s.pz || now)), Math.max(0, s.hd.was + HAND_CD - (s.pz || now))] : undefined, sea: s.sea && (s.ph === 'live' || s.ph === 'planted') ? s.sea.at - (s.pz || now) : undefined, tn: s.tn && (s.ph === 'live' || s.ph === 'planted') && trainMs(s, s.pz || now) >= 0 ? trainMs(s, s.pz || now) : undefined, hg: s.hg ? s.hg.at - (s.pz || now) > HANG_WARN + 500 ? [s.hg.k] : [s.hg.k, Math.max(0, s.hg.at - (s.pz || now))] : undefined, gt: s.gnT && s.gnT.length ? s.gnT.map(function (t) { return Math.max(0, t - (s.pz || now)); }) : undefined, lv: s.lv ? s.lv.ph === 1 || s.lv.ph === 2 ? [s.lv.op, s.lv.k, s.lv.i, s.lv.ph] : [s.lv.op] : undefined, sk: p && p.sk ? p.sk : [0, 0, 0], sl: s.ph === 'prep' && p && p.bl && p.bl.length ? p.bl[p.bl.length - 1].slice(0, 3) : null, gn: (p && p.gn) || [0, null], g2: p && stow(p) ? [stow(p)[0], gunSkin(p, stow(p)), tallyOf(p, gunSkin(p, stow(p)))] : null, // 넣어 둔 총 [총, 스킨, 총에 뜨는 킬수]
-    gs: s.ph === 'prep' ? Object.keys(s.pl).filter(function (k) { return s.pl[k].t != null && stow(s.pl[k]); }).map(function (k) { var g = stow(s.pl[k]); return [k, g[0], gunSkin(s.pl[k], g)]; }) : undefined, // 모두의 넣어 둔 총: 화면이 미리 구워 두도록 준비 시간에만
+    gs: s.ph === 'prep' && s.qk && s.qk.k === 'gg' ? qkGuns(s, id) : s.ph === 'prep' ? Object.keys(s.pl).filter(function (k) { return s.pl[k].t != null && stow(s.pl[k]); }).map(function (k) { var g = stow(s.pl[k]); return [k, g[0], gunSkin(s.pl[k], g)]; }) : undefined, // 모두의 넣어 둔 총: 화면이 미리 구워 두도록 준비 시간에만
     nx: s.ph === 'prep' && p && p.t != null ? freshAt(s.rd + 1) ? 0 : s.rd === SWAP ? WIN_CR : loseCr((s.ls ? s.ls[p.t] : 0) + 1) : undefined, // 이번 라운드를 지면 받을 크레딧. 0이면 다음 라운드에 처음으로 돌아간다
     ask: s.ph === 'prep' && p && p.t != null ? Object.keys(s.pl).filter(function (k) { return s.pl[k].t === p.t && s.pl[k].ask; }).map(function (k) { return [k, s.pl[k].ask]; }) : undefined, // 우리 팀의 총 요청 [누가, 무엇을]. 준비 시간에만 보낸다
     kn: s.ph === 'prep' ? Object.keys(s.pl).map(function (k) { return wears(s.pl[k], 'knife'); }).filter(function (k, i, a) { return FIN_SEC[k] && a.indexOf(k) === i; }) : undefined, // 이 방의 마무리 있는 칼 스킨. 손에 든 총과 달리 줄에 없어, 화면이 미리 준비하도록 준비 시간에만 알린다

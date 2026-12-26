@@ -115,10 +115,10 @@ function accounts(store, live) {
       const b = await change(id, b => {
         if (d.op !== 'solo') return !!(got = S.trade(b, d, st));
         const now = Date.now(), day = D.dayOf(now), [on, n, at] = b.so, k = on === day ? n : 0; if (k >= SOLO_DAY || now - at < SOLO_GAP) return false;
-        b.so = [day, k + 1, now]; b.c = Math.min(1e7, b.c + SOLO); got = [];
+        b.so = [day, k + 1, now]; b.c = Math.min(1e7, b.c + (d.q ? SOLO / 2 : SOLO)); got = []; // q: 빠른 모드는 절반
       });
       if (!got) throw refuse(400, '코어가 모자라거나 이미 받은 것입니다.');
-      if (live && d.op === 'solo') await season({ id, w: 0, pw: 1 }); // 연습전에서 이긴 것도 시즌 승리. 2분에 한 번, 하루 다섯 번까지(pass.js AI_DAY)
+      if (live && d.op === 'solo' && !d.q) await season({ id, w: 0, pw: 1 }); // 연습전에서 이긴 것도 시즌 승리. 2분에 한 번, 하루 다섯 번까지(pass.js AI_DAY)
       return { got, bag: await full(id, b) };
     },
     async rateOf(id) { return (await store.rankOf(id))?.rt ?? M.START; },
