@@ -1645,16 +1645,21 @@ console.log('규칙 점검 통과');
 { // 에이스와 클러치: 누구에게, 1대 몇으로, 언제 나오고 다음 라운드를 얼마나 미루는가
   const K = { key: sb.ADMIN_KEY }, room = (a, b) => { const s = sb.newRoom(), T = [[], []]; [a, b].forEach((n, t) => { for (let i = 0; i < n; i++) T[t].push(sb.step(s, '', {}, [{ t: 'pick', team: t, char: ['bolt', 'iron', 'haze', 'sona', 'gard'][i] }], 1000).id); }); sb.step(s, '', K, [{ t: 'start', map: 'depot' }], 1000); s.ph = 'live'; s.end = 1e9;
     const go = (at = 2000) => { const n = s.ev.length; sb.step(s, '', {}, [], at); return s.ev.slice(n).filter(e => e.t === 'feat').map(e => e.v.join()).join(' '); }, kill = (by, q, at = 2000) => { sb.hurt(s, s.pl[by], s.pl[q], 999, 'rifle', 'body', at); return go(at); }; go(); return { s, A: T[0], B: T[1], go, kill }; };
-  { const { s, A, B, kill } = room(3, 3); assert.strictEqual(kill(A[0], B[0]) + kill(A[0], B[1]), ''); assert.strictEqual(kill(A[0], B[2]), [A[0], 1, 3, 0].join(), '에이스'); assert.strictEqual(s.end - 2000, 4700); }
+  const bests = s => JSON.parse(JSON.stringify(s.ev.filter(e => e.t === 'best').map(e => e.v)));
+  { const { s, A, B, kill } = room(3, 3); assert.strictEqual(kill(A[0], B[0]) + kill(A[0], B[1]), ''); assert.strictEqual(kill(A[0], B[2]), [A[0], 1, 3, 0].join(), '에이스'); assert.deepStrictEqual(bests(s), [], '에이스가 이미 배너를 보여 준다'); assert.strictEqual(s.end - 2000, 4700); }
   { const { s, A, B, kill } = room(3, 3); s.pl[A[0]].eq = { pistol: 19 }; kill(A[0], B[0]); kill(A[0], B[1]); assert(kill(A[0], B[2])); assert.strictEqual(s.end - 2000, 4500 + 4700, '스킨 마무리 다음에 이어서'); }
-  { const { s, A, B, kill } = room(3, 3); kill(A[0], B[0]); kill(A[1], B[1]); assert.strictEqual(kill(A[0], B[2]), '', '나눠 잡으면 에이스가 아니다'); assert.strictEqual(s.end - 2000, 4000); }
+  { const { s, A, B, kill } = room(3, 3); kill(A[0], B[0]); kill(A[1], B[1]); assert.strictEqual(kill(A[0], B[2]), '', '나눠 잡으면 에이스가 아니다'); assert.strictEqual(s.end - 2000, 4000); assert.deepStrictEqual(bests(s), [[A[0], 2, 200, 0]], '라운드 최고 선수'); }
+  { const { s, A, B, kill } = room(3, 3); s.pl[A[0]].eq = { pistol: 19 }; kill(A[1], B[1]); kill(A[0], B[0]); kill(A[0], B[2]); assert.strictEqual(s.end - 2000, 4500 + 4000, '스킨 마무리 다음에 최고 선수'); }
+  { const { s, go } = room(2, 2); s.end = 1500; go(); assert.strictEqual(s.ph, 'end'); assert.deepStrictEqual(bests(s), [], '아무도 한 일이 없으면 없다'); }
+  { const { s, A, B, go } = room(2, 2); for (const [by, q] of [[A[0], B[0]], [B[1], A[1]]]) sb.hurt(s, s.pl[by], s.pl[q], 40, 'rifle', 'body', 1500); s.end = 1500; go(); assert.deepStrictEqual(bests(s), [[s.sc[0] ? A[0] : B[1], 0, 40, 0]], '같으면 이긴 팀'); s.end = 2100; go(2200); assert.strictEqual(s.pl[A[0]].rdm + s.pl[B[1]].rdm, 0, '라운드마다 새로 센다'); }
+  { const { s, A, B, kill, go } = room(2, 2), D = sb.atkTeam(s) ? A : B, T = sb.atkTeam(s) ? B : A; sb.hurt(s, s.pl[T[0]], s.pl[D[0]], 90, 'rifle', 'body', 1500); sb.plant(s, s.pl[T[1]], 1500); sb.defuse(s, s.pl[D[1]], 1600); assert.deepStrictEqual(bests(s), [[D[1], 0, 0, 2]], '해체한 사람'); }
   { const { A, B, kill } = room(3, 3); kill(B[0], A[1]); kill(A[0], B[0]); kill(B[1], A[2]); kill(A[0], B[1]); assert.strictEqual(kill(A[0], B[2]), [A[0], 3, 3, 2].join(), '에이스 클러치: 혼자 남았을 때 둘'); }
   { const { s, A, B, kill, go } = room(2, 3); kill(B[0], A[1]); s.ph = 'planted'; s.end = 5000; assert.strictEqual(go(6000), sb.atkTeam(s) === 0 ? [A[0], 2, 3, 3].join() : '', '장치로 이겨도 클러치'); }
   { const { s, A, B, kill } = room(2, 2); kill(B[0], A[1]); Object.assign(s.pl[A[1]], { al: true, hp: 40 }); kill(A[1], B[0]); assert.strictEqual(kill(A[0], B[1]), '', '되살아난 팀원이 있으면 클러치가 아니다'); }
   { const { A, B, kill } = room(1, 1); assert.strictEqual(kill(A[0], B[0]), '', '1대1 경기에는 없다'); }
   { const { s, A, B, kill } = room(2, 2); kill(A[0], B[0]); const late = sb.step(s, '', {}, [{ t: 'pick', team: 1, char: 'haze' }], 2000).id; s.pl[late].al = false; assert.strictEqual(kill(A[0], B[1]), [A[0], 1, 2, 0].join(), '도중에 들어온 사람은 빼고 센다'); }
   { const { s, A, B, kill } = room(3, 2); kill(A[0], B[0]); s.ph = 'planted'; const d = kill(A[0], B[1]); if (sb.atkTeam(s) === 0) assert.strictEqual(d, [A[0], 1, 2, 0].join()); else { assert.strictEqual(d, ''); s.end = 2500; } }
-  console.log('에이스와 클러치 점검 통과');
+  console.log('에이스와 클러치, 라운드 최고 선수 점검 통과');
 }
 // 소리: 코드가 트는 이름이 모두 있는지, 캐릭터마다 시전 소리가 넷인지, 설치·해체 소리 신호가 규칙대로 나가는지
 {
