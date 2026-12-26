@@ -95,7 +95,7 @@
   #bar nav button.active:after{content:"";position:absolute;bottom:-1px;height:4px;background:var(--red);inset-inline:-6px}
   #panel button:hover,#panel a:hover,#bar .gear.active{color:var(--ice)}
   .screen{display:none}
-  [data-view=home] #home,[data-view=draft] #draft,[data-view=play] #play,[data-view=room] #room,[data-view=armory] #armory,[data-view=card] #prof,[data-view=options] #options,[data-view=mine] #mine,[data-view=rank] #rank,[data-view=paper] #paper,[data-view=social] #social,[data-view=quest] #quest,[data-view=pass] #pass,[data-view=story] #story,[data-view=guide] #guide{display:flex;flex-direction:column;flex:1;animation:arrive .32s ease-out}
+  [data-view=home] #home,[data-view=draft] #draft,[data-view=play] #play,[data-view=room] #room,[data-view=armory] #armory,[data-view=deals] #deals,[data-view=card] #prof,[data-view=options] #options,[data-view=mine] #mine,[data-view=rank] #rank,[data-view=paper] #paper,[data-view=social] #social,[data-view=quest] #quest,[data-view=pass] #pass,[data-view=story] #story,[data-view=guide] #guide{display:flex;flex-direction:column;flex:1;animation:arrive .32s ease-out}
   @keyframes arrive{from{opacity:0;transform:translateY(8px)}}
   #home{justify-content:center;padding:6vh 6.5vw 9vh;position:relative;min-height:470px}
   .campaign{width:min(44vw,760px)}
@@ -219,10 +219,10 @@
   #guns button:hover,#guns button.on{background:#245e64;border-color:var(--ice,#74ffdc)}
   #guns i,#guns span{font-style:normal;font-size:12px;color:#bed1da}#guns i{margin-left:8px;white-space:nowrap}#guns span{display:block}
   #guns i{color:#79ffe4}
-  #armory{padding:2.4vh var(--pad) 0;gap:1.6vh}
+  #armory,#deals{padding:2.4vh var(--pad) 0;gap:1.6vh}
   .vault,.draw,.plate{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
   #panel .vault h2{margin:4px 0 0}
-  .draw>div{text-align:right}#coreN,#coreC{display:block;font-size:24px;color:#ffd984;font-variant-numeric:tabular-nums}.draw small{color:#a0beca}
+  .draw>div{text-align:right}#coreN,#coreC,#dealC{display:block;font-size:24px;color:#ffd984;font-variant-numeric:tabular-nums}.draw small{color:#a0beca}
   #panel .draw .cta{gap:14px;padding:13px 20px}#panel .cta:disabled{background:#41525c;opacity:.75}
   #panel .draw .tk{background:#0b1d28;color:var(--c);box-shadow:inset 0 0 0 2px var(--c)}#panel .draw .tk[hidden]{display:none}
   .gift{display:flex;align-items:center;gap:22px;padding:10px 22px 10px 12px;color:#fff;border-left:5px solid #ffd984;background:radial-gradient(circle at 12px 14px,#ffffff59 2px,#0000 2.6px) 0 0/54px 46px,radial-gradient(circle at 38px 34px,#ffffff40 1.4px,#0000 2px) 0 0/72px 58px,linear-gradient(100deg,#0d5a35,#0f6e41 26%,#b3142a 60%,#8a0f22)}
@@ -237,6 +237,12 @@
   #pickGuns{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}#pickGuns button{padding:8px;border:2px solid #ffffff1f;border-radius:0;background:#1c212b;color:#fff;font-size:15px}#pickGuns canvas{position:static;width:100%;height:auto;display:block}#pickGuns button:hover{border-color:#ff5a66}#pickGuns [aria-pressed=true]{border-color:#ff2f45;background:#4a101b}#pick :focus-visible{outline:2px solid #ffb3ba;outline-offset:2px}#pickNo{border:1px solid #ffffff40;background:none;color:#fff;padding:14px 22px}#pick .cta{background:#d3142c;color:#fff;border:0;padding:14px 26px}#pick .cta:disabled{background:#41525c;opacity:.75}
   #gradBox{flex:none;max-height:124px;overflow:auto;font-size:15px}#gradBox p{display:flex;align-items:center;gap:8px;margin:4px 0}#gradBox p:empty{display:none}#gradBox span{flex:1;min-width:0;overflow-wrap:anywhere}#gradBox h4{margin:8px 0 2px;font-size:15px;color:#ffd2a0}#panel #gradBox button{padding:6px 16px;font-size:14px;border:1px solid #ffd2a0;color:#ffd2a0}
   .gift:not([hidden])+.racks{height:calc(62vh - 104px)}#panel #quick .free{color:#ffd984;font-weight:900}#lines i{font-style:normal;font-size:11px;margin-left:8px;padding:1px 6px;background:#ffd984;color:#3b0610}
+  #dealT{margin:6px 0 0;color:var(--ice);font-weight:700}#dealL{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  #dealL article{display:flex;flex-direction:column;min-width:0;padding:0 18px 18px;border:1px solid #88c3df30;border-top:4px solid var(--c);background:linear-gradient(color-mix(in srgb,var(--c) 20%,#0a1c27),#0a1c27 46%)}
+  #panel #dealL .see{position:relative;margin:0 -18px 12px}#dealL canvas{position:static;display:block;width:100%;height:auto;aspect-ratio:2;transition:transform .18s}#dealL .see:hover canvas{transform:scale(1.05)}
+  #dealL em{position:absolute;top:0;right:0;padding:6px 12px;background:var(--red);color:#fff;font-style:normal;font-weight:900;font-size:15px}
+  #dealL small{color:var(--c);font-weight:900;font-size:14px}#dealL h3{margin:2px 0;font-size:23px;word-break:keep-all}#dealL p{margin:0;color:#bdd2dd}#dealL div{display:flex;align-items:baseline;gap:10px;margin:auto 0 14px;padding-top:16px}#dealL s{color:#93a9b5}#dealL b{font-size:21px}
+  #panel #dealL .cta{width:100%;text-align:center;justify-content:center}#dealL .cta.sure{background:#fff6e7;color:#101f2b}@media(max-width:900px){#dealL{grid-template-columns:repeat(2,1fr)}}@media(prefers-reduced-motion:reduce){#dealL canvas{transition:none}}
   .racks{display:grid;grid-template:minmax(0,1fr)/minmax(210px,24%) 1fr;gap:26px;min-height:0;height:62vh}
   #lines{overflow:auto;padding-right:6px}
   #lines h3{margin:12px 0 4px;font-size:13px;color:var(--c)}#lines h3:first-child{margin-top:0}
@@ -246,6 +252,7 @@
   #gunRow canvas,#cards canvas{position:static;width:100%;height:auto;display:block}
   #gunView{flex:1;min-height:0;position:relative;overflow:hidden;background:#0a1c27;border-bottom:3px solid var(--c)}
   .plate b{font-size:22px}.plate p{margin:2px 0 0;color:#cbd9df;font-size:14px;word-break:keep-all}
+  #panel #send{margin-left:auto;padding:12px 18px;border:1px solid #91cadd55;font-weight:700;white-space:nowrap}#panel #send[hidden]{display:none}#pick.send{--ice:#7ff3e8;border-color:#8ccac566;border-top-color:var(--ice);background:#0a1c27}#pick.send .cta{background:var(--ice);color:#071927}#pick.send .cta:disabled{background:#41525c;color:#fff}#pick.send #pickGuns button{min-height:52px;overflow-wrap:anywhere}#pick.send #pickGuns button:hover{border-color:var(--ice)}#pick.send #pickGuns [aria-pressed=true]{border-color:var(--ice);background:#17465a}
   #panel #wear{padding:12px 26px;border:1px solid var(--ice);font-weight:800}#panel #wear:disabled{border-color:#5b7480;color:#8fa6b1;opacity:1}#panel #wear.on{background:var(--ice);color:#071927}
   #gunView canvas{position:absolute;object-fit:contain}#gunView #c,#reveal #c{pointer-events:none}
   #steps,#pair{display:flex;gap:5px}#steps[hidden],#pair[hidden]{display:none}#pair small{display:block;opacity:.75;font-size:11px;margin-top:2px;overflow:hidden;text-overflow:ellipsis}#panel #steps button,#panel #pair button{flex:1;padding:8px 4px;border:1px solid #ffffff40;background:#0b0b0d;color:#d9d7d3;font-size:13px;white-space:nowrap}#panel #steps [aria-pressed=true],#panel #pair [aria-pressed=true]{background:#f1efeb;color:#0b0b0d;border-color:#f1efeb}
@@ -288,7 +295,7 @@
   #panel #pass .hero .t{height:200px;justify-content:flex-end;background-size:cover;background-position:72% center;padding:0;border-color:#8ccac599}#pass .hero:last-child .t{background-position:60% center}#pass .hero p{width:100%;font-size:17px;padding:28px 0 9px;background:linear-gradient(0deg,#04101a,#04101acc 60%,transparent)}
   #pass .n{font-size:14px;font-weight:800;color:#9db3bd;padding-top:8px;margin-top:9px;border-top:4px solid #ffffff2b}#pass .done .n{border-color:var(--ice);color:#fff}
   #pass .tag{position:absolute;inset:0 0 auto;padding:3px 0;font-size:12px;font-weight:800;color:#9fe9d6;background:#04101acc}#panel #pass .got .t{border-color:#8ccac522}#pass .got i,#pass .got .pic,#pass .got:not(.hero) p{opacity:.55}#panel #pass .can .t{border:2px solid var(--ice);background-color:#0f3440;cursor:pointer}#pass .can .tag{background:var(--ice);color:#071927;font-size:14px}#panel #pass .can .t:hover{background-color:#17505c}
-  @media(max-width:1400px){#bar{gap:2.4vw}#bar nav{gap:1.7vw}}@media(max-width:900px){#panel #passBtn{display:none}}@media(max-width:1100px){#pass{justify-content:flex-start}#pass .top{flex-wrap:wrap}#pass ol{grid-template-columns:repeat(5,1fr)}#panel #pass .hero .t{height:136px}}@media(max-width:640px){#panel #pass .big{width:100%}}
+  @media(max-width:1400px){#bar{gap:2.4vw}#bar nav{gap:1.7vw}}@media(max-width:900px){#panel #passBtn,#panel nav [data-go=home]{display:none}#panel #bar nav{gap:10px}}@media(max-width:1100px){#pass{justify-content:flex-start}#pass .top{flex-wrap:wrap}#pass ol{grid-template-columns:repeat(5,1fr)}#panel #pass .hero .t{height:136px}}@media(max-width:640px){#panel #pass .big{width:100%}}
   #quest{width:min(90%,640px)}#quest h2,#quest>p{margin:0 0 8px}#quest .goal{font-size:17px;padding:16px 0;gap:9px 16px}#quest .goal small{font-size:14px}#quest .cta{margin-top:20px}#panel .goal .btn{min-width:128px;padding:10px 14px;background:var(--ice);color:#071927;font-size:14px;font-weight:800;white-space:nowrap}#panel .goal .btn:disabled{background:#ffffff14;color:#c1d4dc;opacity:1}
   .slab.war{border-color:var(--red);margin-top:10px}.slab.war b{font-size:17px;letter-spacing:0}.palrow em{font-style:normal;font-weight:900;font-size:15px;color:#ffd984;min-width:30px;text-align:center}.palrow.we{background:#7df4e51f}.win{color:#7df4a8}.lose{color:#ff9a8f}
   #upd{position:fixed;right:14px;top:14px;z-index:60;display:grid;gap:3px;max-width:92vw;padding:13px 22px;background:#0a1c27f5;border:1px solid #8ccac566;border-left:5px solid #7df4e5;color:#fff9ec;text-align:left;word-break:keep-all;pointer-events:none}#upd[hidden]{display:none}#upd b{font-size:20px;color:#7df4e5}#upd span{font-size:15px;font-weight:700}
@@ -382,6 +389,7 @@
 #titleGr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}#titleGr[hidden]{display:none}#panel #titleGr button{padding:6px 12px;border:1px solid #8ccac533;font-size:13px;font-weight:700}#panel #titleGr .on{background:var(--ice);color:#071927}#titleGr:not([hidden])+#cardGrid{height:52vh}
 #won{position:fixed;top:calc(21vh + 52px);left:14px;z-index:5;min-width:210px;padding:9px 20px 11px 14px;background:#0a1c27ee;border-left:5px solid var(--c);color:#fff;pointer-events:none;visibility:hidden;transform:translateX(-40px);opacity:0;transition:transform .3s,opacity .3s,visibility .3s}#won.on{visibility:visible;transform:none;opacity:1}#won small{display:block;font-size:13px;color:#a0beca;font-weight:700}#won b{display:block;white-space:nowrap;font-size:20px;font-weight:900;color:var(--c)}#panel #cardGrid .worn .word{background:#17474d}
 #panel #mineCard{width:min(100%,420px);margin:6px 0 12px}
+body.posing :is(#touch,#tv .side,#tv .card,#tv .bar,#tv .feed){visibility:hidden}
 #pcards{position:fixed;inset:0;z-index:4;pointer-events:none;display:none;color:#fff}#pcards.line,#pcards.kill,#pcards.mvp{display:block}#pcards .cap{font-weight:900;text-shadow:0 1px 4px #000}
 #pcards.line{background:linear-gradient(90deg,#03101bd9,#03101b80 50%,#03101bd9),var(--map) center/cover,#03101b;animation:pcRoom var(--life) both}
 #pcards .side{position:absolute;top:50%;width:min(40vw,calc((100vh - 170px)*.6));display:flex;flex-direction:column;gap:1.2vh;transform:translateY(-50%)}#pcards .side.l{left:max(4vw,calc(50vw - 95vh))}#pcards .side.r{right:max(4vw,calc(50vw - 95vh))}
@@ -572,7 +580,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <div id="lobby"><div id="panel" data-view="home">
 <header id="bar">
 <button class="logo" data-go="home" aria-label="코어록 홈"><svg viewBox="0 0 56 50" width="46" fill="currentColor"><path d="M0 24 14 1h26l-7 12H21l-7 11 6 11-7 12zM56 25 42 49H16l7-12h12l7-12-6-11 7-12z"/><path fill="#ff5445" d="M19 25 24 17H33L37 25 32 33H23Z"/></svg></button>
-<nav><button data-go="home">홈</button><button data-go="room" id="roomBtn" hidden>대기방</button><button data-go="draft" id="draftBtn">캐릭터<i></i></button><button data-go="armory">무기고</button><button data-go="card">프로필</button><button data-go="pass" id="passBtn" hidden>시즌 패스<i></i></button><button data-go="quest" id="questBtn" hidden>퀘스트<i></i></button><button data-go="rank" id="rankBtn" hidden>순위</button><button data-go="paper" id="paperBtn" hidden>신문</button><button data-go="social" id="socialBtn" hidden>친구<i></i></button><button data-go="guide">플레이 가이드</button></nav>
+<nav><button data-go="home">홈</button><button data-go="room" id="roomBtn" hidden>대기방</button><button data-go="draft" id="draftBtn">캐릭터<i></i></button><button data-go="armory">무기고</button><button data-go="deals">상점</button><button data-go="card">프로필</button><button data-go="pass" id="passBtn" hidden>시즌 패스<i></i></button><button data-go="quest" id="questBtn" hidden>퀘스트<i></i></button><button data-go="rank" id="rankBtn" hidden>순위</button><button data-go="paper" id="paperBtn" hidden>신문</button><button data-go="social" id="socialBtn" hidden>친구<i></i></button><button data-go="guide">플레이 가이드</button></nav>
 <label class="player"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg><input id="name" aria-label="닉네임" maxlength="12"><svg viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></svg></label>
 <button id="acct" hidden></button>
 <button data-go="options" aria-label="설정" class="gear"><svg viewBox="0 0 24 24"><path d="M3 7h8m4 0h6M3 17h4m4 0h10"/><circle cx="13" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg></button>
@@ -625,12 +633,16 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <div class="arena"><div class="squad red" id="r0"></div><div id="stage"></div><div class="squad blue" id="r1"></div></div>
 <div class="deck"><div id="rmaps" role="group" aria-label="맵"></div><div id="mmbar" hidden><b id="mmS"></b><strong id="mmN"></strong><div id="mmB"></div></div><button class="cta" id="rgo"></button></div>
 </section>
+<section id="deals" class="screen">
+<div class="vault"><div><div class="eyeline"><em></em> DAILY STORE</div><h2>오늘의 상점</h2><p id="dealT"></p></div><div class="draw"><div><b id="dealC"></b><small>경기에서 이기면 100, AI 상대는 20</small></div></div></div>
+<div id="dealL"></div><p id="dealNone" hidden>살 수 있는 스킨을 모두 모았습니다.</p>
+<p class="hint">사람마다 다른 스킨 네 개를 하루 동안 싸게 팝니다. 밤 12시에 바뀝니다. 총을 누르면 무기고에서 자세히 볼 수 있습니다.</p></section>
 <section id="armory" class="screen">
 <div class="vault"><div><div class="eyeline"><em></em> ARMORY</div><h2>무기고 <small id="ownN"></small></h2></div>
 <div class="draw"><div><b id="coreN"></b><small>경기에서 이기면 100, AI 상대는 20</small></div><button class="cta tk" id="tick2"></button><button class="cta tk" id="tick3"></button><button class="cta tk" id="tick4"></button><button class="cta tk" id="tick5"></button><button class="cta" id="draw1"></button><button class="cta" id="draw10"></button></div></div>
 <p id="backP" role="status" hidden></p><div class="gift" id="gift" hidden><canvas id="giftPic"></canvas><div><small>한정판 신화 스킨</small><b id="giftName"></b><p id="giftDesc"></p></div><button class="cta" id="claim">무료로 받기</button></div>
 <div class="racks"><div id="lines"></div>
-<div class="show"><div id="gunView"></div><div id="steps" role="group" aria-label="단계와 마무리 미리 보기" hidden></div><div class="plate"><div><b id="gunName"></b><p id="gunDesc"></p></div><button id="wear"></button></div><div id="pair" role="group" aria-label="같은 종류의 두 총" hidden></div><div id="gradBox" hidden></div><div id="gunRow"></div></div></div>
+<div class="show"><div id="gunView"></div><div id="steps" role="group" aria-label="단계와 마무리 미리 보기" hidden></div><div class="plate"><div><b id="gunName"></b><p id="gunDesc"></p></div><button id="send" hidden>친구에게 선물</button><button id="wear"></button></div><div id="pair" role="group" aria-label="같은 종류의 두 총" hidden></div><div id="gradBox" hidden></div><div id="gunRow"></div></div></div>
 <div id="odds"></div>
 </section>
 <div id="reveal" role="dialog" aria-modal="true" aria-label="뽑기 결과"><canvas id="pull"></canvas><div id="pullName"></div><button class="cta" id="pullSkip">건너뛰기</button><div id="cards"></div><div class="actions"><button class="cta" id="again"></button><button class="cta" id="revealOk">확인</button></div></div>
@@ -681,6 +693,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <script defer src="cards.js"></script>
 <script defer src="feat.js"></script>
 <script defer src="paper.js"></script>
+<script defer src="podium.js"></script>
 <script defer src="season.js"></script>
 <script defer src="story.js"></script>
 <script defer src="bios.js"></script>
@@ -2050,9 +2063,20 @@ function takeBack(bag) {
 const FREE_CHARS = ['bolt', 'haze', 'lumi', 'sona', 'gard', 'ember'], CHAR_COST = 500;
 // 골라서 바로 사는 값. 0이면 팔지 않는다: 신화와 초월, 기간 한정, 대회 상품, 없앤 번호
 const skinCost = (k, w) => { const s = Number.isInteger(k) && SKINS[k - 1]; return s && !s.gift && !s.cup && gunsOf(s).includes(w) && TIERS[s.t]?.cost || 0; };
+// 오늘의 상점: 사람(who)과 날짜로 정해지는 할인 상품 넷. 한국 시각 0시에 바뀐다. 등급마다 하나씩이고, 다 모은 등급의 자리는 다른 등급으로 채운다
+// 가진 것은 빼지만 오늘 여기서 산 것(bag.ds: [날, '번호+무기'...])은 자리를 지킨다: 사고 나서 새 할인이 또 나오지 않게
+const DEALS = 4, DEAL_OFF = [20, 20, 20, 30, 30, 30, 40, 40, 50], dayOf = now => Math.floor((now + 324e5) / 864e5);
+const hashOf = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h = Math.imul(h ^ h >>> 15, 2246822519); h = Math.imul(h ^ h >>> 13, 3266489917); return (h ^ h >>> 16) >>> 0; };
+function dealsOf(bag, who, now = Date.now()) {
+  const day = dayOf(now), sold = bag.ds?.[0] === day ? bag.ds.slice(1) : [];
+  const all = SKINS.flatMap((s, i) => gunsOf(s).filter(w => skinCost(i + 1, w) && (!bag.own[i + 1 + w] || sold.includes(i + 1 + w))).map(w => ({ k: i + 1, w, t: s.t, r: hashOf(`${who} ${day} ${i + 1}${w}`) }))).sort((a, b) => a.r - b.r);
+  const L = [3, 2, 1, 0].map(t => all.find(o => o.t === t)).filter(Boolean); for (const o of all) if (L.length < DEALS && !L.includes(o)) L.push(o);
+  return L.map(({ k, w, r }) => { const off = DEAL_OFF[r % DEAL_OFF.length], was = skinCost(k, w); return { k, w, off, was, cost: was * (100 - off) / 100 }; });
+}
+const priceOf = (bag, who, k, w, now) => skinCost(k, w) && (dealsOf(bag, who, now).find(o => o.k === k && o.w === w)?.cost || skinCost(k, w)); // 지금 이 사람이 낼 값
 // 코어로 하는 일은 모두 여기서 한다. 로그인한 사람 것은 서버(shop.js)가, 로그인하지 않은 사람 것은 화면이 부른다. 되면 bag을 바꾸고 얻은 것을, 안 되면 그대로 두고 null을 준다
-// d: { op: 'draw' 스킨 뽑기 n, free면 한 사람에 FREE_DRAWS번 주는 무료 뽑기(쓴 횟수 bag.fu) | 'ticket' 그 등급이 꼭 나오는 뽑기권 t(로그인한 계정만) | 'tut' 튜토리얼을 다 깬 보상, 캐릭터 선택권 한 장(계정마다 한 번, 받은 표시는 bag.tk의 0번 비트. 서버는 정말 깼는지 볼 수 없다) | 'skin' 스킨 골라 사기 k, w | 'cards' 배너 뽑기 n | 'char' 캐릭터 id, pick이면 코어 대신 선택권(bag.pk, 시즌 패스와 튜토리얼에서 받는다. 시즌 2 보상인 제로는 못 고른다) | 'card' 배너·칭호 tab, k | 'gift' 선물 w }, st: cards.js의 기록, ids: 모든 캐릭터
-function trade(bag, d, BOOK, st, ids, rnd = Math.random, now = Date.now()) {
+// d: { op: 'draw' 스킨 뽑기 n, free면 한 사람에 FREE_DRAWS번 주는 무료 뽑기(쓴 횟수 bag.fu) | 'ticket' 그 등급이 꼭 나오는 뽑기권 t(로그인한 계정만) | 'tut' 튜토리얼을 다 깬 보상, 캐릭터 선택권 한 장(계정마다 한 번, 받은 표시는 bag.tk의 0번 비트. 서버는 정말 깼는지 볼 수 없다) | 'skin' 스킨 골라 사기 k, w. 오늘의 상점에 있으면 할인한 값으로 산다. c: 화면에 보인 값, 다르면(0시가 지났으면) 팔지 않는다 | 'cards' 배너 뽑기 n | 'char' 캐릭터 id, pick이면 코어 대신 선택권(bag.pk, 시즌 패스와 튜토리얼에서 받는다. 시즌 2 보상인 제로는 못 고른다) | 'card' 배너·칭호 tab, k | 'gift' 선물 w }, st: cards.js의 기록, ids: 모든 캐릭터, who: 오늘의 상점을 정하는 사람(아이디, 로그인 안 했으면 브라우저 번호)
+function trade(bag, d, BOOK, st, ids, who, rnd = Math.random, now = Date.now()) {
   const n = d.n === 10 ? 10 : 1, spend = c => bag.c >= c && (bag.c -= c, true), got = [];
   if (d.op === 'draw' || d.op === 'cards') {
     const key = d.op === 'draw' ? 'own' : 'cs', has = { ...bag[key] };
@@ -2061,7 +2085,10 @@ function trade(bag, d, BOOK, st, ids, rnd = Math.random, now = Date.now()) {
   }
   if (d.op === 'ticket') { const L = hasTicket(bag, d.t) ? tierLeft(bag.own, d.t) : []; if (!L.length) return null; const g = L[Math.floor(rnd() * L.length)]; if (gaveOne(bag, d.t)) bag.tk |= 1 << d.t; else bag.tg[d.t]--; bag.own[g.k + g.w] = 1; return [g]; }
   if (d.op === 'tut') return bag.tk & 1 ? null : (bag.tk |= 1, bag.pk = (bag.pk || 0) + 1, got);
-  if (d.op === 'skin') { const c = skinCost(d.k, d.w); return c && !bag.own[d.k + d.w] && spend(c) ? (bag.own[d.k + d.w] = 1, got.push({ k: d.k, w: d.w }), got) : null; }
+  if (d.op === 'skin') {
+    const key = d.k + d.w, deal = skinCost(d.k, d.w) && dealsOf(bag, who, now).some(o => o.k + o.w === key), c = priceOf(bag, who, d.k, d.w, now); if (!c || bag.own[key] || d.c != null && d.c !== c || !spend(c)) return null;
+    if (deal) bag.ds = [dayOf(now), ...bag.ds?.[0] === dayOf(now) ? bag.ds.slice(1) : [], key]; bag.own[key] = 1; got.push({ k: d.k, w: d.w }); return got;
+  }
   if (d.op === 'char') return ids.includes(d.id) && d.id !== 'zero' && d.id !== 'haru' && d.id !== 'sumbi' && !FREE_CHARS.includes(d.id) && !bag.ch[d.id] && (d.pick ? bag.pk > 0 && bag.pk-- : spend(CHAR_COST)) ? (bag.ch[d.id] = 1, got) : null;
   if (d.op === 'card') { const L = d.tab === 'c' ? BOOK.CARDS : d.tab === 't' ? BOOK.TITLES : {}, o = Number.isInteger(d.k) && L[d.k]; return o && o.cost && !BOOK.has(o, d.tab + d.k, st, bag.cs) && spend(o.cost) ? (bag.cs[d.tab + d.k] = 1, got) : null; }
   if (d.op === 'gift') {
@@ -5500,14 +5527,14 @@ function showBio(id) {
 }
 const lobbyPanel=$('panel');
 // ---- 무기고: 코어, 뽑기, 스킨 장착, 산 캐릭터. 로그인했으면 코어와 가진 것은 서버가 정하고 여기에는 보여 줄 사본만 둔다. 아니면 이 브라우저(localStorage)에 둔다 ----
-const bag = { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0, dr: 0, tg: {}, pk: 0, nw: [] }; // nw: 본 업데이트 소식(newsUI), cs: 산 카드와 칭호('c2', 't5'), cd와 tt: 끼운 카드와 칭호, n: 도전 과제에서 센 것
+const bag = { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0, dr: 0, tg: {}, pk: 0, nw: [], ds: [] }; // nw: 본 업데이트 소식(newsUI), ds: 오늘의 상점에서 산 것(dealsOf), cs: 산 카드와 칭호('c2', 't5'), cd와 tt: 끼운 카드와 칭호, n: 도전 과제에서 센 것
 const owned = id => FREE_CHARS.includes(id) || !!bag.ch[id];
 const taken = id => S?.my?.t != null && S.roster.some(o => o.t === S.my.t && o.id !== myId && o.c === id); // 같은 팀이 이미 고른 캐릭터
 const banning = () => S?.ph === 'lobby' && S.mm?.at === 1 && !S.mm.st && S.my?.t != null, banned = id => !!S?.mm?.ban?.includes(id); // 빠른 매칭의 밴 차례, 막힌 캐릭터
-const gotBag = b => { loadBag(); Object.assign(bag, b); store(bagKey(), bag); recUI(); if (lobbyPanel.dataset.view === 'armory' && !pull && !$('reveal').classList.contains('open')) armoryUI(); }; // 서버가 알려 준 코어와 가진 것
+const gotBag = b => { loadBag(); Object.assign(bag, b); store(bagKey(), bag); recUI(); if (lobbyPanel.dataset.view === 'armory' && !pull && !$('reveal').classList.contains('open')) armoryUI(); if (lobbyPanel.dataset.view === 'deals') dealUI(); }; // 서버가 알려 준 코어와 가진 것
 let buying = false;
 async function buy(d) { // 얻은 것의 목록, 못 샀으면 null
-  if (buying) return null; const a = acct; if (!a) { loadBag(); const got = trade(bag, d, BOOK, cardStat(), rosterIds); if (got) saveBag(); return got; }
+  if (buying) return null; const a = acct; if (!a) { loadBag(); const got = trade(bag, d, BOOK, cardStat(), rosterIds, whoAmI()); if (got) saveBag(); return got; }
   buying = true;
   try { const r = await api('shop', { tok: a.tok, ...d }); if (acct !== a) return null; gotBag(r.bag); return r.got; }
   catch (e) { if (e.code === 401 && acct === a) signOut(e.message); else if (d.op !== 'solo') call1(e.code ? e.message : '서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.'); return null; }
@@ -5519,10 +5546,11 @@ async function buyChar(id, free) {
   recUI();
 }
 let acct = store('acct'); // 로그인한 계정 { id, tok, up: 아직 서버에 못 올린 변화가 있음 }
+const whoAmI = () => acct ? acct.id : dev;
 const bagKey = () => acct ? 'bag:' + acct.id : 'bag';
 let gaveBack = 0; // 이번에 없앤 스킨을 코어로 돌려받은 수. 무기고에 알린다
 let ctDirty = false; // bag.n에 아직 저장하지 않은 것이 있나
-const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, ch: b.ch || {}, eq: b.eq || {}, cs: b.cs || {}, n: ctDirty ? bag.n : b.n || {}, cd: b.cd || 1, tt: b.tt || 1, last: b.last || 0, fu: b.fu || 0, tk: b.tk || 0, dr: b.dr || 0, tg: b.tg || {}, pk: b.pk || 0, nw: b.nw || [] }); const n = takeBack(bag); if (n) { gaveBack = n; store(bagKey(), bag); } for (const w in bag.eq) if (!skinLive(bag.eq[w])) delete bag.eq[w]; }, ownList = () => Object.keys(bag.own).filter(skinLive), saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
+const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, ch: b.ch || {}, eq: b.eq || {}, cs: b.cs || {}, n: ctDirty ? bag.n : b.n || {}, cd: b.cd || 1, tt: b.tt || 1, last: b.last || 0, fu: b.fu || 0, tk: b.tk || 0, dr: b.dr || 0, tg: b.tg || {}, pk: b.pk || 0, nw: b.nw || [], ds: b.ds || [] }); const n = takeBack(bag); if (n) { gaveBack = n; store(bagKey(), bag); } for (const w in bag.eq) if (!skinLive(bag.eq[w])) delete bag.eq[w]; }, ownList = () => Object.keys(bag.own).filter(skinLive), saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
 loadBag();
 const dev = store('dev') || Math.random().toString(36).slice(2) + Date.now().toString(36); store('dev', dev); // 이 브라우저의 번호: 창 둘로 양 팀에 들어가면 서버가 한 사람으로 센다
 const sendSkins = () => { send({ t: 'skin', eq: bag.eq, cd: bag.cd, tt: bag.tt, rq: bag.n.rq }); if (!local && !gs) send({ t: 'acct', tok: acct && acct.tok, dev }); }; // 로그인한 사람은 누구인지도 알려야 전적이 계정에 쌓인다
@@ -5564,8 +5592,8 @@ function shootGun(held, w, k, cv, turn, show = 0) { // show: 둘러보기를 시
   renderer.setScissorTest(false); renderer.setViewport(0, 0, el.width, el.height);
 }
 const photos = {}, photoJobs = []; // 작은 사진은 한 번만 찍어 두고, 한 장면에 하나씩 찍는다
-function photo(k, w, small) { // small: 폭 80쯤으로 보이는 아래 줄. 가벼운 모형으로 찍어 스킨을 누를 때 멈칫하지 않는다
-  const cv = document.createElement('canvas'); cv.width = 240; cv.height = 120; const key = k + w + (small ? '-' : '');
+function photo(k, w, small, big) { // big: 오늘의 상점처럼 크게 보이는 곳.  small: 폭 80쯤으로 보이는 아래 줄. 가벼운 모형으로 찍어 스킨을 누를 때 멈칫하지 않는다
+  const cv = document.createElement('canvas'); cv.width = big ? 560 : 240; cv.height = big ? 280 : 120; const key = k + w + (small ? '-' : big ? '+' : '');
   if (photos[key]) cv.getContext('2d').drawImage(photos[key], 0, 0); else photoJobs.push({ k, w, cv, key }); return cv;
 }
 function plainGun(w, k) { // 사진용: 움직이는 부품 없이 한 덩어리로 구운 총
@@ -5573,12 +5601,14 @@ function plainGun(w, k) { // 사진용: 움직이는 부품 없이 한 덩어리
   held.add(gun); Object.assign(held.userData, { gun, hands: [] }); return held;
 }
 let shown = null, shownKey = '', lookT = 0, lookI = 0;
-function armoryFrame() {
-  if (pull) { seat($('reveal')); return pullFrame(); }
-  if (lobbyPanel.dataset.view !== 'armory') { if (shown) { freeGun(shown); shown = null; shownKey = ''; } return seat(); }
-  const t = performance.now() / 1000; let job = look.k + look.w === shownKey || $('reveal').classList.contains('open') ? photoJobs.shift() : null; // 큰 총을 굽는 장면에는 사진을 찍지 않는다
+function snap(job) { // 밀린 작은 사진 한 장 찍기
   if (job && (castOf(job.k) || kitOf(job.k)?.own) && ((castOf(job.k) ? castTex(job.k).left > 0 : !kitOf(job.k).ready()) || SKINS[job.k - 1].t > 4 && !apexBack(SKINS[job.k - 1].deco))) { photoJobs.push(job); job = null; } // 그림이 아직 오지 않은 총은 뒤로 미룬다
   if (job) { const held = (job.key.endsWith('-') ? plainGun : bakeGun)(job.w, job.k); moveGun(held, job.k, 4.5, job.w, gunMotion(job.w, SKINS[job.k - 1].t, { k: job.k, show: 1 })); shootGun(held, job.w, job.k, job.cv, .35); photos[job.key] = job.cv; freeGun(held); }
+}
+function armoryFrame() {
+  if (pull) { seat($('reveal')); return pullFrame(); }
+  if (lobbyPanel.dataset.view !== 'armory' && !$('reveal').classList.contains('open')) { if (shown) { freeGun(shown); shown = null; shownKey = ''; } if (lobbyPanel.dataset.view === 'deals') snap(photoJobs.shift()); return seat(); }
+  const t = performance.now() / 1000; snap(look.k + look.w === shownKey || $('reveal').classList.contains('open') ? photoJobs.shift() : null); // 큰 총을 굽는 장면에는 사진을 찍지 않는다
   if ($('reveal').classList.contains('open')) return seat();
   seat($('gunView')); const key = look.k + look.w; if (key !== shownKey) { if (shown) freeGun(shown); shown = bakeGun(look.w, look.k); shownKey = key; lookT = t; lookI = 0; }
   const T = SKINS[look.k - 1].t, Z = grows(look.k), len = insOf(T), ins = lookI && t - lookI < len ? t - lookI : 0, hour = Z && look.fin && t - look.fin < 6.5 ? t - look.fin : 0, mo = gunMotion(look.w, T, { k: look.k, eq: Math.min(1, (t - lookT) / EQ[T]), ins: ins / len, sk: SKINS[look.k - 1].deco, ...Z && { show: 1, ev: { from: look.n0, to: look.n, t: t - look.up }, zh: hour ? { t: hour } : undefined } }); if (look.fin && !hour) look.fin = 0; moveGun(shown, look.k, t, look.w, mo); shootGun(shown, look.w, look.k, STAND, matchMedia('(prefers-reduced-motion:reduce)').matches ? .35 : Math.sin(t * .6) * .75, ins);
@@ -5595,8 +5625,9 @@ function armoryUI() {
     SKINS.forEach((s, i) => { if (s.t !== t || s.grade !== own || s.t > 5 && giftSoon(s) && !gunsOf(s).some(w => bag.own[i + 1 + w]) || s.gift && gift !== i + 1 && !giftSoon(s) && !SKIN_GUNS.some(w => bag.own[i + 1 + w])) return; const b = document.createElement('button'), n = document.createElement('small'); n.textContent = giftSoon(s) ? `${+s.from.slice(8)}일부터` : `${SKIN_GUNS.filter(w => bag.own[i + 1 + w]).length}/${s.pick ? 1 : gunsOf(s).length}`; const nm = document.createElement('span'); const [nm1, sn] = s.n.split(' 시즌 '); nm.textContent = nm1; if ((s.gift || s.cup) && s.grade !== '대회') { const g = document.createElement('i'); g.textContent = s.t > 5 ? sn ? '시즌 ' + sn : '시즌' : s.ask ? '허락' : s.cup ? '대회' : '한정'; nm.append(g); } b.append(nm, n); b.style.setProperty('--c', TIERS[t].c); b.classList.toggle('on', look.k === i + 1); b.onclick = () => { look.k = i + 1; look.fin = 0; look.n = look.n0 = 5; if (!gunsOf(s).includes(kin(look.w))) look.w = gunsOf(s)[0]; photoJobs.length = 0; const y = $('lines').scrollTop; armoryUI(); $('lines').scrollTop = y; }; $('lines').append(b); });
   }
   const G = TIERS[T.t]; $('gunView').style.setProperty('--c', G.c); $('gunName').textContent = sname(look.k, look.w); $('gunName').className = $('gunView').className = 't' + T.t; $('gunDesc').textContent = `${gradeOf(T)} · ${T.d}` + (T.cup ? `. 받는 방법: ${T.how}. 뽑기에서는 나오지 않습니다.` : '');
-  const cost = has ? 0 : skinCost(look.k, kin(look.w)), short = cost - bag.c; if (!cost || short > 0 || skinSure !== look.k + look.w) skinSure = '';
-  $('wear').textContent = cost ? short > 0 ? `코어 ${cost} · ${short} 부족` : skinSure ? `한 번 더 누르면 구매 · ${cost}` : `코어 ${cost}으로 사기` : !has ? giftSoon(T) ? `${+T.from.slice(5, 7)}월 ${+T.from.slice(8)}일부터 획득 가능` : T.win ? until(T.till) ? `${until(T.till)} ${T.win}승` : `시즌 ${T.from ? 2 : 1} 종료` : T.ask ? !acct ? '로그인하고 요청하기' : gradSt?.st === 'ask' ? '요청함 · 허락을 기다리는 중' : '요청하기' : T.cup ? '대회 상품' : T.gift ? '아직 없음' : '뽑기로만 획득' : worn ? '장착 해제' : two && bag.eq[two] === look.k ? '이 총으로 옮겨 끼우기' : '장착'; $('wear').disabled = !has && (T.ask ? !acct || gradSt?.st === 'ask' || gradBusy : !cost || short > 0); gradUI(T); $('wear').classList.toggle('on', !!worn || !!skinSure);
+  const full = has ? 0 : skinCost(look.k, kin(look.w)), cost = full && priceOf(bag, whoAmI(), look.k, kin(look.w)), short = cost - bag.c; if (!cost || short > 0 || skinSure !== look.k + look.w) skinSure = '';
+  $('wear').textContent = cost ? short > 0 ? `코어 ${cost} · ${short} 부족` : skinSure ? `한 번 더 누르면 구매 · ${cost}` : cost < full ? `오늘의 상점 ${100 - cost / full * 100}% 할인 · 코어 ${cost}` : `코어 ${cost}으로 사기` : !has ? giftSoon(T) ? `${+T.from.slice(5, 7)}월 ${+T.from.slice(8)}일부터 획득 가능` : T.win ? until(T.till) ? `${until(T.till)} ${T.win}승` : `시즌 ${T.from ? 2 : 1} 종료` : T.ask ? !acct ? '로그인하고 요청하기' : gradSt?.st === 'ask' ? '요청함 · 허락을 기다리는 중' : '요청하기' : T.cup ? '대회 상품' : T.gift ? '아직 없음' : '뽑기로만 획득' : worn ? '장착 해제' : two && bag.eq[two] === look.k ? '이 총으로 옮겨 끼우기' : '장착'; $('wear').disabled = !has && (T.ask ? !acct || gradSt?.st === 'ask' || gradBusy : !cost || short > 0); gradUI(T); $('wear').classList.toggle('on', !!worn || !!skinSure);
+  $('send').hidden = !acct || !skinCost(look.k, kin(look.w));
   $('gunRow').textContent = ''; $('steps').hidden = !grows(look.k); [...$('steps').children].forEach((b, i) => b.setAttribute('aria-pressed', i === look.n));
   for (const w of gunsOf(T)) { const b = document.createElement('button'); b.append(photo(look.k, w, true), T.as || wname(w)); b.title = sname(look.k, w); b.className = (bag.own[look.k + w] ? '' : 'lock ') + (w === kin(look.w) ? 'on ' : '') + (bag.eq[w] === look.k || bag.eq[twinOf(w)] === look.k ? 'worn' : ''); b.onclick = () => { look.w = w; photoJobs.length = 0; armoryUI(); }; $('gunRow').append(b); }
   $('pair').hidden = !two; $('pair').replaceChildren(...!two ? [] : [kin(look.w), twinOf(kin(look.w))].map(w => { const b = document.createElement('button'), k = bag.eq[w], s = document.createElement('small'); s.textContent = k ? SKINS[k - 1].n + ' 장착 중' : '기본 모습'; b.append(WEAPONS[w].name, s); b.setAttribute('aria-pressed', w === look.w); b.onclick = () => { look.w = w; photoJobs.length = 0; armoryUI(); }; return b; }));
@@ -5644,9 +5675,17 @@ function showWon() {
 function pickGift(k) { // 11종 가운데 하나를 고르고, 한 번 더 확인한 뒤에 받는다
   let sel = ''; const box = $('pickGuns'), say = () => { $('pickSay').textContent = sel ? `선택: ${sname(k, sel)}. 한 번 받으면 다른 무기로 바꿀 수 없습니다.` : '11종 가운데 하나만 받을 수 있습니다. 받을 무기를 고르세요.'; $('pickOk').disabled = !sel; $('pickOk').textContent = sel ? wname(sel) + ' 받기' : '무기를 고르세요'; };
   $('pickT').textContent = SKINS[k - 1].n + ' 고르기'; box.textContent = ''; for (const w of SKIN_GUNS) { const b = document.createElement('button'); b.type = 'button'; b.append(photo(k, w), wname(w)); b.setAttribute('aria-pressed', 'false'); b.onclick = () => { sel = w; for (const o of box.children) o.setAttribute('aria-pressed', String(o === b)); say(); }; box.append(b); }
-  $('pickOk').onclick = () => { $('pick').close(); loadBag(); if (sel && giftLeft() === k) takeGift(k, sel); else armoryUI(); }; say(); $('pick').showModal();
+  $('pick').className = ''; $('pickNo').textContent = '다음에 받기'; $('pickOk').onclick = () => { $('pick').close(); loadBag(); if (sel && giftLeft() === k) takeGift(k, sel); else armoryUI(); }; say(); $('pick').showModal();
 }
 $('pickNo').onclick = () => $('pick').close();
+$('send').onclick = async () => { // 보고 있는 스킨을 코어로 사서 친구에게 보낸다. 규칙은 서버(social.js의 give)가 본다
+  const { k } = look, w = kin(look.w), a = acct; $('send').disabled = true; await social(); $('send').disabled = false; if (!soc || acct !== a || lobbyPanel.dataset.view !== 'armory' || $('pick').open) return;
+  const cost = skinCost(k, w), short = cost - bag.c, box = $('pickGuns'); let to = null;
+  const say = () => { $('pickSay').textContent = !soc.friends.length ? '아직 친구가 없습니다. 친구 화면에서 먼저 친구를 추가하세요.' : short > 0 ? `코어 ${cost}이 필요합니다. ${short} 부족합니다.` : to ? `받는 사람: ${to.nm}. 코어 ${bag.c}에서 ${bag.c - cost}이 됩니다. 보낸 선물은 되돌릴 수 없습니다.` : '받을 친구를 고르세요. 선물은 하루에 한 번 보낼 수 있습니다.'; $('pickOk').disabled = !to || short > 0; $('pickOk').textContent = `코어 ${cost}으로 보내기`; };
+  $('pickT').textContent = `${sname(k, w)} 선물하기`; box.replaceChildren(...soc.friends.map(o => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o.nm; b.setAttribute('aria-pressed', 'false'); b.onclick = () => { to = o; for (const x of box.children) x.setAttribute('aria-pressed', String(x === b)); say(); }; return b; }));
+  $('pick').className = 'send'; $('pickNo').textContent = '닫기'; $('pickOk').onclick = async () => { $('pick').close(); if (await social('give', { code: to.code, k, w })) play('coins'); }; say(); $('pick').showModal();
+};
+const showOne = got => { const [g] = got; startPull(got, () => showGot(got, 1, '장착', false, () => { loadBag(); if (bag.own[g.k + g.w]) putOn(bag, g.w, g.k); saveBag(); sendSkins(); $('reveal').classList.remove('open'); photoJobs.length = 0; armoryUI(); })); }; // 스킨 하나를 연출과 함께 보여 주고 바로 끼울 수 있게 한다
 async function takeGift(k, w) {
   const got = await buy({ op: 'gift', w }), one = !!w; if (!got) return armoryUI();
   startPull(one ? got : got.filter(g => g.w === 'rifle'), () => { showGot(got, one ? 1 : 6, one ? '장착' : '모두 장착', false, () => { loadBag(); for (const w of SKIN_GUNS) if (bag.own[k + w]) putOn(bag, w, k); saveBag(); sendSkins(); $('reveal').classList.remove('open'); photoJobs.length = 0; armoryUI(); }); if (!one) look.w = 'rifle'; });
@@ -5656,15 +5695,27 @@ $('odds').append('　이미 가진 스킨과 기간 한정 스킨은 나오지 �
 $('gunView').onclick = () => { look.fin = 0; lookI = performance.now() / 1000; };
 for (let i = 0; i < 7; i++) { const b = document.createElement('button'); b.textContent = i < 6 ? i + '단계' : '마무리 보기'; b.onclick = () => { const t = performance.now() / 1000, d = SKINS[look.k - 1].deco; lookI = 0; if (i > 5) { look.fin = t; bakeApex(d); play('x_' + d + 'fin', .8); } else { look.fin = 0; look.n0 = i === look.n + 1 ? look.n : i; look.n = i; look.up = t; if (look.n0 !== i) play('x_' + d + 'up' + i, .8); } armoryUI(); }; $('steps').append(b); }
 $('wear').onclick = () => { loadBag(); if (!bag.own[look.k + kin(look.w)]) return SKINS[look.k - 1].ask ? askGrad('ask') : buySkin(look.k, look.w); if (bag.eq[look.w] === look.k) delete bag.eq[look.w]; else putOn(bag, look.w, look.k); saveBag(); sendSkins(); photoJobs.length = 0; armoryUI(); };
-async function buySkin(k, w) { // 처음 누르면 값을 다시 보여 주고, 한 번 더 누르면 사서 바로 끼운다
-  if (skinSure !== k + w) { skinSure = k + w; return armoryUI(); }
-  skinSure = ''; if (await buy({ op: 'skin', k, w: kin(w) })) { play('coins'); loadBag(); putOn(bag, w, k); saveBag(); sendSkins(); photoJobs.length = 0; }
-  armoryUI();
+async function buySkin(k, w, ui = armoryUI) { // 처음 누르면 값을 다시 보여 주고, 한 번 더 누르면 사서 바로 끼운다
+  if (skinSure !== k + w) { skinSure = k + w; return ui(); }
+  skinSure = ''; if (await buy({ op: 'skin', k, w: kin(w), c: priceOf(bag, whoAmI(), k, kin(w)) })) { play('coins'); loadBag(); putOn(bag, w, k); saveBag(); sendSkins(); photoJobs.length = 0; }
+  ui();
 }
+// 오늘의 상점
+let dealDay = 0;
+function dealUI() {
+  const L = dealsOf(bag, whoAmI()); dealDay = dayOf(Date.now()); photoJobs.length = 0; dealClock(); $('dealC').textContent = `코어 ${bag.c}`; $('dealNone').hidden = !!L.length;
+  $('dealL').replaceChildren(...L.map(({ k, w, off, was, cost }) => {
+    const mk = (tag, text, ...kids) => { const e = document.createElement(tag); e.append(text, ...kids); return e; }, G = TIERS[SKINS[k - 1].t], has = bag.own[k + w], short = cost - bag.c, sure = skinSure === k + w && !has && short <= 0;
+    const see = mk('button', photo(k, w, false, true), mk('em', `${off}% 할인`)), go = mk('button', has ? '구매 완료' : short > 0 ? `코어 ${short} 부족` : sure ? '한 번 더 누르면 구매' : '구매'), card = mk('article', see, mk('small', G.n), mk('h3', SKINS[k - 1].n), mk('p', SKINS[k - 1].as || wname(w)), mk('div', mk('s', was), mk('b', `코어 ${cost}`)), go);
+    see.className = 'see'; see.setAttribute('aria-label', sname(k, w) + ' 자세히 보기'); see.onclick = () => { look.w = w; openView('armory'); look.k = k; armoryUI(); };
+    go.className = 'cta'; go.disabled = !!has || short > 0; go.classList.toggle('sure', sure); go.onclick = async () => { await buySkin(k, w, dealUI); $('dealL').children[L.findIndex(o => o.k === k && o.w === w)]?.lastChild.focus(); }; card.style.setProperty('--c', G.c); return card;
+  }));
+}
+function dealClock() { const m = Math.ceil(((dayOf(Date.now()) + 1) * 864e5 - 324e5 - Date.now()) / 6e4); $('dealT').textContent = `새 상품까지 ${m >= 60 ? Math.floor(m / 60) + '시간 ' : ''}${m % 60}분`; }
+setInterval(() => { if (lobbyPanel.dataset.view === 'deals') dayOf(Date.now()) !== dealDay ? dealUI() : dealClock(); }, 5000);
 for (const t of TICKETS) $('tick' + t).onclick = async () => { // 로그인해야 쓴다: 브라우저를 바꿔 가며 계속 받지 못하게
   if (!acct) return openLogin('뽑기권은 아이디로 들어와야 쓸 수 있습니다.');
-  const got = await buy({ op: 'ticket', t }); if (!got) return armoryUI(); const [g] = got;
-  startPull(got, () => showGot(got, 1, '장착', false, () => { loadBag(); if (bag.own[g.k + g.w]) putOn(bag, g.w, g.k); saveBag(); sendSkins(); $('reveal').classList.remove('open'); photoJobs.length = 0; armoryUI(); }));
+  const got = await buy({ op: 'ticket', t }); if (!got) return armoryUI(); showOne(got);
 };
 const canDraw = n => freeLeft(bag) >= n || bag.c >= (n === 10 ? DRAW10_COST : DRAW_COST);
 async function draw(n) { // free를 밝혀 보낸다: 다른 창에서 무료를 다 썼을 때 모르고 코어를 쓰지 않게
@@ -5762,7 +5813,7 @@ async function pushBag() { // 끼운 것과 도전 과제가 바뀔 때마다 �
   }
   pushing = false;
 }
-function setBag(b) { peek = null; ctDirty = false; lastSig = ''; Object.assign(bag, { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0, dr: 0, tg: {}, pk: 0, nw: [] }, b); if (b) store(bagKey(), bag); else loadBag(); rec = rk = null; $('rankS').querySelector('[data-by=map]')?.remove(); if (rankBy === 'map') rankBy = 'rr'; recUI(); loadRec(); quest = null; loadQuest(); passV = null; passSn = undefined; loadPass(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); storyUI(); tutEnd(); tutClaim(); }
+function setBag(b) { peek = null; ctDirty = false; lastSig = ''; Object.assign(bag, { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0, dr: 0, tg: {}, pk: 0, nw: [], ds: [] }, b); if (b) store(bagKey(), bag); else loadBag(); rec = rk = null; $('rankS').querySelector('[data-by=map]')?.remove(); if (rankBy === 'map') rankBy = 'rr'; recUI(); loadRec(); quest = null; loadQuest(); passV = null; passSn = undefined; loadPass(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); if (lobbyPanel.dataset.view === 'deals') dealUI(); storyUI(); tutEnd(); tutClaim(); }
 // ---- 전적과 순위: 서버가 센 값을 받아 보여 주기만 한다 ----
 // 랭크: 빠른 매칭에서만 오르내린다(match.js, rules.js의 ranked). 1000점에서 시작하고 800점 아래로는 안 내려간다. 50점마다 한 칸, 마스터는 칸이 없다
 const RANKS = [['브론즈', '#d79a6a'], ['실버', '#c3d2dc'], ['골드', '#ffd166'], ['플래티넘', '#5fe3d0'], ['다이아', '#93a9ff'], ['마스터', '#ff7f9c']], TIER0 = 800, TIER1 = 50;
@@ -5937,13 +5988,14 @@ function countTick(r, now) {
     el.style.setProperty('--c', TIERS[o.t].c); el.querySelector('small').textContent = (o.prize ? '대회 칭호 획득' : '도전 과제 달성') + (wonQ.length ? ' · ' + wonQ.length + '개 더' : ''); el.lastChild.textContent = '칭호 “' + o.n + '”'; if (el.children.length > 2) el.firstChild.remove(); el.prepend(badge(o)); play('coins'); }
 }
 function cardTick(now) { // 서버 답이 올 때마다
+  const ph = podiumNow(now) ? 'pose' : S.ph;
   if (ADMIN && !tvOn() || SAGA) return;
   for (const o of S.roster) { const C = o.cd < 0 ? CARDS[101 + rosterIds.indexOf(o.c)] : CARDS[o.cd]; if (C && !picSeen.has(C)) { picSeen.add(C); for (const n of C.b ? [C.a, C.a + '-b'] : [C.a]) new Image().src = BOOK.pic(n); } } // 뜰 때 비어 보이지 않게 미리 받는다
   const on = seeing() || S.my && S.my.t != null;
-  if (S.ph !== cardPh) {
-    cardPh = S.ph; if (S.ph === 'prep' || S.ph === 'lobby') showCards();
+  if (ph !== cardPh) {
+    cardPh = ph; if (ph === 'prep' || ph === 'lobby' || ph === 'pose') showCards();
     if (on && S.ph === 'prep' && S.rd === 1 && S.left > 13000 && !tut) lineUp(now);
-    if (on && S.ph === 'over') { const o = bestOf(); showCards('mvp', 0, cardOf(o, true, '최우수 선수')); }
+    if (on && ph === 'over') { const o = bestOf(); showCards('mvp', 0, cardOf(o, true, '최우수 선수')); }
   }
   const by = S.my?.t != null && !S.my.al && S.ph !== 'over' && S.ph !== 'prep' && S.kb || null;
   if (by !== killBy && !finNow && !featQ && !featNow) { killBy = by; const o = S.roster.find(o => o.id === by); if (o) showCards('kill', KILL_MS, labeled('나를 쓰러뜨린 상대', cardOf(o, true, CHARS[o.c].name))); else if ($('pcards').className === 'kill') showCards(); }
@@ -5956,7 +6008,7 @@ const mineRoom = () => !local && /^p-\d{3,4}$/.test(room), socOpen = () => lobby
 async function social(act, d) { // act가 없으면 조용히 새로 받기만 한다
   const a = acct; if (!a) return null;
   try {
-    const r = await api('social', { tok: a.tok, name: $('name').value, act, ...d }); if (acct !== a) return null;
+    const r = await api('social', { tok: a.tok, name: $('name').value, act, ...d }); if (acct !== a) return null; if (r.bag) { gotBag(r.bag); delete r.bag; }
     if (act === 'find') return r; const was = soc?.clan; soc = r; socUI(); if (was && r.clan?.no === was.no && r.clan.rt !== was.rt) call1(`${r.clan.rt > was.rt ? '클랜전 승리!' : '클랜전 패배.'} 클랜 점수 ${was.rt} → ${r.clan.rt}`); if (was && r.clan?.no === was.no && r.clan.lv > was.lv) socSay(`클랜 레벨이 ${r.clan.lv}(으)로 올랐습니다!`); if (r.msg) socSay(r.msg); return r;
   } catch (e) { if (act && acct === a) { if (e.code === 401) signOut(e.message); else socSay(e.code ? e.message : '서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.'); } return null; }
 }
@@ -5982,18 +6034,22 @@ function callFrom(r, code) { try { sessionStorage.setItem('pal', JSON.stringify(
 async function callPal() { // 서버가 이 방에 있는 나를 알아본 뒤에 부른다
   let o; try { o = JSON.parse(sessionStorage.getItem('pal')); sessionStorage.removeItem('pal'); } catch {} if (o && o.r === room && Date.now() - o.at < 60000) await social('invite', { code: o.code }); }
 function goRoom(r) { social('seen').then(() => nav('?room=' + r)); }
+let giftLater = 0; // 나중에를 누른 선물까지는 알림을 띄우지 않는다. 친구 화면에는 남아 있다
+async function openGift(no) { if (pull || $('reveal').classList.contains('open')) return; const r = await social('open', { no }); if (r?.got) showOne(r.got); }
 function callUI() { // 초대 알림. 싸우는 중에는 대기실이 가려져 있어 보이지 않고, 끝나면 보인다
   if (callEnd && performance.now() < callEnd - 50) return; callEnd = 0;
-  const v = soc?.inv.filter(v => v.room !== room && (!v.war || soc.clan?.room === v.room)).pop(); if (!v) { $('call').hidden = true; return; }
+  const v = soc?.inv.filter(v => v.room !== room && (!v.war || soc.clan?.room === v.room)).pop(), g = soc?.gifts.find(g => g.no > giftLater); if (!v && !g) { $('call').hidden = true; return; }
+  if (!v) return call1(`${g.nm} 님이 스킨을 선물했습니다.`, socBtn('열어 보기', () => openGift(g.no), 'go'), socBtn('나중에', () => { giftLater = soc.gifts.at(-1).no; callUI(); }));
   const go = socBtn('들어가기', () => goRoom(v.room), 'go'), no = socBtn('닫기', () => social('seen')); call1(v.war ? `클랜전이 열렸습니다: ${v.nm}` : `${v.nm} 님이 대기방 ${v.room.slice(2)}(으)로 불렀습니다.`, go, no);
 }
 function socUI() {
   $('socOut').hidden = !!acct; $('pals').style.display = acct && soc ? '' : 'none';
-  $('socialBtn').lastChild.textContent = soc ? (soc.asks.length + (soc.clan ? soc.clan.asks.length + soc.clan.from.length + soc.clan.goals.filter(g => soc.clan.mine && g.at >= g.to && !g.got).length : 0)) || '' : '';
+  $('socialBtn').lastChild.textContent = soc ? (soc.asks.length + soc.gifts.length + (soc.clan ? soc.clan.asks.length + soc.clan.from.length + soc.clan.goals.filter(g => soc.clan.mine && g.at >= g.to && !g.got).length : 0)) || '' : '';
   const key = JSON.stringify([soc, found, room]); if (key === socKey) return; socKey = key; lastSig = ''; callUI(); $('socP').textContent = ''; if (!soc) return;
   const c = soc.clan, known = new Set([...soc.friends, ...soc.sent, ...soc.asks].map(o => o.code));
   $('socCode').textContent = soc.code; $('socNm').textContent = soc.nm; $('nmForm').style.display = soc.named ? 'none' : '';
   $('palList').replaceChildren(
+    ...headed('받은 선물', soc.gifts.map(g => palRow(g.nm, '총 스킨을 보냈습니다', 1, socBtn('열어 보기', () => openGift(g.no), 'go')))),
     ...headed('받은 친구 요청', soc.asks.map(o => palRow(o.nm, ONS[o.on], o.on, doBtn('받기', 'yes', { code: o.code }, 'go'), doBtn('거절', 'no', { code: o.code })))),
     ...headed('친구 ' + soc.friends.length + '명', soc.friends.sort(byOn).map(o => palRow(o.nm, o.pid ? '같은 방에 있음' : ONS[o.on], o.on, o.room && o.room !== room && socBtn('같이 하기', () => goRoom(o.room), 'go'), inviteBtn(o), sureBtn('끊기', 'del', { code: o.code }))), '아직 친구가 없습니다. 내 코드를 알려 주거나 친구의 코드를 넣어 보세요. 대기방에서 이름 옆 단추로도 추가할 수 있습니다.'),
     ...headed('보낸 요청', soc.sent.map(o => palRow(o.nm, '답을 기다리는 중', 0, doBtn('거두기', 'del', { code: o.code })))));
@@ -6105,7 +6161,7 @@ $('mineOut').onclick = async () => {
 };
 let meDone; if (!gs && !new URLSearchParams(location.search).get('admin')) meDone = api('me', { tok: acct && acct.tok, bag: acct?.up ? bag : undefined }).then(r => {
   if (!r.on) return; acctUI(); if (local) social();
-  if (!acct) { if (!seeking && !room.startsWith('p-m')) openLogin(); } else if (acct.up) { const { c, own, ch, cs, fu, tk, dr, tg, pk, nw = [] } = r.bag, [d = ''] = nw, [e = ''] = bag.nw; gotBag({ c, own, ch, cs, fu, tk, dr, tg, pk, nw: d > e || d === e && nw.length > bag.nw.length ? nw : bag.nw }); pushBag(); loadRec(); loadQuest(); loadPass(); tutClaim(); } else setBag(r.bag);
+  if (!acct) { if (!seeking && !room.startsWith('p-m')) openLogin(); } else if (acct.up) { const { c, own, ch, cs, fu, tk, dr, tg, pk, ds, nw = [] } = r.bag, [d = ''] = nw, [e = ''] = bag.nw; gotBag({ c, own, ch, cs, fu, tk, dr, tg, pk, ds, nw: d > e || d === e && nw.length > bag.nw.length ? nw : bag.nw }); pushBag(); loadRec(); loadQuest(); loadPass(); tutClaim(); } else setBag(r.bag);
 }).catch(e => { if (e.code === 401) signOut(e.message); else if (e.code === 503) { acctUI(); if (acct && acct.up) pushBag(); } }).finally(() => { newsOk = true; });
 // 업데이트 내역(글은 news.js): 들어와서 로그인까지 마치면 아직 안 본 소식만 뜬다. 소식 하나는 한 사람에게 한 번만 저절로 뜬다. 본 것은 계정(bag.nw)에 적어 다른 기기에서도 다시 안 뜨고, 로그인하지 않은 사람은 브라우저에 적는다
 let newsOk = gs, newsFor = null; // 로그인 확인이 끝났나, 이미 살펴본 아이디
@@ -6130,7 +6186,7 @@ const selection=document.querySelector('.selection');
 function openView(name){
   lobbyPanel.dataset.view=name;
   if(name==='room'||name==='draft')$(name==='room'?'stage':'draft').prepend(selection);
-  if(name==='armory'){look.k=(gradWait()?SKINS.findIndex(s=>s.ask)+1:giftLeft())||look.k;armoryUI();} if(name==='mine')mineUI(); if(name==='card')profUI(true); if(name==='rank')rankUI(); if(name==='paper')paperUI(); if(name==='social')socShow(); if(name==='quest')loadQuest(); if(name==='pass')loadPass(); if(name==='story')SEASON.story($('storyL')); if(name==='home'){storyUI();giftUI();tutClaim();if(acct&&Date.now()>questEnd)loadQuest();}
+  if(name==='armory'){look.k=(gradWait()?SKINS.findIndex(s=>s.ask)+1:giftLeft())||look.k;armoryUI();} if(name==='deals'){loadBag();skinSure='';dealUI();} if(name==='mine')mineUI(); if(name==='card')profUI(true); if(name==='rank')rankUI(); if(name==='paper')paperUI(); if(name==='social')socShow(); if(name==='quest')loadQuest(); if(name==='pass')loadPass(); if(name==='story')SEASON.story($('storyL')); if(name==='home'){storyUI();giftUI();tutClaim();if(acct&&Date.now()>questEnd)loadQuest();}
   for(const b of $('bar').querySelectorAll('[data-go]')) b.classList.toggle('active',b.dataset.go===name);
   $('lobby').scrollTop=0;
 }
@@ -7498,6 +7554,26 @@ function aim3(max) { // 층이 있는 맵: 바라보는 선이 닿는 곳과 그
 function cvTex(n, draw, rep) { const c = document.createElement('canvas'); c.width = c.height = n; draw(c.getContext('2d'), n); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
 const radial = (stops) => (x, n) => { const g = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); for (const [k, a] of stops) g.addColorStop(k, `rgba(255,255,255,${a})`); x.fillStyle = g; x.fillRect(0, 0, n, n); };
 const glowTex = cvTex(64, radial([[0, 1], [0.2, 0.75], [0.5, 0.18], [1, 0]]));
+// 승리 포즈(podium.js): 경기가 끝나면 이긴 팀이 시상대에 함께 선다. 끝난 뒤에 점수판과 최우수 선수가 나온다. S.win: [이긴 팀, 점수판까지 남은 ms]
+const PODIUM = window.podiumKit({ THREE, makeModel, dropModel, legPose, pm, bakeParts, mat: heldMaterial, glowTex, tex: cvTex }); let podium = null, footV = new THREE.Vector3(); // podium: null 아직, false 끝남
+function podiumNow(now) {
+  if (S.ph !== 'over') { if (podium) podium.show.close(); podium = null; }
+  else if (podium && now > podium.end) { podium.show.close(); podium = false; }
+  else if (podium === null && !finNow && !SAGA) { // 마무리 장면이 남아 있으면 끝난 뒤에
+    const [t, ms] = S.win || [0, 0], left = ms - (now - leftAt), rows = S.roster.filter(o => o.t === t).sort((p, q) => q.k - p.k || q.as - p.as || p.d - q.d);
+    podium = left > 1500 && rows.length ? { t: now, end: now + left, team: t, best: bestOf(), show: PODIUM.open(rows, COL[hue(t)], mapArt(S.map)) } : false;
+  }
+  document.body.classList.toggle('posing', !!podium); return podium;
+}
+function podiumFrame(now) {
+  const { t, end, team, best, show } = podium, T = (now - t) / 1000, CW = hud.width, CH = hud.height, z = Math.max(.6, Math.min(CH / 760, CW / 1100)), mine = S.my?.t === team, pop = 1 + .6 * Math.max(0, 1 - T / .3) ** 2;
+  renderer.setViewport(0, 0, renderer.domElement.width, renderer.domElement.height); show.draw(renderer, T, CW, CH, calmEye); ctx.clearRect(0, 0, CW, CH);
+  const g = ctx.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, 'rgba(3,16,27,.78)'); g.addColorStop(.32, 'rgba(3,16,27,0)'); g.addColorStop(.72, 'rgba(3,16,27,0)'); g.addColorStop(1, 'rgba(3,16,27,.8)'); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
+  const y = seeing() ? CH * .18 : 92 * z; text((S.war ? teamName(team) : sideName(team)) + ' 승리', CW / 2, y, 58 * z * pop, mine ? '#ffd166' : COL[hue(team)], 'center', CW * .9); if (!seeing()) text(`${S.sc[team]} : ${S.sc[1 - team]}`, CW / 2, y + 38 * z, 28 * z, '#fff9ed'); // 관전 중에는 위쪽 띠에 점수가 있다
+  ctx.globalAlpha = Math.min(1, Math.max(0, (T - 1.3) / .4)); // 카메라가 자리 잡은 뒤에 이름을 띄운다
+  show.folk.forEach(({ o, foot }) => { footV.copy(foot).project(show.cam); const x = (footV.x + 1) * CW / 2, y = (1 - footV.y) * CH / 2 + 26 * z, w = CW * .15; text(o.n, x, y, 20 * z, o.id === myId ? '#ffd166' : '#ffffff', 'center', w); text(`${CHARS[o.c].name} · ${o.k}킬`, x, y + 21 * z, 15 * z, '#b9d7da', 'center', w); if (o.id === best?.id) text('★ 최우수 선수', x, y + 43 * z, 17 * z, '#ffd166', 'center', w * 1.2); });
+  ctx.globalAlpha = 1; const dim = Math.max(1 - T / .3, 1 - (end - now) / 300); if (dim > 0) { ctx.fillStyle = `rgba(3,16,27,${Math.min(1, dim)})`; ctx.fillRect(0, 0, CW, CH); }
+}
 const ringTex = cvTex(128, radial([[0, 0], [0.62, 0], [0.86, 0.35], [0.95, 1], [1, 0]])); // 충격파: 가장자리만 밝은 고리
 const runeTex = cvTex(256, (x, n) => { x.strokeStyle = '#fff'; x.translate(n / 2, n / 2); x.lineWidth = 3; x.globalAlpha = 0.9; x.beginPath(); x.arc(0, 0, n * 0.46, 0, 7); x.stroke(); x.lineWidth = 1.5; x.beginPath(); x.arc(0, 0, n * 0.38, 0, 7); x.stroke(); // 장판 위에서 도는 문양
   for (let i = 0; i < 24; i++) { x.rotate(Math.PI / 12); x.fillStyle = '#fff'; x.fillRect(n * 0.39, -1.5, i % 3 ? 10 : 18, 3); }
@@ -8852,6 +8928,7 @@ function frame() {
     return;
   }
   seat(); rideTick(performance.now()); const now = performance.now(), raw = (now - lastT) / 1000, dt = Math.min(0.25, raw); lastT = now;
+  if (podiumNow(now)) { fpsStart = null; return podiumFrame(now); }
   for (const c of keys) if (TURN[c]) yaw += TURN[c] * 2.5 * dt;
   if (Math.abs(mouse.nx) > 0.8 && !lobbyOpen && !locked) yaw += Math.sign(mouse.nx) * (Math.abs(mouse.nx) - 0.8) / 0.2 * 2.5 * dt;
   for (let i = extra.length - 1; i >= 0; i--) if (extra[i].until < now) extra.splice(i, 1);
