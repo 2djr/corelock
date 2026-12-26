@@ -28,6 +28,5 @@
 #login .key i{left:40%;top:4%;width:56%;height:46%;background:radial-gradient(closest-side,#a8ffe05c,#5fe0b824 52%,transparent)}
 #login:before{background:linear-gradient(90deg,#04130ff2,#04130fc4 max(30%,380px),transparent max(56%,600px))}
 .scene .say{border-color:#a8ffe0}.scene .say b{color:#a8ffe0}
-.scene img[src*="season4-haru"]{height:66dvh}
 @media(max-width:650px){#panel:before{background-position:88% 10%}#panel:after{background:linear-gradient(0deg,#04130ff7,#04130fa1 45%,transparent 72%,#04130fb5)}}
 @media(max-aspect-ratio:1/1){#login:before{background:linear-gradient(#04130f59,#04130fd9 34%,#04130ff2)}}

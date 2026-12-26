@@ -14,7 +14,7 @@ const ONE = {
     ember: '모르니까 열어 봐야죠. 겁난다고 덮어 둘 수는 없잖아요.', fuse: '진짜로, 이번엔 나 아니라니까!', howser: '그날 조명탄을 쐈다. 그림자가 하나 더 있었지.', mirror: '내 분신은 넷이야. 그런데 어제는 다섯이 달렸어.',
     pleat: '종이배를 접어 띄웠더니, 물길을 거슬러 코어 쪽으로 가더라.', tally: '장부가 안 맞아. 총 서른 자루를 빌려줬는데 서른한 자루가 돌아왔어.', nacre: '잠망경으로 바다 밑을 봤어. 거기도 푸른빛이 있던데.', kiln: '깨진 자리는 금으로 이으면 됩니다. 코어도 그럴까요?',
     spindle: '줄 하나로 다 이어져 있어. 한쪽을 당기면 여섯 곳이 흔들려.', ratchet: '기계는 이유 없이 안 멈춰. 누가 멈춘 거야.', chime: '종이 저절로 울렸어요. 똑, 똑, 똑, 세 번.', ink: '벽에 그린 적 없는 그림이 생겼어. 문 그림이야.',
-    keel: '40년 배를 탔지만, 땅 밑에서 부는 폭풍은 처음이군.', moth: '등불은 거짓말을 못 해요. 숨어 있어도 그림자는 남거든요.', zero: '잠깐 문을 잡고 있었을 뿐이야. 3초쯤.', haru: '거기 누구 있어? 여기는 아직 저녁이야.', ferro: '온 공장의 쇠가 떨더군. 코어가 부르고 있어.', ordo: '왕좌는 앉는 자리가 아니다. 지키는 자리다.', sumbi: '똑, 똑, 똑. 배 밑이 시끄럽지? 미안, 나야.',
+    keel: '40년 배를 탔지만, 땅 밑에서 부는 폭풍은 처음이군.', moth: '등불은 거짓말을 못 해요. 숨어 있어도 그림자는 남거든요.', zero: '잠깐 문을 잡고 있었을 뿐이야. 3초쯤.', haru: '거기 누구 있어? 여기는 아직 저녁이야.', ferro: '온 공장의 쇠가 떨더군. 코어가 부르고 있어.', ordo: '왕좌는 앉는 자리가 아니다. 지키는 자리다.', sumbi: '숨 한 번만 참고 올게. 금방이야.',
   },
   // 화마다: [맵, 제목, [말하는 사람('' = 이야기), 말, 일어나는 일, 바뀌는 배경, 읽는 모양]...]. 읽는 모양: letter 편지, diary 일기, file 기록, radio 무전, night 혼잣말, photo 사진(같은 모양이 이어지면 한 장에 쌓인다). 일: dark 불이 꺼짐, light 다시 켜짐, shake 흔들림, knock 두드림, tick 째깍
   eps: [
@@ -91,7 +91,7 @@ const ONE = {
     ]],
   ],
 }, SEASON = NEXT || ONE; // 스토리 모드는 시즌 1 이야기라 시즌이 바뀌어도 시즌 1 글로 돌아간다
-const art = n => (NEXT?.pics.includes(n) ? NEXT.own : 'art/season-') + n + '.webp', nameOf = id => NEXT?.names[id] || H.name(id);
+const art = n => (/^season\d/.test(n) ? 'art/' : NEXT?.pics.includes(n) ? NEXT.own : 'art/season-') + n + '.webp', nameOf = id => NEXT?.names[id] || H.name(id);
 let H = { name: id => id, sound: () => null }; // 화면(index.html)이 넘겨 주는 것: 캐릭터 이름, 소리 [ac, 내보낼 곳, 크기]
 const $$ = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
 
@@ -112,7 +112,7 @@ function scene(i, list, from = 0, to = 99, done, B = SEASON) { // from부터 to 
   const seen = () => { try { localStorage[B.key || 'season1'] = JSON.stringify({ ...seenIn(B), [i]: 1 }); } catch {} };
   let k = -1, ended = false; const next = () => {
     if (ended) return d.close(); if (++k >= lines.length) { if (from + k >= all.length) seen(); if (done) return d.close(); ended = true; page.hidden = true; d.classList.remove('read'); const more = B.eps[i + 1]; nm.textContent = ''; tx.textContent = more ? `${i + 1}화 끝. 다음 이야기는 「${more[1]}」입니다.` : B.last || '시즌 1 끝. 서른한 번째는 누구일까요?'; pg.textContent = '눌러서 닫기'; return; }
-    const [who, say, act, to, look = ''] = lines[k]; if (to) bg.style.backgroundImage = `url(${art(to)})`; nm.textContent = who ? nameOf(who) : ''; tx.textContent = say; pg.textContent = `${k + 1} / ${lines.length}`; box.classList.toggle('tale', !who);
+    const [who, line, act, to, look = ''] = lines[k], say = line.replace('{me}', H.me?.() || '이름을 적지 않은 당신'); if (to) bg.style.backgroundImage = `url(${art(to)})`; nm.textContent = who ? nameOf(who) : ''; tx.textContent = say; pg.textContent = `${k + 1} / ${lines.length}`; box.classList.toggle('tale', !who);
     if (look !== (page.dataset.look || '')) { page.replaceChildren(); page.dataset.look = look; page.className = 'page ' + look; } page.hidden = !look; d.classList.toggle('read', !!look);
     if (look) { const p = $$('p'); if (look === 'photo') { const g = new Image(); g.src = art(to); g.alt = ''; p.append(g); } if (who) p.append($$('b', '', nameOf(who))); p.append(say); page.append(p); if (page.scrollHeight > page.clientHeight + 1) page.replaceChildren(p); tx.textContent = ''; pg.textContent += ' · 눌러서 계속'; } // 한 장이 다 차면 새 장으로 넘긴다
     if (who) { const side = cast.find(c => c[0] === who)[1].className[0]; for (const [id, g] of cast) if (g.className[0] === side) g.classList.toggle('on', id === who); }
