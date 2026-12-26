@@ -303,6 +303,10 @@ function sideWon(s, team) {
   if (!men[0].some(function (a) { return men[1].some(function (b) { return !(a.dev || a.acct) || !sameMan(a, b); }); })) return null;
   return { map: s.map, atk: team === atkTeam(s), bot: men[0].length + men[1].length < teamOf(s, 0).length + teamOf(s, 1).length };
 }
+function champOf(s) { // 경기가 끝났으면 이긴 팀, 아니면 -1. 5대5가 되면 연장전: 2점 차가 날 때까지, 길어도 17라운드
+  var top = Math.max(s.sc[0], s.sc[1]); return top >= WIN && (Math.abs(s.sc[0] - s.sc[1]) >= 2 || s.rd >= 17) ? (s.sc[0] > s.sc[1] ? 0 : 1) : -1;
+}
+var LAST_MS = 3700; // 결승점 느린 화면의 길이. 그 앞에 0.9초는 진짜 화면이 그대로 돈다(lastkill.js)
 function endRound(s, team, why, now) {
   s.side = sideWon(s, team);
   var win = teamOf(s, team), up = win.filter(function (m) { return m.al; });
@@ -310,7 +314,9 @@ function endRound(s, team, why, now) {
   s.sc[team]++; s.gap = s.gap || [0, 0]; s.gap[1 - team] = Math.max(s.gap[1 - team], s.sc[team] - s.sc[1 - team]); // 가장 크게 뒤졌던 차이
   var ft = feat(s, team), fin = now - (s.fin || 0) < 1000; if (ft) { s.ev.push({ q: ++s.seq, t: 'feat', by: '', v: ft }); (s.ft = s.ft || []).push(ft); }
   var pistol = s.rd === SWAP, saved = !pistol && (s.ph !== 'planted' || team === atkTeam(s)); // pistol: 후반 권총전은 진 팀도, 살아서 져도 이긴 팀만큼 받는다. // 진 팀이 할 일을 못 하고 살아남았나. 설치까지 한 공격팀은 아니다
-  s.rd++; s.ph = 'end'; s.end = now + (fin ? s.fsec * 1000 : 0) + (ft ? 4700 : fin ? 1500 : 4000); // 막킬로 끝났으면 연출을 다 보여 주고, 에이스나 클러치면 그것까지 이어서 보여 준 뒤 다음 라운드로
+  s.rd++; s.ph = 'end'; var lk = s.lk && now - s.lk.at < 1000 && s.lk.t !== team && !teamOf(s, 1 - team).some(function (m) { return m.al; }) && champOf(s) === team ? s.lk : null; // 상대 전멸로 경기가 끝났으면 그 마지막 처치
+  if (lk) s.ev.push({ q: ++s.seq, t: 'last', by: '', v: [lk.by, lk.id] });
+  s.end = now + (fin ? s.fsec * 1000 : 0) + (lk ? (ft ? 4700 : fin ? 0 : 900) + LAST_MS : ft ? 4700 : fin ? 1500 : 4000); // 막킬로 끝났으면 연출을 다 보여 주고, 에이스나 클러치면 그것까지 이어서 보여 준 뒤 다음 라운드로
   s.msg = teamN(s, team) + ' 라운드 승리 (' + why + ')';
   s.ls = s.ls || [0, 0]; s.ls[team] = 0; s.ls[1 - team]++;
   var lose = pistol ? WIN_CR : loseCr(s.ls[1 - team]); // 연패 보너스: 연달아 질수록 더 받는다
@@ -511,6 +517,7 @@ function wound(s, by, q, dmg, src, part, now) { // 줄일 것을 다 줄인 피�
     if (byId != null && (first || back || by.rk > 1)) s.ev.push({ q: ++s.seq, t: 'spree', by: '', v: [byId, first || by.rk > 1 ? by.rk : 0, back ? k : ''] }); // [누구, 이번 라운드 몇 번째 처치(1은 라운드의 첫 킬, 0은 복수만), 되갚은 상대]
   }
   q.dm = null; q.kb = by && by !== q ? byId : null;
+  for (k in s.pl) if (s.pl[k] === q) s.lk = byId != null && by.t !== q.t ? { id: k, by: byId, t: q.t, at: now } : null; // 마지막으로 쓰러진 사람. 상대가 쓰러뜨린 것만
   say(s, (by ? by.n : '?') + (helps.length ? ' + ' + helps.join(', ') : '') + ' ▸ ' + q.n + (part === 'head' ? ' (머리)' : '') + (by === q ? ' (자기 스킬)' : by && by.t === q.t ? ' (우리 편)' : '') + (prize ? ' · 현상금 +' + prize : ''), now);
   if (by && by.t !== q.t && by.al && by.run === BOUNTY.from && bounty(s, by)) say(s, by.n + ' 님에게 현상금 ' + bounty(s, by), now);
 }
@@ -1819,7 +1826,7 @@ function step(s, id, me, evs, now) {
     }
     else if (s.ph === 'end') {
       if (now >= s.end) {
-        var top = Math.max(s.sc[0], s.sc[1]), w = top >= WIN && (Math.abs(s.sc[0] - s.sc[1]) >= 2 || s.rd >= 17) ? (s.sc[0] > s.sc[1] ? 0 : 1) : -1; // 5대5가 되면 연장전: 2점 차가 날 때까지, 길어도 17라운드
+        var w = champOf(s);
         if (w >= 0) finish(s, w, '', now);
         else { if (freshAt(s.rd)) fresh(s); startRound(s, now); if (s.rd === SWAP) say(s, '공수 교대: 크레딧과 총이 처음으로 돌아갑니다', now); }
       }

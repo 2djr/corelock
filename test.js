@@ -1752,6 +1752,24 @@ console.log('규칙 점검 통과');
   assert.strictEqual(hit(B[1], A[1]), [B[1], 1, ''].join(), '라운드마다 다시'); assert.strictEqual(hit(B[0], A[0]), [B[0], 0, A[0]].join(), '다음 라운드에 갚아도 복수'); assert.strictEqual(hit(B[1], A[2]), [B[1], 2, A[2]].join(), '연속 킬이면서 복수');
   console.log('첫 킬, 연속 킬, 복수 점검 통과');
 }
+{ // 결승점 느린 화면: 경기를 끝낸 처치에만, 그만큼 라운드 끝을 늘리고, 테이프가 그 순간을 찾는가
+  const K = { key: sb.ADMIN_KEY }, room = (sc, rd) => { const s = sb.newRoom(), T = [0, 0, 1, 1].map((t, i) => sb.step(s, '', {}, [{ t: 'pick', team: t, char: ['bolt', 'iron', 'haze', 'sona'][i] }], 1000).id); sb.step(s, '', K, [{ t: 'start', map: 'depot' }], 1000); s.ph = 'live'; s.end = 1e9; s.sc = sc; s.rd = rd; sb.step(s, '', {}, [], 1100);
+    const go = at => { const n = s.ev.length; sb.step(s, '', {}, [], at); return s.ev.slice(n).filter(e => e.t === 'last').map(e => e.v.join()).join(' '); }; return { s, T, go, kill: (by, q, at = 2000) => { sb.hurt(s, s.pl[by], s.pl[q], 999, 'rifle', 'body', at); return go(at); } }; };
+  { const { s, T: [a, a2, b, b2], kill, go } = room([5, 2], 7); assert.strictEqual(kill(a, b), ''); assert.strictEqual(kill(a2, b2), [a2, b2].join()); assert.strictEqual(s.end - 2000, 900 + 3700); go(s.end); assert.strictEqual(s.ph, 'over'); assert.strictEqual(s.win, 0); }
+  { const { s, T: [a, , b, b2], kill } = room([5, 2], 7); kill(a, b); assert(kill(a, b2)); assert.strictEqual(s.end - 2000, 4700 + 3700, '에이스 다음에'); }
+  { const { s, T: [a, a2, b, b2], kill } = room([5, 2], 7); s.pl[a2].eq = { pistol: 19 }; kill(a, b); assert(kill(a2, b2)); assert.strictEqual(s.end - 2000, 4500 + 3700, '스킨 마무리 다음에'); }
+  { const { s, T: [a, a2, b, b2], kill } = room([4, 2], 6); kill(a, b); assert.strictEqual(kill(a2, b2), '', '경기가 안 끝났다'); assert.strictEqual(s.end - 2000, 4000); }
+  { const { T: [a, a2, b, b2], kill } = room([5, 5], 10); kill(a, b); assert.strictEqual(kill(a2, b2), '', '6대5는 연장'); }
+  { const { s, T: [a, , b], kill, go } = room([5, 5].map((n, t) => t ? 2 : n), 7); kill(a, b); s.end = 2100; assert.strictEqual(go(2100), '', '시간이나 장치로 끝나면 없다'); }
+  { const { s, T: [a, a2, b, b2], kill, go } = room([5, 2], 7); kill(a, b); sb.hurt(s, s.pl[b2], s.pl[b2], 999, 'boom', 'body', 2000); assert.strictEqual(go(2000), '', '제 스킬에 쓰러진 것은 처치가 아니다'); }
+  const w = { window: {}, Math }; vm.runInNewContext(fs.readFileSync(__dirname + '/public/lastkill.js', 'utf8'), w); const L = w.window.lastKill;
+  assert(Math.abs(L.clock(L.HIT)) < 1e-6 && L.clock(0) < -600 && L.clock(3.6) > 600 && L.clock(3.6) < 800); for (let T = 0; T < 5; T += .05) assert(L.clock(T + .05) > L.clock(T));
+  const at = (x, y) => [x, y, 0, 0, 0, 0, 'rifle', 0]; for (let t = 1000; t <= 5000; t += 30) L.rec(t, { a: at(0, 0), ...t < 4300 && { b: at(500 + t / 10, 0) } });
+  assert.strictEqual(L.look('b', 1500), null, '오래된 것은 버린다'); assert(Math.abs(L.look('b', 3615).p[0] - 861.5) < .01); assert(Math.abs(L.look('b', 3615).spd - 100) < .01);
+  L.shot(4100, 'a', [0, 0, 2000, 0, 30, 26], 0); L.shot(4200, 'a', [0, 0, 0, 900, 30, 26], 0); let c = L.cut('a', 'b', 4310); assert.strictEqual(c.t, 4100, '맞힌 총알을 찾는다'); assert.strictEqual(c.ids.sort().join(), 'a,b'); assert.strictEqual(L.cut('b', 'b', 4310).hit, null); assert.strictEqual(L.cut('a', 'x', 4310), null);
+  for (const [open, a, calm] of [[() => 1e3, [0, 0, 30, 1]], [() => 5, [0, 0, 30, 1]], [() => 1e3, [0, 0, 30, 0]], [() => 1e3, null], [() => 1e3, [0, 0, 30, 1], true]]) { const p = L.path(a, [600, 0, 26], 0, open, calm); for (let T = 0; T < 5; T += .1) { const { p: q, at } = p(T); assert([...q, ...at].every(Number.isFinite)); if (T > L.HIT) assert(Math.hypot(q[0] - 600, q[2]) < 170, '맞은 뒤에는 쓰러진 사람 곁'); } }
+  L.clear(); assert.strictEqual(L.cut('a', 'b', 4310), null); console.log('결승점 느린 화면 점검 통과');
+}
 // 소리: 코드가 트는 이름이 모두 있는지, 캐릭터마다 시전 소리가 넷인지, 설치·해체 소리 신호가 규칙대로 나가는지
 {
   const g = vm.createContext({ Math, Float32Array, OPT: { vol: 1 }, window: {} }); vm.runInContext(fs.readFileSync(__dirname + '/public/snd16.js', 'utf8') + html.slice(html.indexOf('// SND-BEGIN'), html.indexOf('// SND-END')) + ';Object.assign(globalThis, { SND, CASTS, ROOM, sndKind })', g);
@@ -1762,7 +1780,7 @@ console.log('규칙 점검 통과');
   for (const [n, s] of Object.entries(g.SND)) assert(g.ROOM[s[1]] && s[0] < (n.startsWith('x_') ? 8 : 6) && (s.length === 6 || s.length === 7 && s[6].every(([a, b]) => a < b && b < s[0])), n); // x_: 초월 총의 긴 소리. 일곱째 칸은 정적
   // 소리 설정: 갈래마다 맞게 나뉘고, '장치·알림'에는 아래 것만 남는다(새 소리를 넣고 갈래를 빠뜨리면 여기서 걸린다)
   for (const [n, k] of [['g_rifle', 'gun'], ['bolt', 'gun'], ['step1', 'step'], ['c_boltX', 'skill'], ['boom', 'skill'], ['x_moonfin', 'skin']]) assert(g.SND[n] && g.sndKind(n) === k, n);
-  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'ace beep beep2 bigbell blast blizzard buy calm cannon carousel clutch coins collapse creak defused defusing door first flicker gust handgo handtick inhale lose mark mirror multi pad planted planting powerdown powerup radio ready revenge round shard snapdoor spout train trainbell ui well win wind');
+  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'ace beep beep2 bigbell blast blizzard buy calm cannon carousel clutch coins collapse creak defused defusing door first final flicker gust handgo handtick inhale lose mark mirror multi pad planted planting powerdown powerup radio ready revenge round shard snapdoor spout train trainbell ui well win wind');
   console.log('소리 점검 통과');
 }
 { // 조준점: 어떤 값이든 80칸 그림 안에 들어가고, 십자의 틈이 가운데를 사이에 두고 똑같다. T자는 위 줄이 없다
