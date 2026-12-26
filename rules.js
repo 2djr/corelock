@@ -36,7 +36,7 @@ var ARMOR = { vest1: { price: 400, ar: 25 }, vest2: { price: 1000, ar: 50 } }, W
 var START_CR = 800, WIN_CR = 3000, LOSE_CR = 1900, KILL_CR = 200, MAX_CR = 9000, LOSE_STREAK = 500, PLANT_CR = 300, SAVE_CR = 1000, OT_CR = 5000; // 2연패 +500, 3연패부터 +1000. 설치하면 공격팀 모두 +300. SAVE_CR: 살아서 진 사람(설치 못 한 공격, 폭발을 못 막은 수비). OT_CR: 연장전 라운드마다
 function loseCr(n) { return LOSE_CR + Math.min(2, n - 1) * LOSE_STREAK; } // n번째로 연달아 진 팀이 받는 크레딧
 var BOUNTY = { from: 3, cr: 100, max: 800 }; // 현상금: 안 쓰러지고 3명째부터, 쓰러뜨린 수 × 100
-function bounty(s, p) { return !s.calm && p.run >= BOUNTY.from ? Math.min(BOUNTY.max, p.run * BOUNTY.cr) : 0; } // p를 쓰러뜨린 상대가 더 받는 크레딧. 튜토리얼과 스토리 모드(calm)에는 없다
+function bounty(s, p) { return !s.calm && !s.qk && p.run >= BOUNTY.from ? Math.min(BOUNTY.max, p.run * BOUNTY.cr) : 0; } // p를 쓰러뜨린 상대가 더 받는 크레딧. 튜토리얼과 스토리 모드(calm)에는 없다
 function freshAt(rd) { return rd === SWAP || rd >= 2 * SWAP; } // 공수가 바뀌는 라운드와 연장전 라운드는 크레딧, 총, 방탄복, 산 스킬이 처음으로 돌아간다
 function fresh(s) { s.ls = [0, 0]; for (var i in s.pl) { var p = s.pl[i]; p.cr = s.rd >= 2 * SWAP ? OT_CR : START_CR; p.w = 'pistol'; p.wk = p.o = null; p.ar = 0; p.sk = null; p.run = 0; } }
 var CD_OK = { bolt: '볼트', haze: '헤이즈', lumi: '루미', sona: '소나', gard: '가드', ember: '엠버', frost: '프로스트', spark: '스파크', iron: '아이언', veil: '베일', arc: '아크', mist: '미스트', fuse: '퓨즈', warden: '워든', howser: '하우저', mirror: '미러', hawk: '호크', grav: '그래비', blink: '블링크', scout: '스카우트', moth: '모스', keel: '킬', ink: '잉크', chime: '차임', ratchet: '래칫', kiln: '킬른', spindle: '스핀들', nacre: '네이커', tally: '탤리', pleat: '플리트', zero: '제로', haru: '하루', ferro: '페로', ordo: '오르도', sumbi: '숨비' }; // 앞 여섯 명은 처음부터 쓰는 캐릭터(index.html의 FREE_CHARS와 짝).  캐릭터 목록. 스킬 내용은 index.html의 CHARS
@@ -154,7 +154,7 @@ function payout(s) { var by = {}; for (var i in s.pl) { var p = s.pl[i]; if (p.a
 // 라이벌: 지난 경기까지 나를 RIVAL번 넘게 쓰러뜨렸고 내가 아직 다 갚지 못한 상대. 이번 경기의 상대 팀에서 나를 가장 많이 쓰러뜨린 한 명만 정한다
 // s.past: 지난 경기까지 { '이긴 아이디>진 아이디': 횟수 } (server.js가 경기를 시작할 때 저장소에서 읽는다), s.du: 이번 경기의 같은 표. 아이디는 화면에 보내지 않는다
 var RIVAL = 5;
-function duel(s, by, q) { if (!by.acct || !q.acct || sameMan(by, q)) return; var k = by.acct + '>' + q.acct; s.du = s.du || {}; s.du[k] = (s.du[k] || 0) + 1; } // 한 사람이 창 둘로 들어온 것은 세지 않는다
+function duel(s, by, q) { if (s.qk || !by.acct || !q.acct || sameMan(by, q)) return; var k = by.acct + '>' + q.acct; s.du = s.du || {}; s.du[k] = (s.du[k] || 0) + 1; } // 한 사람이 창 둘로 들어온 것은 세지 않는다
 function duels(s) { return Object.keys(s.du || {}).map(function (k) { return k.split('>').concat(s.du[k]); }); } // 끝난 경기에서 저장할 것: [이긴 아이디, 진 아이디, 횟수]
 function rivalOf(s, p) { // [라이벌의 번호, 내가 쓰러뜨린 횟수, 내가 쓰러진 횟수]. 이번 경기까지 더한 값
   if (!s.past || !p.acct || p.t == null || s.ph === 'lobby') return; var top = 0, id, key = function (a, b) { return a.acct + '>' + b.acct; };
@@ -316,8 +316,8 @@ function sideWon(s, team) {
   if (!men[0].some(function (a) { return men[1].some(function (b) { return !(a.dev || a.acct) || !sameMan(a, b); }); })) return null;
   return { map: s.map, atk: team === atkTeam(s), bot: men[0].length + men[1].length < teamOf(s, 0).length + teamOf(s, 1).length };
 }
-function champOf(s) { // 경기가 끝났으면 이긴 팀, 아니면 -1. 5대5가 되면 연장전: 2점 차가 날 때까지, 길어도 17라운드
-  var top = Math.max(s.sc[0], s.sc[1]); return top >= WIN && (Math.abs(s.sc[0] - s.sc[1]) >= 2 || s.rd >= 17) ? (s.sc[0] > s.sc[1] ? 0 : 1) : -1;
+function champOf(s, rd) { // 경기가 끝났으면 이긴 팀, 아니면 -1. 5대5가 되면 연장전: 2점 차가 날 때까지, 길어도 17라운드
+  var top = Math.max(s.sc[0], s.sc[1]); return top >= WIN && (Math.abs(s.sc[0] - s.sc[1]) >= 2 || (rd || s.rd) >= 17) ? (s.sc[0] > s.sc[1] ? 0 : 1) : -1;
 }
 var LAST_MS = 3700; // 결승점 느린 화면의 길이. 그 앞에 0.9초는 진짜 화면이 그대로 돈다(lastkill.js)
 function endRound(s, team, why, now) {
@@ -326,9 +326,10 @@ function endRound(s, team, why, now) {
   win.forEach(function (m) { ct(s, m, 'r'); if (!m.al) return; ct(s, m, 'sv'); if (m.hp >= 100) ct(s, m, 'fh'); if (win.length > 1 && up.length === win.length) ct(s, m, 'pf'); if (win.length > 1 && up.length === 1) ct(s, m, 'cl'); });
   s.sc[team]++; s.gap = s.gap || [0, 0]; s.gap[1 - team] = Math.max(s.gap[1 - team], s.sc[team] - s.sc[1 - team]); // 가장 크게 뒤졌던 차이
   if (!s.rly && s.gap[team] >= 3 && s.sc[0] === s.sc[1]) { s.rly = 1; s.ev.push({ q: ++s.seq, t: 'rally', by: '', v: [team, s.gap[team], s.sc[team]] }); } // 역전 불꽃: 3점 이상 뒤지다가 동점. 6점이면 끝나니 한 경기에 한 번뿐이다. 보이기만 하고 규칙은 그대로
-  var ft = feat(s, team), fin = now - (s.fin || 0) < 1000, bs = ft ? null : best(s, team); if (ft || bs) { s.ev.push({ q: ++s.seq, t: ft ? 'feat' : 'best', by: '', v: ft || bs }); (s.ft = s.ft || []).push(ft); } // 에이스와 클러치는 그 사람의 배너까지 보여 주니 최고 선수를 또 띄우지 않는다
+  var lk = s.lk && now - s.lk.at < 1000 && s.lk.t !== team && !teamOf(s, 1 - team).some(function (m) { return m.al; }) && champOf(s, s.rd + 1) === team ? s.lk : null; // 상대 전멸로 경기가 끝났으면 그 마지막 처치
+  var ft = feat(s, team), fin = now - (s.fin || 0) < 1000, bs = ft || lk ? null : best(s, team); if (ft || bs) s.ev.push({ q: ++s.seq, t: ft ? 'feat' : 'best', by: '', v: ft || bs }); if (ft) (s.ft = s.ft || []).push(ft); // 에이스와 클러치는 그 사람의 배너까지 보여 주고, 느린 화면이 나오는 라운드도 있으니 최고 선수를 또 띄우지 않는다
   var pistol = s.rd === SWAP, saved = !pistol && (s.ph !== 'planted' || team === atkTeam(s)); // pistol: 후반 권총전은 진 팀도, 살아서 져도 이긴 팀만큼 받는다. // 진 팀이 할 일을 못 하고 살아남았나. 설치까지 한 공격팀은 아니다
-  s.rd++; s.ph = 'end'; var lk = s.lk && now - s.lk.at < 1000 && s.lk.t !== team && !teamOf(s, 1 - team).some(function (m) { return m.al; }) && champOf(s) === team ? s.lk : null; // 상대 전멸로 경기가 끝났으면 그 마지막 처치
+  s.rd++; s.ph = 'end';
   if (lk) s.ev.push({ q: ++s.seq, t: 'last', by: '', v: [lk.by, lk.id] });
   s.end = now + (fin ? s.fsec * 1000 : 0) + (lk ? (ft ? 4700 : fin ? 0 : 900) + LAST_MS : ft ? 4700 : fin && !bs ? 1500 : 4000); // 막킬로 끝났으면 연출을 다 보여 주고, 에이스나 클러치, 최고 선수 배너가 있으면 그것까지 이어서 보여 준 뒤 다음 라운드로
   s.msg = teamN(s, team) + ' 라운드 승리 (' + why + ')';
