@@ -1,5 +1,7 @@
 """시즌 3 그림을 만든다: public/art/season3-*.webp
 key 첫 화면과 로그인, in 안쪽 화면(미리 흐려 둔다), room 방 참여와 대기방, street rope morning(이야기와 예고 영상), tower, haru dawn 배경을 지운 전신, city 맵 하늘에 매달린 도시(투명 배경)
+table gate는 따로 그려 1280x720으로 넣었다(원화 빈-의자-둘, 문-앞의-워든)
+table과 gate는 여기서 안 만든다: 원화 빈-의자-둘, 문-앞의-워든을 1280x720 webp로 줄여 넣었다
 필요한 것: numpy pillow scipy. python3 tools/season3_art.py <원화 폴더: 시즌-3-대표, 멈춘-거리, 시계탑-안, 백년만의-아침, 하늘로-가는-줄, 하루> <시즌-2/원화 폴더: 0번, 매달린-도시(초록 배경)>"""
 import os, sys
 import numpy as np
