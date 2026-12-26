@@ -1,7 +1,7 @@
 // 계정: 아이디와 비밀번호를 넣으면 들어온다(처음이면 저절로 만들어진다). 코어와 스킨, 산 캐릭터(bag)를 계정에 보관해 어느 기기에서나 이어진다.
 // Postgres 주소(DATABASE_URL)가 있어야 켜진다. 없으면 화면은 로그인 없이 예전처럼 돈다.
 const crypto = require('crypto'), { promisify } = require('util');
-const { social, socialStore, TABLES } = require('./social'), D = require('./daily'), P = require('./prize'), M = require('./match'), S = require('./shop'), { kin } = S, H = require('./handoff'), Q = require('./pass');
+const { social, socialStore, TABLES } = require('./social'), D = require('./daily'), P = require('./prize'), M = require('./match'), S = require('./shop'), { kin } = S, H = require('./handoff'), Q = require('./pass'), W = require('./weekly');
 const scrypt = promisify(crypto.scrypt), sha = t => crypto.createHash('sha256').update(t).digest('hex');
 const refuse = (code, msg) => Object.assign(new Error(msg), { code, msg });
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -16,12 +16,12 @@ function pgStore(url) {
   pool.on('error', e => console.error('계정 저장소 연결 끊김:', e.message)); // 쉬던 연결이 끊겨도 게임 서버는 죽지 않는다
   let ready;
   const q = async (sql, v) => {
-    ready = ready || pool.query("CREATE TABLE IF NOT EXISTS accounts (id text PRIMARY KEY, pw text NOT NULL, tok text UNIQUE, bag jsonb NOT NULL DEFAULT '{}', at timestamptz NOT NULL DEFAULT now()); CREATE TABLE IF NOT EXISTS stats (id text, ch text, nm text NOT NULL, " + COLS.map(c => c + ' integer NOT NULL DEFAULT 0').join(', ') + ", at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, ch)); " + D.TABLE + "; " + P.TABLE + "; " + Q.TABLE + "; " + P.SEAL + "; " + Q.SEAL + "; " + M.TABLE + "; " + H.TABLE + "; " + SIDES + "; " + TABLES);
+    ready = ready || pool.query("CREATE TABLE IF NOT EXISTS accounts (id text PRIMARY KEY, pw text NOT NULL, tok text UNIQUE, bag jsonb NOT NULL DEFAULT '{}', at timestamptz NOT NULL DEFAULT now()); CREATE TABLE IF NOT EXISTS stats (id text, ch text, nm text NOT NULL, " + COLS.map(c => c + ' integer NOT NULL DEFAULT 0').join(', ') + ", at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, ch)); " + D.TABLE + "; " + P.TABLE + "; " + Q.TABLE + "; " + P.SEAL + "; " + Q.SEAL + "; " + M.TABLE + "; " + H.TABLE + "; " + SIDES + "; " + W.TABLE + "; " + TABLES);
     try { await ready; } catch (e) { ready = null; throw e; }
     return pool.query(sql, v);
   };
   return {
-    ...socialStore(q), ...D.dailyStore(q), ...P.prizeStore(q), ...Q.passStore(q), ...M.rankStore(q), ...H.handStore(q),
+    ...socialStore(q), ...D.dailyStore(q), ...P.prizeStore(q), ...Q.passStore(q), ...M.rankStore(q), ...H.handStore(q), ...W.weeklyStore(q),
     add: async (id, pw, tok, bag) => (await q('INSERT INTO accounts (id, pw, tok, bag) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING', [id, pw, tok, bag])).rowCount > 0,
     byId: async id => (await q('SELECT id, pw, bag FROM accounts WHERE id = $1', [id])).rows[0],
     byTok: async tok => (await q('SELECT id, bag FROM accounts WHERE tok = $1', [tok])).rows[0],
@@ -94,9 +94,11 @@ function accounts(store, live) {
   const pick = ({ c, own, ch, cs, fu, tk, dr, tg, pk }) => ({ c, own, ch, cs, fu, tk, dr, tg, pk }), full = async (id, b) => pick(P.withPrizes(b, await store.prizesOf(id))); // 화면에 주는 가진 것
   Object.assign(apis, Q.pass(store, whois, change, full, refuse));
   if (live) { apis.social = paid(apis.social); apis.daily = paid(apis.daily); }
+  const paper = W.weekly(store, whois, refuse); // 주간 신문
   const season = async r => { await again(() => Q.win(store, r), '시즌 패스'); await again(async () => { live.won(r.id, await store.prizesOf(r.id)); live.poke(r.id); }, '시즌 보상'); }; // 이긴 경기 하나를 시즌 승리로
   return {
-    ...apis,
+    ...apis, weekly: paper.weekly,
+    addWeek: rows => again(() => paper.addWeek(rows), '주간 신문'), // rows: rules.js weekNews()
     async stats(d) { const id = await mine(d.tok); return { rows: await store.stats(id), rk: await store.rankOf(id), boss: isBoss(id) || undefined }; },
     async sides(d) { // 맵마다 공격과 수비가 이긴 라운드 수. 관리자만 본다. from: 이 날부터(YYYY-MM-DD), 없으면 전부
       if (!isBoss(await mine(d.tok))) throw refuse(403, '관리자만 볼 수 있습니다.');
@@ -163,7 +165,7 @@ function handler(api) {
     const name = req.url.split('?')[0].slice(5); let body = '';
     if (req.method !== 'POST') return reply(405, { err: 'POST만 됩니다.' });
     if (!api) return reply(200, { on: false });
-    if (!['enter', 'me', 'save', 'logout', 'stats', 'rank', 'sides', 'social', 'daily', 'prize', 'shop', 'pass'].includes(name)) return reply(404, { err: '없는 주소입니다.' });
+    if (!['enter', 'me', 'save', 'logout', 'stats', 'rank', 'sides', 'weekly', 'social', 'daily', 'prize', 'shop', 'pass'].includes(name)) return reply(404, { err: '없는 주소입니다.' });
     req.setEncoding('utf8');
     req.on('data', s => { body += s; if (body.length > 65536) req.destroy(); });
     req.on('end', async () => {

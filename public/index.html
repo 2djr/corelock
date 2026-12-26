@@ -95,7 +95,7 @@
   #bar nav button.active:after{content:"";position:absolute;bottom:-1px;height:4px;background:var(--red);inset-inline:-6px}
   #panel button:hover,#panel a:hover,#bar .gear.active{color:var(--ice)}
   .screen{display:none}
-  [data-view=home] #home,[data-view=draft] #draft,[data-view=play] #play,[data-view=room] #room,[data-view=armory] #armory,[data-view=card] #prof,[data-view=options] #options,[data-view=mine] #mine,[data-view=rank] #rank,[data-view=social] #social,[data-view=quest] #quest,[data-view=pass] #pass,[data-view=story] #story,[data-view=guide] #guide{display:flex;flex-direction:column;flex:1;animation:arrive .32s ease-out}
+  [data-view=home] #home,[data-view=draft] #draft,[data-view=play] #play,[data-view=room] #room,[data-view=armory] #armory,[data-view=card] #prof,[data-view=options] #options,[data-view=mine] #mine,[data-view=rank] #rank,[data-view=paper] #paper,[data-view=social] #social,[data-view=quest] #quest,[data-view=pass] #pass,[data-view=story] #story,[data-view=guide] #guide{display:flex;flex-direction:column;flex:1;animation:arrive .32s ease-out}
   @keyframes arrive{from{opacity:0;transform:translateY(8px)}}
   #home{justify-content:center;padding:6vh 6.5vw 9vh;position:relative;min-height:470px}
   .campaign{width:min(44vw,760px)}
@@ -255,6 +255,17 @@
   #odds{font-size:12px;color:#a0beca}#odds b{color:var(--c);margin-left:12px}
   #rankBtn[hidden]{display:none}#rank{width:min(94%,980px)}#rank .row{align-items:center}#rankD[hidden]{display:none}#rank select,#rankD input{color-scheme:dark;font:inherit;padding:10px 14px;background:#00121e;color:#fff;border:1px solid #8ccac566}
   #rankS{display:flex;gap:6px;flex-wrap:wrap}#panel #rankS button{padding:10px 16px;border:1px solid #8ccac544;font-weight:700}#panel #rankS button.on{background:var(--ice);color:#071927}
+  /* 주간 신문: 어두운 화면 위에 놓인 종이 한 장 */
+  #paperBtn[hidden]{display:none}#paper{width:min(94%,1120px)}#paper .turn{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}#paper .turn p{margin:0}#panel #paper .turn button{padding:9px 14px;border:1px solid #8ccac566;font-weight:700}#paper .turn button:disabled{opacity:.35;cursor:default}
+  #paperS{padding:26px clamp(18px,3.2vw,44px) 30px;background:#f1eadb;color:#211c16;box-shadow:0 18px 50px #000a;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}#paperS :is(h2,h3,h4,p,ol,figure){margin:0;color:inherit}
+  #paperS>header{text-align:center;border-bottom:4px double #211c16}#paperS h2{font:900 clamp(36px,5vw,64px)/1.15 "Nanum Myeongjo","Noto Serif KR","Noto Serif CJK KR",AppleMyungjo,Batang,serif;letter-spacing:.04em}#paperS>header p{display:flex;justify-content:space-between;gap:12px;margin-top:10px;padding:7px 2px;border-top:1px solid #211c16;font-size:14px;font-weight:700}
+  #paperS h3{font-size:19px;line-height:1.35;font-weight:900;text-wrap:balance}#paperS .top h3{font-size:clamp(25px,3vw,38px);line-height:1.25}#paperS article p{font-size:16px}#paperS .top p{font-size:18px}#paperS .none{padding:60px 0;text-align:center;font-size:18px}
+  #paperS .front{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:30px;padding:20px 0 24px}#paperS .tops{padding-left:28px;border-left:1px solid #211c1666}
+  #paperS .tops h4{margin-top:12px;padding-top:9px;border-top:1px solid #211c1640;font-size:14px;font-weight:700;color:#5d5140}#paperS ol{padding:0;list-style:none}#paperS li{display:flex;justify-content:space-between;gap:10px;font-size:14px}#paperS li b{white-space:nowrap;font-variant-numeric:tabular-nums}#paperS li:first-child{font-size:19px;font-weight:900}#paperS li.me span{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+  #paperS .more{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:24px 28px;padding:20px 0 24px;border-top:1px solid #211c16}#paperS .ph{display:flex;min-height:0;overflow:hidden;gap:3px;margin:11px 0;aspect-ratio:16/9;filter:grayscale(1) sepia(.22) contrast(1.08)}#paperS .top .ph{aspect-ratio:2/1}#paperS .ph img{width:0;height:100%;object-fit:cover}#paperS .bg{flex:62}#paperS .who{flex:38;object-position:50% 0}
+  #paperS .next{display:grid;grid-template:auto 1fr/44% 1fr;gap:0 20px;margin-top:18px;padding-top:18px;border-top:1px solid #211c1666}#paperS .next h3{font-size:23px}#paperS .next .ph{grid-area:1/1/3/2;margin:0}#paperS .next p{margin-top:8px}
+  #paperS>footer{display:block;padding:12px 0 0;border-top:4px double #211c16;font-size:15px}
+  @media(max-width:850px){#paperS .front{grid-template-columns:minmax(0,1fr)}#paperS .tops{padding:16px 0 0;border:0;border-top:1px solid #211c16}}
   .board{overflow-x:auto}.board table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:16px}.board th{font-size:13px;color:#a0beca;font-weight:600}.board th,.board td{padding:9px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid #ffffff1f}.board .l{text-align:left}.board td.s{color:#ffd984;font-weight:900}.board tr.me td{background:#7df4e526}
   #chars .char{position:relative}#chars small{position:absolute;top:4px;right:4px;padding:1px 6px;background:#00121ed9;color:#ffd984;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}#chars small:empty{display:none}#chars .lock i{filter:grayscale(1) brightness(.55)}#chars .lock b{color:#a0beca}#chars.ban .lock i{filter:none}#chars.ban .lock b{color:inherit}#chars.ban small,#chars [data-v] small{display:none}#chars .see{border-color:var(--ice)}#panel #skills .cta{gap:14px;margin:0 0 14px;padding:13px 22px}#skills .rec{margin:0 0 10px;color:#ffd984;font-weight:700;font-size:14px}
   /* 캐릭터 화면의 스킬 | 소개 */
@@ -561,7 +572,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <div id="lobby"><div id="panel" data-view="home">
 <header id="bar">
 <button class="logo" data-go="home" aria-label="코어록 홈"><svg viewBox="0 0 56 50" width="46" fill="currentColor"><path d="M0 24 14 1h26l-7 12H21l-7 11 6 11-7 12zM56 25 42 49H16l7-12h12l7-12-6-11 7-12z"/><path fill="#ff5445" d="M19 25 24 17H33L37 25 32 33H23Z"/></svg></button>
-<nav><button data-go="home">홈</button><button data-go="room" id="roomBtn" hidden>대기방</button><button data-go="draft" id="draftBtn">캐릭터<i></i></button><button data-go="armory">무기고</button><button data-go="card">프로필</button><button data-go="pass" id="passBtn" hidden>시즌 패스<i></i></button><button data-go="quest" id="questBtn" hidden>퀘스트<i></i></button><button data-go="rank" id="rankBtn" hidden>순위</button><button data-go="social" id="socialBtn" hidden>친구<i></i></button><button data-go="guide">플레이 가이드</button></nav>
+<nav><button data-go="home">홈</button><button data-go="room" id="roomBtn" hidden>대기방</button><button data-go="draft" id="draftBtn">캐릭터<i></i></button><button data-go="armory">무기고</button><button data-go="card">프로필</button><button data-go="pass" id="passBtn" hidden>시즌 패스<i></i></button><button data-go="quest" id="questBtn" hidden>퀘스트<i></i></button><button data-go="rank" id="rankBtn" hidden>순위</button><button data-go="paper" id="paperBtn" hidden>신문</button><button data-go="social" id="socialBtn" hidden>친구<i></i></button><button data-go="guide">플레이 가이드</button></nav>
 <label class="player"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg><input id="name" aria-label="닉네임" maxlength="12"><svg viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></svg></label>
 <button id="acct" hidden></button>
 <button data-go="options" aria-label="설정" class="gear"><svg viewBox="0 0 24 24"><path d="M3 7h8m4 0h6M3 17h4m4 0h10"/><circle cx="13" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg></button>
@@ -638,6 +649,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <section id="rank" class="screen pane"><div class="eyeline"><em></em> LEADERBOARD</div><h2>순위</h2>
 <div class="row"><select id="rankC" aria-label="캐릭터"><option value="">모든 캐릭터</option></select><div id="rankS" role="group" aria-label="순위 기준"></div><label id="rankD" hidden>이 날부터 <input type="date"></label></div>
 <p id="rankP" aria-live="polite"></p><div class="board" id="rankT"></div></section>
+<section id="paper" class="screen pane"><div class="turn"><button id="paperL">←　지난 호</button><p id="paperP" aria-live="polite"></p><button id="paperR">다음 호　→</button></div><div id="paperS" hidden></div></section>
 <section id="social" class="screen"><div><div class="eyeline"><em></em> FRIENDS &amp; CLAN</div><h2>친구와 클랜</h2></div><p id="socP" aria-live="polite"></p>
 <div id="socOut"><p class="none">친구와 클랜은 아이디로 들어온 사람만 쓸 수 있습니다.</p><button class="cta" id="socIn">들어가기</button></div>
 <div class="pals" id="pals"><div>
@@ -668,6 +680,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <script>if (/[?&]solo=1/.test(location.search)) document.write('<script src="rules.js"><\/script>'); // AI와 연습: 규칙을 브라우저로 받아 서버 없이 혼자 돌린다 (다른 방에 영향 없음)</script>
 <script defer src="cards.js"></script>
 <script defer src="feat.js"></script>
+<script defer src="paper.js"></script>
 <script defer src="season.js"></script>
 <script defer src="story.js"></script>
 <script defer src="bios.js"></script>
@@ -5801,7 +5814,20 @@ async function rankUI() {
 function rankTab(by, t) { const b = document.createElement('button'); b.textContent = t; b.dataset.by = by; b.onclick = () => { rankBy = by; rankUI(); }; $('rankS').append(b); }
 for (const [by, t] of [['rr', '랭크'], ['pt', '숙련도'], ['w', '승리'], ['kd', '킬뎃'], ['acc', '명중률']]) rankTab(by, t); $('rankD').lastElementChild.onchange = rankUI;
 for (const id of rosterIds.filter(inSeason)) $('rankC').add(new Option(CHARS[id].name, id)); $('rankC').onchange = rankUI;
-function acctUI() { $('rankBtn').hidden = $('socialBtn').hidden = $('questBtn').hidden = $('questHome').hidden = $('passBtn').hidden = $('passHome').hidden = false; questUI(); $('rcall').hidden = !acct || !mineRoom(); socUI(); $('acct').hidden = false; $('acct').textContent = acct ? '내 페이지' : '들어가기'; }
+// 주간 신문: 싣는 것은 서버(weekly.js), 글과 지면은 paper.js
+let paperNo = 0, paperN = 0, paperOf = null;
+async function paperUI(no) { // no: 몇 호. 없으면 가장 새것
+  const n = ++paperN, say = t => { $('paperP').textContent = t; }; $('paperL').disabled = $('paperR').disabled = true;
+  if (!acct) { $('paperS').hidden = true; return say('들어가기를 누르고 아이디로 들어오면 신문을 볼 수 있습니다.'); }
+  say('불러오는 중…');
+  try {
+    const d = await api('weekly', { tok: acct.tok, no }); if (n !== paperN) return;
+    paperOf ??= window.paperKit({ char: id => CHARS[id]?.name || id, map: id => MAPS[id]?.name || id, full: fullArt, view: mapArt });
+    paperNo = d.no; $('paperL').disabled = d.no <= 1; $('paperR').disabled = d.no >= d.last; $('paperS').replaceChildren(...paperOf(d)); $('paperS').hidden = false; say('');
+  } catch (e) { if (n === paperN) { $('paperS').hidden = true; say(e.code ? e.message : '서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.'); } }
+}
+$('paperL').onclick = () => paperUI(paperNo - 1); $('paperR').onclick = () => paperUI(paperNo + 1);
+function acctUI() { $('rankBtn').hidden = $('paperBtn').hidden = $('socialBtn').hidden = $('questBtn').hidden = $('questHome').hidden = $('passBtn').hidden = $('passHome').hidden = false; questUI(); $('rcall').hidden = !acct || !mineRoom(); socUI(); $('acct').hidden = false; $('acct').textContent = acct ? '내 페이지' : '들어가기'; }
 function mineUI() { // 개인 페이지: 내 코어, 등급별로 모은 스킨, 끼운 스킨
   if (!acct) return openView('home');
   const cell = (k, v, c) => { const d = document.createElement('div'), t = document.createElement('dt'), n = document.createElement('dd'); t.textContent = k; n.textContent = v; if (c) d.style.borderColor = c; d.append(t, n); return d; };
@@ -6104,7 +6130,7 @@ const selection=document.querySelector('.selection');
 function openView(name){
   lobbyPanel.dataset.view=name;
   if(name==='room'||name==='draft')$(name==='room'?'stage':'draft').prepend(selection);
-  if(name==='armory'){look.k=(gradWait()?SKINS.findIndex(s=>s.ask)+1:giftLeft())||look.k;armoryUI();} if(name==='mine')mineUI(); if(name==='card')profUI(true); if(name==='rank')rankUI(); if(name==='social')socShow(); if(name==='quest')loadQuest(); if(name==='pass')loadPass(); if(name==='story')SEASON.story($('storyL')); if(name==='home'){storyUI();giftUI();tutClaim();if(acct&&Date.now()>questEnd)loadQuest();}
+  if(name==='armory'){look.k=(gradWait()?SKINS.findIndex(s=>s.ask)+1:giftLeft())||look.k;armoryUI();} if(name==='mine')mineUI(); if(name==='card')profUI(true); if(name==='rank')rankUI(); if(name==='paper')paperUI(); if(name==='social')socShow(); if(name==='quest')loadQuest(); if(name==='pass')loadPass(); if(name==='story')SEASON.story($('storyL')); if(name==='home'){storyUI();giftUI();tutClaim();if(acct&&Date.now()>questEnd)loadQuest();}
   for(const b of $('bar').querySelectorAll('[data-go]')) b.classList.toggle('active',b.dataset.go===name);
   $('lobby').scrollTop=0;
 }

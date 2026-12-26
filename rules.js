@@ -148,11 +148,30 @@ function tally(s) { // 끝난 경기의 기록: 아이디와 캐릭터마다 한
 function payout(s) { var by = {}; for (var i in s.pl) { var p = s.pl[i]; if (p.acct && p.t === s.win && p.rc) by[p.acct] = Math.max(by[p.acct] || 0, p.rc[0]); } return by; }
 
 // 오늘의 퀘스트(daily.js)에 셀 것: 끝까지 있던 로그인한 사람이 이번 경기에서 한 일(ct). AI와 한 경기도 세지만, 한 사람이 양 팀에 들어간 경기(s.cut)와 라운드마다 한 발도 안 쏜 사람은 뺀다
-function daily(s) {
-  var by = {}, out = []; if (s.cut) return out;
+function players(s) { // 아이디 -> 그 사람
+  var by = {}; if (s.cut) return by;
   for (var i in s.pl) { var p = s.pl[i]; if (!p.acct || p.t == null || !p.cnt || p.cnt.id !== s.gid || (p.sn || 0) + p.k < Math.max(1, s.sc[0] + s.sc[1])) continue;
     if (!by[p.acct] || p.sn > by[p.acct].sn) by[p.acct] = p; } // 한 계정이 창 둘로 들어왔으면 하나만
-  for (var k in by) out.push({ id: k, n: by[k].cnt }); return out;
+  return by;
+}
+function daily(s) { var by = players(s); return Object.keys(by).map(function (k) { return { id: k, n: by[k].cnt }; }); }
+
+// 주간 신문(weekly.js)에 실을 것: 두 팀 모두 사람인 경기만. x가 있는 줄은 장면이고, v는 얼마나 극적인가(종류가 달라도 견주어 가장 큰 것이 1면에 실린다)
+// x: c 캐릭터, m 맵, sc [우리, 상대] 점수, n 상대 수·킬·뒤졌던 점수, vs 1대 몇
+function weekNews(s) {
+  var by = players(s), out = []; if (!s.vs || !Object.keys(by).length) return out;
+  out.push({ k: 'n', id: '', nm: '', v: 1 }, { k: 'm_' + s.map, id: '', nm: '', v: 1 });
+  Object.keys(by).forEach(function (id) {
+    var p = by[id], c = p.cnt, won = p.t === s.win, gap = s.gap ? s.gap[p.t] : 0, best = {};
+    var add = function (k, v, n, vs) { if (!best[k] || v > best[k].v) best[k] = { k: k, id: id, nm: p.n, v: v, x: { c: p.c, m: s.map, sc: [s.sc[p.t], s.sc[1 - p.t]], n: n || 0, vs: vs || 0 } }; };
+    ['g', 'w', 'k', 'hs', 'dm', 'a', 'fb'].forEach(function (k) { if (c[k]) out.push({ k: k, id: id, nm: p.n, v: Math.round(c[k]) }); });
+    out.push({ k: 'c_' + p.c, id: id, nm: p.n, v: 1 });
+    (s.ft || []).forEach(function (f) { if (s.pl[f[0]] !== p) return; if (f[1] !== 2) add('ace', 40 + 8 * f[2] + 8 * f[3], f[2], f[3]); else if (f[3] > 1) add('cl', 20 + 12 * f[3], 0, f[3]); });
+    if (c.dl) add('dl', 45); if (p.k >= 10) add('mk', 20 + p.k, p.k);
+    if (won) { if (gap >= 3) add('cb', 25 + 8 * gap, gap); if (!p.d && p.k > 2) add('nd', 30 + p.k, p.k); if (s.sc[p.t] >= WIN && !s.sc[1 - p.t]) add('pw', 35); if (s.rd > 2 * SWAP) add('ot', 20 + s.rd, s.rd); }
+    for (var i in best) out.push(best[i]);
+  });
+  return out;
 }
 
 // 빠른 매칭 방: s.mm = { men: [{ acct, dev, n 이름, t 팀, rate 랭크 점수, in 뛰었음 }], at 차례(0 들어오기, 1 밴, 2 픽), end 이번 차례가 끝나는 때, ban: 팀마다 막은 캐릭터(없으면 ''), off: 팀마다 사람이 모두 나간 때, st: 0 고르는 중, 1 시작했음, 2 상대가 안 와서 취소 }
@@ -275,7 +294,7 @@ function endRound(s, team, why, now) {
   var win = teamOf(s, team), up = win.filter(function (m) { return m.al; });
   win.forEach(function (m) { ct(s, m, 'r'); if (!m.al) return; ct(s, m, 'sv'); if (m.hp >= 100) ct(s, m, 'fh'); if (win.length > 1 && up.length === win.length) ct(s, m, 'pf'); if (win.length > 1 && up.length === 1) ct(s, m, 'cl'); });
   s.sc[team]++; s.gap = s.gap || [0, 0]; s.gap[1 - team] = Math.max(s.gap[1 - team], s.sc[team] - s.sc[1 - team]); // 가장 크게 뒤졌던 차이
-  var ft = feat(s, team), fin = now - (s.fin || 0) < 1000; if (ft) s.ev.push({ q: ++s.seq, t: 'feat', by: '', v: ft });
+  var ft = feat(s, team), fin = now - (s.fin || 0) < 1000; if (ft) { s.ev.push({ q: ++s.seq, t: 'feat', by: '', v: ft }); (s.ft = s.ft || []).push(ft); }
   var pistol = s.rd === SWAP, saved = !pistol && (s.ph !== 'planted' || team === atkTeam(s)); // pistol: 후반 권총전은 진 팀도, 살아서 져도 이긴 팀만큼 받는다. // 진 팀이 할 일을 못 하고 살아남았나. 설치까지 한 공격팀은 아니다
   s.rd++; s.ph = 'end'; s.end = now + (fin ? s.fsec * 1000 : 0) + (ft ? 4700 : fin ? 1500 : 4000); // 막킬로 끝났으면 연출을 다 보여 주고, 에이스나 클러치면 그것까지 이어서 보여 준 뒤 다음 라운드로
   s.msg = teamN(s, team) + ' 라운드 승리 (' + why + ')';
@@ -385,7 +404,7 @@ function cupDo(s, e, now) { // 관리자가 하는 일
 function mapIds() { return Object.keys(MAPS).filter(function (k) { return !(GEO && GEO[k] && GEO[k].from > Date.now()); }); } // 지금 열려 있는 맵. 시즌 맵은 index.html MAPS의 from(여는 때)이 지나야 나온다
 function begin(s, want, now) { // 경기 시작. 없는 맵이나 빈 값이면 아무 맵이나
   var ids = mapIds(); s.map = ids.indexOf(want) >= 0 ? want : ids[Math.floor(Math.random() * ids.length)];
-  s.sc = [0, 0]; s.ls = [0, 0]; s.rd = 0; s.gid = now; s.gap = [0, 0]; s.vs = 0; s.gone = []; s.men = [[], []];
+  s.sc = [0, 0]; s.ls = [0, 0]; s.rd = 0; s.gid = now; s.gap = [0, 0]; s.vs = 0; s.gone = []; s.ft = []; s.men = [[], []];
   for (var j in s.pl) { s.pl[j].ok = 0; s.pl[j].rc = null; s.pl[j].k = 0; s.pl[j].zk = {}; s.pl[j].d = 0; s.pl[j].as = 0; s.pl[j].sn = s.pl[j].hn = 0; s.pl[j].hw = 1; s.pl[j].cr = START_CR; s.pl[j].w = 'pistol'; s.pl[j].wk = s.pl[j].o = null; s.pl[j].u = 0; s.pl[j].ar = 0; s.pl[j].sk = null; }
   startRound(s, now); // 캐릭터는 대기실에서 고르고, 시작하면 바로 1라운드 준비 시간
 }
