@@ -1,6 +1,6 @@
 // 친구와 클랜. 화면은 한 주소(/api/social)로 할 일(act)을 보내고, 늘 지금 상태 전체를 받아 다시 그린다.
 // 로그인 아이디는 절대 내보내지 않는다: 서로를 부를 때는 친구 코드(code)를, 보여 줄 때는 게임 안 이름(nm)을 쓴다.
-const crypto = require('crypto');
+const crypto = require('crypto'), S = require('./shop'), { dayOf } = require('./daily');
 const MAX_FRIENDS = 100, MAX_SENT = 30, MAX_CLAN = 30, INVITE_MS = 180000;
 const ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // 헷갈리는 0 O 1 I는 뺀다
 const newCode = () => Array.from(crypto.randomBytes(6), b => ABC[b % 32]).join('');
@@ -11,6 +11,7 @@ const GOALS = [{ k: 'w', n: '사람과 겨룬 경기 이기기', to: 10, core: 1
 const DAY = 86400000, KST = 9 * 3600000, weekOf = t => Math.floor(((t + KST) / DAY + 3) / 7), weekAt = wk => new Date((wk * 7 - 3) * DAY - KST), dayAt = t => new Date(Math.floor((t + KST) / DAY) * DAY - KST);
 const DUEL_MS = 600000, PAIR_DAY = 2, MIN_WAR = 2; // 도전은 10분 동안, 같은 두 클랜은 하루 2번까지, 양쪽 모두 2명부터 점수가 걸린다 (짜고 이기는 것을 막는다)
 const elo = (a, b, win) => Math.max(1, Math.round(32 * (1 - 1 / (1 + 10 ** ((win ? b - a : a - b) / 400))))); // 이긴 쪽이 얻고 진 쪽이 잃는 점수: 센 클랜을 이기면 많고 약한 클랜을 이기면 적다
+const GIVE_DAY = 1, TAKE_DAY = 3, GIVE_G = 10; // 스킨 선물: 하루에 한 번 보내고 세 번까지 받는다. 사람과 겨룬 경기를 10판은 한 계정만 보낸다(새 계정을 만들어 코어를 몰아주지 못하게)
 const plain = nm => /^플레이어\s*\d*$/.test(nm); // 저절로 붙은 이름
 
 const TABLES = `CREATE TABLE IF NOT EXISTS clans (no serial PRIMARY KEY, nm text NOT NULL, tag text NOT NULL, lead text NOT NULL, at timestamptz NOT NULL DEFAULT now());
@@ -20,11 +21,18 @@ CREATE TABLE IF NOT EXISTS clan_week (clan integer NOT NULL, wk integer NOT NULL
 CREATE UNIQUE INDEX IF NOT EXISTS clans_nm ON clans (lower(nm)); CREATE UNIQUE INDEX IF NOT EXISTS clans_tag ON clans (tag);
 CREATE TABLE IF NOT EXISTS profiles (id text PRIMARY KEY, code text NOT NULL UNIQUE, nm text NOT NULL, clan integer REFERENCES clans ON DELETE SET NULL, ask integer REFERENCES clans ON DELETE SET NULL, at timestamptz NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS profiles_clan ON profiles (clan); CREATE INDEX IF NOT EXISTS profiles_ask ON profiles (ask);
-CREATE TABLE IF NOT EXISTS friends (a text NOT NULL, b text NOT NULL, st smallint NOT NULL DEFAULT 0, PRIMARY KEY (a, b)); CREATE UNIQUE INDEX IF NOT EXISTS friends_pair ON friends (least(a, b), greatest(a, b)); CREATE INDEX IF NOT EXISTS friends_b ON friends (b)`;
+CREATE TABLE IF NOT EXISTS friends (a text NOT NULL, b text NOT NULL, st smallint NOT NULL DEFAULT 0, PRIMARY KEY (a, b)); CREATE UNIQUE INDEX IF NOT EXISTS friends_pair ON friends (least(a, b), greatest(a, b)); CREATE INDEX IF NOT EXISTS friends_b ON friends (b);
+CREATE TABLE IF NOT EXISTS gifts (no serial PRIMARY KEY, a text NOT NULL, b text NOT NULL, nm text NOT NULL, k integer NOT NULL, w text NOT NULL, cost integer NOT NULL, day integer NOT NULL, st smallint NOT NULL DEFAULT 0); CREATE INDEX IF NOT EXISTS gifts_a ON gifts (a, day); CREATE INDEX IF NOT EXISTS gifts_b ON gifts (b, st)`;
 // friends: a가 b에게 보낸 요청 한 줄. st 0 기다림, 1 친구, -1 b가 거절함(a는 다시 못 보낸다). 두 사람 사이에는 한 줄만 있다
+// gifts: a가 b에게 산 스킨(번호 k, 무기 w). nm 보낸 사람의 이름, cost 낸 코어, st 0 아직 안 열어 봄, 1 끝남
 const socialStore = q => {
   const all = async (sql, v) => (await q(sql, v)).rows, one = async (sql, v) => (await q(sql, v)).rows[0];
   return {
+    giftsTo: id => all('SELECT no, a, nm, k, w, cost FROM gifts WHERE b = $1 AND st = 0 ORDER BY no', [id]),
+    giftDay: (a, b, day) => one('SELECT count(*) FILTER (WHERE a = $1)::int AS gave, count(*) FILTER (WHERE b = $2)::int AS took FROM gifts WHERE day = $3 AND (a = $1 OR b = $2)', [a, b, day]),
+    // 코어를 내는 것과 선물 줄, 스킨을 받는 것과 끝난 표시는 한 문장으로 저장한다. bag이 그사이 바뀌었으면 둘 다 안 바뀐다
+    sendGift: async (id, was, bag, g) => (await q('WITH p AS (UPDATE accounts SET bag = $3 WHERE id = $1 AND bag = $2::jsonb RETURNING id) INSERT INTO gifts (a, b, nm, k, w, cost, day) SELECT id, $4, $5, $6::int, $7, $8::int, $9::int FROM p', [id, JSON.stringify(was), bag, g.b, g.nm, g.k, g.w, g.cost, g.day])).rowCount > 0,
+    endGift: async (id, was, bag, no) => (await q('WITH p AS (UPDATE accounts SET bag = $3 WHERE id = $1 AND bag = $2::jsonb AND EXISTS (SELECT 1 FROM gifts WHERE no = $4 AND st = 0) RETURNING id) UPDATE gifts SET st = 1 WHERE no = $4 AND st = 0 AND EXISTS (SELECT 1 FROM p)', [id, JSON.stringify(was), bag, no])).rowCount > 0,
     prof: id => one('SELECT id, code, nm, clan, ask FROM profiles WHERE id = $1', [id]),
     byCode: code => one('SELECT id, code, nm, clan, ask FROM profiles WHERE code = $1', [code]),
     addProf: (id, code, nm) => q('INSERT INTO profiles (id, code, nm) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [id, code, nm]),
@@ -51,7 +59,8 @@ const socialStore = q => {
 };
 
 // live(server.js): all() = 접속한 사람마다 { on 1 접속 2 대기방 3 경기 중, room, pid }, at(room, pid) = 그 사람의 아이디, tag(id, 클랜) = 이름 앞 표시 바꾸기, war(클랜 번호) = 열려 있는 클랜전 방, open(클랜, 클랜) = 클랜전 방 열기, poke(id) = 새 소식이 있다고 알리기
-function social(store, whois, live, refuse) {
+// bags(accounts.js): change = 계정의 bag을 바꾸는 단 하나의 길, full = 화면에 줄 모양
+function social(store, whois, live, refuse, bags) {
   const invites = new Map(), duels = new Map(), used = new Map(); // 초대는 3분만 살아 있어 메모리에만 둔다
   const no = msg => { throw refuse(400, msg); };
   // shortcut: 바꾸는 일은 한 번에 하나씩 한다(정원과 "한 사람 한 클랜"이 어긋나지 않게). 서버를 여러 대로 늘리면 DB 잠금으로 바꾼다
@@ -73,6 +82,7 @@ function social(store, whois, live, refuse) {
     const row = (o, room) => { const w = here.get(o.id); return { code: o.code, nm: o.nm, on: w ? w.on : 0, ...(room && w && /^p-\d{3,4}$/.test(w.room) ? { room: w.room } : {}), ...(w && my && w.on > 1 && my.on > 1 && w.room === my.room ? { pid: w.pid } : {}) }; };
     const out = { code: p.code, nm: p.nm, named: !plain(p.nm), msg, clan: null, ask: null,
       friends: links.filter(o => o.st === 1).map(o => row(o, true)), asks: links.filter(o => !o.st && !o.mine).map(o => row(o)), sent: links.filter(o => !o.st && o.mine).map(o => ({ code: o.code, nm: o.nm, pid: row(o).pid })),
+      gifts: (await store.giftsTo(p.id)).map(({ no, nm, k, w }) => ({ no, nm, k, w })),
       inv: fresh(p.id).map(v => ({ nm: v.nm, war: v.war, room: v.room, at: v.at })) };
     const c = p.clan && await store.clan(p.clan);
     if (c) out.clan = { no: c.no, rt: c.rt, w: c.w, l: c.l, rank: c.w + c.l ? c.rank : 0, xp: c.xp, ...level(c.xp), ...await weekly(c, p.id), room: live.war(c.no), ...await dueling(c, p.id),
@@ -167,6 +177,22 @@ function social(store, whois, live, refuse) {
       if (!w.mine) no('이번 주에 사람과 겨룬 경기를 한 판은 해야 받을 수 있습니다.'); if (g.got) no('이미 받았습니다.');
       await store.take(c.no, weekOf(Date.now()), p.id, 1 << d.i); return { msg: `주간 과제 보상으로 코어 ${g.core}을 받았습니다.`, core: g.core };
     },
+    async give(p, d) { // 스킨 선물: 코어를 내고 사서 보낸다. 가진 스킨을 넘기는 것은 아니다. 받는 사람이 열어 볼 때 그 사람 것이 된다
+      const o = await who(d), cost = S.skinCost(d.k, d.w), day = dayOf(Date.now()); if (!cost) no('선물할 수 없는 스킨입니다.');
+      if (!(await store.links(p.id)).some(l => l.id === o.id && l.st === 1)) no('친구에게만 선물할 수 있습니다.');
+      const played = (await store.stats(p.id)).reduce((n, r) => n + r.g, 0); if (played < GIVE_G) no(`선물은 사람과 겨룬 경기를 ${GIVE_G}판 한 뒤부터 보낼 수 있습니다. 지금 ${played}판 했습니다.`);
+      if ((await store.byId(o.id)).bag?.own?.[d.k + d.w]) no(o.nm + ' 님이 이미 가진 스킨입니다.');
+      if ((await store.giftsTo(o.id)).some(g => g.k === d.k && g.w === d.w)) no(o.nm + ' 님에게 같은 선물이 이미 가 있습니다.');
+      const n = await store.giftDay(p.id, o.id, day); if (n.gave >= GIVE_DAY) no('선물은 하루에 한 번 보낼 수 있습니다. 내일 다시 보내 주세요.'); if (n.took >= TAKE_DAY) no(o.nm + ' 님은 오늘 선물을 많이 받았습니다. 내일 다시 보내 주세요.');
+      let ok; const b = await bags.change(p.id, b => { ok = b.c >= cost; if (!ok) return false; b.c -= cost; }, (id, was, b) => store.sendGift(id, was, b, { b: o.id, nm: p.nm, k: d.k, w: d.w, cost, day }));
+      if (!ok) no('코어가 모자랍니다.'); live.poke(o.id); return { msg: `${o.nm} 님에게 ${S.SKINS[d.k - 1].n} 스킨을 선물했습니다.`, bag: await bags.full(p.id, b) };
+    },
+    async open(p, d) { // 받은 선물 열기. 그사이 같은 스킨을 얻었으면 보낸 사람에게 코어를 돌려준다
+      const g = (await store.giftsTo(p.id)).find(g => g.no === d.no); if (!g) no('이미 열어 본 선물입니다.');
+      const end = (id, was, b) => store.endGift(id, was, b, g.no); let ok; const b = await bags.change(p.id, b => { ok = !b.own[g.k + g.w]; if (!ok) return false; b.own[g.k + g.w] = 1; }, end);
+      if (ok) return { got: [{ k: g.k, w: g.w }], bag: await bags.full(p.id, b) };
+      await bags.change(g.a, b => { b.c = Math.min(1e7, b.c + g.cost); }, end); return `이미 가진 ${S.SKINS[g.k - 1].n} 스킨이라 ${g.nm} 님에게 코어를 돌려주었습니다.`;
+    },
     async seen(p) { invites.delete(p.id); },
   };
   async function accept(p, o) {
@@ -181,7 +207,7 @@ function social(store, whois, live, refuse) {
       if (act && !Object.hasOwn(ACTS, act)) throw refuse(400, '없는 기능입니다.');
       if (!act) return view(await me(id, d.name));
       limit(id); const msg = await inTurn(async () => ACTS[act](await me(id, d.name), d));
-      return msg?.core ? { ...await view(await me(id), msg.msg), core: msg.core } : view(await me(id), msg);
+      const { msg: say, ...more } = Object(msg) === msg ? msg : { msg }; return { ...await view(await me(id), say), ...more };
     },
     async clanOf(id) { const p = await store.prof(id), c = p && p.clan && await store.clan(p.clan); return c ? { no: c.no, tag: c.tag, lv: lvOf(c.xp) } : null; },
     // 끝난 경기: 클랜 사람이 한 것을 주간 과제와 경험치에 더하고, 클랜전이면 점수를 옮긴다. war: { no, n, h: 시작할 때 양쪽의 사람 수, win } 또는 없음
