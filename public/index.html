@@ -8971,7 +8971,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
 
   let inEye = true; const hold = seeing() && !far && !others.has(watch) && now - camAt < 1600;
   if (alive) {
-    camera.position.set(me.x, eye(), me.y);
+    camera.position.set(me.x, eye(), me.y); camera.userData.foot = me.z;
     camera.lookAt(me.x + Math.cos(yaw) * Math.cos(pitch), eye() + Math.sin(pitch), me.y + Math.sin(yaw) * Math.cos(pitch));
     if (me.fly && M.hang && !calmEye) { const u = Math.min(1, me.fly.u); camera.rotateZ(Math.PI * 2 * u * u * (3 - 2 * u)); } // 거꾸로 샘: 하늘을 건너는 동안 몸이 한 바퀴 뒤집힌다
     if (hurt > 0.05) camera.rotateZ((Math.random() - 0.5) * 0.06 * hurt); // 맞으면 화면이 잠깐 흔들린다
