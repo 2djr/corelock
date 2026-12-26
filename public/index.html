@@ -5232,8 +5232,11 @@ function dieAnim(g, t) { // 무릎이 꺾이며 주저앉다가 뒤로 쓰러진
   g.rotation.z = k2 * Math.PI / 2;
 }
 
-// ---- 서버와 주고받기: WebSocket 하나로 1초에 약 20번 내 상태를 보내고 방 상태를 받는다 ----
-let sock, pend;
+// ---- 서버와 주고받기: WebSocket 하나로 내 상태를 보내고 방 상태를 받는다 ----
+// 경기 중에는 답을 기다리지 않고 BEAT마다 보낸다: 기다리면 핑이 높은 사람은 보내는 횟수까지 줄어 더 불리해진다. 답은 보낸 순서대로 온다
+const BEAT = 66, SENT_MAX = 8; let sock, synced = false, beatT = 0, quitting = false; const pend = []; // synced: 이 연결로 방 상태를 받아 봤다(me.fn이 없으면 아직 옛 서버다). quitting: 방에서 나가는 중. SENT_MAX: 답을 기다리는 신호는 이만큼까지
+const loopIn = ms => { clearTimeout(beatT); beatT = setTimeout(loop, ms); };
+const quick = () => synced && me.fn != null && pend.length < SENT_MAX && !ADMIN && S?.my?.t != null && S.ph !== 'lobby' && S.ph !== 'over';
 // 연습판: 규칙(rules.js)이 페이지 안에 들어 있으면 서버 없이 이 브라우저에서 혼자 돌린다
 const local = typeof step === 'function' && { s: newRoom() };
 const LAB = local && /[?&]lab=1/.test(location.search); // 캐릭터 연습장 (파일 끝쪽의 labTick)
@@ -5244,20 +5247,25 @@ const nav = q => { if (gs) window.open(GASURL + q, '_top'); else location.search
 if (gs) addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="?"]'); if (a) { e.preventDefault(); nav(a.getAttribute('href')); } });
 const call = (...args) => local ? Promise.resolve(JSON.parse(JSON.stringify(step(local.s, args[1], args[2], args[3], Date.now())))) : gs ? new Promise((ok, fail) => google.script.run.withSuccessHandler(ok).withFailureHandler(fail).sync(...args)) : new Promise((ok, fail) => {
   if (!sock || sock.readyState > 1) { // 끊겼으면 새로 연결
-    const zip = self.DecompressionStream, s = sock = new WebSocket(SRV.replace(/^http/, 'ws') + (zip ? '/?z&v=' : '/?v=') + VER), got = t => s === sock && pend && pend[0](JSON.parse(t));
+    const zip = self.DecompressionStream, s = sock = new WebSocket(SRV.replace(/^http/, 'ws') + (zip ? '/?z&v=' : '/?v=') + VER), got = t => { if (s === sock) pend.shift()?.ok(JSON.parse(t)); };
     if (zip) { // 서버가 압축해 보낸 답을 푼다. 답 하나가 한 줄
       const d = new DecompressionStream('deflate'), w = d.writable.getWriter(), r = d.readable.getReader(), td = new TextDecoder(); let buf = ''; s.binaryType = 'arraybuffer';
       s.onmessage = e => w.write(e.data).catch(() => s.close());
       (async () => { for (;;) { const { value, done } = await r.read(); if (done) return; buf += td.decode(value, { stream: true }); const rows = buf.split('\n'); buf = rows.pop(); rows.forEach(got); } })().catch(() => s.close());
     } else s.onmessage = e => got(e.data);
-    sock.onclose = sock.onerror = () => pend && pend[1]();
+    sock.onclose = sock.onerror = cutOff;
   }
-  let slow;
-  pend = [r => { clearTimeout(slow); ok(r); }, () => { clearTimeout(slow); fail(); }];
-  const go = () => { sock.send(JSON.stringify(args)); slow = setTimeout(() => { hangUp(); fail(); }, 3000); }; // 답이 없으면 새로 잇는다: 서버가 바뀔 때 옛 연결이 10초 넘게 먹통으로 남기도 한다
+  const o = { evs: args[3], ok: r => { clearTimeout(o.slow); ok(r); } }; pend.push(o);
+  const go = () => { sock.send(JSON.stringify(args)); o.slow = setTimeout(cutOff, 3000); }; // 답이 없으면 새로 잇는다: 서버가 바뀔 때 옛 연결이 10초 넘게 먹통으로 남기도 한다
   sock.readyState === 1 ? go() : sock.addEventListener('open', go, { once: true });
 });
-function hangUp() { if (!sock) return; sock.onclose = sock.onerror = null; sock.close(); sock = null; }
+const redo = evs => outbox.unshift(...evs.filter(e => e.t !== 'shot' && e.t !== 'hit'));
+function hangUp() { // 연결을 끊는다. 답을 못 받은 신호는 새 연결에서 다시 보낸다
+  if (sock) { sock.onclose = sock.onerror = null; sock.close(); sock = null; } synced = false;
+  const lost = pend.splice(0); lost.forEach(o => clearTimeout(o.slow)); redo(lost.flatMap(o => o.evs));
+}
+function missed() { if (++fails > 3) $('status').textContent = '서버 응답이 없습니다. 잠시 뒤 다시 시도합니다…'; loopIn(1000); }
+function cutOff() { hangUp(); missed(); }
 const send = o => outbox.push(o);
 const CUP = 'p-602'; // 대회 방. 관리자 계정으로 들어온 사람에게만 서버가 boss를 준다
 let fails = 0, ADMIN = false, adminKey = null, follow = null, cupV = null, spec = false, TV = false; // spec: 대회에서 다른 팀의 경기를 관전하는 중. TV: 이 창은 큰 화면용 중계 창(?tv=1)
@@ -5269,9 +5277,10 @@ function loop() {
   if (!local && S?.ph === 'lobby' && room !== CUP && !seeking && performance.now() - restT > 900000) { hangUp(); asleep = true; return; }
   if (tut) tutTick(); if (LAB) labTick(); saga?.tick();
   const evs = outbox.splice(0), t0 = performance.now();
-  call(room, myId, ADMIN ? { key: adminKey, q: lastSeq, tok: acct?.tok, cv: cupV?.v, tv: TV ? 1 : undefined } : { ...(room === CUP && { tok: acct?.tok, cv: cupV?.v }), x: Math.round(me.x), y: Math.round(me.y), a: +yaw.toFixed(2), z: Math.round(me.z), sp: me.sp, q: lastSeq, pg: Math.round(ping), c: me.cr ? 1 : 0, pi: Math.round(pitch * 50), hs: me.ammo * 16 + (aiming() ? 1 : 0) + (me.rl > 0 ? 2 : 0) + (me.knife ? 4 : 0) + (insT ? 8 : 0), w: me.w, gv: me.gn ?? 0 }, evs)
-    .then(r => { const dt = performance.now() - t0; ping = ping ? ping * 0.8 + dt * 0.2 : dt; fails = 0; if (evs.some(e => e.t === 'bye')) return goOut(); if (r.gone) return nav('?q=0'); if (r.mv || r.wait) { outbox.unshift(...evs); if (r.mv) hangUp(); if (room !== 'main') updMove(); return setTimeout(loop, r.mv ? 200 : 500); } if (r.shut) { cupShut(); return setTimeout(loop, 3000); } apply(r); updTick(r); setTimeout(loop, gs ? 250 : 40); }) // Apps Script는 하루 사용량 제한이 있어 천천히 부른다
-    .catch(() => { if (gs && ADMIN && !adminKey) return; if (++fails > 3) $('status').textContent = '서버 응답이 없습니다. 잠시 뒤 다시 시도합니다…'; outbox.unshift(...evs.filter(e => e.t !== 'shot' && e.t !== 'hit')); setTimeout(loop, 1000); });
+  beatT = 0; call(room, myId, ADMIN ? { key: adminKey, q: lastSeq, tok: acct?.tok, cv: cupV?.v, tv: TV ? 1 : undefined } : { ...(room === CUP && { tok: acct?.tok, cv: cupV?.v }), x: Math.round(me.x), y: Math.round(me.y), a: +yaw.toFixed(2), z: Math.round(me.z), sp: me.sp, fn: me.fn, q: lastSeq, pg: Math.round(ping), c: me.cr ? 1 : 0, pi: Math.round(pitch * 50), hs: me.ammo * 16 + (aiming() ? 1 : 0) + (me.rl > 0 ? 2 : 0) + (me.knife ? 4 : 0) + (insT ? 8 : 0), w: me.w, gv: me.gn ?? 0 }, evs)
+    .then(r => { const dt = performance.now() - t0; ping = ping ? ping * 0.8 + dt * 0.2 : dt; fails = 0; if (evs.some(e => e.t === 'bye')) return goOut(); if (r.gone) return nav('?q=0'); if (r.mv || r.wait) { if (r.mv) hangUp(); outbox.unshift(...evs); if (room !== 'main') updMove(); return loopIn(r.mv ? 200 : 500); } if (r.shut) { cupShut(); return loopIn(3000); } synced = !!sock; apply(r); updTick(r); if (!beatT && !quitting) loopIn(gs ? 250 : quick() ? Math.max(0, BEAT - dt) : 40); }) // Apps Script는 하루 사용량 제한이 있어 천천히 부른다
+    .catch(() => { if (gs && ADMIN && !adminKey) return; redo(evs); missed(); });
+  if (evs.some(e => e.t === 'bye')) quitting = true; else if (quick()) loopIn(BEAT);
 }
 // 업데이트 알림: 서버가 바뀌는 동안(updMove), 라운드가 끝나 새 화면으로 바꿀 때와 남을 기다릴 때(updTick), 다 바뀐 뒤 한 번(updDone)
 let updOff = 0, moved = false;
@@ -5296,7 +5305,7 @@ function apply(r) {
   if (r.nw != null && r.nw !== socN) { socN = r.nw; social().then(callPal); loadQuest(); loadPass(); } // 친구 요청, 초대, 클랜 소식이 왔다
   if (r.won) setWon(r.won);
   if (r.co != null && acct) gotBag({ c: r.co });
-  S = r; myId = r.id; lastSeq = r.seq; leftAt = performance.now();
+  S = r; myId = r.id; me.fn = r.fn; lastSeq = r.seq; leftAt = performance.now();
   if (r.tn == null) ride.at = null; else if (ride.at == null || Math.abs(leftAt - r.tn - ride.at) > 80) ride.at = leftAt - r.tn; // 열차 시계는 서버를 따른다. 조금 어긋난 것은 두어 떨리지 않게 한다
   bigH.i = r.hd?.[0] ?? null; if (r.hd) { const to = leftAt + r.hd[1]; if (Math.abs(to - bigH.at) > 80) bigH.at = to; bigH.ok = leftAt + r.hd[2]; }
   if (wallKey() !== doorKey) applyDoors(); lvSee();
