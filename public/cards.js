@@ -15,8 +15,8 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
     ['마법사 냥이', 'vista-witch', 2, 'spark'], ['초승달 토끼', 'vista-rabbit', 2, 'star'], ['가을 레서판다', 'vista-panda', 2, 'leaf'], ['웃는 우파루파', 'vista-axolotl', 2, 'bubble'], ['보물 지킴이', 'vista-hatchling', 2, 'spark'], ['구름잠 웰시코기', 'vista-corgi', 2, 'star'],
     ['별을 읽는 천문의', 'vista-orrery', 4, 'star', 'on'], ['흑요석 장미', 'vista-thorn', 1, 'petal'], ['시간의 서고', 'vista-sands', 1, 'spark'], ['설야의 등불', 'vista-lantern', 1, 'snow'], ['잠든 왕국', 'vista-manta', 1, 'bubble'], ['별의 문', 'vista-portal', 1, 'star'],
     // 59~76: 전에 만든 그림을 잘라 만든 배너 (tools/banners25.py)
-    ['검은 태양', 'eclipse', 5, 'star', 'on'], ['메두사의 눈', 'gorgon', 4, 'spark', 'on'], ['쇠먹는 짐승', 'ironeater', 4, 'spark', 'on'], ['밤을 달리는 열차', 'nightexpress', 3, 'snow', 'on'], ['베놈 스트라이크', 'venom', 3, 'spark', 'on'], ['그랜드 오르간', 'organ', 3, 'spark', 'on'], ['악몽 인형', 'stitches', 3, 'petal', 'on'], ['레드라인', 'redline', 3, 'spark', 'on'],
-    ['노을 교실', 'classroom', 2, 'spark'], ['인형 뽑기', 'claw', 2, 'star'], ['벤딩 러시', 'vending', 2, 'bubble'], ['킥플립', 'kickflip', 2, 'leaf'], ['제네시스 랩', 'genesis', 2, 'bubble'], ['허니콤', 'honey', 2, 'spark'],
+    ['검은 태양', 'eclipse', 5, 'star', 'on'], ['달빛 신전', 'temple', 4, 'spark', 'on'], ['불타는 해시계', 'sundial', 4, 'spark', 'on'], ['부서지는 고리', 'ring', 3, 'snow', 'on'], ['거대 버섯 온실', 'mushroom', 3, 'spark', 'on'], ['마술사의 무대', 'magic', 3, 'spark', 'on'], ['한밤의 박물관', 'museum', 3, 'spark', 'on'], ['끝없는 계단', 'stairs', 3, 'star', 'on'],
+    ['노을 교실', 'classroom', 2, 'spark'], ['놀이공원 열차', 'park', 2, 'star'], ['항구의 빛기둥', 'beam', 2, 'spark'], ['방직소의 노을', 'mill', 2, 'leaf'], ['푸른 코어', 'bluecore', 2, 'bubble'], ['뭉게구름', 'clouds', 2, 'petal'],
     ['설산의 저녁', 'summit', 1, 'snow'], ['꽃 핀 골목', 'cross', 1, 'petal'], ['노을 지는 항구', 'harbor', 1], ['벚꽃 정원', 'garden', 1, 'petal']].forEach(([n, a, t, p, b], i) => { CARDS[i + 1] = { n, a, t, p, b, cost: COST[t] }; });
   // st: 지금까지의 기록 { g, w, k, d, a, sn, hn, wins 이겨 본 캐릭터 수, chars 가진 캐릭터 수, skins 가진 스킨 수, apex 초월 스킨 수, xmas, cards 가진 카드 수, pt(캐릭터), n 도전 과제에서 센 것 }
   // [이름, 등급, 값(숫자) 또는 [얻는 법, 지금 값, 목표]]
@@ -114,7 +114,7 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
   [['가라앉은 하늘', 'tide', 3, 'bubble', 5], ['숨비소리', 'breath', 4, 'bubble', 8]].forEach(([n, a, t, p, w], i) => { CARDS[316 + i] = { n, a, t, p, b: 'on', pass: 1, from: from4, how: `시즌 4 패스 ${w}승` }; });
   [['숨을 참아 본 사람', 2, 3], ['바다를 돌려준 사람', 3, 7]].forEach(([n, t, w], i) => { TITLES[928 + i] = { n, t, pass: 1, from: from4, how: `시즌 4 패스 ${w}승`, gr: 'pass' }; });
   // 도전 과제로만 얻는 배너: 코어로 팔지 않고 뽑기에도 안 나온다. 얻었는지는 칭호처럼 볼 때마다 센다
-  [['파이널 컷', 'finalcut', 3, 'confetti', '경기 50번 이기기', count('w'), 50], ['스트라이크 텐', 'strike', 3, 'spark', '머리를 맞혀 200킬 하기', count('hs'), 200], ['잃어버린 유적', 'relic', 3, 'spark', '도움 300번 하기', count('a'), 300], ['스무 번의 노을', 'depot', 3, 'leaf', '20일 동안 경기하기', count('dy'), 20],
+  [['빛나는 경기장', 'arena', 3, 'confetti', '경기 50번 이기기', count('w'), 50], ['코어의 눈', 'coreeye', 3, 'spark', '머리를 맞혀 200킬 하기', count('hs'), 200], ['떠다니는 수정 섬', 'crystal', 3, 'spark', '도움 300번 하기', count('a'), 300], ['스무 번의 노을', 'depot', 3, 'leaf', '20일 동안 경기하기', count('dy'), 20],
     ['사신의 왕좌', 'reaper', 4, 'petal', '최우수 선수 30번 되기', count('mv'), 30], ['검의 언덕', 'swordgrave', 4, 'spark', '1,500킬 하기', count('k'), 1500], ['서른 개의 별자리', 'spiral', 5, 'star', '캐릭터 30명으로 이기기', wins, 30]].forEach(([n, a, t, p, how, now, goal], i) => { CARDS[321 + i] = { n, a, t, p, b: 'on', how, now, goal }; });
   // 칭호의 배지: art/card-badges.webp에서 몇 번째 칸인지(docs/game-art의 연결 목록과 같다). 상점 칭호는 도전 과제가 아니라 배지가 없다
   const BADGES = 'a cards cb char cl collection d df dm dr dy far fb fin g gf gh gun hs jp k k_knife ks low m2 m3 m4 m5 map mastery mk mv nd ob ot pf pl pw r rv sk speed sv tk tp ul w ws'.split(' '), KIND = { k: 'gun', wm: 'map', wc: 'char', rg: 'hs', nr: 'k', bk: 'mv', fh: 'nd', tr: 'pf', pk: 'pl', dl: 'df' },
