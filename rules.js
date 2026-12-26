@@ -147,6 +147,17 @@ function tally(s) { // 끝난 경기의 기록: 아이디와 캐릭터마다 한
 // 이긴 사람에게 줄 코어: 로그인한 계정마다 한 번(창 둘로 들어왔어도). 로그인하지 않은 사람 것은 화면이 rw를 보고 더한다
 function payout(s) { var by = {}; for (var i in s.pl) { var p = s.pl[i]; if (p.acct && p.t === s.win && p.rc) by[p.acct] = Math.max(by[p.acct] || 0, p.rc[0]); } return by; }
 
+// 라이벌: 지난 경기까지 나를 RIVAL번 넘게 쓰러뜨렸고 내가 아직 다 갚지 못한 상대. 이번 경기의 상대 팀에서 나를 가장 많이 쓰러뜨린 한 명만 정한다
+// s.past: 지난 경기까지 { '이긴 아이디>진 아이디': 횟수 } (server.js가 경기를 시작할 때 저장소에서 읽는다), s.du: 이번 경기의 같은 표. 아이디는 화면에 보내지 않는다
+var RIVAL = 5;
+function duel(s, by, q) { if (!by.acct || !q.acct || sameMan(by, q)) return; var k = by.acct + '>' + q.acct; s.du = s.du || {}; s.du[k] = (s.du[k] || 0) + 1; } // 한 사람이 창 둘로 들어온 것은 세지 않는다
+function duels(s) { return Object.keys(s.du || {}).map(function (k) { return k.split('>').concat(s.du[k]); }); } // 끝난 경기에서 저장할 것: [이긴 아이디, 진 아이디, 횟수]
+function rivalOf(s, p) { // [라이벌의 번호, 내가 쓰러뜨린 횟수, 내가 쓰러진 횟수]. 이번 경기까지 더한 값
+  if (!s.past || !p.acct || p.t == null || s.ph === 'lobby') return; var top = 0, id, key = function (a, b) { return a.acct + '>' + b.acct; };
+  for (var i in s.pl) { var q = s.pl[i], n = q.acct && q.t === 1 - p.t && s.past[key(q, p)] || 0; if (n >= RIVAL && n > (s.past[key(p, q)] || 0) && n > top) { top = n; id = i; } }
+  if (!top) return; var f = s.pl[id], du = s.du || {}; return [id, (s.past[key(p, f)] || 0) + (du[key(p, f)] || 0), top + (du[key(f, p)] || 0)];
+}
+
 // 오늘의 퀘스트(daily.js)에 셀 것: 끝까지 있던 로그인한 사람이 이번 경기에서 한 일(ct). AI와 한 경기도 세지만, 한 사람이 양 팀에 들어간 경기(s.cut)와 라운드마다 한 발도 안 쏜 사람은 뺀다
 function daily(s) {
   var by = {}, out = []; if (s.cut) return out;
@@ -385,7 +396,7 @@ function cupDo(s, e, now) { // 관리자가 하는 일
 function mapIds() { return Object.keys(MAPS).filter(function (k) { return !(GEO && GEO[k] && GEO[k].from > Date.now()); }); } // 지금 열려 있는 맵. 시즌 맵은 index.html MAPS의 from(여는 때)이 지나야 나온다
 function begin(s, want, now) { // 경기 시작. 없는 맵이나 빈 값이면 아무 맵이나
   var ids = mapIds(); s.map = ids.indexOf(want) >= 0 ? want : ids[Math.floor(Math.random() * ids.length)];
-  s.sc = [0, 0]; s.ls = [0, 0]; s.rd = 0; s.gid = now; s.gap = [0, 0]; s.vs = 0; s.gone = []; s.men = [[], []];
+  s.sc = [0, 0]; s.ls = [0, 0]; s.rd = 0; s.gid = now; s.gap = [0, 0]; s.vs = 0; s.gone = []; s.men = [[], []]; s.du = {}; s.past = null;
   for (var j in s.pl) { s.pl[j].ok = 0; s.pl[j].rc = null; s.pl[j].k = 0; s.pl[j].zk = {}; s.pl[j].d = 0; s.pl[j].as = 0; s.pl[j].sn = s.pl[j].hn = 0; s.pl[j].hw = 1; s.pl[j].cr = START_CR; s.pl[j].w = 'pistol'; s.pl[j].wk = s.pl[j].o = null; s.pl[j].u = 0; s.pl[j].ar = 0; s.pl[j].sk = null; }
   startRound(s, now); // 캐릭터는 대기실에서 고르고, 시작하면 바로 1라운드 준비 시간
 }
@@ -460,7 +471,7 @@ function wound(s, by, q, dmg, src, part, now) { // 줄일 것을 다 줄인 피�
   }
   if (ZERO_RESET === 'death') q.zk = {};
   q.wk = q.o = null; q.w = 'pistol'; gunNews(q); q.ar = 0; q.d++; q.lk = q.bm = null;
-  if (by && by.t !== q.t) { by.k++; by.cr = Math.min(MAX_CR, by.cr + KILL_CR); by.u = Math.min(ULT, (by.u || 0) + 1); }
+  if (by && by.t !== q.t) { by.k++; by.cr = Math.min(MAX_CR, by.cr + KILL_CR); by.u = Math.min(ULT, (by.u || 0) + 1); duel(s, by, q); }
   var helps = []; // 도움: 쓰러지기 전 10초 안에 피해를 준 다른 사람 (처치한 사람 제외)
   for (k in q.dm || {}) if (k !== byId && s.pl[k] && now - q.dm[k] <= 10000) { s.pl[k].as = (s.pl[k].as || 0) + 1; ct(s, s.pl[k], 'a'); helps.push(s.pl[k].n); }
   ct(s, q, 'd');
@@ -1816,6 +1827,7 @@ function step(s, id, me, evs, now) {
     kn: s.ph === 'prep' ? Object.keys(s.pl).map(function (k) { return wears(s.pl[k], 'knife'); }).filter(function (k, i, a) { return FIN_SEC[k] && a.indexOf(k) === i; }) : undefined, // 이 방의 마무리 있는 칼 스킨. 손에 든 총과 달리 줄에 없어, 화면이 미리 준비하도록 준비 시간에만 알린다
     ff: p && p.t != null ? [teamOf(s, p.t).filter(function (m) { return !m.bot && m.ff; }).length, teamOf(s, p.t).filter(function (m) { return !m.bot; }).length, p.ff ? 1 : 0] : [0, 0, 0],
     zn: s.zn.map(function (o) { return [o.x, o.y, o.r, o.kind, o.team, Math.round(o.z || 0)].concat(o.all ? [1] : []); }),
+    riv: p ? rivalOf(s, p) : undefined, // 이 경기의 내 라이벌
     kb: p && !p.al && p.kb || null, // 나를 쓰러뜨린 사람 (화면이 그 사람의 카드를 띄운다)
     ct: p && p.cnt && (s.ph === 'over' || now - p.ctT < 2000) ? p.cnt : null, // 내 도전 과제: 바뀐 뒤 2초 동안, 그리고 경기가 끝났을 때
     map: s.map, log: !p || p.al ? [] : (p.log || []).slice(-40),

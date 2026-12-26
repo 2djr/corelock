@@ -369,13 +369,13 @@
 #panel #cardGrid button{text-align:left;min-width:0;outline:2px solid transparent;outline-offset:2px}#panel #cardGrid button.on,#panel #cardGrid button:focus-visible{outline-color:#fff}#cardGrid .cap{display:flex;justify-content:space-between;gap:8px;padding:5px 2px 0;font-size:13px;font-weight:700}#cardGrid small{color:#a0beca;font-weight:600;white-space:nowrap}#cardGrid .worn small{color:var(--ice)}
 #cardGrid .lock .pc{filter:saturate(.7) brightness(.8)}#cardGrid .word{display:flow-root;padding:12px 14px;background:#0a1c27;border-left:4px solid var(--c);font-size:17px;font-weight:900;color:var(--c)}#cardGrid .word small{display:block;margin-top:3px;font-size:13px;white-space:normal;word-break:keep-all}#cardGrid .lock .word{opacity:.82}#cardGrid .word i{display:block;position:relative;height:18px;margin-top:8px;background:#ffffff14;font-style:normal;overflow:hidden}#cardGrid .word i:before{content:'';position:absolute;inset:0;background:var(--c);opacity:.45;transform:scaleX(var(--v));transform-origin:0 0}#cardGrid .word i:after{content:attr(data-v);position:absolute;inset:0;font-size:12px;line-height:18px;text-align:center;color:#fff}
 #titleGr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}#titleGr[hidden]{display:none}#panel #titleGr button{padding:6px 12px;border:1px solid #8ccac533;font-size:13px;font-weight:700}#panel #titleGr .on{background:var(--ice);color:#071927}#titleGr:not([hidden])+#cardGrid{height:52vh}
-#won{position:fixed;top:calc(21vh + 52px);left:14px;z-index:5;min-width:210px;padding:9px 20px 11px 14px;background:#0a1c27ee;border-left:5px solid var(--c);color:#fff;pointer-events:none;visibility:hidden;transform:translateX(-40px);opacity:0;transition:transform .3s,opacity .3s,visibility .3s}#won.on{visibility:visible;transform:none;opacity:1}#won small{display:block;font-size:13px;color:#a0beca;font-weight:700}#won b{display:block;white-space:nowrap;font-size:20px;font-weight:900;color:var(--c)}#panel #cardGrid .worn .word{background:#17474d}
+#won{position:fixed;top:calc(21vh + 52px);left:14px;z-index:5;min-width:210px;padding:9px 20px 11px 14px;background:#0a1c27ee;border-left:5px solid var(--c);color:#fff;pointer-events:none;visibility:hidden;transform:translateX(-40px);opacity:0;transition:transform .3s,opacity .3s,visibility .3s}#won.on{visibility:visible;transform:none;opacity:1}#won.rival{padding:14px 34px 16px 18px;border-left-width:8px;background:linear-gradient(90deg,#5a2608f2,#0a1c27ee)}#won.rival b{font-size:30px}#won.rival small{color:#ffd9b8;font-size:15px}#won small{display:block;font-size:13px;color:#a0beca;font-weight:700}#won b{display:block;white-space:nowrap;font-size:20px;font-weight:900;color:var(--c)}#panel #cardGrid .worn .word{background:#17474d}
 #panel #mineCard{width:min(100%,420px);margin:6px 0 12px}
 #pcards{position:fixed;inset:0;z-index:4;pointer-events:none;display:none;color:#fff}#pcards.line,#pcards.kill,#pcards.mvp{display:block}#pcards .cap{font-weight:900;text-shadow:0 1px 4px #000}
 #pcards.line{background:linear-gradient(90deg,#03101bd9,#03101b80 50%,#03101bd9),var(--map) center/cover,#03101b;animation:pcRoom var(--life) both}
 #pcards .side{position:absolute;top:50%;width:min(40vw,calc((100vh - 170px)*.6));display:flex;flex-direction:column;gap:1.2vh;transform:translateY(-50%)}#pcards .side.l{left:max(4vw,calc(50vw - 95vh))}#pcards .side.r{right:max(4vw,calc(50vw - 95vh))}
 #pcards .side .cap{font-size:clamp(15px,3vh,26px);border-bottom:3px solid var(--c);padding-bottom:.6vh;color:var(--c)}#pcards .side.r .cap{text-align:right}
-#pcards .side>div{animation:pcIn .55s calc(.15s + var(--i)*.13s) cubic-bezier(.2,.9,.25,1) both;--x:-60vw}#pcards .side.r>div{--x:60vw}#pcards .me{box-shadow:0 0 0 3px #fff}
+#pcards .side>div{animation:pcIn .55s calc(.15s + var(--i)*.13s) cubic-bezier(.2,.9,.25,1) both;--x:-60vw}#pcards .side.r>div{--x:60vw}#pcards .me{box-shadow:0 0 0 3px #fff}#pcards .rival{box-shadow:0 0 0 3px #ff9440}#pcards .rival em{background:#ff9440;color:#1d0d02}
 #pcards .vs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-weight:900}#pcards .vs b{display:block;font-size:clamp(34px,9vh,92px);line-height:1;animation:finWord .5s .5s both}#pcards .vs span{font-size:clamp(20px,4.4vh,40px);color:#ffd166;white-space:nowrap;text-shadow:0 2px 10px #000}
 #pcards.kill>div{position:absolute;left:50%;bottom:142px;width:min(420px,56vw,64vh);margin-left:max(-210px,-28vw,-32vh);animation:pcUp var(--life) .25s both}#pcards.kill .cap{font-size:15px;color:#ff9a9a;padding-bottom:5px}
 #pcards.mvp>div{position:absolute;left:50%;bottom:calc(50vh + 196px);width:min(520px,60vw,calc((50vh - 280px)*3.2));transform:translateX(-50%);animation:pcMvp .6s both}
@@ -5884,13 +5884,14 @@ const labeled = (label, card) => { const d = document.createElement('div'), c = 
 const teamName = t => S.war ? S.war.n[t] : TEAMN[t] + ' 팀';
 function lineUp(now) {
   const side = (t, cls) => { const d = document.createElement('div'), cap = document.createElement('div'); d.className = 'side ' + cls; d.style.setProperty('--c', COL[hue(t)]); cap.className = 'cap'; cap.textContent = (S.war ? teamName(t) : sideName(t)) + ' · ' + (S.atk === t ? '공격' : '수비'); d.append(cap);
-    S.roster.filter(o => o.t === t).slice(0, 5).forEach((o, i) => { const C = CARDS[o.cd], e = cardOf(o, o.id === myId || C?.t > 3, CHARS[o.c].name); e.style.setProperty('--i', i); if (o.id === myId) e.classList.add('me'); d.append(e); }); return d; };
+    S.roster.filter(o => o.t === t).slice(0, 5).forEach((o, i) => { const C = CARDS[o.cd], e = cardOf(o, o.id === myId || C?.t > 3, CHARS[o.c].name); e.style.setProperty('--i', i); if (o.id === myId) e.classList.add('me'); e.dataset.id = o.id; d.append(e); }); return d; };
   const vs = document.createElement('div'), b = document.createElement('b'), m = document.createElement('span'); vs.className = 'vs'; b.textContent = 'VS'; m.textContent = MAPS[S.map]?.name || ''; vs.append(b, m); if (SEASON.map[S.map]) { const e = document.createElement('em'); e.textContent = SEASON.map[S.map]; vs.append(e); }
   $('pcards').style.setProperty('--map', `url(${mapArt(S.map)})`); lineEnd = now + LINE_MS; showCards('line', LINE_MS, side(S.my?.t ?? 0, 'l'), side(1 - (S.my?.t ?? 0), 'r'), vs);
 }
 // 도전 과제: 서버가 이번 경기에서 센 것이 늘어나면 계정의 bag.n에 더하고, 목표를 넘으면 알려 준다. 저장은 싸우지 않는 때에만 한다
 const GOALS = {}; for (const o of Object.values(TITLES)) if (o.key) (GOALS[o.key] ||= []).push(o);
-let seenCt = store('ct') || {}, wonOff = 0; const wonQ = [];
+let seenCt = store('ct') || {}, wonOff = 0, rivWas = null; const wonQ = [];
+const RIVC = '#ff9440', vsText = v => `${v[1]}승 ${v[2]}패`; // 라이벌: S.riv = [번호, 내가 쓰러뜨린 횟수, 쓰러진 횟수] (rules.js rivalOf)
 function addCount(key, d) { // 늘어난 만큼 더하고, 이번에 목표를 넘은 칭호를 줄 세운다
   const st = cardSum(), was = GOALS[key]?.map(o => o.now(st) >= o.goal); bag.n[key] = (bag.n[key] || 0) + d; ctDirty = true;
   GOALS[key]?.forEach((o, i) => { if (!was[i] && o.now(st) >= o.goal) wonQ.push(o); });
@@ -5907,8 +5908,12 @@ function countTick(r, now) {
     loadBag(); ctDirty = false; store('ct', seenCt);
     if (S.ph === 'over' || S.ph === 'lobby') saveBag(); else { store(bagKey(), bag); if (acct) { acct.up = 1; store('acct', acct); } } // 계정에는 경기가 끝날 때 올린다. 그 전에 나가면 다음에 들어올 때 올라간다
   }
-  if (now > wonOff && !$('reveal').classList.contains('open') && !finNow && !featQ && !featNow && (wonQ.length || wonOff)) { const o = wonQ.shift(), el = $('won'); wonOff = o ? now + 3400 : 0; el.className = o ? 'on' : ''; if (!o) return;
-    el.style.setProperty('--c', TIERS[o.t].c); el.querySelector('small').textContent = (o.prize ? '대회 칭호 획득' : '도전 과제 달성') + (wonQ.length ? ' · ' + wonQ.length + '개 더' : ''); el.lastChild.textContent = '칭호 “' + o.n + '”'; if (el.children.length > 2) el.firstChild.remove(); el.prepend(badge(o)); play('coins'); }
+  const rv = S.my && S.riv; // 라이벌을 쓰러뜨렸다: 다른 알림보다 먼저 뜬다
+  if (rv && rivWas?.[0] === rv[0] && rivWas[3] === myId && rv[1] > rivWas[1]) { const o = S.roster.find(o => o.id === rv[0]); if (o) wonQ.unshift({ rv: rv[1] > rv[2] && rivWas[1] <= rivWas[2] ? '라이벌을 넘어섰습니다!' : '라이벌 격파!', sub: `${o.n} · 상대 전적 ${vsText(rv)}` }); }
+  rivWas = rv ? [...rv, myId] : null;
+  if (now > wonOff && !$('reveal').classList.contains('open') && !finNow && !featQ && !featNow && (wonQ.length || wonOff)) { const o = wonQ.shift(), el = $('won'); wonOff = o ? now + 3400 : 0; el.className = o ? o.rv ? 'on rival' : 'on' : ''; if (!o) return; if (el.children.length > 2) el.firstChild.remove();
+    if (o.rv) { el.style.setProperty('--c', RIVC); el.querySelector('small').textContent = o.sub; el.lastChild.textContent = o.rv; play('ready', .8); return; }
+    el.style.setProperty('--c', TIERS[o.t].c); el.querySelector('small').textContent = (o.prize ? '대회 칭호 획득' : '도전 과제 달성') + (wonQ.length ? ' · ' + wonQ.length + '개 더' : ''); el.lastChild.textContent = '칭호 “' + o.n + '”'; el.prepend(badge(o)); play('coins'); }
 }
 function cardTick(now) { // 서버 답이 올 때마다
   if (ADMIN && !tvOn() || SAGA) return;
@@ -5920,7 +5925,8 @@ function cardTick(now) { // 서버 답이 올 때마다
     if (on && S.ph === 'over') { const o = bestOf(); showCards('mvp', 0, cardOf(o, true, '최우수 선수')); }
   }
   const by = S.my?.t != null && !S.my.al && S.ph !== 'over' && S.ph !== 'prep' && S.kb || null;
-  if (by !== killBy && !finNow && !featQ && !featNow) { killBy = by; const o = S.roster.find(o => o.id === by); if (o) showCards('kill', KILL_MS, labeled('나를 쓰러뜨린 상대', cardOf(o, true, CHARS[o.c].name))); else if ($('pcards').className === 'kill') showCards(); }
+  if (by !== killBy && !finNow && !featQ && !featNow) { killBy = by; const o = S.roster.find(o => o.id === by); if (o) showCards('kill', KILL_MS, labeled(S.riv?.[0] === by ? '나를 쓰러뜨린 라이벌 · 상대 전적 ' + vsText(S.riv) : '나를 쓰러뜨린 상대', cardOf(o, true, CHARS[o.c].name))); else if ($('pcards').className === 'kill') showCards(); }
+  if (S.riv && $('pcards').className === 'line') { const e = $('pcards').querySelector(`[data-id="${S.riv[0]}"]:not(.rival)`); if (e) { e.classList.add('rival'); e.querySelector('em').prepend('라이벌 · '); } } // 지난 전적은 경기가 시작된 뒤에 도착한다
   if (finNow && $('pcards').className === 'kill') { showCards(); killBy = null; } // 마무리 장면을 가리지 않고, 끝난 뒤에 다시 보여 준다
   if (now > cardOff) { cardOff = Infinity; showCards(); }
 }
@@ -9211,8 +9217,8 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       if (S.ph === 'over' && S.rr) text(rrText(S.rr), CW / 2, 184 + oy + S.roster.length * 26, 24, S.rr[0] < 0 ? '#ff9a9a' : '#8fd0ff'); // 점수판 바로 아래
       text('이름 · 캐릭터', CW / 2 - 310, 118 + oy, 15, '#a6b1c4', 'left'); text('킬 / 데스 / 도움', CW / 2 + 60, 118 + oy, 15, '#a6b1c4'); text('크레딧', CW / 2 + 170, 118 + oy, 15, '#a6b1c4'); text('핑', CW / 2 + 280, 118 + oy, 15, '#a6b1c4');
       S.roster.filter(o => o.t != null).sort((p, q) => p.t - q.t || q.k - p.k).forEach((o, i) => {
-        const y = 148 + oy + i * 26;
-        text(`${o.al ? '' : '✕ '}${o.id === S.car ? '◆ ' : ''}${S.ph === 'over' && o === mvp ? '★ ' : ''}${o.n} · ${CHARS[o.c].name}`, CW / 2 - 310, y, 17, COL[hue(o.t)], 'left', 300);
+        const y = 148 + oy + i * 26, foe = S.riv?.[0] === o.id; if (foe) { ctx.fillStyle = RIVC + '40'; ctx.fillRect(CW / 2 - 330, y - 18, 660, 26); }
+        text(`${foe ? '[라이벌] ' : ''}${o.al ? '' : '✕ '}${o.id === S.car ? '◆ ' : ''}${S.ph === 'over' && o === mvp ? '★ ' : ''}${o.n} · ${CHARS[o.c].name}`, CW / 2 - 310, y, 17, COL[hue(o.t)], 'left', 300);
         text(`${o.k} / ${o.d} / ${o.as}`, CW / 2 + 60, y, 17); text(o.t === my.t ? String(o.cr) : '-', CW / 2 + 170, y, 17, '#9ad0ff'); text(o.pg + 'ms', CW / 2 + 280, y, 15, '#a6b1c4');
       });
     }
