@@ -1,7 +1,7 @@
 // 계정: 아이디와 비밀번호를 넣으면 들어온다(처음이면 저절로 만들어진다). 코어와 스킨, 산 캐릭터(bag)를 계정에 보관해 어느 기기에서나 이어진다.
 // Postgres 주소(DATABASE_URL)가 있어야 켜진다. 없으면 화면은 로그인 없이 예전처럼 돈다.
 const crypto = require('crypto'), { promisify } = require('util');
-const { social, socialStore, TABLES } = require('./social'), D = require('./daily'), P = require('./prize'), M = require('./match'), S = require('./shop'), { kin } = S, H = require('./handoff'), Q = require('./pass'), W = require('./weekly');
+const { social, socialStore, TABLES } = require('./social'), D = require('./daily'), P = require('./prize'), M = require('./match'), S = require('./shop'), { kin } = S, H = require('./handoff'), Q = require('./pass'), W = require('./weekly'), N = require('./den');
 const scrypt = promisify(crypto.scrypt), sha = t => crypto.createHash('sha256').update(t).digest('hex');
 const refuse = (code, msg) => Object.assign(new Error(msg), { code, msg });
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -17,12 +17,12 @@ function pgStore(url) {
   pool.on('error', e => console.error('계정 저장소 연결 끊김:', e.message)); // 쉬던 연결이 끊겨도 게임 서버는 죽지 않는다
   let ready;
   const q = async (sql, v) => {
-    ready = ready || pool.query("CREATE TABLE IF NOT EXISTS accounts (id text PRIMARY KEY, pw text NOT NULL, tok text UNIQUE, bag jsonb NOT NULL DEFAULT '{}', at timestamptz NOT NULL DEFAULT now()); CREATE TABLE IF NOT EXISTS stats (id text, ch text, nm text NOT NULL, " + COLS.map(c => c + ' integer NOT NULL DEFAULT 0').join(', ') + ", at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, ch)); " + D.TABLE + "; " + P.TABLE + "; " + Q.TABLE + "; " + P.SEAL + "; " + Q.SEAL + "; " + M.TABLE + "; " + H.TABLE + "; " + SIDES + "; " + DUELS + "; " + W.TABLE + "; " + TABLES);
+    ready = ready || pool.query("CREATE TABLE IF NOT EXISTS accounts (id text PRIMARY KEY, pw text NOT NULL, tok text UNIQUE, bag jsonb NOT NULL DEFAULT '{}', at timestamptz NOT NULL DEFAULT now()); CREATE TABLE IF NOT EXISTS stats (id text, ch text, nm text NOT NULL, " + COLS.map(c => c + ' integer NOT NULL DEFAULT 0').join(', ') + ", at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, ch)); " + D.TABLE + "; " + P.TABLE + "; " + Q.TABLE + "; " + N.TABLE + "; " + P.SEAL + "; " + Q.SEAL + "; " + M.TABLE + "; " + H.TABLE + "; " + SIDES + "; " + DUELS + "; " + W.TABLE + "; " + TABLES);
     try { await ready; } catch (e) { ready = null; throw e; }
     return pool.query(sql, v);
   };
   return {
-    ...socialStore(q), ...D.dailyStore(q), ...P.prizeStore(q), ...Q.passStore(q), ...M.rankStore(q), ...H.handStore(q), ...W.weeklyStore(q),
+    ...socialStore(q), ...D.dailyStore(q), ...P.prizeStore(q), ...Q.passStore(q), ...N.denStore(q), ...M.rankStore(q), ...H.handStore(q), ...W.weeklyStore(q),
     add: async (id, pw, tok, bag) => (await q('INSERT INTO accounts (id, pw, tok, bag) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING', [id, pw, tok, bag])).rowCount > 0,
     byId: async id => (await q('SELECT id, pw, bag FROM accounts WHERE id = $1', [id])).rows[0],
     byTok: async tok => (await q('SELECT id, bag FROM accounts WHERE tok = $1', [tok])).rows[0],
@@ -95,7 +95,7 @@ function accounts(store, live) {
   const paid = f => async d => { const r = await f(d); if (r.core) r.c = (await pay(await whois(d.tok), r.core))?.c; return r; }; // 퀘스트와 클랜 과제의 보상
   const pick = ({ c, own, ch, cs, fu, tk, dr, tg, pk, ds }) => ({ c, own, ch, cs, fu, tk, dr, tg, pk, ds }), full = async (id, b) => pick(P.withPrizes(b, await store.prizesOf(id))); // 화면에 주는 가진 것
   const apis = live ? { ...social(store, whois, live, refuse, { change, full }), ...D.daily(store, whois, live, refuse), ...P.prizes(store, whois, live, refuse) } : {}; // 친구와 클랜, 오늘의 퀘스트, 대회 상품
-  Object.assign(apis, Q.pass(store, whois, change, full, refuse));
+  Object.assign(apis, Q.pass(store, whois, change, full, refuse), N.den(store, whois, async id => P.withPrizes(cleanBag((await store.byId(id)).bag), await store.prizesOf(id)), refuse));
   if (live) { apis.social = paid(apis.social); apis.daily = paid(apis.daily); }
   const paper = W.weekly(store, whois, refuse); // 주간 신문
   const season = async r => { await again(() => Q.win(store, r), '시즌 패스'); await again(async () => { live.won(r.id, await store.prizesOf(r.id)); live.poke(r.id); }, '시즌 보상'); }; // 이긴 경기 하나를 시즌 승리로
@@ -170,7 +170,7 @@ function handler(api) {
     const name = req.url.split('?')[0].slice(5); let body = '';
     if (req.method !== 'POST') return reply(405, { err: 'POST만 됩니다.' });
     if (!api) return reply(200, { on: false });
-    if (!['enter', 'me', 'save', 'logout', 'stats', 'rank', 'sides', 'weekly', 'social', 'daily', 'prize', 'shop', 'pass'].includes(name)) return reply(404, { err: '없는 주소입니다.' });
+    if (!['enter', 'me', 'save', 'logout', 'stats', 'rank', 'sides', 'weekly', 'social', 'daily', 'prize', 'shop', 'pass', 'den'].includes(name)) return reply(404, { err: '없는 주소입니다.' });
     req.setEncoding('utf8');
     req.on('data', s => { body += s; if (body.length > 65536) req.destroy(); });
     req.on('end', async () => {
