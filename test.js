@@ -1770,6 +1770,12 @@ console.log('규칙 점검 통과');
   for (const [open, a, calm] of [[() => 1e3, [0, 0, 30, 1]], [() => 5, [0, 0, 30, 1]], [() => 1e3, [0, 0, 30, 0]], [() => 1e3, null], [() => 1e3, [0, 0, 30, 1], true]]) { const p = L.path(a, [600, 0, 26], 0, open, calm); for (let T = 0; T < 5; T += .1) { const { p: q, at } = p(T); assert([...q, ...at].every(Number.isFinite)); if (T > L.HIT) assert(Math.hypot(q[0] - 600, q[2]) < 170, '맞은 뒤에는 쓰러진 사람 곁'); } }
   L.clear(); assert.strictEqual(L.cut('a', 'b', 4310), null); console.log('결승점 느린 화면 점검 통과');
 }
+{ // 역전 불꽃: 3점 이상 뒤지다가 동점이 된 라운드에만, 한 경기에 한 번
+  const run = wins => { const s = sb.newRoom(), id = [0, 1].map(t => sb.step(s, '', {}, [{ t: 'pick', team: t, char: 'bolt' }], 1000).id); sb.step(s, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], 1000);
+    return [...wins].map(w => { const n = s.ev.length ? s.ev.at(-1).q : 0; sb.endRound(s, +w, '', 2000); return s.ev.filter(e => e.q > n && e.t === 'rally').map(e => e.v.join()).join(); }).join(' ').trim(); };
+  assert.strictEqual(run('000111'), '1,3,3'); assert.strictEqual(run('11110000'), '0,4,4'); assert.strictEqual(run('00011'), '', '아직 뒤진다'); assert.strictEqual(run('0011'), '', '2점 차는 아니다'); assert.strictEqual(run('0001110101'), '1,3,3', '다시 동점이 되어도 한 번');
+  console.log('역전 불꽃 점검 통과');
+}
 // 소리: 코드가 트는 이름이 모두 있는지, 캐릭터마다 시전 소리가 넷인지, 설치·해체 소리 신호가 규칙대로 나가는지
 {
   const g = vm.createContext({ Math, Float32Array, OPT: { vol: 1 }, window: {} }); vm.runInContext(fs.readFileSync(__dirname + '/public/snd16.js', 'utf8') + html.slice(html.indexOf('// SND-BEGIN'), html.indexOf('// SND-END')) + ';Object.assign(globalThis, { SND, CASTS, ROOM, sndKind })', g);
@@ -1780,7 +1786,7 @@ console.log('규칙 점검 통과');
   for (const [n, s] of Object.entries(g.SND)) assert(g.ROOM[s[1]] && s[0] < (n.startsWith('x_') ? 8 : 6) && (s.length === 6 || s.length === 7 && s[6].every(([a, b]) => a < b && b < s[0])), n); // x_: 초월 총의 긴 소리. 일곱째 칸은 정적
   // 소리 설정: 갈래마다 맞게 나뉘고, '장치·알림'에는 아래 것만 남는다(새 소리를 넣고 갈래를 빠뜨리면 여기서 걸린다)
   for (const [n, k] of [['g_rifle', 'gun'], ['bolt', 'gun'], ['step1', 'step'], ['c_boltX', 'skill'], ['boom', 'skill'], ['x_moonfin', 'skin']]) assert(g.SND[n] && g.sndKind(n) === k, n);
-  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'ace beep beep2 bigbell blast blizzard buy calm cannon carousel clutch coins collapse creak defused defusing door first final flicker gust handgo handtick inhale lose mark mirror multi pad planted planting powerdown powerup radio ready revenge round shard snapdoor spout train trainbell ui well win wind');
+  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'ace beep beep2 bigbell blast blizzard buy calm cannon carousel clutch coins collapse creak defused defusing door first final flicker gust handgo handtick inhale lose mark mirror multi pad planted planting powerdown powerup radio rally ready revenge round shard snapdoor spout train trainbell ui well win wind');
   console.log('소리 점검 통과');
 }
 { // 조준점: 어떤 값이든 80칸 그림 안에 들어가고, 십자의 틈이 가운데를 사이에 두고 똑같다. T자는 위 줄이 없다

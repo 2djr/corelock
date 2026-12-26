@@ -312,6 +312,7 @@ function endRound(s, team, why, now) {
   var win = teamOf(s, team), up = win.filter(function (m) { return m.al; });
   win.forEach(function (m) { ct(s, m, 'r'); if (!m.al) return; ct(s, m, 'sv'); if (m.hp >= 100) ct(s, m, 'fh'); if (win.length > 1 && up.length === win.length) ct(s, m, 'pf'); if (win.length > 1 && up.length === 1) ct(s, m, 'cl'); });
   s.sc[team]++; s.gap = s.gap || [0, 0]; s.gap[1 - team] = Math.max(s.gap[1 - team], s.sc[team] - s.sc[1 - team]); // 가장 크게 뒤졌던 차이
+  if (!s.rly && s.gap[team] >= 3 && s.sc[0] === s.sc[1]) { s.rly = 1; s.ev.push({ q: ++s.seq, t: 'rally', by: '', v: [team, s.gap[team], s.sc[team]] }); } // 역전 불꽃: 3점 이상 뒤지다가 동점. 6점이면 끝나니 한 경기에 한 번뿐이다. 보이기만 하고 규칙은 그대로
   var ft = feat(s, team), fin = now - (s.fin || 0) < 1000; if (ft) { s.ev.push({ q: ++s.seq, t: 'feat', by: '', v: ft }); (s.ft = s.ft || []).push(ft); }
   var pistol = s.rd === SWAP, saved = !pistol && (s.ph !== 'planted' || team === atkTeam(s)); // pistol: 후반 권총전은 진 팀도, 살아서 져도 이긴 팀만큼 받는다. // 진 팀이 할 일을 못 하고 살아남았나. 설치까지 한 공격팀은 아니다
   s.rd++; s.ph = 'end'; var lk = s.lk && now - s.lk.at < 1000 && s.lk.t !== team && !teamOf(s, 1 - team).some(function (m) { return m.al; }) && champOf(s) === team ? s.lk : null; // 상대 전멸로 경기가 끝났으면 그 마지막 처치
@@ -424,7 +425,7 @@ function cupDo(s, e, now) { // 관리자가 하는 일
 function mapIds() { return Object.keys(MAPS).filter(function (k) { return !(GEO && GEO[k] && GEO[k].from > Date.now()); }); } // 지금 열려 있는 맵. 시즌 맵은 index.html MAPS의 from(여는 때)이 지나야 나온다
 function begin(s, want, now) { // 경기 시작. 없는 맵이나 빈 값이면 아무 맵이나
   var ids = mapIds(); s.map = ids.indexOf(want) >= 0 ? want : ids[Math.floor(Math.random() * ids.length)];
-  s.sc = [0, 0]; s.ls = [0, 0]; s.rd = 0; s.gid = now; s.gap = [0, 0]; s.vs = 0; s.gone = []; s.ft = []; s.men = [[], []]; s.du = {}; s.past = null;
+  s.sc = [0, 0]; s.ls = [0, 0]; s.rd = 0; s.gid = now; s.gap = [0, 0]; s.rly = 0; s.vs = 0; s.gone = []; s.ft = []; s.men = [[], []]; s.du = {}; s.past = null;
   for (var j in s.pl) { s.pl[j].ok = 0; s.pl[j].rc = null; s.pl[j].k = 0; s.pl[j].zk = {}; s.pl[j].d = 0; s.pl[j].nem = null; s.pl[j].as = 0; s.pl[j].sn = s.pl[j].hn = 0; s.pl[j].hw = 1; s.pl[j].cr = START_CR; s.pl[j].run = 0; s.pl[j].w = 'pistol'; s.pl[j].wk = s.pl[j].o = null; s.pl[j].u = 0; s.pl[j].ar = 0; s.pl[j].sk = null; }
   startRound(s, now); // 캐릭터는 대기실에서 고르고, 시작하면 바로 1라운드 준비 시간
 }
