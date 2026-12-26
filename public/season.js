@@ -16,7 +16,7 @@ const ONE = {
     spindle: '줄 하나로 다 이어져 있어. 한쪽을 당기면 여섯 곳이 흔들려.', ratchet: '기계는 이유 없이 안 멈춰. 누가 멈춘 거야.', chime: '종이 저절로 울렸어요. 똑, 똑, 똑, 세 번.', ink: '벽에 그린 적 없는 그림이 생겼어. 문 그림이야.',
     keel: '40년 배를 탔지만, 땅 밑에서 부는 폭풍은 처음이군.', moth: '등불은 거짓말을 못 해요. 숨어 있어도 그림자는 남거든요.', zero: '잠깐 문을 잡고 있었을 뿐이야. 3초쯤.', haru: '거기 누구 있어? 여기는 아직 저녁이야.', ferro: '온 공장의 쇠가 떨더군. 코어가 부르고 있어.', ordo: '왕좌는 앉는 자리가 아니다. 지키는 자리다.', sumbi: '똑, 똑, 똑. 배 밑이 시끄럽지? 미안, 나야.',
   },
-  // 화마다: [맵, 제목, [말하는 사람('' = 이야기), 말, 일어나는 일, 바뀌는 배경]...]. 일: dark 불이 꺼짐, light 다시 켜짐, shake 흔들림, knock 두드림, tick 째깍
+  // 화마다: [맵, 제목, [말하는 사람('' = 이야기), 말, 일어나는 일, 바뀌는 배경, 읽는 모양]...]. 읽는 모양: letter 편지, diary 일기, file 기록, radio 무전, night 혼잣말, photo 사진(같은 모양이 이어지면 한 장에 쌓인다). 일: dark 불이 꺼짐, light 다시 켜짐, shake 흔들림, knock 두드림, tick 째깍
   eps: [
     ['depot', '3초', [
       ['', '12월의 어느 밤. 볼트는 창고에서 마지막 상자를 나르고 있었다.'],
@@ -106,13 +106,15 @@ function story(el) { // 이야기 목록: 화마다 플레이(story.js)와 읽�
   el.replaceChildren(...SEASON.eps.map((e, i) => row(SEASON, e, i)), ...NEXT ? [$$('h3', '', '시즌 1 「' + ONE.name + '」'), ...ONE.eps.map((e, i) => row(ONE, e, i))] : []);
 }
 function scene(i, list, from = 0, to = 99, done, B = SEASON) { // from부터 to 앞까지의 대사. 스토리 모드에서는 임무 앞뒤로 나누어 보여 주고, 닫히면 done을 부른다
-  const [m, title, all] = B.eps[i], lines = all.slice(from, to), d = $$('dialog', 'scene'), bg = $$('div', 'bg'), men = $$('div', 'men'), box = $$('button', 'say'), nm = $$('b'), tx = $$('p'), pg = $$('small'), shut = $$('button', 'shut', done ? '건너뛰기' : '닫기'), head = $$('h2', '', `${i + 1}화 · ${title}`);
-  bg.style.backgroundImage = `url(${art(m)})`; box.append(nm, tx, pg); d.append(bg, men, head, shut, box); d.setAttribute('aria-label', head.textContent); box.setAttribute('aria-live', 'polite'); d.onkeydown = e => e.stopPropagation(); document.body.append(d); // Esc가 첫 화면으로 돌아가는 키로도 읽히지 않게
+  const [m, title, all] = B.eps[i], lines = all.slice(from, to), d = $$('dialog', 'scene'), bg = $$('div', 'bg'), men = $$('div', 'men'), box = $$('button', 'say'), nm = $$('b'), tx = $$('p'), pg = $$('small'), shut = $$('button', 'shut', done ? '건너뛰기' : '닫기'), head = $$('h2', '', `${i + 1}화 · ${title}`), page = $$('div', 'page');
+  bg.style.backgroundImage = `url(${art(m)})`; box.append(nm, tx, pg); d.append(bg, men, page, head, shut, box); page.setAttribute('aria-live', 'polite'); page.hidden = true; page.onclick = () => next(); d.setAttribute('aria-label', head.textContent); box.setAttribute('aria-live', 'polite'); d.onkeydown = e => e.stopPropagation(); document.body.append(d); // Esc가 첫 화면으로 돌아가는 키로도 읽히지 않게
   const cast = [...new Set(lines.map(l => l[0]).filter(Boolean))].map((id, k) => { const g = new Image(); g.src = art(id); g.alt = ''; g.className = k % 2 ? 'r' : 'l'; men.append(g); return [id, g]; });
   const seen = () => { try { localStorage[B.key || 'season1'] = JSON.stringify({ ...seenIn(B), [i]: 1 }); } catch {} };
   let k = -1, ended = false; const next = () => {
-    if (ended) return d.close(); if (++k >= lines.length) { if (from + k >= all.length) seen(); if (done) return d.close(); ended = true; const more = B.eps[i + 1]; nm.textContent = ''; tx.textContent = more ? `${i + 1}화 끝. 다음 이야기는 「${more[1]}」입니다.` : B.last || '시즌 1 끝. 서른한 번째는 누구일까요?'; pg.textContent = '눌러서 닫기'; return; }
-    const [who, say, act, to] = lines[k]; if (to) bg.style.backgroundImage = `url(${art(to)})`; nm.textContent = who ? nameOf(who) : ''; tx.textContent = say; pg.textContent = `${k + 1} / ${lines.length}`; box.classList.toggle('tale', !who);
+    if (ended) return d.close(); if (++k >= lines.length) { if (from + k >= all.length) seen(); if (done) return d.close(); ended = true; page.hidden = true; d.classList.remove('read'); const more = B.eps[i + 1]; nm.textContent = ''; tx.textContent = more ? `${i + 1}화 끝. 다음 이야기는 「${more[1]}」입니다.` : B.last || '시즌 1 끝. 서른한 번째는 누구일까요?'; pg.textContent = '눌러서 닫기'; return; }
+    const [who, say, act, to, look = ''] = lines[k]; if (to) bg.style.backgroundImage = `url(${art(to)})`; nm.textContent = who ? nameOf(who) : ''; tx.textContent = say; pg.textContent = `${k + 1} / ${lines.length}`; box.classList.toggle('tale', !who);
+    if (look !== (page.dataset.look || '')) { page.replaceChildren(); page.dataset.look = look; page.className = 'page ' + look; } page.hidden = !look; d.classList.toggle('read', !!look);
+    if (look) { const p = $$('p'); if (look === 'photo') { const g = new Image(); g.src = art(to); g.alt = ''; p.append(g); } if (who) p.append($$('b', '', nameOf(who))); p.append(say); page.append(p); if (page.scrollHeight > page.clientHeight + 1) page.replaceChildren(p); tx.textContent = ''; pg.textContent += ' · 눌러서 계속'; } // 한 장이 다 차면 새 장으로 넘긴다
     if (who) { const side = cast.find(c => c[0] === who)[1].className[0]; for (const [id, g] of cast) if (g.className[0] === side) g.classList.toggle('on', id === who); }
     for (const [id, g] of cast) g.classList.toggle('dim', id !== who);
     if (act === 'dark') d.classList.add('dark'); if (act === 'light') d.classList.remove('dark');
