@@ -227,4 +227,4 @@ function social(store, whois, live, refuse, bags) {
     }).catch(e => console.error('클랜 기록 저장 실패:', e.message)),
   };
 }
-module.exports = { social, socialStore, TABLES };
+module.exports = { social, socialStore, TABLES, weekOf, weekAt };
