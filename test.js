@@ -553,6 +553,8 @@ for (const map of Object.keys(MAPS)) { // 필살기 구슬: 맵마다 빈 땅에
   at(v, null, null, [{ t: 'ff' }]); assert(!V.ff, '이기는 팀은 못 함');
   at(u, null, null, [{ t: 'ff' }]); assert.strictEqual(r.ph, 'planted'); assert.strictEqual(at(w).ff.join(), '1,2,0');
   at(w, null, null, [{ t: 'ff' }]); assert.strictEqual(r.ph, 'over'); assert(/블루 팀 최종 승리/.test(r.msg));
+  // 승리 포즈: 끝나고 5초는 이긴 팀의 포즈, 그 뒤 8초는 점수판
+  { const a = at(w), o = r.end - sb.BOARD_MS; assert.strictEqual(a.win[0], 1); assert(a.win[1] > 0 && a.win[1] <= sb.POSE_MS); assert.strictEqual(sb.step(r, '', {}, [], o + 1).win[1], 0); assert.strictEqual(r.ph, 'over'); assert.strictEqual(sb.step(r, '', {}, [], r.end).win, undefined); assert.strictEqual(r.ph, 'lobby'); }
   // 연장전: 6대5로는 안 끝나고 2점 차가 나야 끝난다. 공수는 라운드마다 바뀐다
   const fin = (a, b, rd) => { const q = sb.newRoom(); sb.step(q, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }], 0); q.map = 'depot'; q.sc = [a, b]; q.rd = rd; q.ph = 'end'; q.end = 0; sb.step(q, '', { key: sb.ADMIN_KEY }, [], 10); return q.ph; };
   assert.strictEqual(fin(6, 4, 10), 'over'); assert.strictEqual(fin(6, 5, 11), 'prep'); assert.strictEqual(fin(7, 5, 12), 'over'); assert.strictEqual(fin(6, 6, 12), 'prep'); assert.strictEqual(fin(9, 8, 17), 'over');
@@ -1756,7 +1758,7 @@ console.log('규칙 점검 통과');
     for (const k of 'abc') P(k).sn = 9; s.sc = [6, 0]; sb.finish(s, 0, '', 9e4); assert.strictEqual(sb.ranked(s).map(r => r.id + r.d).join(), 'a25,b25,c-20');
     delete s.pl[id.b]; assert.strictEqual(sb.ranked(s).map(r => r.id + r.d).join(), 'a25,b-20,c-20', '나간 사람은 이긴 팀이어도 진 것'); P('a').rc = [20, 1]; s.pl[id.a].rc = [20, 1]; assert.strictEqual(sb.ranked(s)[0].d, 0, '같은 상대만 되풀이'); s.vs = 0; P('a').rc = null; assert.strictEqual(sb.ranked(s)[0].d, 0); }
   { const { s, go, wait } = open(); go('a', sit); go('b', sit); wait(31000); go('a'); assert(s.mm.st === 2 && s.ph === 'lobby' && !sb.ranked(s).length, '상대가 안 오면 취소, 점수 그대로'); }
-  { const { s, go, wait, ban, P, id } = open(); go('a', sit); go('c', sit); ban('a'); wait(14000); go('a'); assert.strictEqual(s.ph, 'lobby'); wait(1000); go('a'); assert.strictEqual(s.ph, 'prep', '시간이 다 되면 온 사람끼리'); for (const k of 'ac') P(k).sn = 9; P('c').seen = -9e9; delete id.c; go('a'); wait(29000); go('a'); assert.notStrictEqual(s.ph, 'over'); wait(2000); go('a'); assert(s.ph === 'over' && s.win === 0); assert.strictEqual(sb.ranked(s).map(r => r.id + r.d).join(), 'a25,c-20', '안 온 사람은 세지 않는다'); wait(9000); go('a'); assert(s.ph === 'lobby' && s.mm.st === 1 && !sb.teamOf(s, 1).length); go('a', ok); go('a'); assert.strictEqual(s.ph, 'lobby', '끝난 방은 다시 시작하지 않는다'); }
+  { const { s, go, wait, ban, P, id } = open(); go('a', sit); go('c', sit); ban('a'); wait(14000); go('a'); assert.strictEqual(s.ph, 'lobby'); wait(1000); go('a'); assert.strictEqual(s.ph, 'prep', '시간이 다 되면 온 사람끼리'); for (const k of 'ac') P(k).sn = 9; P('c').seen = -9e9; delete id.c; go('a'); wait(29000); go('a'); assert.notStrictEqual(s.ph, 'over'); wait(2000); go('a'); assert(s.ph === 'over' && s.win === 0); assert.strictEqual(sb.ranked(s).map(r => r.id + r.d).join(), 'a25,c-20', '안 온 사람은 세지 않는다'); wait(14000); go('a'); assert(s.ph === 'lobby' && s.mm.st === 1 && !sb.teamOf(s, 1).length); go('a', ok); go('a'); assert.strictEqual(s.ph, 'lobby', '끝난 방은 다시 시작하지 않는다'); }
   if (process.env.TEST_DATABASE_URL) (async () => { const M = require('./match'), pool = new (require('pg').Pool)({ connectionString: process.env.TEST_DATABASE_URL }), R = M.rankStore((q, v) => pool.query(q, v)); await pool.query('DROP TABLE IF EXISTS ranked; ' + M.TABLE);
     assert.strictEqual(await R.rankOf('a'), null); assert.strictEqual(await R.addRank('a', '가', 25, true), 1025); assert.strictEqual(await R.addRank('a', '가2', -20, false), 1005); assert.strictEqual(await R.addRank('b', '나', -500, false), 800); assert.deepStrictEqual(await R.rankOf('a'), { rt: 1005, g: 2, w: 1 }); assert.deepStrictEqual((await R.ranks('b')).map(r => [r.n, r.nm, r.me]), [[1, '가2', false], [2, '나', true]]); await pool.end(); console.log('랭크 저장소 점검 통과'); })().catch(e => { console.error(e); process.exit(1); });
   console.log('빠른 매칭 점검 통과');
@@ -1794,7 +1796,7 @@ console.log('규칙 점검 통과');
     for (const k of Object.keys(s.pl)) s.pl[k].seen = t; adm(); all();
   }
   s.sc = [2, 6]; sb.finish(s, 1, '', t); assert(s.msg.startsWith('다 최종 승리')); assert.strictEqual(C().win['0-0'], 1); assert.strictEqual(C().sc['0-0'].join(), '2,6'); assert.strictEqual(JSON.stringify(C().rounds[1]), '[2,1]');
-  for (let i = 0; i < 20; i++) { adm(); all(); } adm(); assert(s.ph === 'lobby' && C().now === null && !sb.teamOf(s, 0).length && !sb.teamOf(s, 1).length);
+  for (let i = 0; i < 30; i++) { adm(); all(); } adm(); assert(s.ph === 'lobby' && C().now === null && !sb.teamOf(s, 0).length && !sb.teamOf(s, 1).length);
   cup('win', { m: '1-0', k: 0 }); assert.strictEqual(C().rounds[2][0], 2, '우승'); assert.strictEqual(sb.cupChamp(s.cup), 2); s.cup.paid = 2; s.cup.men[0].got = 1;
   const keep = C(), s2 = sb.newRoom(); s2.free = true; s2.cup = sb.newCup(0); sb.step(s2, '', K, [{ t: 'cup', op: 'load', n: '반 대회', teams: keep.teams, seed: keep.rounds[0], win: keep.win, sc: keep.sc, fill: 1, men: [['a', 0]] }], 1);
   assert.strictEqual(JSON.stringify(sb.cupView(s2.cup).rounds), JSON.stringify(keep.rounds), '서버가 다시 켜져도 되살림'); sb.step(s2, '', {}, [{ t: 'join', name: 'a' }, { t: 'acct', dev: 'z' }], 900); sb.step(s2, '', K, [], 1800); assert.strictEqual(sb.cupView(s2.cup).men[0][3], 0);
@@ -1933,6 +1935,7 @@ console.log('규칙 점검 통과');
     assert.deepStrictEqual([[], ['2026-12-24', '라'], ['2026-12-25', '가', '다'], ['2026-12-25', '가', '나', '다'], ['2026-12-26']].map(say), ['가나다라', '가나다', '나', '', '']);
   }
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', 'bios.js'), 'utf8'), { window: w }); const { rows, ...bios } = w.bios; // 캐릭터 소개: 빠진 사람, 빈칸, 겹치는 글, 이름이 바뀐 스킬
+  { const w2 = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', 'podium.js'), 'utf8'), { window: w2 }); const P = w2.podiumKit({ THREE: { Vector3: class {}, Matrix4: class {}, Object3D: class {} } }); assert.strictEqual(Object.keys(P.WHO).sort().join(), [...chars].sort().join(), '승리 포즈가 없는 캐릭터'); assert(Object.values(P.WHO).every(k => P.POSES[k]), '없는 승리 포즈'); }
   assert.deepStrictEqual(Object.keys(bios).sort(), chars.sort(), '소개가 없는 캐릭터'); assert.strictEqual(new Set(Object.values(bios).flatMap(b => b.slice(1))).size, chars.length * (rows.length - 1), '소개 글이 서로 겹침');
   for (const id of chars) { const at = html.indexOf(`\n  ${id}: { name: '`), skill = bios[id][4].split('.')[0]; assert(bios[id].length === rows.length && bios[id].every(t => t.trim()), id); assert(html.slice(at, html.indexOf('\n  ', html.indexOf('\n    X: [', at) + 1)).includes(`: ['${skill}', `), id + '에게 없는 스킬: ' + skill); }
   console.log('캐릭터 소개 점검 통과');
