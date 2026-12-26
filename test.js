@@ -362,6 +362,13 @@ use(MAPS1);
   R.rd = 5; assert.strictEqual(end('live', 1, ['a']), '3000,3000,3000', '후반 권총전은 져도 3000');
   R.rd = 0; assert.strictEqual(end('planted', 1, ['a']), '1900,1900,3000', '설치하고 해체당하면 살아도 온전히');
   R.rd = 0; assert.strictEqual(end('planted', 0, []), '3000,3000,1000', '폭발을 못 막고 살아남은 수비');
+  { // 현상금: 안 쓰러지고 3명째부터 걸리고, 쓰러뜨린 상대가 더 받는다. 우리 편이나 자기 손에 쓰러지면 아무도 못 받는다
+    const r = sb.liveRoom(), kill = (by, q) => { r.pl[q].al = true; r.pl[q].hp = 1; r.pl[q].ar = 0; const c = r.pl[by].cr = 0; sb.hurt(r, r.pl[by], r.pl[q], 50, 'rifle', 'body', T); assert(!r.pl[q].al); return r.pl[by].cr - c; }, on = () => sb.step(r, 'a', {}, [], T).bt.map(b => b.join(':')).join();
+    r.map = 'depot'; r.ph = 'live'; r.end = T + 1e6; r.sp = 1; for (const k of ['a', 'a2', 'b', 'b2', 'b3']) r.pl[k] = { n: k, t: k[0] === 'a' ? 0 : 1, c: 'bolt', al: true, hp: 100, cr: 0, k: 0, d: 0, x: 100, y: 100, a: 0, w: 'pistol', seen: T };
+    assert.strictEqual([kill('a', 'b'), kill('a', 'b')].join(), '200,200'); assert.strictEqual(on(), ''); kill('a', 'b'); assert.strictEqual(on(), 'a:300'); assert(r.feed.some(f => f.s === 'a 님에게 현상금 300'));
+    kill('a', 'b'); assert.strictEqual(on(), 'a:400'); assert.strictEqual(kill('b2', 'a'), 600); assert.strictEqual(on(), ''); assert.deepStrictEqual([...r.ev.filter(e => e.t === 'bounty').pop().v], ['b2', 400]); assert.strictEqual(kill('b2', 'a'), 200, '한 번만 받는다');
+    r.pl.a.run = 20; r.pl.a.al = true; assert.strictEqual(on(), 'a:800', '800까지'); assert.strictEqual(kill('a2', 'a'), 0, '우리 편은 못 받는다'); assert.strictEqual(on(), '');
+    r.pl.a.run = 4; r.pl.a.al = false; r.calm = 1; assert.strictEqual(on(), '', '튜토리얼과 스토리 모드'); r.rd = 1; sb.startRound(r, T); r.calm = 0; assert.strictEqual(on(), 'a:400', '라운드가 바뀌어도 이어진다'); sb.fresh(r); assert.strictEqual(on(), '', '크레딧이 처음으로 돌아가면 함께'); }
   R.rd = 0; R.ph = 'live'; R.pl.a.cr = 8900; R.pl.b.cr = 0; sb.plant(R, R.pl.a, T); assert.strictEqual(['a', 'a2', 'b'].map(k => R.pl[k].cr).join(), '9000,3300,0');
   const next = rd => { R.rd = rd; R.sc = [rd >> 1, rd - (rd >> 1)]; R.ph = 'end'; R.end = 0; R.ls = [0, 2]; Object.assign(R.pl.a, { cr: 7000, w: 'rifle', wk: ['rifle', 0], o: ['magnum', 0], ar: 50, sk: [3, 1, 1], seen: T }); R.pl.a2.seen = R.pl.b.seen = T; const o = sb.step(R, 'a', {}, [], T), p = R.pl.a; assert.strictEqual(R.ph, 'prep'); return [p.cr, p.w, p.o && p.o[0], p.ar, p.sk[0], R.ls[1], o.nx].join(); };
   assert.strictEqual(next(3), '7000,rifle,magnum,50,3,2,1900', '살아남으면 총과 돈이 그대로'); assert.strictEqual(next(4), '7000,rifle,magnum,50,3,2,0', '전반 마지막 라운드');
