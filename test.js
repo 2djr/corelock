@@ -1516,9 +1516,11 @@ console.log('규칙 점검 통과');
 
 (async () => { // 친구와 클랜. 저장소는 메모리로 바꾸고, TEST_DATABASE_URL이 있으면 실제 Postgres로도 똑같이 본다
   const memory = () => {
-    const P = new Map(), F = [], C = new Map(), W = [], K = []; let n = 0, at = 0; const link = (a, b) => F.find(f => f.a === a && f.b === b || f.a === b && f.b === a), copy = p => p && { ...p };
+    const P = new Map(), F = [], C = new Map(), W = [], K = [], G = [], B = {}; let n = 0, at = 0; const swap = (id, was, b) => JSON.stringify(B[id]) === JSON.stringify(was) && !!(B[id] = structuredClone(b)); const link = (a, b) => F.find(f => f.a === a && f.b === b || f.a === b && f.b === a), copy = p => p && { ...p };
     return {
       prof: async id => copy(P.get(id)), byCode: async c => copy([...P.values()].find(p => p.code === c)), addProf: async (id, code, nm) => { P.set(id, { id, code, nm, clan: null, ask: null, at: 0 }); },
+      bagOf: async (id, b) => { B[id] = b; }, byId: async id => ({ bag: structuredClone(B[id]) }), giftsTo: async id => G.filter(g => g.b === id && !g.st).map(g => ({ ...g })), giftDay: async (a, b, day) => ({ gave: G.filter(g => g.day === day && g.a === a).length, took: G.filter(g => g.day === day && g.b === b).length }),
+      sendGift: async (a, was, b, g) => swap(a, was, b) && !!G.push({ ...g, a, no: G.length + 1, st: 0 }), endGift: async (id, was, b, no) => { const g = G[no - 1]; return !g.st && swap(id, was, b) && !!(g.st = 1); },
       setProf: async (id, k, v) => { P.get(id)[k] = v; if (k === 'clan') P.get(id).at = ++at; },
       links: async id => F.filter(f => f.a === id || f.b === id).map(f => { const p = P.get(f.a === id ? f.b : f.a); return { id: p.id, code: p.code, nm: p.nm, st: f.st, mine: f.a === id }; }),
       link: async (a, b) => { if (!link(a, b)) F.push({ a, b, st: 0 }); }, setLink: async (a, b, st) => { const f = F.find(f => f.a === a && f.b === b); if (f) f.st = st; }, unlink: async (a, b) => { const f = link(a, b); if (f) F.splice(F.indexOf(f), 1); },
@@ -1536,7 +1538,8 @@ console.log('규칙 점검 통과');
   const { social, socialStore, TABLES } = require('./social'), refuse = (code, msg) => Object.assign(new Error(msg), { code, msg });
   const run = async (store, name) => {
     const at = new Map(), tags = new Map(), wars = new Set(), pokes = [], ids = ['kim01', 'lee02', 'park3', 'choi4'];
-    const api = social(store, async tok => ids.includes(tok) ? tok : null, { all: () => at, at: (room, pid) => [...at].find(([, w]) => w.room === room && w.pid === pid)?.[0], tag: (id, c) => tags.set(id, c ? c.tag : ''), war: no => wars.has(no) ? 'p-7777' : null, open: (a, b) => { wars.add(a.no).add(b.no); return 'p-7777'; }, poke: id => pokes.push(id) }, refuse);
+    const api = social(store, async tok => ids.includes(tok) ? tok : null, { all: () => at, at: (room, pid) => [...at].find(([, w]) => w.room === room && w.pid === pid)?.[0], tag: (id, c) => tags.set(id, c ? c.tag : ''), war: no => wars.has(no) ? 'p-7777' : null, open: (a, b) => { wars.add(a.no).add(b.no); return 'p-7777'; }, poke: id => pokes.push(id) }, refuse, { change: async (id, f, put) => { const was = (await store.byId(id)).bag, b = structuredClone(was); if (f(b) !== false && !await put(id, was, b)) throw Error('겹침'); return b; }, full: async (id, b) => b });
+    let played = 9; store.stats = async () => [{ g: 4 }, { g: played - 4 }];
     const go = (tok, act, d) => api.social({ tok, act, ...d }), no = (p, code = 400) => assert.rejects(p, e => e.code === code && !!e.msg);
     await no(go('x'), 401); await no(go('kim01', 'constructor'));
     const K = await api.social({ tok: 'kim01', name: '철수' }), L = await api.social({ tok: 'lee02', name: 'LEE02' }), P = await api.social({ tok: 'park3', name: '영희' }), H = await go('choi4');
@@ -1574,11 +1577,25 @@ console.log('규칙 점검 통과');
     await go('park3', 'leave'); wars.clear();
     await go('kim01', 'leave'); assert((await go('lee02')).clan.lead, '클랜장이 나가면 다음 사람이 잇는다'); await go('choi4', 'join', { no: clans[0].no }); await go('lee02', 'leave');
     assert.strictEqual((await go('lee02', 'find', { q: '' })).clans.length, 0); assert.strictEqual((await go('choi4')).ask, null);
+    { // 스킨 선물: 친구에게만, 하루 한 번, 코어는 한 번만 빠지고 스킨은 한 번만 생긴다. 그사이 얻은 스킨이면 보낸 사람이 돌려받는다
+      const s2 = require('./social').social(store, async t => t, { all: () => new Map(), war: () => null, poke() {} }, refuse, { change: async (id, f, put) => { const was = (await store.byId(id)).bag, b = structuredClone(was); if (f(b) !== false && !await put(id, was, b)) throw Error('겹침'); return b; }, full: async (id, b) => b });
+      const go = (tok, act, d) => s2.social({ tok, act, ...d }), bag = async id => (await store.byId(id)).bag, make = async (id, c, own = {}) => { await store.bagOf(id, { c, own }); return (await go(id)).code; };
+      const A = await make('gift1', 3000), B = await make('gift2', 0, { '1rifle': 1 }), C = await make('gift3', 100), g = { code: B, k: 6, w: 'rifle' };
+      played = 10; await no(go('gift1', 'give', g)); for (const id of ['gift1', 'gift3']) { await go(id, 'ask', { code: B }); await go('gift2', 'yes', { code: id === 'gift1' ? A : C }); }
+      played = 9; await no(go('gift1', 'give', g)); played = 10;
+      for (const o of [{ k: 1 }, { k: 19 }, { k: 3 }, { k: 93, w: 'dmr' }, { k: '6' }, { w: 'rifleb' }, { w: '__proto__' }]) await no(go('gift1', 'give', { ...g, ...o })); await no(go('gift3', 'give', g)); assert.strictEqual((await bag('gift1')).c, 3000);
+      const two = await Promise.allSettled([go('gift1', 'give', g), go('gift1', 'give', { ...g, w: 'smg' })]); assert.deepStrictEqual(two.map(r => r.status), ['fulfilled', 'rejected']); assert.strictEqual(two[0].value.bag.c, 2500); assert.strictEqual((await bag('gift1')).c, 2500);
+      const [box] = (await go('gift2')).gifts; assert.deepStrictEqual([box.k, box.w, 'a' in box], [6, 'rifle', false]); await no(go('gift3', 'open', { no: box.no }));
+      const open = await Promise.allSettled([go('gift2', 'open', { no: box.no }), go('gift2', 'open', { no: box.no })]); assert.deepStrictEqual(open.map(r => r.status), ['fulfilled', 'rejected']); assert.deepStrictEqual(open[0].value.got, [{ k: 6, w: 'rifle' }]); assert((await bag('gift2')).own['6rifle']); assert.strictEqual((await go('gift2')).gifts.length, 0);
+      await store.bagOf('gift3', { c: 500, own: {} }); await no(go('gift3', 'give', g)); await go('gift3', 'give', { ...g, w: 'smg' }); await store.bagOf('gift2', { c: 0, own: { '6smg': 1 } }); const back = await go('gift2', 'open', { no: (await go('gift2')).gifts[0].no }); assert(!back.got && back.msg); assert.deepStrictEqual([(await bag('gift3')).c, (await bag('gift2')).c, back.gifts.length], [500, 0, 0]);
+    }
     const fast = await Promise.allSettled(Array.from({ length: 45 }, () => go('choi4', 'unjoin'))); assert(fast.some(r => r.reason?.code === 429));
     console.log('친구와 클랜 점검 통과 (' + name + ')');
   };
   await run(memory(), '메모리');
-  if (process.env.TEST_DATABASE_URL) { const pool = new (require('pg').Pool)({ connectionString: process.env.TEST_DATABASE_URL }); await pool.query('DROP TABLE IF EXISTS friends, profiles, clans, wars, clan_week; ' + TABLES); await run(socialStore((q, v) => pool.query(q, v)), 'Postgres'); await pool.end(); }
+  if (process.env.TEST_DATABASE_URL) { // 다른 시험과 표를 만드는 때가 겹치지 않게 따로 둔 자리(social_test)에서 본다
+    const at = 'social_test', pool = new (require('pg').Pool)({ connectionString: process.env.TEST_DATABASE_URL, options: '-c search_path=' + at }), q = (s, v) => pool.query(s, v); await q(`DROP SCHEMA IF EXISTS ${at} CASCADE`); await q(`CREATE SCHEMA ${at}`); await q("CREATE TABLE accounts (id text PRIMARY KEY, bag jsonb NOT NULL DEFAULT '{}'); " + TABLES);
+    await run({ ...socialStore(q), byId: async id => (await q('SELECT bag FROM accounts WHERE id = $1', [id])).rows[0], bagOf: (id, b) => q('INSERT INTO accounts (id, bag) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET bag = excluded.bag', [id, b]) }, 'Postgres'); await pool.end(); }
 })().catch(e => { console.error(e); process.exit(1); });
 
 (async () => { // 시즌 패스: 이긴 만큼만 열리고, 한꺼번에 눌러도 한 번만 받고, 받은 뽑기와 뽑기권을 쓸 수 있고, 시즌이 끝나면 승리 수가 멈춘다
@@ -1896,7 +1913,7 @@ console.log('규칙 점검 통과');
   assert.strictEqual(S.eps.length, 6); for (const [m, t, say] of S.eps) { assert(maps.includes(m), t); for (const l of say) assert(!l[0] || chars.includes(l[0]), t + ': ' + l[0]); }
   { // 시즌 2, 3, 4: season2.js, season3.js, season4.js가 season.js에 끼워진다
     for (const n of [1, 2, 3, 4]) { const o = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public/news.js'), 'utf8'), { window: o, SN: n }); assert.strictEqual(['2027-01-13', '2027-01-06', '2026-12-30'].filter(d => o.news.some(x => x.d === d)).length, n - 1, '시즌 소식은 그 시즌부터'); assert(n > 1 || !/시즌 [2-9]/.test(JSON.stringify(o.news)), '시즌 1에서는 다음 시즌을 알리지 않는다'); assert(o.news.every((x, i) => !i || x.d < o.news[i - 1].d), '시즌 소식 순서'); }
-    for (const N of [2, 3, 4]) { const w3 = {}; for (const f of ['season' + N, 'season']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', f + '.js'), 'utf8'), { window: w3, location: { search: '' } }); { const o = { seasonNext: w3.seasonNext }; vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public/season.js'), 'utf8'), { window: o, location: { search: '?solo=1&story=2' } }); assert.strictEqual(o.season.eps[0][1], S.eps[0][1], '스토리 모드는 언제나 시즌 1 이야기'); } const T = w3.season, has = k => T.pics.includes(k) ? assert(fs.existsSync(path.join(__dirname, 'public/art', `season${N}-${k}.webp`)), k) : pic(k);
+    for (const N of [2, 3, 4]) { const w3 = {}; for (const f of ['season' + N, 'season']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', f + '.js'), 'utf8'), { window: w3, location: { search: '' } }); { const o = { seasonNext: w3.seasonNext }; vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public/season.js'), 'utf8'), { window: o, location: { search: '?solo=1&story=2' } }); assert.strictEqual(o.season.eps[0][1], S.eps[0][1], '스토리 모드는 언제나 시즌 1 이야기'); } const T = w3.season, has = k => /^season\d/.test(k) ? assert(fs.existsSync(path.join(__dirname, 'public/art', k + '.webp')), k) : T.pics.includes(k) ? assert(fs.existsSync(path.join(__dirname, 'public/art', `season${N}-${k}.webp`)), k) : pic(k);
     for (const c of chars) assert(T.says[c]?.trim(), `시즌 ${N} 한마디가 없는 캐릭터 ` + c); assert.deepStrictEqual(Object.keys(T.map).sort(), Object.keys(MAPS1).filter(m => !(MAPS1[m].from > Date.parse([0, 0, '2026-12-30', '2027-01-06', '2027-01-13'][N] + 'T00:00:00+09:00'))).sort(), '그 시즌에 열린 맵마다 한 줄'); assert.strictEqual(T.eps.length, 6); assert.notStrictEqual(T.name, S.name); assert(T.last && fs.existsSync(path.join(__dirname, 'public/art', `season${N}-city.webp`)));
     for (const k of [...T.scenes, ...T.cast, ...T.pics]) has(k); for (const [m, t, say] of T.eps) { has(m); for (const [who, line, act, to, look = ''] of say) { assert(['', 'letter', 'diary', 'file', 'radio', 'night', 'photo'].includes(look) && (look !== 'photo' || to) && line.trim() && (!who || chars.includes(who) || T.names[who]) && (!act || ['dark', 'light', 'shake', 'knock', 'tick', 'breath'].includes(act)), t + ': ' + line); if (who) has(who); if (to) has(to); } }
     if (w3.seasonNext.cuts) { assert(fs.existsSync(path.join(__dirname, 'public', w3.seasonNext.film))); let z = 0, f = 0; for (const [a, b, at] of w3.seasonNext.cuts) { assert(a >= z && b > a && b <= T.LEN && Math.abs(at - f) < .01, '예고편 필름 자리 ' + a); z = b; f = at + b - a; } const [p, , at] = w3.seasonNext.cuts[1]; assert(T.frameAt(p + 1)[0] > at && !T.frameAt(5)[1]); }

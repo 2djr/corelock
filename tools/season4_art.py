@@ -1,6 +1,7 @@
 """시즌 4 그림을 만든다: public/art/season4-*.webp, full-sumbi, season-sumbi, season-trident, card-tide(-b), card-breath(-b), card-sumbi, 15.webp(숨비 얼굴)
+asleep은 여기서 안 만든다: 원화 잠든-고래섬을 1280x720 webp로 줄여 넣었다
 필요한 것: numpy pillow scipy. python3 tools/season4_art.py <원화 폴더: 대표 마른-항구 고래-섬 고래의-심장 비 숨비 고래(자홍 배경) 배너-바다 배너-숨 총-검정 총-하양>
-dawn(0번)과 haru(하루) 전신은 시즌 3의 그림을 그대로 쓴다"""
+dawn(0번) 전신은 시즌 3의 그림을 그대로 쓴다"""
 import os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -44,7 +45,7 @@ tall = lambda im, h: im.resize((round(im.width * h / im.height), h), Image.LANCZ
 man = src('숨비'); cut = figure(man); save(tall(cut, 1100), 'sumbi', 84, alpha_quality=85); q = cut.crop((0, 0, cut.width, round(cut.height * .62))); o = Image.new('RGBA', (q.width, round(q.height * 1.14))); o.paste(q, (0, o.height - q.height)); out(tall(o, 600), 'season-sumbi', 82, alpha_quality=85)  # 시즌 패스 칸: 위에 '받기' 띠가 덮이는 만큼 비운다
 full = Image.new('RGB', (398, 797), man.getpixel((6, 6))); t = tall(cut, 765); t = tall(cut, int(765 * min(1, 382 / t.width))); full.paste(t, ((398 - t.width) // 2, 797 - 12 - t.height), t); out(full, 'full-sumbi', 90)
 
-for n in 'dawn', 'haru': Image.open(f'{ART}/season3-{n}.webp').save(f'{ART}/season4-{n}.webp', quality=84, method=6)
+for n in 'dawn',: Image.open(f'{ART}/season3-{n}.webp').save(f'{ART}/season4-{n}.webp', quality=84, method=6)
 for n, f in ('tide', '배너-바다'), ('breath', '배너-숨'):  # 프로필 배너 800x250
     im = src(f); h = round(im.width * 250 / 800); o = (im.height - h) // 2; im = im.crop((0, o, im.width, o + h)).resize((800, 250), Image.LANCZOS); out(im, 'card-' + n, 84)
     q = arr(im.resize((400, 125), Image.LANCZOS)); lum = q.max(-1); lo, hi = np.percentile(lum, (72, 97)); out(pic(np.dstack([q, ndi.gaussian_filter(np.clip((lum - lo) / (hi - lo + .01), 0, 1), 1.2) * .8])), f'card-{n}-b', 80, alpha_quality=80)  # 위에 겹쳐 일렁이는 밝은 물빛
