@@ -422,6 +422,10 @@ body.touch #labhit{right:auto;left:184px;top:214px;width:190px;padding:5px 9px;f
 #labSk{position:sticky;top:-26px;z-index:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:0 0 16px;padding:12px 0;background:#051720}#labSk button{padding:10px 13px;text-align:left;font-size:13.5px;line-height:1.4;color:#c3d3da;border-color:#ff8a7a88;word-break:keep-all}#labSk b{display:block;font-size:17px;color:#fff}@media (max-height:560px){#labSk{grid-template-columns:repeat(4,1fr)}#labSk small{display:none}#labSk button{min-height:48px;padding:6px 10px}}
 #touch .bend{width:72px;height:72px;background:#ffd166;color:#1c1500;font-weight:700;z-index:6}body:not(.bend) #touch .bend,body:not(.car) #touch .dd{display:none}
 body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labshot{right:auto;left:184px;top:214px;width:190px;padding:5px 9px}body.touch #labshot b{font-size:15px}
+/* 역전 불꽃: 점수판 바로 아래. 라운드 승리 띠(가운데 위)와 겹치지 않는다 */
+#rally{position:fixed;left:0;right:0;top:max(62px,min(100px,50vh - 200px));z-index:4;pointer-events:none;visibility:hidden;color:#fff;text-align:center;opacity:0;transition:opacity .3s,visibility .3s}#rally.on{visibility:visible;opacity:1}#rally.up{top:60px}
+#rally h2{margin:0;font-size:clamp(28px,5.4vh,46px);line-height:1.1;font-weight:900;letter-spacing:.06em;background:linear-gradient(180deg,#fff6cf 12%,#ffc23d 46%,#ff5a14 88%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #3a0d02) drop-shadow(0 0 14px #ff5a14)}#rally.on h2{animation:ftWord .42s cubic-bezier(.2,.9,.25,1) both}
+#rally p{margin:3px 0 0;font-size:clamp(14px,2.3vh,19px);font-weight:800;text-shadow:0 1px 3px #000,0 0 8px #000}@media(prefers-reduced-motion:reduce){#rally.on h2{animation-name:ftFade}}
 /* 에이스와 클러치: 문장(feat.js)은 화면 위쪽 32% 자리에, 글자와 그 사람의 카드는 그 아래에 */
 #feat{position:fixed;inset:0;pointer-events:none;display:none;z-index:4;color:#fff;text-align:center;--c:#ffd166;--g:linear-gradient(180deg,#fffbe6 18%,#ffd977 46%,#c9780f 54%,#ffe9a6 86%)}#feat.on{display:block;animation:ftOut .35s calc(var(--life) - .35s) both}
 #feat.k2{--c:#74f0ff;--g:linear-gradient(180deg,#fff 18%,#b6f8ff 46%,#2399b4 54%,#dcfdff 86%)}
@@ -486,7 +490,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <canvas id="c"></canvas><div id="gloom"></div><canvas id="h"></canvas>
 <div id="pcards" aria-hidden="true"></div><div id="won" role="status"><small></small><b></b></div>
 <div id="fin"><i></i><div><b>마무리</b><p><span id="finName"></span><em id="finSkin"></em></p></div></div>
-<div id="feat" role="status"></div>
+<div id="feat" role="status"></div><div id="rally" role="status"></div>
 <div id="touch">
   <div id="stick"><i></i></div>
   <button class="big" data-k="fire" style="right:30px;bottom:150px">사격</button>
@@ -668,6 +672,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <script>if (/[?&]solo=1/.test(location.search)) document.write('<script src="rules.js"><\/script>'); // AI와 연습: 규칙을 브라우저로 받아 서버 없이 혼자 돌린다 (다른 방에 영향 없음)</script>
 <script defer src="cards.js"></script>
 <script defer src="feat.js"></script>
+<script defer src="rally.js"></script>
 <script defer src="season.js"></script>
 <script defer src="story.js"></script>
 <script defer src="bios.js"></script>
@@ -4392,7 +4397,7 @@ function warmGuns() { // 느린 기기는 총 하나를 처음 굽는 데 0.1초
   for (const [w, k, c] of [['knife', bag.eq.knife || 0, my.c], ...all.filter(o => o.t === my.t && GUNX[o.w]).map(o => [o.w, k0(o), o.c])]) if (!heldCache.has(c + w + k)) { prime(heldGun(w, k, c)); gunAt = performance.now() + 120; return true; }
   return false;
 }
-function warmModels() { if (!warpTex && S.roster.some(o => o.c === 'nacre')) drawWarp(0, 0); warmKit(); if (S.ph === 'prep') FEAT.warm(renderer.domElement.width, renderer.domElement.height); if (primes.length && performance.now() > primeAt) return drawPrimes(); const fks = [...[...others.values(), S.my || {}].map(q => q.sk), ...S.kn || []].filter(k => SKINS[k - 1]?.t > 1), zf = fks.find(k => grows(k) && !zeroSky(k).warm), ap = fks.find(k => SKINS[k - 1].t === 5 && !APEX.warm(SKINS[k - 1].deco, scene, camera)), low = fks.filter(k => SKINS[k - 1].t < 5), fk = low.find(k => !finCache.has(k)); for (const k of low) { const p = PUPS[SKINS[k - 1].n]; if (p?.form && S.ph !== 'lobby') formTex(p.form); const x = 'x_' + SKINS[k - 1].deco; if (SND[x] && !(x in SB)) bakeApex(SKINS[k - 1].deco, 0); } if (S.ph !== 'lobby' && zf) { const z = zeroSky(zf); z.warm = 1; bakeApex(SKINS[zf - 1].deco); return warmHour(zf); } if (S.ph !== 'lobby' && ap) { bakeApex(SKINS[ap - 1].deco); return; } if (S.ph !== 'lobby' && fk && low.filter(k => finCache.has(k)).length < FINS_KEPT) { flareGeo(fk); return prime(finModel(fk).root, ...finModel(fk).q?.warm || [], killDust(fk, 0), ...PET[SKINS[fk - 1].deco] ? [spiritOf(fk)] : []); } const sk = [bag.eq.knife, S.my?.sk].find(k => SHOWS[SKINS[k - 1]?.n] && !shows.has(k)); if (S.ph !== 'lobby' && sk) return prime(showOf(sk).root, ...showOf(sk).q.warm || []); if (warmGuns()) return; const o = S.roster && S.roster.find(o => o.t != null && SUIT[o.c] && !bakedModels[o.c + hue(o.t)]); if (o) bakedModel(o.c, hue(o.t)); else if (!compiled && models.size) { compiled = true; fxWarm(); renderer.render(scene, camera); } } // 셰이더도 미리 준비한다
+function warmModels() { if (!warpTex && S.roster.some(o => o.c === 'nacre')) drawWarp(0, 0); warmKit(); if (S.ph === 'prep') { FEAT.warm(renderer.domElement.width, renderer.domElement.height); if (!RALLY.hot) { RALLY.hot = 1; RALLY.draw(0, 0, 1, 1); } } if (primes.length && performance.now() > primeAt) return drawPrimes(); const fks = [...[...others.values(), S.my || {}].map(q => q.sk), ...S.kn || []].filter(k => SKINS[k - 1]?.t > 1), zf = fks.find(k => grows(k) && !zeroSky(k).warm), ap = fks.find(k => SKINS[k - 1].t === 5 && !APEX.warm(SKINS[k - 1].deco, scene, camera)), low = fks.filter(k => SKINS[k - 1].t < 5), fk = low.find(k => !finCache.has(k)); for (const k of low) { const p = PUPS[SKINS[k - 1].n]; if (p?.form && S.ph !== 'lobby') formTex(p.form); const x = 'x_' + SKINS[k - 1].deco; if (SND[x] && !(x in SB)) bakeApex(SKINS[k - 1].deco, 0); } if (S.ph !== 'lobby' && zf) { const z = zeroSky(zf); z.warm = 1; bakeApex(SKINS[zf - 1].deco); return warmHour(zf); } if (S.ph !== 'lobby' && ap) { bakeApex(SKINS[ap - 1].deco); return; } if (S.ph !== 'lobby' && fk && low.filter(k => finCache.has(k)).length < FINS_KEPT) { flareGeo(fk); return prime(finModel(fk).root, ...finModel(fk).q?.warm || [], killDust(fk, 0), ...PET[SKINS[fk - 1].deco] ? [spiritOf(fk)] : []); } const sk = [bag.eq.knife, S.my?.sk].find(k => SHOWS[SKINS[k - 1]?.n] && !shows.has(k)); if (S.ph !== 'lobby' && sk) return prime(showOf(sk).root, ...showOf(sk).q.warm || []); if (warmGuns()) return; const o = S.roster && S.roster.find(o => o.t != null && SUIT[o.c] && !bakedModels[o.c + hue(o.t)]); if (o) bakedModel(o.c, hue(o.t)); else if (!compiled && models.size) { compiled = true; fxWarm(); renderer.render(scene, camera); } } // 셰이더도 미리 준비한다
 const G = (d, s) => Math.exp(-(d * d) / (s * s)), mixN = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const lin3s = {}, lin3 = c => lin3s[c] || (lin3s[c] = new THREE.Color(c)); // 정점 색은 선형 값으로 섞는다
 const curve = pts => new THREE.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : new THREE.Vector3(...p)));
@@ -5260,6 +5265,7 @@ function apply(r) {
       fx.push({ v: ['kfx', ...e.v], t: now }); const n0 = s.snd || [520 + e.v[2] * 30, 780 + e.v[2] * 30, 'triangle'], p = { x: e.v[0], y: e.v[1] }, v = Math.max(0, 1 - dist(me, p) / 900); if (s.t === 5) cry(e.v[2], .35 * v, panOf(p)); for (let i = 0; i < 1 + Math.min(3, s.t); i++) chime(n0[0] * (1 + i * .3), (.35 + s.t * .08) * v, panOf(p), i * .07); } continue; } // 스킨 처치 효과
     if (e.t === 'fin') { startFin(e.v); continue; } // 막킬
     if (e.t === 'feat') { if (!tut && !SAGA) featQ = { v: e.v, t: now }; continue; } // 에이스, 클러치
+    if (e.t === 'rally') { if (!tut && !SAGA) rally = { v: e.v, t: now, at: 0 }; continue; } // 역전 불꽃
     if (e.t === 'work') { workSound(e.by, e.v); continue; }
     if (e.t === 'mark') { showMark(e.v[0], e.v[1]); continue; }
     if (e.t === 'decoy') { decoys.push({ x: e.v[0], y: e.v[1], a: e.v[2], team: e.v[3], c: e.v[4], t: now, id: 'd' + e.v[5] }); continue; }
@@ -6701,6 +6707,7 @@ const SND = {
   // 라운드와 장치
   shard: [1, 'hall', 0.2, 1.4, 0.24, k => { k.f(0, 0.5, 0.7, 988, 2.76, 2.2); k.o(0, 0.4, 0.3, 2960); k.n(0, 0.02, 0.6, 'highpass', 3200); k.hit(0, 0.7, 95, 0.14); k.spk(0.02, 0.35, 0.16, 7, 3000, 8000); }], // 에이스와 클러치: 조각 하나가 부딪는 소리. 갈수록 높게 튼다
   ace: [3, 'hall', 0.36, 1.5, 0.3, k => { k.wh(0, 0.2, 0.6, 500, 6000, 1); k.boom(0.16, 0.6, 0.8); for (const s of [3, 7, 10, 15]) k.saw(0.16, 1.5, 0.34, NT(s - 12), NT(s - 12), 5200, 700, 0.008); k.bell(0.18, 0.5, [NT(3), NT(10), NT(15), NT(19), NT(22)], 1.2, 0.09); k.ah(0.2, 2, 0.5, [NT(-9), NT(-2), NT(3)], 0.15, 1.1); k.spk(0.3, 1.5, 0.12, 26); }],
+  rally: [2.6, 'hall', 0.34, 1.5, 0.28, k => { k.wh(0, 0.6, 1.1, 300, 4200, 0.9); k.boom(0.34, 0.8, 0.7); k.crk(0.36, 1.9, 0.5, 46, 900, 5200); for (const [t, s] of [[0.34, 0], [0.52, 7], [0.72, 12]]) k.saw(t, t > 0.7 ? 1.5 : 0.4, 0.36, NT(s - 9), NT(s - 9), 4600, 600, 0.006); k.bell(0.72, 0.4, [NT(3), NT(10), NT(15)], 1.2, 0.05); }], // 역전 불꽃: 확 붙는 불과 올라가는 세 음
   clutch: [2.8, 'hall', 0.34, 1.5, 0.3, k => { k.wh(0, 0.18, 0.6, 5000, 500, 1); k.clk(0.12, 1.2, 1500); k.clk(0.17, 1, 1100); k.hit(0.16, 1.1, 58, 0.5); for (const s of [0, 7, 12]) k.saw(0.16, 1.4, 0.34, NT(s - 14), NT(s - 14), 3600, 420, 0.008); k.bell(0.24, 0.5, [NT(10), NT(17), NT(22)], 1.3, 0.16); k.pad(0.2, 1.9, 0.4, [NT(-14), NT(-7), NT(-2), NT(2)], 0.08, 2600); }],
   round: [1.8, 'hall', 0.3, 1.5, 0.27, k => { k.hit(0, 1, 60, 0.4); k.saw(0, 0.9, 0.5, NT(-12), NT(-12), 3000, 300, 0.005); k.saw(0.18, 1, 0.5, NT(-5), NT(-5), 3400, 300, 0.005); k.bell(0.18, 0.3, [NT(7), NT(12)], 0.8, 0.02); }],
   win: [3, 'hall', 0.35, 1.3, 0.28, k => { for (const [t, s] of [[0, 0], [0.16, 4], [0.32, 7], [0.5, 12]]) { k.saw(t, t > 0.4 ? 1.5 : 0.35, 0.4, NT(s - 9), NT(s - 9), 4200, 600, 0.006); k.bell(t, 0.3, [NT(s + 3)], 0.9); } k.hit(0.5, 1, 65, 0.4); k.pad(0.5, 1.8, 0.5, [NT(-9), NT(-5), NT(-2), NT(3)], 0.03, 3000); k.spk(0.55, 1.2, 0.1, 18); }],
@@ -7100,7 +7107,7 @@ function worldSound(now) { // 서버에서 새 상태가 올 때마다: 새로 �
     const won = seeing() ? true : !my || my.t == null ? null : (S.msg || '').startsWith(teamCall(my.t) + ' '), /* 관전하는 화면에서는 어느 팀이 이겨도 이긴 소리 */ mine = won && !seeing(), boom = /폭발/.test(S.msg || '');
     if (S.ph === 'live' && phWas === 'prep') play('round', 0.8);
     if (S.ph === 'planted' && S.dev) play('planted', devVol(S.dev), panOf(S.dev));
-    if (S.ph === 'end') { const d = devWas || me; if (phWas === 'planted' && /해체/.test(S.msg || '')) play('defused', devVol(d), panOf(d)); if (boom) play('blast', Math.max(0.35, devVol(d)), panOf(d)); if (won != null) { if (!(featQ && !finNow)) play(won ? 'win' : 'lose', 0.6, 0, { at: phWas === 'planted' ? 2 : 0.6, rate: 1.12 }); if (mine) CHAMP.win(); } }
+    if (S.ph === 'end') { const d = devWas || me; if (phWas === 'planted' && /해체/.test(S.msg || '')) play('defused', devVol(d), panOf(d)); if (boom) play('blast', Math.max(0.35, devVol(d)), panOf(d)); if (won != null) { if (!((featQ || won && rally) && !finNow)) play(won ? 'win' : 'lose', 0.6, 0, { at: phWas === 'planted' ? 2 : 0.6, rate: 1.12 }); if (mine) CHAMP.win(); } }
     if (S.ph === 'over' && won != null) { play(won ? 'win' : 'lose', 1, 0, { rate: 0.94 }); if (mine) CHAMP.win(); }
   }
   for (const [id, w] of works) { const q = others.get(id); if (!q || S.ph !== w.ph || Math.hypot(q.tx - w.x, q.ty - w.y) > 25) { w.s?.stop(); works.delete(id); } } // 하다가 죽거나 자리를 뜨면 끊긴다
@@ -7243,6 +7250,17 @@ function featShow(now) {
   el.className = ''; el.replaceChildren(); add('h2', ['', '에이스', '클러치', '에이스 클러치'][kind]); const p = add('p', ''); nameIn(p, o); const em = document.createElement('em'); em.textContent = [kind & 1 && ` 혼자서 ${n}명 모두 처치`, kind > 1 && ` 1 대 ${vs} 승리`].filter(Boolean).join(' ·'); p.append(em); el.append(cardOf(o, true, CHARS[o.c].name));
   el.style.setProperty('--b', b + 's'); el.style.setProperty('--life', FEAT.len(featNow.n) + 's'); void el.offsetWidth; el.className = 'on k' + kind;
   for (let i = 0; i < featNow.n; i++) play('shard', .75, 0, { at: FEAT.hitAt(i), rate: 2 ** ([0, 2, 4, 7, 9][i + 5 - featNow.n] / 12) }); play(kind & 1 ? 'ace' : 'clutch', .98, 0, { at: b - .16 }); if (kind === 3) play('clutch', .45, 0, { at: b - .16 });
+}
+// 역전 불꽃: 크게 뒤지던 팀이 동점을 만들면 서버가 알린다(rally). 그 팀 모두의 발밑이 다음 라운드가 시작될 때까지 타오르고(fxPersist), 글자는 마무리와 에이스가 끝난 뒤에 나온다
+const RALLY_MS = 3300; let rally = null; // { v: [팀, 뒤졌던 점수, 지금 점수], t: 알려 온 때, at: 글자가 나온 때 }
+const ablaze = t => !!rally && rally.v[0] === t; // 교전 중에는 켜지지 않는다: 불빛이 자리를 들키게 하면 안 된다
+function rallyShow(now) {
+  if (rally && S.ph !== 'end' && S.ph !== 'prep') { rally = null; $('rally').className = ''; } if (!rally) return;
+  const [t, gap, sc] = rally.v, el = $('rally');
+  if (!rally.at) { if (now - rally.t < 500 || finNow || featQ || featNow) return;
+    rally.at = now; el.replaceChildren(tag('h2', '', '역전 불꽃'), tag('p', '', `${sideName(t)} · ${gap}점 차를 따라잡아 ${sc} : ${sc}`)); play('rally', .9); }
+  const T = (now - rally.at) / 1000; if (T * 1000 > RALLY_MS) { el.className = ''; return; } el.className = S.ph === 'prep' ? 'on up' : 'on'; // 준비 시간에는 상점 창 위로 올라간다
+  if (S.my?.t === t || seeing()) RALLY.draw(Math.min(1, T / .35) * Math.min(1, (RALLY_MS / 1000 - T) / .9), now / 1000, renderer.domElement.width, renderer.domElement.height); // 화면 가장자리의 불은 따라잡은 팀과 관전자에게만
 }
 // 신화의 무기고와 뽑기 뒤에 펼치는 하늘: [위에서 아래로 네 색, 안개, 구름빛]
 const SKY = {
@@ -7490,6 +7508,7 @@ const fbm = (x, y, w) => (vnoise(x, y, w) * 8 + vnoise(x * 2, y * 2, w * 2) * 4 
 function dataTex(n, f, wrap) { const d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = f(x, y), i = (y * n + x) * 4; d[i] = Math.max(0, Math.min(255, v[0] * 255)); d[i + 1] = Math.max(0, Math.min(255, v[1] * 255)); d[i + 3] = 255; }
   const t = new THREE.DataTexture(d, n, n); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; }
 const fxNoise = dataTex(128, (x, y) => [(fbm(x / 32, y / 32, 4) - .5) * 1.5 + .5, (fbm(x / 16 + 9, y / 16 + 5, 8) - .5) * 1.5 + .5], true); // 사방으로 이어지는 잡음 두 겹
+const RALLY = window.rallyKit(THREE, renderer, fxNoise);
 // 입자 모양 16칸 한 장. 칸마다 [진하기, 뜨거운 정도(가운데 흰빛이나 밝은 면)]. x, y는 -1~1
 const clip = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, sstep = (a, b, v) => { v = clip((v - a) / (b - a)); return v * v * (3 - 2 * v); };
 const VXK = {
@@ -8241,7 +8260,8 @@ function fxPersist(dt, now, my) { // 계속 있는 것들의 입자: 장판, 연
   M.ref = me.z;
   for (const q of others.values()) { if (!q.vis || q.covered) continue; const at = { x: q.x, y: q.y, h: q.z - fl0(q.x, q.y) + 3 };
     if (q.spd > 300) { const n = rate(50, dt); if (n) emit('spark', n, { ...at, hr: 34, r: 8, vx: -Math.cos(q.a) * 40, vy: -Math.sin(q.a) * 40, life: [.2, .4], s: [3, 1], c: HUE[q.c] || ['#ffffff'], st: 2 }); } // 돌진하는 사람 뒤의 빛
-    if (!q.fl && !q.au) continue; const P = (k, n, o) => { const m = rate(n, dt); if (m) emit(k, m, { ...at, out: false, ...o }); };
+    const hot = ablaze(q.t); if (!q.fl && !q.au && !hot) continue; const P = (k, n, o) => { const m = rate(n, dt); if (m) emit(k, m, { ...at, out: false, ...o }); };
+    if (hot) { P('flame', 30, { r: 13, edge: 1, up: [34, 78], life: [.35, .7], s: [8, 3], c: ['#ff7a1f', '#ffb02e', '#ff5414'], v: 5 }); P('spark', 9, { hr: 34, r: 12, up: [50, 120], life: [.5, .9], s: [1.5, .7], c: ['#ffd27a'], v: 16, st: 1 }); } // 역전 불꽃
     if (q.au) { if (now > q.au.end || q.au.key === 'howser2' && q.spd > 40 || q.au.key === 'hawk1' && q.shotT > q.au.end - 8000) q.au = null; else BUFFX[q.au.key][1](P, { x: q.x + Math.cos(q.a) * 20, y: q.y + Math.sin(q.a) * 20, h: at.h + 23 }); }
     if (q.fl & FL.brn) { P('flame', 26, { h: at.h + 5, hr: 24, r: 6, up: [30, 60], life: [.3, .5], s: [9, 5], c: ['#ff7a1f', '#ffa02e'] }); P('spark', 8, { hr: 30, r: 7, up: [60, 130], life: [.3, .6], s: [1.4, .8], c: ['#ffd27a'], v: 20, st: 1 }); }
     if (q.fl & FL.und) P('spark', 18, { r: 12, edge: 1, up: [60, 130], life: [.35, .7], s: [2, 1], c: ['#ffa62e', '#ffe9b8'], st: 1.8 });
@@ -9037,7 +9057,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   mapGroup.userData.sortWalls?.(camera.position); VX.flush();
   if (apexT(now)) APEX.lean = leanEffects, APEX.draw(finNow, apexT(now), scene, camera); else if (finNow?.sky) hourDraw(finNow, Math.max(.001, hourT)); else renderer.render(scene, camera);
   warpK += ((alive && S.kit?.warp ? 1 : 0) - warpK) * (1 - Math.exp(-dt * 7)); if (warpK > .02) drawWarp(warpK, now / 1000);
-  featShow(now); if (featNow) FEAT.draw(featNow.kind, featNow.n, (now - featNow.t) / 1000, renderer.domElement.width, renderer.domElement.height);
+  rallyShow(now); featShow(now); if (featNow) FEAT.draw(featNow.kind, featNow.n, (now - featNow.t) / 1000, renderer.domElement.width, renderer.domElement.height);
 
   // ---- HUD (2D 캔버스를 위에 겹침) ----
   const CW = hud.width, CH = hud.height;
