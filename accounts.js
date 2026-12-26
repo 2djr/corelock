@@ -118,7 +118,7 @@ function accounts(store, live) {
         b.so = [day, k + 1, now]; b.c = Math.min(1e7, b.c + SOLO); got = [];
       });
       if (!got) throw refuse(400, '코어가 모자라거나 이미 받은 것입니다.');
-      if (live && d.op === 'solo') await season({ id, w: 0, pw: 1 }); // 연습전에서 이긴 것도 시즌 승리. 코어와 같은 한도(2분에 한 번, 하루 30번)
+      if (live && d.op === 'solo') await season({ id, w: 0, pw: 1 }); // 연습전에서 이긴 것도 시즌 승리. 2분에 한 번, 하루 다섯 번까지(pass.js AI_DAY)
       return { got, bag: await full(id, b) };
     },
     async rateOf(id) { return (await store.rankOf(id))?.rt ?? M.START; },
