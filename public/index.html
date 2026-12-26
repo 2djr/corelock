@@ -400,17 +400,18 @@
 #won{position:fixed;top:calc(21vh + 52px);left:14px;z-index:5;min-width:210px;padding:9px 20px 11px 14px;background:#0a1c27ee;border-left:5px solid var(--c);color:#fff;pointer-events:none;visibility:hidden;transform:translateX(-40px);opacity:0;transition:transform .3s,opacity .3s,visibility .3s}#won.on{visibility:visible;transform:none;opacity:1}body:not(.play) #won{top:auto;bottom:16px}@media(max-width:1200px){body.play #won{top:auto;bottom:130px}}#won.rival{padding:14px 34px 16px 18px;border-left-width:8px;background:linear-gradient(90deg,#5a2608f2,#0a1c27ee)}#won.rival b{font-size:30px}#won.rival small{color:#ffd9b8;font-size:15px}#won small{display:block;font-size:13px;color:#a0beca;font-weight:700}#won b{display:block;white-space:nowrap;font-size:20px;font-weight:900;color:var(--c)}#panel #cardGrid .worn .word{background:#17474d}
 #panel #mineCard{width:min(100%,420px);margin:6px 0 12px}
 body.posing :is(#touch,#tv .side,#tv .card,#tv .bar,#tv .feed){visibility:hidden}
-#pcards{position:fixed;inset:0;z-index:4;pointer-events:none;display:none;color:#fff}#pcards.line,#pcards.kill,#pcards.mvp{display:block}#pcards .cap{font-weight:900;text-shadow:0 1px 4px #000}
+#pcards{position:fixed;inset:0;z-index:4;pointer-events:none;display:none;color:#fff}#pcards.line,#pcards.kill,#pcards.best,#pcards.mvp{display:block}#pcards .cap{font-weight:900;text-shadow:0 1px 4px #000}
 #pcards.line{background:linear-gradient(90deg,#03101bd9,#03101b80 50%,#03101bd9),var(--map) center/cover,#03101b;animation:pcRoom var(--life) both}
 #pcards .side{position:absolute;top:50%;width:min(40vw,calc((100vh - 170px)*.6));display:flex;flex-direction:column;gap:1.2vh;transform:translateY(-50%)}#pcards .side.l{left:max(4vw,calc(50vw - 95vh))}#pcards .side.r{right:max(4vw,calc(50vw - 95vh))}
 #pcards .side .cap{font-size:clamp(15px,3vh,26px);border-bottom:3px solid var(--c);padding-bottom:.6vh;color:var(--c)}#pcards .side.r .cap{text-align:right}
 #pcards .side>div{animation:pcIn .55s calc(.15s + var(--i)*.13s) cubic-bezier(.2,.9,.25,1) both;--x:-60vw}#pcards .side.r>div{--x:60vw}#pcards .me{box-shadow:0 0 0 3px #fff}#pcards .rival{box-shadow:0 0 0 3px #ff9440}#pcards .rival em{background:#ff9440;color:#1d0d02}
 #pcards .vs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-weight:900}#pcards .vs b{display:block;font-size:clamp(34px,9vh,92px);line-height:1;animation:finWord .5s .5s both}#pcards .vs span{font-size:clamp(20px,4.4vh,40px);color:#ffd166;white-space:nowrap;text-shadow:0 2px 10px #000}
 #pcards.kill>div{position:absolute;left:50%;bottom:142px;width:min(420px,56vw,64vh);margin-left:max(-210px,-28vw,-32vh);animation:pcUp var(--life) .25s both}#pcards.kill .cap{font-size:15px;color:#ff9a9a;padding-bottom:5px}
+#pcards.best>div{position:absolute;left:50%;top:calc(50vh + 14px);width:min(720px,60vw,72vh);transform:translateX(-50%);text-align:center;animation:pcBest var(--life) both}#pcards.best .cap{font-size:clamp(20px,4vh,34px);color:#ffd166;padding-bottom:.8vh}#pcards.best p.did{margin:1vh 0 0;font-size:clamp(14px,2.6vh,22px);font-weight:800;text-shadow:0 1px 4px #000,0 0 10px #000}
 #pcards.mvp>div{position:absolute;left:50%;bottom:calc(50vh + 196px);width:min(520px,60vw,calc((50vh - 280px)*3.2));transform:translateX(-50%);animation:pcMvp .6s both}
-@keyframes pcRoom{0%{opacity:0}5%,91%{opacity:1}100%{opacity:0}}@keyframes pcIn{from{transform:translateX(var(--x));opacity:0}}@keyframes pcUp{0%{transform:translateY(50px);opacity:0}7%,92%{transform:none;opacity:1}100%{opacity:0}}@keyframes pcMvp{from{transform:translateX(-50%) scale(1.5);opacity:0}}
-@media(max-width:900px){.desk{grid-template-columns:1fr}#cardGrid,#titleGr:not([hidden])+#cardGrid{height:auto;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}@media(max-height:640px){#pcards.mvp{display:none}#pcards.kill>div{bottom:118px}}
-@media(prefers-reduced-motion:reduce){.pc.live *{animation:none!important}#pcards .side>div,#pcards .vs b,#pcards.mvp>div{animation:none}}
+@keyframes pcRoom{0%{opacity:0}5%,91%{opacity:1}100%{opacity:0}}@keyframes pcIn{from{transform:translateX(var(--x));opacity:0}}@keyframes pcUp{0%{transform:translateY(50px);opacity:0}7%,92%{transform:none;opacity:1}100%{opacity:0}}@keyframes pcBest{0%{transform:translateX(-50%) scale(1.35);opacity:0}9%,91%{transform:translateX(-50%);opacity:1}100%{transform:translateX(-50%);opacity:0}}@keyframes pcMvp{from{transform:translateX(-50%) scale(1.5);opacity:0}}
+@media(max-width:900px){.desk{grid-template-columns:1fr}#cardGrid,#titleGr:not([hidden])+#cardGrid{height:auto;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}@media(max-height:500px){#pcards.best p.did{display:none}}@media(max-height:640px){#pcards.mvp{display:none}#pcards.kill>div{bottom:118px}}
+@media(prefers-reduced-motion:reduce){.pc.live *{animation:none!important}#pcards .side>div,#pcards .vs b,#pcards.mvp>div{animation:none}#pcards.best>div{animation-name:pcRoom}}
 /* 막킬: 이름표와 화면 가장자리 빛 */
 #fin{position:fixed;inset:0;pointer-events:none;display:none;z-index:4;color:#fff;text-align:center}
 #fin.on{display:block}
@@ -5343,6 +5344,7 @@ function apply(r) {
       fx.push({ v: ['kfx', ...e.v], t: now }); const n0 = s.snd || [520 + e.v[2] * 30, 780 + e.v[2] * 30, 'triangle'], p = { x: e.v[0], y: e.v[1] }, v = Math.max(0, 1 - dist(me, p) / 900); if (s.t === 5) cry(e.v[2], .35 * v, panOf(p)); for (let i = 0; i < 1 + Math.min(3, s.t); i++) chime(n0[0] * (1 + i * .3), (.35 + s.t * .08) * v, panOf(p), i * .07); } continue; } // 스킨 처치 효과
     if (e.t === 'fin') { startFin(e.v); continue; } // 막킬
     if (e.t === 'last') { if (!tut && !SAGA) lastQ = { v: e.v, t: now }; continue; } // 결승점
+    if (e.t === 'best') { if (!tut && !SAGA) bestQ = { v: e.v, t: now }; continue; } // 라운드 최고 선수
     if (e.t === 'feat') { if (!tut && !SAGA) { featQ = { v: e.v, t: now }; $('spree').className = ''; } continue; } // 에이스, 클러치
     if (e.t === 'bounty') { if (e.v[0] === myId) { prize = { v: e.v[1], t: now }; [784, 1175].forEach((f, i) => chime(f, .7, 0, i * .09)); } continue; } // 내가 현상금을 받았다
     if (e.t === 'spree') { if (!tut && !SAGA && !LAB) spreeShow(e.v, now); continue; } // 첫 킬, 연속 킬, 복수
@@ -6001,7 +6003,7 @@ $('pickB').onclick = async () => {
   loadBag(); bag[tab === 'c' ? 'cd' : 'tt'] = k; saveBag(); sendSkins(); recUI();
 };
 // 경기 중의 카드: 1라운드 시작에 두 팀, 쓰러지면 나를 잡은 상대, 경기가 끝나면 최우수 선수
-const LINE_MS = 5000, KILL_MS = 5200, picSeen = new Set(); let cardPh = '', lineEnd = 0, killBy = null, cardOff = 0;
+const LINE_MS = 5000, KILL_MS = 5200, BEST_MS = 3200, picSeen = new Set(); let bestQ = null, cardPh = '', lineEnd = 0, killBy = null, cardOff = 0;
 const bestOf = () => S.roster.filter(o => o.t != null).sort((p, q) => q.k - p.k || q.as - p.as || p.d - q.d)[0];
 function showCards(mode, life, ...kids) { const el = $('pcards'); el.className = ''; el.replaceChildren(...kids); if (!mode) return; el.style.setProperty('--life', life + 'ms'); void el.offsetWidth; el.className = mode; cardOff = life ? performance.now() + life + 300 : Infinity; }
 const labeled = (label, card) => { const d = document.createElement('div'), c = document.createElement('div'); c.className = 'cap'; c.textContent = label; d.append(c, card); return d; };
@@ -6039,9 +6041,18 @@ function countTick(r, now) {
   const rv = S.my && S.riv; // 라이벌을 쓰러뜨렸다: 다른 알림보다 먼저 뜬다
   if (rv && rivWas?.[0] === rv[0] && rivWas[3] === myId && rv[1] > rivWas[1]) { const o = S.roster.find(o => o.id === rv[0]); if (o) wonQ.unshift({ rv: rv[1] > rv[2] && rivWas[1] <= rivWas[2] ? '라이벌을 넘어섰습니다!' : '라이벌 격파!', sub: `${o.n} · 상대 전적 ${vsText(rv)}` }); }
   rivWas = rv ? [...rv, myId] : null;
-  if (now > wonOff && !$('reveal').classList.contains('open') && !finNow && !featQ && !featNow && !lastQ && (wonQ.length || wonOff)) { const o = wonQ.shift(), el = $('won'); wonOff = o ? now + 3400 : 0; el.className = o ? o.rv ? 'on rival' : 'on' : ''; if (!o) return; if (el.children.length > 2) el.firstChild.remove();
+  if (now > wonOff && !$('reveal').classList.contains('open') && !finNow && !bestOn() && !featQ && !featNow && !lastQ && (wonQ.length || wonOff)) { const o = wonQ.shift(), el = $('won'); wonOff = o ? now + 3400 : 0; el.className = o ? o.rv ? 'on rival' : 'on' : ''; if (!o) return; if (el.children.length > 2) el.firstChild.remove();
     if (o.rv) { el.style.setProperty('--c', RIVC); el.querySelector('small').textContent = o.sub; el.lastChild.textContent = o.rv; play('ready', .8); return; }
     el.style.setProperty('--c', TIERS[o.t].c); el.querySelector('small').textContent = (o.sec || (o.prize ? '대회 칭호 획득' : '도전 과제 달성')) + (wonQ.length ? ' · ' + wonQ.length + '개 더' : ''); el.lastChild.textContent = o.sec ? o.n : '칭호 “' + o.n + '”'; el.prepend(badge(o)); play('coins'); }
+}
+const bestOn = () => bestQ || $('pcards').className === 'best';
+function bestShow(now) { // 스킨 마무리가 돌고 있으면 끝난 뒤에 나온다
+  if (S.ph !== 'end') { bestQ = null; return; }
+  if (!bestQ || finNow || now - bestQ.t < 350) return;
+  const [id, k, dm, did] = bestQ.v, o = S.roster.find(o => o.id === id); bestQ = null; if (!o) return;
+  const d = labeled('라운드 최고 선수', cardOf(o, true, CHARS[o.c].name)), p = document.createElement('p'); p.className = 'did';
+  p.textContent = [sideName(o.t), k && `${k}명 처치`, dm && `피해 ${dm}`, ['', '장치 설치', '장치 해체'][did]].filter(Boolean).join(' · '); d.append(p);
+  killBy = S.kb || null; showCards('best', BEST_MS, d); play('coins', .5); // 나를 쓰러뜨린 상대 카드는 비켜 준다
 }
 function cardTick(now) { // 서버 답이 올 때마다
   const ph = podiumNow(now) ? 'pose' : S.ph;
@@ -6054,7 +6065,8 @@ function cardTick(now) { // 서버 답이 올 때마다
     if (on && ph === 'over') { const o = bestOf(); showCards('mvp', 0, cardOf(o, true, '최우수 선수')); }
   }
   const by = S.my?.t != null && !S.my.al && S.ph !== 'over' && S.ph !== 'prep' && S.kb || null;
-  if (by !== killBy && !finNow && !featQ && !featNow && !lastQ) { killBy = by; const o = S.roster.find(o => o.id === by); if (o) showCards('kill', KILL_MS, labeled(S.riv?.[0] === by ? '나를 쓰러뜨린 라이벌 · 상대 전적 ' + vsText(S.riv) : '나를 쓰러뜨린 상대', cardOf(o, true, CHARS[o.c].name))); else if ($('pcards').className === 'kill') showCards(); }
+  bestShow(now);
+  if (by !== killBy && !finNow && !bestOn() && !featQ && !featNow && !lastQ) { killBy = by; const o = S.roster.find(o => o.id === by); if (o) showCards('kill', KILL_MS, labeled(S.riv?.[0] === by ? '나를 쓰러뜨린 라이벌 · 상대 전적 ' + vsText(S.riv) : '나를 쓰러뜨린 상대', cardOf(o, true, CHARS[o.c].name))); else if ($('pcards').className === 'kill') showCards(); }
   if (S.riv && $('pcards').className === 'line') { const e = $('pcards').querySelector(`[data-id="${S.riv[0]}"]:not(.rival)`); if (e) { e.classList.add('rival'); e.querySelector('em').prepend('라이벌 · '); } } // 지난 전적은 경기가 시작된 뒤에 도착한다
   if ((finNow || lastNow) && $('pcards').className === 'kill') { showCards(); killBy = null; } // 마무리 장면을 가리지 않고, 끝난 뒤에 다시 보여 준다
   if (now > cardOff) { cardOff = Infinity; showCards(); }
@@ -9485,7 +9497,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       text(my.t === S.atk ? '장치 설치 중' : '장치 해체 중', CW / 2, CH / 2 + 50);
     }
     if (!my.al && !SAGA && !finNow && !featNow && S.ph !== 'prep' && S.ph !== 'lobby') { // 사망 요약: 누구에게, 무슨 총으로, 어디를, 얼마나
-      text('사망. 다음 라운드를 기다리는 중', CW / 2, CH - 100, 22, '#ff8a8a');
+      if (!bestOn()) text('사망. 다음 라운드를 기다리는 중', CW / 2, CH - 100, 22, '#ff8a8a');
       const rows = new Map(); let total = 0;
       for (const [by, w, part, dmg] of S.log) {
         const k = by + '|' + w + '|' + part, r = rows.get(k) || { by, w, part, dmg: 0, n: 0 };

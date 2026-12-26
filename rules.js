@@ -246,7 +246,7 @@ function startRound(s, now) {
   for (var i in s.pl) {
     var p = s.pl[i]; if (p.t == null) continue;
     var def = p.t !== atk, n = idx[p.t]++, at = MAPS[s.map][def ? 'def' : 'atk'];
-    p.x = at[0]; p.y = at[1] + n * 50; p.a = at[2]; p.hp = 100; p.al = true; p.log = []; p.dm = p.kb = null; p.rk = 0; p.arm = 0; p.u = Math.min(ULT, (p.u || 0) + 1); p.mb = null; p.cz = p.z = p.gz = 0; p.ff = 0; p.tpT = 0;
+    p.x = at[0]; p.y = at[1] + n * 50; p.a = at[2]; p.hp = 100; p.al = true; p.log = []; p.dm = p.kb = null; p.rk = p.rdm = p.did = 0; p.arm = 0; p.u = Math.min(ULT, (p.u || 0) + 1); p.mb = null; p.cz = p.z = p.gz = 0; p.ff = 0; p.tpT = 0;
     p.fly = null; p.flyE = 0;
     p.jammed=p.reflect=p.prism=p.shell=p.glaze=p.gear=p.plate=p.echo=p.chorus=p.paint=p.hull=p.stain=p.trail=p.tar=p.dazzle=p.warp=p.flow=p.rain=p.freeRun=p.ride=p.lift=p.report=p.moving=p.reshell=p.debt=p.hung=p.ndl=p.coil=p.plateT=p.knl=p.fgt=p.dive=p.press=0; p.owe=null;
     p.kitCD=[]; p.cdS = []; p.gr = []; p.wkS = p.wkP = p.wkOn = 0;
@@ -297,6 +297,13 @@ function feat(s, team) {
   });
   return ace != null ? [ace, cl && cl.id === ace ? 3 : 1, n, cl && cl.id === ace ? cl.n : 0] : cl ? [cl.id, 2, cl.n, cl.n] : null;
 }
+// 라운드 최고 선수: [누구, 처치, 피해, 0 / 1 설치 / 2 해체]. 피해 + 처치 50 + 설치 50 + 해체 100이 가장 큰 사람이고, 같으면 이긴 팀. 아무도 한 일이 없으면 없다
+function best(s, team) {
+  var top = 0, v = null;
+  for (var i in s.pl) { var p = s.pl[i]; if (p.t == null) continue;
+    var n = (p.rdm || 0) + 50 * (p.rk || 0) + 50 * (p.did || 0) + (p.t === team ? .5 : 0); if (n >= 1 && n > top) { top = n; v = [i, p.rk || 0, Math.round(p.rdm || 0), p.did || 0]; } }
+  return v;
+}
 // 맵 밸런스 기록: 두 팀 모두 사람이 있던 라운드만. server.js가 가져가 저장하고 화면에는 보내지 않는다. atk: 공격이 이겼나, bot: AI가 섞였나
 function sideWon(s, team) {
   var men = [0, 1].map(function (t) { return teamOf(s, t).filter(function (m) { return !m.bot; }); });
@@ -313,11 +320,11 @@ function endRound(s, team, why, now) {
   win.forEach(function (m) { ct(s, m, 'r'); if (!m.al) return; ct(s, m, 'sv'); if (m.hp >= 100) ct(s, m, 'fh'); if (win.length > 1 && up.length === win.length) ct(s, m, 'pf'); if (win.length > 1 && up.length === 1) ct(s, m, 'cl'); });
   s.sc[team]++; s.gap = s.gap || [0, 0]; s.gap[1 - team] = Math.max(s.gap[1 - team], s.sc[team] - s.sc[1 - team]); // 가장 크게 뒤졌던 차이
   if (!s.rly && s.gap[team] >= 3 && s.sc[0] === s.sc[1]) { s.rly = 1; s.ev.push({ q: ++s.seq, t: 'rally', by: '', v: [team, s.gap[team], s.sc[team]] }); } // 역전 불꽃: 3점 이상 뒤지다가 동점. 6점이면 끝나니 한 경기에 한 번뿐이다. 보이기만 하고 규칙은 그대로
-  var ft = feat(s, team), fin = now - (s.fin || 0) < 1000; if (ft) { s.ev.push({ q: ++s.seq, t: 'feat', by: '', v: ft }); (s.ft = s.ft || []).push(ft); }
+  var ft = feat(s, team), fin = now - (s.fin || 0) < 1000, bs = ft ? null : best(s, team); if (ft || bs) { s.ev.push({ q: ++s.seq, t: ft ? 'feat' : 'best', by: '', v: ft || bs }); (s.ft = s.ft || []).push(ft); } // 에이스와 클러치는 그 사람의 배너까지 보여 주니 최고 선수를 또 띄우지 않는다
   var pistol = s.rd === SWAP, saved = !pistol && (s.ph !== 'planted' || team === atkTeam(s)); // pistol: 후반 권총전은 진 팀도, 살아서 져도 이긴 팀만큼 받는다. // 진 팀이 할 일을 못 하고 살아남았나. 설치까지 한 공격팀은 아니다
   s.rd++; s.ph = 'end'; var lk = s.lk && now - s.lk.at < 1000 && s.lk.t !== team && !teamOf(s, 1 - team).some(function (m) { return m.al; }) && champOf(s) === team ? s.lk : null; // 상대 전멸로 경기가 끝났으면 그 마지막 처치
   if (lk) s.ev.push({ q: ++s.seq, t: 'last', by: '', v: [lk.by, lk.id] });
-  s.end = now + (fin ? s.fsec * 1000 : 0) + (lk ? (ft ? 4700 : fin ? 0 : 900) + LAST_MS : ft ? 4700 : fin ? 1500 : 4000); // 막킬로 끝났으면 연출을 다 보여 주고, 에이스나 클러치면 그것까지 이어서 보여 준 뒤 다음 라운드로
+  s.end = now + (fin ? s.fsec * 1000 : 0) + (lk ? (ft ? 4700 : fin ? 0 : 900) + LAST_MS : ft ? 4700 : fin && !bs ? 1500 : 4000); // 막킬로 끝났으면 연출을 다 보여 주고, 에이스나 클러치, 최고 선수 배너가 있으면 그것까지 이어서 보여 준 뒤 다음 라운드로
   s.msg = teamN(s, team) + ' 라운드 승리 (' + why + ')';
   s.ls = s.ls || [0, 0]; s.ls[team] = 0; s.ls[1 - team]++;
   var lose = pistol ? WIN_CR : loseCr(s.ls[1 - team]); // 연패 보너스: 연달아 질수록 더 받는다
@@ -485,7 +492,7 @@ function wound(s, by, q, dmg, src, part, now) { // 줄일 것을 다 줄인 피�
   var byId = null, k; if (by) for (k in s.pl) if (s.pl[k] === by) byId = k;
   if (byId != null && by.t !== q.t) (q.dm = q.dm || {})[byId] = now; // 누가 언제 피해를 줬는지 (도움 계산용)
   var soak = Math.min(q.ar || 0, dmg); q.ar = (q.ar || 0) - soak; // 방탄복이 먼저 받는다
-  if (byId != null && by.t !== q.t && dmg > 0) ct(s, by, 'dm', Math.min(dmg, soak + Math.max(1, q.hp)));
+  if (byId != null && by.t !== q.t && dmg > 0) { var real = Math.min(dmg, soak + Math.max(1, q.hp)); ct(s, by, 'dm', real); by.rdm = (by.rdm || 0) + real; }
   q.hp -= dmg - soak; if (q.und > now && q.hp < 1) q.hp = 1; // 아이언의 불굴: 쓰러지지 않는다
   if (q.hp > 0 || wake(s, by, q, now)) return;
   dropDevice(s, q, now); // 장치를 들고 죽으면 그 자리에 떨어진다
@@ -1370,8 +1377,8 @@ function spend(p) { var c = p.clip; if (!c || !(c.pl > 0) || c.w !== p.w) return
 function onSite(s, p) { var g = GEO && GEO[s.map]; return !g || !g.sites || ((p.z || 0) < 44 && g.sites.some(function (o) { return p.x > o.x - 20 && p.x < o.x + o.w + 20 && p.y > o.y - 20 && p.y < o.y + o.h + 20; })); }
 function canWork(s, p) { return p.dive > (s.zt || 0) ? false : p.t === atkTeam(s) ? s.ph === 'live' && !!p.dv && onSite(s, p) : s.ph === 'planted' && on(s, p, s.dev, 60); }
 function workDone(s, p, now) { return now - p.wkS >= (s.ph === 'live' ? 2800 : p.wkH ? 2300 : 4800); }
-function plant(s, p, now) { p.dv = 0; p.wkS = p.wkP = 0; s.hold = null; s.dev = { x: p.x, y: p.y, z: flAt(s, p.x, p.y, p.z) }; s.ph = 'planted'; ct(s, p, 'pl'); teamOf(s, p.t).forEach(function (m) { m.cr = Math.min(MAX_CR, m.cr + PLANT_CR); }); s.end = now + 35000; say(s, p.n + ' 님이 장치를 설치했습니다', now); }
-function defuse(s, p, now) { p.wkS = p.wkP = 0; ct(s, p, 'df'); if (s.end - now <= 5000) ct(s, p, 'dl'); endRound(s, p.t, '장치 해체', now); }
+function plant(s, p, now) { p.dv = 0; p.did = 1; p.wkS = p.wkP = 0; s.hold = null; s.dev = { x: p.x, y: p.y, z: flAt(s, p.x, p.y, p.z) }; s.ph = 'planted'; ct(s, p, 'pl'); teamOf(s, p.t).forEach(function (m) { m.cr = Math.min(MAX_CR, m.cr + PLANT_CR); }); s.end = now + 35000; say(s, p.n + ' 님이 장치를 설치했습니다', now); }
+function defuse(s, p, now) { p.did = 2; p.wkS = p.wkP = 0; ct(s, p, 'df'); if (s.end - now <= 5000) ct(s, p, 'dl'); endRound(s, p.t, '장치 해체', now); }
 function halfDone(s, now) { s.dev.half = 1; say(s, '장치 해체 절반 완료', now); }
 
 function step(s, id, me, evs, now) {
