@@ -1,7 +1,7 @@
 // 주간 신문: 두 팀 모두 사람인 경기가 끝날 때마다 그 주(월요일 0시, 한국 시각)의 기록과 장면을 모은다. 모으는 것은 rules.js weekNews(), 기사 글은 public/paper.js
 // 한 줄은 (주, 종류 k, 사람 id). 장면(x)이 없으면 한 주 동안 더하고, 있으면 가장 극적인 것(v가 큰 것) 하나만 남는다. id가 빈 줄은 경기 전체의 것(n 판 수, m_맵)
 const { weekOf, weekAt } = require('./social');
-const FIRST = weekOf(Date.parse('2026-12-28T00:00:00+09:00')), TTL = 60000; // 제1호의 주
+const FIRST = weekOf(Date.parse('2026-12-21T00:00:00+09:00')), TTL = 60000; // 제1호의 주
 const TABLE = "CREATE TABLE IF NOT EXISTS weekly (wk integer NOT NULL, k text NOT NULL, id text NOT NULL, nm text NOT NULL, v integer NOT NULL, x jsonb, at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (wk, k, id))";
 const weeklyStore = q => ({
   addWeek: (wk, rows) => q(`INSERT INTO weekly (wk, k, id, nm, v, x) SELECT $1, r.k, r.id, r.nm, r.v, r.x FROM jsonb_to_recordset($2::jsonb) AS r(k text, id text, nm text, v integer, x jsonb)
