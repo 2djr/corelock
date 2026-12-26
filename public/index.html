@@ -428,6 +428,14 @@ body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labsho
 #feat h2{position:absolute;left:0;right:0;top:55.5vh;margin:0;font-size:clamp(40px,10.4vh,104px);line-height:1;font-weight:900;letter-spacing:.14em;text-indent:.14em;white-space:nowrap;background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #2a1204) drop-shadow(0 5px 10px #000c);animation:ftWord .42s var(--b) cubic-bezier(.2,.9,.25,1) both}#feat.k2 h2{filter:drop-shadow(0 2px 0 #04202c) drop-shadow(0 5px 10px #000c)}
 #feat>p{position:absolute;left:0;right:0;top:67.5vh;margin:0;font-size:clamp(16px,3vh,28px);font-weight:800;text-shadow:0 2px 6px #000;animation:ftUp .35s calc(var(--b) + .16s) both}#feat>p em{font-style:normal;color:var(--c)}
 #feat .pc{position:absolute;left:50%;top:73vh;width:min(340px,50vw,42vh);margin-left:calc(min(340px,50vw,42vh)/-2);animation:ftUp .4s calc(var(--b) + .26s) both}
+/* 첫 킬, 연속 킬, 복수: 점수판 바로 아래. 내 것은 크게, 다른 사람 것은 이름과 함께 한 줄로 작게. 조준점 둘레는 비워 둔다 */
+#spree{position:fixed;left:50%;top:max(104px,14vh);transform:translateX(-50%);pointer-events:none;display:none;z-index:4;color:#fff;text-align:center;white-space:nowrap;font-weight:800;--c:#ffd166}#spree.on{display:block;animation:ftOut .35s 1.65s both}
+#spree.n2{--c:#74f0ff}#spree.n4{--c:#ff9d3c}#spree.n5{--c:#ff7bd5}#spree.rv{--c:#c8a2ff}
+#spree>div{display:flex;align-items:center;justify-content:center;gap:12px;padding:3px 46px;background:linear-gradient(90deg,transparent,#051720d9 22%,#051720d9 78%,transparent);font-size:clamp(15px,2.5vh,20px)}#spree em{font-style:normal;color:var(--c)}
+#spree.me>div{font-size:clamp(28px,6.2vh,58px);line-height:1.15;font-weight:900;animation:ftWord .32s cubic-bezier(.2,.9,.25,1) both}#spree.me em{text-shadow:0 0 18px color-mix(in srgb,var(--c) 55%,transparent),0 2px 4px #000}
+#spree p{margin:3px 0 0;font-size:clamp(14px,2.3vh,20px);text-shadow:0 1px 3px #000,0 0 8px #000;animation:ftUp .25s .12s both}
+#spree i{width:.3em;height:.62em;background:var(--c);clip-path:polygon(50% 0,100% 38%,50% 100%,0 38%)}#spree:not(.me) i{display:none}#spree i+i{margin-left:-6px}
+@media(prefers-reduced-motion:reduce){#spree.me>div,#spree p{animation-name:ftFade}}
 @keyframes ftWord{0%{transform:scale(2.6);opacity:0}55%{transform:scale(.95);opacity:1}100%{transform:none}}@keyframes ftUp{from{transform:translateY(26px);opacity:0}}@keyframes ftOut{to{opacity:0}}
 @media(prefers-reduced-motion:reduce){#feat h2,#feat>p,#feat .pc{animation-name:ftFade}}@media(max-height:560px){#feat .pc{display:none}}@keyframes ftFade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){#fin b,#fin.t5 b,#fin div::before,#fin div::after{animation:none}}
@@ -486,7 +494,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <canvas id="c"></canvas><div id="gloom"></div><canvas id="h"></canvas>
 <div id="pcards" aria-hidden="true"></div><div id="won" role="status"><small></small><b></b></div>
 <div id="fin"><i></i><div><b>마무리</b><p><span id="finName"></span><em id="finSkin"></em></p></div></div>
-<div id="feat" role="status"></div>
+<div id="feat" role="status"></div><div id="spree" role="status"></div>
 <div id="touch">
   <div id="stick"><i></i></div>
   <button class="big" data-k="fire" style="right:30px;bottom:150px">사격</button>
@@ -1350,8 +1358,8 @@ function lvSee() { // 서버가 알린 사건의 단계가 바뀌었을 때 한 
   const f = M.fall[i], c = f && { x: f[0] + f[2] / 2, y: f[1] + f[3] / 2 };
   if (k === 'fall') { if (ph === 1) at('creak', c, 2600); else at('collapse', c, 3400); } else if (k === 'dark') play(ph === 1 ? 'flicker' : 'powerdown', .8); else play(ph === 1 ? 'gust' : 'blizzard', .8);
 }
-function liveHud(now, CW, CH) { // 화면 위쪽 알림: 예고는 숫자와 함께, 일어난 뒤에는 짧게
-  const t = (now - LV.at) / 1000, y = Math.max(168, CH * .235), n = Math.max(1, Math.ceil(4 - t)), name = liveName();
+function liveHud(now, CW, CH) { // 화면 위쪽 알림: 예고는 숫자와 함께, 일어난 뒤에는 짧게. 내 연속 킬(spree)이 떠 있으면 그 아래로 비킨다(낮은 화면은 조준점 아래까지)
+  const t = (now - LV.at) / 1000, y = Math.max(168, CH * .235) + (now - spreeT < 2000 ? CH < 560 ? 72 : 56 : 0), n = Math.max(1, Math.ceil(4 - t)), name = liveName();
   const bar = (msg, size, col, warn, t0 = t) => { ctx.font = `600 ${size}px "Pretendard Variable", "Noto Sans KR", sans-serif`; const w = Math.min(CW - 24, ctx.measureText(msg).width + 56), h = size + 18, x = CW / 2 - w / 2, y0 = y - size - 7; ctx.fillStyle = warn ? 'rgba(38,9,5,.86)' : 'rgba(5,17,26,.74)'; ctx.fillRect(x, y0, w, h); if (warn) { ctx.fillStyle = '#ff7a4a'; ctx.fillRect(x, y0 + h, w * Math.max(0, Math.min(1, 1 - t0 / 4)), 3); } text(msg, CW / 2, y, size, col, 'center', w - 20); };
   if (!playing()) return;
   const rm = rideMs(now), T = M.train; if (rm >= 0 && rm < 3000 + M.trainRun(M) && Math.abs(me.x - T.x) < 330 && me.y > T.y - 60 && me.y < T.end + 60 && S.my?.al) return bar(rm < M.TRAIN_WARN ? `꼬마 열차가 곧 지나갑니다! 철길에서 비키세요 ${Math.ceil((M.TRAIN_WARN - rm) / 1000)}` : '꼬마 열차 통과 중', 19, '#ffd9b0', rm < M.TRAIN_WARN);
@@ -5259,7 +5267,8 @@ function apply(r) {
     if (e.t === 'kfx') { const s = SKINS[e.v[2] - 1]; if (s?.t) { // 일반 등급은 무늬뿐
       fx.push({ v: ['kfx', ...e.v], t: now }); const n0 = s.snd || [520 + e.v[2] * 30, 780 + e.v[2] * 30, 'triangle'], p = { x: e.v[0], y: e.v[1] }, v = Math.max(0, 1 - dist(me, p) / 900); if (s.t === 5) cry(e.v[2], .35 * v, panOf(p)); for (let i = 0; i < 1 + Math.min(3, s.t); i++) chime(n0[0] * (1 + i * .3), (.35 + s.t * .08) * v, panOf(p), i * .07); } continue; } // 스킨 처치 효과
     if (e.t === 'fin') { startFin(e.v); continue; } // 막킬
-    if (e.t === 'feat') { if (!tut && !SAGA) featQ = { v: e.v, t: now }; continue; } // 에이스, 클러치
+    if (e.t === 'feat') { if (!tut && !SAGA) { featQ = { v: e.v, t: now }; $('spree').className = ''; } continue; } // 에이스, 클러치
+    if (e.t === 'spree') { if (!tut && !SAGA && !LAB) spreeShow(e.v, now); continue; } // 첫 킬, 연속 킬, 복수
     if (e.t === 'work') { workSound(e.by, e.v); continue; }
     if (e.t === 'mark') { showMark(e.v[0], e.v[1]); continue; }
     if (e.t === 'decoy') { decoys.push({ x: e.v[0], y: e.v[1], a: e.v[2], team: e.v[3], c: e.v[4], t: now, id: 'd' + e.v[5] }); continue; }
@@ -6700,6 +6709,9 @@ const SND = {
   pad: [0.9, 'room', 0.2, 1.4, 0.26, k => { k.hit(0, 0.9, 80, 0.15); k.saw(0, 0.5, 0.5, 130, 620, 700, 4500, 0.01); k.wh(0.02, 0.6, 0.9, 500, 3200, 0.9); }],
   // 라운드와 장치
   shard: [1, 'hall', 0.2, 1.4, 0.24, k => { k.f(0, 0.5, 0.7, 988, 2.76, 2.2); k.o(0, 0.4, 0.3, 2960); k.n(0, 0.02, 0.6, 'highpass', 3200); k.hit(0, 0.7, 95, 0.14); k.spk(0.02, 0.35, 0.16, 7, 3000, 8000); }], // 에이스와 클러치: 조각 하나가 부딪는 소리. 갈수록 높게 튼다
+  first: [1.6, 'hall', 0.26, 1.4, 0.26, k => { k.hit(0, 1, 62, 0.3); k.clk(0, 0.8, 1500); for (const s of [0, 7, 12]) k.saw(0.05, 0.7, 0.3, NT(s - 12), NT(s - 12), 4200, 700, 0.008); k.bell(0.08, 0.45, [NT(12), NT(19)], 0.9, 0.08); }], // 라운드의 첫 킬
+  multi: [1.3, 'hall', 0.22, 1.4, 0.26, k => { k.hit(0, 0.8, 80, 0.18); [0, 7, 12].forEach((s, i) => { k.f(i * 0.065, 0.6, 0.6, NT(s), 2, 1.5, (i - 1) * 0.25); k.o(i * 0.065, 0.45, 0.22, NT(s + 12)); }); k.spk(0.15, 0.5, 0.12, 9, 3000, 8000); }], // 연속 킬: 갈수록 높게 튼다
+  revenge: [1.5, 'hall', 0.26, 1.4, 0.26, k => { k.wh(0, 0.16, 0.5, 4000, 500, 1); k.hit(0.13, 1, 55, 0.35); k.clk(0.13, 1, 1100); k.bell(0.18, 0.5, [NT(3), NT(10), NT(15)], 0.9, 0.09); }],
   ace: [3, 'hall', 0.36, 1.5, 0.3, k => { k.wh(0, 0.2, 0.6, 500, 6000, 1); k.boom(0.16, 0.6, 0.8); for (const s of [3, 7, 10, 15]) k.saw(0.16, 1.5, 0.34, NT(s - 12), NT(s - 12), 5200, 700, 0.008); k.bell(0.18, 0.5, [NT(3), NT(10), NT(15), NT(19), NT(22)], 1.2, 0.09); k.ah(0.2, 2, 0.5, [NT(-9), NT(-2), NT(3)], 0.15, 1.1); k.spk(0.3, 1.5, 0.12, 26); }],
   clutch: [2.8, 'hall', 0.34, 1.5, 0.3, k => { k.wh(0, 0.18, 0.6, 5000, 500, 1); k.clk(0.12, 1.2, 1500); k.clk(0.17, 1, 1100); k.hit(0.16, 1.1, 58, 0.5); for (const s of [0, 7, 12]) k.saw(0.16, 1.4, 0.34, NT(s - 14), NT(s - 14), 3600, 420, 0.008); k.bell(0.24, 0.5, [NT(10), NT(17), NT(22)], 1.3, 0.16); k.pad(0.2, 1.9, 0.4, [NT(-14), NT(-7), NT(-2), NT(2)], 0.08, 2600); }],
   round: [1.8, 'hall', 0.3, 1.5, 0.27, k => { k.hit(0, 1, 60, 0.4); k.saw(0, 0.9, 0.5, NT(-12), NT(-12), 3000, 300, 0.005); k.saw(0.18, 1, 0.5, NT(-5), NT(-5), 3400, 300, 0.005); k.bell(0.18, 0.3, [NT(7), NT(12)], 0.8, 0.02); }],
@@ -7243,6 +7255,16 @@ function featShow(now) {
   el.className = ''; el.replaceChildren(); add('h2', ['', '에이스', '클러치', '에이스 클러치'][kind]); const p = add('p', ''); nameIn(p, o); const em = document.createElement('em'); em.textContent = [kind & 1 && ` 혼자서 ${n}명 모두 처치`, kind > 1 && ` 1 대 ${vs} 승리`].filter(Boolean).join(' ·'); p.append(em); el.append(cardOf(o, true, CHARS[o.c].name));
   el.style.setProperty('--b', b + 's'); el.style.setProperty('--life', FEAT.len(featNow.n) + 's'); void el.offsetWidth; el.className = 'on k' + kind;
   for (let i = 0; i < featNow.n; i++) play('shard', .75, 0, { at: FEAT.hitAt(i), rate: 2 ** ([0, 2, 4, 7, 9][i + 5 - featNow.n] / 12) }); play(kind & 1 ? 'ace' : 'clutch', .98, 0, { at: b - .16 }); if (kind === 3) play('clutch', .45, 0, { at: b - .16 });
+}
+// 첫 킬, 연속 킬, 복수: 규칙은 rules.js의 spree 이벤트. 복수는 갚은 본인에게만, 남의 연속 킬은 셋부터 보인다. 내 알림이 떠 있는 동안 남의 것은 넘긴다
+let spreeT = -1e9;
+function spreeShow([id, n, foe], now) {
+  const o = S.roster.find(o => o.id === id), mine = id === myId, el = $('spree'); if (!o || finNow || featQ || featNow || !mine && (!n || n === 2 || now - spreeT < 2000)) return;
+  const make = (t, s) => { const e = document.createElement(t); e.textContent = s; return e; }, row = make('div', ''), v = mine ? .65 : .28, back = mine && S.roster.find(o => o.id === foe), word = make('em', n > 1 ? n + '연속 킬' : n ? '첫 킬' : '복수 성공');
+  if (mine) { spreeT = now; const pips = () => Array.from({ length: n > 1 ? Math.min(5, n) : 1 }, () => make('i', '')); row.append(...pips(), word, ...pips()); } else { const who = make('span', ''); nameIn(who, o); who.style.color = COL[hue(o.t)]; row.append(who, word); }
+  el.className = ''; el.replaceChildren(row); if (back) { const p = make('p', ''), who = make('span', ''); nameIn(who, back); who.style.color = COL[hue(back.t)]; p.append(n ? '복수 성공 · ' : '나를 쓰러뜨렸던 ', who, n ? '' : ' 처치'); el.append(p); }
+  void el.offsetWidth; el.className = 'on' + (mine ? ' me' : '') + (!n ? ' rv' : n > 1 ? ' n' + Math.min(5, n) : '');
+  if (n > 1) play('multi', v, 0, { rate: 2 ** ([0, 2, 4, 7][Math.min(5, n) - 2] / 12) }); else if (n) play('first', v); if (back) play('revenge', n ? .5 : v, 0, { at: n ? .3 : 0 });
 }
 // 신화의 무기고와 뽑기 뒤에 펼치는 하늘: [위에서 아래로 네 색, 안개, 구름빛]
 const SKY = {
