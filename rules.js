@@ -114,6 +114,7 @@ function winCore(s, p, i, now) { // [코어, 줄어든 까닭: 1 같은 상대, 
   var day = Math.floor((now + 324e5) / 864e5), k = (me.acct || me.dev) + '>' + (foes[0].acct || ''); // 로그인하지 않은 상대는 모두 한 사람으로 센다
   if (PAIRS.day !== day) PAIRS = { day: day, n: {} };
   PAIRS.n[k] = (PAIRS.n[k] || 0) + 1; return PAIRS.n[k] > PAIR_MAX ? [WIN_CORE_BOT, 1] : [WIN_CORE, 0]; }
+var POSE_MS = 5000, BOARD_MS = 8000; // 경기가 끝나면 이긴 팀의 승리 포즈, 그다음 점수판
 function finish(s, w, why, now) {
   var best = null, i, p; seat(s, 0);
   s.cut = s.vs && !s.men[0].some(function (a) { return fought(a) && s.men[1].some(function (b) { return fought(b) && !sameMan(a, b); }); }); if (s.cut) s.vs = 0;
@@ -125,7 +126,7 @@ function finish(s, w, why, now) {
     if (s.sc[w] >= WIN && !s.sc[1 - w]) ct(s, p, 'pw'); if (s.gap && s.gap[w] >= 3) ct(s, p, 'cb'); if (s.rd > 2 * SWAP) ct(s, p, 'ot'); }
   ct(s, best, 'mv');
   var two = s.cup && cupPair(s.cup, s.cup.now); if (two) cupWin(s.cup, s.cup.now, w, s.sc.slice()); // 대회: 대진표에 저절로 적는다
-  s.ph = 'over'; s.end = now + 8000; s.win = w; s.msg = w < 0 ? '무승부!' : teamN(s, w) + ' 최종 승리!' + why; s.log = [s.sc[0], s.sc[1], TEAM[w]]; }
+  s.ph = 'over'; s.end = now + (w < 0 ? 0 : POSE_MS) + BOARD_MS; s.win = w; s.msg = w < 0 ? '무승부!' : teamN(s, w) + ' 최종 승리!' + why; s.log = [s.sc[0], s.sc[1], TEAM[w]]; }
 
 // 숙련도와 전적: 경기를 이기면 고른 캐릭터의 점수가 오른다. 전적(킬, 데스, 명중률)은 두 팀 모두 사람이 있던 경기만 센다
 // p.acct(로그인한 아이디)는 server.js가 열쇠를 확인하고 적는다. 화면에는 보내지 않는다
@@ -1910,6 +1911,7 @@ function step(s, id, me, evs, now) {
     kit:p ? {supply:p.supply||0,lift:p.lift||0,jam:p.jammed>now,blind:p.dazzle>now,prism:p.prism>now,warp:p.warp>now,coil:p.coil>now,plate:Math.max(0,(p.plateT||0)-(s.pz||now)),tar:p.tar>now,ink:p.stain>now,run:p.freeRun>now,owe:p.debt>now?(p.owe||[]).reduce(function(n,o){return n+(s.pl[o[0]]&&s.pl[o[0]].al?o[1]:0);},0):0,
       buffs:['knl','fgt','shell','plate','gear','chorus','hull','paint','echo','reflect','trail','flow','rain','debt'].filter(function(k){return p[k]>now;})}:null,
     feed: s.feed.map(function (f) { return f.s; }), pl: pl,
+    win: s.ph === 'over' ? [s.win, Math.max(0, s.end - BOARD_MS - (s.pz || now))] : undefined, // 이긴 팀, 점수판이 뜰 때까지 남은 시간(그동안 승리 포즈)
     rw: s.ph === 'over' && p && p.t != null ? [s.gid].concat(p.t === s.win && p.rc || [0, 0]) : null, // 끝난 경기의 번호, 받을 코어, 줄어든 까닭, 상대가 항복했으면 1
     mp: p && p.acct ? winPt(s, p) : 0, // 이겨서 오른 숙련도 점수 (로그인한 사람만)
     sm: s.sm.map(function (o) { var a = [Math.round(o.x), Math.round(o.y), o.r, Math.round(o.z || 0)]; a.push(o.f == null ? null : o.f, o.team == null ? null : o.team); if (o.hold) a.push(Math.max(0, o.hold - (s.pz || now))); return a; }), br: s.br.map(function (o) { o.dur = o.dur || Math.max(1, o.end - now); return o.r.concat([o.id, o.hp, o.fake || 0, o.fold || 0, Math.round(o.z || 0), o.team == null ? null : o.team, clamp(Math.ceil((o.end - (s.pz || now)) / o.dur * 20), 1, 20)], o.mir ? [o.mir] : []); }) /* 끝의 둘: 세운 팀, 남은 시간(20분의 몇) */,

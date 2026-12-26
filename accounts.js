@@ -41,7 +41,7 @@ async function hash(pw, salt = crypto.randomBytes(16).toString('hex')) { return 
 async function same(pw, saved) { return crypto.timingSafeEqual(Buffer.from(await hash(pw, saved.split(':')[0])), Buffer.from(saved)); }
 
 // 모양만 다듬는다. 코어와 가진 것(c, own, ch, cs)은 서버가 정하고(accounts의 change), 화면에서는 끼운 것(eq, cd, tt)과 도전 과제에서 센 것(n), 본 업데이트 소식(nw)만 받는다
-// v: 1이면 서버가 코어를 맡은 계정, so: 연습전 보상 [날, 횟수, 마지막 때], fu: 무료 뽑기를 쓴 횟수, tk: 쓴 뽑기권(0번 비트는 튜토리얼 보상을 받은 표시), 시즌 패스에서 받은 것(pass.js): dr 뽑기 횟수, pk 캐릭터 선택권, tg 뽑기권 { 등급: 장수 }, sp 받은 칸 { 시즌: 비트 }
+// v: 1이면 서버가 코어를 맡은 계정, so: 연습전 보상 [날, 횟수, 마지막 때], fu: 무료 뽑기를 쓴 횟수, tk: 쓴 뽑기권(0번 비트는 튜토리얼 보상을 받은 표시), ds: 오늘의 상점에서 산 것(index.html dealsOf, 화면이 보낸 것은 받지 않는다), 시즌 패스에서 받은 것(pass.js): dr 뽑기 횟수, pk 캐릭터 선택권, tg 뽑기권 { 등급: 장수 }, sp 받은 칸 { 시즌: 비트 }
 function cleanBag(b) {
   b = obj(b); const own = {}, ch = {}, eq = {}, no = k => Number.isInteger(k) && k > 0 && k < 100;
   for (const k of Object.keys(obj(b.own)).slice(0, 2000)) if (/^\d{1,2}[a-z]{1,12}$/.test(k) && !P.KEYS.includes(k) && !P.GRAD.includes(k)) own[k] = 1; // 대회 상품은 prize.js의 표에만 있다
@@ -52,7 +52,7 @@ function cleanBag(b) {
   const n = {}; for (const [k, v] of Object.entries(obj(b.n)).slice(0, 300)) if (/^[a-z][a-z0-9]{0,2}(_[a-z]{1,12})?$/.test(k) && v > 0) n[k] = Math.min(1e9, Math.floor(v)); // 도전 과제에서 센 것
   const cnt = (o, max) => Object.fromEntries(Object.entries(obj(o)).filter(([k, v]) => /^\d$/.test(k) && Number.isInteger(v) && v > 0 && v <= max)), dr = Number.isInteger(b.dr) && b.dr > 0 ? b.dr : 0;
   const got = { c: Math.min(1e7, Math.max(0, Math.floor(+b.c) || 0)), own, eq }; S.takeBack(got); // 없앤 스킨은 코어로 바뀐다
-  return { c: Math.min(1e7, got.c), own, ch, eq, cs, n, cd: card(b.cd), tt: card(b.tt), last: typeof b.last === 'string' ? b.last.slice(0, 40) : Number.isFinite(b.last) ? b.last : 0, v: b.v === 1 ? 1 : 0, so: Array.isArray(b.so) ? b.so : [0, 0, 0], fu: Math.min(S.FREE_DRAWS + dr, Math.max(0, Math.floor(+b.fu) || 0)), tk: Number.isInteger(b.tk) ? b.tk : 0, dr, pk: Number.isInteger(b.pk) && b.pk > 0 ? b.pk : 0, tg: cnt(b.tg, 999), sp: cnt(b.sp, 32767), nw: (Array.isArray(b.nw) ? b.nw : []).filter(t => typeof t === 'string').slice(0, 100).map(t => t.slice(0, 40)) };
+  return { c: Math.min(1e7, got.c), own, ch, eq, cs, n, cd: card(b.cd), tt: card(b.tt), last: typeof b.last === 'string' ? b.last.slice(0, 40) : Number.isFinite(b.last) ? b.last : 0, v: b.v === 1 ? 1 : 0, so: Array.isArray(b.so) ? b.so : [0, 0, 0], fu: Math.min(S.FREE_DRAWS + dr, Math.max(0, Math.floor(+b.fu) || 0)), tk: Number.isInteger(b.tk) ? b.tk : 0, dr, pk: Number.isInteger(b.pk) && b.pk > 0 ? b.pk : 0, tg: cnt(b.tg, 999), sp: cnt(b.sp, 32767), nw: (Array.isArray(b.nw) ? b.nw : []).filter(t => typeof t === 'string').slice(0, 100).map(t => t.slice(0, 40)), ds: Array.isArray(b.ds) ? b.ds.slice(0, 9) : [] };
 }
 // 화면이 들고 온 것을 받는 때는 두 번뿐이다: 새 아이디에 로그인 전에 모은 것을 옮길 때, 이 업데이트 전에 못 올린 것을 계정에 한 번 올릴 때. 잃는 것이 없고 값어치가 BRING 안에서 늘 때만 받는다
 // shortcut: BRING까지는 고친 것인지 알 수 없다. 새 아이디를 만들어 그만큼 얻는 사람이 생기면 로그인 전에 모으는 것도 서버가 센다
@@ -80,18 +80,18 @@ function accounts(store, live) {
   const isBoss = id => !!live && id === live.boss;
   const whois = async tok => { const a = tok && await store.byTok(sha(String(tok))); return a ? a.id : null; }; // 서버 안에서만 쓴다
   async function gear(id, b) { const st = S.stat(await store.stats(id)); return { own: b.own, no: S.lack(b, st), co: b.c }; }
-  async function change(id, f) { // 계정의 bag을 바꾸는 단 하나의 길: 읽고, f가 고치고, 그사이 아무도 안 바꿨을 때만 적는다. f가 false를 주면 그대로 둔다
+  async function change(id, f, put = store.swapBag) { // 계정의 bag을 바꾸는 단 하나의 길: 읽고, f가 고치고, 그사이 아무도 안 바꿨을 때만 적는다. f가 false를 주면 그대로 둔다. put: 다른 표도 같은 저장에서 함께 바꿀 때(선물)
     for (let n = 0; n < 20; n++) {
-      const was = (await store.byId(id)).bag, b = cleanBag(was); if (f(b) === false && Object.keys(b.own).length === Object.keys(obj(was.own)).length) return b; // 없앤 스킨을 돌려준 것은 f가 할 일이 없어도 적는다
-      if (await store.swapBag(id, was, b)) { if (live) try { live.gear(id, await gear(id, b)); } catch (e) { console.error('가진 것 알리기 실패:', e.message); } return b; }
+      const was = (await store.byId(id)).bag, b = cleanBag(was), off = f(b) === false; if (off && Object.keys(b.own).length === Object.keys(obj(was.own)).length) return b; // 없앤 스킨을 돌려준 것은 f가 할 일이 없어도 적는다
+      if (await (off ? store.swapBag : put)(id, was, b)) { if (live) try { live.gear(id, await gear(id, b)); } catch (e) { console.error('가진 것 알리기 실패:', e.message); } return b; }
     }
     throw refuse(503, '지금은 처리하지 못했습니다. 잠시 뒤 다시 해 주세요.');
   }
   const take = (id, d) => change(id, b => { if (b.v) return false; if (d) bring(b, d); b.v = 1; }); // 업데이트 뒤 처음 온 계정
   const pay = (id, core) => again(() => change(id, b => { b.c = Math.min(1e7, b.c + core); }), '코어');
   const paid = f => async d => { const r = await f(d); if (r.core) r.c = (await pay(await whois(d.tok), r.core))?.c; return r; }; // 퀘스트와 클랜 과제의 보상
-  const apis = live ? { ...social(store, whois, live, refuse), ...D.daily(store, whois, live, refuse), ...P.prizes(store, whois, live, refuse) } : {}; // 친구와 클랜, 오늘의 퀘스트, 대회 상품
-  const pick = ({ c, own, ch, cs, fu, tk, dr, tg, pk }) => ({ c, own, ch, cs, fu, tk, dr, tg, pk }), full = async (id, b) => pick(P.withPrizes(b, await store.prizesOf(id))); // 화면에 주는 가진 것
+  const pick = ({ c, own, ch, cs, fu, tk, dr, tg, pk, ds }) => ({ c, own, ch, cs, fu, tk, dr, tg, pk, ds }), full = async (id, b) => pick(P.withPrizes(b, await store.prizesOf(id))); // 화면에 주는 가진 것
+  const apis = live ? { ...social(store, whois, live, refuse, { change, full }), ...D.daily(store, whois, live, refuse), ...P.prizes(store, whois, live, refuse) } : {}; // 친구와 클랜, 오늘의 퀘스트, 대회 상품
   Object.assign(apis, Q.pass(store, whois, change, full, refuse));
   if (live) { apis.social = paid(apis.social); apis.daily = paid(apis.daily); }
   const season = async r => { await again(() => Q.win(store, r), '시즌 패스'); await again(async () => { live.won(r.id, await store.prizesOf(r.id)); live.poke(r.id); }, '시즌 보상'); }; // 이긴 경기 하나를 시즌 승리로
@@ -113,11 +113,11 @@ function accounts(store, live) {
     async shop(d) { // 뽑기, 사기, 선물, 연습전 보상. d: index.html trade()
       const id = await mine(d.tok), st = S.stat(await store.stats(id)); let got = null;
       const b = await change(id, b => {
-        if (d.op !== 'solo') return !!(got = S.trade(b, d, st));
+        if (d.op !== 'solo') return !!(got = S.trade(b, d, st, id));
         const now = Date.now(), day = D.dayOf(now), [on, n, at] = b.so, k = on === day ? n : 0; if (k >= SOLO_DAY || now - at < SOLO_GAP) return false;
         b.so = [day, k + 1, now]; b.c = Math.min(1e7, b.c + (d.q ? SOLO / 2 : SOLO)); got = []; // q: 빠른 모드는 절반
       });
-      if (!got) throw refuse(400, '코어가 모자라거나 이미 받은 것입니다.');
+      if (!got) throw refuse(400, '코어가 모자라거나, 이미 받은 것이거나, 값이 바뀌었습니다. 화면을 새로고침해 주세요.');
       if (live && d.op === 'solo' && !d.q) await season({ id, w: 0, pw: 1 }); // 연습전에서 이긴 것도 시즌 승리. 2분에 한 번, 하루 다섯 번까지(pass.js AI_DAY)
       return { got, bag: await full(id, b) };
     },
