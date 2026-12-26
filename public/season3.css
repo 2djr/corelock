@@ -28,6 +28,5 @@
 #login .key i{left:76%;top:-1%;width:27%;height:48%;background:radial-gradient(closest-side,#ffe9b8a6,#ffcf7a3d 48%,transparent)}
 #login:before{background:linear-gradient(90deg,#0d0a1ef2,#0d0a1ec4 max(30%,380px),transparent max(56%,600px))}
 .scene .say{border-color:#d9c8ff}.scene .say b{color:#d9c8ff}
-.scene img[src*="season3-haru"]{height:66dvh} /* 하루는 아이라 어른보다 작다 */
 @media(max-width:650px){#panel:before{background-position:88% 10%}#panel:after{background:linear-gradient(0deg,#0d0a1ef7,#0d0a1ea1 45%,transparent 72%,#0d0a1eb5)}}
 @media(max-aspect-ratio:1/1){#login:before{background:linear-gradient(#0d0a1e59,#0d0a1ed9 34%,#0d0a1ef2)}}
