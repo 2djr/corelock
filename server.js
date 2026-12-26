@@ -61,7 +61,7 @@ const server = http.createServer((req, res) => {
   const file = req.url.split("?")[0];
   if (file === '/ver') { res.setHeader('Cache-Control', 'no-store'); return res.end(VER); }
   if (file.startsWith('/api/')) return account(req, res);
-  if (/^\/((cards|feat|season[234]?|story|bios|news|champfin|champion|relief|relief16|relief8|hero8|durian|skins16|acts16|skins88|acts88|snd16|forms|fin3d|finacts|apex|apexfin|apexkit|apexland|apexshow|hands|twins|moonfall|moonfin|paradox|graduation|graduationmesh|graduationfin|park|tower|market|isle|paradoxfin|reaper|requiem|solar|solarfin|sync|syncfin|zero|zerofin|inverse|inversefin|dusk|duskmesh|duskfin|trident|tridentfin)\.js|season[234]\.css|art\/(gun|fin|form|card|full|thumb|season[234]?)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|1[0-9])\.webp|art\/intro\/[a-z]+\.webp|art\/season[34]-film\.webm|rules\.js)$/.test(file)) return sendCast(req, res, file);
+  if (/^\/((cards|den|feat|season[234]?|story|bios|news|champfin|champion|relief|relief16|relief8|hero8|durian|skins16|acts16|skins88|acts88|snd16|forms|fin3d|finacts|apex|apexfin|apexkit|apexland|apexshow|hands|twins|moonfall|moonfin|paradox|graduation|graduationmesh|graduationfin|park|tower|market|isle|paradoxfin|reaper|requiem|solar|solarfin|sync|syncfin|zero|zerofin|inverse|inversefin|dusk|duskmesh|duskfin|trident|tridentfin)\.js|season[234]\.css|art\/(gun|fin|form|card|full|thumb|season[234]?)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|1[0-9])\.webp|art\/intro\/[a-z]+\.webp|art\/season[34]-film\.webm|rules\.js)$/.test(file)) return sendCast(req, res, file);
   sendCast(req, res, '/index.html');
 });
 // 압축: 26명이 1시간이면 1GB를 넘는데, Render가 한 달에 보내 주는 양이 5GB라서. WebSocket에 원래 있는 압축은 Render 앞단이 꺼 버려서 직접 한다

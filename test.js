@@ -1512,6 +1512,21 @@ console.log('규칙 점검 통과');
   console.log('계정 점검 통과');
 })().catch(e => { console.error(e); process.exit(1); });
 
+(async () => { // 내 방: 가진 것만 저장되고, 친구와 같은 클랜 사람만 구경하고, 로그인 아이디가 안 나간다
+  const N = require('./den'), front = fs.readFileSync(path.join(__dirname, 'public', 'den.js'), 'utf8'), W = {}; vm.runInNewContext(front, { window: W });
+  assert.strictEqual(front.match(/const THEMES = \[([\s\S]*?)\n  \];/)[1].match(/\{ n: /g).length, N.THEMES, '방 분위기의 수가 화면과 서버가 다름'); assert(front.includes('SLOTS = ' + N.SLOTS));
+  const ids = [...front.match(/const TROPHIES = \{([\s\S]*?)\n  \};/)[1].matchAll(/(\w+): \{ n: /g)].map(m => m[1]); assert(ids.length === 10 && ids.every(k => /^[a-z]{1,8}$/.test(k)), '서버가 받지 않는 트로피');
+  const P = { kim01: { id: 'kim01', code: 'AAAAAA', nm: '철수', clan: null }, lee02: { id: 'lee02', code: 'BBBBBB', nm: '영희', clan: null }, park3: { id: 'park3', code: 'CCCCCC', nm: '민수', clan: 7 } }, saved = {}, links = [];
+  const bag = { own: { '12rifle': 1, '9knife': 1, '66knife': 1 }, ch: {}, eq: { rifle: 12 }, cs: {}, n: { mv: 3 }, cd: 1, tt: 1 }, refuse = (code, msg) => Object.assign(new Error(msg), { code, msg });
+  const store = { byCode: async c => Object.values(P).find(p => p.code === c), prof: async id => P[id], links: async () => links, denOf: async id => saved[id], setDen: async (id, v) => { saved[id] = v; }, stats: async () => [{ ch: 'bolt', pt: 40, g: 5, w: 4, k: 60, d: 9, a: 7, sn: 0, hn: 0 }], rankOf: async () => null };
+  const go = d => N.den(store, async tok => P[tok] && tok, async () => bag, refuse).den(d), no = (d, code) => assert.rejects(go(d), e => e.code === code && !!e.msg);
+  await no({ tok: 'x' }, 401); let r = await go({ tok: 'kim01' }); assert(r.new && r.mine && r.g[0] === '12rifle' && r.rec.w === 4 && r.rec.mv === 3 && r.rec.cup === 1 && r.rec.rt === 0);
+  await go({ tok: 'kim01', v: { g: ['9knife', '9knife', '83sniper', 'constructor', 5, '12rifle', '66knife'], t: ['w', 'w', '<b>', 'cup'], ch: 'zero', th: N.THEMES } }); assert.deepStrictEqual(saved.kim01, { g: ['9knife', null, null, null, null, '12rifle'], t: ['w', null, null, 'cup', null, null], ch: require('./shop').FREE_CHARS[0], th: 0 });
+  const see = { tok: 'lee02', code: 'aaaaaa' }; await no(see, 403); await no({ ...see, code: 'ZZZZZZ' }, 403); links.push({ id: 'kim01', st: 0 }); await no(see, 403); links[0].st = 1;
+  r = await go({ ...see, v: { th: 1 } }); assert(!r.mine && r.nm === '철수' && !JSON.stringify(r).includes('kim01') && !saved.lee02 && saved.kim01.th === 0, '구경하면서 바꿀 수 없다');
+  links.length = 0; await no({ tok: 'park3', code: 'AAAAAA' }, 403); P.kim01.clan = 7; assert.strictEqual((await go({ tok: 'park3', code: 'AAAAAA' })).nm, '철수'); delete bag.own['9knife']; assert.strictEqual((await go({ tok: 'kim01' })).g[0], null, '없어진 총은 진열장에서 빠진다');
+  console.log('내 방 점검 통과');
+})().catch(e => { console.error(e); process.exit(1); });
 (async () => { // 친구와 클랜. 저장소는 메모리로 바꾸고, TEST_DATABASE_URL이 있으면 실제 Postgres로도 똑같이 본다
   const memory = () => {
     const P = new Map(), F = [], C = new Map(), W = [], K = []; let n = 0, at = 0; const link = (a, b) => F.find(f => f.a === a && f.b === b || f.a === b && f.b === a), copy = p => p && { ...p };

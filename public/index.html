@@ -95,7 +95,7 @@
   #bar nav button.active:after{content:"";position:absolute;bottom:-1px;height:4px;background:var(--red);inset-inline:-6px}
   #panel button:hover,#panel a:hover,#bar .gear.active{color:var(--ice)}
   .screen{display:none}
-  [data-view=home] #home,[data-view=draft] #draft,[data-view=play] #play,[data-view=room] #room,[data-view=armory] #armory,[data-view=card] #prof,[data-view=options] #options,[data-view=mine] #mine,[data-view=rank] #rank,[data-view=social] #social,[data-view=quest] #quest,[data-view=pass] #pass,[data-view=story] #story,[data-view=guide] #guide{display:flex;flex-direction:column;flex:1;animation:arrive .32s ease-out}
+  [data-view=home] #home,[data-view=draft] #draft,[data-view=play] #play,[data-view=room] #room,[data-view=armory] #armory,[data-view=card] #prof,[data-view=options] #options,[data-view=mine] #mine,[data-view=rank] #rank,[data-view=social] #social,[data-view=den] #den,[data-view=quest] #quest,[data-view=pass] #pass,[data-view=story] #story,[data-view=guide] #guide{display:flex;flex-direction:column;flex:1;animation:arrive .32s ease-out}
   @keyframes arrive{from{opacity:0;transform:translateY(8px)}}
   #home{justify-content:center;padding:6vh 6.5vw 9vh;position:relative;min-height:470px}
   .campaign{width:min(44vw,760px)}
@@ -264,7 +264,14 @@
   #questBtn[hidden],#socialBtn[hidden],#passBtn[hidden],nav i:empty,#passHome i:empty{display:none}nav i,#passHome i{font-style:normal;font-size:12px;margin-left:5px;padding:1px 6px;background:var(--red);color:#fff;border-radius:9px}
   #social{padding:2.4vh var(--pad) 3vh;gap:14px}#panel #social h2{margin:4px 0 0}#socP{margin:0;min-height:22px;color:#cbd9df;font-size:15px;word-break:keep-all}.pals{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}.pals>div{min-width:0}
   #social h3{margin:18px 0 6px;font-size:14px;color:var(--ice)}#social .none{margin:0;padding:12px 0;color:#a0beca;font-size:14px;word-break:keep-all}#panel #social .btn{padding:8px 13px;border:1px solid #91cadd55;font-size:13px;font-weight:700;white-space:nowrap}#panel #social .btn.go{background:var(--ice);color:#071927}#panel #social .btn.sure{background:var(--red);color:#fff}#panel #social .btn:disabled{opacity:.5}
-  .slab{padding:14px 16px;background:#0b2a38c9;border-left:4px solid var(--ice);display:flex;align-items:center;gap:12px;flex-wrap:wrap}.slab b{font-size:24px;letter-spacing:.04em}.slab small{color:#a0beca;font-size:13px}.slab .btn:last-child{margin-left:auto}#social form{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}#panel #social form input{flex:1;min-width:90px;font:inherit;font-size:15px;padding:9px 12px;border:1px solid #8ccac566;color:#fff}
+  #den{padding:2vh var(--pad) 0;gap:10px;min-height:0}#panel #den h2{margin:3px 0 0}#den .head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap}#den .head .row{display:flex;gap:10px;margin:0}#panel #den .head button{padding:12px 20px;font-size:15px;font-weight:800;border:1px solid #91cadd77}#panel #den .head button.go{background:var(--ice);border-color:var(--ice);color:#071927}#panel #den [hidden]{display:none}#denP{margin:0;min-height:21px;color:#cbd9df;font-size:15px;word-break:keep-all}
+  #denBox{display:flex;gap:14px;flex:none;min-height:300px;height:66vh}#denView{flex:1;min-width:0;position:relative;overflow:hidden;background:#0a1c27;cursor:grab;touch-action:none}#denView:active{cursor:grabbing}#denView canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  #denSay{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(560px,66%);box-sizing:border-box;padding:12px 22px;background:#04141fe8;border-left:4px solid var(--c,var(--ice));pointer-events:none}#denSay b{display:block;font-size:20px;font-weight:900;color:#fff}#denSay p{margin:2px 0 0;font-size:14px;color:#cbd9df;word-break:keep-all}#denSay p:empty{display:none}
+  #panel #denView>button{position:absolute;padding:0;width:48px;height:60px;top:calc(50% - 30px);background:#04141fcc;border:1px solid #91cadd55;font-size:22px;font-weight:900;color:#fff}#denPrev{left:12px}#denNext{right:12px}#panel #denView>#denFar{width:auto;height:44px;top:12px;left:12px;padding:0 18px;font-size:14px}
+  #denTray{width:min(330px,32vw);display:flex;flex-direction:column;gap:8px;min-height:0}#denTabs,#denSlots{display:flex;gap:4px}#panel #denTabs button{flex:1;padding:11px 0;font-size:14px;font-weight:800;background:#88c3df1a;white-space:nowrap}#panel #denSlots button{flex:1;padding:8px 0;font-size:14px;font-weight:800;border:1px solid #91cadd55;color:#a0beca}#panel #denSlots .full{border-color:var(--ice);color:#fff}#panel #denSlots .clear{flex:1.7;border-color:#91cadd55}
+  #panel :is(#denTabs,#denSlots,#denL) button[aria-pressed=true]{background:#cefff3;color:#071927}#denL{overflow:auto;flex:1;min-height:0;padding-right:6px}#denL h3{margin:12px 0 4px;font-size:13px;color:var(--c)}#denL h3:first-child{margin-top:0}#denL p{font-size:14px;color:#a0beca;word-break:keep-all}#panel #denL button{display:block;width:100%;padding:9px 12px;text-align:left;border-left:3px solid var(--c);background:#88c3df12;margin-bottom:3px}#denL span{display:block;font-size:15px;font-weight:700}#denL small{display:block;font-size:12px;color:#a0beca;word-break:keep-all}#denL small:empty{display:none}#denL [aria-pressed=true] small{color:#27505a}#panel #denL button:disabled{opacity:.62}
+  @media(max-width:760px){#denBox{flex-direction:column;height:auto}#denView{flex:none;height:min(56vw,46vh);min-height:220px}#denTray{width:100%;height:44vh}#denSay{padding:8px 14px;bottom:8px}#denSay b{font-size:16px}}
+  .slab{padding:14px 16px;background:#0b2a38c9;border-left:4px solid var(--ice);display:flex;align-items:center;gap:12px;flex-wrap:wrap}.slab b{font-size:24px;letter-spacing:.04em}.slab small{color:#a0beca;font-size:13px}.slab .btn:last-child{margin-left:auto}form+.slab{margin-top:10px}#social form{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}#panel #social form input{flex:1;min-width:90px;font:inherit;font-size:15px;padding:9px 12px;border:1px solid #8ccac566;color:#fff}
   .palrow{display:flex;align-items:center;gap:8px;min-height:48px;padding:5px 0 5px 4px;border-bottom:1px solid #ffffff1f}.palrow>span{flex:1;min-width:0}.palrow b,.palrow small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.palrow b{font-size:15px}.palrow small{font-size:12px;color:#a0beca}.palrow small.on{color:#7df4a8}
   .clvl{flex-basis:100%;height:6px;background:#04141f;position:relative}.clvl i{position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--v));background:var(--ice)}.slab small.wide{flex-basis:100%}
   .goal{display:grid;grid-template-columns:1fr auto;gap:5px 12px;align-items:center;padding:9px 0 9px 4px;border-bottom:1px solid #ffffff1f;font-size:14px;font-weight:700}.goal small{color:#a0beca;font-weight:600;margin-left:8px}.goal .clvl{grid-column:1/-1}
@@ -630,7 +637,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 </section>
 <section id="mine" class="screen pane"><div class="eyeline"><em></em> MY PAGE</div><h2 id="mineT"></h2><button id="mineCard" aria-label="프로필 배너 바꾸기"></button><p id="mineP"></p><dl id="mineN"></dl><h3>내 전적</h3><dl id="mineR"></dl><div class="board" id="mineC"></div>
 <h3>끼운 스킨</h3><dl id="mineW"></dl>
-<div class="row"><button class="cta" id="minePlay">플레이　→</button><button class="cta" id="mineGuns">무기고</button><button id="mineOut">로그아웃</button></div></section>
+<div class="row"><button class="cta" id="minePlay">플레이　→</button><button class="cta" id="mineGuns">무기고</button><button class="cta" id="mineDen">내 방</button><button id="mineOut">로그아웃</button></div></section>
 <section id="quest" class="screen pane"><div class="eyeline"><em></em> DAILY QUEST</div><h2>오늘의 퀘스트</h2><p id="questP" aria-live="polite"></p><div id="questL"></div>
 <p>경기가 끝날 때 한꺼번에 셉니다. 방에서 AI와 한 경기도 세지만, 첫 화면의 AI 연습전과 중간에 나간 경기는 세지 않습니다.</p><button class="cta" id="questGo"></button></section>
 <section id="pass" class="screen"><div class="top"><div><div class="eyeline"><em></em> SEASON PASS</div><h2 id="passT"></h2><p id="passP"></p><div class="cnt"><b id="passN"></b><span>/ 15승</span></div><p class="next" id="passS" aria-live="polite"></p><button class="cta" id="passGo"></button> <button id="passOld" hidden></button></div>
@@ -644,11 +651,15 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <div class="slab"><small>내 친구 코드</small><b id="socCode"></b><button class="btn" id="socCopy">복사</button></div>
 <form id="nmForm"><p class="none">친구에게는 로그인 아이디 대신 게임 이름이 보입니다. 지금은 <b id="socNm"></b>(으)로 보이니 이름을 정해 주세요.</p><input id="nmIn" aria-label="게임 이름" placeholder="게임 이름" maxlength="12" autocomplete="off"><button class="btn">이름 정하기</button></form>
 <form id="palForm"><input id="palIn" aria-label="친구 코드" placeholder="친구가 알려 준 코드 6자리" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn go">친구 추가</button></form>
+<div class="slab"><small>총과 트로피를 진열하는 곳</small><button class="btn go" id="socDen">내 방</button></div>
 <div id="palList"></div></div>
 <div><div id="clanBox"></div><div id="clanNone">
 <h3>클랜 만들기</h3><form id="mkForm"><input id="mkNm" aria-label="클랜 이름" placeholder="클랜 이름 (2~12자)" maxlength="12" autocomplete="off"><input id="mkTag" aria-label="이름 앞에 붙는 표시" placeholder="이름 앞 표시 (2~4자)" maxlength="4" autocomplete="off"><button class="btn go">만들기</button></form>
 </div><div><h3>클랜 순위</h3><form id="findForm"><input id="findIn" type="search" aria-label="클랜 이름이나 표시" placeholder="클랜 이름이나 표시" maxlength="12" autocomplete="off"><button class="btn">찾기</button></form><div id="findList"></div></div></div></div>
 </section>
+<section id="den" class="screen"><div class="head"><div><div class="eyeline"><em></em> MY ROOM</div><h2 id="denT">내 방</h2></div><div class="row"><button id="denEdit" class="go" hidden>꾸미기</button><button id="denHome" hidden>내 방으로</button><button id="denBack">친구와 클랜</button></div></div><p id="denP" aria-live="polite"></p>
+<div id="denBox"><div id="denView"><button id="denPrev" aria-label="앞의 물건 보기">◀</button><button id="denNext" aria-label="다음 물건 보기">▶</button><button id="denFar">방 전체 보기</button><div id="denSay" aria-live="polite" hidden><b></b><p></p></div></div>
+<div id="denTray" hidden><div id="denTabs" role="group" aria-label="꾸밀 것"></div><div id="denSlots" role="group" aria-label="자리"></div><div id="denL"></div></div></div></section>
 <div id="call" role="status" hidden></div>
 <div id="seek" hidden><span id="seekT"></span><button id="seekX">그만 찾기</button></div>
 <section id="story" class="screen"><div class="eyeline"><em></em> STORY</div><h2 id="storyT"></h2><p id="storyP"></p><button class="cta" id="storyPlay">예고 영상 보기</button><div id="storyL"></div></section>
@@ -694,7 +705,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <script defer src="apexshow.js"></script>
 <script defer src="hands.js"></script>
 <script defer src="twins.js"></script>
-<script defer src="park.js"></script><script defer src="tower.js"></script><script defer src="market.js"></script><script defer src="isle.js"></script>
+<script defer src="den.js"></script><script defer src="park.js"></script><script defer src="tower.js"></script><script defer src="market.js"></script><script defer src="isle.js"></script>
 <script defer src="reaper.js"></script>
 <script defer src="requiem.js"></script>
 <script defer src="apexkit.js"></script>
@@ -5535,7 +5546,7 @@ let apexRT; const apexLive = (d, t, W, H) => { const k = Math.min(1, 1280 / W), 
 // 경기 화면을 무기고 칸(gunView)이나 뽑기 창(reveal)으로 옮겨 와 거기에 바로 그린다. 장면마다 2D 캔버스로 옮겨 그리면 그래픽 카드가 끝나기를 기다리느라 멈칫한다
 const STAND = { width: 960, height: 420 }, seatHome = renderer.domElement.parentNode;
 function seat(host = seatHome) { const el = renderer.domElement; if (el.parentNode !== host) { host.prepend(el); fitView(); } }
-function fitView() { if (renderer.domElement.parentNode.id === 'gunView') renderer.setDrawingBufferSize(STAND.width, STAND.height, 1); else renderer.setDrawingBufferSize(innerWidth, innerHeight, 1); }
+function fitView() { const at = renderer.domElement.parentNode; if (at.id === 'gunView') renderer.setDrawingBufferSize(STAND.width, STAND.height, 1); else if (at.id === 'denView') renderer.setDrawingBufferSize(at.clientWidth || 1, at.clientHeight || 1, 1); else renderer.setDrawingBufferSize(innerWidth, innerHeight, 1); }
 let lookHour = null; function hourPreview(spin) { // 무기고의 "마무리 보기": 뒤의 배경이 맵 대신 조각난다. 제로의 총은 그 위에 그대로
   if (lookHour?.t !== look.fin) lookHour = { t: look.fin, five: look.n > 4, at: new THREE.Vector3(8, -2, 0).add(boothCam.position), M: 1, fov: 75, view: Math.PI, room: 1 }; const bg = booth.background, T = Math.max(.001, performance.now() / 1000 - look.fin), fx = zeroSky(look.k), p = boothCam.position.clone(), q = boothCam.quaternion.clone(), v = boothCam.fov, away = fx.shoot?.(lookHour, T, boothCam); lookHour.fov = away ? lookHour.lens : 75; // 경기처럼 카메라가 장면을 도는 동안에는 총을 숨긴다
   fx.draw(lookHour, T, boothCam, { map: () => { spin.visible = false; renderer.render(booth, boothCam); spin.visible = true; }, folk: () => { if (away) return; booth.background = null; renderer.clearDepth(); renderer.render(booth, boothCam); booth.background = bg; }, few: slowWindows > 1 || leanEffects }); boothCam.position.copy(p); boothCam.quaternion.copy(q); boothCam.fov = v; boothCam.updateProjectionMatrix();
@@ -5562,7 +5573,7 @@ function plainGun(w, k) { // 사진용: 움직이는 부품 없이 한 덩어리
 let shown = null, shownKey = '', lookT = 0, lookI = 0;
 function armoryFrame() {
   if (pull) { seat($('reveal')); return pullFrame(); }
-  if (lobbyPanel.dataset.view !== 'armory') { if (shown) { freeGun(shown); shown = null; shownKey = ''; } return seat(); }
+  if (lobbyPanel.dataset.view !== 'armory') { if (shown) { freeGun(shown); shown = null; shownKey = ''; } if (lobbyPanel.dataset.view !== 'den') return seat(); seat($('denView')); return DEN.frame(performance.now(), renderer.domElement.width, renderer.domElement.height); }
   const t = performance.now() / 1000; let job = look.k + look.w === shownKey || $('reveal').classList.contains('open') ? photoJobs.shift() : null; // 큰 총을 굽는 장면에는 사진을 찍지 않는다
   if (job && (castOf(job.k) || kitOf(job.k)?.own) && ((castOf(job.k) ? castTex(job.k).left > 0 : !kitOf(job.k).ready()) || SKINS[job.k - 1].t > 4 && !apexBack(SKINS[job.k - 1].deco))) { photoJobs.push(job); job = null; } // 그림이 아직 오지 않은 총은 뒤로 미룬다
   if (job) { const held = (job.key.endsWith('-') ? plainGun : bakeGun)(job.w, job.k); moveGun(held, job.k, 4.5, job.w, gunMotion(job.w, SKINS[job.k - 1].t, { k: job.k, show: 1 })); shootGun(held, job.w, job.k, job.cv, .35); photos[job.key] = job.cv; freeGun(held); }
@@ -5969,7 +5980,7 @@ function socUI() {
   $('socCode').textContent = soc.code; $('socNm').textContent = soc.nm; $('nmForm').style.display = soc.named ? 'none' : '';
   $('palList').replaceChildren(
     ...headed('받은 친구 요청', soc.asks.map(o => palRow(o.nm, ONS[o.on], o.on, doBtn('받기', 'yes', { code: o.code }, 'go'), doBtn('거절', 'no', { code: o.code })))),
-    ...headed('친구 ' + soc.friends.length + '명', soc.friends.sort(byOn).map(o => palRow(o.nm, o.pid ? '같은 방에 있음' : ONS[o.on], o.on, o.room && o.room !== room && socBtn('같이 하기', () => goRoom(o.room), 'go'), inviteBtn(o), sureBtn('끊기', 'del', { code: o.code }))), '아직 친구가 없습니다. 내 코드를 알려 주거나 친구의 코드를 넣어 보세요. 대기방에서 이름 옆 단추로도 추가할 수 있습니다.'),
+    ...headed('친구 ' + soc.friends.length + '명', soc.friends.sort(byOn).map(o => palRow(o.nm, o.pid ? '같은 방에 있음' : ONS[o.on], o.on, o.room && o.room !== room && socBtn('같이 하기', () => goRoom(o.room), 'go'), inviteBtn(o), socBtn('방 구경', () => openDen(o.code)), sureBtn('끊기', 'del', { code: o.code }))), '아직 친구가 없습니다. 내 코드를 알려 주거나 친구의 코드를 넣어 보세요. 대기방에서 이름 옆 단추로도 추가할 수 있습니다.'),
     ...headed('보낸 요청', soc.sent.map(o => palRow(o.nm, '답을 기다리는 중', 0, doBtn('거두기', 'del', { code: o.code })))));
   $('clanNone').style.display = c ? 'none' : '';
   if (BOOK.CARDS[bag.cd]?.how?.startsWith('클랜') && !cardGot('c', bag.cd, cardStat()) || TITLES[bag.tt]?.gr === 'clan' && !cardGot('t', bag.tt, cardStat())) { if (BOOK.CARDS[bag.cd]?.how?.startsWith('클랜')) bag.cd = 1; if (TITLES[bag.tt]?.gr === 'clan') bag.tt = 1; saveBag(); sendSkins(); } // 클랜을 나가면 클랜 전용 배너와 칭호를 벗는다
@@ -5986,7 +5997,7 @@ function socUI() {
       ...headed('가입 신청', c.asks.map(o => palRow(o.nm, '들어오고 싶어 합니다', 0, doBtn('받기', 'take', { code: o.code }, 'go'), doBtn('거절', 'pass', { code: o.code })))),
       ...headed('이번 주 과제 (월요일마다 새로)', c.goals.map((g, i) => goalRow(g, g.at >= g.to && !g.got && !c.mine ? '이번 주에 한 판 하면 받기' : '', () => social('claim', { i })))),
       ...headed('최근 클랜전', c.log.map(o => { const d = palRow(o.nm, new Date(o.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' }), 0), e = document.createElement('b'); e.className = o.win ? 'win' : 'lose'; e.textContent = (o.win ? '승리 ' : '패배 ') + (o.pts ? (o.win ? '+' : '-') + o.pts : '점수 없음'); d.append(e); return d; }), '아직 클랜전을 하지 않았습니다.'), tip,
-      ...headed('클랜 사람', c.members.sort(byOn).map(o => palRow(o.nm + (o.me ? ' (나)' : ''), (o.lead ? '클랜장 · ' : '') + ONS[o.on], o.on, ...o.me ? [] : [inviteBtn(o), !known.has(o.code) && doBtn('친구 추가', 'ask', { code: o.code }), c.lead && sureBtn('클랜장 넘기기', 'lead', { code: o.code }), c.lead && sureBtn('내보내기', 'kick', { code: o.code })]))));
+      ...headed('클랜 사람', c.members.sort(byOn).map(o => palRow(o.nm + (o.me ? ' (나)' : ''), (o.lead ? '클랜장 · ' : '') + ONS[o.on], o.on, ...o.me ? [] : [inviteBtn(o), socBtn('방 구경', () => openDen(o.code)), !known.has(o.code) && doBtn('친구 추가', 'ask', { code: o.code }), c.lead && sureBtn('클랜장 넘기기', 'lead', { code: o.code }), c.lead && sureBtn('내보내기', 'kick', { code: o.code })]))));
   } else if (soc.ask) { name.textContent = `[${soc.ask.tag}] ${soc.ask.nm}`; sub.textContent = '가입 신청을 보냈습니다'; slab.append(doBtn('거두기', 'unjoin')); $('clanBox').replaceChildren(slab); }
   else $('clanBox').textContent = '';
   if (found) $('findList').replaceChildren(...found.length ? found.map((o, i) => { const own = c?.no === o.no, n = document.createElement('em'), d = palRow('', `레벨 ${o.lv} · ${o.n}명 · ` + (o.w + o.l ? `${o.rt}점 · ${o.w}승 ${o.l}패` : '클랜전 전'), 0, !c ? doBtn('가입 신청', 'join', { no: o.no }) : c.lead && !own && !c.room && ![...c.to, ...c.from].some(x => x.no === o.no) && doBtn('클랜전 도전', 'duel', { no: o.no }, 'go'));
@@ -6100,8 +6111,18 @@ function newsUI() { // 대기 화면에 있는 동안 계속 불린다. 방에 �
   if (left.length) openNews(left);
 }
 $('newsBtn').onclick = () => openNews(NEWS); $('newsOk').onclick = () => $('news').close();
+// 내 방 (public/den.js)
+const DEN = window.den(THREE, { $, pm, bake: bakeParts, sky: skyMat, glow: gmat, SKINS, TIERS, CARDS, TITLES, pic: a => BOOK.pic(a), name: sname, rank: rt => tierOf(rt).n, char: id => CHARS[id].name,
+  tag: (n, cls, txt) => { const e = document.createElement(n); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; },
+  guns: () => Object.keys(bag.own).filter(k => SKINS[parseInt(k) - 1]).sort((a, b) => SKINS[parseInt(b) - 1].t - SKINS[parseInt(a) - 1].t || parseInt(b) - parseInt(a) || (a < b ? -1 : 1)), chars: () => rosterIds.filter(id => inSeason(id) && owned(id)),
+  gun: (w, k) => { const m = new THREE.Mesh(bakeParts(roughly(() => painted(gunModel(w, 50, k), k, castOf(k)))), gunMat(k)); if (castOf(k)) castTex(k); if (SKINS[k - 1].t > 1) m.add(auraFor(m, k)); return m; },
+  body: (c, w, sk) => { const g = makeModel({ n: '', t: S?.my?.t ?? 1, c, w, sk }); g.userData.tag.visible = false; return g; }, pose: (g, now, dt) => animModel(g, { spd: 0 }, now, dt), drop: dropModel, time: t => { skinTime.value = t; }, render: (s, c) => renderer.render(s, c), calm: () => calmEye,
+  api: o => acct ? api('den', { tok: acct.tok, ...o }) : Promise.reject(Object.assign(new Error('내 방은 아이디로 들어온 사람만 쓸 수 있습니다.'), { code: 403 })), me: () => acct?.id, out: msg => signOut(msg), pals: () => openView('social') });
+const openDen = code => { openView('den'); DEN.open(code); };
+$('socDen').onclick = $('mineDen').onclick = () => openDen(); new ResizeObserver(() => { if (renderer.domElement.parentNode.id === 'denView') fitView(); }).observe($('denView'));
 const selection=document.querySelector('.selection');
 function openView(name){
+  if(name!=='den')DEN.close();
   lobbyPanel.dataset.view=name;
   if(name==='room'||name==='draft')$(name==='room'?'stage':'draft').prepend(selection);
   if(name==='armory'){look.k=(gradWait()?SKINS.findIndex(s=>s.ask)+1:giftLeft())||look.k;armoryUI();} if(name==='mine')mineUI(); if(name==='card')profUI(true); if(name==='rank')rankUI(); if(name==='social')socShow(); if(name==='quest')loadQuest(); if(name==='pass')loadPass(); if(name==='story')SEASON.story($('storyL')); if(name==='home'){storyUI();giftUI();tutClaim();if(acct&&Date.now()>questEnd)loadQuest();}

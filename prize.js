@@ -73,4 +73,4 @@ function prizes(store, whois, live, refuse, now = Date.now) {
     },
   };
 }
-module.exports = { prizes, prizeStore, withPrizes, TABLE, SEAL, KEYS, GRAD, OPEN, ZERO, INVERSE, DUSK, BREATH, WINS, END, WON };
+module.exports = { prizes, prizeStore, withPrizes, TABLE, SEAL, KEYS, CHAMP, ALL, SEASON, GRAD, OPEN, ZERO, INVERSE, DUSK, BREATH, WINS, END, WON };
