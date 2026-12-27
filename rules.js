@@ -1200,15 +1200,28 @@ function botCast(s, id, p, foe, fd, when, now) { // 쓸 수 있는 스킬 하나
   }
   return false;
 }
+function wayOut(s, p, f) { // 스킬에 밀려 난간 옆처럼 길이 아닌 칸에 선 봇: 벽에 안 걸리고 가까운 길까지 걸어 나가는 첫 걸음 [x, y]. 안 그러면 아래층 길을 따라가다 난간을 뚫는다
+  var todo = [[p.x, p.y, p.z || 0, null]], seen = { '0,0': 1 }, at = [[0, 0]], STEP = 10;
+  for (var i = 0; i < todo.length && i < 900; i++) {
+    var q = todo[i], n = cellAt(f, q); if (f.open[n] && f.d[n] < 1e9 && Math.abs(f.hs[n] - q[2]) <= 12) return q[3];
+    for (var k = 0; k < 8; k++) {
+      var gx = at[i][0] + Math.round(Math.cos(k * Math.PI / 4)), gy = at[i][1] + Math.round(Math.sin(k * Math.PI / 4)), x = p.x + gx * STEP, y = p.y + gy * STEP, h = flAt(s, x, y, q[2]);
+      if (seen[gx + ',' + gy] || h > q[2] + 12 || inWall(s, x, y, 10, h)) continue;
+      seen[gx + ',' + gy] = 1; at.push([gx, gy]); todo.push([x, y, h, q[3] || [x, y]]);
+    }
+  }
+  return null;
+}
 function botMove(s, p, tx, ty, dist, now, tz) {
   var g = GEO[s.map], up = g.boxes && tz > UP / 2 ? 1 : 0, f = field(s, Math.floor(tx / CELL), Math.floor(ty / CELL), up), cx = Math.floor(p.x / CELL), cy = Math.floor(p.y / CELL), c0 = cellAt(f, [p.x, p.y, p.z || 0]), N = f.W * f.H, best = null, bd = f.d[c0];
   for (var wi = 0; wi < f.ways.length; wi++) { var wy = f.ways[wi], fw = wy.a === c0; if ((fw || wy.b === c0 && !wy.one) && f.d[fw ? wy.b : wy.a] + wy.n === bd) { p.rp = { i: wy.i, k: fw ? 0 : g.ropes[wy.i].len, dir: fw ? 1 : -1 }; return; } } // 로프가 가장 빠른 길이면 탄다
   for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) for (var l = 0; l < f.open.length; l += N) {
     var x = cx + dx, y = cy + dy, n = x + y * f.W + l, sx = cx + dx + cy * f.W, sy = cx + y * f.W;
-    if (x < 0 || y < 0 || x >= f.W || y >= f.H || !f.open[n] || (dx && dy && (!f.open[sx + l] || !f.open[sy + l])) || f.open[c0] && [n, sx + l, sy + l].some(function (c) { return Math.abs(f.hs[c] - f.hs[c0]) > 12; })) continue; // 모서리를 대각선으로 뚫거나 2층 벽을 타고 오르지 않는다
+    if (x < 0 || y < 0 || x >= f.W || y >= f.H || !f.open[n] || (dx && dy && (!f.open[sx + l] || !f.open[sy + l])) || f.open[c0] && (dx && dy ? [n, sx + l, sy + l] : [n]).some(function (c) { return Math.abs(f.hs[c] - f.hs[c0]) > 12; })) continue; // 모서리를 대각선으로 뚫거나 2층 벽을 타고 오르지 않는다
     if (f.d[n] < bd) { bd = f.d[n]; best = [x, y]; }
   }
-  var gx = best ? best[0] * CELL + CELL / 2 : tx, gy = best ? best[1] * CELL + CELL / 2 : ty, d = Math.sqrt((gx - p.x) * (gx - p.x) + (gy - p.y) * (gy - p.y));
+  var out = f.open[c0] && Math.abs(f.hs[c0] - (p.z || 0)) <= UP / 2 ? null : wayOut(s, p, f);
+  var gx = out ? out[0] : best ? best[0] * CELL + CELL / 2 : tx, gy = out ? out[1] : best ? best[1] * CELL + CELL / 2 : ty, d = Math.sqrt((gx - p.x) * (gx - p.x) + (gy - p.y) * (gy - p.y));
   if (d < 1) return;
   var m = Math.min(dist, d) * (p.flp > now ? -1 : 1), nx = p.x + (gx - p.x) / d * m, ny = p.y + (gy - p.y) / d * m;
   if (ownFire(s, p, nx, ny) && !ownFire(s, p, p.x, p.y)) return; // 우리 편의 불이 꺼질 때까지 기다린다
@@ -1216,7 +1229,8 @@ function botMove(s, p, tx, ty, dist, now, tz) {
   var di = doorAt(s, nx, ny); if (di >= 0) { doorUse(s, p, di, now || 0); return; } // 닫힌 셔터는 열고 지나간다
   if (g.train && now) { var T = g.train, off = T.w / 2 + 17, hot = function (x, y) { return Math.abs(x - T.x) < off && y > T.y && y < T.end && trainNear(s, g, y, now); }; // 철길: 열차가 오면 옆으로 비켜서 기다린다
     if (hot(p.x, p.y)) { nx = p.x + (p.x < T.x ? -1 : 1) * Math.min(dist, off - Math.abs(p.x - T.x)); ny = p.y; if (inWall(s, nx, ny, 10)) nx = p.x; } else if (hot(nx, ny)) return; }
-  if (inWall(s, nx, ny, 10, p.z)) { if (!inWall(s, nx, p.y, 10, p.z)) ny = p.y; else if (!inWall(s, p.x, ny, 10, p.z)) nx = p.x; else if (m < 0) return; } // 스킬로 밀려난 자리에서는 모서리를 파고들지 않고 벽을 타고 돈다
+  var hit = function (x, y) { return inWall(s, x, y, 10, flAt(s, x, y, p.z)); }; // 내려설 자리의 높이에서 본다
+  if (hit(nx, ny)) { if (!hit(nx, p.y)) ny = p.y; else if (!hit(p.x, ny)) nx = p.x; else if (m < 0 || !hit(p.x, p.y)) return; } // 스킬로 밀려난 자리에서는 모서리를 파고들지 않고 벽을 타고 돈다
   p.moving=now+550; p.x = nx; p.y = ny; p.a = Math.atan2(gy - p.y + (gy - ny), gx - p.x + (gx - nx)) || p.a;
 }
 function botStep(p, dt, now) { return 125 * (p.tar>now || p.press>now ? .45:p.knl>now ? .4:1) * (p.freeRun>now?1.5:p.flow>now?1.35:1) * (p.fs > now ? p.fm : 1) * (p.hvy > now ? 0.5 : 1) * dt / 1000; } // 이번에 걸을 거리
