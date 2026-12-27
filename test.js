@@ -915,6 +915,21 @@ console.log('규칙 점검 통과');
   for (let i = 0; i < 4; i++) for (const o of [...g.sites.map(o => [o.x + 45, o.y + 45]), ...g.hold, ...g.via]) { const f = sb.field({ map: 'market', hd: { i } }, Math.floor(o[0] / 30), Math.floor(o[1] / 30), o[2] ? 1 : 0); for (const side of ['atk', 'def']) assert(f.d[Math.floor(g[side][0] / 30) + Math.floor(g[side][1] / 30) * f.W] < 1e9, `바늘 ${i}: ${side}에서 ${o}까지 못 감`); }
   console.log('저녁 시장 점검 통과');
 }
+{ // 스킬에 밀려 난간 옆처럼 길이 아닌 칸에 선 봇: 난간과 벽을 뚫지 않고 두 거점까지 걸어간다
+  use(MAPS); let n = 0;
+  for (const map of ['harbor', 'mill', 'tower', 'market']) for (const site of MAPS[map].sites) for (const lv of MAPS[map].boxes ? [0, sb.UP] : [0]) {
+    const g = MAPS[map], s = { map, br: [], zn: [], sm: [], pl: {}, ev: [] }, tx = site.x + 45, ty = site.y + 45, f = sb.field(s, Math.floor(tx / 30), Math.floor(ty / 30), 0);
+    for (let y = 20; y < g.H; y += 30) for (let x = 20; x < g.W; x += 30) {
+      const z = g.floor(x, y, lv), c = sb.cellAt(f, [x, y, z]); if (lv && z !== lv || f.open[c] && Math.abs(f.hs[c] - z) < 38 || sb.inWall(s, x, y, 15, z)) continue; // 밀쳐내기(shove)가 세울 수 있는 자리만
+      const p = { x, y, z, gz: z, t: 0 }; let i = 0; n++;
+      for (; i < 900 && !(near(p.x, p.y, tx, ty) && p.z < 38); i++) {
+        if (p.rp) { const r = g.ropes[p.rp.i]; [p.x, p.y, p.z] = g.ropeAt(r, p.rp.dir > 0 ? r.len : 0); p.gz = p.z; p.rp = null; continue; }
+        sb.botMove(s, p, tx, ty, 12.5, 1e6, 0); if (p.rp) continue; p.z = p.gz = sb.flAt(s, p.x, p.y, p.z); assert(!sb.inWall(s, p.x, p.y, 10, p.z), `${map} ${[x, y, z]}에서 ${site.n}로 가던 봇이 벽 속에 있음 ${[p.x, p.y, p.z]}`); }
+      assert(i < 900, `${map} ${[x, y, z]}에 밀려난 봇이 ${site.n}로 못 감 ${[p.x, p.y, p.z]}`);
+    }
+  }
+  function near(x, y, a, b) { return Math.hypot(x - a, y - b) < 40; } assert(n > 100); console.log('밀려난 봇 점검 통과', n);
+}
 { // 고래섬: 고래의 숨에 맞춘 밀물, 거꾸로 흐르는 물살, 물속에서 멈추는 총알, 숨구멍, 바다유리
   use(MAPS); const g = MAPS.isle, K = { key: sb.ADMIN_KEY }, s = sb.newRoom(); let t = 1000, a = sb.step(s, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }], t).id, b = sb.step(s, '', {}, [{ t: 'pick', team: 1, char: 'sona' }], t).id;
   sb.step(s, '', K, [{ t: 'start', map: 'isle' }], t); s.ph = 'live'; s.end = 1e12; const p = s.pl[a], q = s.pl[b], [cx, cy, R] = g.sea;
