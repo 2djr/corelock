@@ -3,6 +3,32 @@ const fs = require('fs'), vm = require('vm'), path = require('path'), assert = r
 const sb = vm.createContext({ Math, JSON, Date, String, isFinite });
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), sb);
 const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+{
+  const S = { rd:1, map:'test', my:{t:0, c:'sona'} }, q = {}, data = new Map();
+  const ctx = vm.createContext({ S, myId:'me', acct:{id:'one'}, tut:null, SAGA:false, LAB:false, ADMIN:false, TV:false,
+    mixN:(a,b,f)=>a+(b-a)*f, store:(k,v)=>v === undefined ? data.get(k) : data.set(k,v) });
+  vm.runInContext(html.slice(html.indexOf('function watchSample('), html.indexOf('function watchCam(')),ctx);
+  const sample = (x,t,a) => ctx.watchSample(q,{x,y:0,z:x/2,pi:x,cz:x>0,a},t);
+  sample(0,0,3.1); sample(20,100,-3.1);
+  ctx.watchPose(q,50+q.views.delay);
+  assert(Math.abs(q.va-Math.PI)<.001 && q.x===10 && q.z===5 && q.eyeCrouch===.5 && q.pi===.2);
+  ctx.watchPose(q,900); assert.equal(q.x,20);
+  sample(40,1000,1); assert.equal(q.views.count,1);
+  sample(400,1050,2); assert.equal(q.views.count,1);
+  for (let i=1;i<=12;i++) sample(400+i,1050+i*50,2);
+  ctx.watchPose(q,1625+q.views.delay); assert.equal(q.x,411.5);
+  S.rd++; sample(410,1700,0); assert.equal(q.views.count,1);
+  vm.runInContext(html.slice(html.indexOf('const profileKey ='),html.indexOf('function drawMoments(')),ctx);
+  ctx.saveMoments([{t:'best',v:['other',3,300]}]); assert.equal(data.size,0);
+  for (let i=1;i<=24;i++) ctx.saveMoments([{t:'spree',v:['me',i,'']}]);
+  const rows=ctx.recentMoments(); assert.equal(rows.length,20); assert.equal(rows[0].title,'24연속 킬');
+  ctx.acct.id='two'; assert.equal(ctx.recentMoments().length,0);
+  ctx.LAB=true; ctx.saveMoments([{t:'feat',v:['me',1,5]}]); assert.equal(ctx.recentMoments().length,0);
+  ctx.LAB=false; ctx.saveMoments([{t:'feat',v:['me',2,3,3]},{t:'last',v:['me','other']}]);
+  assert.equal(ctx.recentMoments()[0].title,'클러치 · 1 대 3 · 결승 처치');
+  console.log('관전 보간과 계정별 하이라이트 점검 통과');
+}
+
 const MAPS = new Function(html.slice(html.indexOf('// MAPS-BEGIN'), html.indexOf('// MAPS-END')) + '; return MAPS;')();
 for (const m of Object.values(MAPS)) m.from = 0; // 시즌 맵도 열린 것으로 보고 점검한다
 const src = html.slice(html.indexOf('// MAPS-BEGIN'), html.indexOf('// MAPS-END'));

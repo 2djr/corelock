@@ -13,9 +13,14 @@ const CDN = `https://cdn.jsdelivr.net/npm/three@${require('./package.json').devD
 buildSync({ stdin: { contents: "export * from 'three'", resolveDir: __dirname }, bundle: true, minify: true, format: 'esm', outfile: path.join(out, 'three.js'), logLevel: 'error' });
 const M0 = raw.indexOf('<script type="module">') + 22, M1 = raw.indexOf('</script>', M0), threeUrl = 'three.js?' + sum(fs.readFileSync(path.join(out, 'three.js')));
 // 먼저 받아 두기: 코드를 다 읽은 뒤에야 찾는 파일들
-const early = `<link rel="modulepreload" href="${threeUrl}">` + ['7', '8'].map(n => `<link rel="preload" as="image" href="art/${n}.webp" crossorigin>`).join('');
-const slim = raw.slice(0, M0).replace('</head>', () => early + '</head>') + mini(raw.slice(M0, M1).replace(CDN, './' + threeUrl), { format: 'esm' }) + raw.slice(M1);
-if (!slim.includes(early) || slim.includes('cdn.jsdelivr.net/npm/three')) throw Error('화면을 줄이지 못했다');
+// 게임 본문을 따로 캐시한다. 공지나 그림만 바뀌어도 서버 버전은 새 HTML에서 읽는다.
+const source = raw.slice(M0, M1).replace(CDN, './' + threeUrl).replace("const VER = '" + VER + "'", "const VER = document.documentElement.dataset.build");
+if (!source.includes('const VER = document.documentElement.dataset.build')) throw Error('화면 버전을 분리하지 못했다');
+const game = mini(source, { format: 'esm' }), gameUrl = 'game.js?' + sum(game);
+fs.writeFileSync(path.join(out, 'game.js'), game);
+const early = [threeUrl, gameUrl].map(src => `<link rel="modulepreload" href="${src}">`).join('') + ['7', '8'].map(n => `<link rel="preload" as="image" href="art/${n}.webp" crossorigin>`).join('');
+const slim = raw.slice(0, M0 - 1).replace('<html lang="ko">', `<html lang="ko" data-build="${VER}">`).replace('</head>', () => early + '</head>') + ` src="${gameUrl}">` + raw.slice(M1);
+if (!slim.includes(`data-build="${VER}"`) || !slim.includes(early) || slim.includes('cdn.jsdelivr.net/npm/three')) throw Error('화면을 줄이지 못했다');
 // GitHub Pages는 받은 파일을 10분 동안 다시 묻지 않고 쓰게 한다. 업데이트로 새로고침한 화면에 옛 파일이 섞이지 않게 주소 뒤에 내용의 지문을 붙인다(안 바뀐 파일은 다시 받지 않는다). season${SN}처럼 이름이 정해지지 않은 것은 버전을 붙인다
 const page = slim.replace(/(src|href)="([\w${}]+\.(?:js|css))"/g, (_, k, f) => `${k}="${f}?${f.includes('$') ? VER : sum(fs.readFileSync(path.join(out, f)))}"`);
 fs.writeFileSync(path.join(out, 'index.html'), page); fs.writeFileSync(path.join(out, 'ver'), VER);
