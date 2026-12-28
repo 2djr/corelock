@@ -2215,9 +2215,9 @@ function dealsOf(bag, who, now = Date.now()) {
   const L = [3, 2, 1, 0].map(t => all.find(o => o.t === t)).filter(Boolean); for (const o of all) if (L.length < DEALS && !L.includes(o)) L.push(o);
   return L.map(({ k, w, r }) => { const off = DEAL_OFF[r % DEAL_OFF.length], was = skinCost(k, w); return { k, w, off, was, cost: was * (100 - off) / 100 }; });
 }
-// 나만의 상점: 2주에 한 번 금요일 0시부터 일요일이 끝날 때까지 여는 할인 여섯 개. 사람(who)과 회차로 정해지고, 자물쇠를 쏴서 연 것만 살 수 있다
+// 나만의 상점: 이틀에 한 번, 하루 동안 여는 할인 여섯 개. 사람(who)과 회차로 정해지고, 자물쇠를 쏴서 연 것만 살 수 있다
 // bag.my: [회차, 연 자물쇠(비트), '번호+무기'...]. 첫 자물쇠를 열 때 여섯 개를 적어 둔다: 그 뒤에 뽑기로 하나를 얻어도 다른 것으로 바뀌지 않게
-const MY_AT = '2027-01-01', MY_GAP = 14, MY_OPEN = 3, MY_N = 6, MY_OFF = [30, 30, 30, 40, 40, 40, 50, 50, 60];
+const MY_AT = '2026-12-29', MY_GAP = 2, MY_OPEN = 1, MY_N = 6, MY_OFF = [30, 30, 30, 40, 40, 40, 50, 50, 60];
 const myDays = now => dayOf(now) - dayOf(Date.parse(MY_AT + 'T00:00:00+09:00')), myTurn = (now = Date.now()) => { const d = myDays(now); return d >= 0 && d % MY_GAP < MY_OPEN ? Math.floor(d / MY_GAP) + 1 : 0; }; // 지금 연 회차, 닫혔으면 0
 const myNext = (now = Date.now()) => { const d = myDays(now), n = myTurn(now) ? Math.floor(d / MY_GAP) * MY_GAP + MY_OPEN : d < 0 ? 0 : Math.ceil(d / MY_GAP) * MY_GAP; return Date.parse(MY_AT + 'T00:00:00+09:00') + n * 864e5; }; // 열려 있으면 닫는 때, 닫혔으면 여는 때
 const myParts = key => [parseInt(key), String(key).replace(/^\d+/, '')], myClean = v => Array.isArray(v) && Number.isInteger(v[0]) && v[0] > 0 && v.length > 2 && v.length <= 2 + MY_N && Number.isInteger(v[1]) && v[1] > 0 && v[1] < 1 << v.length - 2 && v.slice(2).every(k => typeof k === 'string' && skinCost(...myParts(k))) ? v : [];
@@ -5956,7 +5956,7 @@ const myWhen = ms => { const d = new Date(ms + 324e5); return `${d.getUTCMonth()
 let martTurn = 0; const myGun = () => { const w = Object.keys(WEAPONS).filter(w => w !== 'knife' && bag.eq[w]).sort((a, b) => SKINS[bag.eq[b] - 1].t - SKINS[bag.eq[a] - 1].t)[0] || 'rifle'; return [w, bag.eq[w] || 0]; }; // 쏘는 총: 끼운 스킨 가운데 가장 높은 등급
 function martUI() {
   const now = Date.now(), on = myTurn(now), t = myNext(now), L = myShop(bag, whoAmI(), now), shut = L.filter(o => !o.open).length; $('dealBtn').lastChild.textContent = shut || ''; $('martGo').disabled = !on; $('martGo').classList.toggle('on', !!on);
-  $('martGo').children[1].textContent = on ? shut ? `내 총으로 자물쇠 ${shut}개를 쏴서 여세요. 30~60% 할인` : '금고를 모두 열었습니다. 닫힐 때까지 살 수 있습니다' : `${myWhen(t)}에 열립니다. 2주에 한 번, 금요일부터 일요일까지`; $('martGo').children[2].textContent = on ? `${leftFor(t - now)} 남음 →` : '';
+  $('martGo').children[1].textContent = on ? shut ? `내 총으로 자물쇠 ${shut}개를 쏴서 여세요. 30~60% 할인` : '금고를 모두 열었습니다. 닫힐 때까지 살 수 있습니다' : `${myWhen(t)}에 열립니다. 이틀에 한 번, 하루 동안 엽니다`; $('martGo').children[2].textContent = on ? `${leftFor(t - now)} 남음 →` : '';
   if (lobbyPanel.dataset.view !== 'mart') return; if (on !== martTurn) return openView(on ? 'mart' : 'deals'); $('martC').textContent = `코어 ${bag.c}`; $('martT').textContent = `${myWhen(t - 1)} 밤 12시까지 · ${leftFor(t - now)} 남음`; MART.ui();
 }
 $('martGo').onclick = () => openView('mart'); $('martBack').onclick = () => openView('deals'); setInterval(() => { const v = lobbyPanel.dataset.view; if (lobbyOpen && (v === 'deals' || myTurn() !== martTurn || v === 'mart' && !$('martL').contains(document.activeElement))) martUI(); }, 5000);
