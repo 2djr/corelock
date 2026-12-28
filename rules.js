@@ -1040,7 +1040,7 @@ function simjiTick(s, now) {
   var h = s.hole; if (!h) return;
   if (h.at <= now && !h.on) { h.on = 1; s.br = s.br.filter(function (b) { return !circBox(h, b.r); }); haruNews(s, 'hole', 0, [h.x, h.y, h.r]); } // 그 위에 세운 벽은 함께 무너진다
   if (h.end <= now) s.hole = null; holeSet(s, now);
-  for (i in s.pl) { q = s.pl[i]; if (!q.fly && q.gz < 0) { var f = flAt(s, q.x, q.y, 0); if (f > q.gz) { q.gz = f; q.z = Math.max(q.z || 0, f); } } } // 밑에서 밀어 올려 준다
+  for (i in s.pl) { q = s.pl[i]; if (q.bot && q.al && s.hole && h.on && !q.fly && !(q.gz > 0) && Math.hypot(q.x - h.x, q.y - h.y) < h.r) q.z = q.gz = flAt(s, q.x, q.y, 0); if (!q.fly && q.gz < 0) { var f = flAt(s, q.x, q.y, 0); if (f > q.gz) { q.gz = f; q.z = Math.max(q.z || 0, f); } } } // 밑에서 밀어 올려 준다
   if (!s.hole) [s.sm, s.zn, s.tools || [], s.ob || [], s.dr || [], s.dev ? [s.dev] : [], s.dd ? [s.dd] : []].forEach(function (l) { l.forEach(function (o) { if (o.z < 0) o.z = 0; }); });
 }
 function circBox(o, r) { return Math.hypot(o.x - clamp(o.x, r[0], r[0] + r[2]), o.y - clamp(o.y, r[1], r[1] + r[3])) < o.r; }
