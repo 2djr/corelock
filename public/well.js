@@ -18,9 +18,10 @@ window.well = (THREE, { bake, sky, paint, grad, pile, emit }) => {
   // ---- 우물: 가운데(0, 0)에서 잰 팔각 테두리 [x, z] ----
   const rim = M => { const [[, , w, h], [, , w2, h2]] = M.pit[0], a = w / 2, b = h / 2, c = w2 / 2, d = h2 / 2; return [[a, -b], [a, b], [c, d], [-c, d], [-a, b], [-a, -b], [-c, -d], [c, -d]]; };
   const mid = M => [M.palm[0] + M.palm[2] / 2, M.palm[1] + M.palm[3] / 2];
-  function ground(M) { // 우물 자리를 뚫은 바닥. 무늬 좌표는 보통 바닥과 같다
-    const { W, H } = M, [cx, cz] = mid(M), s = new THREE.Shape([[-W / 2, -H / 2], [W / 2, -H / 2], [W / 2, H / 2], [-W / 2, H / 2]].map(p => new THREE.Vector2(...p)));
-    s.holes.push(new THREE.Path(rim(M).map(([x, z]) => new THREE.Vector2(cx + x - W / 2, H / 2 - cz - z))));
+  function ground(M, hole) { // 우물과, 심지가 꺼뜨린 땅 [x, y, 반지름]을 뚫은 바닥. 무늬 좌표는 보통 바닥과 같다
+    const { W, H } = M, s = new THREE.Shape([[-W / 2, -H / 2], [W / 2, -H / 2], [W / 2, H / 2], [-W / 2, H / 2]].map(p => new THREE.Vector2(...p)));
+    if (M.pit) { const [cx, cz] = mid(M); s.holes.push(new THREE.Path(rim(M).map(([x, z]) => new THREE.Vector2(cx + x - W / 2, H / 2 - cz - z)))); }
+    if (hole) s.holes.push(new THREE.Path(Array.from({ length: 48 }, (_, i) => new THREE.Vector2(hole[0] - W / 2 + Math.cos(i * TAU / 48) * hole[2], H / 2 - hole[1] - Math.sin(i * TAU / 48) * hole[2]))));
     const g = new THREE.ShapeGeometry(s), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / W + .5, p.getY(i) / H + .5); return g.rotateX(-P2); }
 
   const NOISE = `float bh( vec3 p ) { p = fract( p * 0.3183 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
