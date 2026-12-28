@@ -3,6 +3,7 @@ const fs = require('fs'), vm = require('vm'), path = require('path'), assert = r
 const sb = vm.createContext({ Math, JSON, Date, String, isFinite });
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), sb);
 const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+assert(!/\bunder\(\w*(myId|\.id)\b/.test(html), 'under는 총 쥐는 손을 만드는 함수라 늘 참이다. 땅굴 속인지는 burrowed로 본다(2026-12-29 점프가 막혔던 까닭)');
 {
   const S = { rd:1, map:'test', my:{t:0, c:'sona'} }, q = {}, data = new Map();
   const ctx = vm.createContext({ S, myId:'me', acct:{id:'one'}, tut:null, SAGA:false, LAB:false, ADMIN:false, TV:false,

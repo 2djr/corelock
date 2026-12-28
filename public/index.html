@@ -7954,7 +7954,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyG' && !S?.qk) send(shopOn() ? { t: 'sell' } : { t: 'drop', m: me.ammo }); // 무기고에서는 방금 산 총 되팔기, 경기 중에는 총 버리기 (팀원에게 주기)
   if (e.code === 'KeyR' && me.rl <= 0 && me.ammo < WEAPONS[me.w].mag) me.rl = WEAPONS[me.w].rl;
   if (e.code === 'Space' && me.rope) { me.rope = null; me.vz = 60; }
-  else if (e.code === 'Space' && me.gnd && playing() && S.my && S.my.al && me.prog === 0 && !me.braced && !(myFl() & (FL.root | FL.hvy | FL.knl)) && !pressed(me) && !under(myId)) { me.vz = 150; play('jump', 0.6, 0, { rate: jit() }); } // 점프 (무게 추에 맞으면 못 뜀)
+  else if (e.code === 'Space' && me.gnd && playing() && S.my && S.my.al && me.prog === 0 && !me.braced && !(myFl() & (FL.root | FL.hvy | FL.knl)) && !pressed(me) && !burrowed(myId)) { me.vz = 150; play('jump', 0.6, 0, { rate: jit() }); } // 점프 (무게 추에 맞으면 못 뜀)
   const buy = SHELF[SHOPKEY.indexOf(e.code)]; // 총은 숫자 키 1~9, 0, 방탄복은 Y U, 스킬은 J K L (Shift를 누르고 있어도 같은 키)
   if (buy && shopOn()) { if (e.shiftKey) shopPick(buy, true); else shopTap(buy); }
   if (e.code === 'KeyT' && !S?.qk) { if (shopOn()) askKey(); else if (S && S.car === myId && S.ph === 'live') send({ t: 'ddrop' }); } // 경기 중에는 장치 버리기
