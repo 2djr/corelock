@@ -85,12 +85,9 @@ def hand(P):
     return d
 def loop(c,m,n=30,sink=.002,up=None):
     """이음매를 따라 겉면을 한 바퀴 도는 금줄의 자리"""
-    a=nz(np.cross(m,V(0,1,0) if abs(m[1])<.8 else V(1,0,0)));b=np.cross(m,a);o=[]
-    for t in np.arange(n+1)/n*2*np.pi:
-        q=a*np.cos(t)+b*np.sin(t);s=.05*np.ones(1)
-        for _ in range(60): s=s+np.clip(-hand((c+q*s[0])[None]),-.05,.05)*.8
-        o.append(c+q*(s[0]-sink))
-    return np.array(o)
+    a=nz(np.cross(m,V(0,1,0) if abs(m[1])<.8 else V(1,0,0)));b=np.cross(m,a);t=np.arange(n+1)/n*2*np.pi;q=np.outer(np.cos(t),a)+np.outer(np.sin(t),b);s=np.full(n+1,.05)
+    for _ in range(60): s=s+np.clip(-hand(c+q*s[:,None]),-.05,.05)*.8
+    return c+q*(s-sink)[:,None]
 def grad(f,P,e=.004):
     N=np.stack([f(P+V(*[(e if i==j else 0) for j in range(3)]))-f(P-V(*[(e if i==j else 0) for j in range(3)])) for i in range(3)],-1);return N/(np.linalg.norm(N,axis=-1,keepdims=True)+1e-12)
 def mesh(f,lo,hi,h,tris,size=None):
