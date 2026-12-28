@@ -25,7 +25,7 @@ window.ordohand = (THREE, H) => {
   const gun = (w, cast, k, detail, { part }) => { for (const [m, g] of cache[detail < 2] ||= build(detail < 2)) part(g, matOf(m), 0, 0, 0); };
 
   // ---- 겉면 셰이더 ----
-  const FIRE = 'vec3( 1.0, 0.50, 0.13 )', GILT = 'vec3( 0.88, 0.56, 0.20 )';
+  const FIRE = 'vec3( 1.0, 0.50, 0.13 )', GILT = 'vec3( 0.92, 0.63, 0.27 )';
   const main = `
           vec3 n = normalize( vN ), v = normalize( - vP ); if ( dot( n, v ) < 0.0 ) n = - n;
           float m = floor( vPat + 0.5 ), ao = vA.x, near = vA.y * mix( city, 1.0, step( 35.5, vW ) ), seed = vA.z; vec3 s = normalize( ( viewMatrix * vec4( sunDir, 0.0 ) ).xyz ), up = ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz, col, T = vec3( 0.0 ), F = vec3( 0.045 ), glowing = vec3( 0.0 );
@@ -33,25 +33,27 @@ window.ordohand = (THREE, H) => {
           if ( m == 5.0 ) { float on = smoothstep( seed * 1.8, seed * 1.8 + 0.12, lit ); if ( vW > 47.5 && vW < 48.5 ) on = mag; float core = 0.55 + 0.45 * max( dot( n, v ), 0.0 ); col = mix( vec3( 0.022, 0.018, 0.016 ), mix( ${FIRE}, vec3( 1.0, 0.72, 0.30 ), core * 0.5 ) * ( 0.55 + 0.45 * core ) * wink, on ) + ${FIRE} * flash * 0.5 * on; }
           else {
             vec3 w3 = pow( abs( normalize( vO ) ), vec3( 8.0 ) ); w3 /= w3.x + w3.y + w3.z; float sc = m == 2.0 ? 0.42 : m < 2.0 ? ( seed > 0.2 ? 0.36 : 0.23 ) : 0.55;
-            vec3 tx = texture2D( map, vC.zy * sc ).rgb * w3.x + texture2D( map, vC.zx * sc + 0.31 ).rgb * w3.y + texture2D( map, vC.xy * sc + 0.67 ).rgb * w3.z;
-            float cr = 0.0, spill = 0.0, bump = 0.0, fresh = 1.0;
+            vec3 dv = w3.x > max( w3.y, w3.z ) ? vC.zyx : w3.y > w3.z ? vC.zxy : vC, d1 = dFdx( vC ), d2 = dFdy( vC ), tx = texture2D( map, vC.zy * sc ).rgb * w3.x + texture2D( map, vC.zx * sc + 0.31 ).rgb * w3.y + texture2D( map, vC.xy * sc + 0.67 ).rgb * w3.z;
+            vec2 g1 = ( w3.x > max( w3.y, w3.z ) ? d1.zy : w3.y > w3.z ? d1.zx : d1.xy ) * 1.3, g2 = ( w3.x > max( w3.y, w3.z ) ? d2.zy : w3.y > w3.z ? d2.zx : d2.xy ) * 1.3; vec3 fine = textureGrad( map, dv.xy * 1.3 + 0.2, g1, g2 ).rgb; // 가까이서 보이는 잔결
+            float cr = 0.0, coat = 0.0, spill = 0.0, bump = 0.0, fresh = 1.0;
             if ( m <= 2.0 ) { // 대리석: 금으로 이어 붙인 금. 불빛은 소매에서 손끝으로 번진다
-              float w = m == 2.0 ? 0.20 : seed > 0.2 ? 0.22 : 0.31, e = fwidth( tx.g ) + 0.004; cr = ( 1.0 - smoothstep( w - e, w + e, tx.g ) ) * ( 1.0 - smoothstep( 0.18, 0.55, e ) ); if ( seed > 0.2 ) cr *= smoothstep( 0.52, 0.60, texture2D( map, vC.zy * 0.11 + 0.4 ).b ); spill = exp( - max( tx.g - w, 0.0 ) * 9.0 ) * ( seed > 0.2 ? 0.25 : 1.0 );
-              T = m == 2.0 ? mix( vec3( 0.016, 0.018, 0.022 ), vec3( 0.10, 0.105, 0.115 ), smoothstep( 0.62, 0.30, tx.r ) ) : mix( vec3( 0.17, 0.134, 0.096 ), vec3( 0.52, 0.45, 0.345 ), smoothstep( 0.25, 0.85, tx.r ) ); T *= 0.86 + 0.28 * tx.b; rough = m == 2.0 ? 0.20 + 0.15 * tx.b : 0.20 + 0.24 * tx.b;
+              float w = m == 2.0 ? 0.20 : seed > 0.2 ? 0.22 : 0.27, e = fwidth( tx.g ) + 0.004; cr = ( 1.0 - smoothstep( w - e, w + e, tx.g ) ) * ( 1.0 - smoothstep( 0.18, 0.55, e ) ); if ( seed > 0.2 ) cr *= smoothstep( 0.52, 0.60, texture2D( map, vC.zy * 0.11 + 0.4 ).b ); spill = exp( - max( tx.g - w, 0.0 ) * 9.0 ) * ( seed > 0.2 ? 0.25 : 1.0 );
+              T = m == 2.0 ? mix( vec3( 0.016, 0.018, 0.022 ), vec3( 0.10, 0.105, 0.115 ), smoothstep( 0.62, 0.30, tx.r ) ) : mix( vec3( 0.060, 0.048, 0.040 ), vec3( 0.475, 0.408, 0.312 ), smoothstep( 0.10, 0.84, tx.r ) ) * mix( 0.80, 1.05, smoothstep( 0.2, 0.75, fine.r ) ); T *= 0.94 + 0.12 * tx.b; T *= 1.0 - 0.45 * ( 1.0 - smoothstep( w, w + 0.10, tx.g ) ) * ( 1.0 - cr ); /* 금 줄 옆의 가는 그늘 */ coat = 1.0 - cr; rough = m == 2.0 ? 0.16 + 0.10 * fine.b : 0.24 + 0.12 * fine.b;
               if ( m == 1.0 ) { T *= mix( vec3( 0.42, 0.32, 0.23 ), vec3( 1.0 ), smoothstep( 0.05, 0.75, ao ) ); T = mix( T, T * vec3( 1.10, 0.86, 0.68 ), 0.35 * ( 1.0 - ao ) ); } // 오래된 때는 파인 곳에 앉는다
-              F = mix( vec3( 0.05 ), ${GILT}, cr ); T = mix( T, vec3( 0.07, 0.04, 0.012 ), cr ); rough = mix( rough, 0.30, cr ); bump = ( min( tx.g, 0.34 ) * 0.9 + tx.b * 0.03 ) * ( 1.0 - smoothstep( 0.03, 0.12, e ) ); rough = mix( rough, 0.55, cr * smoothstep( 0.02, 0.10, e ) );
+              F = mix( vec3( 0.05 ), ${GILT}, cr ); T = mix( T, vec3( 0.10, 0.058, 0.018 ), cr ); rough = mix( rough, 0.22 + 0.14 * fine.b, cr ); bump = ( min( tx.g, 0.34 ) * 0.9 + tx.b * 0.03 ) * ( 1.0 - smoothstep( 0.03, 0.12, e ) ); rough = mix( rough, 0.55, cr * smoothstep( 0.02, 0.10, e ) );
               float run = 0.5 + 0.5 * sin( vC.z * 2.6 + vC.y * 1.7 + skinTime * 1.9 ), arm = exp( - abs( vC.z + 4.1 ) * mix( 1.5, 0.28, reach ) ), hand = vW > 0.5 && vW < 35.5 ? mix( 0.25, 1.0, vF ) : 1.0; run = run * run; float fire = glow * arm * hand * ( 0.45 + 0.75 * run ) + flash;
               glowing = ${FIRE} * ( cr * fire * 1.25 + spill * fire * ( T * 1.1 + 0.02 ) ) + vec3( 1.0, 0.82, 0.45 ) * cr * run * fire * 0.45; }
-            else if ( m == 3.0 ) { float wear = smoothstep( 0.35, 0.80, tx.b * 0.55 + tx.r * 0.35 + 0.12 * ao ); F = mix( vec3( 0.075, 0.050, 0.034 ), vec3( 0.42, 0.27, 0.15 ), wear * 0.75 ); T = mix( vec3( 0.022, 0.020, 0.019 ), vec3( 0.055, 0.032, 0.018 ), wear ); rough = 0.50 - 0.14 * wear; }
+            else if ( m == 3.0 ) { float wear = smoothstep( 0.15, 0.95, 0.75 * ao + 0.25 * fine.b ); F = mix( vec3( 0.13, 0.082, 0.050 ), vec3( 0.40, 0.255, 0.145 ), wear ); T = mix( vec3( 0.012, 0.010, 0.009 ), vec3( 0.034, 0.021, 0.013 ), wear ); rough = 0.36 - 0.08 * wear + 0.10 * ( fine.b - 0.5 ); /* 손때로 닳아 매끈한 청동 */ }
             else if ( m == 4.0 ) { F = ${GILT} * ( 0.72 + 0.4 * tx.b ); T = vec3( 0.06, 0.032, 0.008 ); rough = 0.30 + 0.14 * tx.b; }
             else if ( m == 6.0 ) { vec2 q = ( abs( normalize( vO ) ).x > 0.6 ? vC.zy : vC.xy ) * vec2( 15.0, 21.0 ); q.x += 0.5 * floor( q.y ); vec2 j = abs( fract( q ) - 0.5 ); float blk = fract( sin( dot( floor( q ), vec2( 12.9, 78.2 ) ) ) * 4375.5 ), px = fwidth( q.y ), gap = smoothstep( 0.42, 0.49, max( j.x, j.y ) ) * smoothstep( 0.55, 0.15, px ) * ( 1.0 - step( 0.6, abs( normalize( vO ).y ) ) ); T = mix( vec3( 0.13, 0.108, 0.085 ), vec3( 0.36, 0.31, 0.24 ), tx.r * 0.7 + blk * 0.30 ) * ( 1.0 - 0.40 * gap ); rough = 0.62; bump = - gap * 0.10 - 1.0; }
             else if ( m == 7.0 ) { float row = fract( vC.y * 26.0 ), px = fwidth( vC.y * 26.0 ); T = mix( vec3( 0.040, 0.046, 0.060 ), vec3( 0.105, 0.115, 0.14 ), tx.b * 0.8 + 0.2 * tx.r ) * mix( 0.6 + 0.55 * row, 0.9, smoothstep( 0.2, 0.7, px ) ); rough = 0.42; }
             else { T = vec3( 0.006 ); rough = 0.7; }
             if ( bump != 0.0 ) { float hx = dFdx( bump ), hy = dFdy( bump ); vec3 px = dFdx( vP ), py = dFdy( vP ), r1 = cross( py, n ), r2 = cross( n, px ); float det = dot( px, r1 ); n = normalize( mix( normalize( abs( det ) * n - sign( det ) * ( hx * r1 + hy * r2 ) * 0.045 ), n, cr ) ); }
             vec3 fw = fwidth( n ); rough = min( 1.0, rough + min( 0.35, 0.4 * ( fw.x + fw.y + fw.z ) ) ); float nl = max( dot( n, s ), 0.0 ), nv = max( dot( n, v ), 0.03 ), hu = dot( n, up ), g = 1.0 - rough, fr = pow( 1.0 - nv, 5.0 ) * g, metal = smoothstep( 0.1, 0.25, F.r ), occ = mix( 0.20, 1.0, ao );
-            vec3 wr = ( vec4( reflect( - v, n ), 0.0 ) * viewMatrix ).xyz; float hs = pow( max( dot( n, normalize( s + v ) ), 0.0 ), exp2( 1.0 + 8.0 * g ) ) * ( 0.25 + 2.4 * g * g );
+            vec3 wr = ( vec4( reflect( - v, n ), 0.0 ) * viewMatrix ).xyz; float hs = pow( max( dot( n, normalize( s + v ) ), 0.0 ), exp2( 1.0 + 8.0 * g ) ) * min( 0.25 + 2.4 * g * g, 1.3 );
             vec3 sky = around( wr, max( rough, 0.35 ) ), e = room( wr, rough ) * mix( 0.8, 1.5, metal ) + sky * 0.5, fres = F + ( max( vec3( g ), F ) - F ) * fr; float wrap = m < 2.0 ? 0.25 : 0.0, li = 0.27 + 0.20 * hu + 1.05 * max( ( dot( n, s ) + wrap ) / ( 1.0 + wrap ), 0.0 );
             col = T * ( li + 0.30 * sky ) * mix( vec3( 1.0 ), vec3( 1.0, 0.93, 0.84 ), 0.5 ) * occ + ( e + vec3( 1.0, 0.95, 0.86 ) * hs * step( 0.001, nl ) + 0.02 ) * fres * occ * mix( 1.0, occ, 0.6 );
+            col += coat * ( 1.0 - smoothstep( 0.08, 0.45, fw.x + fw.y + fw.z ) ) * ( 0.030 + 0.22 * pow( 1.0 - nv, 5.0 ) ) * ( room( wr, 0.22 ) + vec3( 1.0, 0.96, 0.88 ) * pow( max( dot( n, normalize( s + v ) ), 0.0 ), 260.0 ) * 9.0 * step( 0.001, nl ) ) * occ; // 갈고 닦은 돌의 맑은 윤
             col += glowing + ${FIRE} * near * near * on2( seed ) * ( T * 2.4 + F * 0.4 * metal + 0.01 ) * wink; // 켜진 창문이 비춘 돌
             col += ( T * 1.6 + 0.02 ) * ${FIRE} * ember * exp( - dot( vC - vec3( 0.0, 1.0, - 5.6 ), vC - vec3( 0.0, 1.0, - 5.6 ) ) * 1.6 ) * 3.0; } // 쥔 주먹 속의 불빛
           float sw = ( vZ - surge ) * 1.2; col += ${FIRE} * exp( - sw * sw ) * ( m <= 2.0 ? 0.55 : 0.35 ) * ( 0.35 + ( m <= 2.0 ? 1.0 - smoothstep( 0.2, 0.5, texture2D( map, vC.zy * 0.3 ).g ) : 0.3 ) );
@@ -78,8 +80,8 @@ window.ordohand = (THREE, H) => {
     return z;
   }
   // 부품의 자리
-  function place(z, t, ads) { const P = z.p, put = (id, v) => { z.mat[id] ||= v; }, breath = i => .025 * Math.sin(t * 1.3 + i * .9), q = P.quake || 0; z.open = P.fing.map(v => v);
-    const o = [0, 1, 2, 3, 4].map(f => P.fing[ORDER.indexOf(f)]); bones(o, (f, k) => breath(f) * (.3 + o[f]) * (k ? .7 : 1) + (P.curl?.[f] || 0) * [.6, .8, .5][k] + (P.flex || 0) * [1, .4, .2][k] * o[f] + q * .02 * Math.sin(t * 61 + f * 2 + k), put);
+  function place(z, t, ads) { const P = z.p, put = (id, v) => { z.mat[id] ||= v; }, q = P.quake || 0; z.open = P.fing.map(v => v);
+    const o = [0, 1, 2, 3, 4].map(f => P.fing[ORDER.indexOf(f)]); bones(o, () => 0, put); // 돌이라 움직이지 않는다(재혁). 손가락은 킬 단계가 바뀔 때만 펴진다
     // 손바닥 위의 것들은 바닥(손바닥)에서 솟고 다시 가라앉는다
     const rise = (id, r, lean = 0) => put(id, r < .004 ? M4().makeScale(0, 0, 0) : M4().makeTranslation(q * .012 * Math.sin(t * 70 + id), .5 - .25 * (1 - Math.min(1, r)), 0).multiply(M4().makeRotationZ(lean)).multiply(M4().makeTranslation(PALM[0], 0, PALM[2])).multiply(M4().makeScale(mix(.72, 1, Math.min(1, r)), r, mix(.72, 1, Math.min(1, r)))).multiply(M4().makeTranslation(-PALM[0], -.5, -PALM[2])));
     P.up.forEach((r, i) => { if (i < 4) rise(LAMP + i, r); else for (let c = 0; c < 8; c++) rise(TOWN + c, r > .999 ? 1 : over(r, c * .075, .45 + c * .075) * (r > c * .075 ? 1 : 0)); });
@@ -94,11 +96,11 @@ window.ordohand = (THREE, H) => {
   // 둘러보기에서 등불 하나의 자리와 크기, 별빛
   const lampAt = (i, n, T) => { const r = rnd(i + 7), r2 = rnd(i + 171), born = 3.05 + 1.05 * i / LAMPS(n) + .12 * r, a = T - born; if (a < 0) return null; const c = inCity(i), g = i * 2.4 + a * (1.5 + .8 * r), up = 1 - Math.exp(-a * 1.5), R = (.35 + 1.5 * r) * up, p = V3(c.x + Math.cos(g) * R * .8, c.y + up * (1.2 + 2.6 * r2) + .1 * a, c.z + Math.sin(g) * R * 1.25), star = i < SEATS(n), u = sm(T, 4.05 + .35 * r, 4.75 + .3 * r);
     if (star) p.lerp(seat(i, n), u); else p.lerp(V3(.8 + 5 * rnd(i + 31), 1.7 + (3 + .4 * n) * rnd(i + 13), -4.2 + (r - .5) * (7 + 2.4 * n)), u); p.y += .05 * Math.sin(T * 2 + i); const v = sm(T, 5.45 + .30 * r2, 5.98 + .16 * r); if (v > 0) { const q = V3(PALM[0], 1.05, PALM[2]), h = q.clone().sub(p); p.addScaledVector(h, v * v); p.x += Math.sin(v * Math.PI) * h.z * .25; p.z -= Math.sin(v * Math.PI) * h.x * .25; } return { p, s: sm(a, 0, .25) * (1 - sm(v, .9, 1)), u: star ? u : 0, v }; };
-  // 둘러보기 7.4초: 쥔 주먹에서 빛이 샌다 → 옆으로 돌며 손가락이 하나씩 펴지고 도시가 솟는다 → 돌계단이 총을 감고 등불을 든 백성이 오른다 → 등불이 떠오른다 → 왼손의 별자리 → 별이 손안으로 쏟아지고 쥔다 → 앞을 보며 다시 편다. 킬이 많을수록 계단, 백성, 등불, 별자리, 도시가 커진다
+  // 둘러보기 7.4초: 돌 손의 금에서 빛이 샌다 → 옆으로 돌며 손바닥 위의 것이 다시 솟는다 → 돌계단이 총을 감고 등불을 든 백성이 오른다 → 등불이 떠오른다 → 왼손의 별자리 → 별이 손안으로 쏟아진다 → 앞을 본다. 킬이 많을수록 계단, 백성, 등불, 별자리, 도시가 커진다
   function rite(n, T, z, u, pose, keyAt) {
-    const to = Math.min(5, n + 1), k0 = 1 - sm(T, .05, .32), home = sm(T, 6.35, 6.95), full = parts(to), P = parts(n), pop = i => over(T, .82 + i * .13, 1.12 + i * .13) * (1 - sm(T, 5.92 + (4 - i) * .02, 6.12)), grown = sm(T, 1.25, 2.1) * (1 - sm(T, 5.7, 6.08));
+    const k0 = 1 - sm(T, .05, .32), home = sm(T, 6.35, 6.95), P = parts(n), grown = sm(T, 1.25, 2.1) * (1 - sm(T, 5.7, 6.08));
     pose.forEach((v, i) => { pose[i] += keyAt(T, [[0, 0, 0, 0, 0, 0, 0], [.45, -.2, .55, -.6, .10, .12, 0], [.7, -.3, .62, -.7, .12, .05, .02], [1.5, 2.5, .1, -.3, .02, 1.36, .16], [2.6, 2.4, -.2, -.5, .03, 1.62, .30], [3.6, 2.7, -.6, -.2, .02, 1.50, .05], [4.6, 3.6, -1.6, -1.8, .0, 1.46, .0], [5.5, 3.6, -1.65, -1.9, .0, 1.50, .02], [6.12, 2.5, -.4, -1.3, .02, 1.45, .10], [6.75, -.1, .2, -.3, .05, .06, 0], [INS, 0, 0, 0, 0, 0, 0]])[i]; });
-    z.p = { fing: P.fing.map((v, i) => v * Math.max(k0, home) + (1 - Math.max(k0, home)) * pop(i)), up: P.up.map((v, i) => Math.max(v * k0, v * sm(T, 6.5, 7.1), full.up[i] * grown)), curl: Array(5).fill(.10 * hump(T, .28, .42, .72, .85) + .12 * hump(T, 6.0, 6.1, 6.3, 6.5)), quake: hump(T, .35, .5, .7, .85) * .8 + hump(T, 1.2, 1.4, 1.6, 2) * .5 };
+    z.p = { fing: P.fing, up: P.up.map(v => v * Math.max(k0, sm(T, 6.5, 7.1), grown)), quake: hump(T, .35, .5, .7, .85) * .8 + hump(T, 1.2, 1.4, 1.6, 2) * .5 };
     u.ember = 1.5 * hump(T, .2, .55, .8, 1.1) * (1 + .3 * Math.sin(T * 40)) + 2.6 * hump(T, 5.8, 6.12, 6.2, 6.6); u.flash = .5 * hump(T, .8, 1.0, 1.1, 1.6) + .9 * hump(T, 6.0, 6.1, 6.14, 6.5); u.reach = Math.max(u.reach, sm(T, .7, 1.5) * (1 - home)); u.glow = Math.max(u.glow, 1.15 * hump(T, .6, 1.2, 5.9, 6.6)); u.lit = T < 1.4 ? 2 * k0 : T < 6 ? 2 * sm(T, 1.7, 3.1) : 2 * sm(T, 6.6, 7.2); u.city = Math.max(u.city * Math.max(k0, home), grown); u.mag = 1;
     z.walk = T > 1.35 && T < 6.5 && { n, T }; z.fly = T > 3 && T < 6.2 && { n, T }; z.stars = T > 4.4 && T < 6 && { n, T }; z.leak = hump(T, .2, .5, .75, .95); z.burst = [T - 6.1, 40 + n * 24]; z.show = 1; z.veil = .46 * hump(T, .5, 1.6, 5.9, 6.5);
   }
@@ -107,14 +109,14 @@ window.ordohand = (THREE, H) => {
     const z = evolve(ev.from, ev.to, ev.t), u = z.u, n = z.n, pose = [0, 0, 0, 0, 0, 0], body = [0, 0, 0, 0, 0, 0], left = [0, 0, 0, 0], right = [0, 0, 0], light = { surge: 99, cut: -99 }, add = (a, b) => b.forEach((v, i) => { a[i] += v; }), run = t => mix(2.8, end - .5, cl(t)); let showLeft = true;
     z.kick = Math.exp(-since * 13) * (since < 1); u.mag = .35 + .65 * cl(ammo * 1.5); z.idle = eq >= 1 && !(ins > 0) && !(rl > 0) && n > 4 && !show;
     if (z.lift && !ads) add(pose, [-.10 * z.lift, .26 * z.lift, .1 * z.lift, .05 * z.lift, .14 * z.lift, -.14 * z.lift]);
-    if (eq < 1) { // 활짝 편 손이 올라와 총열을 덥석 움켜쥐고, 지금의 손가락만 다시 편다
-      const s = eq * .75; add(pose, keyAt(eq, [[0, .25, -1.5, .5, -.35, 0, .3], [.42, 0, .16, 0, .05, 0, -.06], [.56, 0, -.06, .12, .06, 0, .02], [.8, 0, .03, 0, -.01, 0, 0], [1, 0, 0, 0, 0, 0, 0]])); const shut = sm(eq, .40, .55), back = sm(eq, .62, .95);
-      z.p.fing = z.p.fing.map((v, i) => shut < 1 ? 1 - shut : over(back, i * .06, .7 + i * .06) * v); z.p.up = z.p.up.map(v => v * sm(eq, .68, 1)); z.p.quake = hump(eq, .54, .57, .6, .75); u.flash = .5 * hump(eq, .52, .57, .6, .9); u.ember = 1.2 * hump(eq, .5, .57, .62, .9); u.lit *= sm(eq, .7, 1); z.burst = [s - .42, 14 + n * 4]; if (eq > .56) light.surge = run((eq - .56) / .4); }
-    else if (!rl && !ins && since < .5) { z.p.flex = .16 * z.kick; z.p.quake = .5 * z.kick; u.flash = .16 * z.kick; light.surge = since < .22 ? run(since / .2) : 99; z.mat[TRIG] = about([0, .3, -.3], [1, 0, 0], .25 * z.kick); z.mat[BOLT] = M4().makeTranslation(0, 0, .34 * hump(since, 0, .03, .05, .14)); if (n > 4) z.puff = [since, 5]; }
-    if (rl > 0) { // 등불이 꺼지며 손이 닫히고, 왼손이 다 탄 등불 탄창을 빼고 새 등불을 꽂으면 빛이 팔을 타고 올라 손가락이 다시 펴진다
+    if (eq < 1) { // 지금 모습 그대로의 돌 손이 올라와 멈추면 빛이 팔을 타고 간다
+      const s = eq * .75; add(pose, keyAt(eq, [[0, .25, -1.5, .5, -.35, 0, .3], [.42, 0, .16, 0, .05, 0, -.06], [.56, 0, -.06, .12, .06, 0, .02], [.8, 0, .03, 0, -.01, 0, 0], [1, 0, 0, 0, 0, 0, 0]]));
+      z.p.up = z.p.up.map(v => v * sm(eq, .68, 1)); z.p.quake = hump(eq, .54, .57, .6, .75); u.flash = .5 * hump(eq, .52, .57, .6, .9); u.ember = 1.2 * hump(eq, .5, .57, .62, .9); u.lit *= sm(eq, .7, 1); z.burst = [s - .42, 14 + n * 4]; if (eq > .56) light.surge = run((eq - .56) / .4); }
+    else if (!rl && !ins && since < .5) { u.flash = .16 * z.kick; light.surge = since < .22 ? run(since / .2) : 99; z.mat[TRIG] = about([0, .3, -.3], [1, 0, 0], .25 * z.kick); z.mat[BOLT] = M4().makeTranslation(0, 0, .34 * hump(since, 0, .03, .05, .14)); if (n > 4) z.puff = [since, 5]; }
+    if (rl > 0) { // 창문의 불이 꺼지고, 왼손이 다 탄 등불 탄창을 빼고 새 등불을 꽂으면 빛이 팔을 타고 올라 도시가 다시 켜진다
       const path = [[0, 0, 0, 0], [.17, 0, 0, 0], [.25, 0, -.45, .02], [.37, -1.1, -2.9, .5], [.42, -1.1, -3.1, .5], [.57, -.12, -.85, .04], [.65, 0, 0, 0], [1, 0, 0, 0]], m = keyAt(rl, path), on = sm(rl, .02, .10) * (1 - sm(rl, .74, .86)), shut = sm(rl, .0, .13) * (1 - sm(rl, .66, .70)); st.grab = 1;
       add(pose, keyAt(rl, [[0, 0, 0, 0, 0, 0, 0], [.14, -1.25, 1.35, -7.3, .10, .62, -.42], [.56, -1.25, 1.28, -7.3, .09, .66, -.46], [.655, -1.2, 1.52, -7.2, .17, .63, -.40], [.72, -1.1, 1.25, -6.8, .09, .55, -.32], [.9, -.03, .04, -.4, -.02, .02, 0], [1, 0, 0, 0, 0, 0, 0]]));
-      add(left, [.30 * on + m[0], -1.32 * on + m[1], 1.0 * on + m[2], 0]); z.mat[MAG] = M4().makeTranslation(...m); z.p.fing = z.p.fing.map((v, i) => rl < .5 ? v * (1 - sm(rl, .0 + (4 - i) * .012, .09 + (4 - i) * .012)) : v * over(rl, .69 + i * .035, .80 + i * .035)); z.p.up = z.p.up.map(v => v * (1 - sm(rl, .01, .13) + sm(rl, .76, .95)));
+      add(left, [.30 * on + m[0], -1.32 * on + m[1], 1.0 * on + m[2], 0]); z.mat[MAG] = M4().makeTranslation(...m);
       u.lit = 2 * (1 - sm(rl, .0, .10) + sm(rl, .80, .98)); u.city *= 1 - shut; u.glow *= 1 - .85 * sm(rl, .02, .16) * (1 - sm(rl, .65, .7)); u.reach = rl < .5 ? u.reach * (1 - sm(rl, .02, .16)) : u.reach * sm(rl, .655, .78); u.mag = rl < .39 ? .35 * cl(ammo * 1.5) : 1; u.flash = .55 * hump(rl, .65, .68, .7, .82); z.p.quake = .7 * hump(rl, .65, .665, .68, .74); if (rl > .66) { light.surge = run((rl - .66) / .10); z.burst = [(rl - .69) * 2.2, 16 + n * 5]; } }
     if (ins > 0) rite(n, ins * INS, z, u, pose, keyAt);
     st.z = z; st.ads = ads; st.tip = FRONT; last = { z, n }; return { st, pose, body, left, right, light, showLeft };

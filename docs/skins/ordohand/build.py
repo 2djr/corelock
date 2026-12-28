@@ -225,7 +225,7 @@ def gun():
             for s in(1,-1):tube(GOLD,[el(a+s*(t-.5)*2*h,.662,-3.13+.20*t) for t in np.linspace(0,1,4)],.009,3)
     # 금으로 이어 붙인 마디: 골을 따라 한 바퀴. 마디의 반만 도는 부품이라 굽혀도 붙어 있다
     for f_,F in enumerate(CH):
-        for k in(1,2):B.part=1+7*f_+(3 if k==1 else 5);tube(GOLD,loop(F['J'][k],nz(F['D'][k-1]+F['D'][k]),14 if LO else 34),.020,3 if LO else 5,True)
+        for k in(1,2):B.part=1+7*f_+(3 if k==1 else 5);tube(GOLD,loop(F['J'][k],nz(F['D'][k-1]+F['D'][k]),14 if LO else 34),.026,3 if LO else 5,True)
     B.part=BASE
     # 손목 위로 이어진 받침: 총열을 문 청동 이음새
     tube(BRONZE,[(0,AX-.02,-4.3),(0,AX-.02,-4.0)],.158,q);tube(GOLD,[(.166*math.cos(a),AX+.166*math.sin(a),-4.30) for a in np.linspace(0,TAU,q+1)],.016,5,True)
