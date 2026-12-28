@@ -3,7 +3,7 @@ import sys,json,base64,math
 from sdf import *
 from scipy.ndimage import distance_transform_edt
 TAU=2*math.pi;rng=np.random.default_rng(5)
-MARBLE,CHAR,BRONZE,GOLD,LIGHT,CITY,ROOF,DARK=1,2,3,4,5,6,7,8
+MARBLE,CHAR,BRONZE,GOLD,LIGHT,CITY,ROOF,DARK,LAPIS,GEM=1,2,3,4,5,6,7,8,9,10
 BASE,LAMP,STAIR,BRIDGE,GATE,TOWN,MAG,BOLT,TRIG=0,36,37,38,39,40,48,49,50
 LO=len(sys.argv)>1 and sys.argv[1]=='lo'
 class Bag:
@@ -196,22 +196,55 @@ def cloth():
         if (N*(P-np.stack([0*A,fc(P[...,2]),P[...,2]],-1))).sum()<0:N=-N
         w=na+1;I=np.array([t for i in range(1,nb+1) for j in range(1,w) for a_,b_,c_,d_ in [((i-1)*w+j-1,(i-1)*w+j,i*w+j,i*w+j-1)] for t in((a_,b_,c_),(a_,c_,d_))]);v,n=P.reshape(-1,3),N.reshape(-1,3);cr=np.cross(v[I[:,1]]-v[I[:,0]],v[I[:,2]]-v[I[:,0]])
         if (cr*n[I].mean(1)).sum()<0:I=I[:,::-1]
-        B.put(MARBLE,v,n,I,seed=.5) # seed .5: 천은 금이 드물다
+        B.put(LAPIS,v,n,I)
     lay(lambda a,u:body(a,(hem(a)-.22)+(Z1-hem(a)+.22)*u,(lambda z:swag(a,z)*ss(z,hem(a)-.06,hem(a)+.10)-.07*ss(z,hem(a)+.05,hem(a)-.08))((hem(a)-.22)+(Z1-hem(a)+.22)*u)),20 if LO else 66,10 if LO else 32,0,1);lay(over,20 if LO else 66,8 if LO else 24,0,1,lambda u:u**1.35)
+    A=np.linspace(-math.pi,math.pi,25 if LO else 73)
+    for u,t in((.004,.030),(.075,.011),(.10,.011)):
+        L=np.array([over(np.array(a),np.array(u)) for a in A]);C=np.stack([0*A,fc(L[:,2]),L[:,2]],-1);tube(GOLD,L+(L-C)/np.linalg.norm(L-C,axis=1,keepdims=True)*.012,t,4 if LO else 6,True)
+def leaf(p,d,n,l,w,curl=.0,m=GOLD,fold=.25,ex=.8,pw=.8):
+    """잎 한 장: 뿌리 p, 방향 d, 겉면 n. 가운데 줄이 솟고 끝이 뒤로 말린다"""
+    p,d,n=V(*p),nz(V(*d)),V(*n);n=nz(n-d*(n@d));x=np.cross(d,n);T=np.linspace(0,1,(4 if ex<1 else 7) if LO else 8)
+    for s in(1,-1):
+        G=[[p+d*l*t+n*(curl*l*t*t+s*.012+(w*fold*b if s>0 else 0)*(1-t))+x*c*w*(math.sin(math.pi*min(1,t**ex*.97+.03))**pw+.02) for c,b in((-1,0),(-.45,.55),(0,1.15),(.45,.55),(1,0))] for t in T];net(m,G,out=lambda G:np.broadcast_to(n*s,G.shape))
+def gem(p,n,r,m=GEM):
+    """금 테에 물린 둥근 보석"""
+    p,n=V(*p),nz(V(*n));x=nz(np.cross(n,V(0,.3,1) if abs(n[1])>.9 else V(0,1,0)));y=np.cross(n,x);k=7 if LO else 14;a=np.arange(k+1)/k*TAU;c=lambda q,h:[p+n*h+x*math.cos(b)*q+y*math.sin(b)*q for b in a]
+    net(m,[c(r*q,r*h) for q,h in((1,.0),(.92,.38),(.7,.68),(.36,.88),(.02,.95))],True,lambda G:G-p);tube(GOLD,c(r*1.08,.01),r*.24,4 if LO else 6,True)
+RING=[]
 def gun():
     B.part=BASE;q=10 if LO else 28;T=5 if LO else 8
     # 팔뚝은 손과 한 돌(sdf.py). 뒤끝만 두꺼운 청동 고리가 문다
     ce=dict(at=(0,.50,0),rx=1.0,ry=.97,n=14 if LO else 44);el=lambda a,r,z:(math.cos(a)*r,.50+.97*r*math.sin(a),z)
-    turn(BRONZE,[(-3.30,.52),(-3.30,.665),(-3.27,.69),(-3.17,.69),(-3.14,.655)],**ce);turn(BRONZE,[(-3.14,.655),(-2.92,.655)],**ce);turn(BRONZE,[(-2.92,.655),(-2.89,.69),(-2.78,.69),(-2.72,.64),(-2.62,.57)],**ce)
+    turn(BRONZE,[(-3.30,.52),(-3.30,.665),(-3.27,.69),(-3.17,.69),(-3.14,.655)],**ce);turn(LAPIS,[(-3.14,.655),(-2.92,.655)],**ce);turn(BRONZE,[(-2.92,.655),(-2.89,.69),(-2.78,.69),(-2.745,.665)],**ce);turn(LAPIS,[(-2.745,.665),(-2.60,.555)],**ce)
+    for i in range(12 if LO else 36):
+        a=i/(12 if LO else 36)*TAU;N=V(math.cos(a),math.sin(a),0)
+        if not LO:turn(GOLD,[(-.030,.003),(-.018,.024),(0,.031),(.018,.024),(.030,.003)],el(a,.694,-2.835),7,True)
+        if i%2 or LO:leaf(el(a,.672,-2.735),V(-N[0]*.62,-N[1]*.62,.78),N+V(0,0,.8),.17,.040,0,GOLD,.6,1.3,.7)
+    tube(GOLD,[el(a,.668,-2.742) for a in np.linspace(0,TAU,15 if LO else 41)],.014,4 if LO else 6,True)
     for z,r,t in((-3.285,.672,.016),(-3.155,.678,.018),(-2.905,.678,.018)):tube(GOLD,[el(a,r,z) for a in np.linspace(0,TAU,15 if LO else 41)],t,4 if LO else 6,True)
     if not LO:
         k=14
         for i in range(k):
             a=i/k*TAU;h=TAU/k/2
             for s in(1,-1):tube(GOLD,[el(a+s*(t-.5)*2*h,.662,-3.13+.20*t) for t in np.linspace(0,1,4)],.009,3)
+    K=9
+    for i in range(K):
+        a=(i+.5)/K*TAU+math.pi/2;o=lambda b,r,z:V(*el(b,r,z));N=V(math.cos(a),math.sin(a),0);Fw=nz(V(N[0]*.30,N[1]*.30,-1));up=nz(N+V(0,0,.30));sd=np.cross(Fw,up)
+        gem(o(a,.690,-3.215),N,.050);q=o(a,.700,-3.29);leaf(q,Fw,up,.46,.125,.16,GOLD,.55,1.5,.62)
+        for s in(1,-1):leaf(q+sd*s*.03+Fw*.04,Fw+sd*s*1.0,up,.25,.075,.16,GOLD,.55,1.5,.62);turn_=q+sd*s*.115+Fw*.02;tube(GOLD,[turn_+sd*s*.045*math.cos(t)*(1-t/9)+Fw*.045*math.sin(t)*(1-t/9)+up*.02 for t in np.linspace(0,6.5,5 if LO else 12)],.013,4)
+        gem(q+Fw*.13+up*.035,up,.030);b=a+TAU/K/2;q=o(b,.695,-3.29);tube(GOLD,[q,q+Fw*.13],.016,5);turn(GEM,[(-.045,.004),(-.03,.034),(0,.046),(.03,.034),(.045,.004)],tuple(o(b,.725,-3.45)),6 if LO else 12,True)
+        gem(o(b,.668,-3.03),V(math.cos(b),math.sin(b),0),.034)
     # 금으로 이어 붙인 마디: 골을 따라 한 바퀴. 마디의 반만 도는 부품이라 굽혀도 붙어 있다
     for f_,F in enumerate(CH):
         for k in(1,2):B.part=1+7*f_+(3 if k==1 else 5);tube(GOLD,loop(F['J'][k],nz(F['D'][k-1]+F['D'][k]),14 if LO else 34),.026,3 if LO else 5,True)
+    # 반지: 첫 마디에 두른 넓은 금 띠. 중지에는 큰 보석
+    for f_,F in enumerate(CH):
+        B.part=1+7*f_+2;J0,J1=F['J'][0],F['J'][1];d=nz(J1-J0);R=[]
+        for t,g in((.50,.0),(.505,.030),(.56,.040),(.68,.040),(.735,.030),(.74,.0)):
+            c=J0+(J1-J0)*t;P=np.array(loop(c,d,12 if LO else 30));e=P-P.mean(0);R.append(P+e/np.linalg.norm(e,axis=1,keepdims=True)*g)
+        net(GOLD,R,True);bk=nz(np.cross(F['A'][0],d));i=max(range(len(R[2])),key=lambda i:abs((R[2][i]-R[2].mean(0))@bk));RING.append((f_,R[2],bk))
+        for sg in(1,-1):
+            i=int(np.argmax((R[2]-R[2].mean(0))@bk*sg));p=(R[2][i]+R[3][i])/2;gem(p,bk*sg,.10 if f_==1 else .055)
     B.part=BASE
     # 몸통
     slab(CHAR,pq([(1042,385),(1205,385),(1205,486),(1042,486)]),.285,.035,trim=.016);slab(MARBLE,pq([(1022,378),(1050,352),(1085,350),(1100,366),(1200,364),(1208,392),(1022,392)]),.215,.03);slab(BRONZE,pq([(1050,374),(1196,374),(1202,384),(1044,384)]),.255,.012,trim=.010)
@@ -220,6 +253,16 @@ def gun():
         c=V(s*.292,Yp(434),Zp(1166));k=12 if LO else 20;turn(GOLD,[(-.012,.055),(.012,.055),(.020,.030),(.020,.001)] if s>0 else [(.012,.055),(-.012,.055),(-.020,.030),(-.020,.001)],tuple(c),k,False,'x')
         for i in range(8):
             a=i/8*TAU;l=.225 if i%4==0 else .15 if i%2==0 else .11;w=.020;d=V(0,math.sin(a),math.cos(a));e=V(0,math.cos(a),-math.sin(a));o=V(s*.016,0,0);A,Bb,C,D=c+d*.06+e*w,c+d*.06-e*w,c+d*l,c+d*.10+o;face(GOLD,[A,C,D],(s,*(e[1:]*.5)));face(GOLD,[Bb,D,C],(s,*(-e[1:]*.5)));face(GOLD,[A,D,Bb],(s,*(-d[1:]*.5)))
+    # 월계수: 해 문장에서 왕좌를 감싸고 뒤로 흐른다
+    for s in(1,-1):
+        for pts_,k,l in((pq([(1190,432),(1250,412),(1330,406),(1420,402),(1500,384)]),8,.40),(pq([(1300,560),(1360,590),(1430,628),(1510,690)]),6,.36)):
+            C=cat([(b[1],b[0]) for b in pts_],6);C=np.array([(s*(.285+.05*math.sin(3*i/len(C))),y,z) for i,(y,z) in enumerate(C)]);tube(GOLD,C,lambda t:.024-.012*t,4 if LO else 6)
+            for i in range(k):
+                u=(i+.6)/k*(len(C)-1.01);j=int(u);p=C[j]+(C[j+1]-C[j])*(u-j);d=nz(C[j+1]-C[j]);e=np.cross(V(s,0,0),d);g=l*(1-.35*i/k)
+                for h in(1,-1):leaf(p,d+e*h*.62+V(s*.22,0,0),V(s,0,0),g,g*.27,-.12,GOLD,.45)
+                if i%2 and not LO:turn(GEM,[(-.030,.003),(-.018,.022),(0,.030),(.018,.022),(.030,.003)],tuple(p+V(s*.035,0,0)),7,True)
+            leaf(C[-1],C[-1]-C[-2],V(s,0,0),l*.75,l*.17,-.1)
+        gem((s*.312,Yp(434),Zp(1166)),V(s,0,0),.062)
     # 가늠자 고리
     z=Zp(1128);y=Yp(352);box(BRONZE,(0,y+.02,z),(.26,.07,.20),.018);box(GOLD,(0,y+.058,z),(.20,.012,.15),.004)
     tube(BRONZE,[(.125*math.sin(a),y+.21-.125*math.cos(a),z) for a in np.linspace(-2.55,2.55,9 if LO else 25)],.030,T);
@@ -324,10 +367,10 @@ def stages():
     B.part=TOWN+1;house((.52,-4.42),.50,.42,.55,.62,(3,3),2,'wall',lit=.95,pointed=1,mould=0);tower((.28,-4.22),.075,.55,.86,3,.34);tower((.77,-4.22),.075,.55,.92,3,.36);house((.52,-4.42),.30,.26,1.17,.30,(2,2),1,'gable',.24,lit=1)
     B.part=TOWN+2;house((.92,-4.92),.28,.44,.60,.52,(2,3),3,'gable',.26,.08);house((1.02,-4.52),.24,.30,.62,.36,(1,2),2,'hip',.2,-.1);tower((1.05,-4.74),.07,.6,.70,3,.32);dome((.93,-4.92),.001,.6)
     B.X=MID.copy();B.part=TOWN+3;house((.42,-3.98),.34,.34,.86,.36,(2,2),2,'dome');tower((.68,-3.94),.07,.84,.52,2,.30);house((.66,-4.12),.18,.2,.7,.38,(1,1),2,'gable',.16)
-    B.part=TOWN+4;house((.34,-3.52),.28,.36,.98,.26,(2,3),1,'gable',.2);tower((.52,-3.42),.065,.86,.52,2,.28);house((.50,-3.66),.18,.2,.90,.26,(1,1),1,'hip',.16);house((.30,-3.16),.2,.24,1.02,.18,(1,2),1,'gable',.14);
+    B.part=TOWN+4;house((.10,-4.04),.24,.26,.94,.26,(2,2),1,'gable',.18);tower((.22,-3.90),.055,.90,.44,2,.26)
     B.X=MID@GROW;B.part=TOWN+5;house((.46,-5.36),.30,.26,.60,.40,(2,2),2,'gable',.22,-.1);house((.80,-5.30),.26,.26,.60,.34,(2,2),2,'hip',.18,.1);tower((.62,-5.38),.06,.6,.62,3,.26)
     B.X=GROW.copy();B.part=TOWN+6;tower((-.36,-4.72),.11,.60,.86,4,.46);house((-.33,-4.38),.26,.30,.60,.46,(2,2),2,'gable',.24);house((-.52,-4.78),.22,.28,.70,.32,(1,2),2,'gable',.2,.1);tower((-.47,-5.04),.065,.62,.52,2,.28)
-    B.part=TOWN+7;house((-.32,-5.10),.24,.32,.58,.36,(1,2),2,'hip',.2);tower((-.24,-5.36),.055,.60,.44,2,.24);B.X=np.eye(4);house((-.36,-4.04),.24,.26,.80,.26,(2,2),1,'dome');house((-.40,-3.66),.2,.3,.94,.2,(1,2),1,'gable',.16);house((-.34,-3.30),.18,.22,.98,.17,(1,2),1,'gable',.14)
+    B.part=TOWN+7;house((-.32,-5.10),.24,.32,.58,.36,(1,2),2,'hip',.2);tower((-.24,-5.36),.055,.60,.44,2,.24);B.X=np.eye(4);house((-.36,-4.04),.24,.26,.80,.26,(2,2),1,'dome');tower((-.18,-3.94),.05,.90,.36,2,.22)
     B.X=np.eye(4)
     B.part=0
 cnt=lambda:sum(len(i) for b in B.d.values() for i in b['I']);c0=0
