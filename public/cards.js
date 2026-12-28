@@ -89,7 +89,7 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
   guns.forEach(([w, g], i) => steps(501 + i * 5, 'gun', 'k_' + w, g + '으로 #킬 하기', [10, 50, 200, 600, 1500], [' 입문', ' 애호가', ' 전문가', ' 달인', '의 전설'].map(e => g.split(' ')[0] + e)));
   maps.forEach(([m, g, from], i) => { steps(601 + i * 5, 'map', 'wm_' + m, g + ' 맵에서 #번 이기기', [1, 5, 20, 50, 120], [g + ' 탐험가', g + ' 지킴이', g + ' 정복자', g + '의 주인', g + '의 전설']); if (from) for (let k = 0; k < 5; k++) TITLES[601 + i * 5 + k].from = new Date(from).toISOString(); });
   const from = '2026-12-30T00:00:00+09:00'; // 이때부터 프로필에 보인다: 시즌 2의 배너와 칭호, 제로의 것(코어로는 안 판다)
-  const from3 = '2027-01-06T00:00:00+09:00', from4 = '2027-01-13T00:00:00+09:00', from5 = '2027-01-20T00:00:00+09:00', opens = { zero: from, haru: from3, sumbi: from4, simji: from5 }; // 시즌 보상 캐릭터의 것은 그 시즌부터 보인다
+  const from3 = '2027-01-05T00:00:00+09:00', from4 = '2027-01-13T00:00:00+09:00', from5 = '2027-01-20T00:00:00+09:00', opens = { zero: from, haru: from3, sumbi: from4, simji: from5 }; // 시즌 보상 캐릭터의 것은 그 시즌부터 보인다
   ids.forEach((id, i) => { const from = opens[id];
     CARDS[101 + i] = { n: name(id), a: id, t: 2, ...(from ? { from, how: '숙련도 ' + CHAR_PT } : { cost: COST[2], how: '숙련도 ' + CHAR_PT + '이면 무료' }), now: st => st.pt(id), goal: CHAR_PT };
     TITLES[101 + i] = { n: name(id) + ' 장인', t: 3, from, how: name(id) + ' 숙련도 ' + MASTER_PT, now: st => st.pt(id), goal: MASTER_PT, gr: 'char' };

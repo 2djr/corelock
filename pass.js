@@ -10,7 +10,7 @@ const S1 = { sn: 1, end: P.END, R: [ // k: 종류, n: 코어나 횟수, t: 뽑�
   { k: 'core', n: 400 }, { k: 'draw', n: 5 }, { k: 'card', id: 312 }, { k: 'draw', n: 20 }] };
 // 시즌 2는 캐릭터 제로와 인버스가, 시즌 3은 하루와 다시 흐르는 물결이, 시즌 4는 숨비와 심해왕의 삼지창, 시즌 5는 심지와 황제의 왼손까지 게임에 들어 있을 때만 열린다. 없으면 앞 시즌이 끝난 채로 남는다. READY: 열 수 있는 마지막 시즌
 const READY = !S.CHARS.includes('zero') || S.SKINS.length < parseInt(P.INVERSE) ? 1 : !S.CHARS.includes('haru') || S.SKINS.length < parseInt(P.DUSK) ? 2 : !S.CHARS.includes('sumbi') || S.SKINS.length < parseInt(P.BREATH) ? 3 : !S.CHARS.includes('simji') || S.SKINS.length < parseInt(P.HANDGUN) ? 4 : 5;
-const S2 = { sn: 2, from: P.END, end: '2027-01-06', R: [ // 여섯 칸(재혁 2026-12-28: 3승 캐릭터, 6승 시즌 총. 열 칸이던 보상을 모두 합쳐 담았다)
+const S2 = { sn: 2, from: P.END, end: '2027-01-05', R: [ // 여섯 칸(재혁 2026-12-28: 3승 캐릭터, 6승 시즌 총. 열 칸이던 보상을 모두 합쳐 담았다)
   { k: 'core', n: 300, and: { k: 'title', id: 923 } }, { k: 'pick' }, { k: 'char', id: 'zero' },
   { k: 'tick', t: 2, and: { k: 'title', id: 924 } }, { k: 'draw', n: 32, and: { k: 'card', id: 313 } }, { k: 'gun', id: P.INVERSE }] };
 const S3 = { sn: 3, from: S2.end, end: '2027-01-13', R: [

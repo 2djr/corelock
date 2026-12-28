@@ -536,9 +536,9 @@ dialog.scene,dialog.trailer{position:fixed;inset:0;width:100vw;height:100dvh;max
 <script>
 // 시즌 2: 한국 시각 S2AT부터 <html data-season="2">, 시즌 3은 S3AT부터, 시즌 4는 S4AT부터, 시즌 5는 S5AT부터. 그 전에는 내 컴퓨터(localhost)에서 ?season=2~5로만 미리 본다
 // dusk: 시즌 1의 청록과 남색을 그 시즌 색으로 옮긴다(2는 노을빛과 잿빛 남색, 3은 보랏빛, 4는 깊은 바다의 초록, 5는 흙빛과 등불의 금빛). 화면 색은 모두 위의 style에 적으면 모든 시즌에 함께 들어간다. 편 색과 등급 색(KEEP)은 그대로
-const S2AT = Date.parse('2026-12-30T00:00:00+09:00'), S3AT = Date.parse('2027-01-06T00:00:00+09:00'), S4AT = Date.parse('2027-01-13T00:00:00+09:00'), S5AT = Date.parse('2027-01-20T00:00:00+09:00'), PREMIERE = Date.parse('2026-12-28T13:30:00+09:00'), PREMIERE3 = Date.parse('2027-01-04T11:30:00+09:00'), PREMIERE4 = Date.parse('2027-01-11T11:30:00+09:00'), seasonNow = () => Date.now() >= S5AT ? 5 : Date.now() >= S4AT ? 4 : Date.now() >= S3AT ? 3 : Date.now() >= S2AT ? 2 : 1;
+const S2AT = Date.parse('2026-12-30T00:00:00+09:00'), S3AT = Date.parse('2027-01-05T00:00:00+09:00'), S4AT = Date.parse('2027-01-13T00:00:00+09:00'), S5AT = Date.parse('2027-01-20T00:00:00+09:00'), PREMIERE = Date.parse('2026-12-28T13:30:00+09:00'), PREMIERE3 = Date.parse('2027-01-04T11:30:00+09:00'), PREMIERE4 = Date.parse('2027-01-11T11:30:00+09:00'), seasonNow = () => Date.now() >= S5AT ? 5 : Date.now() >= S4AT ? 4 : Date.now() >= S3AT ? 3 : Date.now() >= S2AT ? 2 : 1;
 const HERE = location.hostname === 'localhost', SN = HERE && +/[?&]season=([2345])/.exec(location.search)?.[1] || seasonNow(), S2 = SN === 2, S3 = SN === 3, S4 = SN === 4, S5 = SN === 5;
-const premiereOn = now => HERE && +/[?&]premiere=([234])/.exec(location.search)?.[1] || (now >= PREMIERE4 && now < S4AT ? 4 : now >= PREMIERE3 && now < S3AT ? 3 : now >= PREMIERE && now < S2AT ? 2 : 0), skyDay = now => HERE && +/[?&]day=([1-7])/.exec(location.search)?.[1] - 1 || Math.min(6, Math.max(0, Math.floor((now - S2AT) / 864e5))); // premiereOn: 지금 첫 공개 중인 시즌(없으면 0), skyDay: 시즌 2의 며칠째인지(0~6)
+const premiereOn = now => HERE && +/[?&]premiere=([234])/.exec(location.search)?.[1] || (now >= PREMIERE4 && now < S4AT ? 4 : now >= PREMIERE3 && now < S3AT ? 3 : now >= PREMIERE && now < S2AT ? 2 : 0), skyDay = now => HERE && +/[?&]day=([1-7])/.exec(location.search)?.[1] - 1 || Math.min(6, Math.max(0, Math.floor((now - S2AT) / 864e5) * 6 / 5)); // premiereOn: 지금 첫 공개 중인 시즌(없으면 0), skyDay: 시즌 2의 하늘이 얼마나 왔는지(0~6, 엿새라서 하루에 1.2씩, 마지막 날이 6)
 const KEEP = /^#(58acff|5aa9ff|4da3ff|9ad0ff|8fd0ff|9be7ff|bfe6ff|5fd8ff|74f0ff|7df4ff|b6f8ff|2399b4|dcfdff)/i;
 const dusk = s => SN === 1 ? s : s.replace(/#([0-9a-f]{6})([0-9a-f]{2})?\b/gi, (all, hex, alpha = '') => {
   const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.substr(i, 2), 16) / 255), hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, l = (hi + lo) / 2, s = d && d / (1 - Math.abs(2 * l - 1));
@@ -1136,7 +1136,7 @@ const MAPS = {
     doors: [[1400, 180, 20, 120], [1400, 1380, 20, 120]],   // 셔터 문: A 서쪽 입구, B 서쪽 입구
     jp: [[1320, 1020, -Math.PI / 2]],                       // 점프 패드: 광장에서 종 받침 위로
     guns: [[360, 1150, 1300, 240], [2400, 360, 1900, 1480]] }, // 거꾸로 샘 [자리 x, y, 내리는 곳 x, y]
-  market: { name: '저녁 시장', from: Date.parse('2027-01-06T00:00:00+09:00'), W: 2640, H: 1740, wallH: 150, atk: [1350, 1510], def: [1350, 130], // 시즌 3: 큰 바늘이 시계방 둘레의 길을 차례로 막는 맵. 2층이 있다. 공격 아래쪽, 수비 위쪽
+  market: { name: '저녁 시장', from: Date.parse('2027-01-05T00:00:00+09:00'), W: 2640, H: 1740, wallH: 150, atk: [1350, 1510], def: [1350, 130], // 시즌 3: 큰 바늘이 시계방 둘레의 길을 차례로 막는 맵. 2층이 있다. 공격 아래쪽, 수비 위쪽
     sites: [{ n: 'A', x: 190, y: 600, w: 270, h: 240 }, { n: 'B', x: 2080, y: 640, w: 290, h: 240 }],
     walls: carve(44, 29, [...BREAK.market,
       [17, 23, 11, 5],                                      // 공격 진영 (아래쪽)
@@ -2167,8 +2167,8 @@ const SKINS = [
   { n: '킥플립', t: 2, c: ['#ff6a1c', '#26222b', '#b7dd2a', '#c8f03a'], d: '총구에서 바퀴가 돌고 옆구리에서 보드가 튀어 오른다', deco: 'kickflip', snd: [165, 330, 'sawtooth', .14] },
   { n: '제네시스 랩', t: 2, c: ['#dfe6e2', '#123a36', '#b9a06a', '#6ff0b4'], d: '배양관 속 아기 외계인이 새근새근 잠들어 있다', deco: 'genesis', snd: [587, 1175, 'sine', .24] },
   { n: '제로 시즌 1', t: 6, cup: 1, win: 10, till: '2026-12-29', guns: ['sniper'], how: '시즌 1이 끝나는 12월 29일까지 10번 이기면 받습니다. 승리 수는 순위표에 나오는 그대로이고, 받은 총은 시즌이 끝나도 계속 가집니다', c: ['#dedcd8', '#141416', '#f4f4f2', '#ffffff'], d: '무에서 태어나는 총. 빛줄 윤곽뿐이던 총이 처치할 때마다 한 부분씩 진짜가 된다', deco: 'zero', snd: [196, 1568, 'sine', .34], dots: ['#ffffff', '#c9cdd2'] },
-  { n: '인버스', t: 6, cup: 1, win: 6, from: '2026-12-30', till: '2027-01-05', guns: ['shotgun'], how: '시즌 2가 끝나는 1월 5일까지 시즌 패스에서 6승을 하면 받습니다. 받은 총은 시즌이 끝나도 계속 가집니다', c: ['#e9e6ea', '#17151b', '#ff7a5c', '#ffb48c'], d: '총 속에 거꾸로 선 도시가 산다. 처치할 때마다 첨탑과 유리 날개가 자라고, 끝내 거꾸로 선 성당이 종을 울린다', deco: 'inverse', snd: [147, 1175, 'sine', .34], dots: ['#ffb48c', '#fff1ea'] },
-  { n: '다시 흐르는 물결', t: 6, cup: 1, win: 6, from: '2027-01-06', till: '2027-01-12', guns: ['lmg'], how: '시즌 3이 끝나는 1월 12일까지 시즌 패스에서 6승을 하면 받습니다. 받은 총은 시즌이 끝나도 계속 가집니다', c: ['#17131f', '#0c0a12', '#8a5cff', '#ff9a3c'], d: '검은 액체 쇠 위에 노을 한 방울이 멈춰 있다. 처치할 때마다 멈췄던 시간이 다시 흘러 물이 튀어 오르고, 휘감기고, 솟구치며 총의 모습이 바뀌고, 다섯 번째에는 노을을 품은 큰 물결이 총을 덮는다', deco: 'dusk', snd: [147, 880, 'sine', .34], dots: ['#ffb066', '#a98bff'] },
+  { n: '인버스', t: 6, cup: 1, win: 6, from: '2026-12-30', till: '2027-01-04', guns: ['shotgun'], how: '시즌 2가 끝나는 1월 4일까지 시즌 패스에서 6승을 하면 받습니다. 받은 총은 시즌이 끝나도 계속 가집니다', c: ['#e9e6ea', '#17151b', '#ff7a5c', '#ffb48c'], d: '총 속에 거꾸로 선 도시가 산다. 처치할 때마다 첨탑과 유리 날개가 자라고, 끝내 거꾸로 선 성당이 종을 울린다', deco: 'inverse', snd: [147, 1175, 'sine', .34], dots: ['#ffb48c', '#fff1ea'] },
+  { n: '다시 흐르는 물결', t: 6, cup: 1, win: 6, from: '2027-01-05', till: '2027-01-12', guns: ['lmg'], how: '시즌 3이 끝나는 1월 12일까지 시즌 패스에서 6승을 하면 받습니다. 받은 총은 시즌이 끝나도 계속 가집니다', c: ['#17131f', '#0c0a12', '#8a5cff', '#ff9a3c'], d: '검은 액체 쇠 위에 노을 한 방울이 멈춰 있다. 처치할 때마다 멈췄던 시간이 다시 흘러 물이 튀어 오르고, 휘감기고, 솟구치며 총의 모습이 바뀌고, 다섯 번째에는 노을을 품은 큰 물결이 총을 덮는다', deco: 'dusk', snd: [147, 880, 'sine', .34], dots: ['#ffb066', '#a98bff'] },
   { n: '심해왕의 삼지창', t: 6, cup: 1, win: 6, from: '2027-01-13', till: '2027-01-19', guns: ['rifle'], how: '시즌 4가 끝나는 1월 19일까지 시즌 패스에서 6승을 하면 받습니다. 받은 총은 시즌이 끝나도 계속 가집니다', c: ['#10201d', '#a8ffe0', '#c8ff9a', '#58c8ff'], d: '심해왕이 바다째 움켜쥔 작은 행성. 검은 가시 셋이 그 행성을 쥐고 총이 되었다. 처치할 때마다 등에 가시가 돋고, 날개가 펼쳐지고, 뿔의 왕관이 솟고, 칼날의 고리가 떠오른다', deco: 'trident', snd: [110, 1175, 'sine', .34], dots: ['#a8ffe0', '#c8ff9a'] },
   { n: '두리안', t: 2, guns: ['knife'], as: '철퇴', c: ['#8f9434', '#3d2614', '#d9a441', '#ffd257'], d: '가시 껍질 다섯 쪽이 꽃처럼 벌어지면 금빛 과육이 드러나는 철퇴. 향은 상상에 맡긴다', deco: 'durian', snd: [98, 392, 'triangle', .26], dots: ['#ffe07a', '#b9d65a'] },
   { n: '메두사', t: 4, c: ['#2f6f66', '#1c1d1a', '#c9c5bb', '#a8ff3c'], d: '감은 눈이 떠지는 순간, 조준선 끝의 모든 것이 돌이 된다', deco: 'medusa', snd: [98, 588, 'sawtooth', .22], dots: ['#b4ff5a', '#d9d5c8'] },
@@ -3773,7 +3773,7 @@ const siteTex = n => paintCanvas(256, 256, 128, 128, x => { x.fillStyle = 'rgba(
 // 담 밖 먼 풍경: 한 변에 한 덩어리로 구워 한 번씩 그린다
 // 시즌 1의 하늘: 해가 진 빛깔과, 담 너머 멀리서 솟은 코어의 빛기둥(그리기 한 번). 벽과 사람의 밝기는 그대로여서 보이는 거리는 달라지지 않는다
 // 시즌 2부터: 빛기둥 대신, 같은 자리의 하늘에 시계탑 도시가 거꾸로 매달려 있다(그리기 한 번)
-// 시즌 2의 일곱 날 동안 도시가 점점 빠르게 떨어져, 일곱째 날에는 탑 끝이 지붕에 닿기 직전이다. 시즌 3은 바로 그 순간에 시간이 멈춘 하늘이라 똑같다. 노을도 하루마다 보랏빛 저녁이 된다. 다섯째 날부터 창문 하나가 세 번씩 깜빡인다(시즌 3 1화의 그 불)
+// 시즌 2의 엿새 동안 도시가 점점 빠르게 떨어져, 마지막 날에는 탑 끝이 지붕에 닿기 직전이다. 시즌 3은 바로 그 순간에 시간이 멈춘 하늘이라 똑같다. 노을도 하루마다 보랏빛 저녁이 된다. 넷째 날부터 창문 하나가 세 번씩 깜빡인다(시즌 3 1화의 그 불)
 // 시즌 4: 하늘이 바다의 밑바닥이다. 머리 위에 물낯이 일렁이고, 도시 대신 고래가 숨처럼 느리게 헤엄친다(그리기 두 번). 일곱 날 동안 물이 깊고 어두워지며 고래가 다가온다
 // 시즌 5: 도시와 고래 대신, 담 너머 땅에서 등불이 별처럼 떠오른다(그리기 한 번, 점 하나에 등불 하나). 일곱 날 동안 등불이 늘고 밤하늘이 새벽빛으로 바뀐다
 const NEAR = S3 ? 1 : (S4 || S5 ? Math.min(6, Math.max(0, HERE && +/[?&]day=([1-7])/.exec(location.search)?.[1] - 1 || Math.floor((Date.now() - (S5 ? S5AT : S4AT)) / 864e5))) : skyDay(Date.now())) / 6;
