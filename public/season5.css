@@ -1,0 +1,33 @@
+/* 시즌 5 「땅에서 뜨는 별」: 색은 index.html의 dusk가 흙빛과 등불의 금빛으로 옮기고, 여기에는 그림과 모양만 적는다. 누를 것만 등불처럼 빛난다 */
+#panel:before{background:url(art/season5-key.webp) 100% 30%/cover}
+#panel:after{background:linear-gradient(90deg,#120c07e8,#120c078f 36%,transparent 62%),linear-gradient(#120c07c7,transparent 17%,transparent 74%,#0a0603d9)}
+@media (min-aspect-ratio:4/3){#panel[data-view=home]:before{transform:scale(1.26);transform-origin:0 72%}} /* 오르도가 단추 뒤에 가리지 않게 오른쪽으로 */
+/* 안쪽 화면은 미리 흐려 둔 그림이라 backdrop-filter가 없다 */
+#panel:not([data-view=home]):before,#panel[data-view=armory]:before{background:url(art/season5-in.webp) 100% 0/cover}
+#panel:not([data-view=home]):after{backdrop-filter:none;background:none}
+#panel:is([data-view=room],[data-view=play]):before{background:url(art/season5-room.webp) 50% 40%/cover}
+#panel:is([data-view=room],[data-view=play]):after{background:#120c0780}
+#pass{background:linear-gradient(90deg,#120c07f2,#120c07b0 34%,#120c0722 60%,#120c0755),linear-gradient(0deg,#120c07 8%,#120c07d9 38%,transparent 62%),url(art/season5-key.webp) 100% 20%/cover}
+#admin.board,#tvB{background:url(art/season5-in.webp) 100% 0/cover}
+
+/* 제목 앞에는 작은 등불, 지금 메뉴에는 떠오르는 불빛 */
+.eyeline em{width:13px;height:19px;transform:none;border-radius:4px 4px 2px 2px;background:linear-gradient(#5a3a1c 0 4px,transparent 4px calc(100% - 3px),#5a3a1c calc(100% - 3px)),radial-gradient(closest-side,#fff3d2,#ffb24a 70%,#d9761c);box-shadow:0 0 12px #ffb24a99;clip-path:none}
+#bar nav button.active:after{bottom:-2px;height:9px;inset-inline:calc(50% - 3.5px);background:#ffc873;border-radius:2px;box-shadow:0 0 10px #ffb24a;transform:none}
+#bar{border-color:#e0a4584d;background:#120c0759}
+
+/* 단추 */
+#lobby{--red:#9a5a1c;--ice:#ffdca6}
+#panel .cta{background-color:#ffc46a;color:#241404}
+#panel .way .cta:not(.on,:disabled){color:#241404}
+#panel .cta:disabled{color:#fff}
+#panel #enter,#login #lgo{background:linear-gradient(100deg,#f7a63c,#ffc872 62%,#ffe6b4 62.2%,#ffd692);color:#241404;box-shadow:inset 5px 0 #fff4dc}
+#panel .cta:hover,#panel #enter:hover,#login #lgo:hover{background:#fff6e4;color:#241404}
+#skills kbd{background:#ffdca61f}
+
+/* 로그인: 땅속에서 올라오는 불빛이 숨처럼 밝아졌다 어두워진다. .key i는 그림 속 구덩이의 자리 */
+#login .key{--x:1;aspect-ratio:16/9;top:calc((100vh - var(--w)*.5625)*.3);background-image:url(art/season5-key.webp)}
+#login .key i{left:46%;top:38%;width:56%;height:60%;background:radial-gradient(closest-side,#ffc8735c,#e08a3424 52%,transparent)}
+#login:before{background:linear-gradient(90deg,#120c07f2,#120c07c4 max(30%,380px),transparent max(56%,600px))}
+.scene .say{border-color:#ffc873}.scene .say b{color:#ffd894}
+@media(max-width:650px){#panel:before{background-position:62% 10%}#panel:after{background:linear-gradient(0deg,#120c07f7,#120c07a1 45%,transparent 72%,#120c07b5)}}
+@media(max-aspect-ratio:1/1){#login:before{background:linear-gradient(#120c0759,#120c07d9 34%,#120c07f2)}}

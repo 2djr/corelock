@@ -89,7 +89,7 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
   guns.forEach(([w, g], i) => steps(501 + i * 5, 'gun', 'k_' + w, g + '으로 #킬 하기', [10, 50, 200, 600, 1500], [' 입문', ' 애호가', ' 전문가', ' 달인', '의 전설'].map(e => g.split(' ')[0] + e)));
   maps.forEach(([m, g, from], i) => { steps(601 + i * 5, 'map', 'wm_' + m, g + ' 맵에서 #번 이기기', [1, 5, 20, 50, 120], [g + ' 탐험가', g + ' 지킴이', g + ' 정복자', g + '의 주인', g + '의 전설']); if (from) for (let k = 0; k < 5; k++) TITLES[601 + i * 5 + k].from = new Date(from).toISOString(); });
   const from = '2026-12-30T00:00:00+09:00'; // 이때부터 프로필에 보인다: 시즌 2의 배너와 칭호, 제로의 것(코어로는 안 판다)
-  const from3 = '2027-01-06T00:00:00+09:00', from4 = '2027-01-13T00:00:00+09:00', opens = { zero: from, haru: from3, sumbi: from4 }; // 시즌 보상 캐릭터의 것은 그 시즌부터 보인다
+  const from3 = '2027-01-06T00:00:00+09:00', from4 = '2027-01-13T00:00:00+09:00', from5 = '2027-01-20T00:00:00+09:00', opens = { zero: from, haru: from3, sumbi: from4 }; // 시즌 보상 캐릭터의 것은 그 시즌부터 보인다
   ids.forEach((id, i) => { const from = opens[id];
     CARDS[101 + i] = { n: name(id), a: id, t: 2, ...(from ? { from, how: '숙련도 ' + CHAR_PT } : { cost: COST[2], how: '숙련도 ' + CHAR_PT + '이면 무료' }), now: st => st.pt(id), goal: CHAR_PT };
     TITLES[101 + i] = { n: name(id) + ' 장인', t: 3, from, how: name(id) + ' 숙련도 ' + MASTER_PT, now: st => st.pt(id), goal: MASTER_PT, gr: 'char' };
@@ -113,6 +113,8 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
   [['저녁을 걷는 사람', 2, 3], ['바늘을 이은 사람', 3, 7]].forEach(([n, t, w], i) => { TITLES[926 + i] = { n, t, pass: 1, from: from3, how: `시즌 3 패스 ${w}승`, gr: 'pass' }; });
   [['가라앉은 하늘', 'tide', 3, 'bubble', 5], ['숨비소리', 'breath', 4, 'bubble', 8]].forEach(([n, a, t, p, w], i) => { CARDS[316 + i] = { n, a, t, p, b: 'on', pass: 1, from: from4, how: `시즌 4 패스 ${w}승` }; });
   [['숨을 참아 본 사람', 2, 3], ['바다를 돌려준 사람', 3, 7]].forEach(([n, t, w], i) => { TITLES[928 + i] = { n, t, pass: 1, from: from4, how: `시즌 4 패스 ${w}승`, gr: 'pass' }; });
+  [['땅에서 뜨는 별', 'rising', 3, 'spark', 5], ['황제의 왼손', 'openhand', 4, 'spark', 8]].forEach(([n, a, t, p, w], i) => { CARDS[318 + i] = { n, a, t, p, b: 'on', pass: 1, from: from5, how: `시즌 5 패스 ${w}승` }; });
+  [['세 번 두드린 사람', 2, 3], ['계단이 되어 준 사람', 3, 7]].forEach(([n, t, w], i) => { TITLES[961 + i] = { n, t, pass: 1, from: from5, how: `시즌 5 패스 ${w}승`, gr: 'pass' }; }); // 946부터는 숨은 비밀이 맵마다 하나씩 쓴다
   // 숨은 비밀(secrets.js): 찾은 물건은 bag.n의 sc_맵에 비트로 적힌다. 번호는 맵 차례(maps)대로라 맨 뒤에만 붙인다(931~940 맵, 941~944 모두 합친 수, 945~ 그 뒤의 맵)
   const found = (st, L = maps) => L.reduce((s, [m]) => { const b = st.n?.['sc_' + m] || 0; return s + (b & 1) + (b >> 1 & 1) + (b >> 2 & 1); }, 0);
   ['생일 모자를 쓴 사람', '5분 일찍 나온 사람', '47번 화분의 주인', '마흔 해를 기다린 사람', '코어를 덮어 준 사람', '맨 뒷줄의 관객', '요금을 낸 유령', '마지막 종을 미룬 사람', '사탕 한 개 외상', '대답을 들은 사람', '한 명이 모자란 줄 안 사람'].forEach((n, i) => { const m = maps[i]; if (m) TITLES[i < 10 ? 931 + i : 935 + i] = { n, t: 2, sc: 1, how: `${m[1]}에 숨은 물건 3개 찾기`, now: st => found(st, [m]), goal: 3, gr: 'map', ...(m[2] ? { from: new Date(m[2]).toISOString() } : {}) }; });

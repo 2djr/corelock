@@ -1,6 +1,6 @@
 // 시즌: 이야기(6화), 캐릭터마다 한마디, 맵마다 한 줄, 예고 영상. 그림은 art/season-*.webp(tools/season_art.py)이고, 누가 볼 때만 받는다.
-// 시즌 2부터는 그 시즌의 글과 영상만 다른 파일(season2.js~season4.js)에 두고 window.seasonNext로 넘긴다. 보여 주는 화면과 악기는 여기 것을 함께 쓴다.
-// seasonNext: SEASON과 같은 글 + { key 읽은 화를 적는 이름, own 'art/season3-'처럼 이 시즌에만 있는 그림 앞말, pics 그 그림들, names 이야기에만 나오는 사람, last 마지막 말, scenes, draw(x, t, 그리는 도구), score, lay, LOOP }
+// 시즌 2부터는 그 시즌의 글과 영상만 다른 파일(season2.js~season5.js)에 두고 window.seasonNext로 넘긴다. 보여 주는 화면과 악기는 여기 것을 함께 쓴다.
+// seasonNext: SEASON과 같은 글 + { key 읽은 화를 적는 이름, own 'art/season3-'처럼 이 시즌에만 있는 그림 앞말, pics 그 그림들, names 이야기에만 나오는 사람, last 마지막 말, scenes, draw(x, t, 그리는 도구), score, lay, LOOP }. draw가 없으면 예고 영상이 없는 시즌
 window.seasonOf = NEXT => { // NEXT가 없으면 시즌 1
 const ONE = {
   n: '시즌 1', name: '깨어난 코어', end: '2026-12-29', // 이날 밤 12시(한국 시간)까지
@@ -280,6 +280,6 @@ async function trailer(_, once) { // once: 건너뛸 수 없는 첫 공개. 틀�
   if (once) return new Promise(r => d.addEventListener('close', () => r(done)));
 }
 const shut = () => { for (const d of document.querySelectorAll('dialog.scene, dialog.trailer')) d.close(); }; // 경기가 시작되면 화면이 부른다
-return { ...SEASON, story, scene, trailer, shut, draw, score, load, frameAt, reelOf: () => pics.film, LEN, tune, lay, LOOP, TAIL, hook: o => { H = o; } };
+return { ...SEASON, story, scene, trailer: NEXT && !NEXT.draw ? null : trailer, shut, draw, score, load, frameAt, reelOf: () => pics.film, LEN, tune, lay, LOOP, TAIL, hook: o => { H = o; } };
 };
 window.season = window.seasonOf(/[?&]story=/.test(location.search) ? null : window.seasonNext);
