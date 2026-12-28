@@ -437,7 +437,7 @@ use(MAPS1);
   assert.strictEqual(next(5), '800,pistol,,0,1,0,3000', '공수 교대'); assert.strictEqual(next(10), '5000,pistol,,0,1,0,0', '연장전');
 }
 use(MAPS);
-for (const bm of ['cross', 'harbor', 'summit', 'mill', 'park', 'tower', 'market', 'isle']) for (let tries = 0, ok = false; !ok; tries++) { // 거점 2개 맵과 3개 맵(항구). 무작위 싸움이라 설치 없이 끝나는 경기가 가끔 있어 세 번까지 다시 해 본다
+for (const bm of ['cross', 'harbor', 'summit', 'mill', 'park', 'tower', 'market', 'isle', 'well']) for (let tries = 0, ok = false; !ok; tries++) { // 거점 2개 맵과 3개 맵(항구). 무작위 싸움이라 설치 없이 끝나는 경기가 가끔 있어 세 번까지 다시 해 본다
   // 봇끼리 한 경기: 길을 찾아 움직이고, 싸우거나 장치를 설치해 라운드가 끝나야 한다
   const s = sb.newRoom(), K = { key: sb.ADMIN_KEY }; let t = 1000, planted = 0, n = 0;
   sb.step(s, '', K, [{ t: 'bot', team: 0 }, { t: 'bot', team: 0 }, { t: 'bot', team: 1 }, { t: 'bot', team: 1 }, { t: 'start', map: bm }], t);
@@ -943,7 +943,7 @@ console.log('규칙 점검 통과');
 }
 { // 스킬에 밀려 난간 옆처럼 길이 아닌 칸에 선 봇: 난간과 벽을 뚫지 않고 두 거점까지 걸어간다
   use(MAPS); let n = 0;
-  for (const map of ['harbor', 'mill', 'tower', 'market']) for (const site of MAPS[map].sites) for (const lv of MAPS[map].boxes ? [0, sb.UP] : [0]) {
+  for (const map of ['harbor', 'mill', 'tower', 'market', 'well']) for (const site of MAPS[map].sites) for (const lv of MAPS[map].boxes ? [0, sb.UP] : [0]) {
     const g = MAPS[map], s = { map, br: [], zn: [], sm: [], pl: {}, ev: [] }, tx = site.x + 45, ty = site.y + 45, f = sb.field(s, Math.floor(tx / 30), Math.floor(ty / 30), 0);
     for (let y = 20; y < g.H; y += 30) for (let x = 20; x < g.W; x += 30) {
       const z = g.floor(x, y, lv), c = sb.cellAt(f, [x, y, z]); if (lv && z !== lv || f.open[c] && Math.abs(f.hs[c] - z) < 38 || sb.inWall(s, x, y, 15, z)) continue; // 밀쳐내기(shove)가 세울 수 있는 자리만
@@ -967,6 +967,25 @@ console.log('규칙 점검 통과');
   for (const [i, G] of g.guns.entries()) { put(p, G[0] + 40, G[1]); go([{ t: 'gun', i }]); assert(p.fly, '숨구멍이 안 뿜음'); for (let k = 0; k < 45; k++) go(); assert(Math.hypot(p.x - G[2], p.y - G[3]) < 5 && !sb.inWall(s, p.x, p.y, 14), '다른 곳에 내림'); }
   const ms = go().sea; sb.step(s, '', K, [{ t: 'pause' }], t); go([], 4000); sb.step(s, '', K, [{ t: 'pause' }], t); assert(Math.abs(go().sea - ms) < 200, '멈춘 동안 물이 참');
   assert(s.br.some(o => o.mir === 1), '바다유리가 없음'); console.log('고래섬 점검 통과');
+}
+{ // 등불 우물: 두드리면 펴지는 손, 못 건너는 우물, 쏘아 끄는 골목 등불, 등불 열기구
+  use(MAPS); const g = MAPS.well, K = { key: sb.ADMIN_KEY }, s = sb.newRoom(); let t = 1e6, a = sb.step(s, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }], t).id, b = sb.step(s, '', {}, [{ t: 'pick', team: 1, char: 'sona' }], t).id;
+  sb.step(s, '', K, [{ t: 'start', map: 'well' }], t); s.ph = 'live'; s.end = 1e12; const p = s.pl[a], q = s.pl[b], [px, py, pw, ph] = g.palm, cx = px + pw / 2, cy = py + ph / 2, [K0, K1] = g.knock;
+  const put = (o, x, y) => { Object.assign(o, { x, y, ox: x, oy: y, z: 0, gz: 0, fx: null, mb: null, tr: null, hp: 100, al: true }); }, go = (evs = [], ms = 50) => { sb.step(s, b, { x: q.x, y: q.y, z: q.z }, [], t += ms); return sb.step(s, a, { x: p.x, y: p.y, z: p.z }, evs, t); };
+  put(p, ...g.atk); put(q, ...g.def); assert.strictEqual(go().pm.join(), '0,0,0');
+  // 우물: 사람은 못 지나가고 총알과 시야는 지나간다. 쥔 주먹은 총알도 막는다. 팔각이라 모서리도 막혀야 한다
+  for (const [x, y] of [[cx, cy - 100], [cx - 170, cy], [cx + 170, cy], [cx + 150, cy + 150]]) assert(sb.inWall(s, x, y, 14), '우물을 디딤 ' + [x, y]); assert(sb.clear(s, cx - 330, cy - 60, cx + 330, cy - 60, 40, 40), '우물 위로 시야가 막힘'); assert(!sb.clear(s, cx - 330, cy + 40, cx + 330, cy + 40, 40, 40), '주먹 너머가 보임');
+  go([{ t: 'palm' }]); assert.strictEqual(s.pm.at, 0, '멀리서 두드림'); put(p, ...K0); let r = go([{ t: 'palm' }]); assert(s.pm.at === t + 1500 && !s.pm.on && r.pm[1] === 1500, '두드렸는데 안 움직임'); go([{ t: 'palm' }]); assert(s.pm.at < t + 1500, '두 번 두드려 늦춰짐');
+  go([], 1500); assert(s.pm.on && sb.clear(s, cx - 330, cy + 40, cx + 330, cy + 40, 40, 40) && !sb.inWall(s, cx, cy, 14) && !sb.inWall(s, cx, cy - 200, 14), '펴진 손을 못 건넘'); assert(sb.inWall(s, cx - 170, cy, 14), '손 옆의 우물을 디딤');
+  for (let y = K0[1]; y < K1[1]; y += 14) { p.y = y; go(); assert(!p.fx && Math.abs(p.y - y) < 1, '다리 위에서 되돌려짐 ' + y); }
+  const ms = go().pm[1]; sb.step(s, '', K, [{ t: 'pause' }], t); go([], 4000); sb.step(s, '', K, [{ t: 'pause' }], t); assert(Math.abs(go().pm[1] - ms) < 200, '멈춘 동안 손이 접힘');
+  put(p, cx, cy + 30); put(q, cx, cy - 30); go([], s.pm.at - t); go(); assert(!s.pm.on && p.y > py + ph && q.y < py && p.hp === 100 && q.hp === 100 && !sb.inWall(s, p.x, p.y, 14) && !sb.inWall(s, q.x, q.y, 14), '접힐 때 끼거나 다침 ' + [p.y, q.y]);
+  put(p, ...K0); go([{ t: 'palm' }]); assert.strictEqual(s.pm.at, 0, '바로 다시 두드림'); go([], 8100); go([{ t: 'palm' }]); assert(s.pm.at, '다시 못 두드림'); s.pm = { on: 0, at: 0, ok: 0 };
+  // 골목 등불: 쏘면 꺼지고, 꺼진 골목은 두 팀 모두 멀리서 안 보이고, 밑에서 F로 다시 켠다
+  const L = g.lamps[0], lx = L[0] + L[2] / 2, ly = L[1] + L[3] / 2, A = { x: L[0] + 40, y: ly }, B = { x: L[0] + L[2] - 40, y: ly }; assert(!sb.lampDark(s, A, B)); sb.lampShot(s, A.x, A.y, 40, B.x, B.y, 40); assert.strictEqual(s.lm[0], 0, '빗나간 총알에 꺼짐');
+  sb.lampShot(s, A.x, A.y, 40, lx, ly, 78); assert(s.lm[0] === 1 && sb.lampDark(s, A, B) && sb.lampDark(s, B, A), '쏘아도 안 꺼짐'); assert.strictEqual(go().lm[0], 1); put(p, lx, ly); go([{ t: 'lamp' }]); assert(s.lm[0] === 0 && !sb.lampDark(s, A, B), '다시 안 켜짐');
+  for (const [i, G] of g.guns.entries()) { put(p, G[0] + (i ? 40 : -40), G[1]); go([{ t: 'gun', i }]); assert(p.fly, '열기구를 못 탐'); for (let k = 0; k < 45; k++) go(); assert(Math.hypot(p.x - G[2], p.y - G[3]) < 5 && !sb.inWall(s, p.x, p.y, 14), '다른 곳에 내림'); }
+  for (const c of ['LAMP_SEE', 'LAMP_H']) assert.strictEqual(+html.match(new RegExp(c + ' = (\\d+)'))[1], sb[c], '서버와 화면의 값이 다름: ' + c); console.log('등불 우물 점검 통과');
 }
 { // 설산의 헤븐: 수비 봇이 계단으로 올라가 지키고, 거점을 내려다보며, 난간은 넘어 뛰어내릴 수만 있다
   use(MAPS); const g = MAPS.summit, K = { key: sb.ADMIN_KEY }, s = sb.newRoom(); let t = 1000;
@@ -1883,7 +1902,7 @@ console.log('규칙 점검 통과');
   for (const [n, s] of Object.entries(g.SND)) assert(g.ROOM[s[1]] && s[0] < (n.startsWith('x_') ? 8 : 6) && (s.length === 6 || s.length === 7 && s[6].every(([a, b]) => a < b && b < s[0])), n); // x_: 초월 총의 긴 소리. 일곱째 칸은 정적
   // 소리 설정: 갈래마다 맞게 나뉘고, '장치·알림'에는 아래 것만 남는다(새 소리를 넣고 갈래를 빠뜨리면 여기서 걸린다)
   for (const [n, k] of [['g_rifle', 'gun'], ['bolt', 'gun'], ['step1', 'step'], ['c_boltX', 'skill'], ['boom', 'skill'], ['x_moonfin', 'skin']]) assert(g.SND[n] && g.sndKind(n) === k, n);
-  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'ace beep beep2 bigbell blast blizzard buy calm cannon carousel clutch coins collapse creak defused defusing door final first flicker gust handgo handtick inhale lose mark mirror multi pad planted planting powerdown powerup radio rally ready revenge round shard snapdoor spout train trainbell ui well win wind');
+  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'ace beep beep2 bigbell blast blizzard buy calm cannon carousel clutch coins collapse creak defused defusing door final first flicker gust handgo handtick inhale knock3 lose mark match mirror multi pad palmopen planted planting powerdown powerup radio rally ready revenge round shard snapdoor spout train trainbell ui well win wind');
   console.log('소리 점검 통과');
 }
 { // 조준점: 어떤 값이든 80칸 그림 안에 들어가고, 십자의 틈이 가운데를 사이에 두고 똑같다. T자는 위 줄이 없다
@@ -2162,7 +2181,7 @@ console.log('규칙 점검 통과');
   ids.forEach((id, k) => {
     const m = MAPS[id], L = D.LIST[id], up = z => m.boxes && z > 50 ? 1 : 0, at = v => Math.round(v / C) * C, q = [[at(sb.MAPS[id].atk[0]), at(sb.MAPS[id].atk[1]), 0]], seen = new Set();
     for (let i = 0; i < q.length; i++) for (const [a, b] of [[C, 0], [-C, 0], [0, C], [0, -C]]) { const x = q[i][0] + a, y = q[i][1] + b, z0 = q[i][2], z = m.floor(x, y, z0), s = x + ',' + y + ',' + up(z); if (seen.has(s) || z - z0 > 12.5 || x < 14 || y < 14 || x > m.W - 14 || y > m.H - 14 || m.walls.concat(m.at(z)).some(r => near(r, x, y, 14))) continue; seen.add(s); q.push([x, y, z]); }
-    assert.strictEqual(L.items.length, 3); assert.strictEqual(L.name, m.name); assert.strictEqual(TITLES[931 + k].n, L.title); assert(['file', 'letter', 'diary', 'radio', 'night'].includes(L.page[0]));
+    assert.strictEqual(L.items.length, 3); assert.strictEqual(L.name, m.name); assert.strictEqual(TITLES[k < 10 ? 931 + k : 935 + k].n, L.title); assert(['file', 'letter', 'diary', 'radio', 'night'].includes(L.page[0]));
     for (const [n, say, hint, [x, y, z = 0]] of L.items) {
       assert(n && say && hint); assert(q.some(c => Math.hypot(c[0] - x, c[1] - y) < 45 && Math.abs(c[2] - z) < 12), `걸어서 못 닿는 숨은 물건: ${id} ${n}`); assert(Math.abs(m.floor(x, y, z) - z) < 1 && !m.walls.concat(m.at(z)).some(r => near(r, x, y, 6)), `벽에 묻힌 숨은 물건: ${id} ${n}`);
       assert(!m.sites.some(s => near([s.x, s.y, s.w, s.h], x, y, 30)) && ![...m.brk, ...m.fall].some(r => near(r, x, y, 30)), `거점이나 바뀌는 자리의 숨은 물건: ${id} ${n}`);
