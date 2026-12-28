@@ -33,8 +33,8 @@ window.ordohand = (THREE, H) => {
           if ( m == 5.0 ) { float on = smoothstep( seed * 1.8, seed * 1.8 + 0.12, lit ); if ( vW > 47.5 && vW < 48.5 ) on = mag; float core = 0.55 + 0.45 * max( dot( n, v ), 0.0 ); col = mix( vec3( 0.022, 0.018, 0.016 ), mix( ${FIRE}, vec3( 1.0, 0.72, 0.30 ), core * 0.5 ) * ( 0.55 + 0.45 * core ) * wink, on ) + ${FIRE} * flash * 0.5 * on; }
           else {
             vec3 w3 = pow( abs( normalize( vO ) ), vec3( 8.0 ) ); w3 /= w3.x + w3.y + w3.z; float sc = m == 2.0 ? 0.42 : m < 2.0 ? ( seed > 0.2 ? 0.36 : 0.23 ) : 0.55;
-            vec3 dv = w3.x > max( w3.y, w3.z ) ? vC.zyx : w3.y > w3.z ? vC.zxy : vC, d1 = dFdx( vC ), d2 = dFdy( vC ), tx = texture2D( map, vC.zy * sc ).rgb * w3.x + texture2D( map, vC.zx * sc + 0.31 ).rgb * w3.y + texture2D( map, vC.xy * sc + 0.67 ).rgb * w3.z;
-            vec2 g1 = ( w3.x > max( w3.y, w3.z ) ? d1.zy : w3.y > w3.z ? d1.zx : d1.xy ) * 1.3, g2 = ( w3.x > max( w3.y, w3.z ) ? d2.zy : w3.y > w3.z ? d2.zx : d2.xy ) * 1.3; vec3 fine = textureGrad( map, dv.xy * 1.3 + 0.2, g1, g2 ).rgb; // 가까이서 보이는 잔결
+            vec3 tx = texture2D( map, vC.zy * sc ).rgb * w3.x + texture2D( map, vC.zx * sc + 0.31 ).rgb * w3.y + texture2D( map, vC.xy * sc + 0.67 ).rgb * w3.z;
+            vec3 fine = texture2D( map, vec2( vC.z + 0.8 * vC.x, vC.y + 0.5 * vC.x ) * 1.3 + 0.2 ).rgb; // 가까이서 보이는 잔결
             float cr = 0.0, coat = 0.0, spill = 0.0, bump = 0.0, fresh = 1.0;
             if ( m <= 2.0 ) { // 대리석: 금으로 이어 붙인 금. 불빛은 소매에서 손끝으로 번진다
               float w = m == 2.0 ? 0.20 : seed > 0.2 ? 0.22 : 0.27, e = fwidth( tx.g ) + 0.004; cr = ( 1.0 - smoothstep( w - e, w + e, tx.g ) ) * ( 1.0 - smoothstep( 0.18, 0.55, e ) ); if ( seed > 0.2 ) cr *= smoothstep( 0.52, 0.60, texture2D( map, vC.zy * 0.11 + 0.4 ).b ); spill = exp( - max( tx.g - w, 0.0 ) * 9.0 ) * ( seed > 0.2 ? 0.25 : 1.0 );
