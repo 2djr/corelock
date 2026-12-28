@@ -2045,6 +2045,6 @@ function step(s, id, me, evs, now) {
     kb: p && !p.al && p.kb || null, // 나를 쓰러뜨린 사람 (화면이 그 사람의 카드를 띄운다)
     ct: p && p.cnt && (s.ph === 'over' || now - p.ctT < 2000) ? p.cnt : null, // 내 도전 과제: 바뀐 뒤 2초 동안, 그리고 경기가 끝났을 때
     map: s.map, log: !p || p.al ? [] : (p.log || []).slice(-40),
-    ev: s.ev.filter(function (o) { return o.q > since && o.by !== id && (o.team == null || !p || o.team === p.t); }) // 위치 핑은 같은 팀(과 관리자)만 받는다
+    ev: s.ev.filter(function (o) { return o.q > since && (o.by !== id || o.t === 'fin') && (o.team == null || !p || o.team === p.t); }) // 위치 핑은 같은 팀(과 관리자)만 받는다. 중계 창은 번호가 ''라 by가 ''인 마무리를 제 일로 여겨 거르지 않게 따로 통과시킨다
   };
 }
