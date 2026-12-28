@@ -1384,7 +1384,7 @@ for (const m of [...Object.values(MAPS), RANGE]) {
     let z = 0;
     for (const [px, py, w, h, top, dir] of m.plats) if (x >= px && x <= px + w && y >= py && y <= py + h)
       z = Math.max(z, top * (!dir ? 1 : dir === 'e' ? (x - px) / w : dir === 'w' ? 1 - (x - px) / w : dir === 's' ? (y - py) / h : 1 - (y - py) / h));
-    return z;
+    const o = m.hole; return o && !z && Math.hypot(x - o[0], y - o[1]) < o[2] ? -o[3] : z; // 심지가 꺼뜨린 땅 [x, y, 반지름, 지금 깊이]
   };
   m.floor = !m.boxes ? m.ground : (x, y, z = m.ref) => { // 그 자리의 바닥 높이: z에 있는 사람이 디딜 수 있는 것 가운데 가장 높은 것
     let f = m.ground(x, y);
@@ -1399,7 +1399,7 @@ for (const m of [...Object.values(MAPS), RANGE]) {
   };
   let lv = {}, lvOf = null; m.at = (z, boxes) => { boxes = boxes || m.boxes; if (!boxes) return []; if (lvOf !== boxes) { lv = {}; lvOf = boxes; } return lv[z = Math.round(z)] || (lv[z] = boxes.filter(b => b[5] > z + 12.5 && b[4] < z + 36)); }; // 높이 z에 선 사람의 몸을 막는 것들
   m.ceil = (x, y, z) => (m.boxes || []).reduce((c, b) => b[4] > z + 20 && b[4] < c && x > b[0] - 8 && x < b[0] + b[2] + 8 && y > b[1] - 8 && y < b[1] + b[3] + 8 ? b[4] : c, 1e9);
-  m.same = (z, at) => !m.boxes || (z - (at || 0) > -40 && z - (at || 0) < 62); // 같은 층인가 (바닥 효과가 위층까지 닿지 않게)
+  m.same = (z, at) => { z = Math.max(0, z) - Math.max(0, at || 0); return !m.boxes || z > -40 && z < 62; }; // 같은 층인가 (바닥 효과가 위층까지 닿지 않게)
 }
 // 제로의 모두 열림: 네모 [왼쪽, 위, 오른쪽, 아래] 안에 든 벽을 도려내고 남은 조각을 돌려준다. 맵 둘레(앞의 넷)와, 층이 있는 맵의 바닥·들보·난간은 그대로다
 const cutWalls = (m, list, [a, b, c, d]) => list.flatMap(r => {
@@ -1417,6 +1417,14 @@ function knockAt(m, walls, boxes, x, y, z, a) {
   let d = 2; while (d <= KNOCK_TH && stuck(hx + nx * d, hy + ny * d, 0)) d += 2; if (d > KNOCK_TH) return o;
   o.th = d; o.why = 'room'; for (let e = d + 14; e <= d + 34; e += 4) { const ex = Math.round(hx + nx * e), ey = Math.round(hy + ny * e), f = m.floor(ex, ey, z); if (ex < 0 || ey < 0 || ex > m.W || ey > m.H || stuck(ex, ey, 14) || Math.abs(f - z) > 12 || m.top(ex, ey, z) - z > 12) continue; o.to = [ex, ey, f]; o.why = ''; break; }
   return o;
+}
+// 심지의 땅 꺼짐: 겨눈 자리에서 가장 가까운, 벽도 단도 2층도 장치도 걸치지 않는 평평한 땅 [x, y, 반지름]. 넓은 자리가 없으면 좁게, 그것도 없으면 null
+function holeAt(m, walls, x, y) {
+  const T = m.train, no = [].concat(walls, m.walls, m.plats, m.boxes || [], m.doors || [], m.fall || [], m.belts || [], m.glass || [], m.hand || [], ...(m.hang || []), ...(m.pit || []), m.palm ? [m.palm, m.fist] : [], T ? [[T.x - T.w / 2, T.y, T.w, T.end - T.y]] : []);
+  const spots = [...(m.tp || []), ...(m.jp || []), ...(m.guns || []), ...(m.ropes || []).flatMap(r => [r.p[0], r.p[r.p.length - 1]]), ...(m.key ? [m.key] : [])];
+  const ok = (a, b, r) => !no.some(q => Math.hypot(a - Math.max(q[0], Math.min(a, q[0] + q[2])), b - Math.max(q[1], Math.min(b, q[1] + q[3]))) < r + 6) && !spots.some(q => Math.hypot(a - q[0], b - q[1]) < r + 34);
+  for (const r of [115, 100, 85]) for (let d = 0; d <= 160; d += 20) for (let i = 0; i < (d ? 16 : 1); i++) { const a = Math.round(x + Math.cos(i * Math.PI / 8) * d), b = Math.round(y + Math.sin(i * Math.PI / 8) * d); if (ok(a, b, r)) return [a, b, r]; }
+  return null;
 }
 // 광선이 상자에 닿는 비율 t (안 닿으면 무한대). b = [x, y, 가로, 세로, 아래, 위]
 function rayBox(x, y, z, dx, dy, dz, b) {
@@ -1453,7 +1461,7 @@ function ropeAt(r, k) { // 로프를 따라 k만큼 간 자리
 function ropeNear(m, x, y, z, far = 45) { // 가장 가까운 로프 [번호, 로프 위의 위치, 거리]. 공중에 걸린 부분만 본다
   let best = null; (m.ropes || []).forEach((r, i) => { if (!r.drop) for (let k = 0; k <= r.len; k += 8) { const q = ropeAt(r, k), d = Math.hypot(q[0] - x, q[1] - y, (q[2] - z) * .8); if (d < (best ? best[2] : far)) best = [i, k, d]; } }); return best;
 }
-for (const m of [...Object.values(MAPS), RANGE]) Object.assign(m, { rayBox, smokeCut, cutWalls, knockAt, ropeAt, ropeNear, trainAt, trainRun, flyAt, FLY, GUN_CD, TRAIN_V, TRAIN_WARN });
+for (const m of [...Object.values(MAPS), RANGE]) Object.assign(m, { rayBox, smokeCut, cutWalls, knockAt, holeAt, ropeAt, ropeNear, trainAt, trainRun, flyAt, FLY, GUN_CD, TRAIN_V, TRAIN_WARN });
 // MAPS-END
 for (const m of Object.values(MAPS)) if (m.from <= [0, 0, S2AT, S3AT, S4AT, S5AT][SN]) m.from = 0; // 미리 보기(?season=2)에서는 그 시즌의 맵도 연다
 const openMaps = () => Object.entries(MAPS).filter(([, m]) => !(m.from > Date.now())); // 시즌 맵은 from(여는 때) 전에는 화면에도 서버(rules.js mapIds)에도 없다

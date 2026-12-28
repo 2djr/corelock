@@ -227,6 +227,32 @@ use(MAPS1);
   { const r = room(), A = r.add(0, spot.x, spot.y); r.ph = 'lobby'; r.pl[A].c = 'bolt'; go(r, A, T0, [{ t: 'pick', char: 'sumbi' }]); assert.strictEqual(r.pl[A].c, 'bolt', '시즌 4 전에는 고를 수 없다'); for (let n = 0; n < 300; n++) { const b = { t: 0 }; sb.botChar(r, b); assert(b.c !== 'sumbi'); } sb.SUMBI_AT = 0; go(r, A, T0 + 50, [{ t: 'pick', char: 'sumbi' }]); assert.strictEqual(r.pl[A].c, 'sumbi'); sb.SUMBI_AT = Infinity; }
   use(MAPS1); console.log('숨비의 스킬 네 가지 점검 통과');
 }
+{ // 심지: 땅굴, 손 내밀기, 한 명 모자람, 땅 꺼짐
+  use(MAPS); const T0 = 1e6, go = (r, id, now, evs = [], me = {}) => sb.step(r, id, me, evs, now), g = MAPS.depot, D = sb.HOLE_D;
+  const room = (map = 'depot') => { const r = sb.newRoom(); Object.assign(r, { map, ph: 'live', end: T0 + 9e4, sp: 1, zt: T0 }); let n = 0; r.add = (t, x, y, a = 0, c = 'simji') => { const id = 'j' + ++n; r.pl[id] = { n: id, t, c, x, y, z: 0, gz: 0, a, hp: 100, al: true, k: 0, d: 0, cr: 0, w: 'rifle', sk: [1, 1, 1], u: 4, seen: 1e12, rs: 0 }; return id; }; return r; };
+  const spot = (() => { const r = room(); for (let y = 300; y < g.H - 300; y += 10) for (let x = 300; x < g.W - 600; x += 10) if ([-20, 0, 20].every(o => sb.clear(r, x, y + o, x + 440, y + o)) && !sb.inWall(r, x + 440, y, 30) && !sb.inWall(r, x, y, 30) && String(sb.holeSpot(r, x + 220, y)) === [x + 220, y, 115].join()) return { x, y }; })(), ev = (r, t) => r.ev.filter(e => e.t === t), at = (p, o = {}) => ({ sp: 100, x: p.x, y: p.y, a: p.a, z: p.z, ...o });
+  { // Q: 두 입구 사이를 앉아서 오간다. 적도 탄다. 땅속에서는 안 맞고, 나와서 한 번 일어서야 다시 탄다
+    const r = room(), A = r.add(0, spot.x, spot.y), B = r.add(1, spot.x + 300, spot.y + 8, Math.PI), p = r.pl; go(r, A, T0, [{ t: 'use', k: 0, range: 300 }]); const o = r.tools[0]; assert.deepStrictEqual([o.x, o.y, ...o.to], [spot.x, spot.y, spot.x + 300, spot.y]);
+    go(r, B, T0 + 100, [], at(p[B])); assert(!r.tun.length, '서서는 안 들어간다'); go(r, B, T0 + 200, [], at(p[B], { c: 1 })); assert(r.tun.length === 1 && p[B].dive > T0 + 900); assert.deepStrictEqual([...go(r, A, T0 + 300).tun], [B]); sb.hurt(r, p[A], p[B], 50, 'rifle', 'body', T0 + 400); assert.strictEqual(p[B].hp, 100);
+    go(r, A, T0 + 1050); assert(Math.hypot(p[B].x - spot.x, p[B].y - spot.y) < 2, '반대쪽으로 나온다'); p[B].cz = 1; go(r, A, T0 + 2500); assert(!r.tun.length, '앉은 채로는 다시 안 탄다'); p[B].cz = 0; go(r, A, T0 + 2600); p[B].cz = 1; go(r, A, T0 + 2700); assert(r.tun.length === 1); go(r, A, T0 + 2700 + 900); go(r, A, T0 + sb.TUN_LIFE + 100); assert(!r.tools.length);
+    const q = room(), C = q.add(0, spot.x, spot.y); q.br.push({ id: 1, team: 0, hp: 9e9, r: [spot.x + 30, spot.y - 100, 18, 200], end: T0 + 9e4 }); go(q, C, T0, [{ t: 'use', k: 0, range: 300 }]); assert.strictEqual(q.pl[C].sk[0], 1, '바로 앞이 막혀 있으면 닳지 않는다'); }
+  { // E: 8m 안의 우리 편만 풀어 주고, 2초 동안 다시 걸리지 않는다
+    const r = room(), A = r.add(0, spot.x, spot.y), M = r.add(0, spot.x + 100, spot.y), F = r.add(0, spot.x + 400, spot.y), B = r.add(1, spot.x + 60, spot.y), p = r.pl; for (const k of [M, F, B]) p[k].root = p[k].sil = p[k].fgt = T0 + 5000; go(r, A, T0, [{ t: 'use', k: 1 }]);
+    assert(!p[M].root && !p[M].sil && !p[M].fgt && p[F].root && p[B].root); assert.deepStrictEqual([...ev(r, 'kit')[0].v].slice(6), [A, M]); p[M].root = T0 + 5000; go(r, A, T0 + 500); assert(!p[M].root); go(r, A, T0 + sb.GRAB_MS + 100); p[M].root = T0 + 5000; go(r, A, T0 + sb.GRAB_MS + 200); assert(p[M].root, '2초가 지나면 다시 걸린다'); p[A].dive = p[A].jammed = T0 + 9000; p[A].grab = T0 + 9000; go(r, A, T0 + sb.GRAB_MS + 300); assert(p[A].jammed, '잠수가 막은 총은 그대로'); }
+  { // C: 10초 안에 우리 편을 쓰러뜨린 적이 4초 동안 드러난다
+    const r = room(), A = r.add(0, spot.x, spot.y), M = r.add(0, spot.x + 100, spot.y), N = r.add(0, spot.x + 140, spot.y), B = r.add(1, spot.x + 300, spot.y), p = r.pl; go(r, A, T0, [{ t: 'use', k: 2 }]); assert(go(r, M, T0 + 50).roll > 9000 && go(r, B, T0 + 50).roll === undefined, '우리 편만 안다'); sb.hurt(r, p[B], p[M], 200, 'rifle', 'body', T0 + 1000); assert(p[B].mkT === T0 + 1000 + sb.ROLL_SEEN && p[B].mkTeam === 0 && ev(r, 'roll').length === 1);
+    p[B].mkT = 0; go(r, A, T0 + sb.ROLL_MS + 100); sb.hurt(r, p[B], p[N], 200, 'rifle', 'body', T0 + sb.ROLL_MS + 200); assert(!p[B].mkT, '10초가 지나면 끝'); }
+  { // X: 1.2초 뒤 땅이 꺼진다. 안에 있으면 못 걸어 나오고, 멀리서는 서로 안 보이고, 가장자리에서는 보인다. 끝나면 밀어 올려 준다
+    const r = room(), A = r.add(0, spot.x, spot.y), B = r.add(1, spot.x + 220, spot.y), p = r.pl; go(r, A, T0, [{ t: 'ult', range: 220 }]); const o = r.hole; assert(o && o.r === 115 && p[A].u === 0 && g.floor(o.x, o.y) === 0, '예고하는 동안에는 그대로'); const O = T0 + sb.HOLE_WARN;
+    go(r, A, O + 50); assert.strictEqual(g.floor(o.x, o.y), -D); assert.deepStrictEqual([...go(r, B, O + 60).hole].slice(0, 3), [o.x, o.y, 115]); assert(sb.moveOk(r, p[B], p[B].x + 10, p[B].y, O + 100, 0) && p[B].gz === 0, '아직 떨어지지 않았다'); for (const ms of [700, 1700]) go(r, B, O + ms, [], at(p[B], { z: -D })); assert.deepStrictEqual([p[B].z, p[B].gz], [-D, -D]);
+    assert(!sb.sees(r, p[A], p[B]) && !sb.sees(r, p[B], p[A]), '멀리서는 안 보인다'); const e = { x: o.x - 118, y: o.y, z: 0 }, near = { x: o.x - 40, y: o.y, z: -D }; assert(sb.sees(r, e, near), '가장자리에서는 내려다보인다'); assert(!sb.moveOk(r, p[B], o.x + 130, o.y, O + 1900, -D), '걸어 나오지 못한다'); const bx = p[B].x; sb.shove(r, p[B], 0, 300); assert(p[B].x > bx && Math.hypot(p[B].x - o.x, p[B].y - o.y) < o.r, '밀려도 구덩이 안');
+    r.dev = { x: o.x, y: o.y, z: -D, t: T0 }; r.hole.end -= 0; go(r, A, r.hole.end - 500); assert(p[B].gz > -D && p[B].gz < 0, '땅과 함께 올라온다'); go(r, A, r.hole.end + 50); assert(!r.hole && p[B].gz === 0 && p[B].z === 0 && r.dev.z === 0 && g.floor(o.x, o.y) === 0); assert(sb.moveOk(r, p[B], p[B].x + 10, p[B].y, O + 9000, 0)); p[A].u = 4; go(r, A, O + 9100, [{ t: 'ult', range: 220 }]); assert(!r.hole || Math.hypot(r.hole.x - o.x, r.hole.y - o.y) > 115, '장치 밑은 꺼지지 않는다'); r.hole = null; sb.holeSet(r, O + 9200); }
+  for (const [id, m] of Object.entries(MAPS)) { let ok = 0, n = 0; const r = room(id); r.brN = 0; for (let y = 60; y < m.H; y += 90) for (let x = 60; x < m.W; x += 90) if (!sb.inWall(r, x, y, 20, 0) && !m.floor(x, y, 0)) { n++; const h = sb.holeSpot(r, x, y); if (h) { ok++; for (let i = 0; i < 24; i++) for (const k of [1, .5]) { const a = h[0] + Math.cos(i) * h[2] * k, b = h[1] + Math.sin(i) * h[2] * k; assert(!sb.inWall(r, a, b, 2, 0) && m.floor(a, b, 200) === 0, id + ' ' + h); } } } assert(ok / n > .5, id + ' 꺼질 수 있는 땅 ' + (ok / n).toFixed(2)); if (process.env.HOLES) console.log(id, (ok / n).toFixed(2)); }
+  { // 봇: 꺼진 땅으로 걸어 들어가거나 나오지 않고, 길 찾기는 구덩이를 모른다
+    const r = room(), A = r.add(0, spot.x, spot.y), p = r.pl[A]; p.bot = 1; r.hole = { x: spot.x + 160, y: spot.y, r: 115, t: 0, at: 0, end: T0 + 9e5 }; sb.holeSet(r, T0); for (let i = 0; i < 60; i++) sb.botMove(r, p, spot.x + 600, spot.y, 12, T0 + i, 0); assert(Math.hypot(p.x - spot.x - 160, p.y - spot.y) >= 114, '들어가지 않는다'); p.x = spot.x + 160; p.y = spot.y; p.z = -D; for (let i = 0; i < 60; i++) sb.botMove(r, p, spot.x + 600, spot.y, 12, T0 + i, 0); assert(Math.hypot(p.x - spot.x - 160, p.y - spot.y) <= 115, '나오지 않는다'); r.hole = null; sb.holeSet(r, T0); }
+  { const r = room(), A = r.add(0, spot.x, spot.y); r.ph = 'lobby'; r.pl[A].c = 'bolt'; go(r, A, T0, [{ t: 'pick', char: 'simji' }]); assert.strictEqual(r.pl[A].c, 'bolt', '시즌 5 전에는 고를 수 없다'); for (let n = 0; n < 300; n++) { const b = { t: 0 }; sb.botChar(r, b); assert(b.c !== 'simji'); } sb.SIMJI_AT = 0; go(r, A, T0 + 50, [{ t: 'pick', char: 'simji' }]); assert.strictEqual(r.pl[A].c, 'simji'); sb.SIMJI_AT = Infinity; }
+  use(MAPS1); console.log('심지의 스킬 네 가지 점검 통과');
+}
 
 { // 페로: 휘는 총열, 돌아오는 고철, 철판 딛기, 맞물리는 철벽
   use(MAPS); const T0 = 1e6; let n = 0, map = 'depot';
@@ -483,7 +509,7 @@ for (const bm of ['cross', 'harbor', 'summit', 'mill', 'park', 'tower', 'market'
   for (let i = 0; i < 11; i++) ids.push(sb.step(r, '', {}, [{ t: 'pick', team: i % 2, char: 'bolt' }], 1).id);
   for (const tm of [0, 1]) { const cs = ids.map(i => r.pl[i]).filter(p => p.t === tm).map(p => p.c); assert.strictEqual(cs.length, 5); assert.strictEqual(new Set(cs).size, 5); }
   assert.strictEqual(r.pl[ids[10]].t, null, '11번째는 팀이 꽉 차서 못 들어감');
-  assert.strictEqual(Object.keys(sb.CD_OK).length, 35);
+  assert.strictEqual(Object.keys(sb.CD_OK).length, 36);
   sb.step(r, '', { key: sb.ADMIN_KEY }, [{ t: 'start', map: 'depot' }], 2); assert.strictEqual(r.ph, 'prep');
 }
 use(MAPS1);
@@ -1180,7 +1206,7 @@ console.log('규칙 점검 통과');
   const pick = (from, to) => html.slice(html.indexOf(from), html.indexOf(to, html.indexOf(from)));
   const shapes = [...pick('const VXK = {', '\n};').matchAll(/^  (\w+): \(/gm)].map(m => m[1]), hue = eval('(' + pick('const HUE = ', ';\n').slice(12) + ')'), zone = eval('(' + pick('const ZONEHUE = ', ';\n').slice(16) + ')'), floor = eval('(' + pick('const FLRK = ', ';\n').slice(13) + ')');
   assert.equal(shapes.length, 16);
-  const chars = [...pick('const CHARS = {', '\n};').matchAll(/^  (\w+): \{ name/gm)].map(m => m[1]); assert.equal(chars.length, 35);
+  const chars = [...pick('const CHARS = {', '\n};').matchAll(/^  (\w+): \{ name/gm)].map(m => m[1]); assert.equal(chars.length, 36);
   for (const c of chars) assert(hue[c] && hue[c].length === 4 && shapes.includes(hue[c][3]), c + ' 빛깔');
   for (const m of html.matchAll(/\bemit\('(\w+)'/g)) assert(shapes.includes(m[1]), '없는 입자 모양 ' + m[1]);
   for (const m of html.matchAll(/\bdisc\('(\w+)'/g)) assert(m[1] in floor, '없는 바닥 무늬 ' + m[1]);
@@ -1276,7 +1302,7 @@ console.log('규칙 점검 통과');
 { // 캐릭터 모두 체형·옷 표에 있어야 모형이 만들어진다
   const table = n => { const a = html.indexOf(`const ${n} = {`); assert(a >= 0, n); return vm.runInNewContext(`(${html.slice(html.indexOf('{', a), html.indexOf('\n};', a) + 2)})`); };
   const ids = Object.keys(table('SUIT')).sort();
-  assert.equal(ids.length, 35);
+  assert.equal(ids.length, 36);
   for (const n of ['SCULPT', 'COSTUME']) assert.deepEqual(Object.keys(table(n)).sort(), ids, n);
   const sheets = vm.runInNewContext(html.match(/^const artSheets = (.*);/m)[1]), order = Object.keys(sb.CD_OK).length, file = /art\\\/\(\[1-9\]\|1\[0-9\]\)/; // 얼굴 그림: 마지막 캐릭터의 장까지 있고, 서버도 내준다
   assert.equal(sheets.length, order - 23, '얼굴 그림 목록이 모자람'); for (const f of sheets) assert(fs.existsSync(path.join(__dirname, 'public', f)), f); assert(file.test(fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8')), '서버가 얼굴 그림을 안 줌');
