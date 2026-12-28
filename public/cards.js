@@ -89,7 +89,7 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
   guns.forEach(([w, g], i) => steps(501 + i * 5, 'gun', 'k_' + w, g + '으로 #킬 하기', [10, 50, 200, 600, 1500], [' 입문', ' 애호가', ' 전문가', ' 달인', '의 전설'].map(e => g.split(' ')[0] + e)));
   maps.forEach(([m, g, from], i) => { steps(601 + i * 5, 'map', 'wm_' + m, g + ' 맵에서 #번 이기기', [1, 5, 20, 50, 120], [g + ' 탐험가', g + ' 지킴이', g + ' 정복자', g + '의 주인', g + '의 전설']); if (from) for (let k = 0; k < 5; k++) TITLES[601 + i * 5 + k].from = new Date(from).toISOString(); });
   const from = '2026-12-30T00:00:00+09:00'; // 이때부터 프로필에 보인다: 시즌 2의 배너와 칭호, 제로의 것(코어로는 안 판다)
-  const from3 = '2027-01-06T00:00:00+09:00', from4 = '2027-01-13T00:00:00+09:00', opens = { zero: from, haru: from3, sumbi: from4 }; // 시즌 보상 캐릭터의 것은 그 시즌부터 보인다
+  const from3 = '2027-01-06T00:00:00+09:00', from4 = '2027-01-13T00:00:00+09:00', from5 = '2027-01-20T00:00:00+09:00', opens = { zero: from, haru: from3, sumbi: from4, simji: from5 }; // 시즌 보상 캐릭터의 것은 그 시즌부터 보인다
   ids.forEach((id, i) => { const from = opens[id];
     CARDS[101 + i] = { n: name(id), a: id, t: 2, ...(from ? { from, how: '숙련도 ' + CHAR_PT } : { cost: COST[2], how: '숙련도 ' + CHAR_PT + '이면 무료' }), now: st => st.pt(id), goal: CHAR_PT };
     TITLES[101 + i] = { n: name(id) + ' 장인', t: 3, from, how: name(id) + ' 숙련도 ' + MASTER_PT, now: st => st.pt(id), goal: MASTER_PT, gr: 'char' };
@@ -107,22 +107,24 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
   [['깨어난 코어', 'awake', 3, 'spark', 5], ['서른한 번째 신호', 'signal', 4, 'snow', 13]].forEach(([n, a, t, p, w], i) => { CARDS[311 + i] = { n, a, t, p, b: 'on', pass: 1, how: `시즌 1 패스 ${w}승` }; });
   [['정전을 본 사람', 2, 3], ['3초를 세는 사람', 3, 9]].forEach(([n, t, w], i) => { TITLES[921 + i] = { n, t, pass: 1, how: `시즌 1 패스 ${w}승`, gr: 'pass' }; });
   TITLES[925] = { n: '3초를 되찾은 사람', t: 3, how: '시즌 1 스토리 모드 6화까지 깨기', now: st => [1, 2, 3, 4, 5, 6].filter(i => st.n?.['st' + i]).length, goal: 6, gr: 'win' }; // 스토리 모드(story.js)가 bag.n에 st1~st6을 적는다
-  CARDS[313] = { n: '켜진 창문', a: 'window', t: 4, p: 'spark', b: 'on', pass: 1, from, how: '시즌 2 패스 8승' };
-  [['문 앞에 선 사람', 2, 3], ['거꾸로 걷는 사람', 3, 7]].forEach(([n, t, w], i) => { TITLES[923 + i] = { n, t, pass: 1, from, how: `시즌 2 패스 ${w}승`, gr: 'pass' }; });
-  [['끝나지 않는 저녁', 'dusk', 3, 'snow', 5], ['백 년 만의 아침', 'dawn', 4, 'spark', 8]].forEach(([n, a, t, p, w], i) => { CARDS[314 + i] = { n, a, t, p, b: 'on', pass: 1, from: from3, how: `시즌 3 패스 ${w}승` }; });
-  [['저녁을 걷는 사람', 2, 3], ['바늘을 이은 사람', 3, 7]].forEach(([n, t, w], i) => { TITLES[926 + i] = { n, t, pass: 1, from: from3, how: `시즌 3 패스 ${w}승`, gr: 'pass' }; });
-  [['가라앉은 하늘', 'tide', 3, 'bubble', 5], ['숨비소리', 'breath', 4, 'bubble', 8]].forEach(([n, a, t, p, w], i) => { CARDS[316 + i] = { n, a, t, p, b: 'on', pass: 1, from: from4, how: `시즌 4 패스 ${w}승` }; });
-  [['숨을 참아 본 사람', 2, 3], ['바다를 돌려준 사람', 3, 7]].forEach(([n, t, w], i) => { TITLES[928 + i] = { n, t, pass: 1, from: from4, how: `시즌 4 패스 ${w}승`, gr: 'pass' }; });
-  // 숨은 비밀(secrets.js): 찾은 물건은 bag.n의 sc_맵에 비트로 적힌다. 번호는 맵 차례(maps)대로라 맨 뒤에만 붙인다(931~940 맵, 941~ 모두 합친 수)
+  CARDS[313] = { n: '켜진 창문', a: 'window', t: 4, p: 'spark', b: 'on', pass: 1, from, how: '시즌 2 패스 5승' };
+  [['문 앞에 선 사람', 2, 1], ['거꾸로 걷는 사람', 3, 4]].forEach(([n, t, w], i) => { TITLES[923 + i] = { n, t, pass: 1, from, how: `시즌 2 패스 ${w}승`, gr: 'pass' }; });
+  [['끝나지 않는 저녁', 'dusk', 3, 'snow', 3], ['백 년 만의 아침', 'dawn', 4, 'spark', 5]].forEach(([n, a, t, p, w], i) => { CARDS[314 + i] = { n, a, t, p, b: 'on', pass: 1, from: from3, how: `시즌 3 패스 ${w}승` }; });
+  [['저녁을 걷는 사람', 2, 1], ['바늘을 이은 사람', 3, 4]].forEach(([n, t, w], i) => { TITLES[926 + i] = { n, t, pass: 1, from: from3, how: `시즌 3 패스 ${w}승`, gr: 'pass' }; });
+  [['가라앉은 하늘', 'tide', 3, 'bubble', 3], ['숨비소리', 'breath', 4, 'bubble', 5]].forEach(([n, a, t, p, w], i) => { CARDS[316 + i] = { n, a, t, p, b: 'on', pass: 1, from: from4, how: `시즌 4 패스 ${w}승` }; });
+  [['숨을 참아 본 사람', 2, 1], ['바다를 돌려준 사람', 3, 4]].forEach(([n, t, w], i) => { TITLES[928 + i] = { n, t, pass: 1, from: from4, how: `시즌 4 패스 ${w}승`, gr: 'pass' }; });
+  [['땅에서 뜨는 별', 'rising', 3, 'spark', 3], ['황제의 왼손', 'openhand', 4, 'spark', 5]].forEach(([n, a, t, p, w], i) => { CARDS[318 + i] = { n, a, t, p, b: 'on', pass: 1, from: from5, how: `시즌 5 패스 ${w}승` }; });
+  [['세 번 두드린 사람', 2, 1], ['계단이 되어 준 사람', 3, 4]].forEach(([n, t, w], i) => { TITLES[961 + i] = { n, t, pass: 1, from: from5, how: `시즌 5 패스 ${w}승`, gr: 'pass' }; }); // 946부터는 숨은 비밀이 맵마다 하나씩 쓴다
+  // 숨은 비밀(secrets.js): 찾은 물건은 bag.n의 sc_맵에 비트로 적힌다. 번호는 맵 차례(maps)대로라 맨 뒤에만 붙인다(931~940 맵, 941~944 모두 합친 수, 945~ 그 뒤의 맵)
   const found = (st, L = maps) => L.reduce((s, [m]) => { const b = st.n?.['sc_' + m] || 0; return s + (b & 1) + (b >> 1 & 1) + (b >> 2 & 1); }, 0);
-  ['생일 모자를 쓴 사람', '5분 일찍 나온 사람', '47번 화분의 주인', '마흔 해를 기다린 사람', '코어를 덮어 준 사람', '맨 뒷줄의 관객', '요금을 낸 유령', '마지막 종을 미룬 사람', '사탕 한 개 외상', '대답을 들은 사람'].forEach((n, i) => { const m = maps[i]; if (m) TITLES[931 + i] = { n, t: 2, sc: 1, how: `${m[1]}에 숨은 물건 3개 찾기`, now: st => found(st, [m]), goal: 3, gr: 'map', ...(m[2] ? { from: new Date(m[2]).toISOString() } : {}) }; });
+  ['생일 모자를 쓴 사람', '5분 일찍 나온 사람', '47번 화분의 주인', '마흔 해를 기다린 사람', '코어를 덮어 준 사람', '맨 뒷줄의 관객', '요금을 낸 유령', '마지막 종을 미룬 사람', '사탕 한 개 외상', '대답을 들은 사람', '한 명이 모자란 줄 안 사람'].forEach((n, i) => { const m = maps[i]; if (m) TITLES[i < 10 ? 931 + i : 935 + i] = { n, t: 2, sc: 1, how: `${m[1]}에 숨은 물건 3개 찾기`, now: st => found(st, [m]), goal: 3, gr: 'map', ...(m[2] ? { from: new Date(m[2]).toISOString() } : {}) }; });
   [['구석이 궁금한 사람', 0, 1], ['돌 틈까지 보는 사람', 1, 9], ['잃어버린 이름을 찾는 사람', 4, 21, , 7], ['아무도 못 본 것을 본 사람', 5, 30, from4]].forEach(([n, t, g, from, first], i) => { TITLES[941 + i] = { n, t, sc: 1, how: first ? `시즌 1 맵 ${first}곳에 숨은 물건 ${g}개 모두 찾기` : `맵에 숨은 물건 ${g}개 찾기`, now: st => found(st, maps.slice(0, first)), goal: g, gr: 'map', ...(from ? { from } : {}) }; });
   // 도전 과제로만 얻는 배너: 코어로 팔지 않고 뽑기에도 안 나온다. 얻었는지는 칭호처럼 볼 때마다 센다
   [['빛나는 경기장', 'arena', 3, 'confetti', '경기 50번 이기기', count('w'), 50], ['코어의 눈', 'coreeye', 3, 'spark', '머리를 맞혀 200킬 하기', count('hs'), 200], ['떠다니는 수정 섬', 'crystal', 3, 'spark', '도움 300번 하기', count('a'), 300], ['스무 번의 노을', 'depot', 3, 'leaf', '20일 동안 경기하기', count('dy'), 20],
     ['사신의 왕좌', 'reaper', 4, 'petal', '최우수 선수 30번 되기', count('mv'), 30], ['검의 언덕', 'swordgrave', 4, 'spark', '1,500킬 하기', count('k'), 1500], ['서른 개의 별자리', 'spiral', 5, 'star', '캐릭터 30명으로 이기기', wins, 30]].forEach(([n, a, t, p, how, now, goal], i) => { CARDS[321 + i] = { n, a, t, p, b: 'on', how, now, goal }; });
   // 칭호의 배지: art/card-badges.webp에서 몇 번째 칸인지(docs/game-art의 연결 목록과 같다). 상점 칭호는 도전 과제가 아니라 배지가 없다
   const BADGES = 'a cards cb char cl collection d df dm dr dy far fb fin g gf gh gun hs jp k k_knife ks low m2 m3 m4 m5 map mastery mk mv nd ob ot pf pl pw r rv sk speed sv tk tp ul w ws'.split(' '), KIND = { k: 'gun', wm: 'map', wc: 'char', rg: 'hs', nr: 'k', bk: 'mv', fh: 'nd', tr: 'pf', pk: 'pl', dl: 'df' },
-    ONE = { 18: 'mv', 25: 'hs', 26: 'hs', 27: 'sv', 28: 'char', 29: 'char', 30: 'char', 31: 'collection', 32: 'collection', 33: 'collection', 34: 'collection', 35: 'gf', 36: 'cards', 37: 'cards', 38: 'cards', 51: 'gun', 52: 'gun', 53: 'gun', 54: 'map', 55: 'map', 56: 'map', 57: 'char', 58: 'cards', 202: 'speed', 911: 'r', 912: 'w', 925: 'sv', ...Object.fromEntries([...Array(14)].map((_, i) => [931 + i, i < 10 ? 'map' : 'collection'])) };
+    ONE = { 18: 'mv', 25: 'hs', 26: 'hs', 27: 'sv', 28: 'char', 29: 'char', 30: 'char', 31: 'collection', 32: 'collection', 33: 'collection', 34: 'collection', 35: 'gf', 36: 'cards', 37: 'cards', 38: 'cards', 51: 'gun', 52: 'gun', 53: 'gun', 54: 'map', 55: 'map', 56: 'map', 57: 'char', 58: 'cards', 202: 'speed', 911: 'r', 912: 'w', 925: 'sv', ...Object.fromEntries([...Array(14)].map((_, i) => [931 + i, i < 10 ? 'map' : 'collection'])), 945: 'map' };
   for (const [k, o] of Object.entries(TITLES)) if (o.goal) o.bd = BADGES.indexOf(ONE[k] || (BADGES.includes(o.key) ? o.key : o.key ? KIND[o.key.split('_')[0]] : 'mastery'));
   const pic = n => 'art/card-' + n + '.webp';
   const has = (o, key, st, cs) => o.cost === 0 || !!cs[key] || !!o.goal && o.now(st) >= o.goal;
