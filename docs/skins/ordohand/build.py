@@ -169,7 +169,7 @@ S=1/123;Zp=lambda x:(x-1165)*S;Yp=lambda y:AX-(y-347)*S;pq=lambda L:[(Zp(a),Yp(b
 def sculpt():
     Q=np.load('hand.npz');v,n,f,w=Q['v'],Q['n'],Q['f'],Q['w']
     if LO:
-        v2,f2=fs.simplify(v.astype(np.float32),f.astype(np.int32),target_count=3000,agg=7);k=cKDTree(v).query(v2)[1];n=n[k];w=weights(v2);v,f=v2.astype(float),f2
+        v2,f2=fs.simplify(v.astype(np.float32),f.astype(np.int32),target_count=6800,agg=7);k=cKDTree(v).query(v2)[1];n=n[k];w=weights(v2);v,f=v2.astype(float),f2
     B.put(MARBLE,v,n,f,w)
 # 휘감은 천: 두 끝에서 모여 늘어진 주름과 비스듬히 넘어간 한 겹
 def cloth():
@@ -214,18 +214,19 @@ def gun():
     # 가늠쇠
     box(BRONZE,(0,AX+.165,-8.78),(.075,.07,.16),.015);slab(BRONZE,[(-8.84,AX+.19),(-8.74,AX+.19),(-8.765,AX+.345),(-8.80,AX+.345)],.014,.004)
     for s in(1,-1):tube(BRONZE,[(s*.035,AX+.19,-8.79),(s*.075,AX+.25,-8.79),(s*.080,AX+.33,-8.79),(s*.055,AX+.39,-8.79)],lambda t:.016-.006*t,T)
-    # 소매: 청동 테, 대리석 띠, 마름모 무늬
-    ce=dict(at=(0,.50,0),rx=1.0,ry=.97,n=14 if LO else 44)
-    turn(BRONZE,[(-4.10,.44),(-4.10,.565),(-4.07,.59),(-3.90,.60),(-3.88,.575)],**ce);turn(BRONZE,[(-3.88,.575),(-3.55,.585)],**ce);turn(CHAR,[(-3.55,.605),(-3.12,.615)],**ce);turn(BRONZE,[(-3.55,.585),(-3.55,.605)],**ce);turn(BRONZE,[(-3.12,.60),(-2.86,.61),(-2.84,.64),(-2.76,.64),(-2.74,.55)],**ce)
-    el=lambda a,r,z:(math.cos(a)*r,.50+.97*r*math.sin(a),z)
-    for z,r,t in((-4.08,.592,.022),(-3.89,.604,.020),(-3.55,.610,.018),(-3.12,.622,.018),(-2.84,.640,.020)):tube(GOLD,[el(a,r,z) for a in np.linspace(0,TAU,15 if LO else 41)],t,4 if LO else 6,True)
+    # 팔뚝은 손과 한 돌(sdf.py). 뒤끝만 두꺼운 청동 고리가 문다
+    ce=dict(at=(0,.50,0),rx=1.0,ry=.97,n=14 if LO else 44);el=lambda a,r,z:(math.cos(a)*r,.50+.97*r*math.sin(a),z)
+    turn(BRONZE,[(-3.30,.52),(-3.30,.665),(-3.27,.69),(-3.17,.69),(-3.14,.655)],**ce);turn(BRONZE,[(-3.14,.655),(-2.92,.655)],**ce);turn(BRONZE,[(-2.92,.655),(-2.89,.69),(-2.78,.69),(-2.72,.64),(-2.62,.57)],**ce)
+    for z,r,t in((-3.285,.672,.016),(-3.155,.678,.018),(-2.905,.678,.018)):tube(GOLD,[el(a,r,z) for a in np.linspace(0,TAU,15 if LO else 41)],t,4 if LO else 6,True)
     if not LO:
-        k=16
+        k=14
         for i in range(k):
             a=i/k*TAU;h=TAU/k/2
-            for s in(1,-1):tube(GOLD,[el(a+s*(t-.5)*2*h,.590,-3.86+.29*t) for t in np.linspace(0,1,4)],.009,3)
-            c=el(a+h,.600,-3.715);tube(GOLD,[el(a+h-.045,.594,-3.715),el(a+h,.60,-3.765),el(a+h+.045,.594,-3.715),el(a+h,.60,-3.665),el(a+h-.045,.594,-3.715)],.008,3)
-            for s in(1,-1):tube(GOLD,[el(a+s*(t-.5)*2*h,.618,-3.10+.24*t) for t in np.linspace(0,1,3)],.008,3)
+            for s in(1,-1):tube(GOLD,[el(a+s*(t-.5)*2*h,.662,-3.13+.20*t) for t in np.linspace(0,1,4)],.009,3)
+    # 금으로 이어 붙인 마디: 골을 따라 한 바퀴. 마디의 반만 도는 부품이라 굽혀도 붙어 있다
+    for f_,F in enumerate(CH):
+        for k in(1,2):B.part=1+7*f_+(3 if k==1 else 5);tube(GOLD,loop(F['J'][k],nz(F['D'][k-1]+F['D'][k]),14 if LO else 34),.020,3 if LO else 5,True)
+    B.part=BASE
     # 손목 위로 이어진 받침: 총열을 문 청동 이음새
     tube(BRONZE,[(0,AX-.02,-4.3),(0,AX-.02,-4.0)],.158,q);tube(GOLD,[(.166*math.cos(a),AX+.166*math.sin(a),-4.30) for a in np.linspace(0,TAU,q+1)],.016,5,True)
     # 몸통
@@ -291,7 +292,9 @@ def gun():
     slab(BRONZE,[(z0,y1+.12),(z1,y1+.12),(z1,y1-.05),(z0,y1-.05)],.125,.015,trim=.010);slab(BRONZE,[(z0-.03,y0+.09),(z1+.02,y0+.09),(z1,y0),(z0,y0-.02)],.14,.02,trim=.012);slab(LIGHT,[(z0+.06,y1),(z1-.06,y1),(z1-.06,y0+.04),(z0+.06,y0+.04)],.085,.02)
     for s in(1,-1):
         for z in(z0+.03,z1-.03,(z0+z1)/2):tube(BRONZE,[(s*.105,y1,z),(s*.105,y0+.06,z)],.018,5)
+GROW=np.array([[1.22,0,0,0],[0,1.12,0,-.066],[0,0,1.14,4.75*.14],[0,0,0,1.]]) # 손이 커진 만큼 도시도
 def stages():
+    B.X=GROW.copy()
     T=5 if LO else 7
     # 1 등불: 총열 옆, 손목 위
     B.part=LAMP;c=(.36,-4.62);y=.66;turn(BRONZE,[(0,.21),(.05,.21),(.07,.17),(.12,.17),(.12,.0)],(c[0],y,c[1]),6 if LO else 8,False,'y',a0=.39);turn(LIGHT,[(.14,.10),(.28,.115),(.42,.085),(.50,.02)],(c[0],y,c[1]),6 if LO else 10,True,'y',seed=0)
@@ -336,11 +339,12 @@ def stages():
     B.part=TOWN+0;tower((.52,-4.84),.17,.55,1.42,5,.86);tower((.36,-4.70),.095,.55,1.18,4,.50);tower((.70,-4.70),.10,.55,1.26,4,.54);tower((.42,-5.03),.09,.55,.98,4,.46);tower((.68,-5.02),.09,.55,1.08,4,.44)
     B.part=TOWN+1;house((.52,-4.42),.50,.42,.55,.62,(3,3),2,'wall',lit=.95,pointed=1,mould=0);tower((.28,-4.22),.075,.55,.86,3,.34);tower((.77,-4.22),.075,.55,.92,3,.36);house((.52,-4.42),.30,.26,1.17,.30,(2,2),1,'gable',.24,lit=1)
     B.part=TOWN+2;house((.92,-4.92),.28,.44,.60,.52,(2,3),3,'gable',.26,.08);house((1.02,-4.52),.24,.30,.62,.36,(1,2),2,'hip',.2,-.1);tower((1.05,-4.74),.07,.6,.70,3,.32);dome((.93,-4.92),.001,.6)
-    B.part=TOWN+3;house((.42,-3.98),.34,.34,.86,.36,(2,2),2,'dome');tower((.68,-3.94),.07,.84,.52,2,.30);house((.66,-4.12),.18,.2,.7,.38,(1,1),2,'gable',.16)
+    B.X=np.eye(4);B.part=TOWN+3;house((.42,-3.98),.34,.34,.86,.36,(2,2),2,'dome');tower((.68,-3.94),.07,.84,.52,2,.30);house((.66,-4.12),.18,.2,.7,.38,(1,1),2,'gable',.16)
     B.part=TOWN+4;house((.34,-3.52),.28,.36,.98,.26,(2,3),1,'gable',.2);tower((.52,-3.42),.065,.86,.52,2,.28);house((.50,-3.66),.18,.2,.90,.26,(1,1),1,'hip',.16);house((.30,-3.16),.2,.24,1.02,.18,(1,2),1,'gable',.14);
-    B.part=TOWN+5;house((.46,-5.36),.30,.26,.60,.40,(2,2),2,'gable',.22,-.1);house((.80,-5.30),.26,.26,.60,.34,(2,2),2,'hip',.18,.1);tower((.62,-5.38),.06,.6,.62,3,.26)
+    B.X=GROW.copy();B.part=TOWN+5;house((.46,-5.36),.30,.26,.60,.40,(2,2),2,'gable',.22,-.1);house((.80,-5.30),.26,.26,.60,.34,(2,2),2,'hip',.18,.1);tower((.62,-5.38),.06,.6,.62,3,.26)
     B.part=TOWN+6;tower((-.36,-4.72),.11,.60,.86,4,.46);house((-.33,-4.38),.26,.30,.60,.46,(2,2),2,'gable',.24);house((-.52,-4.78),.22,.28,.70,.32,(1,2),2,'gable',.2,.1);tower((-.47,-5.04),.065,.62,.52,2,.28)
-    B.part=TOWN+7;house((-.32,-5.10),.24,.32,.58,.36,(1,2),2,'hip',.2);house((-.36,-4.04),.24,.26,.80,.26,(2,2),1,'dome');tower((-.24,-5.36),.055,.60,.44,2,.24);house((-.40,-3.66),.2,.3,.94,.2,(1,2),1,'gable',.16);house((-.34,-3.30),.18,.22,.98,.17,(1,2),1,'gable',.14)
+    B.part=TOWN+7;house((-.32,-5.10),.24,.32,.58,.36,(1,2),2,'hip',.2);tower((-.24,-5.36),.055,.60,.44,2,.24);B.X=np.eye(4);house((-.36,-4.04),.24,.26,.80,.26,(2,2),1,'dome');house((-.40,-3.66),.2,.3,.94,.2,(1,2),1,'gable',.16);house((-.34,-3.30),.18,.22,.98,.17,(1,2),1,'gable',.14)
+    B.X=np.eye(4)
     B.part=0
 cnt=lambda:sum(len(i) for b in B.d.values() for i in b['I']);c0=0
 for f_ in(sculpt,cloth,gun,stages):f_();print(f_.__name__,cnt()-c0);c0=cnt()
@@ -348,7 +352,7 @@ for f_ in(sculpt,cloth,gun,stages):f_();print(f_.__name__,cnt()-c0);c0=cnt()
 D={m:{k:np.concatenate(b[k]) for k in('P','N','I','W','S')} for m,b in B.d.items()}
 def pts(P,I,h=.018):
     A,E,F=P[I[:,0]],P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]];a=np.linalg.norm(np.cross(E,F),axis=1)/2;k=np.minimum(400,np.ceil(a/h/h*2).astype(int)+1);i=np.repeat(np.arange(len(I)),k);u,v=rng.random(len(i)),rng.random(len(i));f=u+v>1;u[f],v[f]=1-u[f],1-v[f];return A[i]+E[i]*u[:,None]+F[i]*v[:,None]
-h=.02;lo=V(-1.7,-2.0,-9.4);shape=np.ceil((V(1.7,3.4,3.0)-lo)/h).astype(int)
+h=.02;lo=V(-2.1,-2.0,-9.4);shape=np.ceil((V(2.1,3.7,3.0)-lo)/h).astype(int)
 def field(sel):
     G=np.ones(shape,bool)
     for m,b in D.items():
@@ -363,6 +367,9 @@ def shade(F,P,N):
     return np.clip(o/t*1.15-.08,0,1)
 F0=field(is0)
 for b in D.values():b['A']=shade(F0,b['P'],b['N']);b['L']=np.zeros(len(b['P']))
+# 정으로 판 가는 골은 칸이 굵은 그늘에 안 잡힌다: 손의 거리장으로 바로 잰다
+b=D[MARBLE];v=(b['S']==0)&(b['P'][:,2]<-2.6)
+for e,k in((.035,.75),(.10,.5)):b['A'][v]*=1-(.35 if LO else 1)*k*np.clip(1.05-hand(b['P'][v]+b['N'][v]*e)/e,0,1)
 for group in([36],[37],[38],[39],list(range(40,48))):
     F=field(lambda w:is0(w)|np.isin(w,group))
     for b in D.values():
