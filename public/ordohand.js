@@ -1,5 +1,5 @@
-// 시즌 5 등급 지정사수소총 "황제의 왼손". 오르도가 왕좌에서 떼어 낸 돌 왼손이 총열을 움켜쥐고 있다. 소매와 왕좌가 몸통과 개머리가 되고, 손바닥 위에 땅속 백성의 도시가 선다
-// 처치할 때마다 손가락이 하나씩 펴진다: 0 꽉 쥔 주먹 / 1 엄지, 손목 위의 등불 / 2 검지, 총열을 따라 오르는 계단 / 3 중지, 총열을 넘는 다리와 집 / 4 약지, 쌍둥이 탑의 성문 / 5 다 펴진 손과 도시, 떠오르는 등불
+// 시즌 5 등급 지정사수소총 "황제의 왼손". 오르도가 왕좌에서 떼어 낸 돌 왼손이 곧 총이다. 총열 없이 손에서 총알이 나간다. 소매와 왕좌가 몸통과 개머리가 되고, 손바닥 위에 땅속 백성의 도시가 선다
+// 처치할 때마다 손가락이 하나씩 펴진다: 0 꽉 쥔 주먹 / 1 엄지, 손목 위의 등불 / 2 검지, 손바닥을 오르는 계단 / 3 중지, 손바닥을 건너는 다리와 집 / 4 약지, 쌍둥이 탑의 성문 / 5 다 펴진 손과 도시, 떠오르는 등불
 // 모양은 ordohandmesh.js(조각은 docs/skins/ordohand의 파이썬으로 구움). 정점마다 fe = [그늘, 창가의 빛, 차례(창문이 켜지는 순서, 천은 .5), -], pv.x = 부품 번호 + 다음 부품으로 섞는 정도(손가락 마디)
 // 겉면 번호: 1 흰 대리석, 2 검은 대리석, 3 청동, 4 금, 5 불빛, 6 도시의 돌, 7 지붕, 8 어두운 속
 RELIEF.ordohand = { apex: 1, edge: 1, pivot: 1, w: 1, h: 1, hi: [], lo: [] };
@@ -9,7 +9,7 @@ window.ordohandBody = THREE => {
   const build = lo => { const out = []; for (const [m, [n, p, o, r, w, f]] of Object.entries(window.ordohandMesh[lo ? 'lo' : 'hi'])) { const P = raw(p, Int16Array), O = raw(o, Int8Array), R = raw(r, Uint8Array), W = raw(w, Uint16Array), g = new THREE.BufferGeometry(), A = { position: new Float32Array(n * 3), normal: new Float32Array(n * 3), color: new Float32Array(n * 3).fill(1), fe: new Float32Array(n * 4), pv: new Float32Array(n * 4), uv: new Float32Array(n * 2) };
     for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) { A.position[i * 3 + j] = P[i * 3 + j] / 4600 - (j === 2 ? 3 : 0); A.fe[i * 4 + j] = R[i * 3 + j] / 255; } let x = O[i * 2] / 127, y = O[i * 2 + 1] / 127; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) [x, y] = [(1 - Math.abs(y)) * (x < 0 ? -1 : 1), (1 - Math.abs(x)) * (y < 0 ? -1 : 1)]; const l = Math.hypot(x, y, z); A.normal.set([x / l, y / l, z / l], i * 3); A.pv[i * 4] = W[i] / 1000; }
     for (const k in A) g.setAttribute(k, new THREE.BufferAttribute(A[k], A[k].length / n)); g.setIndex(new THREE.BufferAttribute(raw(f, Uint16Array), 1)); g.userData.uv = 1; out.push([+m, g]); } return out; };
-  const V3 = (...a) => new THREE.Vector3(...a), M4 = () => new THREE.Matrix4(), mix = (a, b, t) => a + (b - a) * t, sm = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, FIST = [[1.15, 1.25, .75], [1.12, 1.25, .75], [1.12, 1.25, .75], [1.12, 1.25, .75], [.55, .75, .55]], OPEN = [[.1, 0, 0], [.1, 0, 0], [.1, 0, 0], [.1, 0, 0], [-.1, -.1, -.1]];
+  const V3 = (...a) => new THREE.Vector3(...a), M4 = () => new THREE.Matrix4(), mix = (a, b, t) => a + (b - a) * t, sm = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, FIST = [[1.28, 1.38, .85], [1.28, 1.38, .85], [1.28, 1.38, .85], [1.28, 1.38, .85], [.55, .75, .55]], OPEN = [[.1, 0, 0], [.1, 0, 0], [.1, 0, 0], [.1, 0, 0], [-.1, -.1, -.1]];
   const about = (p, a, t) => M4().makeTranslation(...p).multiply(M4().makeRotationAxis(V3(...a), t)).multiply(M4().makeTranslation(-p[0], -p[1], -p[2]));
   // o: 다섯 손가락(검지, 중지, 약지, 새끼, 엄지)이 펴진 정도 0~1, more(손가락, 마디): 더 굽히는 만큼, put(부품 번호, 자리)
   const bones = (o, more, put) => window.ordohandMesh.chain.forEach(({ J, A }, f) => { const b = 1 + f * 7; let m = M4(); put(b, M4()); for (let k = 0; k < 3; k++) { const a = mix(FIST[f][k], OPEN[f][k], k ? sm(o[f], 0, .85) : o[f]) + more(f, k); put(b + 1 + k * 2, m.clone().multiply(about(J[k], A, a / 2))); m = m.clone().multiply(about(J[k], A, a)); put(b + 2 + k * 2, m); } });
@@ -17,8 +17,8 @@ window.ordohandBody = THREE => {
 };
 window.ordohand = (THREE, H) => {
   const TAU = Math.PI * 2, cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, sm = (x, a, b) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); }, hump = (x, a, b, c, d) => sm(x, a, b) * (1 - sm(x, c, d)), over = (x, a, b) => { const t = cl((x - a) / (b - a)) - 1; return 1 + 2.4 * t * t * t + 1.4 * t * t; }, rnd = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5; return q - Math.floor(q); }, V3 = (...a) => new THREE.Vector3(...a), H1 = H.fx, INS = 7.4;
-  // AX 총열의 축 높이, FRONT 총구, PALM 손바닥 가운데. 부품: 0 몸, 1~35 손가락(하나에 일곱: 가만히, 첫 마디의 반, 첫 마디, ...), 그 뒤는 손바닥 위의 것들과 움직이는 부품
-  const AX = .9, FRONT = -9.25, PALM = [.06, .62, -4.75], NP = 51, [LAMP, STAIR, BRIDGE, GATE, TOWN] = [36, 37, 38, 39, 40], [MAG, BOLT, TRIG] = [48, 49, 50], ORDER = [4, 0, 1, 2, 3]; // ORDER: 펴지는 차례(엄지, 검지, 중지, 약지, 새끼)
+  // AX 총알이 나가는 높이, FRONT 총알이 나가는 자리(총열은 없다. 재혁), PALM 손바닥 가운데. 부품: 0 몸, 1~35 손가락(하나에 일곱: 가만히, 첫 마디의 반, 첫 마디, ...), 그 뒤는 손바닥 위의 것들과 움직이는 부품
+  const AX = .9, FRONT = -7.1, PALM = [.06, .62, -4.75], NP = 51, [LAMP, STAIR, BRIDGE, GATE, TOWN] = [36, 37, 38, 39, 40], [MAG, BOLT, TRIG] = [48, 49, 50], ORDER = [4, 0, 1, 2, 3]; // ORDER: 펴지는 차례(엄지, 검지, 중지, 약지, 새끼)
   const { build, bones, about } = window.ordohandBody(THREE);
   // ---- 모양 ----
   const mats = {}, matOf = m => mats[m] ||= Object.assign(new THREE.MeshLambertMaterial(), { userData: { gloss: m === 5 ? -1 : .4, pat: m } }), cache = {};
@@ -112,7 +112,7 @@ window.ordohand = (THREE, H) => {
     if (eq < 1) { // 지금 모습 그대로의 돌 손이 올라와 멈추면 빛이 팔을 타고 간다
       const s = eq * .75; add(pose, keyAt(eq, [[0, .25, -1.5, .5, -.35, 0, .3], [.42, 0, .16, 0, .05, 0, -.06], [.56, 0, -.06, .12, .06, 0, .02], [.8, 0, .03, 0, -.01, 0, 0], [1, 0, 0, 0, 0, 0, 0]]));
       z.p.up = z.p.up.map(v => v * sm(eq, .68, 1)); z.p.quake = hump(eq, .54, .57, .6, .75); u.flash = .5 * hump(eq, .52, .57, .6, .9); u.ember = 1.2 * hump(eq, .5, .57, .62, .9); u.lit *= sm(eq, .7, 1); z.burst = [s - .42, 14 + n * 4]; if (eq > .56) light.surge = run((eq - .56) / .4); }
-    else if (!rl && !ins && since < .5) { u.flash = .16 * z.kick; light.surge = since < .22 ? run(since / .2) : 99; z.mat[TRIG] = about([0, .3, -.3], [1, 0, 0], .25 * z.kick); z.mat[BOLT] = M4().makeTranslation(0, 0, .34 * hump(since, 0, .03, .05, .14)); if (n > 4) z.puff = [since, 5]; }
+    else if (!rl && !ins && since < .5) { u.flash = .16 * z.kick; u.ember = 1.1 * z.kick; /* 손안에서 번쩍인다 */ light.surge = since < .22 ? run(since / .2) : 99; z.mat[TRIG] = about([0, .3, -.3], [1, 0, 0], .25 * z.kick); z.mat[BOLT] = M4().makeTranslation(0, 0, .34 * hump(since, 0, .03, .05, .14)); if (n > 4) z.puff = [since, 5]; }
     if (rl > 0) { // 창문의 불이 꺼지고, 왼손이 다 탄 등불 탄창을 빼고 새 등불을 꽂으면 빛이 팔을 타고 올라 도시가 다시 켜진다
       const path = [[0, 0, 0, 0], [.17, 0, 0, 0], [.25, 0, -.45, .02], [.37, -1.1, -2.9, .5], [.42, -1.1, -3.1, .5], [.57, -.12, -.85, .04], [.65, 0, 0, 0], [1, 0, 0, 0]], m = keyAt(rl, path), on = sm(rl, .02, .10) * (1 - sm(rl, .74, .86)), shut = sm(rl, .0, .13) * (1 - sm(rl, .66, .70)); st.grab = 1;
       add(pose, keyAt(rl, [[0, 0, 0, 0, 0, 0, 0], [.14, -1.25, 1.35, -7.3, .10, .62, -.42], [.56, -1.25, 1.28, -7.3, .09, .66, -.46], [.655, -1.2, 1.52, -7.2, .17, .63, -.40], [.72, -1.1, 1.25, -6.8, .09, .55, -.32], [.9, -.03, .04, -.4, -.02, .02, 0], [1, 0, 0, 0, 0, 0, 0]]));

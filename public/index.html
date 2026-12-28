@@ -2102,7 +2102,7 @@ const SKINS = [
   { n: '레드라인', t: 3, c: ['#b01722', '#17181c', '#c9ccd2', '#5f8dff'], d: '바늘이 붉은 선을 넘으면 배기구가 파랗게 타오른다', deco: 'redline', snd: [82, 330, 'sawtooth', .22], dots: ['#6f9bff', '#ff5a4a'] },
   { n: '악몽 인형', t: 3, c: ['#8a6fae', '#231f26', '#b9a68b', '#b56bff'], d: '버려진 토끼 인형이 가위를 물고 돌아왔다. 태엽은 스스로 감긴다', deco: 'stitches', snd: [523, 740, 'triangle', .24], dots: ['#c58aff', '#a9dcb8'] },
   { n: '졸업', t: 5, c: ['#f0c8b8', '#1b1b30', '#ff9a4a', '#ffb27a'], d: '마지막 노을이 드는 교실의 커튼. 창문 너머에는 빈 책상 하나가 남아 있다', deco: 'graduation', snd: [523, 784, 'sine', .3], dots: ['#ffd2a0', '#ff9ab0'], cup: 1, ask: 1, guns: ['dmr'], how: '요청하고 허락받기', grade: 'GRADUATION 2026 문산초 6-2' },
-  { n: '황제의 왼손', t: 6, cup: 1, win: 10, from: '2027-01-20', till: '2027-01-26', guns: ['dmr'], how: '시즌 5가 끝나는 1월 26일까지 시즌 패스에서 10승을 하면 받습니다. 받은 총은 시즌이 끝나도 계속 가집니다', c: ['#cdbb9c', '#1c1f26', '#c98f3a', '#ff9a3c'], d: '왕좌에서 떨어져 나온 황제의 돌 왼손이 총열을 움켜쥐고 있다. 처치할 때마다 손가락이 하나씩 펴지고, 손바닥 위에 등불이, 계단이, 다리가, 성문이 섰다가, 다섯 손가락이 다 펴지면 땅 밑에서 올라온 사람들의 도시가 불을 켠다', deco: 'ordohand', snd: [131, 523, 'triangle', .34], dots: ['#ffc46a', '#ffe9c4'] },
+  { n: '황제의 왼손', t: 6, cup: 1, win: 10, from: '2027-01-20', till: '2027-01-26', guns: ['dmr'], how: '시즌 5가 끝나는 1월 26일까지 시즌 패스에서 10승을 하면 받습니다. 받은 총은 시즌이 끝나도 계속 가집니다', c: ['#cdbb9c', '#1c1f26', '#c98f3a', '#ff9a3c'], d: '왕좌에서 떨어져 나온 황제의 돌 왼손이 그대로 총이 되었다. 처치할 때마다 손가락이 하나씩 펴지고, 손바닥 위에 등불이, 계단이, 다리가, 성문이 섰다가, 다섯 손가락이 다 펴지면 땅 밑에서 올라온 사람들의 도시가 불을 켠다', deco: 'ordohand', tip: -7.1, snd: [131, 523, 'triangle', .34], dots: ['#ffc46a', '#ffe9c4'] },
 ];
 const gradeOf = s => s.grade || TIERS[s.t].n; // 등급 이름. 졸업과 대회 상품은 초월과 같지만 제 이름(grade)을 쓴다. 그 글자는 위의 표 한 곳에만 있다
 const gunsOf = s => s.guns || SKIN_GUNS, DRAW_COST = 100, DRAW10_COST = 900, FREE_DRAWS = 10, freeLeft = b => FREE_DRAWS + (b.dr || 0) - (b.fu || 0), SKIN_GUNS = ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper', 'knife'];
@@ -2851,7 +2851,7 @@ function gunModel(w,n=99,k=0){ // n: 99 내 손, 50 가까이 있는 남의 총,
   }
   return g;
 }
-const twinGun = window.twinGuns(THREE), tipless = k => SKINS[k - 1]?.t > 5, endOf = (w, k) => GUNX[tipless(k) ? kin(w) : w][0]; // 시즌 총은 처치할 때마다 모양이 자라므로 장치를 달지 않고 그대로 쓴다. endOf: 총구 위치
+const twinGun = window.twinGuns(THREE), tipless = k => SKINS[k - 1]?.t > 5, endOf = (w, k) => SKINS[k - 1]?.tip ?? GUNX[tipless(k) ? kin(w) : w][0]; // 시즌 총은 처치할 때마다 모양이 자라므로 장치를 달지 않고 그대로 쓴다. endOf: 총구 위치(총열이 없는 스킨은 tip)
 function twinModel(w, n, k) { // 두 번째 총: 기본과 일반 스킨은 새 몸, 희귀부터는 짝의 스킨 모형에 총구 장치만 단다
   const sk = SKINS[k - 1], own = !(sk?.t > 0), g = own ? new THREE.Group() : gunModel(kin(w), n, k), [paint, stripe, width] = series[w], [end, grip] = GUNX[w], detail = n > 50 ? 2 : n > 4 ? 1 : 0; let into = g; if (own) { g.scale.x = width; g.userData.movers = []; }
   const part = (geo, m, x, y, z) => { const a = new THREE.Mesh(geo, m); a.position.set(x, y, z); into.add(a); return a; }, slab = (m, a, b, d, x, y, z, r = .12) => part(rbox(a, b, d, r), m, x, y, z), tube = (m, r, d, x, y, z) => { const t = part(detail ? discGeo : unitCyl, m, x, y, z); t.scale.set(r, r, d); return t; };
