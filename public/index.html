@@ -302,12 +302,12 @@
   #pass .top{display:flex;justify-content:space-between;gap:30px;align-items:flex-start}#panel #pass h2{font-size:clamp(30px,3.3vw,56px);margin:8px 0 8px;line-height:1.1}#pass .top p{color:#d3e2e8;margin:0 0 14px;font-size:16px;line-height:1.6;max-width:27em;word-break:keep-all}
   #pass .cnt{display:flex;align-items:baseline;gap:10px;font-weight:800;font-size:17px;color:#b9ccd4}#pass .cnt b{font-size:54px;line-height:1;font-weight:900;color:#fff}#pass .top .next{margin:8px 0 14px;color:var(--ice);font-weight:700}#panel #passGo{padding:12px 24px}#panel #passOld{margin-left:10px;padding:11px 18px;border:1px solid #7df4e566}#panel #passOld:hover{background:#7df4e522}
   #panel #pass .big{position:relative;flex:none;width:min(36vw,620px);aspect-ratio:16/9.6;padding:0;background:url(art/season-zero.webp) center/cover;border:1px solid #ffffff66;text-align:left}#pass .big span{position:absolute;inset:auto 0 0;padding:34px 18px 13px;background:linear-gradient(0deg,#04101af5,transparent);color:#fff}#pass .big small{font-weight:800;font-size:14px;color:var(--ice)}#pass .big b{display:block;font-size:25px;font-weight:900}
-  #pass ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr) 1.45fr repeat(var(--n,9),1fr) 1.45fr;gap:7px;align-items:end}#pass li{min-width:0;text-align:center}
+  #pass ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--m,4),1fr) 1.45fr repeat(var(--n,9),1fr) 1.45fr;gap:7px;align-items:end}#pass li{min-width:0;text-align:center}
   #panel #pass .t{position:relative;width:100%;height:136px;background:#0b1d28ee;border:1px solid #8ccac533;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:22px 3px 4px;overflow:hidden;color:#fff;opacity:1;cursor:default}#pass .t svg{display:block;width:42px;height:38px}#pass .t p{margin:0;font-size:13.5px;font-weight:800;line-height:1.35;word-break:keep-all}#pass .t small{display:block;font-size:12px;font-weight:600;color:#b4c8d1}#pass .t .pic{width:min(90%,104px);aspect-ratio:2;background:center right 25%/cover}
   #panel #pass .hero .t{height:200px;justify-content:flex-end;background-size:cover;background-position:72% center;padding:0;border-color:#8ccac599}#pass .hero:last-child .t{background-position:60% center}#pass .hero p{width:100%;font-size:17px;padding:28px 0 9px;background:linear-gradient(0deg,#04101a,#04101acc 60%,transparent)}
   #pass .n{font-size:14px;font-weight:800;color:#9db3bd;padding-top:8px;margin-top:9px;border-top:4px solid #ffffff2b}#pass .done .n{border-color:var(--ice);color:#fff}
   #pass .tag{position:absolute;inset:0 0 auto;padding:3px 0;font-size:12px;font-weight:800;color:#9fe9d6;background:#04101acc}#panel #pass .got .t{border-color:#8ccac522}#pass .got i,#pass .got .pic,#pass .got:not(.hero) p{opacity:.55}#panel #pass .can .t{border:2px solid var(--ice);background-color:#0f3440;cursor:pointer}#pass .can .tag{background:var(--ice);color:#071927;font-size:14px}#panel #pass .can .t:hover{background-color:#17505c}
-  @media(max-width:1400px){#bar{gap:2vw}}@media(max-width:1200px){#panel nav [data-go=home]{display:none}}@media(max-width:900px){#panel #passBtn{display:none}#panel #bar nav{gap:10px}}@media(max-width:1100px){#pass{justify-content:flex-start}#pass .top{flex-wrap:wrap}#pass ol{grid-template-columns:repeat(5,1fr)}#panel #pass .hero .t{height:136px}}@media(max-width:640px){#panel #pass .big{width:100%}}
+  @media(max-width:1400px){#bar{gap:2vw}}@media(max-width:1200px){#panel nav [data-go=home]{display:none}}@media(max-width:900px){#panel #passBtn{display:none}#panel #bar nav{gap:10px}}@media(max-width:1100px){#pass{justify-content:flex-start}#pass .top{flex-wrap:wrap}#pass ol{grid-template-columns:repeat(var(--k,5),1fr)}#panel #pass .hero .t{height:136px}}@media(max-width:640px){#panel #pass .big{width:100%}}
   #panel #quest h2,#quest>p{margin:0 0 8px}#quest>#questL+p{margin-top:16px}#quest .goal{font-size:17px;padding:16px 0;gap:9px 16px}#quest .goal small{font-size:14px}#quest .cta{margin-top:20px}#panel .goal .btn{min-width:128px;padding:10px 14px;background:var(--ice);color:#071927;font-size:14px;font-weight:800;white-space:nowrap}#panel .goal .btn:disabled{background:#ffffff14;color:#c1d4dc;opacity:1}
   .slab.war{border-color:var(--red);margin-top:10px}.slab.war b{font-size:17px;letter-spacing:0}.palrow em{font-style:normal;font-weight:900;font-size:15px;color:#ffd984;min-width:30px;text-align:center}.palrow.we{background:#7df4e51f}.win{color:#7df4a8}.lose{color:#ff9a8f}
   #upd{position:fixed;right:14px;top:14px;z-index:60;display:grid;gap:3px;max-width:92vw;padding:13px 22px;background:#0a1c27f5;border:1px solid #8ccac566;border-left:5px solid #7df4e5;color:#fff9ec;text-align:left;word-break:keep-all;pointer-events:none}#upd[hidden]{display:none}#upd b{font-size:20px;color:#7df4e5}#upd span{font-size:15px;font-weight:700}
@@ -1689,12 +1689,12 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     E: ['밤안개', 16, '겨눈 자리에 5.5초간 반경 5.6m. 안에서 1.5초 넘게 쏘지 않은 아군은 은신', kitAim],
     C: ['날갯짓', 18, '앞으로 7m 뛰며, 원래 자리에 바라본 사람(우리 편도)의 눈을 부시게 하는 잔상을 1.8초간 남김', kitAim],
     X: ['등불', 0, '겨눈 자리에 6초간 반경 10m. 안의 적은 빛을 보면 눈이 부시고, 외면하면 위치가 드러남', kitAim] } },
-  zero: { name: '제로', role: '차단', ab: { // 시즌 2에서 5승을 하면 받는다(시즌 패스). 그 전에는 shown이 숨긴다
+  zero: { name: '제로', role: '차단', ab: { // 시즌 2에서 3승을 하면 받는다(시즌 패스). 그 전에는 shown이 숨긴다
     Q: ['멈춘 연막', 12, '겨눈 자리에 7초간 반경 4.8m 연막. 처음 3초는 들어온 총알이 모두 멈췄다가 한꺼번에 날아감 (한 사람에게 최대 70)', kitAim],
     E: ['밀린 3초', 16, '3초간 받는 피해를 뒤로 미룸. 끝나면 한꺼번에 받지만, 그 사이 쓰러뜨린 적에게 받은 피해는 사라짐', kitAim],
     C: ['자리 맞바꾸기', 18, '조준점 가까이 있는 40m 안의 적과 1초 뒤 자리를 맞바꿈. 그 사이 적이 벽 뒤로 숨거나 누가 쓰러지면 끊김', () => swapAim()],
     X: ['모두 열림', 0, '1초 뒤 내 둘레 22m 네모 안의 벽이 3초간 모두 사라짐. 서로 보이고, 지나가고, 쏠 수 있음', kitAim] } },
-  haru: { name: '하루', role: '기만', ab: { // 시즌 3에서 5승을 하면 받는다(시즌 패스)
+  haru: { name: '하루', role: '기만', ab: { // 시즌 3에서 3승을 하면 받는다(시즌 패스)
     Q: ['신발 끈', 14, '겨눈 바닥에 6m 길이의 끈을 20초간 놓음. 밟은 적은 1.2초 묶이고, 2.5초 안에 또 한 명이 밟으면 둘이 5초간 서로 8m 넘게 떨어질 수 없음. 끈을 쏘면 끊기고, 뛰어넘을 수 있음', kitAim],
     E: ['똑똑똑', 18, '앞의 벽을 세 번 두드리고 1초 뒤 반대편으로 나옴. 소리는 반대편에서도 들림. 노란 문이 보이는 벽(두께 5m까지)에서만 쓸 수 있음', () => knockAim()],
     C: ['바늘 붙잡기', 0, '3초간 스파이크의 시간을 멈춤. 스파이크가 없으면 라운드 시간을 멈춤. 붙잡는 동안 쏠 수 없고, 쓰러지면 바로 풀림. 라운드에 한 번', () => holdAim()],
@@ -1709,7 +1709,7 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     E: ['불가침', 16, '3초간 둘레 5.5m의 막이 따라다니며 밖에서 쏜 총알을 막음. 우리 팀도 지켜 주지만, 내가 총을 쏘면 꺼짐', kitAim],
     C: ['기억 지우기', 18, '0.4초 뒤 앞쪽 20m 안의 모두(나는 빼고)가 4초간 지도, 탄약 수, 이름표를 못 봄', kitAim],
     X: ['가짜 최후', 0, '8초간 대리석 왕좌를 세움. 그동안 15m 안의 우리 팀 한 명이 쓰러지면 석상만 남고 체력 50으로 왕좌에서 일어남. 적이 왕좌를 부수면 끝', kitAim] } },
-  sumbi: { name: '숨비', role: '선도', ab: { // 시즌 4에서 5승을 하면 받는다(시즌 패스)
+  sumbi: { name: '숨비', role: '선도', ab: { // 시즌 4에서 3승을 하면 받는다(시즌 패스)
     Q: ['테왁', 14, '바라보는 40m 안의 적에게 주황 부표를 걸어 머리 위 5m에 5초간 띄움. 우리 편은 벽 너머로도 부표를 봄. 적 편이 부표를 쏘면 터짐', () => swapAim()],
     E: ['잠수', 18, '2초간 바닥 밑으로 잠수해 맞지도 쏘지도 못함. 지나가는 자리에 물거품이 보이고, 올라올 때 숨 내쉬는 소리가 크게 들림', kitAim],
     C: ['깊은 수압', 18, '겨눈 자리 둘레 5m를 5초간 깊은 바닷속처럼 짓누름. 안에서는 누구나 앉은 채로만 움직이고 뛰지 못함', kitAim],
@@ -2151,9 +2151,9 @@ const SKINS = [
   { n: '킥플립', t: 2, c: ['#ff6a1c', '#26222b', '#b7dd2a', '#c8f03a'], d: '총구에서 바퀴가 돌고 옆구리에서 보드가 튀어 오른다', deco: 'kickflip', snd: [165, 330, 'sawtooth', .14] },
   { n: '제네시스 랩', t: 2, c: ['#dfe6e2', '#123a36', '#b9a06a', '#6ff0b4'], d: '배양관 속 아기 외계인이 새근새근 잠들어 있다', deco: 'genesis', snd: [587, 1175, 'sine', .24] },
   { n: '제로 시즌 1', t: 6, cup: 1, win: 15, till: '2026-12-29', guns: ['sniper'], how: '시즌 1이 끝나는 12월 29일까지 15번 이기면 받습니다. 승리 수는 순위표에 나오는 그대로이고, 받은 총은 시즌이 끝나도 계속 가집니다', c: ['#dedcd8', '#141416', '#f4f4f2', '#ffffff'], d: '무에서 태어나는 총. 빛줄 윤곽뿐이던 총이 처치할 때마다 한 부분씩 진짜가 된다', deco: 'zero', snd: [196, 1568, 'sine', .34], dots: ['#ffffff', '#c9cdd2'] },
-  { n: '인버스', t: 6, cup: 1, win: 10, from: '2026-12-30', till: '2027-01-05', guns: ['shotgun'], how: '시즌 2가 끝나는 1월 5일까지 시즌 패스에서 10승을 하면 받습니다. 받은 총은 시즌이 끝나도 계속 가집니다', c: ['#e9e6ea', '#17151b', '#ff7a5c', '#ffb48c'], d: '총 속에 거꾸로 선 도시가 산다. 처치할 때마다 첨탑과 유리 날개가 자라고, 끝내 거꾸로 선 성당이 종을 울린다', deco: 'inverse', snd: [147, 1175, 'sine', .34], dots: ['#ffb48c', '#fff1ea'] },
-  { n: '다시 흐르는 물결', t: 6, cup: 1, win: 10, from: '2027-01-06', till: '2027-01-12', guns: ['lmg'], how: '시즌 3이 끝나는 1월 12일까지 시즌 패스에서 10승을 하면 받습니다. 받은 총은 시즌이 끝나도 계속 가집니다', c: ['#17131f', '#0c0a12', '#8a5cff', '#ff9a3c'], d: '검은 액체 쇠 위에 노을 한 방울이 멈춰 있다. 처치할 때마다 멈췄던 시간이 다시 흘러 물이 튀어 오르고, 휘감기고, 솟구치며 총의 모습이 바뀌고, 다섯 번째에는 노을을 품은 큰 물결이 총을 덮는다', deco: 'dusk', snd: [147, 880, 'sine', .34], dots: ['#ffb066', '#a98bff'] },
-  { n: '심해왕의 삼지창', t: 6, cup: 1, win: 10, from: '2027-01-13', till: '2027-01-19', guns: ['rifle'], how: '시즌 4가 끝나는 1월 19일까지 시즌 패스에서 10승을 하면 받습니다. 받은 총은 시즌이 끝나도 계속 가집니다', c: ['#10201d', '#a8ffe0', '#c8ff9a', '#58c8ff'], d: '심해왕이 바다째 움켜쥔 작은 행성. 검은 가시 셋이 그 행성을 쥐고 총이 되었다. 처치할 때마다 등에 가시가 돋고, 날개가 펼쳐지고, 뿔의 왕관이 솟고, 칼날의 고리가 떠오른다', deco: 'trident', snd: [110, 1175, 'sine', .34], dots: ['#a8ffe0', '#c8ff9a'] },
+  { n: '인버스', t: 6, cup: 1, win: 6, from: '2026-12-30', till: '2027-01-05', guns: ['shotgun'], how: '시즌 2가 끝나는 1월 5일까지 시즌 패스에서 6승을 하면 받습니다. 받은 총은 시즌이 끝나도 계속 가집니다', c: ['#e9e6ea', '#17151b', '#ff7a5c', '#ffb48c'], d: '총 속에 거꾸로 선 도시가 산다. 처치할 때마다 첨탑과 유리 날개가 자라고, 끝내 거꾸로 선 성당이 종을 울린다', deco: 'inverse', snd: [147, 1175, 'sine', .34], dots: ['#ffb48c', '#fff1ea'] },
+  { n: '다시 흐르는 물결', t: 6, cup: 1, win: 6, from: '2027-01-06', till: '2027-01-12', guns: ['lmg'], how: '시즌 3이 끝나는 1월 12일까지 시즌 패스에서 6승을 하면 받습니다. 받은 총은 시즌이 끝나도 계속 가집니다', c: ['#17131f', '#0c0a12', '#8a5cff', '#ff9a3c'], d: '검은 액체 쇠 위에 노을 한 방울이 멈춰 있다. 처치할 때마다 멈췄던 시간이 다시 흘러 물이 튀어 오르고, 휘감기고, 솟구치며 총의 모습이 바뀌고, 다섯 번째에는 노을을 품은 큰 물결이 총을 덮는다', deco: 'dusk', snd: [147, 880, 'sine', .34], dots: ['#ffb066', '#a98bff'] },
+  { n: '심해왕의 삼지창', t: 6, cup: 1, win: 6, from: '2027-01-13', till: '2027-01-19', guns: ['rifle'], how: '시즌 4가 끝나는 1월 19일까지 시즌 패스에서 6승을 하면 받습니다. 받은 총은 시즌이 끝나도 계속 가집니다', c: ['#10201d', '#a8ffe0', '#c8ff9a', '#58c8ff'], d: '심해왕이 바다째 움켜쥔 작은 행성. 검은 가시 셋이 그 행성을 쥐고 총이 되었다. 처치할 때마다 등에 가시가 돋고, 날개가 펼쳐지고, 뿔의 왕관이 솟고, 칼날의 고리가 떠오른다', deco: 'trident', snd: [110, 1175, 'sine', .34], dots: ['#a8ffe0', '#c8ff9a'] },
   { n: '두리안', t: 2, guns: ['knife'], as: '철퇴', c: ['#8f9434', '#3d2614', '#d9a441', '#ffd257'], d: '가시 껍질 다섯 쪽이 꽃처럼 벌어지면 금빛 과육이 드러나는 철퇴. 향은 상상에 맡긴다', deco: 'durian', snd: [98, 392, 'triangle', .26], dots: ['#ffe07a', '#b9d65a'] },
   { n: '메두사', t: 4, c: ['#2f6f66', '#1c1d1a', '#c9c5bb', '#a8ff3c'], d: '감은 눈이 떠지는 순간, 조준선 끝의 모든 것이 돌이 된다', deco: 'medusa', snd: [98, 588, 'sawtooth', .22], dots: ['#b4ff5a', '#d9d5c8'] },
   { n: '쇠먹는 짐승', t: 4, c: ['#6a4c38', '#1b1512', '#a9a29a', '#ff8a1e'], d: '전장의 칼과 자물쇠를 삼키며 자란 옛이야기 속 짐승. 배 속은 아직 용광로다', deco: 'ironeater', snd: [65, 196, 'sawtooth', .34], dots: ['#ffa23d', '#ffd9a0'] },
@@ -5690,7 +5690,7 @@ function showBio(id) {
     '<article><kbd>'+key+'</kbd><div><b>'+name+'</b><small>'+(key==='X'?'필살기':cd+'초')+'</small><p>'+desc+'</p></div></article>').join('');
   bioTab($('bio').classList.contains('tell'));
   if (owned(id)) return;
-  if (GIFT[id]) { const p = document.createElement('p'); p.className = 'rec'; p.textContent = `시즌 ${GIFT[id]}에서 5승하면 받습니다`; $('skills').children[2].after(p); return; }
+  if (GIFT[id]) { const p = document.createElement('p'); p.className = 'rec'; p.textContent = `시즌 ${GIFT[id]}에서 3승하면 받습니다`; $('skills').children[2].after(p); return; }
   const b = document.createElement('button'), short = CHAR_COST - bag.c;
   b.className = 'cta'; b.disabled = short > 0; b.textContent = short > 0 ? `코어 ${short} 더 모으면 살 수 있음` : `코어 ${CHAR_COST}으로 사기`; b.onclick = () => buyChar(id);
   $('skills').children[2].after(b);
@@ -6001,7 +6001,7 @@ const kdOf = o => (o.k / Math.max(1, o.d)).toFixed(2), accOf = o => o.sn ? Math.
 function recUI() {
   $('draftBtn').lastChild.textContent = bag.pk || ''; // 안 쓴 캐릭터 선택권
   quickUI(); tutBtns();
-  for (const b of $('chars').children) { const id = b.dataset.char, has = owned(id); b.classList.toggle('lock', !has); b.lastChild.textContent = !has ? GIFT[id] ? '5승' : bag.pk ? '선택권 가능' : '코어 ' + CHAR_COST : acct && rec && recOf(id).pt || ''; }
+  for (const b of $('chars').children) { const id = b.dataset.char, has = owned(id); b.classList.toggle('lock', !has); b.lastChild.textContent = !has ? GIFT[id] ? '3승' : bag.pk ? '선택권 가능' : '코어 ' + CHAR_COST : acct && rec && recOf(id).pt || ''; }
   $('bio').dataset.id = ''; markSel(); if (lobbyPanel.dataset.view === 'mine') mineUI(); if (lobbyPanel.dataset.view === 'card') profUI();
 }
 async function loadRec() {
@@ -6376,12 +6376,12 @@ function passGot(r) { // 배너는 뽑기처럼 펼쳐 보이고, 나머지는 �
 function passUI(msg) {
   const v = passV, N = v?.R.length || 15, can = v ? v.R.filter((r, i) => i < v.w && !r.got).length : 0; $('passBtn').lastChild.textContent = $('passHome').lastChild.textContent = can + (v?.sn === v?.now && v?.old || 0) || ''; $('passHome').querySelector('small').textContent = !v || !acct ? '1승마다 보상' : +$('passHome').lastChild.textContent ? '받을 보상이 있어요' : v.w >= N ? N + '승 달성' : v.over ? '시즌 끝' : `${v.w} / ${N}승`;
   $('passT').textContent = PASS_NAME[v?.sn || 1]; $('passBig').style.backgroundImage = `url(art/season-${PASS_ART[v?.R.at(-1).id] || 'zero'}.webp)`;
-  $('passOld').hidden = !v || v.now === v.sn && !v.old; $('passOld').textContent = !v ? '' : v.now === v.sn ? `시즌 ${v.os} 보상 ${v.old}개 남음` : `시즌 ${v.now} 보기`; $('passOld').onclick = () => { passSn = v.now === v.sn ? v.os : undefined; loadPass(); }; $('passGo').textContent = acct ? '플레이　→' : '들어가기'; $('passN').textContent = v ? Math.min(v.w, N) : 0; $('passN').nextSibling.textContent = `/ ${N}승`; $('passBig').querySelector('small').textContent = N + '승 보상'; $('passL').style.setProperty('--n', N - 6);
+  $('passOld').hidden = !v || v.now === v.sn && !v.old; $('passOld').textContent = !v ? '' : v.now === v.sn ? `시즌 ${v.os} 보상 ${v.old}개 남음` : `시즌 ${v.now} 보기`; $('passOld').onclick = () => { passSn = v.now === v.sn ? v.os : undefined; loadPass(); }; $('passGo').textContent = acct ? '플레이　→' : '들어가기'; $('passN').textContent = v ? Math.min(v.w, N) : 0; $('passN').nextSibling.textContent = `/ ${N}승`; $('passBig').querySelector('small').textContent = N + '승 보상'; const mid = v?.sn > 1 ? 2 : 4; for (const [k, n] of [['--m', mid], ['--n', N - 2 - mid], ['--k', mid + 1]]) $('passL').style.setProperty(k, n);
   $('passP').textContent = [!v || v.over ? '' : (v.sn === v.now ? until(SEASON.end) : '') + ' 이길 때마다 한 칸씩 열립니다. AI를 이긴 것은 하루 5승까지 셉니다.' + (v.sn > 1 ? ' 한 사람만 되풀이해 이긴 것은 하루 3승까지 셉니다.' : ''), '열린 칸을 눌러 보상을 받으세요.'].filter(Boolean).join(' ');
   $('passS').textContent = msg || (!acct ? '아이디로 들어온 사람만 받을 수 있습니다.' : !v ? '불러오는 중입니다…' : can ? `받을 수 있는 보상 ${can}개` : v.over ? '시즌이 끝났습니다.' : v.w >= N ? '모든 칸을 열었습니다.' : `다음 보상: 1승 더 하면 ${passName(v.R[v.w]).join(' ').trim()}`);
   if (!v) return; const box = $('passL'), at = box.contains(document.activeElement) ? [...box.children].findIndex(li => li.contains(document.activeElement)) : -1, last = v.R.at(-1); $('passBig').querySelector('b').textContent = `시즌 ${passName(last)[1].replace('시즌 ', '')} 「${passName(last)[0]}」`;
   box.replaceChildren(...v.R.map((r, i) => {
-    const li = document.createElement('li'), open = i < v.w, can = open && !r.got, b = document.createElement('button'), p = document.createElement('p'), n = document.createElement('div'), [a, c] = passName(r), card = [r, r.and].find(o => o?.k === 'card'); li.className = [(i === 4 || i === N - 1) && 'hero', open && 'done', r.got && 'got', can && 'can'].filter(Boolean).join(' ');
+    const li = document.createElement('li'), open = i < v.w, can = open && !r.got, b = document.createElement('button'), p = document.createElement('p'), n = document.createElement('div'), [a, c] = passName(r), card = [r, r.and].find(o => o?.k === 'card'); li.className = [(i === mid || i === N - 1) && 'hero', open && 'done', r.got && 'got', can && 'can'].filter(Boolean).join(' ');
     b.className = 't'; b.disabled = !can; b.setAttribute('aria-label', `${i + 1}승: ${a} ${c}, ${r.got ? '받음' : can ? '받기' : '잠김'}`); p.append(a); if (c) { const s = document.createElement('small'); s.textContent = c; p.append(s); }
     if (PASS_ART[r.id]) { b.style.backgroundImage = `url(art/season-${PASS_ART[r.id]}.webp)`; if (r.id === 'haru') b.style.backgroundPosition = '50% 14px'; /* 세로로 긴 전신 그림이라 가운데에 맞추면 얼굴이 잘린다 */ } else if (card) { if (li.classList.contains('hero')) b.style.backgroundImage = `url(${BOOK.pic(CARDS[card.id].a)})`; else { const d = document.createElement('div'); d.className = 'pic'; d.style.backgroundImage = `url(${BOOK.pic(CARDS[card.id].a)})`; b.append(d); } }
     else { const s = document.createElement('i'); s.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${PASS_PIC[r.k === 'draw' ? 'tick' : r.k]}</svg>`; s.style.color = r.k === 'tick' ? TIERS[r.t].c : '#7debd2'; b.append(s); }
