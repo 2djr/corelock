@@ -44,6 +44,11 @@
       "id": "isle",
       "name": "고래섬",
       "path": "public/art/intro/isle.webp"
+    },
+    {
+      "id": "well",
+      "name": "등불 우물",
+      "path": "public/art/intro/well.webp"
     }
   ],
   "lobby": "public/art/intro/lobby.webp",

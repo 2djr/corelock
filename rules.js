@@ -14,7 +14,8 @@ var MAPS = {
   park: { atk: [234, 962, 0], def: [3172, 962, Math.PI] },
   tower: { atk: [234, 962, 0], def: [3172, 962, Math.PI] },
   market: { atk: [1755, 1963, -Math.PI / 2], def: [1755, 169, Math.PI / 2] },
-  isle: { atk: [234, 962, 0], def: [3302, 962, Math.PI] }
+  isle: { atk: [234, 962, 0], def: [3302, 962, Math.PI] },
+  well: { atk: [1716, 137, Math.PI / 2], def: [1716, 1996, -Math.PI / 2] }
 };
 var LINE = 5000; // 첫 라운드 앞에 두 팀의 카드를 보여 주는 시간
 var WIN = 6, SWAP = 5, MAXTEAM = 5, PREP = 12000, PLAN_MAX = 6, PLAN_PTS = 24, SKILL_CR = 200;
@@ -40,9 +41,9 @@ function bounty(s, p) { return !s.calm && !s.qk && p.run >= BOUNTY.from ? Math.m
 function freshAt(rd) { return rd === SWAP || rd >= 2 * SWAP; } // 공수가 바뀌는 라운드와 연장전 라운드는 크레딧, 총, 방탄복, 산 스킬이 처음으로 돌아간다
 function fresh(s) { s.ls = [0, 0]; for (var i in s.pl) { var p = s.pl[i]; p.cr = s.rd >= 2 * SWAP ? OT_CR : START_CR; p.w = 'pistol'; p.wk = p.o = null; p.ar = 0; p.sk = null; p.run = 0; } }
 var CD_OK = { bolt: '볼트', haze: '헤이즈', lumi: '루미', sona: '소나', gard: '가드', ember: '엠버', frost: '프로스트', spark: '스파크', iron: '아이언', veil: '베일', arc: '아크', mist: '미스트', fuse: '퓨즈', warden: '워든', howser: '하우저', mirror: '미러', hawk: '호크', grav: '그래비', blink: '블링크', scout: '스카우트', moth: '모스', keel: '킬', ink: '잉크', chime: '차임', ratchet: '래칫', kiln: '킬른', spindle: '스핀들', nacre: '네이커', tally: '탤리', pleat: '플리트', zero: '제로', haru: '하루', ferro: '페로', ordo: '오르도', sumbi: '숨비' }; // 앞 여섯 명은 처음부터 쓰는 캐릭터(index.html의 FREE_CHARS와 짝).  캐릭터 목록. 스킬 내용은 index.html의 CHARS
-var ZERO_AT = typeof S2 !== 'undefined' && S2 ? 0 : Infinity; // 제로(시즌 2에서 5승하면 받는다)를 고를 수 있는 때. 화면은 시즌 2 스위치를, 서버는 prize.js END를 따른다(server.js)
-var HARU_AT = typeof S3 !== 'undefined' && S3 ? 0 : Infinity; // 하루(시즌 3에서 5승): 서버는 pass.js의 시즌 3 시작을 따른다
-var SUMBI_AT = typeof S4 !== 'undefined' && S4 ? 0 : Infinity; // 숨비(시즌 4에서 5승)
+var ZERO_AT = typeof S2 !== 'undefined' && S2 ? 0 : Infinity; // 제로(시즌 2에서 3승하면 받는다)를 고를 수 있는 때. 화면은 시즌 2 스위치를, 서버는 prize.js END를 따른다(server.js)
+var HARU_AT = typeof S3 !== 'undefined' && S3 ? 0 : Infinity; // 하루(시즌 3에서 3승): 서버는 pass.js의 시즌 3 시작을 따른다
+var SUMBI_AT = typeof S4 !== 'undefined' && S4 ? 0 : Infinity; // 숨비(시즌 4에서 3승)
 function charOk(c) { return Object.prototype.hasOwnProperty.call(CD_OK, c) && (c !== 'zero' || Date.now() >= ZERO_AT) && (c !== 'haru' || Date.now() >= HARU_AT) && (c !== 'sumbi' || Date.now() >= SUMBI_AT); }
 var ULT = 4; // 필살기 필요 점수(라운드마다 +1, 처치마다 +1, 구슬을 먹으면 +1)
 var TEAM = ['레드', '블루'];
@@ -250,7 +251,7 @@ function startRound(s, now) {
   s.ph = 'prep'; s.end = now + (s.qk ? QK.PREP : PREP) + (s.rd ? 0 : LINE); s.msg = ''; s.sp++;
   s.tools = []; s.sm = []; s.br = []; s.rv = []; s.zn = []; s.dr = []; s.dev = null; s.dd = null; s.ob = []; s.dl = []; s.pln = []; s.plq = ++s.seq; s.dc = []; s.solo = [null, null]; s.open = null; s.swp = []; s.tie = []; s.knk = []; s.hold = s.song = s.tide = null; s.flo = [];
   var gm0 = GEO && GEO[s.map]; s.dw = gm0 && gm0.doors ? gm0.doors.map(function () { return 0; }) : []; s.dwT = [];
-  rideStart(s, gm0, now); handStart(s, gm0, now);
+  rideStart(s, gm0, now); handStart(s, gm0, now); wellStart(s, gm0);
   liveStart(s);
   var atk = atkTeam(s), idx = [0, 0];
   for (var i in s.pl) {
@@ -674,7 +675,7 @@ function liveTick(s, now) { // 경기 중일 때만 부른다
   else v.ph = 3;
 }
 function liveSee(s) { return s.lv && s.lv.ph === 2 && LIVE_SEE[s.lv.k] || 1e9; }
-function liveKey(s) { var v = s.lv; return (v ? '|' + v.op + (v.k === 'fall' && v.ph === 2 ? 'f' + v.i : '') : '') + (s.hg ? 'h' + s.hg.k : '') + (s.hd ? 'h' + s.hd.i : ''); } // 벽 모양이 달라지면 달라지는 이름
+function liveKey(s) { var v = s.lv; return (v ? '|' + v.op + (v.k === 'fall' && v.ph === 2 ? 'f' + v.i : '') : '') + (s.hg ? 'h' + s.hg.k : '') + (s.hd ? 'h' + s.hd.i : '') + (s.pm ? 'p' + s.pm.on : ''); } // 벽 모양이 달라지면 달라지는 이름
 function crush(s, r, now, what, most) { // 다리나 건물이 떨어진 자리: 밑에 있던 사람은 다치고(쓰러지지는 않는다) 길 한쪽으로 밀려난다. 떨어져 있던 물건도 비켜난다
   var out = function (o, pad) { // 길을 가로지르는 잔해의 얇은 쪽으로, 가까운 편부터
     var w = r[2] < r[3], c = w ? r[0] + r[2] / 2 : r[1] + r[3] / 2, half = (w ? r[2] : r[3]) / 2 + pad, side = (w ? o.x : o.y) < c ? -1 : 1;
@@ -756,15 +757,45 @@ function snapTick(s, now) { // 3초 문: 연 지 3초가 지나면 저절로 닫
     if (!s.dw[i] && now >= (s.dwT[i] || 0) && !inDoor(s, g.doors[i])) { s.dw[i] = 1; s.ev.push({ q: ++s.seq, t: 'door', by: '', v: [i, 1] }); } });
 }
 function inDoor(s, d) { for (var k in s.pl) { var q = s.pl[k]; if (q.al && q.t != null && inRect(q.x, q.y, 14, d)) return true; } return false; }
+// ---- 등불 우물. 자리는 index.html의 MAPS.well(pit, palm, fist, knock, lamps)에 있고, 다른 맵에서는 아무 일도 하지 않는다 ----
+// 황제의 왼손: 두드리면 PALM_WAIT 뒤에 펴져 PALM_MS 동안 우물을 건너는 다리가 된다. s.pm = { on: 펴졌는가, at: 다음에 바뀌는 때(0이면 가만히 쥐고 있음), ok: 다시 두드릴 수 있는 때 }
+// 골목 등불: s.lm[i]가 1이면 꺼져 있다. 그 골목 안팎에서는 LAMP_SEE보다 멀리 서로 보이지 않는다(두 팀 똑같이)
+var PALM_WAIT = 1500, PALM_MS = 12000, PALM_CD = 8000, LAMP_SEE = 380, LAMP_H = 78; // LAMP_SEE와 LAMP_H는 index.html과 같다
+function wellStart(s, g) { s.pm = g && g.palm ? { on: 0, at: 0, ok: 0 } : null; s.lm = ((g && g.lamps) || []).map(function () { return 0; }); }
+function palmUse(s, p, now) { // 똑똑똑
+  var h = s.pm; if (!h || h.at || now < h.ok || !GEO[s.map].knock.some(function (k) { return near(p, k[0], k[1], 100); })) return false;
+  h.at = now + PALM_WAIT; s.ev.push({ q: ++s.seq, t: 'palm', by: '', v: [Math.round(p.x), Math.round(p.y)] }); return true;
+}
+function palmTick(s, now) { // 경기 중일 때만 부른다. 손가락이 접힐 때 위에 있던 사람과 물건은 다치지 않고 가까운 쪽 끝으로 밀려난다
+  var h = s.pm; if (!h || !h.at || now < h.at) return;
+  if (!h.on) { h.on = 1; h.at = now + PALM_MS; return; }
+  h.on = 0; h.at = 0; h.ok = now + PALM_CD; var r = GEO[s.map].palm, off = function (o) { return inRect(o.x, o.y, 14, r) && [Math.round(o.x), Math.round(o.y < r[1] + r[3] / 2 ? r[1] - 20 : r[1] + r[3] + 20)]; };
+  for (var k in s.pl) { var q = s.pl[k], at = q.al && q.t != null && !q.fly && off(q); if (at) { q.x = q.ox = at[0]; q.y = q.oy = at[1]; q.fx = at; q.mb = null; q.tr = null; } }
+  (s.dr || []).concat(s.dd || []).forEach(function (o) { var at = off(o); if (at) { o.x = at[0]; o.y = at[1]; } });
+}
+function pits(s, g) { return g && g.pit ? g.pit[s.pm && s.pm.on ? 1 : 0] : []; } // 못 디디는 자리. 총알과 시야는 지나간다
+function lampAt(l) { return [l[0] + l[2] / 2, l[1] + l[3] / 2]; } // 등불은 골목 한가운데 줄에 걸려 있다
+function lampShot(s, x1, y1, z1, x2, y2, z2) { // 총알이 켜진 등불을 스치면 꺼진다
+  var g = GEO && GEO[s.map]; if (g && g.lamps) g.lamps.forEach(function (l, i) { var c = lampAt(l); if (s.lm[i]) return;
+    var dx = x2 - x1, dy = y2 - y1, dz = z2 - z1, t = clamp(((c[0] - x1) * dx + (c[1] - y1) * dy + (LAMP_H - z1) * dz) / (dx * dx + dy * dy + dz * dz || 1), 0, 1);
+    if (Math.hypot(x1 + dx * t - c[0], y1 + dy * t - c[1], z1 + dz * t - LAMP_H) > 15 || !clear(s, x1, y1, c[0], c[1], z1, LAMP_H)) return;
+    s.lm[i] = 1; s.ev.push({ q: ++s.seq, t: 'lamp', by: '', v: [i, 1] }); });
+}
+function lampUse(s, p, now) { // 꺼진 등불 밑에서 F: 다시 켠다
+  var g = GEO && GEO[s.map]; return !!(g && g.lamps) && g.lamps.some(function (l, i) { var c = lampAt(l); if (!s.lm[i] || !near(p, c[0], c[1], 100)) return false;
+    s.lm[i] = 0; s.ev.push({ q: ++s.seq, t: 'lamp', by: '', v: [i, 0] }); return true; });
+}
+function lampDark(s, a, b) { var g = GEO && GEO[s.map]; return !!(g && g.lamps) && s.lm && g.lamps.some(function (l, i) { return s.lm[i] && (inRect(a.x, a.y, 0, l) || inRect(b.x, b.y, 0, l)); }); }
 // ---- 맵 모양을 쓰는 검사 ----
 var DWALL = {};
 function walls(s) { // 맵 벽(이번 라운드에 뚫린 곳은 빼고) + 지금 닫혀 있는 셔터 문 + 무너진 다리
   var g = GEO && GEO[s.map]; if (!g) return null;
-  var shut = g.doors && s.dw && s.dw.indexOf(1) >= 0, v = s.lv, o = s.open && s.open.on ? s.open : null; if (!shut && !v && !o && !s.hg && !s.hd) return g.walls;
+  var shut = g.doors && s.dw && s.dw.indexOf(1) >= 0, v = s.lv, o = s.open && s.open.on ? s.open : null; if (!shut && !v && !o && !s.hg && !s.hd && !s.pm) return g.walls;
   var k = s.map + (shut ? s.dw.join('') : '') + liveKey(s); if (o) { if (o.k === k) return o.w; } else if (DWALL[k]) return DWALL[k];
   var w = v ? g.walls.filter(function (b) { return b !== g.brk[v.op]; }) : g.walls; if (o) { w = g.cutWalls(g, w, o.r); o.k = k; } if (v && v.k === 'fall' && v.ph === 2) w = w.concat([g.fall[v.i]]);
   if (s.hg && g.hang) w = w.concat(g.hang[s.hg.k]);
   if (s.hd) w = w.concat([g.hand[s.hd.i]]);
+  if (s.pm && !s.pm.on) w = w.concat([g.fist]);
   if (shut) w = w.concat(g.doors.filter(function (d, i) { return s.dw[i]; }));
   return o ? o.w = w : DWALL[k] = w;
 }
@@ -791,6 +822,7 @@ function on(s, a, o, r) { var g = GEO && GEO[s.map]; return !(a.fly && a.z > 60)
 function inWall(s, x, y, rad, z) {
   var w = walls(s), i, g = GEO && GEO[s.map]; if (!w) return false;
   for (i = 0; i < w.length; i++) if (inRect(x, y, rad, w[i])) return true;
+  if (g.pit) { w = pits(s, g); for (i = 0; i < w.length; i++) if (inRect(x, y, rad, w[i])) return true; }
   if (g.boxes) { w = g.at(z || 0, boxes(s, g)); for (i = 0; i < w.length; i++) if (inRect(x, y, rad, w[i])) return true; }
   return false;
 }
@@ -849,7 +881,7 @@ function moveOk(s, p, x, y, now, z) {
   if (f > gz + lim) for (var k = 8; k < d; k += 8) { var fk = g.floor(p.x + (x - p.x) * k / d, p.y + (y - p.y) * k / d, z); if (fk > up && fk <= up + lim) up = fk; }
   // 벽은 화면과 같은 방식(원, 반지름 14)으로 보되 조금 너그럽게 12: 네모로 검사하면 모서리를 돌 때 정상 이동이 거부되어 뒤로 끌려간다.
   // 높이는 서 있는 자리의 바닥만 본다: 단 옆에 바짝 붙어 걷는 것은 정상이다.
-  var w = walls(s) || [];
+  var w = (walls(s) || []).concat(pits(s, g));
   for (var i = 0; i < w.length; i++) { var cx = x - clamp(x, w[i][0], w[i][0] + w[i][2]), cy = y - clamp(y, w[i][1], w[i][1] + w[i][3]); if (cx * cx + cy * cy < 144) return false; }
   if (g && g.doors && s.dw) for (var di = 0; di < g.doors.length; di++) if (s.dw[di] && segRect(p.x, p.y, x, y, g.doors[di])) return false; // 닫힌 셔터는 얇아서 건너뛰기도 막는다
   if (s.hd && segRect(p.x, p.y, x, y, g.hand[s.hd.i])) return false; // 큰 바늘도 얇다
@@ -868,7 +900,7 @@ function field(s, gx, gy, gl) { // 목표 칸에서 각 칸까지의 걸음 수 
   var g = GEO[s.map], W = Math.ceil(g.W / CELL), H = Math.ceil(g.H / CELL), N = W * H, mk = s.map + liveKey(s), key = mk + ':' + gx + ',' + gy + (gl ? ',2' : '');
   if (NAV[key]) return NAV[key];
   var open = NAV[mk] || (NAV[mk] = (function () { var o = []; for (var l = 0; l < (g.boxes ? 2 : 1); l++) for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) { var mx = x * CELL + CELL / 2, my = y * CELL + CELL / 2, mf = l ? UP : g.hold ? g.floor(mx, my, 0) : 0;
-    o.push(!inWall({ map: s.map, lv: s.lv, hg: s.hg, hd: s.hd }, mx, my, 17, mf) && !(g.glass && g.glass.some(function (r) { return inRect(mx, my, 17, r); })) && (!l || g.floor(mx, my, UP) === UP && g.ground(mx, my) < UP - 12) && !(g.top && [[0, 0], [-12, -12], [12, 12], [-12, 12], [12, -12]].some(function (k) { return g.top(mx + k[0], my + k[1], mf) - mf > (g.hold ? 12 : 0); }))); } return o; })());
+    o.push(!inWall({ map: s.map, lv: s.lv, hg: s.hg, hd: s.hd, pm: s.pm }, mx, my, 17, mf) && !(g.glass && g.glass.some(function (r) { return inRect(mx, my, 17, r); })) && (!l || g.floor(mx, my, UP) === UP && g.ground(mx, my) < UP - 12) && !(g.top && [[0, 0], [-12, -12], [12, 12], [-12, 12], [12, -12]].some(function (k) { return g.top(mx + k[0], my + k[1], mf) - mf > (g.hold ? 12 : 0); }))); } return o; })());
   var hs = NAV[s.map + '^'] || (NAV[s.map + '^'] = open.map(function (o, n) { return n >= N ? UP : g.hold ? g.floor(n % W * CELL + CELL / 2, Math.floor(n / W) * CELL + CELL / 2, 0) : 0; })); // 칸의 높이
   var f = { W: W, H: H, open: open, hs: hs, d: [], ways: [] };
   if (g.ropes) f.ways = NAV[s.map + '~'] || (NAV[s.map + '~'] = g.ropes.map(function (r, i) { return { i: i, a: cellAt(f, r.p[0]), b: cellAt(f, r.p[r.p.length - 1]), n: Math.ceil(r.len / r.v * 125 / CELL), one: r.drop }; })); // 로프로 이어지는 칸 [아래 칸, 위 칸, 걸음 수]
@@ -1251,7 +1283,7 @@ function botThink(s, id, p, dt, now) {
     if (p.rp.dir > 0 ? p.rp.k >= rr.len : p.rp.k <= 0) p.rp = null;
     return;
   }
-  for (k in s.pl) { var q = s.pl[k]; if (q.al && q.t != null && q.t !== p.t && !(q.dive > now)) { var d = Math.sqrt((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y)); if (d < fd && !(q.inv > now && d > 150) && clear(s, p.x, p.y, q.x, q.y, ez, (q.z || 0) + 30) && !(s.tn && s.tn.r && segRect(p.x, p.y, q.x, q.y, s.tn.r)) && !(d > 100 && s.sm.some(function (o) { return g.boxes ? g.smokeCut(g, [o.x, o.y, o.r, o.z, o.f], [p.x, p.y, ez], [q.x, q.y, (q.z || 0) + 30], 0.85) : segDist(o.x, o.y, p.x, p.y, q.x, q.y) < o.r * 0.85; }))) { fd = d; foe = q; } } }
+  for (k in s.pl) { var q = s.pl[k]; if (q.al && q.t != null && q.t !== p.t && !(q.dive > now)) { var d = Math.sqrt((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y)); if (d < fd && !(q.inv > now && d > 150) && !(d > LAMP_SEE && lampDark(s, p, q)) && clear(s, p.x, p.y, q.x, q.y, ez, (q.z || 0) + 30) && !(s.tn && s.tn.r && segRect(p.x, p.y, q.x, q.y, s.tn.r)) && !(d > 100 && s.sm.some(function (o) { return g.boxes ? g.smokeCut(g, [o.x, o.y, o.r, o.z, o.f], [p.x, p.y, ez], [q.x, q.y, (q.z || 0) + 30], 0.85) : segDist(o.x, o.y, p.x, p.y, q.x, q.y) < o.r * 0.85; }))) { fd = d; foe = q; } } }
   if (s.qk && foe && qkKnife(s, p)) { if (qkStab(s, p, foe, fd, dt, now)) return; foe = null; }
   if (foe) { // 적이 보이면 멈춰서 쏜다. 처음 본 뒤 0.45초는 반응 시간.
     p.a = Math.atan2(foe.y - p.y, foe.x - p.x); p.pt = 0;
@@ -1274,7 +1306,7 @@ function botThink(s, id, p, dt, now) {
     tx = s.dd.x; ty = s.dd.y; tz = s.dd.z || 0; stop = 0;
     if (on(s, p, s.dd, 32)) { p.dv = 1; s.dd = null; say(s, p.n + ' 님이 장치를 주웠습니다', now); return; }
   }
-  else if (atk && p.via && !p.dv) { tx = p.via[0]; ty = p.via[1]; tz = p.via[2]; if (on(s, p, { x: tx, y: ty, z: tz }, 60)) { p.via = null; for (k = 0; g.guns && k < g.guns.length; k++) if (gunUse(s, id, p, k, now)) return; } } // 2층 길목을 거쳐 간다
+  else if (atk && p.via && !p.dv) { tx = p.via[0]; ty = p.via[1]; tz = p.via[2]; if (on(s, p, { x: tx, y: ty, z: tz }, 60)) { p.via = null; for (k = 0; g.guns && k < g.guns.length; k++) if (gunUse(s, id, p, k, now)) return; palmUse(s, p, now); } } // 2층 길목을 거쳐 간다
   else if (atk && p.dv) act = 'plant';
   else if (!atk && p.hold && g.hold) { tx = g.hold[p.g][0]; ty = g.hold[p.g][1]; tz = g.hold[p.g][2] || 0; } // 헤븐에서 거점을 내려다본다
   var far = on(s, p, { x: tx, y: ty, z: tz }, 1e9) || !g.boxes ? Math.sqrt((tx - p.x) * (tx - p.x) + (ty - p.y) * (ty - p.y)) : 1e4; // 바로 위층에 있는 것은 다 온 것이 아니다
@@ -1564,7 +1596,7 @@ function step(s, id, me, evs, now) {
       else if (e.t === 'pause' && s.ph !== 'lobby') { // 일시정지 / 다시 시작: 멈춰 있던 만큼 모든 시간을 뒤로 민다
         if (!s.pz) { s.pz = now; say(s, '관리자가 경기를 일시정지했습니다', now); }
         else {
-          var gap = now - s.pz; s.pz = 0; s.end += gap; if (s.hold) s.hold.end += gap; if (s.song) { s.song.at += gap; s.song.end += gap; } if (s.tide) { s.tide.at += gap; s.tide.end += gap; } (s.flo || []).forEach(function (o) { o.end += gap; }); (s.tie || []).forEach(function (o) { o.end += gap; }); (s.knk || []).forEach(function (o) { o.at += gap; }); if (s.lv) s.lv.at += s.lv.at && gap; if (s.tn) s.tn.at += gap; if (s.hg) s.hg.at += gap; if (s.hd) { s.hd.at += gap; s.hd.was += gap; } s.dwT = (s.dwT || []).map(function (t) { return t + gap; }); if (s.sea) s.sea.at += gap; s.gnT = (s.gnT || []).map(function (t) { return t + gap; }); s.zt = now; if (s.open) { s.open.at += gap; s.open.end += gap; }
+          var gap = now - s.pz; s.pz = 0; s.end += gap; if (s.hold) s.hold.end += gap; if (s.song) { s.song.at += gap; s.song.end += gap; } if (s.tide) { s.tide.at += gap; s.tide.end += gap; } (s.flo || []).forEach(function (o) { o.end += gap; }); (s.tie || []).forEach(function (o) { o.end += gap; }); (s.knk || []).forEach(function (o) { o.at += gap; }); if (s.lv) s.lv.at += s.lv.at && gap; if (s.tn) s.tn.at += gap; if (s.hg) s.hg.at += gap; if (s.hd) { s.hd.at += gap; s.hd.was += gap; } s.dwT = (s.dwT || []).map(function (t) { return t + gap; }); if (s.sea) s.sea.at += gap; if (s.pm) { s.pm.at += s.pm.at && gap; s.pm.ok += gap; } s.gnT = (s.gnT || []).map(function (t) { return t + gap; }); s.zt = now; if (s.open) { s.open.at += gap; s.open.end += gap; }
           [s.sm, s.br, s.rv, s.zn, s.feed, s.tools || [], (s.ob || []).filter(function (o) { return o.end; })].forEach(function (list) { list.forEach(function (o) { o.end += gap; if (o.start) o.start += gap; if (o.hold) o.hold += gap; }); });
           for (var pk in s.pl) { if (s.pl[pk].fly) s.pl[pk].fly.at += gap; if (s.pl[pk].arm) s.pl[pk].arm += gap; if (s.pl[pk].rsp) s.pl[pk].rsp += gap; if (s.pl[pk].safe) s.pl[pk].safe += gap; if (s.pl[pk].wkS) s.pl[pk].wkS += gap; s.pl[pk].mt = now; KIT_ST.concat('glaze', 'reshell', 'trail', 'ride', 'plateT').forEach(function (k) { if (s.pl[pk][k] > now - gap) s.pl[pk][k] += gap; }); }
           say(s, '경기를 다시 시작합니다', now);
@@ -1654,6 +1686,8 @@ function step(s, id, me, evs, now) {
       }
     }
     else if (e.t === 'sw') { if (p.al) holdGun(p, e.w, e.v); } // 주무기와 권총 바꿔 들기
+    else if (e.t === 'palm') { if (p.al && playing()) palmUse(s, p, now); }
+    else if (e.t === 'lamp') { if (p.al && playing()) lampUse(s, p, now); }
     else if (e.t === 'wind') { if (p.al && playing()) handUse(s, p, now); }
     else if (e.t === 'gun') { if (p.al && playing()) gunUse(s, id, p, e.i | 0, now); }
     else if (!playing() || !p.al || p.fly) continue;
@@ -1681,7 +1715,7 @@ function step(s, id, me, evs, now) {
     else if (e.t === 'dhalf') { // 해체 절반: 여기까지 한 것은 끊겨도 남는다 (누가 이어서 해도 절반부터)
       if (s.ph === 'planted' && p.t !== atkTeam(s) && on(s, p, s.dev, 60) && !s.dev.half && !strict) halfDone(s, now);
     }
-    else if (e.t === 'shot') { if(p.jammed>now || (strict && !fire(s, p, e, now)))continue; p.report=now; p.inv = 0; laceCut(s, p, e, now); if(p.c==='ordo')domeOff(s,id); if (!e.i) { p.sn = (p.sn || 0) + 1; p.hw = 0; } if ([e.x1, e.y1, e.x2, e.y2].every(num)) { var sz = num(e.z1) && num(e.z2) ? [clamp(e.z1, 0, 250), clamp(e.z2, 0, 250)] : [], za = sz.length ? sz[0] : ez0 + 24, zb = sz.length ? sz[1] : ez0 + 24, wet = tideCut(s, p, p.x, p.y, za, e.x2, e.y2, zb, now), st = wet || [e.x2, e.y2, zb]; p.wet = wet ? now : 0; if (wet && sz.length) sz[1] = wet[2]; buoyPop(s, p, p.x, p.y, za, st[0], st[1], st[2], now); st = hang(s, id, p, p.x, p.y, za, st[0], st[1], st[2], now) || wet; s.ev.push({ q: ++s.seq, t: 'shot', by: id, v: [e.x1, e.y1].concat(st ? [st[0], st[1]] : [e.x2, e.y2], sz) }); } }
+    else if (e.t === 'shot') { if(p.jammed>now || (strict && !fire(s, p, e, now)))continue; p.report=now; p.inv = 0; laceCut(s, p, e, now); if(p.c==='ordo')domeOff(s,id); if (!e.i) { p.sn = (p.sn || 0) + 1; p.hw = 0; } if ([e.x1, e.y1, e.x2, e.y2].every(num)) { var sz = num(e.z1) && num(e.z2) ? [clamp(e.z1, 0, 250), clamp(e.z2, 0, 250)] : [], za = sz.length ? sz[0] : ez0 + 24, zb = sz.length ? sz[1] : ez0 + 24, wet = tideCut(s, p, p.x, p.y, za, e.x2, e.y2, zb, now), st = wet || [e.x2, e.y2, zb]; p.wet = wet ? now : 0; if (wet && sz.length) sz[1] = wet[2]; buoyPop(s, p, p.x, p.y, za, st[0], st[1], st[2], now); lampShot(s, p.x, p.y, za, st[0], st[1], st[2]); st = hang(s, id, p, p.x, p.y, za, st[0], st[1], st[2], now) || wet; s.ev.push({ q: ++s.seq, t: 'shot', by: id, v: [e.x1, e.y1].concat(st ? [st[0], st[1]] : [e.x2, e.y2], sz) }); } }
     else if (e.t === 'hit') {
       var q = s.pl[e.target];
       if (e.melee) { // 근접 무기(모두 기본 소지): 0.4초에 한 번, 코앞의 바라보는 적에게만 피해 50
@@ -1928,7 +1962,7 @@ function step(s, id, me, evs, now) {
     }
 
     if (playing()) { oweTick(s, now); swapTick(s, now); haruTick(s, now); yankTick(s, now); biteTick(s, now); sumbiTick(s, now); s.sm.forEach(function (o) { if (o.hung && o.hung.length && o.hold <= now) thaw(s, o, now); }); } openTick(s, now);
-    flyTick(s, now); if (playing()) { liveTick(s, now); trainTick(s, now); seaTick(s, now); hangTick(s, now); handTick(s, now); } snapTick(s, now);
+    flyTick(s, now); if (playing()) { liveTick(s, now); trainTick(s, now); seaTick(s, now); hangTick(s, now); handTick(s, now); palmTick(s, now); } snapTick(s, now);
     // 봇은 0.1초마다 움직인다
     if (playing() && GEO && GEO[s.map] && now - (s.bk || 0) >= 100) {
       var bdt = Math.min(250, now - (s.bk || now)); s.bk = now;
@@ -1999,7 +2033,7 @@ function step(s, id, me, evs, now) {
     flo: s.flo && s.flo.length ? s.flo.map(function (o) { return [o.a, o.t, Math.max(0, o.end - (s.pz || now))]; }) : undefined, tide: s.tide ? [s.tide.x, s.tide.y, s.tide.r, s.tide.t, Math.max(0, s.tide.at - (s.pz || now)), Math.max(0, s.tide.end - (s.pz || now)), Math.round(s.tide.z)] : undefined, // 숨비: 떠 있는 테왁 [걸린 사람, 편, 남은 시간], 만조
     open: s.open ? s.open.r.concat(s.open.on, Math.max(0, (s.open.on ? s.open.end : s.open.at) - (s.pz || now))) : undefined, // 제로의 모두 열림 [왼쪽, 위, 오른쪽, 아래, 열렸나, 그 단계의 남은 시간]
     rv: s.rv.map(function (o) { return [o.x, o.y, o.r, o.team]; }),
-    orb: s.orb || [], tp: pads(s) || [], dw: s.dw || [], hd: s.hd && s.ph !== 'lobby' ? [s.hd.i, Math.max(0, s.hd.at - (s.pz || now)), Math.max(0, s.hd.was + HAND_CD - (s.pz || now))] : undefined, sea: s.sea && (s.ph === 'live' || s.ph === 'planted') ? s.sea.at - (s.pz || now) : undefined, tn: s.tn && (s.ph === 'live' || s.ph === 'planted') && trainMs(s, s.pz || now) >= 0 ? trainMs(s, s.pz || now) : undefined, hg: s.hg ? s.hg.at - (s.pz || now) > HANG_WARN + 500 ? [s.hg.k] : [s.hg.k, Math.max(0, s.hg.at - (s.pz || now))] : undefined, gt: s.gnT && s.gnT.length ? s.gnT.map(function (t) { return Math.max(0, t - (s.pz || now)); }) : undefined, lv: s.lv ? s.lv.ph === 1 || s.lv.ph === 2 ? [s.lv.op, s.lv.k, s.lv.i, s.lv.ph] : [s.lv.op] : undefined, sk: p && p.sk ? p.sk : [0, 0, 0], sl: s.ph === 'prep' && p && p.bl && p.bl.length ? p.bl[p.bl.length - 1].slice(0, 3) : null, gn: (p && p.gn) || [0, null], g2: p && stow(p) ? [stow(p)[0], gunSkin(p, stow(p)), tallyOf(p, gunSkin(p, stow(p)))] : null, // 넣어 둔 총 [총, 스킨, 총에 뜨는 킬수]
+    orb: s.orb || [], tp: pads(s) || [], dw: s.dw || [], hd: s.hd && s.ph !== 'lobby' ? [s.hd.i, Math.max(0, s.hd.at - (s.pz || now)), Math.max(0, s.hd.was + HAND_CD - (s.pz || now))] : undefined, pm: s.pm ? [s.pm.on, s.pm.at ? Math.max(0, s.pm.at - (s.pz || now)) : 0, Math.max(0, s.pm.ok - (s.pz || now))] : undefined, lm: s.lm && s.lm.length ? s.lm : undefined, sea: s.sea && (s.ph === 'live' || s.ph === 'planted') ? s.sea.at - (s.pz || now) : undefined, tn: s.tn && (s.ph === 'live' || s.ph === 'planted') && trainMs(s, s.pz || now) >= 0 ? trainMs(s, s.pz || now) : undefined, hg: s.hg ? s.hg.at - (s.pz || now) > HANG_WARN + 500 ? [s.hg.k] : [s.hg.k, Math.max(0, s.hg.at - (s.pz || now))] : undefined, gt: s.gnT && s.gnT.length ? s.gnT.map(function (t) { return Math.max(0, t - (s.pz || now)); }) : undefined, lv: s.lv ? s.lv.ph === 1 || s.lv.ph === 2 ? [s.lv.op, s.lv.k, s.lv.i, s.lv.ph] : [s.lv.op] : undefined, sk: p && p.sk ? p.sk : [0, 0, 0], sl: s.ph === 'prep' && p && p.bl && p.bl.length ? p.bl[p.bl.length - 1].slice(0, 3) : null, gn: (p && p.gn) || [0, null], g2: p && stow(p) ? [stow(p)[0], gunSkin(p, stow(p)), tallyOf(p, gunSkin(p, stow(p)))] : null, // 넣어 둔 총 [총, 스킨, 총에 뜨는 킬수]
     gs: s.ph === 'prep' && s.qk && s.qk.k === 'gg' ? qkGuns(s, id) : s.ph === 'prep' ? Object.keys(s.pl).filter(function (k) { return s.pl[k].t != null && stow(s.pl[k]); }).map(function (k) { var g = stow(s.pl[k]); return [k, g[0], gunSkin(s.pl[k], g)]; }) : undefined, // 모두의 넣어 둔 총: 화면이 미리 구워 두도록 준비 시간에만
     nx: s.ph === 'prep' && p && p.t != null ? freshAt(s.rd + 1) ? 0 : s.rd === SWAP ? WIN_CR : loseCr((s.ls ? s.ls[p.t] : 0) + 1) : undefined, // 이번 라운드를 지면 받을 크레딧. 0이면 다음 라운드에 처음으로 돌아간다
     pln: p && p.t != null && s.plq && !(since0 >= s.plq) ? (s.pln || []).filter(function (o) { return o.t === p.t; }).map(function (o) { return [o.by].concat(o.p); }) : undefined, // 우리 팀이 그린 작전 선. 바뀌었을 때만 보낸다
