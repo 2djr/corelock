@@ -107,14 +107,14 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
   [['깨어난 코어', 'awake', 3, 'spark', 5], ['서른한 번째 신호', 'signal', 4, 'snow', 13]].forEach(([n, a, t, p, w], i) => { CARDS[311 + i] = { n, a, t, p, b: 'on', pass: 1, how: `시즌 1 패스 ${w}승` }; });
   [['정전을 본 사람', 2, 3], ['3초를 세는 사람', 3, 9]].forEach(([n, t, w], i) => { TITLES[921 + i] = { n, t, pass: 1, how: `시즌 1 패스 ${w}승`, gr: 'pass' }; });
   TITLES[925] = { n: '3초를 되찾은 사람', t: 3, how: '시즌 1 스토리 모드 6화까지 깨기', now: st => [1, 2, 3, 4, 5, 6].filter(i => st.n?.['st' + i]).length, goal: 6, gr: 'win' }; // 스토리 모드(story.js)가 bag.n에 st1~st6을 적는다
-  CARDS[313] = { n: '켜진 창문', a: 'window', t: 4, p: 'spark', b: 'on', pass: 1, from, how: '시즌 2 패스 8승' };
-  [['문 앞에 선 사람', 2, 3], ['거꾸로 걷는 사람', 3, 7]].forEach(([n, t, w], i) => { TITLES[923 + i] = { n, t, pass: 1, from, how: `시즌 2 패스 ${w}승`, gr: 'pass' }; });
-  [['끝나지 않는 저녁', 'dusk', 3, 'snow', 5], ['백 년 만의 아침', 'dawn', 4, 'spark', 8]].forEach(([n, a, t, p, w], i) => { CARDS[314 + i] = { n, a, t, p, b: 'on', pass: 1, from: from3, how: `시즌 3 패스 ${w}승` }; });
-  [['저녁을 걷는 사람', 2, 3], ['바늘을 이은 사람', 3, 7]].forEach(([n, t, w], i) => { TITLES[926 + i] = { n, t, pass: 1, from: from3, how: `시즌 3 패스 ${w}승`, gr: 'pass' }; });
-  [['가라앉은 하늘', 'tide', 3, 'bubble', 5], ['숨비소리', 'breath', 4, 'bubble', 8]].forEach(([n, a, t, p, w], i) => { CARDS[316 + i] = { n, a, t, p, b: 'on', pass: 1, from: from4, how: `시즌 4 패스 ${w}승` }; });
-  [['숨을 참아 본 사람', 2, 3], ['바다를 돌려준 사람', 3, 7]].forEach(([n, t, w], i) => { TITLES[928 + i] = { n, t, pass: 1, from: from4, how: `시즌 4 패스 ${w}승`, gr: 'pass' }; });
-  [['땅에서 뜨는 별', 'rising', 3, 'spark', 5], ['황제의 왼손', 'openhand', 4, 'spark', 8]].forEach(([n, a, t, p, w], i) => { CARDS[318 + i] = { n, a, t, p, b: 'on', pass: 1, from: from5, how: `시즌 5 패스 ${w}승` }; });
-  [['세 번 두드린 사람', 2, 3], ['계단이 되어 준 사람', 3, 7]].forEach(([n, t, w], i) => { TITLES[961 + i] = { n, t, pass: 1, from: from5, how: `시즌 5 패스 ${w}승`, gr: 'pass' }; }); // 946부터는 숨은 비밀이 맵마다 하나씩 쓴다
+  CARDS[313] = { n: '켜진 창문', a: 'window', t: 4, p: 'spark', b: 'on', pass: 1, from, how: '시즌 2 패스 5승' };
+  [['문 앞에 선 사람', 2, 1], ['거꾸로 걷는 사람', 3, 4]].forEach(([n, t, w], i) => { TITLES[923 + i] = { n, t, pass: 1, from, how: `시즌 2 패스 ${w}승`, gr: 'pass' }; });
+  [['끝나지 않는 저녁', 'dusk', 3, 'snow', 3], ['백 년 만의 아침', 'dawn', 4, 'spark', 5]].forEach(([n, a, t, p, w], i) => { CARDS[314 + i] = { n, a, t, p, b: 'on', pass: 1, from: from3, how: `시즌 3 패스 ${w}승` }; });
+  [['저녁을 걷는 사람', 2, 1], ['바늘을 이은 사람', 3, 4]].forEach(([n, t, w], i) => { TITLES[926 + i] = { n, t, pass: 1, from: from3, how: `시즌 3 패스 ${w}승`, gr: 'pass' }; });
+  [['가라앉은 하늘', 'tide', 3, 'bubble', 3], ['숨비소리', 'breath', 4, 'bubble', 5]].forEach(([n, a, t, p, w], i) => { CARDS[316 + i] = { n, a, t, p, b: 'on', pass: 1, from: from4, how: `시즌 4 패스 ${w}승` }; });
+  [['숨을 참아 본 사람', 2, 1], ['바다를 돌려준 사람', 3, 4]].forEach(([n, t, w], i) => { TITLES[928 + i] = { n, t, pass: 1, from: from4, how: `시즌 4 패스 ${w}승`, gr: 'pass' }; });
+  [['땅에서 뜨는 별', 'rising', 3, 'spark', 3], ['황제의 왼손', 'openhand', 4, 'spark', 5]].forEach(([n, a, t, p, w], i) => { CARDS[318 + i] = { n, a, t, p, b: 'on', pass: 1, from: from5, how: `시즌 5 패스 ${w}승` }; });
+  [['세 번 두드린 사람', 2, 1], ['계단이 되어 준 사람', 3, 4]].forEach(([n, t, w], i) => { TITLES[961 + i] = { n, t, pass: 1, from: from5, how: `시즌 5 패스 ${w}승`, gr: 'pass' }; }); // 946부터는 숨은 비밀이 맵마다 하나씩 쓴다
   // 숨은 비밀(secrets.js): 찾은 물건은 bag.n의 sc_맵에 비트로 적힌다. 번호는 맵 차례(maps)대로라 맨 뒤에만 붙인다(931~940 맵, 941~944 모두 합친 수, 945~ 그 뒤의 맵)
   const found = (st, L = maps) => L.reduce((s, [m]) => { const b = st.n?.['sc_' + m] || 0; return s + (b & 1) + (b >> 1 & 1) + (b >> 2 & 1); }, 0);
   ['생일 모자를 쓴 사람', '5분 일찍 나온 사람', '47번 화분의 주인', '마흔 해를 기다린 사람', '코어를 덮어 준 사람', '맨 뒷줄의 관객', '요금을 낸 유령', '마지막 종을 미룬 사람', '사탕 한 개 외상', '대답을 들은 사람', '한 명이 모자란 줄 안 사람'].forEach((n, i) => { const m = maps[i]; if (m) TITLES[i < 10 ? 931 + i : 935 + i] = { n, t: 2, sc: 1, how: `${m[1]}에 숨은 물건 3개 찾기`, now: st => found(st, [m]), goal: 3, gr: 'map', ...(m[2] ? { from: new Date(m[2]).toISOString() } : {}) }; });
