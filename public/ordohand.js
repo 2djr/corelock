@@ -3,16 +3,25 @@
 // 모양은 ordohandmesh.js(조각은 docs/skins/ordohand의 파이썬으로 구움). 정점마다 fe = [그늘, 창가의 빛, 차례(창문이 켜지는 순서, 천은 .5), -], pv.x = 부품 번호 + 다음 부품으로 섞는 정도(손가락 마디)
 // 겉면 번호: 1 흰 대리석, 2 검은 대리석, 3 청동, 4 금, 5 불빛, 6 도시의 돌, 7 지붕, 8 어두운 속
 RELIEF.ordohand = { apex: 1, edge: 1, pivot: 1, w: 1, h: 1, hi: [], lo: [] };
+// 총과 마무리(ordohandfin.js)가 함께 쓰는 몸: 구운 모양 풀기, 손가락 뼈
+window.ordohandBody = THREE => {
+  const raw = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
+  const build = lo => { const out = []; for (const [m, [n, p, o, r, w, f]] of Object.entries(window.ordohandMesh[lo ? 'lo' : 'hi'])) { const P = raw(p, Int16Array), O = raw(o, Int8Array), R = raw(r, Uint8Array), W = raw(w, Uint16Array), g = new THREE.BufferGeometry(), A = { position: new Float32Array(n * 3), normal: new Float32Array(n * 3), color: new Float32Array(n * 3).fill(1), fe: new Float32Array(n * 4), pv: new Float32Array(n * 4), uv: new Float32Array(n * 2) };
+    for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) { A.position[i * 3 + j] = P[i * 3 + j] / 4600 - (j === 2 ? 3 : 0); A.fe[i * 4 + j] = R[i * 3 + j] / 255; } let x = O[i * 2] / 127, y = O[i * 2 + 1] / 127; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) [x, y] = [(1 - Math.abs(y)) * (x < 0 ? -1 : 1), (1 - Math.abs(x)) * (y < 0 ? -1 : 1)]; const l = Math.hypot(x, y, z); A.normal.set([x / l, y / l, z / l], i * 3); A.pv[i * 4] = W[i] / 1000; }
+    for (const k in A) g.setAttribute(k, new THREE.BufferAttribute(A[k], A[k].length / n)); g.setIndex(new THREE.BufferAttribute(raw(f, Uint16Array), 1)); g.userData.uv = 1; out.push([+m, g]); } return out; };
+  const V3 = (...a) => new THREE.Vector3(...a), M4 = () => new THREE.Matrix4(), mix = (a, b, t) => a + (b - a) * t, sm = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, FIST = [[1.15, 1.25, .75], [1.12, 1.25, .75], [1.12, 1.25, .75], [1.12, 1.25, .75], [.55, .75, .55]], OPEN = [[.1, 0, 0], [.1, 0, 0], [.1, 0, 0], [.1, 0, 0], [-.1, -.1, -.1]];
+  const about = (p, a, t) => M4().makeTranslation(...p).multiply(M4().makeRotationAxis(V3(...a), t)).multiply(M4().makeTranslation(-p[0], -p[1], -p[2]));
+  // o: 다섯 손가락(검지, 중지, 약지, 새끼, 엄지)이 펴진 정도 0~1, more(손가락, 마디): 더 굽히는 만큼, put(부품 번호, 자리)
+  const bones = (o, more, put) => window.ordohandMesh.chain.forEach(({ J, A }, f) => { const b = 1 + f * 7; let m = M4(); put(b, M4()); for (let k = 0; k < 3; k++) { const a = mix(FIST[f][k], OPEN[f][k], k ? sm(o[f], 0, .85) : o[f]) + more(f, k); put(b + 1 + k * 2, m.clone().multiply(about(J[k], A, a / 2))); m = m.clone().multiply(about(J[k], A, a)); put(b + 2 + k * 2, m); } });
+  return { build, bones, about };
+};
 window.ordohand = (THREE, H) => {
   const TAU = Math.PI * 2, cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, sm = (x, a, b) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); }, hump = (x, a, b, c, d) => sm(x, a, b) * (1 - sm(x, c, d)), over = (x, a, b) => { const t = cl((x - a) / (b - a)) - 1; return 1 + 2.4 * t * t * t + 1.4 * t * t; }, rnd = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5; return q - Math.floor(q); }, V3 = (...a) => new THREE.Vector3(...a), H1 = H.fx, INS = 7.4;
   // AX 총열의 축 높이, FRONT 총구, PALM 손바닥 가운데. 부품: 0 몸, 1~35 손가락(하나에 일곱: 가만히, 첫 마디의 반, 첫 마디, ...), 그 뒤는 손바닥 위의 것들과 움직이는 부품
   const AX = .9, FRONT = -9.25, PALM = [.06, .62, -4.75], NP = 51, [LAMP, STAIR, BRIDGE, GATE, TOWN] = [36, 37, 38, 39, 40], [MAG, BOLT, TRIG] = [48, 49, 50], ORDER = [4, 0, 1, 2, 3]; // ORDER: 펴지는 차례(엄지, 검지, 중지, 약지, 새끼)
-  const FIST = [[1.15, 1.25, .75], [1.12, 1.25, .75], [1.12, 1.25, .75], [1.12, 1.25, .75], [.55, .75, .55]], OPEN = [[.1, 0, 0], [.1, 0, 0], [.1, 0, 0], [.1, 0, 0], [-.1, -.1, -.1]];
+  const { build, bones, about } = window.ordohandBody(THREE);
   // ---- 모양 ----
-  const raw = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer), mats = {}, matOf = m => mats[m] ||= Object.assign(new THREE.MeshLambertMaterial(), { userData: { gloss: m === 5 ? -1 : .4, pat: m } }), cache = {};
-  const build = lo => { const out = []; for (const [m, [n, p, o, r, w, f]] of Object.entries(window.ordohandMesh[lo ? 'lo' : 'hi'])) { const P = raw(p, Int16Array), O = raw(o, Int8Array), R = raw(r, Uint8Array), W = raw(w, Uint16Array), g = new THREE.BufferGeometry(), A = { position: new Float32Array(n * 3), normal: new Float32Array(n * 3), color: new Float32Array(n * 3).fill(1), fe: new Float32Array(n * 4), pv: new Float32Array(n * 4), uv: new Float32Array(n * 2) };
-    for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) { A.position[i * 3 + j] = P[i * 3 + j] / 4600 - (j === 2 ? 3 : 0); A.fe[i * 4 + j] = R[i * 3 + j] / 255; } let x = O[i * 2] / 127, y = O[i * 2 + 1] / 127; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) [x, y] = [(1 - Math.abs(y)) * (x < 0 ? -1 : 1), (1 - Math.abs(x)) * (y < 0 ? -1 : 1)]; const l = Math.hypot(x, y, z); A.normal.set([x / l, y / l, z / l], i * 3); A.pv[i * 4] = W[i] / 1000; }
-    for (const k in A) g.setAttribute(k, new THREE.BufferAttribute(A[k], A[k].length / n)); g.setIndex(new THREE.BufferAttribute(raw(f, Uint16Array), 1)); g.userData.uv = 1; out.push([+m, g]); } return out; };
+  const mats = {}, matOf = m => mats[m] ||= Object.assign(new THREE.MeshLambertMaterial(), { userData: { gloss: m === 5 ? -1 : .4, pat: m } }), cache = {};
   const gun = (w, cast, k, detail, { part }) => { for (const [m, g] of cache[detail < 2] ||= build(detail < 2)) part(g, matOf(m), 0, 0, 0); };
 
   // ---- 겉면 셰이더 ----
@@ -62,17 +71,15 @@ window.ordohand = (THREE, H) => {
   const parts = f => ({ fing: [1, 2, 3, 4, 5].map(i => sm(f, i - .95, i - .1)), up: [1, 2, 3, 4, 5].map(i => sm(f, i - .75, i) * (i > 4 ? 1 : 1 - sm(f, i, i + .45))) });
   const EVO = (from, to) => to <= from ? 0 : to > 4 ? 2.1 : Math.min(1.6, .9 + .3 * (to - from)), E0 = new THREE.Euler(), M4 = () => new THREE.Matrix4();
   const mat4 = (at, [x = 0, y = 0, z = 0, a = 0, b = 0, c = 0, k = 1]) => M4().compose(V3(at[0] + x, at[1] + y, at[2] + z), new THREE.Quaternion().setFromEuler(E0.set(a, b, c)), V3(k, k, k)).multiply(M4().makeTranslation(-at[0], -at[1], -at[2]));
-  const about = (p, a, t) => M4().makeTranslation(...p).multiply(M4().makeRotationAxis(V3(...a), t)).multiply(M4().makeTranslation(-p[0], -p[1], -p[2]));
   const MUZ = [0, AX, FRONT];
   function evolve(from, to, t) {
     const len = EVO(from, to), z = { u: looks(to), p: parts(to), mat: {}, n: to }; if (!(t < len)) return z; const a = cl(t / (len - .15)), f = mix(from, to, sm(a, .08, .95)); z.u = looks(f); z.p = parts(f); z.wt = t; z.lift = hump(t, .02, .25, .5, 1.05);
     z.u.flash = .55 * hump(t, .05, .28, .34, .9); z.u.ember = 1.2 * hump(t, 0, .18, .3, .8); z.u.lit = mix(.0, 2, sm(a, .55, 1)); z.p.quake = hump(t, .05, .15, .5, .95); z.dust = [t - .18, 26 + to * 8]; if (to > 4) z.sky = [t - .9, 60];
     return z;
   }
-  const chain = window.ordohandMesh.chain;
   // 부품의 자리
   function place(z, t, ads) { const P = z.p, put = (id, v) => { z.mat[id] ||= v; }, breath = i => .025 * Math.sin(t * 1.3 + i * .9), q = P.quake || 0; z.open = P.fing.map(v => v);
-    chain.forEach(({ J, A }, f) => { const i = ORDER.indexOf(f), o = P.fing[i], b = 1 + f * 7; let m = M4(); put(b, M4()); for (let k = 0; k < 3; k++) { const a = mix(FIST[f][k], OPEN[f][k], k ? sm(o, .0, .85) : o) + breath(f) * (.3 + o) * (k ? .7 : 1) + (P.curl?.[f] || 0) * [.6, .8, .5][k] + (P.flex || 0) * [1, .4, .2][k] * o + q * .02 * Math.sin(t * 61 + f * 2 + k); put(b + 1 + k * 2, m.clone().multiply(about(J[k], A, a / 2))); m = m.clone().multiply(about(J[k], A, a)); put(b + 2 + k * 2, m); } });
+    const o = [0, 1, 2, 3, 4].map(f => P.fing[ORDER.indexOf(f)]); bones(o, (f, k) => breath(f) * (.3 + o[f]) * (k ? .7 : 1) + (P.curl?.[f] || 0) * [.6, .8, .5][k] + (P.flex || 0) * [1, .4, .2][k] * o[f] + q * .02 * Math.sin(t * 61 + f * 2 + k), put);
     // 손바닥 위의 것들은 바닥(손바닥)에서 솟고 다시 가라앉는다
     const rise = (id, r, lean = 0) => put(id, r < .004 ? M4().makeScale(0, 0, 0) : M4().makeTranslation(q * .012 * Math.sin(t * 70 + id), .5 - .25 * (1 - Math.min(1, r)), 0).multiply(M4().makeRotationZ(lean)).multiply(M4().makeTranslation(PALM[0], 0, PALM[2])).multiply(M4().makeScale(mix(.72, 1, Math.min(1, r)), r, mix(.72, 1, Math.min(1, r)))).multiply(M4().makeTranslation(-PALM[0], -.5, -PALM[2])));
     P.up.forEach((r, i) => { if (i < 4) rise(LAMP + i, r); else for (let c = 0; c < 8; c++) rise(TOWN + c, r > .999 ? 1 : over(r, c * .075, .45 + c * .075) * (r > c * .075 ? 1 : 0)); });
