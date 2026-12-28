@@ -1618,7 +1618,7 @@ console.log('규칙 점검 통과');
   const no = (p, code) => assert.rejects(p, e => e.code === code && !!e.msg);
   const bag = { c: 300, own: { '19rifle': 1, '<b>': 1 }, ch: { iron: 1, '<b>': 1 }, eq: { rifle: 19, knife: 4 }, cs: { c2: 1, '<b>': 1 }, n: { k: 7.5, k_rifle: 3, sw: 0, k_x9: 1, w: '<b>', '<b>': 1 }, cd: 2, tt: 1e9, last: 'g1' };
   const a = await api.enter({ id: ' Hong1 ', pw: 'secret1', bag });
-  assert.strictEqual(a.id, 'hong1'); assert.deepStrictEqual(a.bag, { c: 300, own: { '19rifle': 1 }, ch: { iron: 1 }, eq: { rifle: 19 }, cs: { c2: 1 }, n: { k: 7, k_rifle: 3 }, cd: 2, tt: 1, last: 0, v: 1, so: [0, 0, 0], fu: 0, tk: 0, dr: 0, pk: 0, tg: {}, sp: {}, nw: [], ds: [], my: [] });
+  assert.strictEqual(a.id, 'hong1'); assert.deepStrictEqual(a.bag, { c: 300, own: { '19rifle': 1 }, ch: { iron: 1 }, eq: { rifle: 19 }, cs: { c2: 1 }, n: { k: 7, k_rifle: 3 }, cd: 2, tt: 1, last: 0, v: 1, so: [0, 0, 0], fu: 0, tk: 0, dr: 0, pk: 0, tg: {}, sp: {}, nw: [], wn: [], ds: [], my: [] });
   assert(!JSON.stringify([...rows]).includes('secret1') && !JSON.stringify([...rows]).includes(a.tok), '비밀번호와 열쇠를 그대로 저장하면 안 됨');
   assert(a.fresh); await no(api.enter({ id: '<b>', pw: 'secret1' }), 400); await no(api.enter({ id: 'kim', pw: '123' }), 400);
   await no(api.enter({ id: 'hong1', pw: 'wrong-pw' }), 401);
@@ -1630,6 +1630,9 @@ console.log('규칙 점검 통과');
   // 본 업데이트 소식은 계정에 남고, 그것을 모르는 옛 화면이 저장해도 지워지지 않는다
   await api.save({ tok: b.tok, bag: { n: { k: 9 }, nw: ['2026-12-25', '가', 7] } }); await api.save({ tok: b.tok, bag: { n: { k: 9 } } });
   assert.deepStrictEqual((await api.me({ tok: b.tok })).bag.nw, ['2026-12-25', '가']);
+  // 획득 화면을 본 상품도 계정에 남고, 모르는 기기가 저장해도 줄지 않는다
+  for (const wn of [['83sniper', '<b>', 7], ['66knife', '83sniper'], [], undefined]) await api.save({ tok: b.tok, bag: { n: { k: 9 }, wn } });
+  assert.deepStrictEqual((await api.me({ tok: b.tok })).bag.wn, ['83sniper', '66knife']);
   { // 상점: 값이 맞게 빠지고, 못 사는 것은 그대로다. 한꺼번에 눌러도 가진 코어만큼만
     const buy = d => api.shop({ tok: b.tok, ...d }), row = rows.get('hong1'); await no(api.shop({ op: 'draw' }), 401);
     for (const d of [{}, { op: '__proto__' }, { op: 'draw', n: 10 }, { op: 'char', id: 'bolt' }, { op: 'char', id: 'iron' }, { op: 'char', id: 'toString' }, { op: 'char', id: 'grav' }, { op: 'card', tab: 'c', k: 2 }, { op: 'card', tab: 'c', k: 201 }, { op: 'card', tab: 'c', k: 'constructor' }, { op: 'card', tab: 't', k: 201 }, { op: 'card', tab: 'c', k: 102 }]) await no(buy(d), 400);

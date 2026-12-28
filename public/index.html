@@ -5763,7 +5763,7 @@ function showBio(id) {
 }
 const lobbyPanel=$('panel');
 // ---- 무기고: 코어, 뽑기, 스킨 장착, 산 캐릭터. 로그인했으면 코어와 가진 것은 서버가 정하고 여기에는 보여 줄 사본만 둔다. 아니면 이 브라우저(localStorage)에 둔다 ----
-const bag = { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0, dr: 0, tg: {}, pk: 0, nw: [], ds: [], my: [] }; // my: 나만의 상점(myShop), nw: 본 업데이트 소식(newsUI), ds: 오늘의 상점에서 산 것(dealsOf), cs: 산 카드와 칭호('c2', 't5'), cd와 tt: 끼운 카드와 칭호, n: 도전 과제에서 센 것
+const bag = { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0, dr: 0, tg: {}, pk: 0, nw: [], wn: [], ds: [], my: [] }; // my: 나만의 상점(myShop), nw: 본 업데이트 소식(newsUI), wn: 획득 화면을 본 상품(showWon), ds: 오늘의 상점에서 산 것(dealsOf), cs: 산 카드와 칭호('c2', 't5'), cd와 tt: 끼운 카드와 칭호, n: 도전 과제에서 센 것
 const owned = id => FREE_CHARS.includes(id) || !!bag.ch[id];
 const taken = id => S?.my?.t != null && S.roster.some(o => o.t === S.my.t && o.id !== myId && o.c === id); // 같은 팀이 이미 고른 캐릭터
 const banning = () => S?.ph === 'lobby' && S.mm?.at === 1 && !S.mm.st && S.my?.t != null, banned = id => !!S?.mm?.ban?.includes(id); // 빠른 매칭의 밴 차례, 막힌 캐릭터
@@ -5786,7 +5786,7 @@ const whoAmI = () => acct ? acct.id : dev;
 const bagKey = () => acct ? 'bag:' + acct.id : 'bag';
 let gaveBack = 0; // 이번에 없앤 스킨을 코어로 돌려받은 수. 무기고에 알린다
 let ctDirty = false; // bag.n에 아직 저장하지 않은 것이 있나
-const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, ch: b.ch || {}, eq: b.eq || {}, cs: b.cs || {}, n: ctDirty ? bag.n : b.n || {}, cd: b.cd || 1, tt: b.tt || 1, last: b.last || 0, fu: b.fu || 0, tk: b.tk || 0, dr: b.dr || 0, tg: b.tg || {}, pk: b.pk || 0, nw: b.nw || [], ds: b.ds || [], my: myClean(b.my) }); const n = takeBack(bag); if (n) { gaveBack = n; store(bagKey(), bag); } for (const w in bag.eq) if (!skinLive(bag.eq[w])) delete bag.eq[w]; }, ownList = () => Object.keys(bag.own).filter(skinLive), saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
+const loadBag = () => { const b = store(bagKey()); if (b && typeof b === 'object') Object.assign(bag, { c: Math.max(0, Math.floor(+b.c) || 0), own: b.own || {}, ch: b.ch || {}, eq: b.eq || {}, cs: b.cs || {}, n: ctDirty ? bag.n : b.n || {}, cd: b.cd || 1, tt: b.tt || 1, last: b.last || 0, fu: b.fu || 0, tk: b.tk || 0, dr: b.dr || 0, tg: b.tg || {}, pk: b.pk || 0, nw: b.nw || [], wn: b.wn || [], ds: b.ds || [], my: myClean(b.my) }); const n = takeBack(bag); if (n) { gaveBack = n; store(bagKey(), bag); } for (const w in bag.eq) if (!skinLive(bag.eq[w])) delete bag.eq[w]; }, ownList = () => Object.keys(bag.own).filter(skinLive), saveBag = () => { store(bagKey(), bag); pushBag(); }; // 창을 둘 열어도 어긋나지 않게 바꾸기 직전에 다시 읽는다
 loadBag();
 const dev = store('dev') || Math.random().toString(36).slice(2) + Date.now().toString(36); store('dev', dev); // 이 브라우저의 번호: 창 둘로 양 팀에 들어가면 서버가 한 사람으로 센다
 const sendSkins = () => { send({ t: 'skin', eq: bag.eq, cd: bag.cd, tt: bag.tt, rq: bag.n.rq }); if (!local && !gs) send({ t: 'acct', tok: acct && acct.tok, dev }); }; // 로그인한 사람은 누구인지도 알려야 전적이 계정에 쌓인다
@@ -5902,9 +5902,9 @@ function setWon(ks) {
   store(bagKey(), bag); wonNew = true; if (lobbyPanel.dataset.view === 'armory') armoryUI(); if (lobbyPanel.dataset.view === 'card') profUI();
 }
 const wonList = () => Object.keys(bag.own).filter(k => SKINS[parseInt(k) - 1]?.cup);
-function showWon() {
-  if (ADMIN || pull || spec || S.my?.t != null && S.ph !== 'lobby' || $('pick').open || $('news').open || document.querySelector('.scene, .trailer') || $('reveal').classList.contains('open')) return; wonNew = false; if (!acct) return;
-  const key = 'won:' + acct.id, seen = store(key) || [], got = wonList().filter(k => !seen.includes(k) && (!SKINS[parseInt(k) - 1].ask || k.endsWith('rifle'))).flatMap(k => [{ k: parseInt(k), w: k.replace(/^\d+/, '') }, ...Object.keys(CARDS).filter(c => CARDS[c].prize === k).map(c => ({ cd: +c }))]); store(key, wonList()); if (!got.length) return;
+function showWon() { // 상품 하나는 한 사람에게 한 번만 뜬다. 본 것은 계정(bag.wn)에 적어 다른 기기에서도, 브라우저 기록이 지워져도 다시 안 뜬다. 그래서 계정을 다 읽은 뒤(newsOk)에 본다
+  if (!newsOk || ADMIN || pull || spec || S.my?.t != null && S.ph !== 'lobby' || $('pick').open || $('news').open || document.querySelector('.scene, .trailer') || $('reveal').classList.contains('open')) return; wonNew = false; if (!acct) return;
+  loadBag(); const key = 'won:' + acct.id, seen = [...new Set([...bag.wn, ...store(key) || [], ...Object.entries(bag.eq).map(([w, k]) => k + kin(w))])], got = wonList().filter(k => !seen.includes(k) && (!SKINS[parseInt(k) - 1].ask || k.endsWith('rifle'))).flatMap(k => [{ k: parseInt(k), w: k.replace(/^\d+/, '') }, ...Object.keys(CARDS).filter(c => CARDS[c].prize === k).map(c => ({ cd: +c }))]); const saw = [...new Set([...bag.wn, ...wonList()])]; store(key, saw); if (saw.length > bag.wn.length) { bag.wn = saw; saveBag(); } if (!got.length) return; // 끼운 적이 있는 총도 본 것으로 친다
   const words = Object.keys(TITLES).filter(t => got.some(g => g.k && TITLES[t].prize === g.k + g.w)).map(Number); wonQ.push(...words.map(t => TITLES[t])); // 칭호는 상품 화면을 닫으면 알림으로 뜬다. 우승 칭호가 뒤라 모두 장착하면 그것을 낀다
   startPull(got, () => showGot(got, got.length, got.length + words.length > 1 ? '모두 장착' : '장착', false, () => { loadBag(); for (const g of got) if (g.cd) { if (cardGot('c', g.cd, cardStat()) && !(bag.cd === 301 && g.cd === 302)) bag.cd = g.cd; } else if (bag.own[g.k + g.w]) putOn(bag, g.w, g.k); for (const t of words) if (cardGot('t', t, cardStat())) bag.tt = t; saveBag(); sendSkins(); $('reveal').classList.remove('open'); photoJobs.length = 0; armoryUI(); }));
 }
@@ -6067,7 +6067,7 @@ async function pushBag() { // 끼운 것과 도전 과제가 바뀔 때마다 �
   }
   pushing = false;
 }
-function setBag(b) { peek = null; ctDirty = false; lastSig = ''; Object.assign(bag, { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0, dr: 0, tg: {}, pk: 0, nw: [], ds: [], my: [] }, b); if (b) store(bagKey(), bag); else loadBag(); rec = rk = null; $('rankS').querySelector('[data-by=map]')?.remove(); if (rankBy === 'map') rankBy = 'rr'; recUI(); loadRec(); quest = null; loadQuest(); passV = null; passSn = undefined; loadPass(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); if (lobbyPanel.dataset.view === 'deals') dealUI(); if (lobbyPanel.dataset.view === 'mart') openView('mart'); else martUI(); storyUI(); tutEnd(); tutClaim(); }
+function setBag(b) { peek = null; ctDirty = false; lastSig = ''; Object.assign(bag, { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0, dr: 0, tg: {}, pk: 0, nw: [], wn: [], ds: [], my: [] }, b); if (b) store(bagKey(), bag); else loadBag(); rec = rk = null; $('rankS').querySelector('[data-by=map]')?.remove(); if (rankBy === 'map') rankBy = 'rr'; recUI(); loadRec(); quest = null; loadQuest(); passV = null; passSn = undefined; loadPass(); sendSkins(); photoJobs.length = 0; if (lobbyPanel.dataset.view === 'armory') armoryUI(); else giftUI(); if (lobbyPanel.dataset.view === 'deals') dealUI(); if (lobbyPanel.dataset.view === 'mart') openView('mart'); else martUI(); storyUI(); tutEnd(); tutClaim(); }
 // ---- 전적과 순위: 서버가 센 값을 받아 보여 주기만 한다 ----
 // 랭크: 빠른 매칭에서만 오르내린다(match.js, rules.js의 ranked). 1000점에서 시작하고 800점 아래로는 안 내려간다. 50점마다 한 칸, 마스터는 칸이 없다
 const RANKS = [['브론즈', '#d79a6a'], ['실버', '#c3d2dc'], ['골드', '#ffd166'], ['플래티넘', '#5fe3d0'], ['다이아', '#93a9ff'], ['마스터', '#ff7f9c']], TIER0 = 800, TIER1 = 50;
@@ -6500,7 +6500,7 @@ $('mineOut').onclick = async () => {
 };
 let meDone; if (!gs && !new URLSearchParams(location.search).get('admin')) meDone = api('me', { tok: acct && acct.tok, bag: acct?.up ? bag : undefined }).then(r => {
   if (!r.on) return; acctUI(); if (local) social();
-  if (!acct) { if (!seeking && !room.startsWith('p-m')) openLogin(); } else if (acct.up) { const { c, own, ch, cs, fu, tk, dr, tg, pk, ds, nw = [] } = r.bag, [d = ''] = nw, [e = ''] = bag.nw; gotBag({ c, own, ch, cs, fu, tk, dr, tg, pk, ds, nw: d > e || d === e && nw.length > bag.nw.length ? nw : bag.nw }); pushBag(); loadRec(); loadQuest(); loadPass(); tutClaim(); } else setBag(r.bag);
+  if (!acct) { if (!seeking && !room.startsWith('p-m')) openLogin(); } else if (acct.up) { const { c, own, ch, cs, fu, tk, dr, tg, pk, ds, nw = [], wn = [] } = r.bag, [d = ''] = nw, [e = ''] = bag.nw; gotBag({ c, own, ch, cs, fu, tk, dr, tg, pk, ds, nw: d > e || d === e && nw.length > bag.nw.length ? nw : bag.nw, wn: [...new Set([...bag.wn, ...wn])] }); pushBag(); loadRec(); loadQuest(); loadPass(); tutClaim(); } else setBag(r.bag);
 }).catch(e => { if (e.code === 401) signOut(e.message); else if (e.code === 503) { acctUI(); if (acct && acct.up) pushBag(); } }).finally(() => { newsOk = true; });
 // 업데이트 내역(글은 news.js): 들어와서 로그인까지 마치면 아직 안 본 소식만 뜬다. 소식 하나는 한 사람에게 한 번만 저절로 뜬다. 본 것은 계정(bag.nw)에 적어 다른 기기에서도 다시 안 뜨고, 로그인하지 않은 사람은 브라우저에 적는다
 let newsOk = gs, newsFor = null; // 로그인 확인이 끝났나, 이미 살펴본 아이디
