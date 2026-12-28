@@ -6470,7 +6470,7 @@ const HOOK={stars:()=>gs||local&&!/[?&]solo=1/.test(location.search)?null:(loadB
 $('storyPlay').onclick=SEASON.trailer;if(!SEASON.trailer)$('storyPlay').remove();
 function bookUI(){loadBag();$('bookBtn').querySelector('small').textContent=SECRETS.total().join('/');}
 $('bookBtn').onclick=()=>{loadBag();SECRETS.book($('secretBook'));};$('secretBook').querySelector('header button').onclick=()=>$('secretBook').close();
-// 다음 시즌 예고편 첫 공개: PREMIERE(시즌 3, 4는 PREMIERE3, PREMIERE4)부터 그 시즌이 열릴 때까지, 첫 화면보다 먼저 계정마다 한 번 튼다(bag.n.pv, 시즌 3부터 pv3, pv4). 건너뛸 수 없고, 끝까지 봐야 본 것으로 적는다. 로그인하지 않은 사람은 로그인 창이 닫힌 바로 뒤에 튼다
+// 다음 시즌 예고편 첫 공개: PREMIERE(시즌 3, 4는 PREMIERE3, PREMIERE4)부터 그 시즌이 열릴 때까지, 첫 화면보다 먼저 계정마다 한 번 튼다(bag.n.pv, 시즌 3부터 pv3, pv4). 끝까지 보거나 건너뛰면 본 것으로 적는다. 로그인하지 않은 사람은 로그인 창이 닫힌 바로 뒤에 튼다
 // 방 주소로 온 사람(대회 방, 중계, 초대, 매칭), 관리자, 혼자 하기, 하던 자리로 돌아온 사람은 막지 않는다. 내 컴퓨터에서는 ?premiere=2~4로 미리 본다
 let debut = false; const PN = premiereOn(Date.now()), PV = PN > 2 ? 'pv' + PN : 'pv', nextTrailer = PN && !local && new Promise((ok, no) => { const s = document.createElement('script'); s.src = `season${PN}.js`; s.onload = () => { const two = window.seasonOf(window.seasonNext); two.hook(HOOK); ok(two); }; s.onerror = no; document.head.append(s); });
 if (nextTrailer) nextTrailer.catch(() => {});

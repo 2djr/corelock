@@ -264,15 +264,15 @@ async function tune() { // 앞 TAIL초를 끝의 여운에 겹쳐 두어, TAIL�
   const c = new OfflineAudioContext(2, (LOOP + TAIL) * TRATE, TRATE), g = c.createGain(); g.gain.value = .35; g.connect(c.destination); lay(band(c, g)); const b = await c.startRendering();
   for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch), n = Math.round(LOOP * TRATE); for (let i = n; i < d.length; i++) d[i] += d[i - n]; } return b;
 }
-async function trailer(_, once) { // once: 건너뛸 수 없는 첫 공개. 틀어도 되면 true가 되는 약속을 넘기면, 끝까지 봤을 때 true를 돌려준다
-  const d = $$('dialog', 'trailer'), cv = $$('canvas'), shut = $$('button', 'shut', '닫기'), wait = $$('p', '', '예고 영상을 불러오는 중'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `${SEASON.n} ${SEASON.name} 예고 영상`); cv.hidden = true; d.append(cv, wait); d.onkeydown = e => { e.stopPropagation(); if (once && e.key === 'Escape') e.preventDefault(); }; document.body.append(d);
-  if (once) { d.setAttribute('closedby', 'none'); d.oncancel = e => e.preventDefault(); once.then(ok => ok || d.close()); } else d.append(shut);
-  const snd = H.sound(); let g, raf = 0, off = false, done = false; shut.onclick = () => d.close(); d.onclose = () => { off = true; cancelAnimationFrame(raf); g?.disconnect(); pics.film?.pause?.(); d.remove(); for (const k in dim) delete dim[k]; }; d.showModal(); if (!once) shut.focus();
+async function trailer(_, once) { // once: 첫 공개. 틀어도 되면 true가 되는 약속을 넘기면, 끝까지 봤거나 건너뛰었을 때 true를 돌려준다
+  const d = $$('dialog', 'trailer'), cv = $$('canvas'), shut = $$('button', 'shut', once ? '건너뛰기' : '닫기'), wait = $$('p', '', '예고 영상을 불러오는 중'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `${SEASON.n} ${SEASON.name} 예고 영상`); cv.hidden = true; d.append(cv, wait, shut); d.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') done = true; }; document.body.append(d);
+  once?.then(ok => ok || d.close());
+  const snd = H.sound(); let g, raf = 0, off = false, done = false; shut.onclick = () => { done = true; d.close(); }; d.onclose = () => { off = true; cancelAnimationFrame(raf); g?.disconnect(); pics.film?.pause?.(); d.remove(); for (const k in dim) delete dim[k]; }; d.showModal(); d.tabIndex = -1; (once ? d : shut).focus(); // 첫 공개는 스페이스로 시작하려다 건너뛰지 않게
   const late = once && setTimeout(() => d.close(), 40000); // 그림을 못 받으면 가두지 않고 첫 화면을 보여 준다
-  await Promise.all([load(), document.fonts?.load(`900 40px ${FONT}`, '코어가 깨어났다' + SEASON.name).catch(() => {}), once]); clearTimeout(late); if (!d.open) return;
+  await Promise.all([load(), document.fonts?.load(`900 40px ${FONT}`, '코어가 깨어났다' + SEASON.name).catch(() => {}), once]); clearTimeout(late); if (!d.open) return done;
   if (once && snd && snd[0].state !== 'running') { // 브라우저는 한 번 눌러야 소리를 내 준다
     wait.textContent = '화면을 누르면 예고 영상이 시작됩니다'; await new Promise(r => { d.onclick = r; d.addEventListener('keydown', e => e.key !== 'Escape' && r()); d.addEventListener('close', r); });
-    if (!d.open) return; await Promise.race([snd[0].resume(), new Promise(r => setTimeout(r, 500))]);
+    if (d.open) await Promise.race([snd[0].resume(), new Promise(r => setTimeout(r, 500))]); if (!d.open) return done;
   }
   const k = Math.min(1.5, Math.max(.75, innerWidth * Math.min(devicePixelRatio, 1.5) / W)); cv.width = W * k; cv.height = HH * k; const x = cv.getContext('2d', { alpha: false }); x.imageSmoothingQuality = 'medium'; wait.remove(); cv.hidden = false;
   if (snd) { g = snd[0].createGain(); g.gain.value = snd[2] * .5; g.connect(snd[1]); score(snd[0], g); }
