@@ -196,7 +196,7 @@ function draw(x, t, K) {
     const k = t - 51.8; fill(INK); if (k > 0) { x.globalAlpha = cl(1 - k / .8); x.strokeStyle = GOLD; x.lineWidth = 3; x.beginPath(); x.arc(W / 2, HH / 2, 20 + k * 520, 0, 7); x.stroke(); x.globalAlpha = 1; }
   } else { // 제목
     jolt(52.6, 12, .6); bg('key', 1.1 - OUT(t, 52.6, 4) * .1, 1, .3); embers(.9, Y); const g = x.createLinearGradient(0, 0, 760, 0); g.addColorStop(0, 'rgba(12,8,26,.88)'); g.addColorStop(1, 'rgba(12,8,26,0)'); x.fillStyle = g; x.fillRect(0, 0, W, HH); flash(52.6, .6, '#fff1cf');
-    left('CORELOCK', 270, 92, 52.8, { w: 900 }); left('시즌 3  끝나지 않는 저녁', 362, 46, 53.2, { col: ICE }); left(Date.now() < Date.parse('2027-01-06T00:00:00+09:00') ? '1월 6일 시작' : '내일은 누가 데려올까', 426, 30, 53.8, { col: GOLD }); fade(56.6, 57);
+    left('CORELOCK', 270, 92, 52.8, { w: 900 }); left('시즌 3  끝나지 않는 저녁', 362, 46, 53.2, { col: ICE }); left(Date.now() < Date.parse('2027-01-05T00:00:00+09:00') ? '1월 5일 시작' : '내일은 누가 데려올까', 426, 30, 53.8, { col: GOLD }); fade(56.6, 57);
   }
 }
 const n = k => 440 * 2 ** ((k - 69) / 12);
