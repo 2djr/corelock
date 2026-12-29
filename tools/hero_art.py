@@ -42,4 +42,5 @@ def moon(d):  # 보름에서 그믐까지: 오른쪽부터 이울어 왼쪽에 �
 for cid, n, a in [('dan', '17', dict(dark=[.075, .05, .055], glow=[.5, .13, .15], band=(110, 30, 38, 170), line=(255, 74, 85, 235), ink=(255, 214, 210, 88), mark=cut)),
                   ('geumeum', '18', dict(dark=[.05, .035, .085], glow=[.3, .17, .52], band=(62, 40, 112, 170), line=(169, 123, 255, 235), ink=(222, 208, 255, 88), mark=moon))]:
     man, face = [Image.open(f'{sys.argv[1]}/{cid}-{k}.png').convert('RGB') for k in ('전신', '얼굴')]
-    out(man.resize((398, 797), Image.LANCZOS), 'full-' + cid, 90); out(face.resize((300, 480), Image.LANCZOS), n, 90); card(cid, face, **a)
+    up = 140 if cid == 'geumeum' else 40; small = Image.fromarray(np.pad(np.asarray(face)[up:], ((0, up), (0, 0), (0, 0)), 'edge'))  # 작은 칸에서 턱이 잘리지 않게 올린다. 얼굴 칸은 위쪽 280줄만 쓰니 아래는 늘려 채운다
+    out(man.resize((398, 797), Image.LANCZOS), 'full-' + cid, 90); out(small.resize((300, 480), Image.LANCZOS), n, 90); card(cid, face, **a)
