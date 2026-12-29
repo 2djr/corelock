@@ -22,7 +22,7 @@ const gunSound = (d, w, pan, k, rq = 0) => { if (!GUNS[w]) w = 'pistol'; const v
   const x = 'x_' + SKINS[k - 1]?.deco + 'shot' + (grows(k) ? rq : ''); if (SB[x]) play(x, .55 * near, pan, { rate: x === 'x_organshot' ? [1, 1.26, 1.5, 2, 1.5, 1.26][gunN % 6] : jit(.05) }); else if (s) tone(0.16 * v, s[3], s[0], s[1], s[2], pan); };
 let stepN = 0;
 const stepSound = (d, pan = 0, p = me) => { const v = Math.max(0, 1 - d / 500), k = M && M.floor(p.x, p.y, p.z) > 10 ? M.boxes ? 'step' : 'metal' : curMap === 'summit' ? 'snow' : seaIn() > 0 && Math.hypot(p.x - M.sea[0], p.y - M.sea[1]) < M.sea[2] ? 'puddle' : curMap === 'garden' ? 'grass' : 'step'; play(k + (1 + stepN++ % (k === 'step' ? 3 : 2)), 1.1 * v, pan, { rate: jit(0.07), lp: d > 260 ? 4000 : 0 }); }; // 바닥에 따라 다른 발소리: 콘크리트, 눈, 풀, 2층 철판
-const at = (name, p, far = 1400, vol = 1, o) => play(name, vol * Math.max(0, 1 - dist(me, p) / far), panOf(p), { lp: 16000 * (1 - dist(me, p) / far / 1.15), ...o }); // 그 자리에서 나는 소리
+const at = (name, p, far = 1400, vol = 1, o) => muted(p) ? null : play(name, vol * Math.max(0, 1 - dist(me, p) / far), panOf(p), { lp: 16000 * (1 - dist(me, p) / far / 1.15), ...o }); // 그 자리에서 나는 소리
 const FXS = { heal: 'heal', ping: 'ping', flash: 'flash', slowp: 'slowp', sil: 'sil', root: 'root', push: 'push', warn: 'warn', block: 'block', pull: 'pull', hvy: 'hvy', crush: 'crush', stop: 'stop', scan: 'scan' };
 function fxSound([type, x, y, r = 100, sec]) { // 스킬이 터지는 소리: 그 자리에서 모두에게 들린다
   if (sec > 3) return; // 집중 포격의 경고음은 첫 발 것만

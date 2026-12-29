@@ -70,6 +70,9 @@ const SND = {
   jbreach: [.7, 'hall', .2, 1.5, .28, k => { k.hit(0, 1, 84, .14); k.f(0, .6, .9, 494, 1.41, 2.4); k.n(0, .06, .8, 'highpass', 3600); }],
   jpenal: [.5, 'hall', .16, 1.3, .24, k => { for (let i = 0; i < 4; i++) k.f(i * .03, .14, .7, 1500 - i * 170, 1.52, 2); k.wh(0, .25, .7, 3400, 700, 1.2); k.hit(.05, .4, 140, .06); }],
   jcourt: [1.4, 'hall', .3, 1.6, .32, k => { k.hit(0, 1.4, 50, .3); k.crk(0, .5, .6, 22, 400, 2400); for (let i = 0; i < 5; i++) k.f(.04 + i * .05, .5, .5, 330 + i * 82, 1.5, 1.6); k.pad(.1, 1.1, .6, [147, 220, 294], .1, 1800); }],
+  tbeat: [.4, 'room', .12, 1.3, .2, k => { k.hit(0, .9, 110, .06); k.f(0, .24, .8, 880, 2.01, 1.2); k.wh(0, .2, .8, 900, 3600, 1.2, -.5, .5); k.n(0, .04, .5, 'highpass', 5200); }], // 템포: 박자 걸음, 놓친 박자, 채찍에 맞음
+  tmiss: [.35, 'room', .08, 1, .16, k => { k.f(0, .2, .7, 311, 1.41, 1.6); k.f(.08, .22, .7, 233, 1.41, 1.6); }],
+  thit: [.6, 'hall', .16, 1.5, .26, k => { k.n(0, .05, 1, 'bandpass', 3800, 1400, 1.2, .001); k.hit(0, .9, 96, .07); k.zap(.01, .22, .7, 9); }],
   jgavel: [1.3, 'hall', .34, 1.7, .32, k => { for (const t of [0, .32]) { k.hit(t, 1.1, 96, .08); k.n(t, .03, 1, 'bandpass', 1300, 700, 1.2, .001); k.f(t, .5, .6, 220, 1.5, 3); } k.bell(.4, .6, [392, 587], .5, .06); }],
   gwalk: [.9, 'hall', .3, 1.4, .3, k => { k.wh(0, .4, 1, 240, 1500, 1, .6, -.6); k.o(0, .5, .6, 70, 150, 'sine', .04); k.pad(.1, .7, .4, [139, 208, 277], .06, 1200); }], // 그믐: 그림자에서 나옴, 모습이 풀림, 그림자가 흩어짐, 그림자의 총, 기사가 칼을 듦, 기사가 일어섬
   gmask: [.7, 'hall', .24, 1.2, .28, k => { k.crk(0, .35, .7, 18, 1200, 5200); k.wh(0, .4, .9, 1900, 300, 1); k.o(.02, .4, .4, 440, 208, 'triangle', .01); }],
@@ -398,6 +401,10 @@ const CASTS = {
     k => { k.hit(0, 1.1, 66, .3); k.f(0, 1.1, .6, 440, 1.5, 1.2); k.f(.08, 1, .5, 660, 1.5, 1.2); k.crk(.02, .3, .4, 14, 700, 3000); },
     k => { k.bell(0, .7, [784, 1175], .2, .08); k.pad(0, 1, .5, [196, 294, 392], .08, 2400); k.wh(0, .4, .5, 500, 2400, 1.2, .5, -.5); },
     k => { k.hit(0, 1.4, 52, .4); k.pad(0, 1.8, .9, [98, 147, 196, 294], .2, 1700); k.bell(.1, .7, [392, 587, 784], .5, .1); for (let i = 0; i < 6; i++) k.f(.25 + i * .07, .2, .4, 1200 + (i % 2) * 300, 1.52, 2); k.rum(0, 1.3, .7, 130, .2); }],
+  tempo: [k => { k.hit(0, 1, 110, .07); k.f(0, .24, .8, 880, 2.01, 1.2); k.wh(0, .25, .9, 900, 3600, 1.2, -.6, .6); k.n(0, .04, .5, 'highpass', 5200); },
+    k => { k.pad(0, 1, .5, [440, 554, 659], .06, 3200); k.wh(0, .7, .7, 3200, 500, 1.4, .7, -.7); k.f(.02, .8, .5, 1319, 2.01, .8); k.hit(0, .5, 90, .1); },
+    k => { k.pad(0, .5, .8, [220, 277, 330], .02, 2600); k.wh(.1, .5, .9, 4200, 120, 1.6); k.hit(.45, .6, 58, .12); },
+    k => { for (const [i, t] of [0, .25, .5, .75].entries()) { k.hit(t, .9, 96, .07); k.n(t + .125, .04, .5, 'highpass', 6000); k.f(t, .2, .5, 440 * [1, 1.19, 1.33, 1.5][i], 2.01, 1.2); } k.pad(0, 1.7, .7, [110, 165, 220, 277], .4, 2600); k.wh(.4, .9, .9, 300, 5200, 1.2, -.7, .7); k.hit(1, 1.4, 52, .3); k.zap(1, .5, .7, 14); }],
   ordo: [k => { k.pad(0, .8, .6, [98, 147, 196], .3, 900); k.wh(0, .8, .7, 300, 1500, 2); for (let i = 0; i < 4; i++) k.f(i * .2, .3, .35, 392 - i * 40, 2.76, 1.4); k.hit(.8, 1.5, 52, .45); k.f(.8, .8, .6, 82, 1.52, 4); k.crk(.81, .4, .6, 20, 500, 2600); k.rum(.8, .7, .9, 150, .01); }, // 문양이 조이다가 내리누름
     k => { k.hit(0, .7, 110, .12); k.f(0, 1.2, .6, 523, 2.01, 1.1); k.f(.06, 1.1, .4, 784, 2.01, .9, .4); k.pad(0, 1.4, .5, [131, 196, 262, 392], .08, 1900); k.wh(0, .5, .6, 400, 2600, 1.4, -.6, .6); },
     k => { k.wh(0, .45, 1, 3200, 260, 1.2, -.7, .7); k.pad(0, .5, .4, [233, 247, 311], .2, 1600); for (let i = 0; i < 9; i++) k.n(.06 + i * .045, .04, .6 - i * .04, 'bandpass', 3600 - i * 260, 1500, 2, .004, i % 2 ? .5 : -.5); k.f(.4, .9, .5, 330, 1.41, 2.2); k.o(.4, .7, .4, 660, 165, 'sine', .004); },
@@ -540,7 +547,7 @@ let baking = Promise.resolve(); // 한 번에 하나씩: 여러 스킨이 모여
 const bakeApex = (deco, all = 1) => { for (const n in SND) if (ac && n.startsWith('x_' + deco) && (all || !/show\d?$/.test(n)) && !(n in SB)) { SB[n] = null; baking = baking.then(() => bakeSoft(n)).catch(() => {}); } return baking; }; // all 0: 남의 스킨은 둘러보기 소리를 굽지 않는다
 let voices = 0, showing, hushT = 0; // hushT: 이때까지 로비 음악을 줄인다
 const sndKind = n => /^[ghf]_|^(whiz|rico|hit|head|kill|hurt|armor|death|heart|knife|stab|draw|blade|magout|magin|slide|shell|pump|bolt|pickup)$/.test(n) ? 'gun' : /^((step|snow|grass|metal|puddle)\d|jump|land)$/.test(n) ? 'step' : /^x_|^(chime|reveal|roar|finhit)$/.test(n) ? 'skin'
-  : /^c_|^(boom|flash|blind|heal|ping|slowp|root|sil|push|block|warn|pull|crush|hvy|stop|scan|chain|tele|smoke|burn|ice|wall|crash|grav|ward|trap|place|s(buoy|pop|dive|breath|tide|drain)|m(dig|up|crack|fall|rise|roll)|h(lace|snip|knock|door|hold|tick|song|turn|seen)|z(hang|thaw|owe|pay|free|last|shut|link|swap|cut)|f(yank|warn|bite)|g(step|claw|hit|roar|walk|mask|pop|shot|blade|rise)|d(parry|slit|dash|sheath)|k(moon|break|load|sling)|j(weigh|breach|penal|court|gavel)|o(dome|kneel|wake|fall))$/.test(n) ? 'skill' : 'info'; // 소리 설정의 갈래. 새 소리는 여기에도 넣는다(없으면 장치·알림)
+  : /^c_|^(boom|flash|blind|heal|ping|slowp|root|sil|push|block|warn|pull|crush|hvy|stop|scan|chain|tele|smoke|burn|ice|wall|crash|grav|ward|trap|place|s(buoy|pop|dive|breath|tide|drain)|m(dig|up|crack|fall|rise|roll)|h(lace|snip|knock|door|hold|tick|song|turn|seen)|z(hang|thaw|owe|pay|free|last|shut|link|swap|cut)|f(yank|warn|bite)|g(step|claw|hit|roar|walk|mask|pop|shot|blade|rise)|d(parry|slit|dash|sheath)|k(moon|break|load|sling)|j(weigh|breach|penal|court|gavel)|t(beat|miss|hit)|o(dome|kneel|wake|fall))$/.test(n) ? 'skill' : 'info'; // 소리 설정의 갈래. 새 소리는 여기에도 넣는다(없으면 장치·알림)
 const loud = kind => OPT.vol * OPT[kind];
 function play(name, v = 1, pan = 0, o = {}) { // o: rate 빠르기, lp 먹먹함, at 몇 초 뒤, from 몇 초 자리부터. 돌려주는 stop()으로 끊는다
   v *= loud(sndKind(name)); if (!ac || !SB[name] || !(v >= 0.01) || voices > (pan || o.lp ? 30 : 60)) return null;
