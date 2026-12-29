@@ -4,7 +4,7 @@ const SAGA3D = { // 바닥의 길, 갈 곳의 빛기둥, 지킬 범위
   beam: (x, y, c) => { const m = addM(colGeo, scanTex, c, .4); m.material.map.offset.y = -performance.now() / 1500; m.scale.set(20, 150, 20); m.position.set(x, M.floor(x, y, 0), y); dyn.add(m); const r = addM(flatGeo, ringTex, c, .8); r.scale.setScalar(34); r.position.set(x, M.floor(x, y, 0) + 1.2, y); dyn.add(r); },
   ring: (x, y, r, c) => { const m = addM(flatGeo, ringTex, c, .45); m.scale.setScalar(r); m.position.set(x, M.floor(x, y, 0) + 1.4, y); dyn.add(m); },
 };
-if (SAGA) saga = window.saga.play(SAGA, { s: local.s, season: SEASON, $, me, keys, mouse, touch: TOUCH, S: () => S, id: () => myId, name: id => CHARS[id].name, face: artwork, sites: () => SITES, store, play, menu: () => $('menu').open, free: freeMouse, grab: () => { audio(); grab({ target: cv }); }, out: goOut, count: () => { loadBag(); return bag.n; }, save: (k, v) => { loadBag(); bag.n[k] = v; saveBag(); } });
+if (SAGA) saga = window.saga.play(SAGA, { s: local.s, season: SEASON, $, me, keys, mouse, touch: TOUCH, S: () => S, id: () => myId, name: id => CHARS[id].name, face: artwork, sites: () => SITES, store, play, menu: () => $('menu').open, free: freeMouse, grab: () => { audio(); grab({ target: cv }); }, out: goOut, count: () => { loadBag(); return bag.n; }, save: (k, v) => { loadBag(); bag.n[k] = v; saveBag(); }, gift: () => storyDone(bag) && !storyGot(bag) });
 
 // 방 이름: 웹 앱 주소 뒤에 ?room=이름, 관리자 화면: ?admin=1
 function boot(q) {

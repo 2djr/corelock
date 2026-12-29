@@ -6,7 +6,7 @@ function openView(name,back){
   if(name!=='den')DEN.close(); if(name!=='mart')MART.close(); martTurn=myTurn(); if(name==='mart'&&!martTurn)name='deals';
   lobbyPanel.dataset.view=name;
   if(name==='room'||name==='draft')$(name==='room'?'stage':'draft').prepend(selection);
-  if(name==='armory'){look.k=(gradWait()?SKINS.findIndex(s=>s.ask)+1:giftLeft())||look.k;armoryUI();} if(name==='deals'){loadBag();skinSure='';dealUI();} if(name==='mart'){loadBag();skinSure='';MART.open();martUI();} if(name==='mine')mineUI(); if(name==='card')profUI(true); if(name==='rank')rankUI(); if(name==='paper')paperUI(); if(name==='social')socShow(); if(name==='quest')loadQuest(); if(name==='pass')loadPass(); if(name==='story'){SEASON.story($('storyL'));bookUI();} if(name==='home'){storyUI();giftUI();tutClaim();if(acct&&Date.now()>questEnd)loadQuest();}
+  if(name==='armory'){look.k=(gradWait()?SKINS.findIndex(s=>s.ask)+1:giftLeft())||look.k;armoryUI();} if(name==='deals'){loadBag();skinSure='';dealUI();} if(name==='mart'){loadBag();skinSure='';MART.open();martUI();} if(name==='mine')mineUI(); if(name==='card')profUI(true); if(name==='rank')rankUI(); if(name==='paper')paperUI(); if(name==='social')socShow(); if(name==='quest')loadQuest(); if(name==='pass')loadPass(); if(name==='story'){SEASON.story($('storyL'));bookUI();storyUI();} if(name==='home'){storyUI();giftUI();tutClaim();if(acct&&Date.now()>questEnd)loadQuest();}
   for(const b of $('bar').querySelectorAll('[data-go]')) b.classList.toggle('active',b.dataset.go===(name==='mart'?'deals':name));
   $('acct').classList.toggle('active',name==='mine');
   if(name!=='home'&&callEnd===Infinity){callEnd=0;callUI();} // 새 아이디 안내는 첫 화면에만 (내 페이지에도 같은 글이 있다)
@@ -31,8 +31,19 @@ $('login').addEventListener('close', () => premiere());
 { const at = [S2AT, S3AT, S4AT, S5AT][SN - 1], tick = () => { const s = Math.max(0, Math.ceil((at - Date.now()) / 1000)), two = n => String(n % 60 | 0).padStart(2, '0'); $('till').lastChild.textContent = `${s / 86400 | 0}일 ${two(s / 3600 % 24)}:${two(s / 60)}:${two(s)}`; }; // 다음 시즌까지 남은 시간
   const small = matchMedia('(max-width:850px),(max-height:500px)'), put = () => small.matches ? $('seasonEye').append($('till')) : $('home').querySelector('.featured').prepend($('till')); // 휴대폰에서는 아래 상자가 화면 밖이라 맨 윗줄에 둔다
   if (at) { $('till').firstChild.textContent = `시즌 ${SN + 1}까지`; $('till').hidden = false; put(); small.onchange = put; tick(); setInterval(tick, 1000); } }
-function storyUI(){loadBag();const i=window.saga.EPS.findIndex((_,k)=>!bag.n?.[window.saga.key(k)]);$('storyHome').querySelector('small').textContent=i<0?'여섯 화 모두 깸':i?i+1+'화 이어 하기':'혼자서 1화부터';}
-$('storyHome').onclick=()=>{openView('story');[...$('storyL').querySelectorAll('.go:enabled')].at(-1)?.scrollIntoView({block:'center'});}; // 다음 시즌에는 플레이할 화가 목록 아래쪽에 있다
+function storyUI(){loadBag();const i=window.saga.EPS.findIndex((_,k)=>!bag.n?.[window.saga.key(k)]);$('storyHome').querySelector('small').textContent=i<0?storyGot(bag)?'여섯 화 모두 깸':'받을 보상이 있어요':i?i+1+'화 이어 하기':'깨면 초월 스킨 선택권';
+  // 여섯 화를 모두 깬 보상: 계정마다 한 번. 이미 깬 사람도 여기서 받는다
+  const n=window.saga.EPS.filter((_,k)=>bag.n?.[window.saga.key(k)]).length,got=!!acct&&storyGot(bag),b=$('storyGiftB');$('storyGift').classList.toggle('can',i<0&&!got);
+  $('storyGiftT').textContent=got?'보상을 받았습니다':i<0?'여섯 화를 모두 깼습니다':`여섯 화를 모두 깨면 받습니다 · ${n} / 6화`;
+  $('storyGift').querySelector('ul').replaceChildren(...[[`스킨 선택권 ${STORY_GIFT.skin}장`,'초월까지 원하는 총 스킨'],[`캐릭터 선택권 ${STORY_GIFT.char}장`,'원하는 캐릭터'],[`스킨 뽑기 ${STORY_GIFT.draw}번`,'무기고에서 무료로']].map(([a,c])=>{const l=document.createElement('li'),s=document.createElement('small');s.textContent=c;l.append(a,s);return l;}));
+  b.textContent=!acct?'로그인하기':got?'스킨 고르러 가기':'보상 받기';b.hidden=acct?got?!chooseLeft(bag):i>=0:$('acct').hidden;
+  b.onclick=!acct?openLogin:got?()=>{openView('armory');look.k=SKINS.findIndex((s,k)=>s.t===5&&canChoose(bag,k+1,kin(look.w)))+1||look.k;armoryUI();}:storyClaim;}
+async function storyClaim(){ // 방금 깬 기록이 서버에 먼저 올라가 있어야 준다
+  const a=acct,b=$('storyGiftB');b.disabled=true;
+  try{loadBag();await api('save',{tok:a.tok,bag});if(acct===a&&await buy({op:'story'})){play('coins');call1('스킨 선택권 2장, 캐릭터 선택권 2장, 스킨 뽑기 10번을 받았습니다.');}}
+  catch(e){if(e.code===401&&acct===a)signOut(e.message);else call1(e.code?e.message:'서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.');}
+  b.disabled=false;storyUI();giftUI();}
+$('storyHome').onclick=()=>{openView('story');if(storyDone(bag)&&!storyGot(bag))return;[...$('storyL').querySelectorAll('.go:enabled')].at(-1)?.scrollIntoView({block:'center'});}; // 다음 시즌에는 플레이할 화가 목록 아래쪽에 있다
 $('enter').onclick=()=>openView(local?'draft':S&&inRoom()?'room':'play');
 $('modeBtn').textContent=local||gs?'조작 안내':'AI 연습전';
 $('modeBtn').onclick=()=>{if(local||gs)openView('guide');else $('tosolo').click();};

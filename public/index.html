@@ -158,7 +158,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <div class="way"><h3>대회</h3><p>참가 코드는 602입니다. 관리자가 대회를 열면 들어갈 수 있습니다.</p><button class="cta sub" id="pmain">대회방 들어가기</button></div>
 <div class="way" id="solohint"><h3>AI 연습전</h3><p>혼자서 AI와 2 대 2로 연습합니다.</p><a id="tosolo" class="cta sub" href="?solo=1">연습하기</a></div>
 <div class="way" id="fastW"><h3>빠른 모드 <small>5분</small></h3><p>쓰러져도 바로 살아나는 5분 난전과 총 릴레이입니다. 친구와 할 때는 대기방에서 고릅니다.</p><a class="cta sub" href="?solo=1&mode=dm">AI와 바로 하기</a></div>
-<div class="way" id="storyW"><h3>스토리 모드</h3><p>시즌 1 「깨어난 코어」 여섯 화를 혼자 플레이합니다.</p><button class="cta sub" data-go="story">이야기 고르기</button></div>
+<div class="way" id="storyW"><h3>스토리 모드</h3><p>시즌 1 「깨어난 코어」 여섯 화를 혼자 플레이합니다. 모두 깨면 초월까지 고르는 스킨 선택권 2장과 캐릭터 선택권 2장, 스킨 뽑기 10번을 받습니다.</p><button class="cta sub" data-go="story">이야기 고르기</button></div>
 <div class="way" id="tutW"><h3>튜토리얼</h3><p>이동부터 장치 해체까지 아홉 단계를 하나씩 해 봅니다.<span id="tutGift"></span></p><button class="cta sub" data-tut>튜토리얼 하기</button></div>
 <div class="way"><h3>캐릭터 연습장</h3><p>전용 맵에서 총 반동을 잡고 스킬을 마음껏 써 봅니다.</p><a class="cta sub" data-lab href="?solo=1&lab=1">연습장 가기</a></div>
 </div></section>
@@ -182,7 +182,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <div class="draw"><div><b id="coreN"></b><small>경기에서 이기면 100, AI 상대는 20</small></div><button class="cta tk" id="tick2"></button><button class="cta tk" id="tick3"></button><button class="cta tk" id="tick4"></button><button class="cta tk" id="tick5"></button><button class="cta" id="draw1"></button><button class="cta" id="draw10"></button></div></div>
 <p id="backP" role="status" hidden></p><div class="gift" id="gift" hidden><canvas id="giftPic"></canvas><div><small>한정판 신화 스킨</small><b id="giftName"></b><p id="giftDesc"></p></div><button class="cta" id="claim">무료로 받기</button></div>
 <div class="racks"><div id="lines"></div>
-<div class="show"><div id="gunView"></div><div id="steps" role="group" aria-label="단계와 마무리 미리 보기" hidden></div><div class="plate"><div><b id="gunName"></b><p id="gunDesc"></p></div><button id="send" hidden>친구에게 선물</button><button id="wear"></button></div><div id="pair" role="group" aria-label="같은 종류의 두 총" hidden></div><div id="gradBox" hidden></div><div id="gunRow"></div></div></div>
+<div class="show"><div id="gunView"></div><div id="steps" role="group" aria-label="단계와 마무리 미리 보기" hidden></div><div class="plate"><div><b id="gunName"></b><p id="gunDesc"></p></div><button id="send" hidden>친구에게 선물</button><button id="take" hidden></button><button id="wear"></button></div><div id="pair" role="group" aria-label="같은 종류의 두 총" hidden></div><div id="gradBox" hidden></div><div id="gunRow"></div></div></div>
 <div id="odds"></div>
 </section>
 <div id="reveal" role="dialog" aria-modal="true" aria-label="뽑기 결과"><canvas id="pull"></canvas><div id="pullName"></div><button class="cta" id="pullSkip">건너뛰기</button><div id="cards"></div><div class="actions"><button class="cta" id="again"></button><button class="cta" id="revealOk">확인</button></div></div>
@@ -222,7 +222,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <div id="denTray" hidden><div id="denTabs" role="group" aria-label="꾸밀 것"></div><div id="denSlots" role="group" aria-label="자리"></div><div id="denL"></div></div></div></section>
 <div id="call" role="status" hidden></div>
 <div id="seek" hidden><span id="seekT"></span><button id="seekX">그만 찾기</button></div>
-<section id="story" class="screen"><div class="eyeline"><em></em> STORY</div><h2 id="storyT"></h2><p id="storyP"></p><div class="row"><button class="cta sub" id="storyPlay">예고 영상 보기</button><button class="cta sub" id="bookBtn">비밀 수첩<small></small></button></div><div id="storyL"></div></section>
+<section id="story" class="screen"><div class="eyeline"><em></em> STORY</div><h2 id="storyT"></h2><p id="storyP"></p><div class="row"><button class="cta sub" id="storyPlay">예고 영상 보기</button><button class="cta sub" id="bookBtn">비밀 수첩<small></small></button></div><div id="storyGift"><div><small>시즌 1 스토리 모드 보상</small><b id="storyGiftT"></b></div><ul></ul><button class="cta" id="storyGiftB"></button></div><div id="storyL"></div></section>
 <section id="options" class="screen pane"><div class="eyeline"><em></em> SETTINGS</div><h2>환경 설정</h2>  <div class="row set">조작 방식<span><button data-ctl="key">키보드 · 마우스</button><button data-ctl="touch">터치</button></span></div>
   <div class="row set">마우스 감도<span><input data-sens type="range" min="0.01" max="3" step="0.01" aria-label="마우스 감도"><input data-sens type="number" min="0.01" max="3" step="0.01" aria-label="감도 숫자로 쓰기" style="box-sizing:border-box;width:64px;padding:4px 6px;border:1px solid #8ccac566;background:#00121e;color:#ffd166;font:inherit;font-weight:700"></span></div>
   <div class="row xh" role="group" aria-label="조준점"></div>

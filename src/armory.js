@@ -85,6 +85,7 @@ function armoryFrame() {
   seat($('gunView')); const key = look.k + look.w; if (key !== shownKey) { if (shown) freeGun(shown); shown = bakeGun(look.w, look.k); shownKey = key; lookT = t; lookI = 0; }
   const T = SKINS[look.k - 1].t, Z = grows(look.k), len = insOf(T), ins = lookI && t - lookI < len ? t - lookI : 0, hour = Z && look.fin && t - look.fin < 6.5 ? t - look.fin : 0, mo = gunMotion(look.w, T, { k: look.k, eq: Math.min(1, (t - lookT) / EQ[T]), ins: ins / len, sk: SKINS[look.k - 1].deco, ...Z && { show: 1, ev: { from: look.n0, to: look.n, t: t - look.up }, zh: hour ? { t: hour } : undefined } }); if (look.fin && !hour) look.fin = 0; moveGun(shown, look.k, t, look.w, mo); shootGun(shown, look.w, look.k, STAND, matchMedia('(prefers-reduced-motion:reduce)').matches ? .35 : Math.sin(t * .6) * .75, ins);
 }
+let takeSure = ''; // 선택권으로 받기를 한 번 누른 스킨
 let skinSure = ''; // 사기를 한 번 누른 스킨: 한 번 더 눌러야 산다
 function armoryUI() {
   const T = SKINS[look.k - 1], has = bag.own[look.k + kin(look.w)], worn = bag.eq[look.w] === look.k, two = twinOf(look.w), all = skinTotal(bag.own), left = all - ownList().length;
@@ -100,6 +101,7 @@ function armoryUI() {
   const full = has ? 0 : skinCost(look.k, kin(look.w)), cost = full && priceOf(bag, whoAmI(), look.k, kin(look.w)), short = cost - bag.c; if (!cost || short > 0 || skinSure !== look.k + look.w) skinSure = '';
   $('wear').textContent = cost ? short > 0 ? `코어 ${cost} · ${short} 부족` : skinSure ? `한 번 더 누르면 구매 · ${cost}` : cost < full ? `${myShop(bag, whoAmI()).some(o => o.open && o.k === look.k && o.w === kin(look.w) && o.cost === cost) ? '나만의' : '오늘의'} 상점 ${100 - cost / full * 100}% 할인 · 코어 ${cost}` : `코어 ${cost}으로 사기` : !has ? giftSoon(T) ? `${+T.from.slice(5, 7)}월 ${+T.from.slice(8)}일부터 획득 가능` : T.win ? until(T.till) ? `${until(T.till)} ${T.win}승` : `시즌 ${T.from ? 2 : 1} 종료` : T.ask ? !acct ? '로그인하고 요청하기' : gradSt?.st === 'ask' ? '요청함 · 허락을 기다리는 중' : '요청하기' : T.cup ? '대회 상품' : T.gift ? '아직 없음' : '뽑기로만 획득' : worn ? '장착 해제' : two && bag.eq[two] === look.k ? '이 총으로 옮겨 끼우기' : '장착'; $('wear').disabled = !has && (T.ask ? !acct || gradSt?.st === 'ask' || gradBusy : !cost || short > 0); gradUI(T); $('wear').classList.toggle('on', !!worn || !!skinSure);
   $('send').hidden = !acct || !skinCost(look.k, kin(look.w));
+  const key = look.k + look.w, free = !!acct && canChoose(bag, look.k, kin(look.w)); if (!free || takeSure !== key) takeSure = ''; $('take').hidden = !free; $('take').textContent = takeSure ? `한 번 더 누르면 ${T.n} 받기` : `선택권으로 받기 · ${chooseLeft(bag)}장`;
   $('gunRow').textContent = ''; $('steps').hidden = !grows(look.k); [...$('steps').children].forEach((b, i) => b.setAttribute('aria-pressed', i === look.n));
   for (const w of gunsOf(T)) { const b = document.createElement('button'); b.append(photo(look.k, w, true), T.as || wname(w)); b.title = sname(look.k, w); b.className = (bag.own[look.k + w] ? '' : 'lock ') + (w === kin(look.w) ? 'on ' : '') + (bag.eq[w] === look.k || bag.eq[twinOf(w)] === look.k ? 'worn' : ''); b.onclick = () => { look.w = w; photoJobs.length = 0; armoryUI(); }; $('gunRow').append(b); }
   $('pair').hidden = !two; $('pair').replaceChildren(...!two ? [] : [kin(look.w), twinOf(kin(look.w))].map(w => { const b = document.createElement('button'), k = bag.eq[w], s = document.createElement('small'); s.textContent = k ? SKINS[k - 1].n + ' 장착 중' : '기본 모습'; b.append(WEAPONS[w].name, s); b.setAttribute('aria-pressed', w === look.w); b.onclick = () => { look.w = w; photoJobs.length = 0; armoryUI(); }; return b; }));
@@ -107,7 +109,7 @@ function armoryUI() {
 const giftDone = k => SKIN_GUNS[SKINS[k - 1].pick ? 'some' : 'every'](w => bag.own[k + w]), giftLeft = () => { const k = giftOf(); return k && !giftDone(k) ? k : 0; }; // pick: 11종 가운데 하나만 받는 선물이라 하나라도 있으면 끝
 const gradWait = () => gradSt?.list?.filter(r => r.k === 'ask93').length || 0; // 관리자가 답할 요청
 function giftUI() { // 기간 안에 아직 받지 않은 선물이 있으면 무기고 위와 첫 화면에 알린다
-  const k = giftLeft(), s = SKINS[k - 1], tick = acct ? TICKETS.filter(t => hasTicket(bag, t) && tierLeft(bag.own, t).length) : []; $('gift').hidden = !k; $('armBtn').textContent = k ? s.pick ? '신년 신화 스킨 무료' : '크리스마스 신화 스킨 무료' : tick.length ? tick.map(t => TIERS[t].n).join('·') + ' 뽑기권' : freeLeft(bag) > 0 ? `무료 뽑기 ${freeLeft(bag)}번` : '총 스킨 뽑기'; $('armBtn').classList.toggle('free', !!k || !!tick.length || freeLeft(bag) > 0);
+  const k = giftLeft(), s = SKINS[k - 1], tick = acct ? TICKETS.filter(t => hasTicket(bag, t) && tierLeft(bag.own, t).length) : [], pickN = acct ? chooseLeft(bag) : 0; $('gift').hidden = !k; $('armBtn').textContent = pickN ? `스킨 선택권 ${pickN}장` : k ? s.pick ? '신년 신화 스킨 무료' : '크리스마스 신화 스킨 무료' : tick.length ? tick.map(t => TIERS[t].n).join('·') + ' 뽑기권' : freeLeft(bag) > 0 ? `무료 뽑기 ${freeLeft(bag)}번` : '총 스킨 뽑기'; $('armBtn').classList.toggle('free', !!pickN || !!k || !!tick.length || freeLeft(bag) > 0);
   if (k) { const [, m, d] = s.gift.split('-'); $('giftName').textContent = s.n; $('gift').classList.toggle('ram', !!s.pick); $('claim').textContent = s.pick ? '골라서 받기' : '무료로 받기'; $('giftDesc').textContent = `${s.pick ? '총 10종과 칼 가운데 하나를 골라 받습니다.' : '총 10종과 칼까지 모두 드립니다.'} ${+m}월 ${+d}일까지 받을 수 있고, 받은 스킨은 계속 쓸 수 있습니다.`; }
   if (gradSt?.who !== acct?.id) gradSt = null; if (GRAD_OPEN && acct && !gradSt && !gradBusy) askGrad(); if (gradWait()) $('armBtn').textContent = `졸업 요청 ${gradWait()}명`;
   return giftOf();
@@ -167,6 +169,10 @@ $('odds').append('　이미 가진 스킨과 기간 한정 스킨은 나오지 �
 $('gunView').onclick = () => { look.fin = 0; lookI = performance.now() / 1000; };
 for (let i = 0; i < 7; i++) { const b = document.createElement('button'); b.textContent = i < 6 ? i + '단계' : '마무리 보기'; b.onclick = () => { const t = performance.now() / 1000, d = SKINS[look.k - 1].deco; lookI = 0; if (i > 5) { look.fin = t; bakeApex(d); play('x_' + d + 'fin', .8); } else { look.fin = 0; look.n0 = i === look.n + 1 ? look.n : i; look.n = i; look.up = t; if (look.n0 !== i) play('x_' + d + 'up' + i, .8); } armoryUI(); }; $('steps').append(b); }
 $('wear').onclick = () => { loadBag(); if (!bag.own[look.k + kin(look.w)]) return SKINS[look.k - 1].ask ? askGrad('ask') : buySkin(look.k, look.w); if (bag.eq[look.w] === look.k) delete bag.eq[look.w]; else putOn(bag, look.w, look.k); saveBag(); sendSkins(); photoJobs.length = 0; armoryUI(); };
+$('take').onclick = async () => { // 되돌릴 수 없어 두 번 누르게 한다
+  const { k, w } = look; if (takeSure !== k + w) { takeSure = k + w; return armoryUI(); }
+  takeSure = ''; const got = await buy({ op: 'choose', k, w: kin(w) }); if (got) showOne(got); else armoryUI();
+};
 async function buySkin(k, w, ui = armoryUI) { // 처음 누르면 값을 다시 보여 주고, 한 번 더 누르면 사서 바로 끼운다
   if (skinSure !== k + w) { skinSure = k + w; return ui(); }
   skinSure = ''; if (await buy({ op: 'skin', k, w: kin(w), c: priceOf(bag, whoAmI(), k, kin(w)) })) { play('coins'); loadBag(); putOn(bag, w, k); saveBag(); sendSkins(); photoJobs.length = 0; }
