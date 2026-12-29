@@ -131,7 +131,7 @@ function takeBack(bag) {
   bag.c += SKIN_BACK * ks.length; return ks.length;
 }
 // 처음부터 쓰는 캐릭터: 직업마다 하나. rules.js CD_OK의 앞 여섯 명과 같아야 한다(같은 팀에서 겹치면 서버가 앞에서부터 빈 캐릭터를 준다)
-const FREE_CHARS = ['bolt', 'haze', 'lumi', 'sona', 'gard', 'ember'], CHAR_COST = 500;
+const FREE_CHARS = ['bolt', 'haze', 'lumi', 'sona', 'gard', 'ember'], CHAR_COST = 300;
 // 골라서 바로 사는 값. 0이면 팔지 않는다: 신화와 초월, 기간 한정, 대회 상품, 없앤 번호
 const skinCost = (k, w) => { const s = Number.isInteger(k) && SKINS[k - 1]; return s && !s.gift && !s.cup && gunsOf(s).includes(w) && TIERS[s.t]?.cost || 0; };
 // 오늘의 상점: 사람(who)과 날짜로 정해지는 할인 상품 넷. 한국 시각 0시에 바뀐다. 등급마다 하나씩이고, 다 모은 등급의 자리는 다른 등급으로 채운다
