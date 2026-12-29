@@ -1,8 +1,10 @@
-// 우리 반이 그린 깃발: 6-2와 5-2 학생이 자기 반 깃발(가로 48칸, 세로 32칸)을 함께 칠하고, 관리자가 완성을 누르면 모든 경기장에 걸린다. 화면은 src/flag.js, 주소는 /api/flag 하나
+// 우리 반이 그린 깃발: 6-2와 5-2 학생이 자기 반 깃발(가로 50칸, 세로 35칸)을 함께 칠하고, 관리자가 완성을 누르면 모든 경기장에 걸린다. 화면은 src/flag.js, 주소는 /api/flag 하나
 // 로그인 열쇠(tok)가 없으면 걸린 깃발만 준다. 로그인 아이디는 관리자에게만 보인다. 다 그리기 전에는 다른 반 깃발을 볼 수 없다
-const W = 48, H = 32, N = W * H, COLORS = 16, INK = 64, FILL = 1000, CLASSES = ['6-2', '5-2']; // INK: 모아 둘 수 있는 물감(한 칸에 하나), FILL: 물감 하나가 다시 차는 시간(ms)
+const W = 50, H = 35, N = W * H, COLORS = 16, INK = 64, FILL = 1000, CLASSES = ['6-2', '5-2']; // INK: 모아 둘 수 있는 물감(한 칸에 하나), FILL: 물감 하나가 다시 차는 시간(ms)
 const TABLE = `CREATE TABLE IF NOT EXISTS flags (f text PRIMARY KEY, hung boolean NOT NULL DEFAULT false); CREATE TABLE IF NOT EXISTS flagers (id text PRIMARY KEY, f text NOT NULL, no boolean NOT NULL DEFAULT false);
 CREATE TABLE IF NOT EXISTS flagpx (f text, i integer, c smallint NOT NULL, who text NOT NULL, pc smallint NOT NULL DEFAULT 0, pw text NOT NULL DEFAULT '', at timestamptz NOT NULL DEFAULT clock_timestamp(), PRIMARY KEY (f, i))`; // pc, pw: 그 칸을 다른 사람이 칠하기 전의 색과 사람. 되돌릴 때 쓴다
+// 저장소의 칸 번호: 처음(2026-12-29)에는 가로 48칸, 세로 32칸이었다. 그때 칠한 그림을 옮기지 않고 살리려고, 가운데 48x32칸은 그때 번호를 그대로 쓰고 새로 생긴 가장자리는 1536번 뒤에 둔다
+const OLD = 48, keyOf = i => { const x = i % W - 1, y = Math.floor(i / W) - 1; return x >= 0 && x < OLD && y >= 0 && y < 32 ? y * OLD + x : OLD * 32 + i; }, cellOf = k => k < OLD * 32 ? (Math.floor(k / OLD) + 1) * W + k % OLD + 1 : k - OLD * 32, cells = r => r.rows.map(o => ({ ...o, i: cellOf(o.i) }));
 const OUT = 'RETURNING i, c, who, extract(epoch from at)::float8 AS t';
 const flagStore = q => ({
   flagHung: async () => (await q('SELECT f FROM flags WHERE hung', [])).rows.map(r => r.f),
@@ -11,10 +13,10 @@ const flagStore = q => ({
   setFlager: (id, f) => q('INSERT INTO flagers (id, f) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET f = excluded.f', [id, f]),
   stopFlager: (id, no) => q('UPDATE flagers SET no = $2 WHERE id = $1', [id, no]),
   flagers: async f => (await q('SELECT g.id, g.no, p.nm FROM flagers g LEFT JOIN profiles p ON p.id = g.id WHERE g.f = $1', [f])).rows,
-  flagPx: async (f, t) => (await q('SELECT i, c, who, extract(epoch from at)::float8 AS t FROM flagpx WHERE f = $1 AND at > to_timestamp($2)', [f, t])).rows, // t: 이 때(초) 뒤에 바뀐 칸만
-  paintFlag: async (f, who, px) => (await q(`INSERT INTO flagpx (f, i, c, who) SELECT $1, i, c, $2 FROM unnest($3::int[], $4::int[]) AS u(i, c) ORDER BY i ON CONFLICT (f, i) DO UPDATE SET pc = CASE WHEN flagpx.who = excluded.who THEN flagpx.pc ELSE flagpx.c END, pw = CASE WHEN flagpx.who = excluded.who THEN flagpx.pw ELSE flagpx.who END, c = excluded.c, who = excluded.who, at = clock_timestamp() ${OUT}`, [f, who, px.map(p => p[0]), px.map(p => p[1])])).rows,
-  undoFlager: async (f, who) => (await q(`UPDATE flagpx SET c = pc, who = pw, pc = 0, pw = '', at = clock_timestamp() WHERE f = $1 AND who = $2 ${OUT}`, [f, who])).rows,
-  wipeFlag: async f => (await q(`UPDATE flagpx SET c = 0, who = '', pc = 0, pw = '', at = clock_timestamp() WHERE f = $1 ${OUT}`, [f])).rows,
+  flagPx: async (f, t) => cells(await q('SELECT i, c, who, extract(epoch from at)::float8 AS t FROM flagpx WHERE f = $1 AND at > to_timestamp($2)', [f, t])), // t: 이 때(초) 뒤에 바뀐 칸만
+  paintFlag: async (f, who, px) => cells(await q(`INSERT INTO flagpx (f, i, c, who) SELECT $1, i, c, $2 FROM unnest($3::int[], $4::int[]) AS u(i, c) ORDER BY i ON CONFLICT (f, i) DO UPDATE SET pc = CASE WHEN flagpx.who = excluded.who THEN flagpx.pc ELSE flagpx.c END, pw = CASE WHEN flagpx.who = excluded.who THEN flagpx.pw ELSE flagpx.who END, c = excluded.c, who = excluded.who, at = clock_timestamp() ${OUT}`, [f, who, px.map(p => keyOf(p[0])), px.map(p => p[1])])),
+  undoFlager: async (f, who) => cells(await q(`UPDATE flagpx SET c = pc, who = pw, pc = 0, pw = '', at = clock_timestamp() WHERE f = $1 AND who = $2 ${OUT}`, [f, who])),
+  wipeFlag: async f => cells(await q(`UPDATE flagpx SET c = 0, who = '', pc = 0, pw = '', at = clock_timestamp() WHERE f = $1 ${OUT}`, [f])),
 });
 function flag(store, whois, isBoss, refuse, clock = Date.now) {
   const boot = Math.random().toString(36).slice(2, 10); // 이 서버의 이름. 서버가 바뀌면 화면이 가진 번호(r)는 쓸모없어 전체를 다시 준다
@@ -50,7 +52,7 @@ function flag(store, whois, isBoss, refuse, clock = Date.now) {
         else if (d.op === 'stop' || d.op === 'free') { await store.stopFlager(id, d.op === 'stop'); forget(id); }
       }
       await fresh(f); const v = V[f], o = inkOf(me.id); let again = false;
-      if (Array.isArray(d.px) && d.px.length) {
+      if (Array.isArray(d.px) && d.px.length && d.w === W) { // w: 화면이 아는 가로 칸 수. 크기가 바뀌기 전에 켜 둔 화면이 엉뚱한 칸을 칠하지 않게
         const all = new Map(d.px.slice(0, 300).filter(p => Array.isArray(p) && Number.isInteger(p[0]) && p[0] >= 0 && p[0] < N && Number.isInteger(p[1]) && p[1] >= 0 && p[1] < COLORS)), want = [...all].filter(([i, c]) => v.px[i].c !== c);
         const ok = !me.boss && (f !== me.f || me.no) || hung.includes(f) ? [] : me.boss ? want : want.slice(0, o.n);
         if (!me.boss) o.n -= ok.length; again = ok.length < want.length; // 못 칠한 칸이 있으면 화면을 서버의 것으로 되돌린다
@@ -63,4 +65,4 @@ function flag(store, whois, isBoss, refuse, clock = Date.now) {
     },
   };
 }
-module.exports = { flag, flagStore, TABLE, W, H, COLORS, INK, CLASSES };
+module.exports = { flag, flagStore, TABLE, W, H, COLORS, INK, CLASSES, keyOf, cellOf };
