@@ -82,7 +82,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
         <div id="cmen"></div></div>
       <div class="prep"><h3>대진표</h3><div id="bview"></div><div class="row" id="bdraw"><button id="bshuf" style="flex:none">대진 다시 뽑기</button></div>
         <div id="prize"><h3>대회 상품</h3><p class="hint" id="pzSay"></p><p class="no" id="pzNo"></p><button id="pzPay" class="go"></button>
-          <details id="pzMore"><summary>받은 사람 보기, 아이디로 직접 주기</summary><div class="row"><input id="pzId" maxlength="12" placeholder="아이디" aria-label="상품을 줄 아이디" autocapitalize="none" spellcheck="false"><button data-pz="65pistol">우승 상품 주기</button><button data-pz="66knife">참가 상품 주기</button></div><p class="hint" id="pzErr" role="status"></p><div id="pzList"></div></details></div></div>
+          <details id="pzMore"><summary>받은 사람 보기, 아이디로 직접 주기</summary><div class="row"><input id="pzId" maxlength="12" placeholder="아이디" aria-label="상품을 줄 아이디" autocapitalize="none" spellcheck="false"><button data-pz="65pistol">우승 상품 주기</button><button data-pz="66knife">참가 상품 주기</button><button data-pz="95pistol">반 대항전 참가</button><button data-pz="96rifle">반 대항전 승리</button><button data-pz="97knife">반 대항전 패배</button></div><p class="hint" id="pzErr" role="status"></p><div id="pzList"></div></details></div></div>
       <div><h3 id="cwhat">이번 경기</h3><div id="cvs"></div>
         <label class="prep">맵 <select id="amap"><option value="">무작위</option></select></label>
         <label class="prep"><input type="checkbox" id="cfill"> 모자란 자리는 AI로 채우기</label>

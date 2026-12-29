@@ -64,7 +64,7 @@ function cupAdmin() { // 관리자: 참가자, 대진표, 이번 경기
   $('astart').hidden = !called; $('astart').disabled = !ready; $('astart').textContent = !ready ? '팀원을 기다리는 중' : '경기 시작';
 }
 // 대회 상품: 우승팀은 권총과 배너와 우승 칭호, 참가자 모두는 검과 참가 배너와 칭호. 단추를 눌러야 나간다(연습 대회에서 저절로 나가지 않게)
-const PZ = { '65pistol': '우승(권총, 배너, 칭호)', '66knife': '참가(검, 배너, 칭호)' }; let pzRows = null, pzBusy = false, pzSeen = '';
+const PZ = { '65pistol': '우승(권총, 배너, 칭호)', '66knife': '참가(검, 배너, 칭호)', '95pistol': '반 대항전 참가(권총, 배너, 칭호)', '96rifle': '반 대항전 승리(돌격소총, 배너, 칭호)', '97knife': '반 대항전 패배(칼, 배너, 칭호)' }; let pzRows = null, pzBusy = false, pzSeen = '';
 async function pz(op, o) {
   if (pzBusy) return; pzBusy = true; $('pzErr').textContent = '';
   try { pzRows = (await api('prize', { tok: acct?.tok, op, ...o })).rows; } catch (e) { $('pzErr').textContent = e.code ? e.message : '서버에 연결하지 못했습니다. 다시 눌러 주세요.'; $('pzMore').open = true; }

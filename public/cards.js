@@ -103,6 +103,10 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
   const cup = (prize, n, t, how, o) => ({ n, t, prize, how: '신재혁배 e스포츠 대회 ' + how, now: st => st.won?.[prize] ? 1 : 0, goal: 1, ...o });
   CARDS[301] = cup('65pistol', '우승의 무대', 5, '우승', { a: 'champion', p: 'confetti', b: 'on' }); CARDS[302] = cup('66knife', '함께한 무대', 4, '참가', { a: 'together', p: 'star', b: 'on' });
   TITLES[911] = cup('66knife', '신재혁배 참가자', 4, '참가', { gr: 'cup' }); TITLES[912] = cup('65pistol', '신재혁배 챔피언', 5, '우승', { gr: 'cup' });
+  // 6-2 vs 5-2 반 대항전(2027-01-04). 진 반의 것도 놀리는 말이 되지 않게 짓는다
+  const duel = (prize, n, t, how, o) => cup(prize, n, t, '', { how: '6-2 vs 5-2 반 대항전 ' + how, ...o });
+  CARDS[303] = duel('95pistol', '맞붙은 두 반', 3, '참가', { a: 'classduel', p: 'spark' }); CARDS[304] = duel('96rifle', '대박 난 밤', 5, '승리', { a: 'classwin', p: 'confetti' }); CARDS[305] = duel('97knife', '다음에 설 자리', 4, '패배', { a: 'classagain', p: 'star' });
+  TITLES[913] = duel('95pistol', '반 대표 선수', 3, '참가', { gr: 'cup' }); TITLES[914] = duel('96rifle', '대박을 터뜨린 반', 5, '승리', { gr: 'cup' }); TITLES[915] = duel('97knife', '바통을 놓지 않은 반', 4, '패배', { gr: 'cup' });
   // 시즌 패스에서 받는 것(pass): 받으면 산 것처럼 bag.cs에 적힌다. 번호는 pass.js의 보상표와 같다
   [['깨어난 코어', 'awake', 3, 'spark', 5], ['서른한 번째 신호', 'signal', 4, 'snow', 13]].forEach(([n, a, t, p, w], i) => { CARDS[311 + i] = { n, a, t, p, b: 'on', pass: 1, how: `시즌 1 패스 ${w}승` }; });
   [['정전을 본 사람', 2, 3], ['3초를 세는 사람', 3, 9]].forEach(([n, t, w], i) => { TITLES[921 + i] = { n, t, pass: 1, how: `시즌 1 패스 ${w}승`, gr: 'pass' }; });
@@ -124,7 +128,7 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
     ['사신의 왕좌', 'reaper', 4, 'petal', '최우수 선수 30번 되기', count('mv'), 30], ['검의 언덕', 'swordgrave', 4, 'spark', '1,500킬 하기', count('k'), 1500], ['서른 개의 별자리', 'spiral', 5, 'star', '캐릭터 30명으로 이기기', wins, 30]].forEach(([n, a, t, p, how, now, goal], i) => { CARDS[321 + i] = { n, a, t, p, b: 'on', how, now, goal }; });
   // 칭호의 배지: art/card-badges.webp에서 몇 번째 칸인지(docs/game-art의 연결 목록과 같다). 상점 칭호는 도전 과제가 아니라 배지가 없다
   const BADGES = 'a cards cb char cl collection d df dm dr dy far fb fin g gf gh gun hs jp k k_knife ks low m2 m3 m4 m5 map mastery mk mv nd ob ot pf pl pw r rv sk speed sv tk tp ul w ws'.split(' '), KIND = { k: 'gun', wm: 'map', wc: 'char', rg: 'hs', nr: 'k', bk: 'mv', fh: 'nd', tr: 'pf', pk: 'pl', dl: 'df' },
-    ONE = { 18: 'mv', 25: 'hs', 26: 'hs', 27: 'sv', 28: 'char', 29: 'char', 30: 'char', 31: 'collection', 32: 'collection', 33: 'collection', 34: 'collection', 35: 'gf', 36: 'cards', 37: 'cards', 38: 'cards', 51: 'gun', 52: 'gun', 53: 'gun', 54: 'map', 55: 'map', 56: 'map', 57: 'char', 58: 'cards', 202: 'speed', 911: 'r', 912: 'w', 925: 'sv', ...Object.fromEntries([...Array(14)].map((_, i) => [931 + i, i < 10 ? 'map' : 'collection'])), 945: 'map' };
+    ONE = { 18: 'mv', 25: 'hs', 26: 'hs', 27: 'sv', 28: 'char', 29: 'char', 30: 'char', 31: 'collection', 32: 'collection', 33: 'collection', 34: 'collection', 35: 'gf', 36: 'cards', 37: 'cards', 38: 'cards', 51: 'gun', 52: 'gun', 53: 'gun', 54: 'map', 55: 'map', 56: 'map', 57: 'char', 58: 'cards', 202: 'speed', 911: 'r', 912: 'w', 913: 'r', 914: 'w', 915: 'r', 925: 'sv', ...Object.fromEntries([...Array(14)].map((_, i) => [931 + i, i < 10 ? 'map' : 'collection'])), 945: 'map' };
   for (const [k, o] of Object.entries(TITLES)) if (o.goal) o.bd = BADGES.indexOf(ONE[k] || (BADGES.includes(o.key) ? o.key : o.key ? KIND[o.key.split('_')[0]] : 'mastery'));
   const pic = n => 'art/card-' + n + '.webp';
   const has = (o, key, st, cs) => o.cost === 0 || !!cs[key] || !!o.goal && o.now(st) >= o.goal;
