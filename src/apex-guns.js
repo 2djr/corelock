@@ -93,7 +93,7 @@ function gunModel(w,n=99,k=0){ // n: 99 내 손, 50 가까이 있는 남의 총,
     o.userData.anim=PARTS[name]||name;o.userData.fit=1;g.userData.movers.push(o);
   };
   g.scale.x=castOf(k)||kitOf(k)?.own?1:width;
-  g.userData.movers=[];if(castOf(k)||w==='knife'&&kitOf(k)?.own){(kitOf(k)?.gun||castGun)(w,castOf(k),k,detail,{g,part,slab,tube,moving,end,grip,len});return g;}
+  g.userData.movers=[];if(castOf(k)||kitOf(k)?.own){(kitOf(k)?.gun||castGun)(w,castOf(k),k,detail,{g,part,slab,tube,moving,end,grip,len});return g;}
   const deck=()=>{if(sk)decorate(w,g,k,detail,part,h);if(shell&&w!=='knife')part(h.all(detail>1?.3:detail?.6:2,shell.seg||(detail>1?24:detail?14:7)),ceramic,0,0,0);};
   if(w==='knife'){
     if(shell){const d=new THREE.Group();d.scale.x=.42;g.add(d);into=d;part(h.all(.3,shell.flat?8:12),ceramic,0,0,0);into=g;}
@@ -344,7 +344,7 @@ function bakeParts(root, bones, skip, minSize = 0, keep) { // minSize보다 작�
         if (bones) skin.push(bone,0,0,0); if (keep) bare.push(+keep.includes(o.material));
         if (painted) { // 무늬 좌표: 면이 향한 쪽에서 곧게 비춘 자리 (4칸마다 되풀이)
           const e = positions.length - 3, X = positions[e], Y = positions[e+1], Z = positions[e+2], nx = Math.abs(normals[e]), ny = Math.abs(normals[e+1]), nz = Math.abs(normals[e+2]);
-          if (own2 && o.geometry.userData.uv) uvs.push(a.uv.getX(i), a.uv.getY(i)); else uvs.push((nz > nx && nz > ny ? X : Z)/4, (ny > nx && ny >= nz ? X : -Y)/4); pat.push(o.material.userData.pat || 0);
+          if (own2 && o.geometry.userData.uv || o.geometry.userData.uv === 2) uvs.push(a.uv.getX(i), a.uv.getY(i)); else uvs.push((nz > nx && nz > ny ? X : Z)/4, (ny > nx && ny >= nz ? X : -Y)/4); pat.push(o.material.userData.pat || 0);
           if (own2 && (own2.requiem || own2.sun || own2.edge)) { const q = a.fe, z = own2.edge ? 1 : 0; fe.push(q ? q.getX(i) : z, q ? q.getY(i) : z, q ? q.getZ(i) : z, q ? q.getW(i) : z); if (own2.pivot) pv.push(a.pv.getX(i), a.pv.getY(i), a.pv.getZ(i), a.pv.getW(i)); } // 레퀴엠과 태양 불사조의 깃털이 움직이는 자리
         }
       }
