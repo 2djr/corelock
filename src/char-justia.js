@@ -1,6 +1,6 @@
 // ---- 유스티아 ---- 규칙은 rules.js의 유스티아
 const JSILVER = '#dfe6f4', JDARK = '#20242f', JGOLD = '#ffe6b0', COURT_S = 10, LAWS = ['뛰기', '점프', '장전'], LAW_TIP = ['걸어서만 움직이세요', '점프하지 마세요', '장전하지 마세요'];
-const courts = () => (S?.tools || []).filter(o => o[3] === 'justia3' && o[6].length > 1), courtMine = () => courts().find(o => o[10] === myId || o[6][0] === myId); // 열린 법정: [6]은 [상대, 돌아갈 자리 x, y, 상대의 x, y, 0 준비 1 재판 2 판결 뒤]
+const courts = () => (S?.tools || []).filter(o => o[3] === 'justia3' && o[6].length > 1), courtMine = () => courts().find(o => o[10] === myId || o[6][0] === myId); // 열린 법정: [6]은 [상대, 돌아갈 자리 x, y, 상대의 x, y, 0 준비 1 재판 2 판결 뒤, 유스티아의 남은 방어막]
 // 금지령 고르기: E를 누를 때마다 뛰기, 점프, 장전, 닫기 차례로 바뀌고, 쏘기 단추를 누르면 그 자리에 세운다
 const lawing = () => !!me.law && playing() && S.my?.al && S.my.c === 'justia';
 function lawKey() { if (me.law?.go) return true; const k = lawing() ? me.law.k + 1 : 0; me.law = k < 3 ? { k } : null; return false; }
@@ -30,7 +30,7 @@ function justiaFrame() {
 function justiaText() {
   const name = id => S.roster.find(r => r.id === id)?.n || '적'; let own, law;
   for (const o of S.tools || []) { const t = toolAge(o), k = o[3]; if (!k.startsWith('justia')) continue; const on = o[6][0] === myId, by = o[10] === myId;
-    if (k === 'justia3' && (on || by)) { const who = name(on ? o[10] : o[6][0]), n = o[6][5]; return n == null ? `${Math.max(0, 1 - t).toFixed(1)}초 뒤 ${who} 님과 최후의 재판${on ? ' · 벽 뒤로 숨으세요' : ''}` : n === 2 ? '재판이 끝났습니다 · 있던 자리로 돌아갑니다' : n ? `최후의 재판 ${Math.max(0, 2 + COURT_S - t).toFixed(1)}초 · ${who} 님을 더 많이 맞히세요` : '곧 재판이 시작됩니다 · 기둥 뒤로 숨을 수 있습니다'; }
+    if (k === 'justia3' && (on || by)) { const who = name(on ? o[10] : o[6][0]), n = o[6][5], g = o[6][6] ? ` · ${by ? '내' : '상대'} 방어막 ${o[6][6]}` : ''; return n == null ? `${Math.max(0, 1 - t).toFixed(1)}초 뒤 ${who} 님과 최후의 재판${on ? ' · 벽 뒤로 숨으세요' : ''}` : n === 2 ? '재판이 끝났습니다 · 있던 자리로 돌아갑니다' : n ? `최후의 재판 ${Math.max(0, 2 + COURT_S - t).toFixed(1)}초 · ${who} 님을 더 많이 맞히세요${g}` : `곧 재판이 시작됩니다 · 기둥 뒤로 숨을 수 있습니다${g}`; }
     if (k === 'justia0' && t < 1 && (on || by)) own = `저울질 ${(1 - t).toFixed(1)}초 뒤 ${name(on ? o[10] : o[6][0])} 님과 체력을 나눕니다${on ? ' · 벽 뒤로 숨으세요' : ''}`;
     if (k === 'justia2' && o[6] === myId && t < 3) own ||= `같은 벌 ${(3 - t).toFixed(1)}초 · 나를 쏜 적이 절반을 되받습니다`;
     if (k === 'justia1' && t < 5.7 && Math.hypot(me.x - o[0], me.y - o[1]) < o[2] && Math.abs((o[9] || 0) - me.z) < 60) law = `${LAWS[o[6][0]]} 금지 ${(5.7 - t).toFixed(1)}초 · ${LAW_TIP[o[6][0]]}`; }
