@@ -1633,6 +1633,7 @@ console.log('규칙 점검 통과');
   // 본 업데이트 소식은 계정에 남고, 그것을 모르는 옛 화면이 저장해도 지워지지 않는다
   await api.save({ tok: b.tok, bag: { n: { k: 9 }, nw: ['2026-12-25', '가', 7] } }); await api.save({ tok: b.tok, bag: { n: { k: 9 } } });
   assert.deepStrictEqual((await api.me({ tok: b.tok })).bag.nw, ['2026-12-25', '가']);
+  for (const g of require('./prize').HELD) { const eq = { [g.replace(/^\d+/, '')]: parseInt(g) }; assert.deepStrictEqual(require('./accounts').cleanBag({ eq }).eq, eq, g + ': 저장해도 장착이 안 풀린다'); }
   // 획득 화면을 본 상품도 계정에 남고, 모르는 기기가 저장해도 줄지 않는다
   for (const wn of [['83sniper', '<b>', 7], ['66knife', '83sniper'], [], undefined]) await api.save({ tok: b.tok, bag: { n: { k: 9 }, wn } });
   assert.deepStrictEqual((await api.me({ tok: b.tok })).bag.wn, ['83sniper', '66knife']);

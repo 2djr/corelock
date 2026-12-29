@@ -47,9 +47,9 @@ async function same(pw, saved) { return crypto.timingSafeEqual(Buffer.from(await
 // v: 1이면 서버가 코어를 맡은 계정, so: 연습전 보상 [날, 횟수, 마지막 때], fu: 무료 뽑기를 쓴 횟수, tk: 쓴 뽑기권(0번 비트는 튜토리얼 보상을 받은 표시), ds: 오늘의 상점에서 산 것(index.html dealsOf, 화면이 보낸 것은 받지 않는다), my: 나만의 상점에서 연 자물쇠(index.html myShop, 이것도 받지 않는다), 시즌 패스에서 받은 것(pass.js): dr 뽑기 횟수, pk 캐릭터 선택권, tg 뽑기권 { 등급: 장수 }, sp 받은 칸 { 시즌: 비트 }
 function cleanBag(b) {
   b = obj(b); const own = {}, ch = {}, eq = {}, no = k => Number.isInteger(k) && k > 0 && k < 100;
-  for (const k of Object.keys(obj(b.own)).slice(0, 2000)) if (/^\d{1,2}[a-z]{1,12}$/.test(k) && !P.KEYS.includes(k) && !P.GRAD.includes(k)) own[k] = 1; // 대회 상품은 prize.js의 표에만 있다
+  for (const k of Object.keys(obj(b.own)).slice(0, 2000)) if (/^\d{1,2}[a-z]{1,12}$/.test(k) && !P.HELD.includes(k)) own[k] = 1; // 대회 상품과 시즌 총은 prize.js의 표에만 있다
   for (const k of Object.keys(obj(b.ch)).slice(0, 100)) if (/^[a-z]{1,12}$/.test(k)) ch[k] = 1;
-  for (const [w, k] of Object.entries(obj(b.eq)).slice(0, 30)) if (/^[a-z]{1,12}$/.test(w) && no(k) && (own[k + kin(w)] || P.KEYS.includes(k + kin(w)))) eq[w] = k;
+  for (const [w, k] of Object.entries(obj(b.eq)).slice(0, 30)) if (/^[a-z]{1,12}$/.test(w) && no(k) && (own[k + kin(w)] || P.HELD.includes(k + kin(w)))) eq[w] = k; // 받은 사람인지는 withPrizes가 본다
   for (const w in eq) if (w !== kin(w) && eq[w] === eq[kin(w)]) delete eq[w]; // 같은 종류의 두 총에 같은 스킨은 못 끼운다
   const cs = {}, card = k => Number.isInteger(k) && k > 0 && k < 1000 ? k : 1; for (const k of Object.keys(obj(b.cs)).slice(0, 500)) if (/^[ct]\d{1,3}$/.test(k)) cs[k] = 1; // 카드와 칭호
   const n = {}; for (const [k, v] of Object.entries(obj(b.n)).slice(0, 300)) if (/^[a-z][a-z0-9]{0,2}(_[a-z]{1,12})?$/.test(k) && v > 0) n[k] = Math.min(1e9, Math.floor(v)); // 도전 과제에서 센 것

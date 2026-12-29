@@ -9,6 +9,7 @@ const WON = '(SELECT id, w FROM stats UNION ALL SELECT id, w FROM pass WHERE sn 
 const earn = who => `INSERT INTO prizes (id, k) SELECT id, '${ZERO}' FROM ${WON} WHERE ${who} AND now() < '${END}T00:00:00+09:00' GROUP BY id HAVING sum(w) >= ${WINS} ON CONFLICT DO NOTHING`, SEAL = earn('true'); // SEAL: 서버가 켜질 때 이미 WINS승인 사람을 모두 적는다
 // 졸업(93번): 요청한 사람 가운데 관리자가 허락한 사람만 받는다. prizes 표에 'ask93'이면 기다리는 중, '93'이면 허락받아 마크스맨 반자동 저격총을 가진 것
 const GRAD = ['93dmr'];
+const HELD = [...KEYS, ...SEASON, ...GRAD]; // prizes 표에만 있는 상품 모두
 const OPEN = '2026-12-28'; // 대회 날. 한국 시간으로 이날 0시부터 저절로 줄 수 있다. 화면의 SKINS from과 같아야 한다(test.js)
 const TABLE = 'CREATE TABLE IF NOT EXISTS prizes (id text NOT NULL, k text NOT NULL, cup bigint NOT NULL DEFAULT 0, at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (id, k))';
 const prizeStore = q => ({
@@ -21,7 +22,7 @@ const prizeStore = q => ({
 // 저장된 bag에 받은 상품을 얹는다. 안 받은 상품을 끼우고 있으면 뺀다
 function withPrizes(bag, won) {
   for (const k of won) bag.own[k] = 1;
-  for (const w in bag.eq) if ([...KEYS, ...SEASON, ...GRAD].includes(bag.eq[w] + kin(w)) && !won.includes(bag.eq[w] + kin(w))) delete bag.eq[w];
+  for (const w in bag.eq) if (HELD.includes(bag.eq[w] + kin(w)) && !won.includes(bag.eq[w] + kin(w))) delete bag.eq[w];
   if (bag.cd === 301 && !won.includes(CHAMP) || bag.cd === 302 && !won.includes(ALL)) bag.cd = 1; // 번호는 rules.js의 CUP_PAPER와 같다(test.js)
   if (bag.tt === 912 && !won.includes(CHAMP) || bag.tt === 911 && !won.includes(ALL)) bag.tt = 1;
   return bag;
@@ -73,4 +74,4 @@ function prizes(store, whois, live, refuse, now = Date.now) {
     },
   };
 }
-module.exports = { prizes, prizeStore, withPrizes, TABLE, SEAL, KEYS, CHAMP, ALL, SEASON, GRAD, OPEN, ZERO, INVERSE, DUSK, BREATH, HANDGUN, WINS, END, WON };
+module.exports = { prizes, prizeStore, withPrizes, TABLE, SEAL, KEYS, HELD, CHAMP, ALL, SEASON, GRAD, OPEN, ZERO, INVERSE, DUSK, BREATH, HANDGUN, WINS, END, WON };
