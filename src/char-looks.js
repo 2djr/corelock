@@ -43,7 +43,7 @@ const SUIT = {
   geumeum: ['#4b2d7a', '#1d1a26', '#a97bff'],
   kael: ['#1b2550', '#c9a24e', '#8ea6ff'],
   justia: ['#d3d9e4', '#22232b', '#eef3ff'],
-  tempo: ['#1b2130', '#cfd6e0', '#5fc8ff']
+  tempo: ['#eef2f8', '#1b2130', '#5fc8ff']
 };
 // ---- 캐릭터 조각: 컨셉아트(public/art의 1~5번)를 보고 한 명씩 따로 만든다 ----
 // tall 키, skin 피부, hair 머리색. 판정 크기는 모두 같고 보이는 모습만 다르다
@@ -135,7 +135,7 @@ const COSTUME = {
   geumeum: { top:'#24212b', side:'#1b1921', sl:'#24212b', fa:'#24212b', gl:'#18161c', pa:'#25222b', pp:'#302c38', pa2:'#25222b', boot:'#2a2730', bt:'#6d6675', sole:'#131117', fit:'slim', bh:6.4, belt:'#17151b', toe:'#7a7380' },
   kael:   { top:'#1c2134', side:'#161a29', sl:'#1d2747', fa:'#1d2747', gl:'#16171d', pa:'#1a1d2b', pp:'#262b40', pa2:'#1a1d2b', boot:'#1b1c23', bt:'#3a3b45', sole:'#101116', fit:'slim', bh:6.6, belt:'#4a3226', toe:'#24262f' },
   justia: { top:'#c9cfda', side:'#a8aebb', sl:'#1f2027', fa:'#1f2027', gl:'#24252c', pa:'#1d1e25', pp:'#2c2d36', pa2:'#1d1e25', boot:'#b9bfcb', bt:'#8d93a1', sole:'#17181d', fit:'slim', bh:6.6, belt:'#24252d', toe:'#dfe4ee' },
-  tempo:  { top:'#191a20', side:'#22252e', sl:'#1d212c', fa:'#1d212c', gl:'#121318', pa:'#24262f', pp:'#30343f', pa2:'#24262f', boot:'#17181d', bt:'#7b8493', sole:'#0e0f13', fit:'slim', bh:6.8, belt:'#1c1d23', toe:'#2b2e37' }
+  tempo:  { top:'#191a20', side:'#22252e', sl:'#e6ebf3', fa:'#e6ebf3', gl:'#121318', pa:'#1c1e26', pp:'#262a35', pa2:'#1c1e26', boot:'#e2e7ef', bt:'#7b8493', sole:'#23262e', fit:'slim', bh:6.8, belt:'#1c1d23', toe:'#c3cbd8' }
 };
 const glowMat = {}, gmat = c => glowMat[c] || (glowMat[c] = new THREE.MeshBasicMaterial({ color: c }));
 const capGeo = {}, cap = (r, l) => capGeo[r + ',' + l] || (capGeo[r + ',' + l] = new THREE.CapsuleGeometry(r, l, 4, 12)); // 팔다리용 둥근 막대 (세로 방향)
