@@ -19,7 +19,7 @@ const HOOK={stars:()=>gs||local&&!/[?&]solo=1/.test(location.search)?null:(loadB
 $('storyPlay').onclick=SEASON.trailer;if(!SEASON.trailer)$('storyPlay').remove();
 function bookUI(){loadBag();$('bookBtn').querySelector('small').textContent=SECRETS.total().join('/');}
 $('bookBtn').onclick=()=>{loadBag();SECRETS.book($('secretBook'));};$('secretBook').querySelector('header button').onclick=()=>$('secretBook').close();
-// 다음 시즌 예고편 첫 공개: PREMIERE(시즌 3, 4는 PREMIERE3, PREMIERE4)부터 그 시즌이 열릴 때까지, 첫 화면보다 먼저 계정마다 한 번 튼다(bag.n.pv, 시즌 3부터 pv3, pv4). 끝까지 보거나 건너뛰면 본 것으로 적는다. 로그인하지 않은 사람은 로그인 창이 닫힌 바로 뒤에 튼다
+// 다음 시즌 예고편 첫 공개: PREMIERE(시즌 4는 PREMIERE4)부터 그 시즌이 열릴 때까지, 첫 화면보다 먼저 계정마다 한 번 튼다(bag.n.pv, 시즌 4는 pv4). 끝까지 보거나 건너뛰면 본 것으로 적는다. 로그인하지 않은 사람은 로그인 창이 닫힌 바로 뒤에 튼다
 // 방 주소로 온 사람(대회 방, 중계, 초대, 매칭), 관리자, 혼자 하기, 하던 자리로 돌아온 사람은 막지 않는다. 내 컴퓨터에서는 ?premiere=2~4로 미리 본다
 let debut = false; const PN = premiereOn(Date.now()), PV = PN > 2 ? 'pv' + PN : 'pv', nextTrailer = PN && !local && new Promise((ok, no) => { const s = document.createElement('script'); s.src = `season${PN}.js`; s.onload = () => { const two = window.seasonOf(window.seasonNext); two.hook(HOOK); ok(two); }; s.onerror = no; document.head.append(s); });
 if (nextTrailer) nextTrailer.catch(() => {});
@@ -28,7 +28,7 @@ async function premiere(ok = true) { // ok: 틀어도 되는지 알려 주는 �
   debut = true; try { const end = (await nextTrailer).trailer(null, Promise.resolve(ok)); bootEnd(); if (await end) { loadBag(); bag.n[PV] = 1; saveBag(); } } catch {} debut = false; bootEnd();
 }
 $('login').addEventListener('close', () => premiere());
-{ const at = [S2AT, S3AT, S4AT, S5AT][SN - 1], tick = () => { const s = Math.max(0, Math.ceil((at - Date.now()) / 1000)), two = n => String(n % 60 | 0).padStart(2, '0'); $('till').lastChild.textContent = `${s / 86400 | 0}일 ${two(s / 3600 % 24)}:${two(s / 60)}:${two(s)}`; }; // 다음 시즌까지 남은 시간
+{ const at = [S2AT, 0, S4AT, S5AT][SN - 1], tick = () => { const s = Math.max(0, Math.ceil((at - Date.now()) / 1000)), two = n => String(n % 60 | 0).padStart(2, '0'); $('till').lastChild.textContent = `${s / 86400 | 0}일 ${two(s / 3600 % 24)}:${two(s / 60)}:${two(s)}`; }; // 다음 시즌까지 남은 시간. 시즌 2에는 시즌 3까지 세지 않는다
   const small = matchMedia('(max-width:850px),(max-height:500px)'), put = () => small.matches ? $('seasonEye').append($('till')) : $('home').querySelector('.featured').prepend($('till')); // 휴대폰에서는 아래 상자가 화면 밖이라 맨 윗줄에 둔다
   if (at) { $('till').firstChild.textContent = `시즌 ${SN + 1}까지`; $('till').hidden = false; put(); small.onchange = put; tick(); setInterval(tick, 1000); } }
 function storyUI(){loadBag();const i=window.saga.EPS.findIndex((_,k)=>!bag.n?.[window.saga.key(k)]);$('storyHome').querySelector('small').textContent=i<0?storyGot(bag)?'여섯 화 모두 깸':'받을 보상이 있어요':i?i+1+'화 이어 하기':'깨면 초월 스킨 선택권';
