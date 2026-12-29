@@ -71,12 +71,23 @@ function warmGuns() { // 느린 기기는 총 하나를 처음 굽는 데 0.1초
   for (const [w, k, c] of [['knife', bag.eq.knife || 0, my.c], ...all.filter(o => (S.qk?.k === 'gg' ? o.id === myId : o.t === my.t) && GUNX[o.w]).map(o => [o.w, k0(o), o.c])]) if (!heldCache.has(c + w + k)) { prime(heldGun(w, k, c)); gunAt = performance.now() + 120; return true; }
   return false;
 }
-let nextWarmScan = 0;
-function warmModels() {
+let nextWarmScan = 0, warmRest = 0;
+const finWarm = new WeakSet(); // 셰이더까지 준비한 마무리. 모양은 대기방에서 먼저 만들고 셰이더는 맵이 선 준비 시간에 만든다
+function warmModels() { // 하나를 만들고 그 네 배를 쉰다. 몰아서 하면 느린 기기는 첫 상점 내내 끊긴다. 손댈 것이 없는 경기 시작 소개 화면(lineEnd까지)에서는 쉬지 않는다
+  const t = performance.now(); if (t < warmRest && t > lineEnd && !playing()) return;
+  warmNext(); const ms = performance.now() - t; if (ms > 4) warmRest = t + Math.min(1500, ms * 5);
+}
+function warmRoom() { // 팀을 고르고 기다리는 동안: 내가 살 수 있는 총과, 방에 있는 사람들이 낀 스킨의 마무리 모양을 하나씩 만들어 둔다. 첫 상점에서 할 일이 그만큼 준다
+  const my = S.my; if (my?.t == null || !SUIT[my.c]) return false;
+  const w = ['knife', ...Object.keys(WEAPONS)].find(w => (w === 'knife' || GUNX[w]) && !heldCache.has(my.c + w + (bag.eq[w] || 0))); if (w) { heldGun(w, bag.eq[w] || 0, my.c); return true; }
+  const k = [...Object.values(bag.eq), ...S.roster.filter(o => o.t != null).map(o => o.sk)].find(k => SKINS[k - 1]?.t > 1 && SKINS[k - 1].t < 5 && !grows(k) && !finCache.has(k)); if (k && finCache.size < FINS_KEPT) { finModel(k); return true; }
+  return false;
+}
+function warmNext() {
   const now = performance.now();
-  if (primes.length && now > primeAt) return drawPrimes();
+  if (primes.length && now > primeAt && (now > primeAt + 3000 || renderer.info.programs.every(p => p.isReady()))) return drawPrimes(); // 셰이더가 다 만들어지기 전에 그리면 그동안 화면이 멈춘다
   if (now < nextWarmScan && !kitTodo.length && S.ph === 'lobby') return;
   if (!warpTex && S.roster.some(o => o.c === 'nacre')) drawWarp(0, 0); warmKit(); if (S.ph === 'prep') { FEAT.warm(renderer.domElement.width, renderer.domElement.height); if (!RALLY.hot) { RALLY.hot = 1; RALLY.draw(0, 0, 1, 1); } } if (warmGuns()) return;
-  const fks = [...[...others.values(), S.my || {}].map(q => q.sk), ...S.kn || []].filter(k => SKINS[k - 1]?.t > 1), zf = fks.find(k => grows(k) && !zeroSky(k).warm), ap = fks.find(k => SKINS[k - 1].t === 5 && !APEX.warm(SKINS[k - 1].deco, scene, camera)), low = fks.filter(k => SKINS[k - 1].t < 5), fk = low.find(k => !finCache.has(k)); for (const k of low) { const p = PUPS[SKINS[k - 1].n]; if (p?.form && S.ph !== 'lobby') formTex(p.form); const x = 'x_' + SKINS[k - 1].deco; if (SND[x] && !(x in SB)) bakeApex(SKINS[k - 1].deco, 0); } if (S.ph !== 'lobby' && zf) { const z = zeroSky(zf); z.warm = 1; bakeApex(SKINS[zf - 1].deco); return warmHour(zf); } if (S.ph !== 'lobby' && ap) { bakeApex(SKINS[ap - 1].deco); return; } if (S.ph !== 'lobby' && fk && low.filter(k => finCache.has(k)).length < FINS_KEPT) { flareGeo(fk); return prime(finModel(fk).root, ...finModel(fk).q?.warm || [], killDust(fk, 0), ...PET[SKINS[fk - 1].deco] ? [spiritOf(fk)] : []); } const sk = [bag.eq.knife, S.my?.sk].find(k => SHOWS[SKINS[k - 1]?.n] && !shows.has(k)); if (S.ph !== 'lobby' && sk) return prime(showOf(sk).root, ...showOf(sk).q.warm || []); const o = S.roster && S.roster.find(o => o.t != null && SUIT[o.c] && !bakedModels[o.c + hue(o.t)]); if (o) bakedModel(o.c, hue(o.t)); else if (!compiled && models.size) { compiled = true; fxWarm(); renderer.render(scene, camera); }
-  else if (S.ph === 'lobby') nextWarmScan = now + 300;
+  const fks = [...[...others.values(), S.my || {}].map(q => q.sk), ...S.kn || []].filter(k => SKINS[k - 1]?.t > 1), zf = fks.find(k => grows(k) && !zeroSky(k).warm), ap = fks.find(k => SKINS[k - 1].t === 5 && !APEX.warm(SKINS[k - 1].deco, scene, camera)), low = fks.filter(k => SKINS[k - 1].t < 5), fk = low.find(k => !finWarm.has(finCache.get(k))); for (const k of low) { const p = PUPS[SKINS[k - 1].n]; if (p?.form && S.ph !== 'lobby') formTex(p.form); const x = 'x_' + SKINS[k - 1].deco; if (SND[x] && !(x in SB)) bakeApex(SKINS[k - 1].deco, 0); } if (S.ph !== 'lobby' && zf) { const z = zeroSky(zf); z.warm = 1; bakeApex(SKINS[zf - 1].deco); return warmHour(zf); } if (S.ph !== 'lobby' && ap) { bakeApex(SKINS[ap - 1].deco); return; } if (S.ph !== 'lobby' && fk && low.filter(k => finWarm.has(finCache.get(k))).length < FINS_KEPT) { flareGeo(fk); finWarm.add(finModel(fk)); return prime(finModel(fk).root, ...finModel(fk).q?.warm || [], killDust(fk, 0), ...PET[SKINS[fk - 1].deco] ? [spiritOf(fk)] : []); } const sk = [bag.eq.knife, S.my?.sk].find(k => SHOWS[SKINS[k - 1]?.n] && !shows.has(k)); if (S.ph !== 'lobby' && sk) return prime(showOf(sk).root, ...showOf(sk).q.warm || []); const o = S.roster && S.roster.find(o => o.t != null && SUIT[o.c] && !bakedModels[o.c + hue(o.t)]); if (o) bakedModel(o.c, hue(o.t)); else if (!compiled && models.size) { compiled = true; fxWarm(); renderer.render(scene, camera); }
+  else if (S.ph === 'lobby' && !warmRoom()) nextWarmScan = now + 300;
 } // 셰이더도 미리 준비한다
