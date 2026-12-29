@@ -89,12 +89,12 @@ for (const role of new Set(['전체', ...rosterIds.map(id => CHARS[id].role)])) 
       item.classList.toggle('on', item === button);
       item.setAttribute('aria-pressed', String(item === button));
     }
-    let count = 0;
+    let count = 0, all = 0;
     for (const card of $('chars').children) {
-      card.hidden = role !== '전체' && CHARS[card.dataset.char].role !== role;
+      const open = inSeason(card.dataset.char); all += open; card.hidden = !open || role !== '전체' && CHARS[card.dataset.char].role !== role;
       if (!card.hidden) count++;
     }
-    $('count').textContent = count + ' / ' + $('chars').children.length;
+    $('count').textContent = count + ' / ' + all;
     markSel();
   };
   $('roles').append(button);
@@ -106,7 +106,7 @@ $('preview').onclick = () => {
   $('preview').textContent = previewing ? '미리보기 종료' : '스킬 미리보기';
   markSel();
 };
-for (const id of rosterIds.filter(inSeason)) {
+for (const id of rosterIds) {
   const b = document.createElement('button'), c = CHARS[id];
   b.className = 'char'; b.dataset.char = id; b.title = c.name+' · '+c.role;
   b.innerHTML = '<i></i><b>'+c.name+'</b><small></small>';
@@ -115,7 +115,7 @@ for (const id of rosterIds.filter(inSeason)) {
   $('chars').append(b);
 }
 let peek = null; // 아직 사지 않아 구경만 하는 캐릭터
-const pick = () => { send({ t: 'pick', team: sel.team, char: sel.char }); markSel(); };
+const pick = () => { if (local && local.s.pl[myId]) local.s.pl[myId].ch = bag.ch; send({ t: 'pick', team: sel.team, char: sel.char }); markSel(); };
 function markSel() {
   const id = sel.char || 'bolt';
   $('chosen').textContent = '내 선택 · ' + CHARS[id].name;

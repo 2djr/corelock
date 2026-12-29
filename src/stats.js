@@ -13,6 +13,7 @@ function recUI() {
   $('draftBtn').lastChild.textContent = bag.pk || ''; // 안 쓴 캐릭터 선택권
   quickUI(); tutBtns();
   for (const b of $('chars').children) { const id = b.dataset.char, has = owned(id); b.classList.toggle('lock', !has); b.lastChild.textContent = !has ? GIFT[id] ? '3승' : bag.pk ? '선택권 가능' : '코어 ' + CHAR_COST : acct && rec && recOf(id).pt || ''; }
+  $('roles').querySelector('.on')?.onclick(); // 가진 것이 바뀌면 보이는 캐릭터도 바뀐다
   $('bio').dataset.id = ''; markSel(); if (lobbyPanel.dataset.view === 'mine') mineUI(); if (lobbyPanel.dataset.view === 'card') profUI();
 }
 async function loadRec() {
