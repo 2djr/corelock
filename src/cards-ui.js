@@ -1,5 +1,5 @@
 // ---- 프로필 카드와 칭호: 목록은 cards.js. 기록으로 얻는 것은 저장하지 않고 볼 때마다 전적에서 센다 ----
-const BOOK = window.cardBook(rosterIds, id => CHARS[id].name, ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper', 'smgb', 'shotgunb', 'rifleb', 'lmgb', 'sniperb'].map(w => [w, WEAPONS[w].name]), ['depot', 'cross', 'garden', 'harbor', 'summit', 'mill', 'park', 'tower', 'market', 'isle', 'well'].map(m => [m, MAPS[m].name, MAPS[m].from])), { CARDS, TITLES } = BOOK, prof = { tab: 'c', c: 1, t: 1, gr: 'near' };
+const BOOK = window.cardBook(rosterIds, id => CHARS[id].name, ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper', 'smgb', 'shotgunb', 'rifleb', 'lmgb', 'sniperb'].map(w => [w, WEAPONS[w].name]), ['depot', 'cross', 'garden', 'harbor', 'summit', 'mill', 'park', 'tower', 'market', 'isle', 'well', 'yard'].map(m => [m, MAPS[m].name, MAPS[m].from])), { CARDS, TITLES } = BOOK, prof = { tab: 'c', c: 1, t: 1, gr: 'near' };
 const cardSum = () => { const st = { ...NOREC, n: bag.n }; for (const o of Object.values(rec || {})) for (const k in NOREC) st[k] += o[k]; return st; };
 const cardStat = () => {
   const own = ownList(), rows = Object.values(rec || {}), st = cardSum();

@@ -2,6 +2,7 @@ const SECRETS = window.secrets(THREE, { pm, bake: bakeParts, sky: skyMat, emit: 
 const TOWER = window.tower(THREE, { sky: skyMat, paint: (...a) => { const t = paintCanvas(...a); t.colorSpace = THREE.SRGBColorSpace; return t; }, grad, stamp, win: paintWindow, emit: (...a) => emit(...a), pile: PARK.pile }); // 종탑 맵의 모습 (public/tower.js)
 const ISLE = window.isle(THREE, { pm, bake: bakeParts, sky: skyMat, paint: (...a) => { const t = paintCanvas(...a); t.colorSpace = THREE.SRGBColorSpace; return t; }, grad, emit: (...a) => emit(...a), sound: (n, p) => at(n, p, 1000) }); // 고래섬 맵의 모습 (public/isle.js)
 const WELL = window.well(THREE, { bake: bakeParts, sky: skyMat, paint: (...a) => { const t = paintCanvas(...a); t.colorSpace = THREE.SRGBColorSpace; return t; }, grad, pile: PARK.pile, emit: (...a) => emit(...a) }); // 등불 우물 맵의 모습 (public/well.js)
+const YARD = window.yard(THREE, { sky: skyMat, paint: (...a) => { const t = paintCanvas(...a); t.colorSpace = THREE.SRGBColorSpace; return t; }, grad, pile: PARK.pile, emit: (...a) => emit(...a) }); // 운동장 맵의 모습 (public/yard.js)
 function buildClassicMap(put) {
   const th = THEME[curMap], basic = color => new THREE.MeshBasicMaterial({ color });
   const floor = floorTex(curMap); floor.repeat.set(W/130,H/130); floor.anisotropy = 2;
@@ -62,7 +63,7 @@ function buildClassicMap(put) {
     const house = i>=4 && Math.min(w,d)>=75;
     if (house && Math.max(w,d)>120) {
       blocks.push({x,z,w,d,first:houses.points.length/3});
-      cutBox(x,z,w,d,WALLH,curMap==='market'?MARKET.tint((x+w/2)/W):stained(i),houses);
+      cutBox(x,z,w,d,WALLH,curMap==='market'?MARKET.tint((x+w/2)/W):curMap==='yard'?YARD.side((x+w/2)/W):stained(i),houses);
       if (gable) hipRoof(x,z,w,d,WALLH);
       else { // 평평한 지붕: 난간과 환풍기
         for (const r of [[x-2,z-2,w+4,5],[x-2,z+d-3,w+4,5],[x-2,z-2,5,d+4],[x+w-3,z-2,5,d+4]]) cutBox(...r,7,th.wall[1],walls,WALLH);
@@ -218,7 +219,7 @@ function buildMap(id) {
   scene.fog.color.set(th.fog); sunDir.value.fromArray(th.sun).normalize(); scene.environment = hi ? getSkyEnv() : null; scene.environmentIntensity = .62;scene.fog.near=330;scene.fog.far=2150;
   buildDevices(put); SECRETS.build(id, M, mapGroup); flagHang();
   if (classic()) {
-    buildClassicMap(put); seasonSky(id); if (M.train) mapGroup.userData.park = PARK.build(M, WALLH, mapGroup); if (M.hang) mapGroup.userData.tower = TOWER.build(M, WALLH, mapGroup); if (M.hand) mapGroup.userData.market = MARKET.build(M, WALLH, mapGroup); if (M.sea) mapGroup.userData.isle = ISLE.build(M, WALLH, mapGroup); if (M.pit) mapGroup.userData.well = WELL.build(M, WALLH, mapGroup, LAMP_H);
+    buildClassicMap(put); seasonSky(id); if (M.train) mapGroup.userData.park = PARK.build(M, WALLH, mapGroup); if (M.hang) mapGroup.userData.tower = TOWER.build(M, WALLH, mapGroup); if (M.hand) mapGroup.userData.market = MARKET.build(M, WALLH, mapGroup); if (M.sea) mapGroup.userData.isle = ISLE.build(M, WALLH, mapGroup); if (M.pit) mapGroup.userData.well = WELL.build(M, WALLH, mapGroup, LAMP_H); if (M.ball) mapGroup.userData.yard = YARD.build(M, WALLH, mapGroup, GOURD_H);
     applyDoors();
     return;
   }
@@ -251,7 +252,8 @@ function buildMap(id) {
     market:['#e6b04a','#3a2f55','#efdcc0','MARKET'],
     garden:['#bf4940','#22564d','#fbe6c2','GARDEN'],
     isle:['#ff9a4a','#1d4a46','#dff3ec','ISLE'],
-    well:['#ffc46a','#2b3550','#ece6d8','WELL']
+    well:['#ffc46a','#2b3550','#ece6d8','WELL'],
+    yard:['#f6c445','#3f6f77','#f4ead6','YARD']
   }[id];
   const [signal,frameC,trimC,district]=palette;
   const signMaterials={};
