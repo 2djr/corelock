@@ -3,8 +3,8 @@
 // 누가 받았는지는 화면이 덮어쓸 수 있는 bag이 아니라 prizes 표에만 적는다. 표에 없는 사람은 화면을 고쳐도 끼울 수 없다(rules.js wears)
 const { kin } = require('./shop');
 const CHAMP = '65pistol', ALL = '66knife';
-// 6-2 vs 5-2 반 대항전(2027-01-04): 참가 권총, 승리 돌격소총, 패배 칼. 배너와 칭호도 함께 열린다. 팀 대진표가 없는 경기라 아이디로 직접 준다
-const DUEL = '95pistol', TRIUMPH = '96rifle', AGAIN = '97knife', CLASS = [DUEL, TRIUMPH, AGAIN], KEYS = [CHAMP, ALL, ...CLASS];
+// 6-2 vs 5-2 반 대항전(2027-01-04): 참가 칼, 승리 권총, 패배 권총. 배너와 칭호도 함께 열린다. 팀 대진표가 없는 경기라 아이디로 직접 준다
+const DUEL = '95knife', TRIUMPH = '96pistol', AGAIN = '97pistol', CLASS = [DUEL, TRIUMPH, AGAIN], KEYS = [CHAMP, ALL, ...CLASS];
 const PAPER = { cd: { 301: CHAMP, 302: ALL, 303: DUEL, 304: TRIUMPH, 305: AGAIN }, tt: { 911: ALL, 912: CHAMP, 913: DUEL, 914: TRIUMPH, 915: AGAIN } }; // 상품을 받아야 끼울 수 있는 배너와 칭호. 번호는 rules.js의 CUP_PAPER와 같다(test.js)
 const ZERO = '83sniper', WINS = 10, END = '2026-12-30'; // 시즌 보상 제로: 시즌이 끝나기 전(한국 시간 END 0시 전)에 시즌 1의 승리 수(WON)가 WINS면 prizes 표에 저절로 적힌다. 끝난 뒤에는 새로 적지 않고, 적힌 사람은 계속 가진다. END는 화면의 SKINS till 다음 날이다(test.js)
 const INVERSE = '84shotgun', DUSK = '85lmg', BREATH = '86rifle', HANDGUN = '94dmr', SEASON = [ZERO, INVERSE, DUSK, BREATH, HANDGUN]; // 시즌 2부터의 마지막 보상은 pass.js가 적는다

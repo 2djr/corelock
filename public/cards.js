@@ -105,8 +105,8 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
   TITLES[911] = cup('66knife', '신재혁배 참가자', 4, '참가', { gr: 'cup' }); TITLES[912] = cup('65pistol', '신재혁배 챔피언', 5, '우승', { gr: 'cup' });
   // 6-2 vs 5-2 반 대항전(2027-01-04). 진 반의 것도 놀리는 말이 되지 않게 짓는다
   const duel = (prize, n, t, how, o) => cup(prize, n, t, '', { how: '6-2 vs 5-2 반 대항전 ' + how, ...o });
-  CARDS[303] = duel('95pistol', '맞붙은 두 반', 3, '참가', { a: 'classduel', p: 'spark' }); CARDS[304] = duel('96rifle', '대박 난 밤', 5, '승리', { a: 'classwin', p: 'confetti' }); CARDS[305] = duel('97knife', '다음에 설 자리', 4, '패배', { a: 'classagain', p: 'star' });
-  TITLES[913] = duel('95pistol', '반 대표 선수', 3, '참가', { gr: 'cup' }); TITLES[914] = duel('96rifle', '대박을 터뜨린 반', 5, '승리', { gr: 'cup' }); TITLES[915] = duel('97knife', '바통을 놓지 않은 반', 4, '패배', { gr: 'cup' });
+  CARDS[303] = duel('95knife', '맞붙은 두 반', 3, '참가', { a: 'classduel', p: 'spark' }); CARDS[304] = duel('96pistol', '정점의 밤', 5, '승리', { a: 'classwin', p: 'confetti' }); CARDS[305] = duel('97pistol', '다음에 설 자리', 4, '패배', { a: 'classagain', p: 'star' });
+  TITLES[913] = duel('95knife', '반 대표 선수', 3, '참가', { gr: 'cup' }); TITLES[914] = duel('96pistol', '정점에 선 반', 5, '승리', { gr: 'cup' }); TITLES[915] = duel('97pistol', '여명을 부른 반', 4, '패배', { gr: 'cup' });
   // 시즌 패스에서 받는 것(pass): 받으면 산 것처럼 bag.cs에 적힌다. 번호는 pass.js의 보상표와 같다
   [['깨어난 코어', 'awake', 3, 'spark', 5], ['서른한 번째 신호', 'signal', 4, 'snow', 13]].forEach(([n, a, t, p, w], i) => { CARDS[311 + i] = { n, a, t, p, b: 'on', pass: 1, how: `시즌 1 패스 ${w}승` }; });
   [['정전을 본 사람', 2, 3], ['3초를 세는 사람', 3, 9]].forEach(([n, t, w], i) => { TITLES[921 + i] = { n, t, pass: 1, how: `시즌 1 패스 ${w}승`, gr: 'pass' }; });
