@@ -1,5 +1,5 @@
 // ---- 우리 반이 그린 깃발: 서버의 flag.js와 짝. 한 반이 깃발 하나를 함께 칠하고, 관리자가 완성을 누르면 모든 경기장의 양 끝에 걸린다 ----
-const FW = 48, FH = 32, FZ = 8, FLAG_CLASS = { '6-2': '#ff7a1f', '5-2': '#19d3e6' }, FLAG_TILL = Date.parse('2027-01-05T00:00:00+09:00'); // FZ: 굵은 줄로 나눈 구역의 크기(A1~F4), FLAG_TILL: 첫 화면의 알림은 대항전 날까지만
+const FW = 50, FH = 35, FZX = 10, FZY = 7, FLAG_CLASS = { '6-2': '#ff7a1f', '5-2': '#19d3e6' }, FLAG_TILL = Date.parse('2027-01-05T00:00:00+09:00'); // FZX, FZY: 굵은 줄로 나눈 25구역(A1~E5)의 크기, FLAG_TILL: 첫 화면의 알림은 대항전 날까지만
 const FLAG_COL = [['흰색(지우개)', '#ffffff'], ['회색', '#9aa4ad'], ['검정', '#1b1f27'], ['갈색', '#8a5430'], ['빨강', '#e5322d'], ['주황', '#ff7a1f'], ['노랑', '#ffd42e'], ['살구', '#ffcfa3'], ['연두', '#9bdc3c'], ['초록', '#1f9a4c'], ['청록', '#19d3e6'], ['하늘', '#8fd0ff'], ['파랑', '#2f6bea'], ['남색', '#1f2f73'], ['보라', '#8b4fd6'], ['분홍', '#ff8fc0']];
 let flagV = null, flagHung = {}, flagPx = [], flagT = 0, flagBusy = false, flagSay = '', flagSure = '', flagInkAt = 0, flagOther = null; // flagV: 서버의 마지막 답, flagHung: { 반: 칸 글자 }, flagPx: 서버가 아는 칸, flagOther: 보려고 고른 반
 let flagCol = 5, flagAt = null; const flagPend = new Map(); // 칠했지만 서버가 아직 모르는 칸
@@ -8,7 +8,7 @@ const flagSeen = () => lobbyPanel.dataset.view === 'flag' && lobbyOpen;
 async function flagAsk(more = {}) { // 서버와 한 번 주고받는다. 칠한 칸은 여기에 함께 실린다
   const a = acct, px = a && flagSeen() ? [...flagPend].slice(0, 300) : [], v = flagV; flagBusy = true;
   try {
-    const r = await api('flag', { tok: a?.tok, f: flagOther || undefined, b: v?.b, r: v?.f === (flagOther || v?.f) ? v?.r : -1, px: px.length ? px : undefined, who: v?.boss && flagSeen() ? 1 : undefined, ...more });
+    const r = await api('flag', { tok: a?.tok, f: flagOther || undefined, b: v?.b, r: v?.f === (flagOther || v?.f) ? v?.r : -1, px: px.length ? px : undefined, w: FW, who: v?.boss && flagSeen() ? 1 : undefined, ...more });
     if (acct !== a) return; if (!a) { flagV = null; flagHung = r.hung || {}; flagShowMap(); return flagUI(); }
     for (const [i, c] of px) if (flagPend.get(i) === c) flagPend.delete(i);
     if (r.f !== v?.f) flagPend.clear();
@@ -53,7 +53,7 @@ function flagDraw(now = performance.now()) {
     const wave = t => { if (!flagSeen() || !flagDone()) return; x.clearRect(0, 0, c.width, c.height); for (let i = 0; i < c.width; i += 5) { const u = i / c.width, a = u * 8 - t / 420; x.drawImage(src, i, 0, 5, c.height, i, 26 + Math.sin(a) * 24 * u, 5, c.height - 52); x.fillStyle = `rgba(0,0,20,${.13 * u * (1 + Math.cos(a))})`; x.fillRect(i, 26 + Math.sin(a) * 24 * u, 5, c.height - 52); } if (!calmEye) flagWave = requestAnimationFrame(wave); };
     return wave(now);
   }
-  x.lineWidth = 1; for (let i = 1; i < FW; i++) { x.strokeStyle = i % FZ ? '#0a102024' : '#0a102090'; x.beginPath(); x.moveTo(i * 20, 0); x.lineTo(i * 20, c.height); x.stroke(); } for (let i = 1; i < FH; i++) { x.strokeStyle = i % FZ ? '#0a102024' : '#0a102090'; x.beginPath(); x.moveTo(0, i * 20); x.lineTo(c.width, i * 20); x.stroke(); }
+  x.lineWidth = 1; for (let i = 1; i < FW; i++) { x.strokeStyle = i % FZX ? '#0a102024' : '#0a102090'; x.beginPath(); x.moveTo(i * 20, 0); x.lineTo(i * 20, c.height); x.stroke(); } for (let i = 1; i < FH; i++) { x.strokeStyle = i % FZY ? '#0a102024' : '#0a102090'; x.beginPath(); x.moveTo(0, i * 20); x.lineTo(c.width, i * 20); x.stroke(); }
   if (flagAt && flagCan()) { const [a, b] = flagAt; x.lineWidth = 3; x.strokeStyle = '#fff'; x.strokeRect(a * 20 - 1, b * 20 - 1, 22, 22); x.strokeStyle = '#0a1020'; x.strokeRect(a * 20 - 4, b * 20 - 4, 28, 28); }
 }
 function flagDot(a, b) { // 한 칸 칠하기. 물감이 없으면 멈춘다
@@ -67,7 +67,7 @@ function flagDot(a, b) { // 한 칸 칠하기. 물감이 없으면 멈춘다
   c.onpointerup = c.onpointercancel = () => { from = null; }; c.onpointerleave = () => { if (!from && document.activeElement !== c) { flagAt = null; flagDraw(); } };
   c.onkeydown = e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d && e.key !== ' ' && e.key !== 'Enter') return; e.preventDefault(); const [a, b] = flagAt || [0, 0]; flagAt = d ? [Math.min(FW - 1, Math.max(0, a + d[0])), Math.min(FH - 1, Math.max(0, b + d[1]))] : [a, b]; if (!d) { flagDot(a, b); flagLoop(350); } flagUI(); };
   $('flagPal').replaceChildren(...FLAG_COL.map(([n, col], i) => { const b = flagBtn('', '', () => { flagCol = i; flagUI(); }); b.style.background = col; b.title = n; b.setAttribute('aria-label', n); b.dataset.c = i; return b; }));
-  for (const [id, names] of [['flagX', 'ABCDEF'], ['flagY', '1234']]) $(id).replaceChildren(...[...names].map(t => Object.assign(document.createElement('span'), { textContent: t })));
+  for (const [id, names] of [['flagX', 'ABCDE'], ['flagY', '12345']]) $(id).replaceChildren(...[...names].map(t => Object.assign(document.createElement('span'), { textContent: t })));
   $('flagJoin').replaceChildren(...Object.entries(FLAG_CLASS).map(([f, col]) => { const b = flagBtn(f, '', async () => { flagOther = null; await flagAsk({ join: f }).catch(() => {}); flagLoop(); }); b.style.setProperty('--f', col); return b; }));
   $('flagIn').onclick = () => openLogin(); setInterval(() => { if (flagSeen() && flagCan() && !flagV.boss && flagInk() < 64) flagUI(); }, 1000); }
 // 경기장: 공격과 수비 시작 자리 뒤쪽, 담 밖에 높이 세운다. 부딪히거나 가리는 것이 없어 승부에는 영향이 없다. 반마다 그리기 한 번, 깃대 한 번
@@ -76,9 +76,9 @@ function flagShowMap() { if (flagMap) flagMeshes(); }
 function flagMeshes() {
   const g = flagMap; for (const o of g.children.splice(0)) { o.removeFromParent(); o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); if (o.dispose) o.dispose(); }
   const list = Object.keys(FLAG_CLASS).filter(f => flagHung[f]); if (!list.length || LAB || tut) return;
-  const A = M.atk, D = M.def, alongX = Math.abs(A[0] - D[0]) > Math.abs(A[1] - D[1]), L = Math.hypot(A[0] - D[0], A[1] - D[1]), h = L * .3, w = h * 504 / 372, y = WALLH + L * .24, poles = [], at = new THREE.Object3D();
+  const A = M.atk, D = M.def, alongX = Math.abs(A[0] - D[0]) > Math.abs(A[1] - D[1]), L = Math.hypot(A[0] - D[0], A[1] - D[1]), h = L * .3, w = h * 524 / 402, y = WALLH + L * .24, poles = [], at = new THREE.Object3D();
   list.forEach((f, k) => {
-    const x = flagPic([...flagHung[f]].map(c => parseInt(c, 16)), 10), pic = document.createElement('canvas'); pic.width = 504; pic.height = 372; const p = pic.getContext('2d'); p.fillStyle = FLAG_CLASS[f]; p.fillRect(0, 0, 504, 372); p.drawImage(x.canvas, 12, 12); p.fillStyle = '#0a1020'; p.font = '900 34px "Pretendard Variable", "Noto Sans KR", sans-serif'; p.textAlign = 'center'; p.textBaseline = 'middle'; p.fillText(f, 252, 353);
+    const x = flagPic([...flagHung[f]].map(c => parseInt(c, 16)), 10), pic = document.createElement('canvas'); pic.width = 524; pic.height = 402; const p = pic.getContext('2d'); p.fillStyle = FLAG_CLASS[f]; p.fillRect(0, 0, 524, 402); p.drawImage(x.canvas, 12, 12); p.fillStyle = '#0a1020'; p.font = '900 34px "Pretendard Variable", "Noto Sans KR", sans-serif'; p.textAlign = 'center'; p.textBaseline = 'middle'; p.fillText(f, 262, 383);
     const t = new THREE.CanvasTexture(pic); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     const m = new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, fog: false }); m.onBeforeCompile = s => { s.uniforms.flagT = flagTime; s.vertexShader = 'uniform float flagT;varying float fold;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nfloat wv=uv.x*7.-flagT*2.4;transformed.z+=sin(wv+uv.y*.6)*${(w * .055).toFixed(1)}*uv.x;transformed.y-=uv.x*uv.x*${(w * .03).toFixed(1)};fold=cos(wv+uv.y*.6)*uv.x;`); s.fragmentShader = 'varying float fold;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=.88+.12*fold;'); };
     const both = new THREE.InstancedMesh(new THREE.PlaneGeometry(w, h, 20, 1).translate(w / 2, 0, 0), m, 2); both.frustumCulled = false; both.onBeforeRender = () => { flagTime.value = calmEye ? 0 : performance.now() / 1000; };
