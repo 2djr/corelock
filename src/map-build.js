@@ -216,7 +216,7 @@ function buildMap(id) {
   const hi = GFX === 'high', th = THEME[id], put = (geo, material, x, y, z, shade = true) => { const m = new THREE.Mesh(geo, material); m.position.set(x, y, z); m.castShadow = m.receiveShadow = shade; mapGroup.add(m); return m; };
   const hash = i => { const v = Math.sin(i * 127.1 + id.length * 311.7) * 43758.5453; return v - Math.floor(v); }; // 0~1, 같은 맵에서는 늘 같은 값
   scene.fog.color.set(th.fog); sunDir.value.fromArray(th.sun).normalize(); scene.environment = hi ? getSkyEnv() : null; scene.environmentIntensity = .62;scene.fog.near=330;scene.fog.far=2150;
-  buildDevices(put); SECRETS.build(id, M, mapGroup);
+  buildDevices(put); SECRETS.build(id, M, mapGroup); flagHang();
   if (classic()) {
     buildClassicMap(put); seasonSky(id); if (M.train) mapGroup.userData.park = PARK.build(M, WALLH, mapGroup); if (M.hang) mapGroup.userData.tower = TOWER.build(M, WALLH, mapGroup); if (M.hand) mapGroup.userData.market = MARKET.build(M, WALLH, mapGroup); if (M.sea) mapGroup.userData.isle = ISLE.build(M, WALLH, mapGroup); if (M.pit) mapGroup.userData.well = WELL.build(M, WALLH, mapGroup, LAMP_H);
     applyDoors();
