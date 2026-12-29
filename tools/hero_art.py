@@ -1,4 +1,4 @@
-"""단, 그믐, 카엘, 유스티아의 그림을 만든다: public/art/full-<id>, card-<id>, <얼굴 번호>.webp
+"""단, 그믐, 카엘, 유스티아, 템포의 그림을 만든다: public/art/full-<id>, card-<id>, <얼굴 번호>.webp
 필요한 것: numpy pillow scipy. python3 tools/hero_art.py <원화 폴더: dan-전신.png dan-얼굴.png ...>(그림이 있는 캐릭터만 만든다), 그다음 tools/faces.py"""
 import os, sys
 import numpy as np
@@ -50,10 +50,16 @@ def scales(d):  # 저울
     for x in (110, 250): d.line([(x, 182), (x - 24, 212)], fill=c, width=2); d.line([(x, 182), (x + 24, 212)], fill=c, width=2); d.pieslice([x - 28, 194, x + 28, 230], 0, 180, fill=c)
 
 
+def beats(d):  # 좁혀 드는 박자 고리 셋과 소리 막대
+    for r, w, o in ((34, 2, 110), (23, 3, 170), (11, 5, 245)): d.ellipse([78 - r, 205 - r, 78 + r, 205 + r], outline=(127, 216, 255, o), width=w)
+    for i, h in enumerate([10, 20, 34, 24, 42, 30, 16, 26, 12, 6]): d.rounded_rectangle([132 + i * 17, 205 - h // 2, 140 + i * 17, 205 + h // 2], 3, fill=(223, 232, 242, 225) if i % 3 else (127, 216, 255, 240))
+
+
 for cid, n, a in [('dan', '17', dict(dark=[.075, .05, .055], glow=[.5, .13, .15], band=(110, 30, 38, 170), line=(255, 74, 85, 235), ink=(255, 214, 210, 88), mark=cut)),
                   ('geumeum', '18', dict(dark=[.05, .035, .085], glow=[.3, .17, .52], band=(62, 40, 112, 170), line=(169, 123, 255, 235), ink=(222, 208, 255, 88), mark=moon)),
                   ('kael', '19', dict(dark=[.03, .04, .085], glow=[.2, .27, .56], band=(32, 46, 104, 170), line=(255, 224, 160, 235), ink=(200, 212, 255, 88), mark=orbits, flat=.045)),
-                  ('justia', '20', dict(dark=[.06, .065, .085], glow=[.36, .4, .5], band=(74, 80, 100, 170), line=(223, 230, 244, 235), ink=(232, 238, 250, 88), mark=scales))]:
+                  ('justia', '20', dict(dark=[.06, .065, .085], glow=[.36, .4, .5], band=(74, 80, 100, 170), line=(223, 230, 244, 235), ink=(232, 238, 250, 88), mark=scales)),
+                  ('tempo', '21', dict(dark=[.035, .045, .065], glow=[.14, .32, .46], band=(34, 58, 92, 170), line=(127, 216, 255, 235), ink=(207, 228, 246, 88), mark=beats))]:
     if not os.path.exists(f'{sys.argv[1]}/{cid}-얼굴.png'): continue
     man, face = [Image.open(f'{sys.argv[1]}/{cid}-{k}.png').convert('RGB') for k in ('전신', '얼굴')]
     up = 140 if cid == 'geumeum' else 40; small = Image.fromarray(np.pad(np.asarray(face)[up:], ((0, up), (0, 0), (0, 0)), 'edge'))  # 작은 칸에서 턱이 잘리지 않게 올린다. 얼굴 칸은 위쪽 280줄만 쓰니 아래는 늘려 채운다
