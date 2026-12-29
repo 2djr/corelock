@@ -187,4 +187,4 @@ const CHARS = { // 직업 6개(돌격, 선도, 차단, 수호, 화력, 지원·�
     C: ['한 명 모자람', 18, '10초간 점호를 함. 그동안 우리 편을 쓰러뜨린 적은 4초간 위치가 드러남', kitAim],
     X: ['땅 꺼짐', 0, '1.2초 뒤 겨눈 자리 둘레 5m 남짓한 땅이 4m 아래로 꺼짐. 빠지면 걸어 나올 수 없고, 6초 뒤 땅이 솟아 모두 올라옴. 벽이나 단 바로 옆은 안 꺼짐', kitIf(sinkOk)] } }
 };
-const inSeason = id => (SN > 1 || id !== 'zero') && (SN > 2 || id !== 'haru') && (SN > 3 || id !== 'sumbi') && (SN > 4 || id !== 'simji'); // 다음 시즌의 캐릭터는 고르는 화면마다 숨긴다. 서버도 그때까지 받지 않는다(rules.js HARU_AT)
+const inSeason = id => !!bag.ch[id] || (SN > 1 || id !== 'zero') && (SN > 2 || id !== 'haru') && (SN > 3 || id !== 'sumbi') && (SN > 4 || id !== 'simji'); // 다음 시즌의 캐릭터는 고르는 화면마다 숨긴다. 서버도 그때까지 받지 않는다(rules.js HARU_AT). 계정에 미리 받은 사람(bag.ch)에게는 보인다

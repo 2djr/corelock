@@ -82,7 +82,7 @@ function accounts(store, live) {
   const mine = async tok => { const a = await store.byTok(sha(String(tok || ''))); if (!a) throw refuse(401, '다른 기기에서 로그인했거나 로그인이 끝났습니다.'); return a.id; };
   const isBoss = id => !!live && id === live.boss;
   const whois = async tok => { const a = tok && await store.byTok(sha(String(tok))); return a ? a.id : null; }; // 서버 안에서만 쓴다
-  async function gear(id, b) { const st = S.stat(await store.stats(id)); return { own: b.own, no: S.lack(b, st), co: b.c }; }
+  async function gear(id, b) { const st = S.stat(await store.stats(id)); return { own: b.own, ch: b.ch, no: S.lack(b, st), co: b.c }; }
   async function change(id, f, put = store.swapBag) { // 계정의 bag을 바꾸는 단 하나의 길: 읽고, f가 고치고, 그사이 아무도 안 바꿨을 때만 적는다. f가 false를 주면 그대로 둔다. put: 다른 표도 같은 저장에서 함께 바꿀 때(선물)
     for (let n = 0; n < 20; n++) {
       const was = (await store.byId(id)).bag, b = cleanBag(was), off = f(b) === false; if (off && Object.keys(b.own).length === Object.keys(obj(was.own)).length) return b; // 없앤 스킨을 돌려준 것은 f가 할 일이 없어도 적는다
