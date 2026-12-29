@@ -34,7 +34,7 @@ const HANDW = 3000, HANDCD = 8000, bigH = { i: null, at: 0, ok: 0 }, nearKey = (
 // 등불 우물: palmH = 황제의 왼손(on 펴짐, at 다음에 바뀌는 때, ok 다시 두드릴 수 있는 때. 이 화면의 시각), S.lm = 꺼진 골목 등불. LAMP_SEE와 LAMP_H는 rules.js와 같다
 const LAMP_SEE = 380, LAMP_H = 78, palmH = { on: 0, at: 0, ok: 0 }, nearKnock = () => (M.knock || []).some(k => Math.hypot(k[0] - me.x, k[1] - me.y) < 90), lampPos = l => ({ x: l[0] + l[2] / 2, y: l[1] + l[3] / 2 });
 const nearLamp = () => (M.lamps || []).findIndex((l, i) => S?.lm?.[i] && dist(me, lampPos(l)) < 90), inDark = p => (M.lamps || []).some((l, i) => S?.lm?.[i] && p.x > l[0] && p.x < l[0] + l[2] && p.y > l[1] && p.y < l[1] + l[3]), farOf = (a, b) => M.lamps && (inDark(a) || inDark(b)) ? LAMP_SEE : 1300;
-const nearCannon = () => (M.guns || []).findIndex(g => Math.hypot(g[0] - me.x, g[1] - me.y) < 90);
+const nearCannon = () => myMon() ? -1 : (M.guns || []).findIndex(g => Math.hypot(g[0] - me.x, g[1] - me.y) < 90);
 // 고래섬의 밀물: seaIn = 물이 찬 지 몇 ms(음수면 찰 때까지 남은 시간), 다른 맵에서는 -1e9. SEA_LEN은 rules.js와 같다
 const SEA_LEN = 14000, seaIn = () => { if (!M?.sea || S?.sea == null) return -1e9; const u = (S.pz ? 0 : performance.now() - leftAt) - S.sea; return u < SEA_LEN ? u : -1e9; };
 const seaPool = () => seaIn() > 0 ? [M.sea[0], M.sea[1], M.sea[2], null, 0, 1, 0] : null;
@@ -53,7 +53,7 @@ const barriers0 = () => !extra.length && !S.br.length ? S.br : S.br.filter(b => 
 const hushed = (q, fl) => fl & FL.hsh && smokes().some(([x, y, r, , f]) => f == null && Math.hypot(q.x - x, q.y - y) < r); // 헤이즈의 연막 은신: 연막 안에서는 소리도 탐지도 없다
 const steady = () => me.aimT > 0 || me.slideT > 0 || me.braced; // 총알이 퍼지지 않는 상태
 const smokes = () => !extra.length ? S.sm : S.sm.concat(extra.filter(o => o.s).map(o => o.s));
-const eye = () => EYE - (me.cr ? 10 : 0) - (me.sub || 0) * 21 + me.z; // 내 눈높이
+const eye = () => EYE - (me.cr ? 10 : 0) - (me.sub || 0) * 21 + (me.tall || 0) + me.z; // 내 눈높이
 // 층이 있는 맵(M.boxes)에서는 바닥 높이도 막는 것도 어느 높이에서 묻느냐에 달렸다. M.ref = 지금 다루는 것이 있는 높이 (평소에는 내 높이)
 const onLv = (z, fn) => { const r = M.ref; M.ref = z ?? r; const v = fn(); M.ref = r; return v; };
 const onIt = (x, y, r, z) => dist(me, { x, y }) < r && M.same(me.z, z); // 내가 그 범위 안에, 같은 층에 있는가
@@ -67,7 +67,7 @@ function drawGun(w) { const [ammo, wait] = me.bag[w] || [WEAPONS[w].mag, 0]; Obj
 const flipMine = () => { [S.my.w, S.my.sk, S.my.rq, S.g2] = [S.g2[0], S.g2[1], S.g2[2] || 0, [S.my.w, S.my.sk, S.my.rq]]; }; // 서버의 답을 기다리지 않고 화면에서 먼저 바꾼다
 const lastBlade = () => S?.qk?.k === 'gg' && S.qk.st[myId] === S.qk.g.length - 1; // 총 릴레이의 마지막: 칼만 쓴다
 function hold(n) {
-  if (!S?.my?.al || S.pz) return; if (lastBlade()) { me.knife = true; return note('마지막은 칼로 처치해야 합니다'); } if (n === 3) { me.knife = true; return; }
+  if (!S?.my?.al || S.pz || myMon()) return; if (lastBlade()) { me.knife = true; return note('마지막은 칼로 처치해야 합니다'); } if (n === 3) { me.knife = true; return; }
   const w = gunIn(n) || me.knife && me.w; // 주무기가 없어도 1을 누르면 칼은 넣는다
   if (!w) return note(S.qk?.k === 'gg' ? '총 릴레이에서는 지금 총과 칼만 씁니다' : '주무기가 없습니다');
   me.knife = false; if (w === me.w || S.g2?.[0] !== w) return;
@@ -75,7 +75,7 @@ function hold(n) {
 }
 const slotNow = () => me.knife ? 3 : isSide(me.w) ? 2 : 1;
 const nearGun = () => { // 바꿔 들 수 있는 바닥의 총: 손 닿는 거리에서 바라보는 쪽에 있는 것 (발밑은 어느 쪽을 봐도 된다)
-  let best = null, bs = 1; for (const g of (S && S.dr) || []) { const d = dist(me, { x: g[0], y: g[1] }), a = Math.atan2(g[1] - me.y, g[0] - me.x) - yaw, off = d < 22 ? 0 : Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) / 0.8, sc = Math.max(off, d / 75); if (sc < bs && Math.abs(M.floor(g[0], g[1], g[4]) - me.z) < 40 && !(d > 1 && solids().some(r => rayRect(me.x, me.y, (g[0] - me.x) / d, (g[1] - me.y) / d, r) < d))) { bs = sc; best = g; } }
+  let best = null, bs = 1; for (const g of (S && !myMon() && S.dr) || []) { const d = dist(me, { x: g[0], y: g[1] }), a = Math.atan2(g[1] - me.y, g[0] - me.x) - yaw, off = d < 22 ? 0 : Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) / 0.8, sc = Math.max(off, d / 75); if (sc < bs && Math.abs(M.floor(g[0], g[1], g[4]) - me.z) < 40 && !(d > 1 && solids().some(r => rayRect(me.x, me.y, (g[0] - me.x) / d, (g[1] - me.y) / d, r) < d))) { bs = sc; best = g; } }
   return best;
 };
 const nearSecret = () => S?.my?.al && !seeing() ? SECRETS.near(me, yaw, (dx, dy, d) => solids().some(r => rayRect(me.x, me.y, dx, dy, r) < d)) : null; // 앞에 놓인 숨은 물건
@@ -91,15 +91,15 @@ function mapHit(x, y, z, dx, dy, slope, far) {
   const ms = []; mapGroup.traverseVisible(m => { if (m.isMesh && ![m.material].flat()[0].transparent) ms.push(m); });
   const h = mapRay.intersectObjects(ms, false)[0]; return h ? h.distance / k : Infinity;
 }
-function blocked(a, b) {
+function blocked(a, b, ub = 0, ua = 0) { // ub, ua: 눈높이보다 얼마나 더 높은 곳끼리 보는가 (거인)
   const len = dist(a, b); if (len < 1) return false;
   const dx = (b.x - a.x) / len, dy = (b.y - a.y) / len;
   if (M.boxes) { // 층이 있는 맵: 높이까지 따져서 가린다
-    const p = [a.x, a.y, (a.z || 0) + EYE], q = [b.x, b.y, (b.z ?? M.floor(b.x, b.y)) + EYE];
+    const p = [a.x, a.y, (a.z || 0) + EYE + ua], q = [b.x, b.y, (b.z ?? M.floor(b.x, b.y)) + EYE + ub];
     return WALLS.some(r => rayRect(a.x, a.y, dx, dy, r) < len) || barriers().some(r => barCut(...p, q[0] - p[0], q[1] - p[1], q[2] - p[2], r) < 1) || !M.over(...p, ...q, BOXES) || smokes().some(o => smokeCut(M, o, p, q));
   }
   for (const r of solids()) if (rayRect(a.x, a.y, dx, dy, r) < len && !clearGlass(r, a)) return true;
-  if (!M.over(a.x, a.y, (a.z || 0) + EYE, b.x, b.y, (b.z ?? M.floor(b.x, b.y)) + EYE)) return true; // 단이나 건물에 가림
+  if (!M.over(a.x, a.y, (a.z || 0) + EYE + ua, b.x, b.y, (b.z ?? M.floor(b.x, b.y)) + EYE + ub)) return true; // 단이나 건물에 가림
   for (const [sx, sy, sr] of smokes()) {
     const t = Math.max(0, Math.min(len, (sx - a.x) * dx + (sy - a.y) * dy));
     if (Math.hypot(a.x + dx * t - sx, a.y + dy * t - sy) < sr) return true;

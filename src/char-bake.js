@@ -4,7 +4,7 @@ function dropModel(g) {
   g.userData.tag.material.dispose();
   for (const geo of g.userData.geos || []) geo.dispose();
 }
-const sigOf = o => (classic() ? "classic" : GFX) + o.n + hue(o.t) + o.c + (o.w || '') + (o.sk || '');
+const sigOf = o => (classic() ? "classic" : GFX) + o.n + hue(o.t) + o.c + (o.w || '') + (o.sk || '') + (o.mon ? 'gt' + o.mon : '');
 const mixC = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
 const classicGlow = shadeMat('#000', 0, { color: '#ffe14d', vertexColors: false, transparent: true, opacity: .8, depthTest: false, depthWrite: false }, true);
 const bodyMat = COL.map(c => shadeMat(c, .5)), ghostBody = shadeMat('#46e6ff', 1.6, { color: '#7cc4dc' }), paleMat = COL.map(c => shadeMat(c, .5)), pale = { zero: 1 }; // ghostBody: 스토리 모드의 잔상. pale: 거의 흰 옷은 편 색이 옷 색을 덮어 버려서 물들임과 가장자리 빛을 줄인다. 편은 완장으로 알아본다
@@ -15,12 +15,15 @@ const bakedModels = {};
 // 캐릭터와 팀마다 한 번만 만들어 굽고, 같은 캐릭터는 도형을 나눠 쓴다. 뼈대가 움직여도 몸 전체를 한 번에 그린다.
 function bakedModel(c, t) {
   const key = c + t; if (bakedModels[key]) return bakedModels[key];
-  const make = (fine, min) => { const g = richModel({ c, t }, fine), u = g.userData, bones = [u.body, u.ub, ...u.legs.flatMap(l => [l, l.userData.kn]), ...u.arms.flatMap(a => [a, a.userData.el])]; return { g, bones, geo: dyed(bakeParts(u.body, bones, u.gun, min, u.bare), t, pale[c] ? PALE : DYE) }; };
+  return bakedModels[key] = bakeRig(fine => richModel({ c, t }, fine), t, pale[c] ? PALE : DYE);
+}
+function bakeRig(rig, t, dye) {
+  const make = (fine, min) => { const g = rig(fine), u = g.userData, bones = [u.body, u.ub, ...u.legs.flatMap(l => [l, l.userData.kn]), ...u.arms.flatMap(a => [a, a.userData.el])]; return { g, bones, geo: dyed(bakeParts(u.body, bones, u.gun, min, u.bare), t, dye) }; };
   const near = make(true, 0), mid = make(false, 1.1), far = make(false, 2.1); // 가까이 / 중간 / 멀리: 작게 보일수록 작은 조각을 뺀다
-  return bakedModels[key] = { near: near.geo, mid: mid.geo, far: far.geo, scale: near.g.scale.x, rig: near.bones.map(b => ({ up: near.bones.indexOf(b.parent), p: b.position.clone(), r: b.rotation.clone() })), gunScale: near.g.userData.gun.scale.x, pose: near.g.userData.pose };
+  return { near: near.geo, mid: mid.geo, far: far.geo, scale: near.g.scale.x, rig: near.bones.map(b => ({ up: near.bones.indexOf(b.parent), p: b.position.clone(), r: b.rotation.clone() })), gunScale: near.g.userData.gun.scale.x, pose: near.g.userData.pose };
 }
 function makeModel(o) {
-  const w = GUNX[o.w] ? o.w : 'pistol', sk = SKINS[o.sk - 1] ? o.sk : 0, tipZ = endOf(w, sk), side = hue(o.t) ? 1 : 0, kit = bakedModel(SUIT[o.c] ? o.c : 'bolt', side), g = new THREE.Group(), u = g.userData;
+  const w = GUNX[o.w] ? o.w : 'pistol', sk = SKINS[o.sk - 1] ? o.sk : 0, tipZ = endOf(w, sk), side = hue(o.t) ? 1 : 0, kit = o.mon ? golemKit(o.mon, side) : bakedModel(SUIT[o.c] ? o.c : 'bolt', side), g = new THREE.Group(), u = g.userData;
   const bones = kit.rig.map(({ p, r }) => { const b = new THREE.Group(); b.position.copy(p); b.rotation.copy(r); return b; });
   kit.rig.forEach(({ up }, i) => (up < 0 ? g : bones[up]).add(bones[i])); g.scale.setScalar(kit.scale);
   const skel = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())), still = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(0, 21, 0), 34);
@@ -29,7 +32,7 @@ function makeModel(o) {
   const [body, ub, l0, k0, l1, k1, a0, e0, a1, e1] = bones; l0.userData.kn = k0; l1.userData.kn = k1; a0.userData.el = e0; a1.userData.el = e1;
   const gun = new THREE.Mesh(gunGeo(w, true, sk), grows(sk) ? castMat(sk, 'of' + o.id) : gunMat(sk)); /* 시즌 총은 사람마다 단계가 달라 재질도 따로 */ gun.scale.setScalar(kit.gunScale); ub.add(gun); const rq = SKINS[sk - 1]?.deco === 'requiem' && RQ.badge(w); if (rq) gun.add(rq);
   const flash = new THREE.Mesh(flashGeo, gmat(sk ? SKINS[sk - 1].c[3] : '#ffd27a')); flash.position.set(7.4 - tipZ * kit.gunScale, 6.8, 0); flash.visible = false; ub.add(flash);
-  const tag = label(o.n, COL[side]); tag.position.y = 52; g.add(tag);
+  const tag = label(o.n, COL[side]); tag.position.y = 52; if (o.mon) { tag.position.y = 46; tag.scale.divideScalar(kit.scale); gun.visible = false; } g.add(tag);
   Object.assign(u, { pose: kit.pose, body, ub, legs: [l0, l1], arms: [a0, a1], gun, flash, muz: -tipZ * kit.gunScale, tag, sil, skel, sig: sigOf(o), lod: d => { skinMesh.geometry = d < 125 ? kit.near : d < 300 ? kit.mid : kit.far; gun.geometry = gunGeo(w, d > 125, sk); if (rq && (rq.visible = d < 420)) rq.set(others.get(o.id)?.rq); } });
   scene.add(g); return g;
 }
@@ -84,7 +87,7 @@ function warmRoom() { // 팀을 고르고 기다리는 동안: 내가 살 수 �
   return false;
 }
 function warmNext() {
-  const now = performance.now();
+  const now = performance.now(); if (S.ph === 'prep' && gtWarm()) return;
   if (primes.length && now > primeAt && (now > primeAt + 3000 || renderer.info.programs.every(p => p.isReady()))) return drawPrimes(); // 셰이더가 다 만들어지기 전에 그리면 그동안 화면이 멈춘다
   if (now < nextWarmScan && !kitTodo.length && S.ph === 'lobby') return;
   if (!warpTex && S.roster.some(o => o.c === 'nacre')) drawWarp(0, 0); warmKit(); if (S.ph === 'prep') { FEAT.warm(renderer.domElement.width, renderer.domElement.height); if (!RALLY.hot) { RALLY.hot = 1; RALLY.draw(0, 0, 1, 1); } } if (warmGuns()) return;

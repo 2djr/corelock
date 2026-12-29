@@ -59,7 +59,7 @@ let lastSig = '', lobbyOpen = true, wasPlay = false, seated = null; // seated: ì
 function lobbyUI() {
   if (ADMIN) { lobbyOpen = false; $('lobby').style.display = 'none'; return tvOn() ? undefined : adminUI(); }
   if (spec && (S.ph === 'lobby' || S.my?.t != null)) spec = false;
-  lobbyOpen = !spec && (S.ph === 'lobby' || !S.my || S.my.t == null); document.body.classList.toggle('qk', !!S.qk); document.body.classList.toggle('dm', S.qk?.k === 'dm'); if (lobbyOpen && $('menu').open) $('menu').close();
+  lobbyOpen = !spec && (S.ph === 'lobby' || !S.my || S.my.t == null); document.body.classList.toggle('qk', !!S.qk); document.body.classList.toggle('dm', S.qk?.k === 'dm'); document.body.classList.toggle('gt', S.qk?.k === 'gt'); if (lobbyOpen && $('menu').open) $('menu').close();
   $('lobby').style.display = lobbyOpen ? 'flex' : 'none';
   if (!lobbyOpen) { wasPlay = true; if ($('login').open && !tut?.end) $('login').close(); if ($('news').open) $('news').close(); if (!SAGA) SEASON.shut(); return; }
   if (document.pointerLockElement) document.exitPointerLock();

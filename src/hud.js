@@ -12,7 +12,7 @@ function newsLine(s, y, bar, color, CW) { // 알림 줄: 화면 오른쪽 끝의
 const statusStrip = document.createElement('canvas');
 let lastStrip = '';
 function paintStrip(o, CW, CH) { // 화면 아래의 체력, 스킬, 탄약: 뛰는 사람과, 그 사람의 화면을 보는 관전자가 같은 그림을 쓴다
-    const c=CHARS[o.c], wp=WEAPONS[o.w], sy=CH-91, compact=CW<850, pad=compact?10:28, sw=Math.min(CW-(compact?16:468),520), cw=sw/4, baseline=compact?sy-12:CH-27, height=compact?220:145;
+    const c=CHARS[o.c], ab=o.mon?GAB[o.mon]:c.ab, hpK=100/(o.max||100), wp=WEAPONS[o.w], sy=CH-91, compact=CW<850, pad=compact?10:28, sw=Math.min(CW-(compact?16:468),520), cw=sw/4, baseline=compact?sy-12:CH-27, height=compact?220:145;
     const stripKey = [CW,CH,JSON.stringify({ ...o, cds: ['Q','E','C'].map(k=>Math.ceil(o.cds[k]*10)) }),faceImg(faceAt(o.c)[0]).naturalWidth].join('|');
     if (stripKey !== lastStrip) {
       lastStrip = stripKey;
@@ -27,7 +27,7 @@ function paintStrip(o, CW, CH) { // 화면 아래의 체력, 스킬, 탄약: 뛰
       const grad=ctx.createLinearGradient(0,CH-(compact?220:145),0,CH);
       grad.addColorStop(0,S5?'rgba(18,12,7,0)':S4?'rgba(3,15,12,0)':S3?'rgba(11,8,23,0)':S2?'rgba(14,15,26,0)':'rgba(3,13,21,0)');grad.addColorStop(1,S5?'rgba(18,12,7,.89)':S4?'rgba(3,15,12,.89)':S3?'rgba(11,8,23,.89)':S2?'rgba(14,15,26,.89)':'rgba(3,13,21,.89)');
       ctx.fillStyle=grad;ctx.fillRect(0,CH-(compact?220:145),CW,compact?220:145);
-      const hp=o.al?o.hp:0, health=hp<=30?'#ff6256':S5?'#fff3dc':S4?'#d9fff0':S3?'#efe6ff':S2?'#fff1e6':'#79ffe1', leftX=pad+(compact?0:72);
+      const hp=o.al?o.hp:0, health=hp*hpK<=30?'#ff6256':S5?'#fff3dc':S4?'#d9fff0':S3?'#efe6ff':S2?'#fff1e6':'#79ffe1', leftX=pad+(compact?0:72);
       if(!compact){
         const [file,src,size]=faceAt(o.c), face=faceImg(file);
         if(face.naturalWidth){
@@ -36,28 +36,28 @@ function paintStrip(o, CW, CH) { // 화면 아래의 체력, 스킬, 탄약: 뛰
           ctx.drawImage(face,src,0,size,size*.83,pad,baseline-57,62,63);ctx.restore();
         }
       }
-      paintText(ctx, o.c.toUpperCase(),leftX,baseline-43,12,'#b4f9ec','left');
+      paintText(ctx, o.mon?o.mon===1?'거인':'작은 괴물':o.c.toUpperCase(),leftX,baseline-43,12,'#b4f9ec','left');
       paintText(ctx, String(hp),leftX,baseline-9,32,'#ffffff','left');
-      paintText(ctx, '방탄 '+(o.ar||0),leftX+68,baseline-11,13,'#dcf2ff','left');
+      if(!o.mon)paintText(ctx, '방탄 '+(o.ar||0),leftX+68,baseline-11,13,'#dcf2ff','left');
       for(let j=0;j<10;j++){
         ctx.fillStyle='#ffffff42';ctx.fillRect(leftX+j*12,baseline,10,5);
-        ctx.fillStyle=health;ctx.fillRect(leftX+j*12,baseline,Math.min(10,Math.max(0,hp-10*j)),5);
+        ctx.fillStyle=health;ctx.fillRect(leftX+j*12,baseline,Math.min(10,Math.max(0,hp*hpK-10*j)),5);
         const owed=Math.max(0,hp-Math.max(0,(o.owe||0)-(o.ar||0)));if(owed<hp){ctx.fillStyle='#ff8f78';const a=Math.max(0,Math.min(10,owed-10*j)),b=Math.max(0,Math.min(10,hp-10*j));ctx.fillRect(leftX+j*12+a,baseline,b-a,5);} // 제로의 밀린 피해
       }
-      let sx=CW-pad; for(const n of [3,2,1]){ // 가진 무기: 지금 든 것은 노랗게
+      let sx=CW-pad; for(const n of o.mon?[]:[3,2,1]){ // 가진 무기: 지금 든 것은 노랗게
         const w=n<3&&o.guns[n-1], t=n===3?'3 칼':w?n+' '+WEAPONS[w].name.split(' ')[0]:''; if(!t) continue;
         paintText(ctx, t,sx,baseline-64,13,n===o.slot?'#ffd166':'#9fb6c2','right'); sx-=ctx.measureText(t).width+14;
       }
-      paintText(ctx, o.knife?'근접 무기':wp.name,CW-pad,baseline-42,14,'#fff','right');
-      paintText(ctx, o.knife?'1':o.rl?'재장전':o.lost?'?':String(o.ammo),CW-pad-46,baseline-10,o.rl?20:31,!o.lost&&o.ammo<4?'#ff997d':'#fff','right');
-      paintText(ctx, o.knife?'전환':'/ '+wp.mag,CW-pad,baseline-10,16,'#b6dcdf','right');
-      Object.entries(c.ab).forEach(([k,[name,cd]],i)=>{
-        const ult=k==='X',total=ult?ULT:3,left=ult?o.u:o.sk[i],delay=ult?0:o.cds[k],ready=ult?left>=ULT:delay<=0&&left>0;
-        const x=CW/2+(i-1.5)*cw, tint=ult?'#ffd48d':S5?'#f3e2c4':S4?'#b4ffdc':S3?'#dccbff':S2?'#f3e6f2':'#7cf8db';
+      paintText(ctx, o.mon?'할퀴기':o.knife?'근접 무기':wp.name,CW-pad,baseline-42,14,'#fff','right');
+      if(!o.mon)paintText(ctx, o.knife?'1':o.rl?'재장전':o.lost?'?':String(o.ammo),CW-pad-46,baseline-10,o.rl?20:31,!o.lost&&o.ammo<4?'#ff997d':'#fff','right');
+      paintText(ctx, o.mon?'클릭':o.knife?'전환':'/ '+wp.mag,CW-pad,baseline-10,16,'#b6dcdf','right');
+      Object.entries(ab).forEach(([k,[name,cd]],i,list)=>{
+        const ult=k==='X',total=ult?ULT:o.mon?1:3,left=ult?o.u:o.mon?1:o.sk[i],delay=ult?0:o.cds[k],ready=ult?left>=ULT:delay<=0&&left>0;
+        const x=CW/2+(i-(list.length-1)/2)*cw, tint=ult?'#ffd48d':S5?'#f3e2c4':S4?'#b4ffdc':S3?'#dccbff':S2?'#f3e6f2':'#7cf8db';
         ctx.fillStyle=hued(ready?'#0e2430bd':'#08101ab0');ctx.fillRect(x-cw/2+3,sy,cw-6,72);
         ctx.save();ctx.translate(x,sy+22);if(S2)ctx.scale(.86,1.16);ctx.rotate(Math.PI*.25);
         ctx.fillStyle=ready?tint:hued('#243441');ctx.fillRect(-12,-12,24,24);
-        if(delay>0){ctx.fillStyle=hued('#86baba66');ctx.fillRect(-12,-12,24,24*Math.min(1,delay/(a4(c.ab[k]) ? .5 : cd||1)));}
+        if(delay>0){ctx.fillStyle=hued('#86baba66');ctx.fillRect(-12,-12,24,24*Math.min(1,delay/(!o.mon&&a4(c.ab[k]) ? .5 : cd||1)));}
         ctx.restore();ctx.font='900 15px "Pretendard Variable", "Noto Sans KR", sans-serif';ctx.textAlign='center';ctx.fillStyle=ready?'#021720':'#fff';
         ctx.fillText(delay>0?Math.ceil(delay):k,x,sy+27);
         paintText(ctx, (delay>0?k+' ':'')+name,x,sy+55,14,ready?'#fff':'#b5c2ce','center',cw-16);
@@ -147,11 +147,11 @@ function miniMap(ctx, ms, now, alive, at) { // 지도 하나: 경기 화면의 �
   ctx.fillStyle = '#ffd84a'; for (const f of fx) if (f.v[0] === 'mark') { ctx.beginPath(); ctx.arc(f.v[1], f.v[2], 30 + Math.sin(now / 150) * 12, 0, 7); ctx.fill(); } // 위치 핑
   if (S.car) { const c = S.car === myId ? me : others.get(S.car); if (c) mark(c.x, c.y); }
   drawPlan(ctx, ms);
-  const dot = (x, y, a, col) => {
+  const dot = (x, y, a, col, r = 26) => {
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * 55, y + Math.sin(a) * 55); ctx.stroke();
-    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.fill();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
   };
-  for (const q of others.values()) if (q.vis) { dot(q.x, q.y, q.a, COL[hue(q.t)]); if (M.boxes && !M.same(q.z, me.z)) { const u = q.z > me.z ? -1 : 1; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(q.x - 34, q.y + u * 40); ctx.lineTo(q.x + 34, q.y + u * 40); ctx.lineTo(q.x, q.y + u * 88); ctx.fill(); } } // 다른 층에 있으면 위아래 화살표
+  for (const q of others.values()) if (q.vis) { dot(q.x, q.y, q.a, COL[hue(q.t)], q.mon === 1 ? 46 : 26); if (M.boxes && !M.same(q.z, me.z)) { const u = q.z > me.z ? -1 : 1; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(q.x - 34, q.y + u * 40); ctx.lineTo(q.x + 34, q.y + u * 40); ctx.lineTo(q.x, q.y + u * 88); ctx.fill(); } } // 다른 층에 있으면 위아래 화살표
   if (!S.qk) for (const site of SITES) paintText(ctx, site.n, site.x + site.w / 2, site.y + site.h / 2 + 5 / ms, 14 / ms, '#ffe19c');
   if (others.has(at)) { const q = others.get(at); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 16; ctx.beginPath(); ctx.arc(q.x, q.y, 52, 0, 7); ctx.stroke(); } // 지금 비추는 선수
   if(alive){

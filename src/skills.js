@@ -105,7 +105,7 @@ function droneStep(dt) { // 스카우트의 정찰 드론: 내가 바라보는 �
   if ((D.ping -= dt) <= 0) { D.ping = 0.5; send({ t: 'rv', x: Math.round(D.x), y: Math.round(D.y), z: M.boxes ? D.z : undefined, r: 300, d: 1.5, dr: 1 }); ring('ping', D, 300); }
 }
 function cast(k) {
-  if (!playing() || !S.my || !S.my.al || me.fly) return;
+  if (!playing() || !S.my || !S.my.al || me.fly) return; if (myMon()) return gtCast(k);
   const a = CHARS[S.my.c].ab[k];
   if (myFl() & FL.sil) { note('방해 전파에 걸려 스킬을 쓸 수 없습니다'); return; }
   const before = { x: me.x, y: me.y };
