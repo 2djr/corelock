@@ -24,7 +24,7 @@ def card(cid, face, dark, glow, band, line, ink, mark):  # 캐릭터 배너 800x
     c = pic(np.array(dark, np.float32) * (1.2 - y[..., None] / 400) + g * np.array(glow, np.float32)).convert('RGBA'); lay = Image.new('RGBA', c.size); d = ImageDraw.Draw(lay)
     d.polygon([(470, 0), (530, 0), (380, 250), (320, 250)], fill=band); d.polygon([(560, 0), (574, 0), (424, 250), (410, 250)], fill=line); f, n = 128, cid.upper()
     while ImageFont.truetype(FONT, f).getlength(n) > 420: f -= 4
-    d.text((36, -14), n, font=ImageFont.truetype(FONT, f), fill=ink); mark(d); b = figure(face); k = 295 / b.height; b = b.resize((round(b.width * k), 295), Image.LANCZOS); p = (640 - b.width // 2, 8)
+    d.text((36, -.11 * f), n, font=ImageFont.truetype(FONT, f), fill=ink); mark(d); b = figure(face); k = 295 / b.height; b = b.resize((round(b.width * k), 295), Image.LANCZOS); p = (640 - b.width // 2, 8)
     c = Image.alpha_composite(c, lay); sh = Image.new('RGBA', c.size); sh.paste((8, 4, 8, 190), (p[0] + 6, p[1] + 6), b); c = Image.alpha_composite(c, sh.filter(ImageFilter.GaussianBlur(9))); c.paste(b, p, b); out(c.convert('RGB'), 'card-' + cid, 88)
 
 
@@ -34,11 +34,9 @@ def cut(d):  # 허공의 칼자국 셋
         for s, col in ((1, (255, 74, 85, 235)), (.4, (255, 233, 230, 245))): d.polygon([(x0, y0), (mx + nx * s, my + ny * s), (x1, y1), (mx - nx * s, my - ny * s)], fill=col)
 
 
-def moon(d):  # 삭에서 그믐까지, 줄어드는 달 다섯
-    for i in range(5):
-        x, r = 66 + i * 58, 20; d.ellipse([x - r, 206 - r, x + r, 206 + r], fill=(214, 196, 255, 200)); o = 36 - i * 8
-        d.ellipse([x - r - o - 1 + 0, 206 - r - 1, x + r - o + 1, 206 + r + 1], fill=(20, 13, 34, 255)) if i else None
-    d.ellipse([66 + 5 * 58 - 20, 186, 66 + 5 * 58 + 20, 226], outline=(214, 196, 255, 150), width=2)
+def moon(d):  # 보름에서 그믐까지: 오른쪽부터 이울어 왼쪽에 가는 빛만 남는 달 여섯
+    for i, o in enumerate([99, 30, 20, 11, 5, 0]):  # o: 가리는 그림자가 오른쪽으로 비켜난 만큼
+        x = 66 + i * 50; yy, xx = np.mgrid[-21:22, -21:22]; lit = (xx ** 2 + yy ** 2 < 400) & ((xx - o) ** 2 + yy ** 2 > 420); d.bitmap((x - 21, 185), Image.fromarray((lit * 200).astype(np.uint8)), fill=(214, 196, 255)); d.ellipse([x - 20, 186, x + 20, 226], outline=(214, 196, 255, 90))
 
 
 for cid, n, a in [('dan', '17', dict(dark=[.075, .05, .055], glow=[.5, .13, .15], band=(110, 30, 38, 170), line=(255, 74, 85, 235), ink=(255, 214, 210, 88), mark=cut)),
