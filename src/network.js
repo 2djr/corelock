@@ -88,8 +88,8 @@ function apply(r) {
   S.my = S.roster.find(o => o.id === myId); if (wonNew) showWon();
   { const owe = S.kit?.owe || 0; if (!S.kit?.buffs.includes('debt')) me.debtAt = me.owe = 0; else { me.debtAt ||= now; if (owe > me.owe) { me.oweT = now; play('zowe', .7, 0, { rate: 1 + Math.min(1, owe / 120) * .5 }); } me.owe = owe; } } // 제로의 밀린 3초
   for (const [k, ms] of [['knl', 2000], ['fgt', 4000]]) { const on = S.my?.al && S.kit?.buffs.includes(k); if (!on) me[k + 'At'] = 0; else if (!me[k + 'At'] || now - me[k + 'At'] > ms + 300) { me[k + 'At'] = now; if (k === 'knl') { play('okneel', 1); shake = Math.max(shake, .5); } } } // 오르도에게 걸린 때
-  if (S.my && S.my.k > (me.lastK ?? S.my.k)) { killT = now; me.ks = (me.ks || 0) + 1; play('kill', 0.9, 0, { rate: 2 ** ([0, 2, 4, 7, 12][Math.min(4, me.ks - 1)] / 12) }); } // 처치 확인
-  if (S.my && S.my.k > (me.lastK ?? S.my.k) && me.overT > 0) me.freeQ++; me.lastK = S.my ? S.my.k : 0; // 볼트의 과부하: 처치하면 돌진을 얻는다
+  if (S.my && S.my.k > (me.lastK ?? S.my.k)) { killT = now; me.got = S.my.k - (me.lastK ?? 0); me.ks = (me.ks || 0) + 1; play('kill', 0.9, 0, { rate: 2 ** ([0, 2, 4, 7, 12][Math.min(4, me.ks - 1)] / 12) }); } // 처치 확인
+  if (S.my && S.my.k > (me.lastK ?? S.my.k) && me.overT > 0 && !inGt()) me.freeQ++; me.lastK = S.my ? S.my.k : 0; // 볼트의 과부하: 처치하면 돌진을 얻는다
   if (S.my && !S.my.al) Object.assign(me, NEWROUND);
   M.ref = me.z;
   for (const o of S.roster) {
@@ -107,7 +107,7 @@ function apply(r) {
     if (seeing() || ADMIN || !S.my?.al && o.t === S.my?.t) watchSample(q, o, now);
     else if (q.views) q.views = null;
     q.lt = now; q.k = o.k; q.kk = o.kk; q.hs = o.hs; q.tpi = (o.pi || 0) / 50;
-    Object.assign(q, { tx: o.x, ty: o.y, ta: o.a, z: M.boxes || M.guns ? q.z ?? o.z : o.z, tz: o.z, cz: o.cz, hp: o.hp, t: o.t, n: o.n, c: o.c, w: o.w, sk: o.sk, rq: o.rq, fl: o.fl || 0 }); others.set(o.id, q);
+    Object.assign(q, { tx: o.x, ty: o.y, ta: o.a, z: M.boxes || M.guns ? q.z ?? o.z : o.z, tz: o.z, cz: o.cz, hp: o.hp, t: o.t, n: o.n, c: o.c, w: o.w, sk: o.sk, rq: o.rq, fl: o.fl || 0, mon: monOf(o.id) }); others.set(o.id, q);
   }
   for (const id of others.keys()) if (!seen.has(id)) others.delete(id);
   if (r.pln) planGot(r.pln);
@@ -121,7 +121,8 @@ function apply(r) {
   if (!ctlOn()) for (const e of r.ev) { M.ref = e.z ?? 0; // 다른 사람이 일으킨 일: 궤적, 파동, 그리고 나에게 걸리는 섬광과 둔화
     { const by = e.by != null && others.get(e.by); // 그 사람의 몸짓: 쏘면 반동(탄창을 다 쓰면 장전), 그 밖의 일은 스킬을 쓰는 손짓
       if (by && e.t === 'shot') { if (e.by === eyeId) { kick = 1; shotAt = now; shotN++; insT = 0; } if (now - (by.shotT || 0) > 40) { by.shotT = now; by.n2 = (by.n2 || 0) + 1; const wp = WEAPONS[by.w]; if (wp && by.hs == null && by.n2 >= wp.mag) { by.n2 = 0; by.rlT = now + 120; by.rlMs = wp.rl * 1000; } } }
-      else if (by && !['say', 'mark', 'door', 'tp', 'work'].includes(e.t)) { by.castT = now; castAt(by, now); } }
+      else if (by && !['say', 'mark', 'door', 'tp', 'work', 'gtx'].includes(e.t)) { by.castT = now; castAt(by, now); } }
+    if (e.t === 'gtx') { gtSeen(e.v, now); continue; }
     if (e.t === 'kit') { kitSeen(e.v, now); continue; }
     if (['hung', 'thaw', 'owe', 'swp'].includes(e.t)) { zeroSeen(e, now); continue; }
     if (['lace', 'knock', 'seen'].includes(e.t)) { haruSeen(e, now); continue; }
@@ -212,8 +213,8 @@ function visible(q) {
   if (q.covered) return false;
   if (q.detected) return true;
   if (q.fl & FL.inv) return S.my.al && dist(me, q) < 150 && !blocked(me, q); // 투명한 베일은 코앞에서만 보인다
-  const far = S.lv?.[3] === 2 && LIVESEE[S.lv[1]] || 1300; if (S.my.al && dist(me, q) < Math.min(far, farOf(me, q)) && !blocked(me, q)) return true; // 정전과 날씨 속에서는 가까이만 보인다
-  for (const m of others.values()) if (m.t === S.my.t && dist(m, q) < Math.min(far, farOf(m, q)) && !blocked(m, q)) return true;
+  const far = S.lv?.[3] === 2 && LIVESEE[S.lv[1]] || 1300; if (S.my.al && dist(me, q) < Math.min(far, farOf(me, q)) && !hid(me, q)) return true; // 정전과 날씨 속에서는 가까이만 보인다
+  for (const m of others.values()) if (m.t === S.my.t && dist(m, q) < Math.min(far, farOf(m, q)) && !hid(m, q)) return true;
   return false;
 }
 

@@ -157,7 +157,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <div class="row"><button class="cta" id="pnew">방 만들기</button><form id="pform"><input id="pcode" aria-label="방 코드" placeholder="방 코드" maxlength="4" inputmode="numeric" autocomplete="off"><button id="pjoin">참여</button></form><button class="cta sub" data-go="social">친구 초대</button></div></div>
 <div class="way"><h3>대회</h3><p>참가 코드는 602입니다. 관리자가 대회를 열면 들어갈 수 있습니다.</p><button class="cta sub" id="pmain">대회방 들어가기</button></div>
 <div class="way" id="solohint"><h3>AI 연습전</h3><p>혼자서 AI와 2 대 2로 연습합니다.</p><a id="tosolo" class="cta sub" href="?solo=1">연습하기</a></div>
-<div class="way" id="fastW"><h3>빠른 모드 <small>5분</small></h3><p>쓰러져도 바로 살아나는 5분 난전과 총 릴레이입니다. 친구와 할 때는 대기방에서 고릅니다.</p><a class="cta sub" href="?solo=1&mode=dm">AI와 바로 하기</a></div>
+<div class="way" id="fastW"><h3>빠른 모드 <small>5분</small></h3><p>한 명이 거인이 되는 거인 술래잡기, 쓰러져도 바로 살아나는 5분 난전과 총 릴레이입니다. 친구와 할 때는 대기방에서 고릅니다.</p><a class="cta sub" href="?solo=1&mode=gt">AI와 바로 하기</a></div>
 <div class="way" id="storyW"><h3>스토리 모드</h3><p>시즌 1 「깨어난 코어」 여섯 화를 혼자 플레이합니다. 모두 깨면 초월까지 고르는 스킨 선택권 2장과 캐릭터 선택권 2장, 스킨 뽑기 10번을 받습니다.</p><button class="cta sub" data-go="story">이야기 고르기</button></div>
 <div class="way" id="tutW"><h3>튜토리얼</h3><p>이동부터 장치 해체까지 아홉 단계를 하나씩 해 봅니다.<span id="tutGift"></span></p><button class="cta sub" data-tut>튜토리얼 하기</button></div>
 <div class="way"><h3>캐릭터 연습장</h3><p>전용 맵에서 총 반동을 잡고 스킬을 마음껏 써 봅니다.</p><a class="cta sub" data-lab href="?solo=1&lab=1">연습장 가기</a></div>
@@ -223,7 +223,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <section id="flag" class="screen"><div class="head"><div><div class="eyeline"><em></em> CLASS FLAG</div><h2 id="flagT"></h2></div><div id="flagTabs" role="group" aria-label="반" hidden></div></div><p id="flagP" aria-live="polite"></p>
 <button class="cta" id="flagIn" hidden>들어가기</button><div id="flagJoin" role="group" aria-label="우리 반 고르기" hidden></div>
 <div id="flagBox" hidden><div id="flagPane"><i></i><div id="flagX" aria-hidden="true"></div><div id="flagY" aria-hidden="true"></div><canvas id="flagC" tabindex="0" aria-label="깃발 그리는 판. 방향키로 옮기고 스페이스로 칠합니다"></canvas></div>
-<div id="flagSide"><div id="flagPal" role="group" aria-label="색"></div><div id="flagInk"><b id="flagInkN"></b><i><span id="flagInkB"></span></i></div><p id="flagTip">누르거나 끌어서 칠합니다. 물감은 1초에 한 칸씩 다시 찹니다. 굵은 줄로 나눈 구역(A1~F4)을 나눠 맡으면 그리기 쉽습니다.</p><div id="flagBoss" hidden></div></div></div></section>
+<div id="flagSide"><div id="flagPal" role="group" aria-label="색"></div><div id="flagInk"><b id="flagInkN"></b><i><span id="flagInkB"></span></i></div><p id="flagTip">누르거나 끌어서 칠합니다. 물감은 1초에 한 칸씩 다시 찹니다. 노란 테두리 안이 내 구역입니다.</p><div id="flagBoss" hidden></div></div></div></section>
 <div id="call" role="status" hidden></div>
 <div id="seek" hidden><span id="seekT"></span><button id="seekX">그만 찾기</button></div>
 <section id="story" class="screen"><div class="eyeline"><em></em> STORY</div><h2 id="storyT"></h2><p id="storyP"></p><div class="row"><button class="cta sub" id="storyPlay">예고 영상 보기</button><button class="cta sub" id="bookBtn">비밀 수첩<small></small></button></div><div id="storyGift"><div><small>시즌 1 스토리 모드 보상</small><b id="storyGiftT"></b></div><ul></ul><button class="cta" id="storyGiftB"></button></div><div id="storyL"></div></section>
@@ -318,8 +318,8 @@ const $ = id => document.getElementById(id);
 const hud = $('h'), ctx = hud.getContext('2d');
 const COL = ['#ff5a5a', '#4da3ff'], TEAMN = ['레드', '블루'], EYE = 30, STEP = 12, R = 14;
 const hue = t => S?.my?.t == null ? t : t === S.my.t ? 1 : 0; // 화면 색: 뛰는 사람에게는 언제나 우리 편이 파랑, 상대가 빨강. 관전자와 관리자에게는 팀 색 그대로
-const teamCall = t => S?.cup?.now ? S.cup.teams[cupAt(S.cup, S.cup.now)[t]] : TEAMN[t] + ' 팀'; // 서버의 알림 글(S.msg)이 부르는 팀 이름
-const sideName = t => S?.my?.t == null ? teamCall(t) : t === S.my.t ? '우리 팀' : '상대 팀'; // 대회를 관전하는 사람에게는 팀 이름
+const teamCall = t => S?.qk?.k === 'gt' ? gtSide(t) : S?.cup?.now ? S.cup.teams[cupAt(S.cup, S.cup.now)[t]] : TEAMN[t] + ' 팀'; // 서버의 알림 글(S.msg)이 부르는 팀 이름
+const sideName = t => S?.qk?.k === 'gt' ? gtSide(t) : S?.my?.t == null ? teamCall(t) : t === S.my.t ? '우리 팀' : '상대 팀'; // 대회를 관전하는 사람에게는 팀 이름
 //@ maps.js 맵: 벽, 거점, 문 (서버도 MAPS 구간을 읽는다)
 //@ living-map.js 살아 있는 맵: 정전, 날씨, 뚫리는 벽, 구름다리
 //@ chars.js 캐릭터와 스킬 목록
@@ -343,6 +343,7 @@ const sideName = t => S?.my?.t == null ? teamCall(t) : t === S.my.t ? '우리 �
 //@ char-bake.js 캐릭터를 굽고 미리 준비하기
 //@ char-model.js 캐릭터 모형 만들기
 //@ char-anim.js 걷기, 앉기, 쓰러지기
+//@ giant.js 거인 술래잡기: 괴물 모형, 할퀴기, 안내
 //@ network.js 서버와 주고받기, 보이는 적 가리기
 //@ lobby.js 설정, 조준점, 캐릭터 고르기
 //@ armory.js 무기고, 오늘의 상점, 선물

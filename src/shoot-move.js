@@ -29,10 +29,10 @@ function shoot() {
       if (q.t === S.my.t) continue;
       const tc = (q.x - me.x) * dx + (q.y - me.y) * dy; // 몸 한가운데를 지나는 거리
       const at = d => eye() + slope * d - q.z, [hx, hy, hz] = headOf(id, q), rise = hz - eye(), th = ((hx - me.x) * dx + (hy - me.y) * dy + rise * slope) / (1 + slope * slope); // th: 머리 한가운데에 가장 가까운 거리
-      const head = th > 0 && block >= th && Math.hypot(me.x + dx * th - hx, me.y + dy * th - hy, slope * th - rise) <= HEADR;
-      const te = head ? th : rayCircle(me.x, me.y, dx, dy, q.x, q.y, BODYR);
+      const big = q.mon === 1, G1 = big ? models.get(id)?.userData.gs || GSCALE[1] : 1, head = !big && th > 0 && block >= th && Math.hypot(me.x + dx * th - hx, me.y + dy * th - hy, slope * th - rise) <= HEADR;
+      const te = head ? th : rayCircle(me.x, me.y, dx, dy, q.x, q.y, BODYR * G1);
       const hgt = Math.max(at(tc), Math.min(0, at(te))); // 높이는 몸 한가운데에서 잰다: 둘레에서 재면 내려다볼 때 머리가 빗나간다. 발 앞 바닥에 닿은 탄은 다리
-      if (te < t && (head || !(at(tc) >= 0 && block < tc) && hgt >= 0 && hgt <= hz - q.z - 3)) { t = te; hit = id; wallId = null; part = head ? 'head' : hgt < (q.cz ? 6.3 : 9) ? 'legs' : 'body'; } // 다리, 그 위로 턱까지 몸통
+      if (te < t && (head || !(at(tc) >= 0 && block < tc) && hgt >= 0 && hgt <= (big ? 42 * G1 : hz - q.z - 3))) { t = te; hit = id; wallId = null; part = big ? backHit(q) ? 'head' : 'body' : head ? 'head' : hgt < (q.cz ? 6.3 : 9) ? 'legs' : 'body'; } // 다리, 그 위로 턱까지 몸통
     }
     if (hit || !i) { const c = mapHit(me.x, me.y, eye(), dx, dy, slope, Math.min(t, end)); if (c < Math.min(t, end) - 1) { t = end = c; hit = wallId = null; } } // 산탄은 첫 알과 사람에게 닿을 알만 잰다
     let broke = null; // 적의 설치물: 맞으면 부서지고 탄은 거기서 멈춘다. 위로 넘어간 탄은 맞지 않는다
@@ -109,10 +109,10 @@ function simulate(dt) {
   const slowed = isSlowed();
   me.cr = ((keys.has('ControlLeft') || keys.has('KeyV')) && me.gnd) || me.slideT > 0 || !!(myFl() & FL.knl) || me.gnd && pressed(me); // 앉기(깊은 수압 안에서는 억지로): 더 느리지만 더 정확하고 몸이 낮아진다
   const walk = keys.has('ShiftLeft') || keys.has('ShiftRight'); // 걷기: 느리지만 발소리가 안 나고 사격이 정확
-  const spd = 130 * (S.kit?.tar ? .45 : 1) * (S.kit?.run ? 1.5 : 1) * (plated() ? .8 : 1) * (me.speedT > 0 ? 1.5 : S.kit?.buffs.includes('flow') && !S.kit.run ? 1.35 : 1) * (slowed ? 0.5 : 1) * (me.cr ? 0.4 : walk ? 0.5 : aiming() ? 0.7 : 1) * (me.knife ? 1.25 : wp.heavy || 1) * (me.shieldT > 0 ? 0.8 : 1) * (myFl() & FL.hvy ? 0.5 : 1); // 근접 무기를 들면 더 빨리 뛴다. 방패를 들면 느리다
+  const spd = (GSPEED[myMon()] || 130) * (S.kit?.tar ? .45 : 1) * (S.kit?.run ? 1.5 : 1) * (plated() ? .8 : 1) * (me.speedT > 0 ? 1.5 : S.kit?.buffs.includes('flow') && !S.kit.run ? 1.35 : 1) * (slowed ? 0.5 : 1) * (me.cr ? 0.4 : walk ? 0.5 : aiming() ? 0.7 : 1) * (myMon() ? 1 : me.knife ? 1.25 : wp.heavy || 1) * (me.shieldT > 0 ? 0.8 : 1) * (myFl() & FL.hvy ? 0.5 : 1); // 근접 무기를 들면 더 빨리 뛴다. 방패를 들면 느리다
   let [vx, vy] = walkVel(me.wvx, me.wvy, (f * Math.cos(yaw) - r * Math.sin(yaw)) / n * spd, (f * Math.sin(yaw) + r * Math.cos(yaw)) / n * spd, dt);
   const cap = Math.max(spd, Math.hypot(vx, vy)); me.still = Math.min(35, spd / 4);
-  if (me.dashT > 0) { me.dashT -= dt; vx = Math.cos(yaw + (me.dashA || 0)) * 1300; vy = Math.sin(yaw + (me.dashA || 0)) * 1300; if (me.dashT <= 0) me.dashA = 0; }
+  if (me.dashT > 0) { me.dashT -= dt; const v = me.dashV || 1300; vx = Math.cos(yaw + (me.dashA || 0)) * v; vy = Math.sin(yaw + (me.dashA || 0)) * v; if (me.dashT <= 0) me.dashA = me.dashV = 0; }
   else if (acting) vx = vy = 0;
   if (me.slideT > 0 && me.dashT <= 0) { const v = 180 + 380 * me.slideT / 0.7; vx = Math.cos(me.slideA) * v; vy = Math.sin(me.slideA) * v; } // 볼트의 슬라이딩
   for (const [jx, jy, ja] of M.jp || []) if (me.gnd && me.vz <= 0 && Math.hypot(me.x - jx, me.y - jy) < 30) { me.vz = 280; me.launchT = 0.55; me.launchA = ja; play('pad'); } // 점프 패드: 컨테이너 위로 날려 보낸다
@@ -136,8 +136,9 @@ function simulate(dt) {
     if (free(me.x, ny)) me.y = ny;
   }
   me.run = Math.hypot(vx, vy) > 100 && !acting; me.mov = Math.hypot(vx, vy) > 20 && !acting;
-  if (me.run && me.gnd && !hushed(me, myFl()) && (myStep -= dt) <= 0) { myStep = 0.33; stepSound(250); }
-  if (me.knife) { // 근접 무기: 0.5초에 한 번, 코앞에서 바라보는 적 한 명에게 피해 50 (판정은 서버가 다시 확인)
+  if (me.run && me.gnd && !hushed(me, myFl()) && (myStep -= dt) <= 0) { if (myMon() === 1) { myStep = .46; gtStep(me); } else { myStep = 0.33; stepSound(250); } }
+  if (myMon()) { if (trig && !acting && me.fire <= 0) gtClaw(performance.now()); }
+  else if (me.knife) { // 근접 무기: 0.5초에 한 번, 코앞에서 바라보는 적 한 명에게 피해 50 (판정은 서버가 다시 확인)
     if (trig && !acting && me.fire <= 0) {
       me.fire = 0.5; kick = 2.5; slashAt = performance.now(); slashN++; play('knife', 0.9, 0, { rate: jit() });
       let best = null, bd = 62;
