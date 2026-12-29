@@ -9,12 +9,14 @@ const stationary = () => (me.gnd || plated()) && Math.hypot(me.pvx, me.pvy) < me
 function shoot() {
   const wp = WEAPONS[me.w], y0 = yaw, p0 = pitch;
   me.invT = 0; // 쏘면 투명이 풀린다 (서버도 같다)
-  // 정지 상태에서는 연사와 산탄도 모두 화면 중앙으로 발사한다. 반동은 정지해도 있다 (steady()만 없음).
+  // 정지 상태에서는 산탄총 말고 모든 총이 화면 중앙으로 발사한다. 반동은 정지해도 있다 (steady()만 없음).
   const exact = stationary() || steady() || S.kit?.run && me.gnd; // 스핀들 프리러닝: 땅에서는 달려도 정확하다
+  const pel = wp.n > 1 ? wp.spread * (exact ? 1 : !(me.gnd || plated()) ? 3 : me.run ? 2.2 : 1.35) : 0, turn = Math.random() * 6.283; // 산탄이 퍼지는 원의 반지름(라디안): 멈춰도 퍼지고, 조준하거나 앉아도 그대로다
   const sp = exact ? 0 : Math.max(0.2, (me.mov && wp.mv ? wp.mv : 1) * (wp.settle ? 1 - me.heat * 0.1 : 1)) * ((wp.spread * (1 + (me.run ? 2 : me.mov ? 0.5 : 0) + (me.gnd || plated() ? 0 : 3)) + (me.run ? 0.1 : me.mov ? 0.03 : 0) + (me.gnd || plated() ? 0 : inZone('grav') ? 0.45 : 0.2)) * (me.cr ? 0.7 : 1) * (aiming() ? 0.5 : 1) + me.heat * 0.003);
   for (let i = 0; i < wp.n; i++) {
-    const a = (exact ? yaw : yaw + (Math.random() - 0.5) * 2 * sp) + (S.kit?.coil ? BENT : 0), dx = Math.cos(a), dy = Math.sin(a);
-    const slope = Math.tan(exact ? pitch : pitch + (Math.random() - 0.5) * 2 * sp); // 위아래 조준: 맞는 높이로 부위를 정한다
+    const r = pel * Math.sqrt((i + Math.random()) / wp.n), q = turn + i * 2.4; // 알마다 원 안의 다른 자리로: 한쪽에 몰리지 않는다
+    const a = (pel ? yaw + r * Math.cos(q) : exact ? yaw : yaw + (Math.random() - 0.5) * 2 * sp) + (S.kit?.coil ? BENT : 0), dx = Math.cos(a), dy = Math.sin(a);
+    const slope = Math.tan(pel ? pitch + r * Math.sin(q) : exact ? pitch : pitch + (Math.random() - 0.5) * 2 * sp); // 위아래 조준: 맞는 높이로 부위를 정한다
     let t = wp.range, hit = null, part, wallId = null;
     for (const r of WALLS) t = Math.min(t, rayRect(me.x, me.y, dx, dy, r));
     for (const r of barriers()) { const tb = M.boxes ? barCut(me.x, me.y, eye(), dx, dy, slope, r) : rayRect(me.x, me.y, dx, dy, r); if (tb < t) { t = tb; wallId = r[4] || null; } } // 방벽은 맞으면 닳는다

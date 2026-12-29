@@ -25,7 +25,7 @@ var WEAPONS = { pistol: { mag: 12, rl: 1.4, price: 0, dmg: 26, per: 7, range: 10
   // fo = [거리, 배수]: 그 거리보다 멀면 피해가 줄어든다. wall = 방벽에 주는 피해 배수
   burst: { mag: 18, rl: 1.6, price: 500, dmg: 16, per: 10, range: 800, fo: [500, 0.7] }, magnum: { mag: 6, rl: 2.2, price: 900, dmg: 55, per: 3, range: 1200, fo: [700, 0.6] }, carbine: { mag: 25, rl: 1.7, price: 2050, dmg: 27, per: 22, range: 1000, fo: [600, 0.7] },
   dmr: { mag: 10, rl: 2.2, price: 3200, dmg: 60, per: 5, range: 1600 }, lmg: { mag: 60, rl: 3.6, price: 3600, dmg: 30, per: 22, range: 1200, wall: 2 },
-  smg: { mag: 30, rl: 1.8, price: 1600, dmg: 17, per: 28, range: 800 }, shotgun: { mag: 5, rl: 2.2, price: 1850, dmg: 14, per: 20, range: 450, n: 8 }, rifle: { mag: 25, rl: 2.0, price: 2900, dmg: 34, per: 20, range: 1200 }, sniper: { mag: 5, rl: 2.6, price: 5000, dmg: 120, per: 2, range: 1800 },
+  smg: { mag: 30, rl: 1.8, price: 1600, dmg: 17, per: 28, range: 800 }, shotgun: { mag: 5, rl: 2.2, price: 1850, dmg: 19, per: 20, range: 450, n: 8, fo: [150, 0.7] }, rifle: { mag: 25, rl: 2.0, price: 2900, dmg: 34, per: 20, range: 1200 }, sniper: { mag: 5, rl: 2.6, price: 5000, dmg: 120, per: 2, range: 1800 },
   // 같은 종류의 두 번째 총: 이름은 짝이 되는 총에 b를 붙인다. n = 한 발에 나가는 탄알
   smgb: { mag: 24, rl: 2.0, price: 1100, dmg: 20, per: 20, range: 1000, fo: [650, 0.75] }, shotgunb: { mag: 7, rl: 2.6, price: 2200, dmg: 9, per: 40, range: 400, n: 6 }, rifleb: { mag: 30, rl: 2.2, price: 2900, dmg: 29, per: 22, range: 1200, fo: [600, 0.7] },
   lmgb: { mag: 45, rl: 3.0, price: 1600, dmg: 21, per: 22, range: 1000, fo: [500, 0.75], wall: 1.5 }, sniperb: { mag: 5, rl: 2.4, price: 950, dmg: 80, per: 3, range: 1500 } };
@@ -1340,7 +1340,7 @@ function botThink(s, id, p, dt, now) {
       var fz = (foe.z || 0) + 30; if (miss && !clear(s, p.x, p.y, foe.x + miss, foe.y + miss, ez, fz)) miss = clear(s, p.x, p.y, foe.x - miss, foe.y - miss, ez, fz) ? -miss : 0; // 빗나간 총알이 벽을 뚫고 그려지지 않게
       var ice = hang(s, id, p, p.x, p.y, ez - 6, foe.x + miss, foe.y + miss, fz - 8, now) || tideCut(s, p, p.x, p.y, ez - 6, foe.x + miss, foe.y + miss, fz - 8, now), to = ice || [foe.x + miss, foe.y + miss];
       s.ev.push({ q: ++s.seq, t: 'shot', by: id, v: [Math.round(p.x), Math.round(p.y), Math.round(to[0]), Math.round(to[1])].concat([Math.round(ez - 6), Math.round(fz - 8)]) });
-      if (hit && !ice) { var roll = Math.random(), part = roll < 0.15 ? 'head' : roll < 0.3 ? 'legs' : 'body'; hurt(s, p, foe, Math.round(wp.dmg * PARTS[part] * (s.qk && wp.n ? wp.n * 0.6 : 1)), p.w, part, now); }
+      if (hit && !ice) { var roll = Math.random(), part = roll < 0.15 ? 'head' : roll < 0.3 ? 'legs' : 'body'; hurt(s, p, foe, Math.round(wp.dmg * PARTS[part] * (s.qk && wp.n ? wp.n * 0.45 : 1)), p.w, part, now); }
     }
     return;
   }

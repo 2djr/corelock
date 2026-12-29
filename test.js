@@ -903,6 +903,7 @@ console.log('규칙 점검 통과');
   const A = r.pl[a], B = r.pl[b], hit = (w, d, part = 'body') => { tt += 2000; sb.step(r, b, {}, [], tt); A.w = w; A.x = 100; A.y = 700; A.a = 0; B.x = 100 + d; B.y = 700; B.ox = null; B.hp = 300; B.ar = 0; sb.step(r, a, {}, [{ t: 'hit', target: b, part }], tt); return 300 - B.hp; };
   assert.strictEqual(hit('carbine', 300), 27); assert.strictEqual(hit('carbine', 700), 19, '경소총은 멀면 피해가 줄어듦'); assert.strictEqual(hit('rifle', 700), 34, '소총은 그대로');
   assert.strictEqual(hit('magnum', 300, 'head'), 138, '대구경 권총 머리 한 방'); assert.strictEqual(hit('dmr', 700), 60); assert.strictEqual(hit('burst', 300), 16);
+  assert(hit('shotgun', 80) * W.shotgun.n >= 150, '산탄총: 코앞에서 다 맞으면 강화 방탄복도 한 방'); assert.strictEqual(hit('shotgun', 200), 13, '산탄총은 7.5m보다 멀면 약해진다');
   sb.step(r, b, {}, [{ t: 'wall', r: [400, 600, 18, 150], d: 9 }], tt); const w0 = r.br[0].hp; A.w = 'lmg'; sb.step(r, a, {}, [{ t: 'bhit', id: r.br[0].id }], tt); assert.strictEqual(w0 - r.br[0].hp, 60, '기관총은 방벽 피해 두 배');
   // 같은 종류의 두 번째 총: 탄알 수, 스킨 함께 쓰기, 같은 스킨은 한 총에만
   for (const id in sb.WEAPONS) assert.strictEqual(sb.WEAPONS[id].n || 1, W[id].n, id + ' 탄알 수'); assert.deepStrictEqual(Object.keys({ ...sb.TWIN }).map(w => [w, sb.WEAPONS[sb.TWIN[w]] && w === sb.TWIN[w] + 'b']), Object.keys({ ...sb.TWIN }).map(w => [w, true]));
@@ -1109,6 +1110,10 @@ console.log('규칙 점검 통과');
         const { yaw, pitch } = ctx;
         shots.length = ctx.fx.length = 0; ctx.shoot();
         assert.equal(shots.length, wp.n);
+        if (wp.n > 1) { // 산탄총은 멈춰도 원 안에서 퍼진다. 알마다 자리가 다르다
+          const off = ctx.fx.map(({ v }, j) => Math.hypot(Math.atan2(v[4], v[3]) - yaw, shots[j] - pitch));
+          assert(off.every(o => o < wp.spread + 0.003) && Math.max(...off) > wp.spread * 0.8 && new Set(shots).size === wp.n, key + ' 산탄 퍼짐'); continue;
+        }
         assert(shots.every(angle => angle === pitch)); // 탄은 지금 조준점으로 정확히 간다
         for (const { v } of ctx.fx) {
           assert.equal(v[3], Math.round(wp.range * Math.cos(yaw)));
@@ -1132,7 +1137,7 @@ console.log('규칙 점검 통과');
   for (const key of Object.keys(weapons)) for (const [run, gnd] of [[true, true], [false, true], [true, false]]) { // 스핀들 프리러닝: 땅에서 달릴 때만 정확하다
     Object.assign(ctx.me, { w: key, gnd, pvx: 195, mov: true, run: true }); ctx.S.kit = { run, buffs: [] }; ctx.pitch = 0.12;
     shots.length = 0; ctx.shoot();
-    assert.equal(shots.every(angle => angle === 0.12), run && gnd, `${key} 프리러닝 ${run}, 땅 ${gnd}`);
+    if (weapons[key].n > 1) assert.equal(Math.max(...shots) - 0.12 <= weapons[key].spread, run && gnd, key + ' 움직이면 더 퍼진다'); else assert.equal(shots.every(angle => angle === 0.12), run && gnd, `${key} 프리러닝 ${run}, 땅 ${gnd}`);
   }
   delete ctx.S.kit; ctx.me.run = false;
   // 위에서 내려다보거나 아래에서 올려다봐도 조준점이 놓인 부위에 맞는다 (높이를 둘레에서 재면 머리가 빗나간다)
