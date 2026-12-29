@@ -232,7 +232,7 @@ function lay(I) {
 window.seasonNext = {
   n: '시즌 3', name: '끝나지 않는 저녁', end: '2027-01-12', key: 'season3', own: 'art/season3-', pics: ['key', 'street', 'tower', 'morning', 'rope', 'table', 'gate', 'dawn'], names: { dawn: '0번' }, ink: INK, last: '시즌 3 끝. 바다 밑에서는 누가 두드렸을까요?',
   about: '하늘에 거꾸로 매달린 도시는 백 년째 저녁입니다. 시계가 열두 시 3초 전에 멈췄기 때문입니다. 그런데 모두가 멈춘 그 도시에서 불 하나가 깜빡입니다. 세 번 깜빡이고, 잠깐 쉬고, 다시 세 번. 누군가 우리를 부르고 있습니다.',
-  map: { depot: '하늘로 보낼 짐을 싸는 곳', cross: '0.1초씩 모아 3초를 만든 거리', garden: '엠버가 사흘에 한 번 물을 주는 곳', harbor: '도시가 내려앉을 바다', mill: '하늘로 가는 줄을 짠 곳', park: '멈추지 않는 음악이 흐르는 곳', summit: '등불로 하늘에 대답한 곳', tower: '하늘의 집이 그대로 남은 곳', market: '열두 시 3초 전에 멈춘 시장' },
+  map: { depot: '하늘로 보낼 짐을 싸는 곳', cross: '0.1초씩 모아 3초를 만든 거리', garden: '엠버가 사흘에 한 번 물을 주는 곳', harbor: '도시가 내려앉을 바다', mill: '하늘로 가는 줄을 짠 곳', park: '멈추지 않는 음악이 흐르는 곳', summit: '등불로 하늘에 대답한 곳', tower: '하늘의 집이 그대로 남은 곳', market: '열두 시 3초 전에 멈춘 시장', yard: '두 반이 해가 질 때까지 달린 운동장' },
   says, eps, scenes: ['rope', 'street', 'tower', 'key', 'table', 'season3-haru', 'haru', 'mill', 'summit', 'garden', 'cross', 'park', 'harbor'], cast: Object.keys(says).filter(k => !['zero', 'haru', 'sumbi', 'ordo', 'simji', 'dan', 'geumeum'].includes(k)), draw, score, lay, LOOP, len: 57, film: 'art/season3-film.webm', cuts: CUTS,
 };
 }

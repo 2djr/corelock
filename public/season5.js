@@ -129,7 +129,7 @@ function lay(I) {
 window.seasonNext = {
   n: '시즌 5', name: '땅에서 뜨는 별', end: '2027-01-26', key: 'season5', own: 'art/season5-', pics: ['key', 'gate', 'lantern', 'village', 'throne', 'roll', 'ordo', 'kid', 'clerk', 'zero'], names: { kid: '아이', clerk: '점호관' }, last: '시즌 5 끝. 땅속에서 등을 밀어 준 볼트는 누구였을까요?',
   about: '바다가 물러난 땅에서 하얀 김이 오릅니다. 밤마다 땅 밑의 불빛이 조금씩 가까워집니다. 오르도는 삼십 년 전 궁을 삼킨 불이라며 문을 막으라고 합니다. 그런데 땅속에서 자장가가 들렸습니다.',
-  map: { depot: '벽을 쌓을 돌을 나르던 곳', cross: '등불을 든 사람들이 처음 걸은 거리', garden: '아이들이 풀을 처음 만져 본 곳', harbor: '바다가 뭐냐고 아이가 물은 곳', mill: '밧줄 삼천 개를 꼰 곳', park: '솔이 회전목마를 처음 탄 곳', summit: '별이 가장 가까운 곳', tower: '돌아온 사람 수만큼 종이 울린 곳', market: '삼십 년 만에 저녁밥을 산 곳', isle: '세 번 두드린 새끼 고래가 사는 곳', well: '돌 손이 다리가 되어 준 우물' },
+  map: { depot: '벽을 쌓을 돌을 나르던 곳', cross: '등불을 든 사람들이 처음 걸은 거리', garden: '아이들이 풀을 처음 만져 본 곳', harbor: '바다가 뭐냐고 아이가 물은 곳', mill: '밧줄 삼천 개를 꼰 곳', park: '솔이 회전목마를 처음 탄 곳', summit: '별이 가장 가까운 곳', tower: '돌아온 사람 수만큼 종이 울린 곳', market: '삼십 년 만에 저녁밥을 산 곳', isle: '세 번 두드린 새끼 고래가 사는 곳', well: '돌 손이 다리가 되어 준 우물', yard: '땅속 아이들이 처음 달려 본 운동장' },
   says, eps, scenes: [], cast: [], lay, LOOP,
 };
 }

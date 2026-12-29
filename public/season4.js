@@ -210,7 +210,7 @@ function lay(I) {
 window.seasonNext = {
   n: '시즌 4', name: '가라앉은 하늘', end: '2027-01-19', key: 'season4', own: 'art/season4-', pics: ['key', 'dry', 'whale', 'heart', 'rain', 'asleep', 'sumbi', 'dawn'], names: { dawn: '0번' }, ink: INK, last: '시즌 4 끝. 고래는 물을 누구에게서 숨겼을까요?',
   about: '시계 도시가 바다에 내려앉은 다음 날, 바다가 하늘로 올라가 버렸습니다. 고개를 들면 파도와 고래 그림자가 보입니다. 그 바다 한가운데 주황색 부표 하나가 떠 있습니다. 백 년 전 숨 한 번 참고 오겠다던 사람의 부표입니다.',
-  map: { depot: '산으로 옮길 짐을 싸는 곳', cross: '하늘에서 물결 빛이 비치는 거리', garden: '물길이 지나갈 자리를 비워 둔 곳', harbor: '물이 이사 간 항구', mill: '고래에게 닿을 밧줄을 꼬는 곳', park: '백 년 만에 숨비가 웃은 곳', summit: '숨비소리를 다 함께 들은 곳', tower: '종소리에 물결이 이는 곳', market: '시계 대신 물결이 시간을 재는 시장', isle: '고래가 등에 업어 준 섬' },
+  map: { depot: '산으로 옮길 짐을 싸는 곳', cross: '하늘에서 물결 빛이 비치는 거리', garden: '물길이 지나갈 자리를 비워 둔 곳', harbor: '물이 이사 간 항구', mill: '고래에게 닿을 밧줄을 꼬는 곳', park: '백 년 만에 숨비가 웃은 곳', summit: '숨비소리를 다 함께 들은 곳', tower: '종소리에 물결이 이는 곳', market: '시계 대신 물결이 시간을 재는 시장', isle: '고래가 등에 업어 준 섬', yard: '고래 구름을 보며 응원하던 운동장' },
   says, eps, scenes: ['key', 'dry', 'whale', 'heart', 'sumbi', 'summit', 'garden', 'cross', 'park'], cast: Object.keys(says).filter(k => !['zero', 'haru', 'sumbi', 'ordo', 'simji', 'dan', 'geumeum'].includes(k)), draw, score, lay, LOOP, len: 65, film: 'art/season4-film.webm', cuts: CUTS, warp,
 };
 }

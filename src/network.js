@@ -74,6 +74,7 @@ function apply(r) {
   S = r; myId = r.id; me.fn = r.fn; lastSeq = r.seq; leftAt = performance.now();
   if (r.tn == null) ride.at = null; else if (ride.at == null || Math.abs(leftAt - r.tn - ride.at) > 80) ride.at = leftAt - r.tn; // 열차 시계는 서버를 따른다. 조금 어긋난 것은 두어 떨리지 않게 한다
   if (r.pm) { palmH.on = r.pm[0]; const to = r.pm[1] && leftAt + r.pm[1]; if (!to || Math.abs(to - palmH.at) > 80) palmH.at = to; palmH.ok = leftAt + r.pm[2]; }
+  if (r.bl) { ballC.i = r.bl[0]; ballC.to = r.bl[1]; const to = r.bl[2] && leftAt + r.bl[2]; if (!to || Math.abs(to - ballC.at) > 80) ballC.at = to; ballC.ok = leftAt + r.bl[3]; }
   bigH.i = r.hd?.[0] ?? null; if (r.hd) { const to = leftAt + r.hd[1]; if (Math.abs(to - bigH.at) > 80) bigH.at = to; bigH.ok = leftAt + r.hd[2]; }
   if (wallKey() !== doorKey) applyDoors(); lvSee();
   const now = performance.now();
@@ -152,6 +153,8 @@ function apply(r) {
       at('cannon', { x: g[0], y: g[1] }, 1500); const c = Math.atan2(g[3] - g[1], g[2] - g[0]); emit('puff', 18, { x: g[0] + Math.cos(c) * 50, y: g[1] + Math.sin(c) * 50, h: 70, hr: 14, r: 14, v: 90, up: [20, 90], life: [.6, 1.3], s: [10, 34], c: ['#f4ece2', '#d9cfc8'], a: .6 }); emit('shard', 26, { x: g[0] + Math.cos(c) * 50, y: g[1] + Math.sin(c) * 50, h: 76, r: 10, v: 170, up: [80, 240], life: [.8, 1.4], s: [3.4, 2.6], c: ['#e2677a', '#f0c65c', '#4fb0b0', '#fff1d6'], g: 320, spin: 9 }); continue; }
     if (e.t === 'door' && e.v[2]) { const [x, y, w, h] = M.hub[0]; at('carousel', { x: x + w / 2, y: y + h / 2 }, 1200); continue; } // 회전목마가 돌았다
     if (e.t === 'palm') { at('knock3', { x: e.v[0], y: e.v[1] }, 2600); at('palmopen', lampPos(M.palm), 2000); note('누군가 우물을 두드렸습니다. 황제의 왼손이 펴집니다'); continue; } // 똑똑똑
+    if (e.t === 'ball') { const b = M.ball[e.v[0]]; at('bigroll', { x: b[0], y: b[1] }, 1800); note(`큰 공이 거점 ${e.v[1] > e.v[0] ? 'B' : 'A'} 쪽으로 굴러갑니다`); continue; }
+    if (e.t === 'gourd') { const g = M.gourd[e.v[0]], p = { x: g[0], y: g[1] }, end = !e.v[1]; at(end ? 'gourdpop' : 'gourdhit', p, end ? 2200 : 1100); if (end) note('박이 터졌습니다! 색종이가 시야를 가립니다'); for (const c of ['#ff7a1f', '#19d3e6']) emit('shard', end ? 40 : 4, { ...p, h: GOURD_H, r: 8, v: end ? 150 : 60, up: end ? [30, 170] : [-10, 40], life: end ? [1.4, 2.8] : [.5, .9], s: [4, 3.2], c: [c, c, '#fff6df'], g: 150, spin: 9, w: 1 }); continue; } // 두 반의 색종이를 똑같이
     if (e.t === 'lamp') { const p = lampPos(M.lamps[e.v[0]]); at(e.v[1] ? 'shard' : 'match', p, 1300); note(`${M.lamps[e.v[0]][4]} 등불이 ${e.v[1] ? '꺼졌습니다' : '켜졌습니다'}`); emit(e.v[1] ? 'shard' : 'glow', 16, { ...p, h: LAMP_H, r: 6, v: 90, up: [10, 90], life: [.4, .9], s: [3.4, 2], c: e.v[1] ? ['#ffe2a8', '#dfe9ff'] : ['#ffcf7a', '#fff0c8'], g: e.v[1] ? 480 : 0, spin: 8 }); continue; }
     if (e.t === 'wind') { at('wind', { x: e.v[0], y: e.v[1] }, 1000); continue; } // 태엽을 감았다
     if (e.t === 'door') { const d = M.doors && M.doors[e.v[0]]; if (d) { if (!e.v[1] && M.snap?.includes(e.v[0])) at('snapdoor', { x: d[0], y: d[1] }, 1000); at('door', { x: d[0], y: d[1] }, 1200, 1, { rate: e.v[1] ? 0.94 : 1.06 }); } continue; }
