@@ -1,6 +1,6 @@
 // 상점: 값, 확률, 살 수 있는지는 화면 파일의 SKINS 구간(trade)과 cards.js에 한 번만 적혀 있다. 그것을 읽어 서버에서 똑같이 돌린다(accounts.js가 부른다)
 const fs = require('fs'), path = require('path'), read = f => fs.readFileSync(path.join(__dirname, 'public', f), 'utf8');
-const page = read('index.html'), w = {};
+const page = require('./page')(), w = {};
 const { trade, SKINS, SKIN_GUNS, CHAR_COST, FREE_DRAWS, FREE_CHARS, takeBack, kin, skinCost, myClean } = new Function(page.slice(page.indexOf('// SKINS-BEGIN'), page.indexOf('// SKINS-END')) + '; return { trade, SKINS, SKIN_GUNS, CHAR_COST, FREE_DRAWS, FREE_CHARS, takeBack, kin, skinCost, myClean };')();
 const ids = [...page.match(/const SUIT = \{([\s\S]*?)\n\};/)[1].matchAll(/^  (\w+):/gm)].map(m => m[1]); // 캐릭터 차례 = 배너 번호
 new Function('window', read('cards.js'))(w); const BOOK = w.cardBook(ids, id => id);

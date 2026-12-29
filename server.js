@@ -28,8 +28,8 @@ const store = process.env.DATABASE_URL ? pgStore(process.env.DATABASE_URL) : nul
 const rules = vm.createContext({ Math, JSON, Date, String, isFinite });
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), rules); rules.LOCK_PRIZE = rules.STRICT = 1; rules.ZERO_AT = Date.parse(require('./prize').END + 'T00:00:00+09:00'); rules.HARU_AT = Date.parse('2027-01-05T00:00:00+09:00'); rules.SUMBI_AT = Date.parse('2027-01-13T00:00:00+09:00'); rules.SIMJI_AT = Date.parse('2027-01-20T00:00:00+09:00');
 
-// 벽 모양은 화면 파일에 한 번만 적혀 있다. 그 구간을 읽어 규칙에 넘겨 주면 서버가 이동과 사격을 검사하고 봇이 길을 찾는다.
-const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+// 벽 모양은 화면 코드(src/maps.js)에 한 번만 적혀 있다. 그 구간을 읽어 규칙에 넘겨 주면 서버가 이동과 사격을 검사하고 봇이 길을 찾는다.
+const page = require('./page')();
 rules.GEO = new Function(page.slice(page.indexOf('// MAPS-BEGIN'), page.indexOf('// MAPS-END')) + '; return MAPS;')();
 
 async function meet(s) { // 라이벌: 이 방 사람들의 지난 상대 전적을 읽는다. 경기가 시작될 때와 경기 중에 누가 들어왔을 때. 끝난 뒤에는 이번 경기가 저장소에 들어가 두 번 세게 되니 읽지 않는다
@@ -50,7 +50,7 @@ setInterval(() => {
 
 const rulesJs = fs.readFileSync(path.join(__dirname, 'rules.js')); // AI와 연습(?solo=1)은 규칙을 브라우저에서 돌린다
 // 화면 버전: 화면이 받는 파일이 하나라도 바뀌면 달라진다. 켜 둔 화면은 자기 버전과 다르면 새로고침한다. build-site.js가 만든 화면에는 이미 적혀 있다
-const VER = /const VER = '([0-9a-f]{8})'/.exec(page)?.[1] || (h => { const pub = path.join(__dirname, 'public'); for (const f of fs.readdirSync(pub, { recursive: true }).sort()) if (fs.statSync(path.join(pub, f)).isFile()) h.update(f).update(fs.readFileSync(path.join(pub, f))); return h.digest('hex').slice(0, 8); })(crypto.createHash('sha1').update(rulesJs));
+const VER = /const VER = '([0-9a-f]{8})'/.exec(page)?.[1] || (h => { const pub = path.join(__dirname, 'public'); for (const f of fs.readdirSync(pub, { recursive: true }).sort()) if (fs.statSync(path.join(pub, f)).isFile()) h.update(f).update(fs.readFileSync(path.join(pub, f))); return h.digest('hex').slice(0, 8); })(crypto.createHash('sha1').update(rulesJs).update(page));
 const html = page.replace('__VER__', VER);
 // 화면(html), 규칙, 총 모양(relief.js, apex.js), 마무리(forms.js, fin3d.js, finacts.js, apexfin.js), 에이스와 클러치(feat.js), 결승점 느린 화면(lastkill.js), 초월 둘러보기(apexshow.js)와 그림: 한 번 받은 브라우저에는 바뀌지 않았다고만 알려 준다(304)
 const pack = (file, b) => ({ body: /\.(js|html)$/.test(file) ? zlib.gzipSync(b) : b, tag: '"' + crypto.createHash('sha1').update(b).digest('hex') + '"' });
