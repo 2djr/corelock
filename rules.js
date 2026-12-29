@@ -45,7 +45,7 @@ var ZERO_AT = typeof S2 !== 'undefined' && S2 ? 0 : Infinity; // 제로(시즌 2
 var HARU_AT = typeof S3 !== 'undefined' && S3 ? 0 : Infinity; // 하루(시즌 3에서 3승): 서버는 pass.js의 시즌 3 시작을 따른다
 var SUMBI_AT = typeof S4 !== 'undefined' && S4 ? 0 : Infinity; // 숨비(시즌 4에서 3승)
 var SIMJI_AT = typeof S5 !== 'undefined' && S5 ? 0 : Infinity; // 심지(시즌 5에서 3승)
-function charOk(c) { return Object.prototype.hasOwnProperty.call(CD_OK, c) && (c !== 'zero' || Date.now() >= ZERO_AT) && (c !== 'haru' || Date.now() >= HARU_AT) && (c !== 'sumbi' || Date.now() >= SUMBI_AT) && (c !== 'simji' || Date.now() >= SIMJI_AT); }
+function charOk(c, p) { return Object.prototype.hasOwnProperty.call(CD_OK, c) && (Date.now() >= ({ zero: ZERO_AT, haru: HARU_AT, sumbi: SUMBI_AT, simji: SIMJI_AT }[c] || 0) || !!(p && p.ch && p.ch[c])); } // p.ch: 계정이 가진 캐릭터(server.js가 적는다). 미리 받은 사람은 시즌 전에도 고른다
 var ULT = 4; // 필살기 필요 점수(라운드마다 +1, 처치마다 +1, 구슬을 먹으면 +1)
 var TEAM = ['레드', '블루'];
 function teamN(s, t) { var two = s.cup && cupPair(s.cup, s.cup.now); return two ? s.cup.teams[two[t]] : TEAM[t] + ' 팀'; } // 대회에서는 팀 이름
@@ -1675,10 +1675,10 @@ function step(s, id, me, evs, now) {
       if (!free) continue;
       p.ok = 0; // 다시 고르면 선택 완료도 다시 눌러야 한다
       if ((e.team === 0 || e.team === 1) && e.team !== p.t && teamOf(s, e.team).length < MAXTEAM) p.t = e.team;
-      var taken = s.ph === 'lobby' && p.t != null && teamOf(s, p.t).filter(function (m) { return m.bot && m.c === (charOk(e.char) ? e.char : p.c); })[0];
+      var taken = s.ph === 'lobby' && p.t != null && teamOf(s, p.t).filter(function (m) { return m.bot && m.c === (charOk(e.char, p) ? e.char : p.c); })[0];
       if (taken) { p.c = taken.c; botChar(s, taken); } // 사람이 고른 캐릭터를 봇이 쓰고 있으면 봇이 비켜 준다
-      if (p.t != null) p.c = freeChar(s, p.t, charOk(e.char) ? e.char : p.c, p);
-      else if (charOk(e.char)) p.c = e.char;
+      if (p.t != null) p.c = freeChar(s, p.t, charOk(e.char, p) ? e.char : p.c, p);
+      else if (charOk(e.char, p)) p.c = e.char;
     }
     else if (e.t === 'buy') { // 준비 시간에만 구매. 산 총은 죽기 전까지 유지된다.
       var wp = WEAPONS[e.w];
