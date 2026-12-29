@@ -184,6 +184,7 @@ const SKY = {
   madhouse: [['#0b0414', '#260a3c', '#4c1466', '#7d2a5e'], '#1a0a2a', ['rgba(170,70,255,.10)', 'rgba(255,90,190,.07)', 'rgba(90,30,170,.12)', 'rgba(255,200,90,.05)']],
   medusa: [['#04100c', '#0d2a22', '#2a5a44', '#a8b28a'], '#0c241d', ['rgba(120,220,120,.08)', 'rgba(210,214,190,.07)', 'rgba(30,110,90,.12)', 'rgba(190,255,110,.05)']],
   ironeater: [['#0b0706', '#2a120a', '#6a2a0e', '#e0702a'], '#241009', ['rgba(255,110,30,.10)', 'rgba(120,90,80,.09)', 'rgba(60,26,14,.16)', 'rgba(255,190,90,.06)']],
+  baton: [['#060913', '#141c38', '#4a2a38', '#c8602a'], '#101730', ['rgba(255,122,31,.10)', 'rgba(25,211,230,.09)', 'rgba(90,60,120,.10)', 'rgba(255,220,160,.05)']],
   carnivora: [['#02100b', '#062a1c', '#0f5236', '#3f8a3c'], '#06281b', ['rgba(60,220,130,.09)', 'rgba(230,60,130,.07)', 'rgba(20,110,70,.12)', 'rgba(200,255,140,.05)']],
 };
 const skyTex = kind => { const [grad, , clouds] = SKY[kind], c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d'), R = (a, b) => a + Math.random() * (b - a); let g = x.createLinearGradient(0, 0, 0, 512); [0, .55, .85, 1].forEach((p, i) => g.addColorStop(p, grad[i])); x.fillStyle = g; x.fillRect(0, 0, 1024, 512);
