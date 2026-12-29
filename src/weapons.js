@@ -1,4 +1,4 @@
-const SRC = { burn: '화염', boom: '폭발', knife: '칼', fall: '잔해', ferro: '고철', dan: '거대한 칼', shade: '그림자', claw: '할퀴기', stomp: '땅 울리기' }; // 사망 요약에 나오는 스킬 피해 이름
+const SRC = { burn: '화염', boom: '폭발', knife: '칼', fall: '잔해', ferro: '고철', dan: '거대한 칼', orbs: '공전 총알', justia: '심판', shade: '그림자', claw: '할퀴기', stomp: '땅 울리기' }; // 사망 요약에 나오는 스킬 피해 이름
 
 // 총 성능. 가격과 피해량은 rules.js의 WEAPONS와 같아야 한다 (실제 판정은 서버 값).
 // gap: 발사 간격(초), auto: 누르고 있으면 연사, n: 한 번에 나가는 탄알 수, len: 화면 속 총 길이

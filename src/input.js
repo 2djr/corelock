@@ -38,6 +38,7 @@ document.addEventListener('mousemove', e => {
 });
 cv.addEventListener('mousedown', e => {
   if (bending() && e.button !== 1) return bendGo(e.button ? 1 : -1);
+  if (lawing() && e.button !== 1) { audio(); return lawGo(!e.button); }
   if (e.button === 1) { e.preventDefault(); mark(); } // 휠 클릭: 바라보는 곳에 위치 핑
   if (pickOn() && e.button !== 1) { if (e.button === 0) { audio(); cast(pickMap.k); } else pickMap = null; return; } // 지도에서 왼쪽 클릭은 쓰기, 오른쪽 클릭은 닫기
   if (plan && e.button !== 1) { audio(); if (e.button) send({ t: 'plan' }); else planDown(); return; } // 작전 지도에서 끌면 선, 오른쪽 클릭은 마지막 선 지우기
@@ -94,6 +95,7 @@ addEventListener('keydown', e => {
   const num = e.code.startsWith('Digit') ? +e.code[5] : 0;
   if (e.code === 'Period' || e.code === 'Comma') radio = !radio; // 팀 신호 목록 여닫기
   if (radio && num) { radio = false; if (num <= SAYS.length) say(num - 1); return; }
+  if (num && num < 4 && lawing()) { me.law.k = num - 1; return lawGo(true); }
   if (num && num < 4 && !shopOn()) hold(num); // 1 주무기, 2 권총, 3 칼
   if (e.code === 'KeyZ') mark();
   if (e.code === 'Enter' && tut && !tut.end) $('tutSkip').click();
