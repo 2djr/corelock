@@ -9,7 +9,7 @@ async function flagAsk(more = {}) { // 서버와 한 번 주고받는다. 칠한
   const a = acct, px = a && flagSeen() ? [...flagPend].slice(0, 300) : [], v = flagV; flagBusy = true;
   try {
     const r = await api('flag', { tok: a?.tok, f: flagOther || undefined, b: v?.b, r: v?.f === (flagOther || v?.f) ? v?.r : -1, px: px.length ? px : undefined, who: v?.boss && flagSeen() ? 1 : undefined, ...more });
-    if (acct !== a) return; if (!a) { flagV = null; flagHung = r.hung; flagShowMap(); return flagUI(); }
+    if (acct !== a) return; if (!a) { flagV = null; flagHung = r.hung || {}; flagShowMap(); return flagUI(); }
     for (const [i, c] of px) if (flagPend.get(i) === c) flagPend.delete(i);
     if (r.f !== v?.f) flagPend.clear();
     if (r.s) { flagPx = [...r.s].map(c => parseInt(c, 16)); if (px.length) flagPend.clear(); } for (const [i, c] of r.d || []) flagPx[i] = c;

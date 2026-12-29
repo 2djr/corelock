@@ -51,7 +51,7 @@ function worldSound(now) { // 서버에서 새 상태가 올 때마다: 새로 �
     if (S.ph === 'prep' && phWas === 'prep' && my.cr !== lastCr) play('buy', 0.9); lastCr = my.cr;
   }
   if (phWas && phWas !== S.ph && !S.pz) {
-    const won = seeing() ? true : /^무승부/.test(S.msg || '') || !my || my.t == null ? null : (S.msg || '').startsWith(teamCall(my.t) + ' '), /* 관전하는 화면에서는 어느 팀이 이겨도 이긴 소리 */ mine = won && !seeing(), boom = /폭발/.test(S.msg || '');
+    const won = seeing() ? true : /^무승부/.test(S.msg || '') || !my || my.t == null ? null : inGt() && S.ph === 'over' ? my.t === 0 : (S.msg || '').startsWith(teamCall(my.t) + ' '), /* 관전하는 화면에서는 어느 팀이 이겨도 이긴 소리 */ mine = won && !seeing(), boom = /폭발/.test(S.msg || '');
     if (S.ph === 'live' && phWas === 'prep') play('round', 0.8);
     if (S.ph === 'planted' && S.dev) play('planted', devVol(S.dev), panOf(S.dev));
     if (S.ph === 'end') { const d = devWas || me; if (phWas === 'planted' && /해체/.test(S.msg || '')) play('defused', devVol(d), panOf(d)); if (boom) play('blast', Math.max(0.35, devVol(d)), panOf(d)); if (won != null) { if (!((featQ || won && rally && !$('spree')?.className) && !finNow) && !lastQ) play(won ? 'win' : 'lose', 0.6, 0, { at: phWas === 'planted' ? 2 : 0.6, rate: 1.12 }); if (mine) CHAMP.win(); } }

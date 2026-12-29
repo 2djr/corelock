@@ -42,7 +42,7 @@ for (const [id, name] of [['', '랜덤'], ...openMaps().map(([k, m]) => [k, m.na
 }
 $('rmaps').style.setProperty('--maps', $('rmaps').children.length); // 시즌마다 맵이 늘어난다
 // 경기 모드: 대기방에서는 방장이, AI 연습에서는 내가 고른다. 규칙은 rules.js의 "빠른 모드"
-const MODES = { '': ['장치 설치전', '장치를 설치하거나 막습니다. 6라운드를 먼저 이기면 승리합니다.'], dm: ['5분 난전', '쓰러져도 바로 살아납니다. 5분 동안 더 많이 쓰러뜨린 팀이 이깁니다. 총은 모두 무료입니다.'], gg: ['총 릴레이', '처치할 때마다 총이 바뀝니다. 총 아홉 자루를 지나 마지막 칼까지 먼저 처치한 사람의 팀이 이깁니다. 스킬은 없습니다.'] };
+const MODES = { '': ['장치 설치전', '장치를 설치하거나 막습니다. 6라운드를 먼저 이기면 승리합니다.'], dm: ['5분 난전', '쓰러져도 바로 살아납니다. 5분 동안 더 많이 쓰러뜨린 팀이 이깁니다. 총은 모두 무료입니다.'], gg: ['총 릴레이', '처치할 때마다 총이 바뀝니다. 총 아홉 자루를 지나 마지막 칼까지 먼저 처치한 사람의 팀이 이깁니다. 스킬은 없습니다.'], gt: ['거인 술래잡기', '한 명이 거인이 되고 나머지가 힘을 합쳐 막습니다. 잡힌 사람은 작은 괴물이 되어 편이 바뀝니다. 세 번 해서 점수가 가장 높은 사람이 1등입니다. 여섯 명이 안 되면 AI가 채웁니다.'] };
 let soloMode = Object.hasOwn(MODES, new URLSearchParams(location.search).get('mode')) ? new URLSearchParams(location.search).get('mode') : '';
 for (const box of document.querySelectorAll('.modes')) { for (const k in MODES) { const b = document.createElement('button'); b.dataset.mode = k; b.textContent = MODES[k][0]; b.onclick = () => { if (local) { soloMode = k; lastSig = ''; lobbyUI(); } else send({ t: 'mode', k }); }; box.append(b); } box.append(document.createElement('p')); }
 function modeUI(box, now, can) { for (const b of box.querySelectorAll('button')) { const on = b.dataset.mode === now; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = !can; } box.lastChild.textContent = MODES[now][1]; }
