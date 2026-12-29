@@ -117,9 +117,9 @@ const flareGeos = {}, flareGeo = k => flareGeos[k] || (flareGeos[k] = (() => { /
   const g = new THREE.Group(), T = SKINS[k - 1].t, n = 4 + T * 2, put = (m, r, l, a, e) => { const o = new THREE.Mesh(Co(r, l, 4), m); o.rotation.set(0, 0, a); o.rotateX(e); o.translateY(l * .5); g.add(o); };
   for (const [m, s] of [[gmat(SKINS[k - 1].c[3]), 1], [gmat('#fffdf0'), .55]]) { for (let i = 0; i < n; i++) put(i % 2 && s === 1 && SKINS[k - 1].cup && !SKINS[k - 1].ask ? gmat('#ffb43c') : m, .34 * s, (i % 2 ? 1.5 : 2.5) * s * (1 + T * .12), i * TAU / n, -.5); put(m, .5 * s, (2.6 + T * .5) * s, 0, -P2); g.add(new THREE.Mesh(Sp(.7 * s, 8, 6), m)); }
   return bakeParts(g); })());
-function heldGun(key, k, id) { // 관전 대상을 오갈 때 다시 만들지 않게 스무 자루까지 들고 있고, 넘치면 가장 오래 안 쓴 것부터 버린다
+function heldGun(key, k, id) { // 관전 대상을 오갈 때 다시 만들지 않게 스물여덟 자루까지(대기방에서 만든 내 총 열여섯과 우리 편 총) 들고 있고, 넘치면 가장 오래 안 쓴 것부터 버린다
   const held = id + key + k, was = heldCache.get(held) || makeHeldModel(key, SUIT[id] || SUIT.bolt, k); heldCache.delete(held); heldCache.set(held, was);
-  if (heldCache.size > 20) { const [old, mesh] = [...heldCache].find(([, m]) => !m.parent && m !== was); heldCache.delete(old); freeGun(mesh); } return was; // 지금 손에 든 것은 두고
+  if (heldCache.size > 28) { const [old, mesh] = [...heldCache].find(([, m]) => !m.parent && m !== was); heldCache.delete(old); freeGun(mesh); } return was; // 지금 손에 든 것은 두고
 }
 function viewGun(key,team,k=0,id=S?.my?.c||'bolt'){
   const held=id+key+k; heldCharacter = id;

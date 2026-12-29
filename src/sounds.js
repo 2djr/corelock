@@ -483,8 +483,9 @@ async function bake(name) { // 한 소리를 굽는다: 재료 → 거칠기 →
   ch.forEach((d, k) => { const t = r.getChannelData(k); for (let i = 0; i < len2; i++) t[i] = d[i] * g * Math.min(1, (len2 - 1 - i) / fade); for (const [a, b] of hush) for (let i = (a - .05) * SR | 0; i < b * SR && i < len2; i++) t[i] *= Math.max(0, 1 - (i / SR - a + .05) / .05); });
   return SB[name] = r;
 }
-// 싸우는 동안에는 소리 하나를 굽고 그 네 배를 쉰다. 경기 중에 새로고침되면 굽는 일이 교전과 겹쳐 크롬북이 버벅인다
-const bakeSoft = async name => { const t = performance.now(); await bake(name); const ms = performance.now() - t; await new Promise(ok => setTimeout(ok, playing() && S?.my?.al ? Math.min(1500, ms * 4) : 8)); };
+// 싸우는 동안과 상점이 열린 동안에는 소리 하나를 굽고 그 네 배를 쉰다. 경기 중에 새로고침되면 굽는 일이 교전과 겹쳐 크롬북이 버벅인다
+let softly = Promise.resolve(); // 부르는 곳이 셋이라 한 줄로 세운다. 따로 쉬면 셋이 번갈아 구워 쉬는 틈이 없다
+const bakeSoft = name => { const p = softly.then(async () => { const t = performance.now(); await bake(name); const ms = performance.now() - t; await new Promise(ok => setTimeout(ok, playing() && S?.my?.al || shopOn() ? Math.min(1500, ms * 4) : 8)); }); softly = p.catch(() => {}); return p; };
 async function bakeAll() { // 급한 것(총, 발소리, 명중)부터 하나씩. 그리기를 막지 않게 사이마다 쉰다
   const first = /^(g_|h_|f_|step|hit|head|kill|hurt|ui|mag|slide)/;
   for (const name of Object.keys(SND).filter(n => n[1] !== '_' || !/[cx]/.test(n[0])).sort((a, b) => first.test(b) - first.test(a))) { try { if (!SB[name]) await (first.test(name) ? bake : bakeSoft)(name); } catch {} await new Promise(ok => setTimeout(ok, 8)); }

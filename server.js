@@ -20,7 +20,7 @@ const live = { // 친구와 클랜(social.js)이 지금 누가 어느 방에 있
   },
   boss: BOSS, grad: () => page.includes('const GRAD_OPEN = true;'), cup() { const c = rooms.get(CUP)?.s.cup; return c ? { c, champ: rules.cupChamp(c) } : null; },
   won(id, ks) { for (const r of rooms.values()) for (const pid in r.s.pl) if (r.s.pl[pid].acct === id) r.s.pl[pid].won = ks; }, // 받은 대회 상품이 바뀌었다
-  gear(id, g) { for (const r of rooms.values()) for (const pid in r.s.pl) if (r.s.pl[pid].acct === id) Object.assign(r.s.pl[pid], g); }, // 가진 것이나 코어가 바뀌었다: { own, no, co }
+  gear(id, g) { for (const r of rooms.values()) for (const pid in r.s.pl) if (r.s.pl[pid].acct === id) Object.assign(r.s.pl[pid], g); }, // 가진 것이나 코어가 바뀌었다: { own, ch, no, co }
   poke(id) { news.set(id, (news.get(id) || 0) + 1); },
 };
 const store = process.env.DATABASE_URL ? pgStore(process.env.DATABASE_URL) : null, members = store && accounts(store, live), account = handler(members);
@@ -100,7 +100,7 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', (ws, req) =>
         const know = async n => { // 누구의 전적과 코어로 쌓을지
           try {
             const a = await members.whois(who.tok); if (p.tok !== who.tok) return; if (key === 'main') p.rate = a ? await members.rateOf(a) : START;
-            if (p.acct !== a) { p.won = null; ws.won = ws.co = null; p.own = a ? {} : null; p.no = p.co = null; } p.acct = a;
+            if (p.acct !== a) { p.won = null; ws.won = ws.co = null; p.own = a ? {} : null; p.no = p.co = p.ch = null; } p.acct = a;
             if (a) { p.won = await members.wonOf(a); Object.assign(p, await members.gearOf(a)); }
             live.mark(p, null); const c = a && await members.clanOf(a); if (c && p.acct === a) live.mark(p, c); if (a) await meet(r.s);
           } catch (e) { console.error('계정 확인 실패:', e.message); if (n < 5) setTimeout(know, n * 2000, n + 1); } // 저장소가 잠깐 안 되면 이긴 코어를 못 받으니 다시 한다
