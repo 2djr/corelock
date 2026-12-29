@@ -4,14 +4,14 @@ function cannon(p) { toss(p, p => { send({ t: 'boom', x: Math.round(p.x), y: Mat
 const decoys = leveled([]); // 미러의 분신: 각자 화면에서 같은 방향으로 달리게 그린다. 총이나 칼에 한 대 맞으면 사라진다
 let decoyN = 0;
 function decoy(da = 0) { const d = { x: Math.round(me.x), y: Math.round(me.y), a: +(yaw + da).toFixed(2) }, n = ++decoyN; send({ t: 'decoy', n, ...d }); decoys.push({ ...d, z: me.z, t: performance.now(), team: S.my.t, c: S.my.c, id: 'd' + myId + '-' + n, mine: 1 }); }
-const targets = () => [...others, ...decoys.map(d => [d.id, { x: d.x, y: d.y, z: d.z || 0, t: d.team, vis: true }])]; // 내 총과 칼이 맞힐 수 있는 것: 사람과 분신
+const targets = () => [...others, ...decoys.map(d => [d.id, { x: d.x, y: d.y, z: d.z || 0, t: d.team, vis: true }]), ...shadeTargets()]; // 내 총과 칼이 맞힐 수 있는 것: 사람과 분신, 그믐의 그림자
 function popDecoy(id) { // 분신이 거울 조각으로 깨진다
   const i = decoys.findIndex(d => d.id === id); if (i < 0) return false;
   const [d] = decoys.splice(i, 1), g = models.get(id); at('shard', d, 1100, .8);
   if (g?.visible) emit('shard', 26, { x: d.x, y: d.y, h: 22, hr: 34, r: 10, v: 110, up: [20, 140], life: [.4, .8], s: [5, 3], c: ['#e6ccff', '#ffffff', '#c9c4dc'], g: 480, spin: 9 });
   return true;
 }
-const hitDecoy = id => popDecoy(id) && (send({ t: 'dhit', id: id.slice(1) }), true);
+const hitDecoy = (id, melee) => hitShade(id, melee) || popDecoy(id) && (send({ t: 'dhit', id: id.slice(1) }), true);
 function pulse(type, p, r) { toss(p, p => { send({ t: type, ...p }); ring(type, p, r); }); }
 function wallRect(r, d, fake) { // 사람 위에는 못 세움. fake = 미러의 가짜 벽
   const z = M.boxes ? M.floor(me.x, me.y, me.z) : undefined;

@@ -50,16 +50,16 @@ const xhSet = () => { store('opt', OPT); xhShow(); };
 xhShow();
 const sendName = () => { try { localStorage.name = $('name').value; } catch {} send({ t: 'join', name: $('name').value }); };
 $('name').onchange = sendName;
-const artSheets = ['art/1.webp','art/2.webp','art/3.webp','art/4.webp','art/5.webp','art/9.webp','art/10.webp','art/11.webp','art/12.webp','art/13.webp','art/14.webp','art/15.webp','art/16.webp'];
+const artSheets = ['art/1.webp','art/2.webp','art/3.webp','art/4.webp','art/5.webp','art/9.webp','art/10.webp','art/11.webp','art/12.webp','art/13.webp','art/14.webp','art/15.webp','art/16.webp','art/17.webp','art/18.webp'];
 const rosterIds = Object.keys(SUIT);
-const FACES = 36, faceSheets = {}; // 얼굴만 모은 작은 그림(tools/faces.py). 새 요원은 여기 넣기 전까지 artSheets의 원본을 쓴다
+const FACES = 38, faceSheets = {}; // 얼굴만 모은 작은 그림(tools/faces.py). 새 요원은 여기 넣기 전까지 artSheets의 원본을 쓴다
 const faceImg = src => faceSheets[src] ||= Object.assign(new Image(), { src });
 const sheetIndex = id => {
   const n = rosterIds.indexOf(id);
   return n < 20 ? Math.floor(n/4) : n < 30 ? 5 + Math.floor((n-20)/5) : n - 23; // 제로부터는 한 명에 한 장
 };
 const portraitFrames={
-  zero:[22,250], haru:[25,250], ferro:[22,250], ordo:[22,250], sumbi:[62,190], simji:[22,250],
+  zero:[22,250], haru:[25,250], ferro:[22,250], ordo:[22,250], sumbi:[62,190], simji:[22,250], dan:[22,250], geumeum:[22,250],
   pleat:[68,215], tally:[429,210], nacre:[795,210], spindle:[1168,220], kiln:[1450,230],
   ratchet:[92,210], chime:[445,215], ink:[776,245], keel:[1125,222], moth:[1490,242],
   bolt:[20,210],spark:[387,202],iron:[774,208],blink:[1163,198],

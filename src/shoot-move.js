@@ -117,7 +117,7 @@ function simulate(dt) {
   if (me.slideT > 0 && me.dashT <= 0) { const v = 180 + 380 * me.slideT / 0.7; vx = Math.cos(me.slideA) * v; vy = Math.sin(me.slideA) * v; } // 볼트의 슬라이딩
   for (const [jx, jy, ja] of M.jp || []) if (me.gnd && me.vz <= 0 && Math.hypot(me.x - jx, me.y - jy) < 30) { me.vz = 280; me.launchT = 0.55; me.launchA = ja; play('pad'); } // 점프 패드: 컨테이너 위로 날려 보낸다
   if (me.launchT > 0) { me.launchT -= dt; vx = Math.cos(me.launchA) * 420; vy = Math.sin(me.launchA) * 420; } // 퓨즈의 폭발 점프
-  if (me.braced || myFl() & FL.root || burrowed(myId)) vx = vy = 0; // 거치했거나 얼어붙었으면 못 움직인다
+  if (me.braced || myFl() & FL.root || burrowed(myId) || oneCut()) vx = vy = 0; // 거치했거나 얼어붙었거나 한 칼을 긋는 중이면 못 움직인다
   if (me.gnd && S.zn.some(([x, y, zr, k, , z]) => k === 'ice' && onIt(x, y, zr, z))) { const k = Math.min(1, dt * 1.3); vx = me.pvx + (vx - me.pvx) * k; vy = me.pvy + (vy - me.pvy) * k; } // 빙판: 가던 방향으로 미끄러진다
   if (me.rope && (me.dashT > 0 || me.launchT > 0)) me.rope = null;
   if (me.rope) { // 로프: W로 오르고 S로 내려간다. 건너가는 줄은 바라보는 쪽으로 간다. 끝에 닿으면 저절로 내린다
@@ -127,7 +127,7 @@ function simulate(dt) {
     if (go > 0 && me.rope.k >= L.len || go < 0 && me.rope.k <= 0) { [me.x, me.y, me.z] = ropeAt(L, me.rope.k); me.rope = null; }
   }
   me.pvx = vx; me.pvy = vy; const slow = Math.min(1, cap / (Math.hypot(vx, vy) || 1)); me.wvx = vx * slow; me.wvy = vy * slow; // 돌진이 끝나면 뛰던 속도에서부터 멈춘다
-  if (me.ramT > 0) { me.ramT -= dt; for (const [id, q] of targets()) if (q.t !== S.my.t && dist(me, q) < 36 && Math.abs(q.z - me.z) < 30) { if (!hitDecoy(id)) send({ t: 'ram', id }); me.ramT = me.dashT = 0; break; } } // 아이언의 들이받기
+  if (me.ramT > 0) { me.ramT -= dt; for (const [id, q] of targets()) if (q.t !== S.my.t && dist(me, q) < 36 && Math.abs(q.z - me.z) < 30) { if (!hitDecoy(id, 1)) send({ t: 'ram', id }); me.ramT = me.dashT = 0; break; } } // 아이언의 들이받기
   const belt = me.gnd && (M.belts || []).find(b => me.x > b[0] && me.x < b[0] + b[2] && me.y > b[1] && me.y < b[1] + b[3]), flow = seaIn() > 0 ? -BELTV : BELTV, bx = belt ? Math.cos(belt[4]) * flow : 0, by = belt ? Math.sin(belt[4]) * flow : 0; // 무빙워크: 서 있어도 옮겨 준다
   for (let i = 0; (vx || vy || belt) && i < 4; i++) { // 벽을 뚫지 않도록 나눠서 이동
     let nx = me.x + (vx + bx) * dt / 4, ny = me.y + (vy + by) * dt / 4;
@@ -143,7 +143,7 @@ function simulate(dt) {
       me.fire = 0.5; kick = 2.5; slashAt = performance.now(); slashN++; play('knife', 0.9, 0, { rate: jit() });
       let best = null, bd = 62;
       for (const [id, q] of targets()) { const off = Math.atan2(q.y - me.y, q.x - me.x) - yaw; if (q.t !== S.my.t && q.vis && dist(me, q) < bd && Math.abs(q.z - me.z) < 30 && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.8 && !blocked(me, q)) { best = id; bd = dist(me, q); } }
-      if (best && hitDecoy(best)) slashHit = slashAt;
+      if (best && hitDecoy(best, 1)) slashHit = slashAt;
       else if (best) { send({ t: 'hit', target: best, melee: 1 }); hitMark = { part: 'body', id: best, t: performance.now() }; slashHit = slashAt; play('stab', 0.95); }
     }
   }
