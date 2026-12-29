@@ -1,7 +1,7 @@
 // 구글 Apps Script 버전 만들기: node build-gas.js <출력 폴더>  →  Code.gs 와 index.html
 // 같은 규칙(rules.js)과 같은 화면(public/index.html)을 그대로 쓴다. 방 상태는 CacheService에 둔다.
 const fs = require('fs'), path = require('path'), out = process.argv[2] || 'gas';
-const html = require('./art')(fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8')), rules = fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8');
+const html = require('./art')(require('./page')()), rules = fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8');
 const maps = html.slice(html.indexOf('// MAPS-BEGIN'), html.indexOf('// MAPS-END'));
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, 'index.html'), html);
