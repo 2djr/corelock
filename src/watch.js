@@ -117,7 +117,7 @@ function freeMark(c) { // 지도에 자유 카메라의 자리와 보는 쪽
 let ctlT = 0, ctlBox = [0, 0, 1];
 function ctlFrame(now) { // 조종 창: 3D 없이 지도와 선수 목록만. 1초에 20번 그린다
   if (now - ctlT < 45) return; const dt = Math.min(.25, (now - ctlT) / 1000); ctlT = now; watchUI(now); if (S.ph === 'lobby') return; if (isFree()) freeStep(now, dt);
-  for (const q of others.values()) { const k = Math.min(1, dt * 7); q.x += (q.tx - q.x) * k; q.y += (q.ty - q.y) * k; q.z = q.tz; q.a = q.ta; q.vis = true; } me.z = others.get(watchId())?.z || 0;
+  for (const q of others.values()) { const k = Math.abs(q.tx - q.x) > 3000 ? 1 : Math.min(1, dt * 7); q.x += (q.tx - q.x) * k; q.y += (q.ty - q.y) * k; q.z = q.tz; q.a = q.ta; q.vis = true; } me.z = others.get(watchId())?.z || 0;
   const cv = $('ctlmap'), r = devicePixelRatio || 1, w = Math.round(innerWidth * r), h = Math.round(innerHeight * r), u = Math.min(h / 100, w * .006), c = cv.getContext('2d'); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   const x0 = u * 37, y0 = u * 19, ms = Math.min((w - x0 * 2) / W, (h - y0 - u * 3) / H), ox = (w - W * ms) / 2; ctlBox = [ox / r, y0 / r, ms / r];
   c.clearRect(0, 0, w, h); c.save(); c.translate(ox, y0); c.scale(ms, ms); miniMap(c, ms, now, false, isFree() ? null : watchId()); if (isFree()) freeMark(c); c.restore();

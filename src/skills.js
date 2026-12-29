@@ -42,7 +42,7 @@ function handDraw([, x, y, a], age, life) { // 팔은 길어지고 손은 앞에
   put(glowTex, d * .5, d * 1.2, 190, '#14061c', 1.6); put(armTex, d * .5 - 70, Math.max(1, d - 140), 62, '#ffffff', 2); put(handTex, d - 60, 190, 170 + 14 * Math.sin(age * 22), '#ffffff', 2.4);
 }
 function puppet([x, y, a, by, ...ids], now) { // 베일의 꼭두각시: 그림자가 바닥을 훑으며 달려 나가고, 스친 사람에게 실이 걸린다
-  for (let i = 3; i < 20; i++) { const d = 30 + i * 40, p = { x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, dl: i * .018, dlr: .04 }; if (p.x < 0 || p.y < 0 || p.x > W || p.y > H) break;
+  for (let i = 3; i < 20; i++) { const d = 30 + i * 40, p = { x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, dl: i * .018, dlr: .04 }; if (p.x > -3000 && (p.x < 0 || p.y < 0 || p.x > W || p.y > H)) break;
     emit('puff', 5, { ...p, h: 4, hr: 8, r: 45, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, up: [4, 24], life: [.6, 1.1], s: [14, 24], c: ['#14061c', '#3a1242'], a: .95 });
     emit('petal', 3, { ...p, h: 6, hr: 30, r: 60, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160, up: [10, 50], life: [.4, .8], s: [5, 2], c: HUE.veil, spin: 5 }); }
   fx.push({ z: M.ref, v: ['flip', x, y, a], t: now });
