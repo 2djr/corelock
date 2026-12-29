@@ -208,8 +208,8 @@ function play(no, H) { // H: 화면(index.html)이 넘겨 주는 것
   function result() {
     const got = 1 | (downs ? 0 : 2) | (T <= E.par * 1000 ? 4 : 0), was = H.count()[key(no - 1)] || 0, all = was | got; H.save(key(no - 1), all);
     const n = { ...H.count(), [key(no - 1)]: all }, full = EPS.every((_, k) => n[key(k)]), nx = H.season.eps[no];
-    sheet({ eye: `${no}화 끝`, t: title, big: stars(all), rows: [[STARS[0], got & 1], [STARS[1], got & 2, downs ? `${downs}번 쓰러짐` : ''], [`${clock(E.par * 1000)} 안에 끝내기`, got & 4, clock(T)]], p: nx ? `다음 이야기는 「${nx[1]}」입니다.` : full && !was ? '여섯 화를 모두 끝냈습니다. 칭호 「3초를 되찾은 사람」을 얻었습니다. 프로필에서 끼울 수 있습니다.' : '시즌 1의 이야기가 모두 끝났습니다. 서른한 번째는 누구일까요?',
-      go: [...nx ? [['다음 화', () => { location.href = '?solo=1&story=' + (no + 1); }]] : [], ['다시 하기', () => location.reload()], ['이야기 목록', H.out]] });
+    sheet({ eye: `${no}화 끝`, t: title, big: stars(all), rows: [[STARS[0], got & 1], [STARS[1], got & 2, downs ? `${downs}번 쓰러짐` : ''], [`${clock(E.par * 1000)} 안에 끝내기`, got & 4, clock(T)]], p: H.gift() ? '여섯 화를 모두 끝냈습니다. 스킨 선택권 2장(초월까지), 캐릭터 선택권 2장, 스킨 뽑기 10번을 받으세요. 칭호 「3초를 되찾은 사람」도 얻었습니다.' : nx ? `다음 이야기는 「${nx[1]}」입니다.` : full && !was ? '여섯 화를 모두 끝냈습니다. 칭호 「3초를 되찾은 사람」을 얻었습니다. 프로필에서 끼울 수 있습니다.' : '시즌 1의 이야기가 모두 끝났습니다. 서른한 번째는 누구일까요?',
+      go: [...H.gift() ? [['보상 받기', H.out]] : nx ? [['다음 화', () => { location.href = '?solo=1&story=' + (no + 1); }]] : [], ['다시 하기', () => location.reload()], ['이야기 목록', H.out]] });
   }
 
   // ---- 화면: 할 일 칸, 무전, 카드 ----

@@ -1674,6 +1674,12 @@ console.log('규칙 점검 통과');
     }
     await buy({ op: 'solo' }); await no(buy({ op: 'solo' }), 400); assert.strictEqual(row.bag.c, 220); { const keep = row.bag; row.bag = { ...keep, so: [0, 0, 0] }; assert.strictEqual((await buy({ op: 'solo', q: 1 })).bag.c, 230, '빠른 모드 연습은 절반'); row.bag = keep; } row.bag = { ...row.bag, so: [row.bag.so[0], 30, 0] }; await no(buy({ op: 'solo' }), 400);
     await api.payWins({ hong1: 100 }); assert.strictEqual(row.bag.c, 320); const g = await api.gearOf('hong1'); assert(g.co === 320 && g.own['19rifle'] && (g.no.c21 || row.bag.cs.c21) && !g.no.t2 && !g.no.c102);
+    { // 스토리 모드 보상: 여섯 화를 다 깬 계정마다 한 번. 스킨 선택권은 초월까지, 따로 주는 스킨은 못 고른다
+      const keep = row.bag, st = n => Object.fromEntries([1, 2, 3, 4, 5, 6].slice(0, n).map(i => ['st' + i, 1])); row.bag = { ...keep, own: {}, n: st(5), tk: 0, tg: { 5: 1 }, pk: 1, dr: 0 }; await no(buy({ op: 'story' }), 400); await no(buy({ op: 'choose', k: 59, w: 'rifle' }), 400);
+      await api.save({ tok: b.tok, bag: { n: st(6), tg: { 0: 9 }, tk: 0 } }); const r = await Promise.allSettled([1, 2, 3].map(() => buy({ op: 'story' }))); assert.strictEqual(r.filter(o => o.value).length, 1); assert.deepStrictEqual([row.bag.tg, row.bag.pk, row.bag.dr, row.bag.c, row.bag.tk], [{ 0: 2, 5: 1 }, 3, 10, keep.c, 64]);
+      for (const [k, w] of [[22, 'rifle'], [64, 'rifle'], [65, 'pistol'], [66, 'knife'], [83, 'sniper'], [93, 'dmr'], [94, 'dmr'], [58, 'rifle'], [999, 'rifle'], ['59', 'rifle'], [59, 'toString'], [59, 'rifleb']]) await no(buy({ op: 'choose', k, w }), 400);
+      assert.deepStrictEqual((await buy({ op: 'choose', k: 59, w: 'rifle' })).got, [{ k: 59, w: 'rifle' }]); await no(buy({ op: 'choose', k: 59, w: 'rifle' }), 400); await buy({ op: 'choose', k: 1, w: 'knife' }); await no(buy({ op: 'choose', k: 60, w: 'rifle' }), 400); await no(buy({ op: 'story' }), 400); assert.deepStrictEqual([row.bag.own, row.bag.tg], [{ '59rifle': 1, '1knife': 1 }, { 0: 0, 5: 1 }]); row.bag = keep;
+    }
     { // 튜토리얼 보상: 계정마다 캐릭터 선택권 한 장, 한 번만. 받은 표시는 화면이 지우지 못한다
       const keep = row.bag, r = await Promise.allSettled([1, 2, 3].map(() => buy({ op: 'tut' }))); assert.strictEqual(r.filter(o => o.value).length, 1); assert.deepStrictEqual([row.bag.pk, row.bag.tk, row.bag.c], [1, 1, keep.c]);
       await api.save({ tok: b.tok, bag: { tk: 0, pk: 9 } }); await no(buy({ op: 'tut' }), 400); assert.strictEqual(row.bag.pk, 1);
