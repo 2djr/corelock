@@ -46,6 +46,8 @@ const LAB_HITS = (() => {
     haru: [kit(100, { ev: ev(), tip: '빨간 끈을 뛰어넘거나 쏘아 끊어 보세요' }), kit(0, { d: 300, ev: ev(), tip: '똑똑똑 소리가 나고 노란 문이 보이면 1초 뒤 그쪽에서 나옵니다' }), kit(0, { d: 300, ev: ev(), tip: '쓰러뜨리면 멈춘 시간이 바로 풀립니다' }), kit(0, { d: 300, ev: ev(), tip: '노래가 끝나면 2초 동안 움직이거나 쏘지 마세요' })],
     zero: [kit(150, { d: 330, ev: o => [400, 700, 1000, 1300].map(ms => o.shoot(ms)), tip: '멈춘 총알은 연막의 고리가 다 사라지면 날아옵니다. 그 전에 옆으로 비키세요' }), kit(0, { ev: ev(), tip: '3초 동안은 쏴도 멀쩡해 보입니다. 끝나면 한꺼번에 들어갑니다' }), kit(0, { d: 300, ev: ev(), tip: '1초 안에 벽 뒤로 숨으면 끊깁니다. 바뀌면 둘 다 등을 보이니 먼저 돌아서세요' }), kit(0, { ev: ev(), tip: '노란 테두리 안의 벽이 사라집니다. 벽이 돌아오기 전에 몸을 숨기세요' })],
     ferro: [kit(0, { d: 300, ev: ev(), tip: SHOOT + '. 총알이 오른쪽으로 비끼니 왼쪽으로 겨누세요' }), { r: 330, d: 220, tip: '고철과 상대 사이의 줄에서 옆으로 비키면 안 맞습니다' }, kit(0, { tip: SHOOT + '. 떠 있는 동안은 숨을 곳이 없습니다' }), kit(200, { d: 200, tip: '1.2초 안에 네모 밖으로 나가세요' })],
+    dan: [kit(0, { d: 300, ev: ev(), tip: '앞에서 쏘면 베입니다. 옆이나 뒤로 돌아가서 쏘세요' }), kit(100, { tip: '붉은 금을 지나가면 베입니다. 옆으로 돌아가세요' }), kit(100, { d: 330, pre: o => { const by = Object.keys(o.s.pl).find(i => o.s.pl[i] === o.q), now = Date.now(); o.s.tools.push({ ...o.at({}, 120, 0, 70), key: 'dan1', by, t: 1, a: o.q.a, r: 50, start: now, end: now + 15000, hit: {}, at: {} }); }, tip: '남겨 둔 칼자국 자리로 순식간에 옵니다. 칼자국 옆을 겨누고 기다리세요' }), kit(200, { d: 260, tip: '붉은 선이 보이면 1.5초 안에 옆으로 비키거나 먼저 쓰러뜨리세요' })],
+    geumeum: [kit(0, { d: 300, mate: 1, ev: ev(), tip: '우리 편 등 뒤에서 그림자가 일렁이면 1초 뒤 거기로 나옵니다' }), kit(200, { d: 300, tip: '한 대만 맞히면 흩어집니다' }), kit(0, { d: 260, pre: o => { for (const i in o.s.pl) { const q = o.s.pl[i]; if (!q.al) q.did0 = o.s.sp; } }, tip: '10m 안에서는 발밑에 보랏빛 연기가 보입니다. 쏘면 바로 풀립니다' }), kit(200, { d: 260, mate: 1, pre: o => { o.m.al = false; o.m.did0 = o.s.sp; }, tip: '기사는 칼을 든 뒤 내려칩니다. 물러서며 쏘거나 그믐을 먼저 쓰러뜨리세요' })],
     ordo: [kit('p', { tip: '문양이 다 조여들기 전에 앉거나 벗어나세요' }), kit(0, { tip: SHOOT + '. 막 안으로 들어가야 맞습니다' }), kit(0, { d: 200, tip: '앞쪽 부채꼴 밖이나 벽 뒤로 피하면 걸리지 않습니다' }), kit(60, { d: 260, tip: '왕좌를 먼저 부수고 상대를 쏴 보세요. 왕좌가 있으면 다시 일어납니다' })]
   };
 })();
@@ -72,6 +74,7 @@ if (LAB) {
       if (!s.dr.length) ['smg', 'shotgun'].forEach((w, i) => s.dr.push({ x: X + 90, y: Y - 60 + i * 120, z: 0, w, k: 0, t: 0 }));
       if (!s.ob.length) s.ob.push({ id: ++s.seq, k: 'sensor', x: X + 150, y: Y + 30, z: 0, x2: 0, y2: 0, team: 1, by: '', at: 0 });
     }
+    { const lie = dolls.filter(d => d.foe)[0]; if (lie.dead = p.c === 'geumeum') { lie.q.al = false; for (const d of dolls) if (!d.q.al) d.q.did0 = s.sp; } } // 그믐: 모습을 빌리고 일으킬, 쓰러진 상대와 우리 편
     if (p.c === 'kiln' && !s.br.length) s.br.push({ id: ++s.seq, hp: 80, r: [X + 110, Y - 130, 16, 90], z: 0, end: Date.now() + 9000, fake: 0 });
   };
   const labWalk = (s, d, dt, now) => {
