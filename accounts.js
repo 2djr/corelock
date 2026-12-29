@@ -69,7 +69,7 @@ const TRIES = 10, WAIT = 300000, SIGNUPS = 300; // 한 아이디는 10번 틀리
 async function again(f, what) { // 저장소가 잠깐 안 되면 몇 번 다시 한다. 게임은 기다리지 않는다
   for (let n = 1; ; n++) try { return await f(); } catch (e) { if (n > 4) { console.error(what + ' 저장 실패:', e.message); return; } await new Promise(ok => setTimeout(ok, n * 3000)); }
 }
-function accounts(store, live) {
+function accounts(store, live, clock = Date.now) { // clock: 시즌 패스가 보는 시각(시험에서 시즌을 고정한다)
   const fails = new Map(); let made = 0, hour = 0;
   // 계정마다 열쇠는 하나: 다른 기기에서 로그인하면 먼저 쓰던 기기는 로그아웃되어, 두 기기가 서로의 코어를 덮어쓰지 않는다
   const key = () => crypto.randomBytes(32).toString('hex');
@@ -95,10 +95,10 @@ function accounts(store, live) {
   const paid = f => async d => { const r = await f(d); if (r.core) r.c = (await pay(await whois(d.tok), r.core))?.c; return r; }; // 퀘스트와 클랜 과제의 보상
   const pick = ({ c, own, ch, cs, fu, tk, dr, tg, pk, ds, my }) => ({ c, own, ch, cs, fu, tk, dr, tg, pk, ds, my }), full = async (id, b) => pick(P.withPrizes(b, await store.prizesOf(id))); // 화면에 주는 가진 것
   const apis = live ? { ...social(store, whois, live, refuse, { change, full }), ...D.daily(store, whois, live, refuse), ...P.prizes(store, whois, live, refuse) } : {}; // 친구와 클랜, 오늘의 퀘스트, 대회 상품
-  Object.assign(apis, Q.pass(store, whois, change, full, refuse), N.den(store, whois, async id => P.withPrizes(cleanBag((await store.byId(id)).bag), await store.prizesOf(id)), refuse), F.flag(store, whois, isBoss, refuse));
+  Object.assign(apis, Q.pass(store, whois, change, full, refuse, clock), N.den(store, whois, async id => P.withPrizes(cleanBag((await store.byId(id)).bag), await store.prizesOf(id)), refuse), F.flag(store, whois, isBoss, refuse));
   if (live) { apis.social = paid(apis.social); apis.daily = paid(apis.daily); }
   const paper = W.weekly(store, whois, refuse); // 주간 신문
-  const season = async r => { await again(() => Q.win(store, r), '시즌 패스'); await again(async () => { live.won(r.id, await store.prizesOf(r.id)); live.poke(r.id); }, '시즌 보상'); }; // 이긴 경기 하나를 시즌 승리로
+  const season = async r => { await again(() => Q.win(store, r, clock()), '시즌 패스'); await again(async () => { live.won(r.id, await store.prizesOf(r.id)); live.poke(r.id); }, '시즌 보상'); }; // 이긴 경기 하나를 시즌 승리로
   return {
     ...apis, weekly: paper.weekly,
     addWeek: rows => again(() => paper.addWeek(rows), '주간 신문'), // rows: rules.js weekNews()

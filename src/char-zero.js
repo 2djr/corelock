@@ -11,9 +11,9 @@ function iceAt(dx, dy, slope) { // 내가 쏘는 탄이 멈춘 연막 겉면에 
 }
 const swaps = []; // 자리를 바꾸려고 이어진 두 사람 { a, b, t }
 const manOf = id => id === myId ? S.my?.al ? me : null : others.get(id);
-function swapAim() { // rules.js의 swapMark와 같은 셈: 바라보는 쪽 앞에서 겨눈 선에 가장 가까운 적. 없으면 스킬을 아낀다
-  const dx = Math.cos(yaw), dy = Math.sin(yaw), ok = [...others.values()].some(q => { const x = q.x - me.x, y = q.y - me.y; return q.t !== S.my.t && q.vis && Math.hypot(x, y) < 800 && x * dx + y * dy > 0 && Math.abs(y * dx - x * dy) < 60 && !blocked(me, q); });
-  if (!ok) note('40m 안에 겨눈 적이 없습니다'); return ok;
+function swapAim(far = 800) { // rules.js의 swapMark와 같은 셈: 바라보는 쪽 앞에서 겨눈 선에 가장 가까운 적. 없으면 스킬을 아낀다
+  const dx = Math.cos(yaw), dy = Math.sin(yaw), ok = [...others.values()].some(q => { const x = q.x - me.x, y = q.y - me.y; return q.t !== S.my.t && q.vis && Math.hypot(x, y) < far && x * dx + y * dy > 0 && Math.abs(y * dx - x * dy) < 60 && !blocked(me, q); });
+  if (!ok) note(`${far / 20}m 안에 겨눈 적이 없습니다`); return ok;
 }
 function swapSeen([how, a, b, ...p], now) {
   const i = swaps.findIndex(o => o.a === a && o.b === b), A = { x: p[0], y: p[1], z: p[2] }, B = { x: p[3], y: p[4], z: p[5] }, mid = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 }, mine = a === myId || b === myId, H = q => q.z - fl0(q.x, q.y);

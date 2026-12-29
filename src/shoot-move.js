@@ -9,6 +9,7 @@ const stationary = () => (me.gnd || plated()) && Math.hypot(me.pvx, me.pvy) < me
 function shoot() {
   const wp = WEAPONS[me.w], y0 = yaw, p0 = pitch;
   me.invT = 0; // 쏘면 투명이 풀린다 (서버도 같다)
+  if (orbOpen()) return orbShot();
   // 정지 상태에서는 산탄총 말고 모든 총이 화면 중앙으로 발사한다. 반동은 정지해도 있다 (steady()만 없음).
   const exact = stationary() || steady() || S.kit?.run && me.gnd; // 스핀들 프리러닝: 땅에서는 달려도 정확하다
   const pel = wp.n > 1 ? wp.spread * (exact ? 1 : !(me.gnd || plated()) ? 3 : me.run ? 2.2 : 1.35) : 0, turn = Math.random() * 6.283; // 산탄이 퍼지는 원의 반지름(라디안): 멈춰도 퍼지고, 조준하거나 앉아도 그대로다
@@ -132,6 +133,7 @@ function simulate(dt) {
   for (let i = 0; (vx || vy || belt) && i < 4; i++) { // 벽을 뚫지 않도록 나눠서 이동
     let nx = me.x + (vx + bx) * dt / 4, ny = me.y + (vy + by) * dt / 4;
     if (S.tie) [nx, ny] = tieHold(nx, ny);
+    if (S.tools?.length) [nx, ny] = boundStep(nx, ny);
     if (free(nx, me.y)) me.x = nx;
     if (free(me.x, ny)) me.y = ny;
   }
