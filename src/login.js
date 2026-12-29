@@ -1,7 +1,7 @@
-function signIn(r) { if (!r.fresh) gaveBack = 0; acct = { id: r.id, tok: r.tok, up: 0 }; store('acct', acct); setBag(r.bag); $('name').value = r.id; sendName(); acctUI(); const say = $('mineP').textContent = r.kept ? '새 아이디를 만들었습니다. 로그인 없이 모은 코어와 스킨은 너무 많아 옮기지 못했고, 이 브라우저에 그대로 있습니다. 선생님이나 관리자에게 알려 주세요.' : r.fresh ? '처음 쓰는 아이디라 새로 만들었습니다. 원래 쓰던 아이디가 있다면 로그아웃하고 아이디를 다시 확인하세요.' : '다시 오셨네요.'; openView('home');
+function signIn(r) { if (!r.fresh) gaveBack = 0; acct = { id: r.id, tok: r.tok, up: 0 }; store('acct', acct); setBag(r.bag); $('name').value = r.id; sendName(); acctUI(); const say = $('mineP').textContent = r.kept ? '새 아이디를 만들었습니다. 로그인 없이 모은 코어와 스킨은 너무 많아 옮기지 못했고, 이 브라우저에 그대로 있습니다. 선생님이나 관리자에게 알려 주세요.' : r.fresh ? '처음 쓰는 아이디라 새로 만들었습니다. 원래 쓰던 아이디가 있다면 로그아웃하고 아이디를 다시 확인하세요.' : '다시 오셨네요.'; openView(lobbyPanel.dataset.view === 'flag' ? 'flag' : 'home');
   if (r.fresh) { call1(say, socBtn('닫기', () => { callEnd = 0; callUI(); })); callEnd = Infinity; } // 아이디를 잘못 적어 새로 생긴 것일 수 있으니 닫을 때까지 첫 화면 위에 둔다
-  social('', { name: '' }).then(r => { if (r && r.named) { $('name').value = r.nm; sendName(); } }); } // 전에 정한 이름을 다시 쓴다
-function signOut(msg) { gaveBack = 0; store(bagKey(), null); acct = soc = socN = found = null; callEnd = 0; callUI(); store('acct', null); setBag(); acctUI(); $('lid').value = ''; $('name').value = '플레이어' + Math.floor(Math.random() * 900 + 100); sendName(); // 같이 쓰는 기기에 앞사람 이름을 남기지 않는다
+  flagNew(); social('', { name: '' }).then(r => { if (r && r.named) { $('name').value = r.nm; sendName(); } }); } // 전에 정한 이름을 다시 쓴다
+function signOut(msg) { gaveBack = 0; store(bagKey(), null); acct = soc = socN = found = null; callEnd = 0; callUI(); store('acct', null); setBag(); acctUI(); $('lid').value = ''; $('name').value = '플레이어' + Math.floor(Math.random() * 900 + 100); sendName(); flagNew(); // 같이 쓰는 기기에 앞사람 이름을 남기지 않는다
   if (lobbyPanel.dataset.view === 'mine') openView('home'); if (lobbyOpen) openLogin(msg); else note(msg); }
 function openLogin(msg = '') { $('lpw').value = ''; $('lerr').textContent = msg; if (!$('login').open) $('login').showModal(); $('lid').focus(); }
 $('lguest').onclick = () => $('login').close();

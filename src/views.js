@@ -6,7 +6,7 @@ function openView(name,back){
   if(name!=='den')DEN.close(); if(name!=='mart')MART.close(); martTurn=myTurn(); if(name==='mart'&&!martTurn)name='deals';
   lobbyPanel.dataset.view=name;
   if(name==='room'||name==='draft')$(name==='room'?'stage':'draft').prepend(selection);
-  if(name==='armory'){look.k=(gradWait()?SKINS.findIndex(s=>s.ask)+1:giftLeft())||look.k;armoryUI();} if(name==='deals'){loadBag();skinSure='';dealUI();} if(name==='mart'){loadBag();skinSure='';MART.open();martUI();} if(name==='mine')mineUI(); if(name==='card')profUI(true); if(name==='rank')rankUI(); if(name==='paper')paperUI(); if(name==='social')socShow(); if(name==='quest')loadQuest(); if(name==='pass')loadPass(); if(name==='story'){SEASON.story($('storyL'));bookUI();storyUI();} if(name==='home'){storyUI();giftUI();tutClaim();if(acct&&Date.now()>questEnd)loadQuest();}
+  if(name==='armory'){look.k=(gradWait()?SKINS.findIndex(s=>s.ask)+1:giftLeft())||look.k;armoryUI();} if(name==='deals'){loadBag();skinSure='';dealUI();} if(name==='mart'){loadBag();skinSure='';MART.open();martUI();} if(name==='mine')mineUI(); if(name==='card')profUI(true); if(name==='rank')rankUI(); if(name==='paper')paperUI(); if(name==='social')socShow(); if(name==='quest')loadQuest(); if(name==='pass')loadPass(); if(name==='flag')setTimeout(flagOpen); if(name==='story'){SEASON.story($('storyL'));bookUI();storyUI();} if(name==='home'){storyUI();giftUI();tutClaim();if(acct&&Date.now()>questEnd)loadQuest();}
   for(const b of $('bar').querySelectorAll('[data-go]')) b.classList.toggle('active',b.dataset.go===(name==='mart'?'deals':name));
   $('acct').classList.toggle('active',name==='mine');
   if(name!=='home'&&callEnd===Infinity){callEnd=0;callUI();} // 새 아이디 안내는 첫 화면에만 (내 페이지에도 같은 글이 있다)
@@ -52,7 +52,7 @@ if(local)$('enter').firstChild.textContent='연습 플레이';
 for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift · Ctrl','사격 · 조준|좌클릭 · 우클릭','재장전 · 총 버리기|R · G','장치 버리기|T','총 살펴보기|Y','떨어진 총 바꿔 들기|총 앞에서 F','주무기 · 권총 · 칼|1 · 2 · 3 (휠로도 전환)','위치 핑|Z · 휠 클릭','무기고 여닫기 · 큰 지도|B · M','팀 작전 그리기|준비 시간에 M','산 총 되팔기|무기고에서 G','총 요청 · 사 주기|무기고에서 T 누르고 숫자 · H','스킬 · 필살기|Q E C · X','장치 설치 · 해체|4 또는 F 길게 · F 길게','점수판|Tab','메뉴 · 경기 나가기|Esc','팀 신호 · 항복 투표|. 누르고 1~4 · P','감도 조절 · 시점 회전|[ ] · ← →']){
   const [label,key]=pair.split('|');const row=document.createElement('div');row.innerHTML=label+'<b>'+key+'</b>';document.querySelector('.manual').append(row);
 }
-openView(/[?&]q=/.test(location.search)?'play':/[?&]go=story/.test(location.search)?'story':!/[?&]room=/.test(location.search)?'home':local?'draft':'room');
+openView(/[?&]q=/.test(location.search)?'play':/[?&]go=story/.test(location.search)?'story':/[?&]go=flag/.test(location.search)?'flag':!/[?&]room=/.test(location.search)?'home':local?'draft':'room');
 $('roles').firstChild.click(); recUI();
 for (const b of document.querySelectorAll('[data-team]')) b.onclick = () => { sel.team = +b.dataset.team; pick(); };
 let lastSig = '', lobbyOpen = true, wasPlay = false, seated = null; // seated: 자동으로 팀에 앉힌 적이 있는 내 번호. 방장이 뺀 사람을 다시 앉히지 않는다

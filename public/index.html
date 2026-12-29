@@ -125,7 +125,7 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <h1 aria-label="CORELOCK"><svg viewBox="0 0 641 100" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><g id="wordmark" transform="translate(17 0) skewX(-10)"><path transform="translate(0 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(78 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(156 0)" d="M0 0H58L72 14V52L58 65L76 100H48L31 65H24V100H0ZM24 21V44H48V21Z"/><path transform="translate(234 0)" d="M0 0H66V21H24V39H60V60H24V79H66V100H0Z"/><path transform="translate(312 0)" d="M0 0H24V78H63V100H0Z"/><path transform="translate(390 0)" d="M14 0H58L72 14V86L58 100H14L0 86V14ZM24 22V78H48V22Z"/><path transform="translate(468 0)" d="M68 0H14L0 14V86L14 100H68V78H24V22H68Z"/><path transform="translate(546 0)" d="M0 0H24V39L46 0H74L44 48L75 100H46L24 61V100H0Z"/></g></svg></h1>
 <div class="subhead">코어록 <i></i> 5 대 5 팀 전술 슈팅</div>
 <p class="made">이 도구는 2026 문산초 6-2 수업을 위해 제작되었습니다</p>
-<div id="go"><button class="cta" id="enter"><span>플레이</span><svg viewBox="0 0 40 24"><path d="M1 12h35M25 2l11 10-11 10"/></svg></button><button data-go="story" id="storyHome"><span>스토리 모드<small></small></span></button><button data-go="pass" id="passHome" hidden><span>시즌 패스<small></small></span><i></i></button><button id="tutHome" data-tut hidden><b>튜토리얼</b><span>끝까지 깨면 캐릭터 선택권 1장</span></button><button data-go="quest" id="questHome" hidden></button></div>
+<div id="go"><button class="cta" id="enter"><span>플레이</span><svg viewBox="0 0 40 24"><path d="M1 12h35M25 2l11 10-11 10"/></svg></button><button data-go="story" id="storyHome"><span>스토리 모드<small></small></span></button><button data-go="pass" id="passHome" hidden><span>시즌 패스<small></small></span><i></i></button><button data-go="flag" id="flagHome" hidden></button><button id="tutHome" data-tut hidden><b>튜토리얼</b><span>끝까지 깨면 캐릭터 선택권 1장</span></button><button data-go="quest" id="questHome" hidden></button></div>
 <div id="quick"><a data-lab href="?solo=1&lab=1">캐릭터 연습장</a><button id="modeBtn"></button><button data-go="armory" id="armBtn">총 스킨 뽑기</button><button id="newsBtn">업데이트 내역</button></div>
 </div>
 <div class="featured"><p id="till" role="timer" hidden><small></small><strong></strong></p></div>
@@ -220,6 +220,10 @@ if (SN > 1) { document.write(`<script defer src="season${SN}.js"><\/script>`); /
 <section id="den" class="screen"><div class="head"><div><div class="eyeline"><em></em> MY ROOM</div><h2 id="denT">내 방</h2></div><div class="row"><button id="denEdit" class="go" hidden>꾸미기</button><button id="denHome" hidden>내 방으로</button><button id="denBack">친구와 클랜</button></div></div><p id="denP" aria-live="polite"></p>
 <div id="denBox"><div id="denView"><button id="denPrev" aria-label="앞의 물건 보기">◀</button><button id="denNext" aria-label="다음 물건 보기">▶</button><button id="denFar">방 전체 보기</button><div id="denSay" aria-live="polite" hidden><b></b><p></p></div></div>
 <div id="denTray" hidden><div id="denTabs" role="group" aria-label="꾸밀 것"></div><div id="denSlots" role="group" aria-label="자리"></div><div id="denL"></div></div></div></section>
+<section id="flag" class="screen"><div class="head"><div><div class="eyeline"><em></em> CLASS FLAG</div><h2 id="flagT"></h2></div><div id="flagTabs" role="group" aria-label="반" hidden></div></div><p id="flagP" aria-live="polite"></p>
+<button class="cta" id="flagIn" hidden>들어가기</button><div id="flagJoin" role="group" aria-label="우리 반 고르기" hidden></div>
+<div id="flagBox" hidden><div id="flagPane"><i></i><div id="flagX" aria-hidden="true"></div><div id="flagY" aria-hidden="true"></div><canvas id="flagC" tabindex="0" aria-label="깃발 그리는 판. 방향키로 옮기고 스페이스로 칠합니다"></canvas></div>
+<div id="flagSide"><div id="flagPal" role="group" aria-label="색"></div><div id="flagInk"><b id="flagInkN"></b><i><span id="flagInkB"></span></i></div><p id="flagTip">누르거나 끌어서 칠합니다. 물감은 1초에 한 칸씩 다시 찹니다. 굵은 줄로 나눈 구역(A1~F4)을 나눠 맡으면 그리기 쉽습니다.</p><div id="flagBoss" hidden></div></div></div></section>
 <div id="call" role="status" hidden></div>
 <div id="seek" hidden><span id="seekT"></span><button id="seekX">그만 찾기</button></div>
 <section id="story" class="screen"><div class="eyeline"><em></em> STORY</div><h2 id="storyT"></h2><p id="storyP"></p><div class="row"><button class="cta sub" id="storyPlay">예고 영상 보기</button><button class="cta sub" id="bookBtn">비밀 수첩<small></small></button></div><div id="storyGift"><div><small>시즌 1 스토리 모드 보상</small><b id="storyGiftT"></b></div><ul></ul><button class="cta" id="storyGiftB"></button></div><div id="storyL"></div></section>
@@ -347,6 +351,7 @@ const sideName = t => S?.my?.t == null ? teamCall(t) : t === S.my.t ? '우리 �
 //@ social-ui.js 친구와 클랜
 //@ quest-pass.js 오늘의 퀘스트와 시즌 패스
 //@ login.js 로그인, 업데이트 내역, 내 방
+//@ flag.js 우리 반이 그린 깃발: 그리는 화면, 경기장에 걸기
 //@ views.js 대기 화면 넘기기, 예고편, 이야기
 //@ cup.js 대회 방과 관리자 화면
 //@ rooms.js 학생 방, 빠른 매칭, 경기 모드

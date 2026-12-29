@@ -1736,6 +1736,32 @@ console.log('규칙 점검 통과');
   links.length = 0; await no({ tok: 'park3', code: 'AAAAAA' }, 403); P.kim01.clan = 7; assert.strictEqual((await go({ tok: 'park3', code: 'AAAAAA' })).nm, '철수'); delete bag.own['9knife']; assert.strictEqual((await go({ tok: 'kim01' })).g[0], null, '없어진 총은 진열장에서 빠진다');
   console.log('내 방 점검 통과');
 })().catch(e => { console.error(e); process.exit(1); });
+(async () => { // 우리 반이 그린 깃발: 자기 반만 칠하고, 물감이 떨어지면 못 칠하고, 관리자만 되돌리고 걸 수 있고, 다 그리기 전에는 다른 반이 못 보고, 로그인 아이디가 안 나간다. TEST_DATABASE_URL이 있으면 실제 Postgres로도 본다
+  const F = require('./flag'), front = fs.readFileSync(path.join(__dirname, 'src', 'flag.js'), 'utf8'), refuse = (code, msg) => Object.assign(new Error(msg), { code, msg });
+  assert(front.includes(`FW = ${F.W}, FH = ${F.H}`) && F.CLASSES.every(f => front.includes(`'${f}': '#`)) && front.match(/const FLAG_COL = .*/)[0].match(/'#/g).length === F.COLORS, '깃발의 크기, 반, 색의 수가 화면과 서버가 다름');
+  const memory = () => { const px = {}, men = {}, hung = new Set(); let t = 1; const row = (f, i) => ({ i, ...px[f + i] }), all = f => Object.keys(px).filter(k => k.startsWith(f)).map(k => +k.slice(3));
+    return { flagHung: async () => [...hung], hangFlag: async (f, on) => { hung[on ? 'add' : 'delete'](f); }, flager: async id => men[id], setFlager: async (id, f) => { men[id] = { no: false, ...men[id], f }; }, stopFlager: async (id, no) => { men[id].no = no; }, flagers: async f => Object.keys(men).filter(k => men[k].f === f).map(id => ({ id, no: men[id].no, nm: null })), flagPx: async (f, at) => all(f).map(i => row(f, i)).filter(r => r.t > at),
+      paintFlag: async (f, who, list) => list.map(([i, c]) => { const o = px[f + i], same = o?.who === who; px[f + i] = { c, who, pc: same ? o.pc : o?.c || 0, pw: same ? o.pw : o?.who || '', t: ++t }; return row(f, i); }),
+      undoFlager: async (f, who) => all(f).filter(i => px[f + i].who === who).map(i => { const o = px[f + i]; px[f + i] = { c: o.pc, who: o.pw, pc: 0, pw: '', t: ++t }; return row(f, i); }), wipeFlag: async f => all(f).map(i => { px[f + i] = { c: 0, who: '', pc: 0, pw: '', t: ++t }; return row(f, i); }) }; };
+  const run = async (store, name) => {
+    let now = 1e6; const mk = () => F.flag(store, async tok => tok === 'x' ? null : tok, id => id === 'boss1', refuse, () => now), A = mk(), go = d => { now += 1000; return A.flag(d); }, no = (d, code) => assert.rejects(go(d), e => e.code === code && !!e.msg), at = (r, i) => r.s[i];
+    await no({ tok: 'x' }, 401); assert.deepStrictEqual(await go({}), { hung: {} }); assert.strictEqual((await go({ tok: 'kim01' })).me, null); assert(!(await go({ tok: 'kim01', px: [[0, 4]] })).s, '반을 고르기 전에는 못 칠한다');
+    let r = await go({ tok: 'kim01', join: '6-2' }); assert(r.me === '6-2' && r.s === '0'.repeat(F.W * F.H) && r.ink === F.INK); r = await go({ tok: 'kim01', join: '5-2' }); assert.strictEqual(r.me, '5-2', '칠하기 전에는 바꿀 수 있다'); await go({ tok: 'kim01', join: '6-2' });
+    r = await go({ tok: 'kim01', b: r.b, r: 0, px: [[0, 4], [1, 5], [0, 6], [-1, 3], [F.W * F.H, 3], [2, 16], [3, 1.5], 'a', null] }); assert(r.d.length === 2 && r.d[0][1] === 6 && r.k === 2 && r.n === 1 && r.ink === F.INK - 2, '같은 칸은 마지막 색만, 틀린 칸은 버린다');
+    await no({ tok: 'kim01', join: '5-2' }, 403); await go({ tok: 'lee02', join: '6-2' }); await go({ tok: 'park3', join: '5-2' }); r = await go({ tok: 'park3', f: '6-2', px: [[9, 9]] }); assert(r.f === '5-2' && at(r, 0) === '0' && r.k === 1, '다 그리기 전에는 다른 반 깃발을 못 본다');
+    r = await go({ tok: 'lee02', px: [[1, 9]] }); assert(at(r, 1) === '9' && at(r, 0) === '6' && at(r, 9) === '0'); assert(!JSON.stringify(r).includes('kim01'), '로그인 아이디가 새어 나감'); const r0 = r.r;
+    r = await go({ tok: 'lee02', b: r.b, r: r0 }); assert(!r.s && !r.d, '안 바뀌었으면 칸을 보내지 않는다'); r = await go({ tok: 'lee02', b: '옛서버', r: r0 }); assert(r.s, '서버가 바뀌면 전체를 준다');
+    r = await go({ tok: 'lee02', b: r.b, r: r.r, px: Array.from({ length: 100 }, (_, i) => [i + 100, 3]) }); assert(r.ink === 0 && r.s && [...r.s].filter(c => c === '3').length === F.INK, '물감만큼만 칠하고 화면을 되돌린다'); now += 10000; r = await go({ tok: 'lee02' }); assert(r.ink >= 10 && r.ink <= 13, '물감이 1초에 하나씩 찬다');
+    for (const op of ['hang', 'undo', 'wipe', 'stop']) await no({ tok: 'lee02', op, id: 'kim01' }, 403);
+    r = await go({ tok: 'boss1', f: '6-2', who: 1 }); assert(r.boss && r.ppl.length === 2 && r.ppl[0].id === 'lee02' && r.ppl[0].k === F.INK + 1); r = await go({ tok: 'boss1', f: '6-2', op: 'undo', id: 'lee02' }); assert(at(r, 1) === '5' && at(r, 100) === '0' && at(r, 0) === '6', '되돌리면 앞사람이 칠한 색이 돌아온다');
+    await go({ tok: 'boss1', f: '6-2', op: 'stop', id: 'lee02' }); r = await go({ tok: 'lee02', px: [[7, 7]] }); assert(r.no && at(r, 7) === '0', '멈춘 사람은 못 칠한다'); await no({ tok: 'lee02', join: '5-2' }, 403); await go({ tok: 'boss1', f: '6-2', op: 'free', id: 'lee02' }); r = await go({ tok: 'lee02', px: [[7, 7]] }); assert.strictEqual(at(r, 7), '7');
+    await go({ tok: 'boss1', f: '6-2', op: 'hang' }); r = await go({ tok: 'kim01', px: [[8, 8]] }); assert(r.done[0] === '6-2' && at(r, 8) === '0', '완성된 깃발은 못 칠한다'); assert.strictEqual((await go({})).hung['6-2'][7], '7'); assert.strictEqual((await go({ tok: 'park3', f: '6-2' })).f, '6-2', '완성되면 모두 본다');
+    now += 1000; const B = mk(); assert.strictEqual((await B.flag({})).hung['6-2'][0], '6', '서버가 다시 켜져도 남는다'); await go({ tok: 'boss1', f: '6-2', op: 'open' }); assert.deepStrictEqual((await go({})).hung, {}); r = await go({ tok: 'boss1', f: '6-2', op: 'wipe' }); assert.strictEqual(r.s, '0'.repeat(F.W * F.H));
+    console.log('우리 반 깃발 점검 통과:', name);
+  };
+  await run(memory(), '메모리');
+  if (process.env.TEST_DATABASE_URL) { const at = 'flag_test', pool = new (require('pg').Pool)({ connectionString: process.env.TEST_DATABASE_URL, options: '-c search_path=' + at }), q = (s, v) => pool.query(s, v); await q(`DROP SCHEMA IF EXISTS ${at} CASCADE`); await q(`CREATE SCHEMA ${at}`); await q('CREATE TABLE profiles (id text PRIMARY KEY, nm text); ' + F.TABLE); await run(F.flagStore(q), 'Postgres'); await pool.end(); }
+})().catch(e => { console.error(e); process.exit(1); });
 (async () => { // 친구와 클랜. 저장소는 메모리로 바꾸고, TEST_DATABASE_URL이 있으면 실제 Postgres로도 똑같이 본다
   const memory = () => {
     const P = new Map(), F = [], C = new Map(), W = [], K = [], G = [], B = {}; let n = 0, at = 0; const swap = (id, was, b) => JSON.stringify(B[id]) === JSON.stringify(was) && !!(B[id] = structuredClone(b)); const link = (a, b) => F.find(f => f.a === a && f.b === b || f.a === b && f.b === a), copy = p => p && { ...p };
