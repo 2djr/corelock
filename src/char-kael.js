@@ -18,10 +18,9 @@ function orbKey() { // E: 처음에는 모으기 시작, 다시 누르면 날린
   if (!me.orb.n) { note('먼저 총을 쏴서 총알을 모으세요'); return false; }
   send({ t: 'sling', ...slingEnd() }); me.orb = null; return true;
 }
-function boundStep(nx, ny) { // 카엘의 궤도: 나와 카엘의 거리를 못 바꾼다. 유스티아의 법정: 밖으로 못 나간다
+function boundStep(nx, ny) { // 카엘의 궤도: 나와 카엘의 거리를 못 바꾼다
   const o = (S.tools || []).find(o => o[3] === 'kael2' && o[6][0] === myId && toolAge(o) < 3), q = o && others.get(o[10]);
   if (q) { const d0 = Math.hypot(me.x - q.x, me.y - q.y), d = Math.hypot(nx - q.x, ny - q.y) || 1; nx = q.x + (nx - q.x) / d * d0; ny = q.y + (ny - q.y) / d * d0; if (!free(nx, ny)) return [me.x, me.y]; }
-  const c = courtMine(); if (c) { const R0 = COURT_IN, d = Math.hypot(nx - c[0], ny - c[1]); if (d > R0 && d > Math.hypot(me.x - c[0], me.y - c[1])) { const k = Math.max(R0, Math.hypot(me.x - c[0], me.y - c[1])) / d; nx = c[0] + (nx - c[0]) * k; ny = c[1] + (ny - c[1]) * k; } }
   return [nx, ny];
 }
 function kaelSeen({ t, v, z = 0 }, now) {

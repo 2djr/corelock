@@ -664,7 +664,9 @@ function ropeAt(r, k) { // 로프를 따라 k만큼 간 자리
 function ropeNear(m, x, y, z, far = 45) { // 가장 가까운 로프 [번호, 로프 위의 위치, 거리]. 공중에 걸린 부분만 본다
   let best = null; (m.ropes || []).forEach((r, i) => { if (!r.drop) for (let k = 0; k <= r.len; k += 8) { const q = ropeAt(r, k), d = Math.hypot(q[0] - x, q[1] - y, (q[2] - z) * .8); if (d < (best ? best[2] : far)) best = [i, k, d]; } }); return best;
 }
-for (const m of [...Object.values(MAPS), RANGE]) Object.assign(m, { rayBox, smokeCut, cutWalls, knockAt, holeAt, ropeAt, ropeNear, trainAt, trainRun, flyAt, FLY, GUN_CD, TRAIN_V, TRAIN_WARN });
+// 유스티아의 법정: 맵에서 멀리 떨어진 24m 네모 방. 둘은 양쪽 문에서 마주 보고 시작하고, 기둥 넷은 어느 쪽에서 보아도 똑같다
+const COURT = { R: 240, GATE: 200, P: 105, at: i => [-6000, i * 1200], walls: (x, y) => [[x - 280, y - 280, 560, 40], [x - 280, y + 240, 560, 40], [x - 280, y - 240, 40, 480], [x + 240, y - 240, 40, 480], ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [x + a * COURT.P - 24, y + b * COURT.P * .7 - 24, 48, 48])] };
+for (const m of [...Object.values(MAPS), RANGE]) Object.assign(m, { court: COURT, rayBox, smokeCut, cutWalls, knockAt, holeAt, ropeAt, ropeNear, trainAt, trainRun, flyAt, FLY, GUN_CD, TRAIN_V, TRAIN_WARN });
 // MAPS-END
 for (const m of Object.values(MAPS)) if (m.from <= [0, 0, S2AT, S3AT, S4AT, S5AT][SN]) m.from = 0; // 미리 보기(?season=2)에서는 그 시즌의 맵도 연다
 const openMaps = () => Object.entries(MAPS).filter(([, m]) => !(m.from > Date.now())); // 시즌 맵은 from(여는 때) 전에는 화면에도 서버(rules.js mapIds)에도 없다

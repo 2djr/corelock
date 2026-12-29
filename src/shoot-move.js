@@ -149,7 +149,7 @@ function simulate(dt) {
       else if (best) { send({ t: 'hit', target: best, melee: 1 }); hitMark = { part: 'body', id: best, t: performance.now() }; slashHit = slashAt; play('stab', 0.95); }
     }
   }
-  else if (!S.kit?.jam && ((wp.auto ? trig : fresh) || me.bq > 0) && !acting && me.fire <= 0 && me.rl <= 0 && me.shieldT <= 0) { // me.bq = 점사에서 아직 안 나간 발수 // 연사가 아닌 총은 누를 때마다 한 발
+  else if (!S.kit?.jam && (courtMine()?.[6][5] ?? 1) === 1 && ((wp.auto ? trig : fresh) || me.bq > 0) && !acting && me.fire <= 0 && me.rl <= 0 && me.shieldT <= 0) { // me.bq = 점사에서 아직 안 나간 발수 // 연사가 아닌 총은 누를 때마다 한 발
     if (me.ammo > 0) { me.ammo--; me.bq = wp.b ? (me.bq > 0 ? me.bq : wp.b) - 1 : 0; me.fire = me.bq > 0 ? 0.07 : wp.gap * (me.rapidT > 0 ? 0.65 : 1) * (me.braced ? 0.7 : 1); shoot(); }
     else { me.rl = wp.rl; me.bq = 0; }
   }
