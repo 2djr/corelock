@@ -52,7 +52,7 @@ const sendName = () => { try { localStorage.name = $('name').value; } catch {} s
 $('name').onchange = sendName;
 const artSheets = ['art/1.webp','art/2.webp','art/3.webp','art/4.webp','art/5.webp','art/9.webp','art/10.webp','art/11.webp','art/12.webp','art/13.webp','art/14.webp','art/15.webp','art/16.webp','art/17.webp','art/18.webp'];
 const rosterIds = Object.keys(SUIT);
-const FACES = 36, faceSheets = {}; // 얼굴만 모은 작은 그림(tools/faces.py). 새 요원은 여기 넣기 전까지 artSheets의 원본을 쓴다
+const FACES = 38, faceSheets = {}; // 얼굴만 모은 작은 그림(tools/faces.py). 새 요원은 여기 넣기 전까지 artSheets의 원본을 쓴다
 const faceImg = src => faceSheets[src] ||= Object.assign(new Image(), { src });
 const sheetIndex = id => {
   const n = rosterIds.indexOf(id);
