@@ -38,7 +38,9 @@ const SUIT = {
   ferro: ['#23262f', '#c3cad6', '#6db4ff'],
   ordo: ['#e4e9ef', '#b8821f', '#ffc83d'],
   sumbi: ['#174a43', '#e9e0cc', '#ff8a2e'],
-  simji: ['#58683a', '#3d2a1c', '#ffb347']
+  simji: ['#58683a', '#3d2a1c', '#ffb347'],
+  dan: ['#c8323c', '#2b2830', '#ff4a55'],
+  geumeum: ['#4b2d7a', '#1d1a26', '#a97bff']
 };
 // ---- 캐릭터 조각: 컨셉아트(public/art의 1~5번)를 보고 한 명씩 따로 만든다 ----
 // tall 키, skin 피부, hair 머리색. 판정 크기는 모두 같고 보이는 모습만 다르다
@@ -81,7 +83,9 @@ const SCULPT = {
   ferro:  { tall: 1.09, skin: '#e2bfa8', hair: '#14151b', f: { w: .95, jaw: 1.26, chin: .84, nose: [.6, .84], brow: .16, cheek: .14, lip: [.76, '#a8746a'], eye: [.22, .05, 1.02], eb: [.13, .1], iris: '#aeb9c6', liner: .4, scar: 1, tilt: [.06, .05] }, b: { sh: 4.55, ch: 2.2, wa: 2.4, hp: 2.95, arm: 1.04, leg: 1.02, nk: 1.04 }, p: { hip: [.14, -.12], kn: [-.1, 0], lean: .03, sway: .02, twist: .08, out: .26, wide: .15 } },
   ordo:   { tall: 1.06, skin: '#a06c49', hair: '#26211f', f: { w: .98, jaw: 1.32, chin: 1.05, nose: [.86, .92], brow: .3, cheek: .24, lip: [.8, '#8a5441'], eye: [.23, .05, 1.05], eb: [.2, .16], iris: '#4a3222', age: .6, stub: .55, tilt: [0, 0] }, b: { sh: 4.6, ch: 2.3, wa: 2.6, hp: 3.2, arm: 1.12, leg: 1.08, nk: 1.12 }, p: { hip: [.16, -.16], kn: [-.14, -.06], lean: .08, sway: 0, twist: .06, out: .2, wide: .13 } },
   sumbi:  { tall: 1.05, skin: '#c89470', hair: '#15181a', f: { w: .94, jaw: 1.2, chin: .72, nose: [.6, .82], brow: .06, cheek: .24, lip: [1.1, '#a05a4e'], eye: [.24, .12, 1.06], eb: [.11, .16], iris: '#2f5a4c', liner: .8, age: .08, tilt: [.09, -.03] }, b: { sh: 4.05, ch: 2.05, wa: 2.2, hp: 3.4, bust: .8, arm: 1.02, leg: 1.04, nk: .96 }, p: { hip: [.2, -.18], kn: [-.18, -.04], lean: .03, sway: .02, twist: .1, out: .32, wide: .24 } },
-  simji:  { tall: 1.03, skin: '#ecc7ae', hair: '#d9d6cf', f: { w: .95, jaw: 1.26, chin: .86, nose: [.72, .84], brow: .2, cheek: .2, lip: [.8, '#b5796a'], eye: [.24, .07, 1.05], eb: [.16, .1], iris: '#c98526', tilt: [.02, -.02] }, b: { sh: 4.45, ch: 2.3, wa: 2.4, hp: 3.2, arm: 1.12, leg: 1.04, nk: 1.12 }, p: { hip: [.22, -.18], kn: [-.18, -.06], lean: .05, sway: -.02, twist: -.1, out: .32, wide: .28 } }
+  simji:  { tall: 1.03, skin: '#ecc7ae', hair: '#d9d6cf', f: { w: .95, jaw: 1.26, chin: .86, nose: [.72, .84], brow: .2, cheek: .2, lip: [.8, '#b5796a'], eye: [.24, .07, 1.05], eb: [.16, .1], iris: '#c98526', tilt: [.02, -.02] }, b: { sh: 4.45, ch: 2.3, wa: 2.4, hp: 3.2, arm: 1.12, leg: 1.04, nk: 1.12 }, p: { hip: [.22, -.18], kn: [-.18, -.06], lean: .05, sway: -.02, twist: -.1, out: .32, wide: .28 } },
+  dan:    { tall: 1.09, skin: '#e2b498', hair: '#e8e5e2', f: { w: .92, jaw: 1.22, chin: .82, nose: [.68, .78], brow: .12, cheek: .26, lip: [.95, '#a85f58'], eye: [.21, .14, 1.05], eb: [.13, .26], iris: '#a8424a', liner: .8, scar: 1, tilt: [.08, .04] }, b: { sh: 4.15, ch: 2.05, wa: 2.2, hp: 3.3, bust: .5, arm: 1.04, leg: 1.04, nk: .96 }, p: { hip: [.2, -.18], kn: [-.16, -.02], lean: .02, sway: -.05, twist: .12, out: .26, wide: .17 } },
+  geumeum: { tall: 1.08, skin: '#dcb7a4', hair: '#8d8a94', f: { w: .9, jaw: 1.18, chin: .84, nose: [.7, .74], brow: .16, cheek: .3, lip: [.7, '#9c6a68'], eye: [.2, .1, 1.03], eb: [.13, .2], iris: '#a97bff', lid: '#6b4a6e', liner: .5, tilt: [.1, -.05] }, b: { sh: 4.2, ch: 2, wa: 2.2, hp: 2.9, arm: .96, leg: .98, nk: .92 }, p: { hip: [.12, -.14], kn: [-.1, 0], lean: .05, sway: .03, twist: -.1, out: .24, wide: .12 } }
 };
 // 옷감: toe 신발 코(없으면 bt), top 윗옷, side 옆구리, sl 윗소매, fa 아랫소매, gl 장갑, pa 바지, pp 바지 덧댐, pa2 종아리, boot 신발, bt 신발 덧댐, sole 밑창, knee 무릎 보호대, fit 품(slim 붙음 / cargo 보통 / baggy 풍성), bh 신발 목 높이, col 옷깃, belt 허리띠, strap 끈
 const COSTUME = {
@@ -120,7 +124,9 @@ const COSTUME = {
   ferro:  { top:'#20232b', side:'#181a21', sl:'#20232b', fa:'#20232b', gl:'#15161b', pa:'#1d1f27', pp:'#2a2d37', pa2:'#1d1f27', boot:'#1b1d24', bt:'#343945', sole:'#101116', knee:'#7b8492', fit:'slim', bh:6.4, belt:'#30343e', toe:'#7b8492' },
   ordo:   { top:'#3b3936', side:'#33312f', sl:'#d8d1c2', fa:'skin', gl:'#2f2e2c', pa:'#45423f', pa2:'#45423f', boot:'#33322f', bt:'#55514c', sole:'#1b1a19', fit:'cargo', bh:5, belt:'#2c2b29', strap:'#2c2b29' },
   sumbi:  { top:'#1d3b37', side:'#142724', sl:'#1d3b37', fa:'#1d3b37', gl:'#23282a', pa:'#1b3532', pp:'#26504a', pa2:'#1b3532', boot:'#1c2424', bt:'#2f6a5f', sole:'#101515', fit:'slim', bh:4.2, belt:'#3a3228', strap:'#d8cdb6', toe:'#2f6a5f' },
-  simji:  { top:'#c8741f', side:'#b9ae95', sl:'#5d6d3e', fa:'skin', gl:'#4a3626', pa:'#4c3626', pp:'#5d442f', pa2:'#4c3626', boot:'#4a3020', bt:'#6b6f73', sole:'#1c1512', fit:'cargo', bh:5.2, belt:'#3a2618', strap:'#5a3a22', toe:'#8a8f94' }
+  simji:  { top:'#c8741f', side:'#b9ae95', sl:'#5d6d3e', fa:'skin', gl:'#4a3626', pa:'#4c3626', pp:'#5d442f', pa2:'#4c3626', boot:'#4a3020', bt:'#6b6f73', sole:'#1c1512', fit:'cargo', bh:5.2, belt:'#3a2618', strap:'#5a3a22', toe:'#8a8f94' },
+  dan:    { top:'#2a272d', side:'#1f1d22', sl:'#2f2b32', fa:'skin', gl:'#1f1c20', pa:'#2b282d', pp:'#36323a', pa2:'#2b282d', boot:'#211f23', bt:'#4a4448', sole:'#121114', fit:'slim', bh:6.4, belt:'#4a3b33', strap:'#3a3034', toe:'#6d6a70' },
+  geumeum: { top:'#24212b', side:'#1b1921', sl:'#24212b', fa:'#24212b', gl:'#18161c', pa:'#25222b', pp:'#302c38', pa2:'#25222b', boot:'#2a2730', bt:'#6d6675', sole:'#131117', fit:'slim', bh:6.4, belt:'#17151b', toe:'#7a7380' }
 };
 const glowMat = {}, gmat = c => glowMat[c] || (glowMat[c] = new THREE.MeshBasicMaterial({ color: c }));
 const capGeo = {}, cap = (r, l) => capGeo[r + ',' + l] || (capGeo[r + ',' + l] = new THREE.CapsuleGeometry(r, l, 4, 12)); // 팔다리용 둥근 막대 (세로 방향)
