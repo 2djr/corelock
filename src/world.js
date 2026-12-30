@@ -148,7 +148,7 @@ function voxels(geo, cell, map) {
         idx.push(...s ? [b, b + 1, b + 2, b, b + 2, b + 3] : [b, b + 2, b + 1, b, b + 3, b + 2]); } } }
   const r = new THREE.BufferGeometry(); r.setIndex(idx); for (const [k, a, z] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['gloss', glo, 1]]) r.setAttribute(k, new THREE.Float32BufferAttribute(a, z)); if (A.skinIndex) r.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(skin, 4)); if (geo.boundingSphere) r.boundingSphere = geo.boundingSphere; return r;
 }
-const voxKit = kit => kit.vox ||= { near: voxels(kit.mid, 2.2), far: voxels(kit.far, 3.2) }, voxGuns = {}, voxGun = (w, k) => castOf(k) ? null : voxGuns[w + k] ||= voxels(gunGeo(w, true, k), .8, k ? skinMat(k).map : null);
+const voxKit = kit => kit.vox ||= { near: voxels(kit.head ? kit.far : kit.mid, 2.2), far: voxels(kit.far, 3.2) }, voxGuns = {}, voxGun = (w, k) => castOf(k) ? null : voxGuns[w + k] ||= voxels(gunGeo(w, true, k), .8, k ? skinMat(k).map : null);
 // 손에 든 총과 손: 조각마다 블록으로 바꿔 끼우고, 세상이 바뀌면 되돌린다. 제 셰이더로 움직이는 초월과 시즌 총은 원래 모습 그대로 든다
 function blockHeld(held, on) {
   if (!held || !!held.userData.vox === on || held.userData.kit) return; held.userData.vox = on;
