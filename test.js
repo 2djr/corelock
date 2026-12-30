@@ -2725,4 +2725,5 @@ console.log('규칙 점검 통과');
 { // 위쪽 메뉴: 단추를 더보기와 내 정보에 접어 두어도 모든 화면에 갈 수 있는지
   const bar = require('./page')().match(/<header id="bar">[\s\S]*?<\/header>/)[0], go = [...bar.matchAll(/data-go="(\w+)"/g)].map(m => m[1]).sort();
   require('assert').deepStrictEqual(go, ['armory', 'card', 'deals', 'draft', 'guide', 'home', 'options', 'paper', 'pass', 'quest', 'rank', 'room', 'social']);
+  const { weekOf } = require('./social'), paperWeek = eval(html.match(/paperWeek = (.*?), paperTag/)[1]); for (const t of ['2026-12-27T14:59:59Z', '2026-12-27T15:00:00Z', '2027-01-06T03:00:00Z']) assert.strictEqual(paperWeek(Date.parse(t)), weekOf(Date.parse(t)), '새 신문 표시는 서버의 주와 같다');
 }
