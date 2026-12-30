@@ -1,4 +1,4 @@
-const SRC = { rivet: '땅 가르기', morrow: '우산', echo: '메아리', palette: '튀는 물감', solene: '볕', nix: '해파리', anchor: '벽판', peony: '벌칙 쪽지', tundra: '눈덩이', lumen: '무지개 창', mint: '한 바퀴', vega: '별', burn: '화염', boom: '폭발', knife: '칼', fall: '잔해', ferro: '고철', dan: '거대한 칼', orbs: '공전 총알', justia: '심판', tempo: '빛의 채찍', shade: '그림자', claw: '할퀴기', stomp: '땅 울리기', burst: '보호막 폭발', share: '함께 막기', crush: '붙잡기', rock: '떨어진 바위' }; // 사망 요약에 나오는 스킬 피해 이름
+const SRC = { rivet: '쇠주먹', morrow: '우산', echo: '메아리', palette: '튀는 물감', solene: '볕', hanul: '남매의 화살', nix: '해파리', anchor: '벽판', peony: '벌칙 쪽지', tundra: '눈덩이', lumen: '무지개 창', mint: '한 바퀴', vega: '별', burn: '화염', boom: '폭발', knife: '칼', fall: '잔해', ferro: '고철', dan: '거대한 칼', orbs: '공전 총알', justia: '심판', tempo: '빛의 채찍', shade: '그림자', claw: '할퀴기', stomp: '땅 울리기', burst: '보호막 폭발', share: '함께 막기', crush: '붙잡기', rock: '떨어진 바위' }; // 사망 요약에 나오는 스킬 피해 이름
 
 // 총 성능. 가격과 피해량은 rules.js의 WEAPONS와 같아야 한다 (실제 판정은 서버 값).
 // gap: 발사 간격(초), auto: 누르고 있으면 연사, n: 한 번에 나가는 탄알 수, len: 화면 속 총 길이

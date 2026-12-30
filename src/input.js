@@ -38,6 +38,7 @@ document.addEventListener('mousemove', e => {
 });
 cv.addEventListener('mousedown', e => {
   if (bending() && e.button !== 1) return bendGo(e.button ? 1 : -1);
+  if (bowing() && e.button !== 1) { audio(); if (e.button) me.bow = false; else bowGo(); return; } // 한울의 활: 왼쪽 클릭은 쏘기, 오른쪽 클릭은 내리기
   if (lawing() && e.button !== 1) { audio(); return lawGo(!e.button); }
   if (e.button === 1) { e.preventDefault(); mark(); } // 휠 클릭: 바라보는 곳에 위치 핑
   if (pickOn() && e.button !== 1) { if (e.button === 0) { audio(); cast(pickMap.key); } else pickMap = null; return; } // 지도에서 왼쪽 클릭은 쓰기, 오른쪽 클릭은 닫기
