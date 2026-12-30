@@ -2,7 +2,7 @@
 const bag = { c: 0, own: {}, ch: {}, eq: {}, cs: {}, n: {}, cd: 1, tt: 1, last: 0, fu: 0, tk: 0, dr: 0, tg: {}, pk: 0, nw: [], wn: [], ds: [], my: [] }; // my: 나만의 상점(myShop), nw: 본 업데이트 소식(newsUI), wn: 획득 화면을 본 상품(showWon), ds: 오늘의 상점에서 산 것(dealsOf), cs: 산 카드와 칭호('c2', 't5'), cd와 tt: 끼운 카드와 칭호, n: 도전 과제에서 센 것
 const owned = id => FREE_CHARS.includes(id) || !!bag.ch[id];
 const taken = id => S?.my?.t != null && S.roster.some(o => o.t === S.my.t && o.id !== myId && o.c === id); // 같은 팀이 이미 고른 캐릭터
-const banning = () => S?.ph === 'lobby' && S.mm?.at === 1 && !S.mm.st && S.my?.t != null, banned = id => !!S?.mm?.ban?.includes(id); // 빠른 매칭의 밴 차례, 막힌 캐릭터
+const draft = () => S?.mm || S?.bpk, banning = () => S?.ph === 'lobby' && draft()?.at === 1 && !draft().st && S.my?.t != null, banned = id => !!draft()?.ban?.includes(id); // draft: 빠른 매칭 방이거나 밴픽을 하는 학생 방. 밴 차례, 막힌 캐릭터
 const gotBag = b => { loadBag(); Object.assign(bag, b); store(bagKey(), bag); recUI(); if (lobbyPanel.dataset.view === 'armory' && !pull && !$('reveal').classList.contains('open')) armoryUI(); if (lobbyPanel.dataset.view === 'deals') dealUI(); martUI(); }; // 서버가 알려 준 코어와 가진 것
 let buying = false;
 async function buy(d) { // 얻은 것의 목록, 못 샀으면 null

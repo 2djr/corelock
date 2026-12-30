@@ -89,6 +89,12 @@ use(MAPS1);
   for (const [n, k] of [['GSPEED', 'V'], ['GREACH', 'REACH']]) assert.deepStrictEqual(JSON.parse(new RegExp(n + ' = (\\[[^\\]]*\\])').exec(html)[1]), [...sb.GT[k]], '화면의 ' + n + '와 서버의 GT.' + k + '가 다르다');
   { const r = warm('gt'), { s, h, H, G } = r; r.go(sb.LINE + QK.PREP + 500); step(s, h, {}, [{ t: 'nobot' }], r.t); assert.strictEqual(Object.keys(s.pl).length, 6); step(s, h, {}, [{ t: 'stop' }], r.t); assert(s.ph === 'lobby' && H.t === 0 && G.t === 1 && Object.keys(s.pl).length === 2, '중지해도 원래 팀으로'); }
   for (const f of ['cup', 'mm', 'war']) { const s = newRoom(); s.md = 'dm'; s[f] = f === 'cup' ? sb.newCup(1) : f === 'mm' ? { men: [], st: 1 } : { no: [1, 2], n: ['가', '나'] }; s.pl = { a: { n: 'a', t: 0, c: 'bolt', k: 0 }, b: { n: 'b', t: 1, c: 'arc', k: 0 } }; sb.begin(s, 'depot', 1000); assert.strictEqual(s.qk, null, f + ' 방에서는 빠른 모드가 안 켜진다'); }
+  { // 세상이 바뀌는 판: 규칙은 장치 설치전 그대로, 라운드마다 세상만 바뀐다. 셋이 다 나온 뒤에 다시 섞고 같은 세상이 이어지지 않는다
+    const s = newRoom(); s.free = true; let t = 1e6; const h = step(s, '', {}, [{ t: 'join', name: '방장' }], t).id; step(s, '', K, [0, 1, 1].map(team => ({ t: 'bot', team })), t);
+    step(s, h, {}, [{ t: 'pick', team: 0, char: 'bolt' }], t); assert.strictEqual(step(s, h, {}, [{ t: 'mode', k: 'wd' }], t).wd, undefined, '대기방은 원래 모습'); step(s, h, {}, [{ t: 'start', map: 'depot' }], t);
+    assert.deepStrictEqual([s.md, s.qk, s.ph, s.pl[h].w, s.pl[h].cr], ['wd', null, 'prep', 'pistol', sb.START_CR]); const seen = [s.wd]; assert.strictEqual(step(s, h, {}, [], t).wd, s.wd);
+    for (let i = 0; i < 29; i++) { sb.startRound(s, t); seen.push(s.wd); } for (let i = 0; i < 30; i += 3) assert.strictEqual(seen.slice(i, i + 3).sort().join(''), '123', seen.join('')); seen.forEach((w, i) => assert(w !== seen[i - 1], seen.join('')));
+    for (const f of ['cup', 'mm', 'war', 'raid']) { const r = Object.assign(newRoom(), { md: 'wd', wd: 2, [f]: {} }); sb.nextWorld(r); assert.strictEqual(r.wd, 0, f); } const r = newRoom(); sb.nextWorld(r); assert.strictEqual(r.wd, 0, '보통 방'); }
   use(MAPS); QK.MS = 1e5; // 봇끼리: 모든 맵에서 두 모드가 끝까지 간다 (난전은 줄여서)
   for (const map of Object.keys(MAPS)) for (const k of ['dm', 'gg', 'gt']) {
     const s = sb.liveRoom(); let t = 1000, max = 0, n = 0, near = 0, born = 0, seenBy = 0; step(s, '', K, [0, 0, 0, 1, 1, 1].map(team => ({ t: 'bot', team })).concat({ t: 'mode', k }, { t: 'start', map }), t); const was = {};
@@ -291,10 +297,10 @@ use(MAPS1);
     go(r, A, T0 - 5000, [{ t: 'use', k: 2 }]); assert.strictEqual(p[A].sk[2], 1); go(r, A, T0, [{ t: 'use', k: 1 }]); const z = r.tools[0]; assert.deepStrictEqual([z.x, z.y, z.r], [X + 60, Y, 50]); walk(B, X + 60, 200); assert.strictEqual(p[B].hp, 100, '0.4초 뒤부터 벤다'); walk(B, X + 90, 450); assert.strictEqual(p[B].hp, 100);
     walk(B, X + 30, 550); assert.strictEqual(p[B].hp, 100 - sb.SLIT_DMG, '빨리 지나가도 베인다'); walk(B, X + 90, 650); assert.strictEqual(p[B].hp, 60, '한 번만'); walk(M, X + 40, 700); walk(M, X + 80, 800); assert.strictEqual(p[M].hp, 60, '우리 편도'); walk(A, X + 90, 900); walk(A, X - 40, 1000); assert.strictEqual(p[A].hp, 100);
     p[A].kitCD = []; go(r, A, T0 + 1200, [{ t: 'use', k: 2 }]); assert.deepStrictEqual([p[A].x, p[A].y, r.tools.length], [X + 60, Y, 0]); assert.strictEqual(ev(r, 'dash').length, 1); }
-  { // 단 X: 1초 뒤 긋고 1.5초에 꽂는다. 꽂기 전에 쓰러뜨리면 아무도 안 베이고, 선을 벗어나도 안 베인다
+  { // 단 X: 1.2초 뒤 긋고 1.7초에 꽂는다. 꽂기 전에 쓰러뜨리면 아무도 안 베이고, 선을 벗어나도 안 베인다
     const set = () => { const r = room(); return { r, p: r.pl, A: r.add(0, X, Y, 0, 'dan'), B: r.add(1, X + 300, Y + 20), M: r.add(0, X + 200, Y), F: r.add(1, X + 300, Y + 40) }; };
-    let { r, p, A, B, M, F } = set(); go(r, A, T0, [{ t: 'ult' }]); const L = r.tools[0].r; assert(L >= 480 && L <= 500 && p[A].u === 0 && p[A].x === X, L); go(r, A, T0 + 900); assert.strictEqual(p[A].x, X); go(r, A, T0 + 1010); assert(p[A].x === X + L && p[B].hp === 100); p[B].ar = 50; p[B].arm = T0 + 9e4; go(r, A, T0 + 1510); assert.deepStrictEqual([A, B, M, F].map(k => p[k].al), [true, false, false, true], '방탄복에 피해 절반이어도 한 번에 쓰러진다'); assert.deepStrictEqual([...ev(r, 'sheath')[0].v.slice(5)], [B, M]);
-    ({ r, p, A, B, M, F } = set()); go(r, A, T0, [{ t: 'ult' }]); go(r, A, T0 + 1010); sb.hurt(r, p[F], p[A], 200, 'rifle', 'body', T0 + 1200); go(r, B, T0 + 1510); assert.strictEqual(p[B].hp, 100);
+    let { r, p, A, B, M, F } = set(); go(r, A, T0, [{ t: 'ult' }]); const L = r.tools[0].r; assert(L >= 1150 && L <= 1200 && p[A].u === 0 && p[A].x === X, L); go(r, A, T0 + 1100); assert.strictEqual(p[A].x, X); go(r, A, T0 + 1210); assert(p[A].x === X + L && p[B].hp === 100); p[B].ar = 50; p[B].arm = T0 + 9e4; go(r, A, T0 + 1710); assert.deepStrictEqual([A, B, M, F].map(k => p[k].al), [true, false, false, true], '방탄복에 피해 절반이어도 한 번에 쓰러진다'); assert.deepStrictEqual([...ev(r, 'sheath')[0].v.slice(5)], [B, M]);
+    ({ r, p, A, B, M, F } = set()); go(r, A, T0, [{ t: 'ult' }]); go(r, A, T0 + 1210); sb.hurt(r, p[F], p[A], 200, 'rifle', 'body', T0 + 1400); go(r, B, T0 + 1710); assert.strictEqual(p[B].hp, 100);
     ({ r, p, A, B, M, F } = set()); r.br.push({ id: 1, team: 1, hp: 99, r: [X + 30, Y - 50, 18, 100], end: T0 + 9e4 }); go(r, A, T0, [{ t: 'ult' }]); assert.strictEqual(p[A].u, 4, '바로 앞이 막혔으면 닳지 않는다'); }
   { // 그믐 Q: 1초 뒤 겨눈 우리 편의 등 뒤로. 우리 편이 쓰러지면 끊긴다
     const r = room(), A = r.add(0, X, Y, 0, 'geumeum'), M = r.add(0, X + 400, Y), N = r.add(0, X + 10, Y + 300), p = r.pl; go(r, A, T0, [{ t: 'use', k: 0 }]); assert.strictEqual(r.tools[0].to[0], M); go(r, A, T0 + 900); assert.strictEqual(p[A].x, X); go(r, A, T0 + 1010); assert.deepStrictEqual([p[A].x, p[A].y], [X + 370, Y]); assert(ev(r, 'shade').some(e => e.v[0] === 1));
@@ -1403,8 +1409,8 @@ console.log('규칙 점검 통과');
   for (const m of html.matchAll(/\bdisc\('(\w+)'/g)) assert(m[1] in floor, '없는 바닥 무늬 ' + m[1]);
   for (const k of ['burn', 'heal', 'slow', 'ice', 'ward', 'grav']) assert(k in zone && k in floor, '장판 ' + k);
   assert(!/classic\(\)/.test(pick('function emit(', '\n}')), '입자는 어떤 그래픽 설정에서도 나와야 한다');
-  const free = JSON.parse(pick('const FREE_CHARS = ', ', CHAR_COST').slice(19).replace(/'/g, '"')); assert.equal(free.length, 6);
-  assert.deepEqual(free, Object.keys(sb.CD_OK).slice(0, 6), '겹칠 때 서버가 주는 캐릭터는 모두 기본 캐릭터여야 한다(한 팀 5명)');
+  const free = JSON.parse(pick('const FREE_CHARS = ', ', CHAR_COST').slice(19).replace(/'/g, '"')); assert.equal(free.length, 10);
+  assert.deepEqual(free, Object.keys(sb.CD_OK).slice(0, 10), '겹칠 때 서버가 주는 캐릭터는 모두 기본 캐릭터여야 한다(한 팀 5명)');
   console.log('스킬 효과 표 점검 통과');
 }
 
@@ -1712,11 +1718,11 @@ console.log('규칙 점검 통과');
 
 (async () => { // 맵 승률은 관리자만 본다
   const got = [], ids = { b: 'boss1', k: 'kim01' }, crypto = require('crypto'), sha = t => crypto.createHash('sha256').update(t).digest('hex');
-  const pg = process.env.TEST_DATABASE_URL && require('./accounts').pgStore(process.env.TEST_DATABASE_URL), mem = { addSide: async (...a) => { got.push(a); }, sides: async from => [{ map: 'mill', bot: false, atk: got.filter(g => g[1] >= from && g[3]).length, def: got.filter(g => g[1] >= from && g[4]).length }] };
+  const pg = process.env.TEST_DATABASE_URL && require('./accounts').pgStore(process.env.TEST_DATABASE_URL), mem = { addSide: async (...a) => { got.push(a); }, sides: async from => [{ map: 'mill', atk: got.filter(g => g[1] >= from && !g[2] && g[3]).length, def: got.filter(g => g[1] >= from && !g[2] && g[4]).length }] };
   const api = require('./accounts').accounts({ ...(pg || mem), byTok: async h => { const k = Object.keys(ids).find(k => sha(k) === h); return k && { id: ids[k] }; }, stats: async () => [], rankOf: async () => null }, { boss: 'boss1', each() {}, all: () => new Map() });
   if (pg) await (async () => { const p = new (require('pg').Pool)({ connectionString: process.env.TEST_DATABASE_URL }); await p.query('DROP TABLE IF EXISTS sides'); await p.end(); })();
-  for (const atk of [true, true, false]) await api.addSide({ map: 'mill', atk, bot: false });
-  assert.deepStrictEqual((await api.sides({ tok: 'b' })).rows, [{ map: 'mill', bot: false, atk: 2, def: 1 }]); assert(!((await api.sides({ tok: 'b', from: '2099-01-01' })).rows[0]?.atk));
+  for (const atk of [true, true, false]) await api.addSide({ map: 'mill', atk, bot: false }); await api.addSide({ map: 'mill', atk: true, bot: true }); // AI가 섞인 라운드는 안 보인다
+  assert.deepStrictEqual((await api.sides({ tok: 'b' })).rows, [{ map: 'mill', atk: 2, def: 1 }]); assert(!((await api.sides({ tok: 'b', from: '2099-01-01' })).rows[0]?.atk));
   for (const tok of ['k', 'x', undefined]) await assert.rejects(api.sides({ tok }), e => e.code === (tok === 'k' ? 403 : 401)); assert.strictEqual((await api.stats({ tok: 'b' })).boss, true); assert(!JSON.stringify(await api.stats({ tok: 'k' })).includes('boss'));
   if (pg) { // 라이벌: 상대 전적이 쌓이고, 물어본 사람들끼리의 것만 준다
     const p = new (require('pg').Pool)({ connectionString: process.env.TEST_DATABASE_URL }); await p.query('DELETE FROM duels'); await p.end(); await api.addDuels([]);
@@ -2188,7 +2194,7 @@ console.log('규칙 점검 통과');
   for (const [n, s] of Object.entries(g.SND)) assert(g.ROOM[s[1]] && s[0] < (n.startsWith('x_') ? 8 : 6) && (s.length === 6 || s.length === 7 && s[6].every(([a, b]) => a < b && b < s[0])), n); // x_: 초월 총의 긴 소리. 일곱째 칸은 정적
   // 소리 설정: 갈래마다 맞게 나뉘고, '장치·알림'에는 아래 것만 남는다(새 소리를 넣고 갈래를 빠뜨리면 여기서 걸린다)
   for (const [n, k] of [['g_rifle', 'gun'], ['bolt', 'gun'], ['step1', 'step'], ['c_boltX', 'skill'], ['boom', 'skill'], ['x_moonfin', 'skin']]) assert(g.SND[n] && g.sndKind(n) === k, n);
-  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'ace beep beep2 bigbell bigroll blast blizzard buy calm cannon carousel clutch coins collapse creak defused defusing door final first flicker gourdhit gourdpop gust handgo handtick inhale knock3 lose mark match mirror multi pad palmopen planted planting powerdown powerup radio rally ready revenge round shard snapdoor spout train trainbell ui well win wind');
+  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'ace beep beep2 bigbell bigroll blast blizzard buy calm cannon carousel clutch coins collapse creak defused defusing door final first flicker gourdhit gourdpop gust handgo handtick inhale knock3 lose mark match mirror multi pad palmopen planted planting powerdown powerup radio rally ready revenge round shard snapdoor spout train trainbell ui well win wind worldshift');
   console.log('소리 점검 통과');
 }
 { // 조준점: 어떤 값이든 80칸 그림 안에 들어가고, 십자의 틈이 가운데를 사이에 두고 똑같다. T자는 위 줄이 없다
@@ -2250,6 +2256,25 @@ console.log('규칙 점검 통과');
     const M = { ...MAPS.mill }, f = [500, 500, 38, 0, 0.6], n = [-Math.sin(0.6), Math.cos(0.6)], cut = k => M.smokeCut(M, f, [500 + n[0] * 50 + k, 500 + n[1] * 50, 30], [500 - n[0] * 50 + k, 500 - n[1] * 50, 30]); assert(cut(0) && !cut(80), '층이 있는 맵의 불장벽');
     console.log('불장벽 점검 통과');
   }
+}
+{ // 학생 방의 밴픽: 방장만 켜고, 밴 10초와 픽 15초를 거쳐 고른 맵으로 시작하고, 경기가 끝나면 막힌 캐릭터가 풀린다
+  const s = sb.newRoom(); s.free = true; let t = 1e6; const id = {}, P = k => s.pl[id[k]], go = (k, ...e) => { const r = sb.step(s, id[k] || '', {}, e, t += 10); id[k] = r.id; return r; }, wait = ms => { t += ms; for (const p of Object.values(s.pl)) p.seen = t; };
+  const sit = (team, char) => ({ t: 'pick', team, char }), ok = { t: 'ok', on: 1 }, start = { t: 'start' };
+  go('a', sit(0, 'bolt'), { t: 'bot', team: 1 }, { t: 'map', map: 'depot' }); go('b', sit(0, 'haze'), { t: 'bp', on: 1 }); assert(!s.bp, '방장만 켠다'); go('c', sit(1, 'lumi'));
+  assert.strictEqual(go('a', { t: 'bp', on: 1 }).bp, 1); go('a', start); assert(!s.bpk, '모두 준비해야 시작'); go('b', ok); go('c', ok); const bot = Object.values(s.pl).find(p => p.bot); bot.c = 'bolt'; bot.n = '볼트 봇';
+  const r = go('a', start, { t: 'mode', k: 'dm' }, { t: 'bp', on: 0 }, { t: 'bot', team: 0 }); assert(s.ph === 'lobby' && s.bpk.at === 1 && r.bpk.left === 10 && !P('b').ok && !s.md && s.bp && sb.teamOf(s, 0).length === 2, '밴부터, 그동안 방은 못 바꾼다');
+  go('a', { t: 'ban', char: 'bolt' }, ok, sit(1, 'bolt')); assert(!P('a').ok && P('a').t === 0, '밴 차례에는 완료도 팀 바꾸기도 없다'); go('c', { t: 'ban', char: 'lumi' }); assert.deepStrictEqual({ ...go('b').bpk.v }, { [id.a]: 'bolt' }, '우리 팀 표만 보인다');
+  wait(10000); go('a'); assert.deepStrictEqual([s.bpk.at, ...s.bpk.ban], [2, 'bolt', 'lumi']); for (const p of Object.values(s.pl)) assert(!['bolt', 'lumi'].includes(p.c)); assert.strictEqual(bot.n, sb.CD_OK[bot.c] + ' 봇', '막힌 봇은 이름도 바뀐다');
+  go('a', sit(0, 'lumi'), ok); assert.notStrictEqual(P('a').c, 'lumi'); go('b', ok); assert.strictEqual(s.ph, 'lobby'); go('c', ok); go('a'); assert(s.ph === 'prep' && s.map === 'depot' && go('a').bpk === undefined, '모두 고르면 시작');
+  go('d'); assert.deepStrictEqual([...go('d').bpk.ban], ['bolt', 'lumi'], '아직 팀에 없는 사람은 막힌 캐릭터를 본다'); go('d', sit(1, 'bolt')); assert.notStrictEqual(P('d').c, 'bolt', '경기 중에 들어와도 못 쓴다');
+  go('a', { t: 'stop' }); assert(!s.bpk && s.bp && s.ph === 'lobby'); go('a', sit(0, 'bolt')); assert.strictEqual(P('a').c, 'bolt', '끝나면 풀린다');
+  for (const k of 'bcd') go(k, ok); go('a', start); assert.strictEqual(s.bpk.at, 1); go('a', { t: 'stop' }); assert(!s.bpk && s.ph === 'lobby', '방장은 취소할 수 있다');
+  go('a', start); assert(!s.bpk); for (const k of 'bcd') go(k, ok); go('a', start); wait(10000); go('a'); assert.deepStrictEqual([...s.bpk.ban], ['', ''], '앞 경기의 표는 안 남는다'); wait(15000); go('a'); assert.strictEqual(s.ph, 'prep', '시간이 다 되면 시작');
+  sb.finish(s, 0, '', t); wait(60000); go('a'); go('a'); assert(s.ph === 'lobby' && !s.bpk, '경기가 끝나고 돌아와도 풀린다');
+  go('a', { t: 'bp', on: 0 }); for (const k of 'bcd') go(k, ok); go('a', start); assert(s.ph === 'prep' && !s.bpk, '끄면 바로 시작');
+  const F = require('./shop').FREE_CHARS; for (let i = 0; i < F.length; i++) for (let j = 0; j < i; j++) { const q = sb.newRoom(); q.bpk = { ban: [F[i], F[j]] }; for (let n = 0; n < 5; n++) q.pl[n] = { t: 0, c: sb.freeChar(q, 0, F[i]) }; const c = Object.values(q.pl).map(p => p.c); assert(new Set(c).size === 5 && c.every(x => F.includes(x) && x !== F[i] && x !== F[j]), '기본 캐릭터만 있어도 다섯 명이 고를 수 있다'); }
+  const C = require('./accounts').cleanBag, was = C({ c: 50, ch: { mist: 1, chime: 1, arc: 1 } }); assert.deepStrictEqual([was.c, was.ch, C(was).c], [650, { arc: 1 }, 650], '기본이 된 캐릭터는 한 번만 돌려준다');
+  console.log('학생 방 밴픽 점검 통과');
 }
 { // 클랜전 방: 자기 클랜 자리에만 앉고, 두 클랜이 다 있어야 시작하고, 모자란 자리는 AI가 채운다. 방장도 남을 빼거나 경기를 멈출 수 없다
   const s = sb.newRoom(), join = cl => { const id = sb.step(s, '', {}, [], 0).id; s.pl[id].cl = cl; return id; }, ev = (id, ...e) => sb.step(s, id, {}, e, 0), pick = (id, team) => ev(id, { t: 'pick', team, char: 'bolt' });
@@ -2523,4 +2548,8 @@ console.log('규칙 점검 통과');
       console.log('서버 파일 점검 통과');
     } catch (e) { console.error(e); process.exitCode = 1; } finally { sv.kill(); }
   });
+}
+{ // 위쪽 메뉴: 단추를 더보기와 내 정보에 접어 두어도 모든 화면에 갈 수 있는지
+  const bar = require('./page')().match(/<header id="bar">[\s\S]*?<\/header>/)[0], go = [...bar.matchAll(/data-go="(\w+)"/g)].map(m => m[1]).sort();
+  require('assert').deepStrictEqual(go, ['armory', 'card', 'deals', 'draft', 'guide', 'home', 'options', 'paper', 'pass', 'quest', 'rank', 'room', 'social']);
 }

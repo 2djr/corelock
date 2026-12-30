@@ -12,7 +12,7 @@
 
 /* 제목 앞에는 작은 등불, 지금 메뉴에는 떠오르는 불빛 */
 .eyeline em{width:13px;height:19px;transform:none;border-radius:4px 4px 2px 2px;background:linear-gradient(#5a3a1c 0 4px,transparent 4px calc(100% - 3px),#5a3a1c calc(100% - 3px)),radial-gradient(closest-side,#fff3d2,#ffb24a 70%,#d9761c);box-shadow:0 0 12px #ffb24a99;clip-path:none}
-#bar nav button.active:after{bottom:-2px;height:9px;inset-inline:calc(50% - 3.5px);background:#ffc873;border-radius:2px;box-shadow:0 0 10px #ffb24a;transform:none}
+#bar :is(nav>button,summary).active:after{bottom:-2px;height:9px;inset-inline:calc(50% - 3.5px);background:#ffc873;border-radius:2px;box-shadow:0 0 10px #ffb24a;transform:none}
 #bar{border-color:#e0a4584d;background:#120c0759}
 
 /* 단추 */

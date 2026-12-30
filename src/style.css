@@ -74,16 +74,25 @@
   #panel button,#panel a{color:inherit;background:none;border:none;text-decoration:none;padding:0;border-radius:0;cursor:pointer;transition:color .18s,background .18s,transform .18s}
   #panel button:focus-visible,#panel a:focus-visible{outline:2px solid var(--ice);outline-offset:3px}
   #bar,nav,.player,.eyeline,.subhead,#quick,.teams,#console,.actions,footer{display:flex;align-items:center}
-  #bar{padding:0 var(--pad);height:clamp(70px,9vh,100px);border-bottom:1px solid #d7fcff38;background:#02121e30;gap:3.5vw}
+  #bar{position:relative;z-index:20;padding:0 var(--pad);height:clamp(70px,9vh,100px);border-bottom:1px solid #d7fcff38;background:#02121e30;gap:3.5vw}
   #bar svg{display:block}
   .player svg,.gear svg,#enter svg{fill:none;stroke:currentColor;stroke-width:1.8;width:21px}
   #bar .gear svg{width:26px}
-  .player{margin-left:auto;gap:7px}
-  .player svg:last-child{width:14px;opacity:.7}
-  #name{background:none;border:0;padding:4px 0;width:12ch;color:white;text-overflow:ellipsis;text-align:center;font-weight:700;font-size:14px}
+  .player{margin-left:auto}#bar #acct:not(.drop *){margin-left:auto}#acct:not([hidden],.drop *)~.player{margin-left:0}
+  .player label svg{width:14px;opacity:.7}
+  #name{background:none;border:0;padding:4px 0;flex:1;width:12ch;min-width:0;color:white;text-overflow:ellipsis;font-weight:700;font-size:14px}
   #bar nav{height:100%;gap:0}
-  #panel #bar nav button{height:100%;font-size:15px;white-space:nowrap;font-weight:750;position:relative;padding-inline:clamp(7px,.85vw,16px)}
-  #bar nav button.active:after{content:"";position:absolute;bottom:-1px;height:4px;background:var(--red);inset-inline:4px}
+  #panel #bar :is(nav>button,summary){height:100%;font-size:16px;white-space:nowrap;font-weight:750;position:relative;padding-inline:clamp(9px,1.1vw,20px)}
+  /* 접어 두는 목록: 더보기, 내 정보 */
+  #bar details{position:relative;height:100%}#bar summary{display:flex;align-items:center;gap:8px;box-sizing:border-box;cursor:pointer;list-style:none}#bar summary::-webkit-details-marker{display:none}
+  #bar summary:before{content:"";order:9;width:6px;height:6px;margin-top:-4px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.7}#bar [open]>summary:before{margin-top:4px;transform:rotate(225deg)}
+  #bar summary:hover,#bar [open]>summary{color:var(--ice)}#bar summary:focus-visible{outline:2px solid var(--ice);outline-offset:-4px}
+  #bar nav details:has(i:not(:empty)) summary{--dot:8px}#bar nav summary{background:radial-gradient(circle at calc(100% - 5px) calc(50% - 12px),var(--red) calc(var(--dot,0px)/2),transparent calc(var(--dot,0px)/2 + .5px))}
+  #panel #bar>#acct{font-size:15px;font-weight:750;white-space:nowrap}#who{max-width:12ch;overflow:hidden;text-overflow:ellipsis}
+  .drop{position:absolute;top:100%;left:0;min-width:190px;box-sizing:border-box;padding:8px 0;background:#061c28;border:1px solid #8ccac544;border-top:3px solid var(--red);box-shadow:0 14px 34px #000a}.player .drop{left:auto;right:0;min-width:220px}
+  #panel #bar .drop :is(button,label){display:flex;align-items:center;box-sizing:border-box;width:100%;height:46px;margin:0;padding:0 20px;font-size:16px;font-weight:700;white-space:nowrap}#panel #bar .drop label{gap:10px;color:#bdd2dd;border-bottom:1px solid #8ccac533;height:52px}
+  #panel #bar .drop button:hover{background:#ffffff14}#panel #bar .drop .active{color:var(--ice)}#bar .drop i{margin-left:auto}
+  #bar :is(nav>button,summary).active:after{content:"";position:absolute;bottom:-1px;height:4px;background:var(--red);inset-inline:4px}
   #panel button:hover,#panel a:hover,#bar .gear.active,#panel #acct.active{color:var(--ice)}#panel #acct,#panel .gear,#panel footer button{padding:8px;margin:-8px}#panel button:active:not(:disabled){transform:translateY(1px)}
   .screen{display:none}
   [data-view=home] #home,[data-view=draft] #draft,[data-view=play] #play,[data-view=room] #room,[data-view=armory] #armory,[data-view=deals] #deals,[data-view=mart] #mart,[data-view=card] #prof,[data-view=options] #options,[data-view=mine] #mine,[data-view=rank] #rank,[data-view=paper] #paper,[data-view=social] #social,[data-view=den] #den,[data-view=flag] #flag,[data-view=quest] #quest,[data-view=pass] #pass,[data-view=story] #story,[data-view=guide] #guide{display:flex;flex-direction:column;flex:1;animation:arrive .32s ease-out}
@@ -169,7 +178,7 @@
   #panel .way h3{margin:0;font-size:19px}.way p{margin:2px 0 12px;font-size:15px;line-height:1.55}#panel .way .cta{padding:11px 22px;font-size:16px}#panel .cta.sub,#panel .ways .way .cta.sub{background:#88c3df24;color:#fff;box-shadow:inset 0 0 0 1px #91cadd66;clip-path:none}#panel .cta.sub:hover,#panel .ways .way .cta.sub:hover{background:#fff6e7;color:#101f2b}#panel .way .cta{color:#fff}#panel .way .cta:hover{color:#101f2b}#panel .way>.cta{margin-top:auto}.way[hidden]{display:none}.way .row{margin:0;align-items:stretch}#pform{display:flex}#panel #pform button{padding:0 22px;border:1px solid #91cadd55;border-left:0;font-weight:700}
   [data-view=room] footer{display:none}
   #room{padding:14px var(--pad) 16px;gap:12px}
-  #room .head{display:flex;align-items:center;gap:20px}#panel #room h2{margin:2px 0 0;font-size:30px;white-space:nowrap}#rstate{margin:0 0 0 auto;color:#cbd9df;font-size:14px;text-align:right;word-break:keep-all}
+  #room .head{display:flex;align-items:center;gap:20px}#rline>#rmode{flex:1}#panel #rbp{margin:0;padding:8px 16px;background:#0b2a38c9;border:1px solid #8ccac544;color:#fff;font-weight:700;white-space:nowrap;align-self:flex-start}#rbp b{margin-left:8px;color:#a0beca}#panel #rbp.on{background:#245e64;border-color:#74ffdc}#rbp.on b{color:#74ffdc}#panel #rbp:disabled{opacity:1;cursor:default}#panel #mmX{margin-left:auto;padding:10px 16px;border:1px solid #8ccac566;white-space:nowrap}#panel #room h2{margin:2px 0 0;font-size:30px;white-space:nowrap}#rstate{margin:0 0 0 auto;color:#cbd9df;font-size:14px;text-align:right;word-break:keep-all}
   #rcall[hidden]{display:none}#panel #rcall,#panel #rcopy,#panel #rleave{padding:9px 16px;border:1px solid #91cadd55;font-size:14px;font-weight:700;white-space:nowrap}
   .arena{flex:1;display:grid;grid-template-columns:210px 1fr 210px;gap:22px;min-height:0}
   .squad{display:flex;flex-direction:column;gap:7px;--t:#ff625c}.squad.blue{--t:#58acff}
@@ -315,7 +324,7 @@
   #panel #pass .hero .t{height:200px;justify-content:flex-end;background-size:cover;background-position:72% center;padding:0;border-color:#8ccac599}#pass .hero:last-child .t{background-position:60% center}#pass .hero p{width:100%;font-size:17px;padding:28px 0 9px;background:linear-gradient(0deg,#04101a,#04101acc 60%,transparent)}
   #pass .n{font-size:14px;font-weight:800;color:#9db3bd;padding-top:8px;margin-top:9px;border-top:4px solid #ffffff2b}#pass .done .n{border-color:var(--ice);color:#fff}
   #pass .tag{position:absolute;inset:0 0 auto;padding:3px 0;font-size:12px;font-weight:800;color:#9fe9d6;background:#04101acc}#panel #pass .got .t{border-color:#8ccac522}#pass .got i,#pass .got .pic,#pass .got:not(.hero) p{opacity:.55}#panel #pass .can .t{border:2px solid var(--ice);background-color:#0f3440;cursor:pointer}#pass .can .tag{background:var(--ice);color:#071927;font-size:14px}#panel #pass .can .t:hover{background-color:#17505c}
-  @media(max-width:1400px){#bar{gap:2vw}}@media(max-width:1200px){#panel nav [data-go=home]{display:none}}@media(max-width:900px){#panel #passBtn{display:none}#panel #bar nav{gap:10px}}@media(max-width:1100px){#pass{justify-content:flex-start}#pass .top{flex-wrap:wrap}#pass ol{grid-template-columns:repeat(var(--k,5),1fr)}#panel #pass .hero .t{height:136px}}@media(max-width:640px){#panel #pass .big{width:100%}}
+  @media(max-width:1400px){#bar{gap:2vw}}@media(max-width:1100px){#pass{justify-content:flex-start}#pass .top{flex-wrap:wrap}#pass ol{grid-template-columns:repeat(var(--k,5),1fr)}#panel #pass .hero .t{height:136px}}@media(max-width:640px){#panel #pass .big{width:100%}}
   #panel #quest h2,#quest>p{margin:0 0 8px}#quest>#questL+p{margin-top:16px}#quest .goal{font-size:17px;padding:16px 0;gap:9px 16px}#quest .goal small{font-size:14px}#quest .cta{margin-top:20px}#panel .goal .btn{min-width:128px;padding:10px 14px;background:var(--ice);color:#071927;font-size:14px;font-weight:800;white-space:nowrap}#panel .goal .btn:disabled{background:#ffffff14;color:#c1d4dc;opacity:1}
   .squad .how{padding:8px 11px;margin-top:6px;background:#0b2a38d9;border-left:3px solid var(--red)}.how b{display:block;font-size:14px}.how small{display:block;margin-top:2px;color:#c3d6de;font-size:12px;line-height:1.4;word-break:keep-all}
   body.bs #touch [style*="top:70px"]{top:142px!important}
@@ -368,7 +377,7 @@
   #cards>div{position:relative}#cards>:is(.t2,.t3,.t4,.t5)::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 42%,#ffffffa0 50%,transparent 58%) 130% 0/260% 100% no-repeat;animation:shine .8s calc(var(--i)*.13s + .4s) both}#cards>:is(.t4,.t5)::after{animation:shine 2.6s calc(var(--i)*.13s + .4s) infinite both}@keyframes shine{45%,to{background-position:-60% 0}}#pullName small,#pullName b{display:block;color:var(--c)}#pullName small{font-size:22px;font-weight:900;letter-spacing:.5em;margin-right:-.5em;text-shadow:0 0 16px var(--c);animation:finWord .45s both}
   #pullName b{font-size:clamp(28px,4.6vw,64px);font-weight:900;color:#fff;text-shadow:0 0 26px var(--c),0 2px 8px #000a;animation:finWord .55s .12s both}
   #pullName.t5 small,#pullName.t5 b{background:var(--aur) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 14px #5fd8ffb0);animation:finWord .55s both,aur 4s linear infinite}
-  @media(max-width:1200px){#bar nav button{font-size:14px}}@media(max-width:900px){#bar nav button{font-size:13px;padding-inline:6px}.racks{grid-template:auto/1fr;height:auto}#gunView{flex:none;aspect-ratio:16/7}#lines{max-height:24vh}#gunRow{grid-template-columns:repeat(6,1fr)}#cards{grid-template-columns:repeat(min(var(--n),3),1fr)}}
+  @media(max-width:900px){#panel #bar :is(nav>button,summary){font-size:15px;padding-inline:8px}.racks{grid-template:auto/1fr;height:auto}#gunView{flex:none;aspect-ratio:16/7}#lines{max-height:24vh}#gunRow{grid-template-columns:repeat(6,1fr)}#cards{grid-template-columns:repeat(min(var(--n),3),1fr)}}
   @media(max-width:900px){
     .pals{grid-template-columns:1fr}.arena{grid-template-columns:1fr 1fr}#stage{grid-column:1/-1;grid-row:1}.deck,#room .head{flex-wrap:wrap}#rmaps{grid-auto-flow:row;grid-template-columns:repeat(4,1fr);flex-basis:100%}#panel #rgo{width:100%;height:60px}
     #stage .selection{grid-template-columns:190px 1fr}#stage #chars{max-height:300px}.way{flex-basis:100%}
@@ -383,7 +392,7 @@
     #panel:before{background-position:76% 10%}
     #panel:after{background:linear-gradient(0deg,#01121ef7 0%,#031720a1 45%,transparent 72%,#02121eb5)}
     #bar{gap:12px;flex-wrap:wrap;height:auto;padding-block:12px}
-    .logo svg{width:32px}#bar nav{order:3;width:100%;height:30px;gap:13px}#bar nav button{font-size:13px}
+    .logo svg{width:32px}#bar nav{order:3;width:100%;height:38px;justify-content:space-between}#panel #bar :is(nav>button,summary){padding-inline:4px}#bar nav .drop{left:auto;right:0}#bar .player{height:38px}#who{max-width:8ch}
     #home{justify-content:flex-end;padding-bottom:11vh;min-height:540px}
     .campaign{width:90%}#go{margin-top:32px}
     .featured{position:static;align-self:flex-start;margin-top:22px;padding:0;background:none}#panel #enter{flex-basis:100%;height:60px}#panel :is(#passHome,#storyHome){height:62px}#panel :is(#flagHome,#tutHome,#questHome){padding:12px 18px;font-size:14px;gap:10px;word-break:keep-all}

@@ -7,7 +7,7 @@ function label(text, color, size = 1) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64;
   const x = c.getContext('2d'); x.font = '600 34px "Pretendard Variable", "Noto Sans KR", sans-serif'; x.textAlign = 'center';
   const draw = () => { x.clearRect(0, 0, 256, 64); x.lineWidth = 6; x.strokeStyle = 'rgba(0,0,0,.8)'; x.strokeText(text, 128, 44); x.fillStyle = color; x.fillText(text, 128, 44); }; draw();
-  const map = new THREE.CanvasTexture(c), s = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, transparent: true }));
+  const map = new THREE.CanvasTexture(c), s = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
   if (!document.fonts.check(x.font, text)) document.fonts.load(x.font, text).then(() => { draw(); map.needsUpdate = true; }, () => {}); // 글꼴이 늦게 오면 이름표를 다시 그린다
   s.scale.set(40 * size, 10 * size, 1); return s;
 }
@@ -46,7 +46,7 @@ function buildDevices(put) {
 function mapSurface(map, vertexColors=false, side=THREE.FrontSide) {
   // 조명이 없는 표면의 sRGB 원본을 그대로 출력한다. 안개와 깊이 검사는 유지한다.
   map.colorSpace = THREE.NoColorSpace;
-  const material = new THREE.MeshBasicMaterial({map,vertexColors,side});
+  const material = new THREE.MeshBasicMaterial({map,vertexColors,side}); material.userData.wk = map.userData.wk; // 세상이 바뀌는 판의 블록 무늬 (world.js)
   material.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <colorspace_fragment>', '');
   };
