@@ -77,7 +77,7 @@ const MOVE = { KeyW: [1, 0], KeyS: [-1, 0], KeyD: [0, 1], KeyA: [0, -1], ArrowUp
 const TURN = { ArrowLeft: -1, ArrowRight: 1 }; // 트랙패드로 돌리기 불편할 때를 위한 키보드 회전
 function inspect() { insT = me.rl > 0 ? 0 : performance.now(); const n = SKINS[((me.knife ? bag.eq.knife : S?.my?.sk) || 0) - 1]; if (n?.snd && n.deco !== 'ram' && n.t < 6) setTimeout(() => insT && tone(.14, .5, n.snd[0], n.snd[1], n.snd[2]), 900); const show = 'x_' + n?.deco + 'show' + (n?.t > 5 ? S.my?.rq || 0 : ''); if (insT && SB[show]) { showing?.stop(); showing = play(show, 1.1); } else if (n?.deco === 'dragon') setTimeout(() => insT && play('roar', 1.1), 3300); } // 총 살펴보기 (Y)
 addEventListener('keydown', e => {
-  if(lobbyOpen && !ADMIN){ if(e.code==='Escape'){if(pull)pullNext(true);else openView('home');}return; }
+  if(lobbyOpen && !ADMIN){ if(e.code==='Escape'){if(pull)pullNext(true);else{const d=barShut();if(d)d.firstElementChild.focus();else openView('home');}}return; }
   if ($('menu').open || e.target.tagName === 'INPUT') return;
   if (pickOn() && !e.repeat && ['Escape', 'Key' + pickMap.key, 'KeyM'].includes(e.code)) { e.preventDefault(); pickMap = null; return; } // 고르는 지도 닫기
   if (plan && !e.repeat && ['Escape', 'KeyM', 'KeyB'].includes(e.code)) { e.preventDefault(); if (e.code === 'KeyB') shopShut = false; return planClose(); } // 작전 지도 닫기. B는 바로 무기고로

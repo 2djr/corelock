@@ -9,10 +9,13 @@ function openView(name,back){
   if(name==='armory'){look.k=(gradWait()?SKINS.findIndex(s=>s.ask)+1:giftLeft())||look.k;armoryUI();} if(name==='deals'){loadBag();skinSure='';dealUI();} if(name==='mart'){loadBag();skinSure='';MART.open();martUI();} if(name==='mine')mineUI(); if(name==='card')profUI(true); if(name==='rank')rankUI(); if(name==='paper')paperUI(); if(name==='social')socShow(); if(name==='quest')loadQuest(); if(name==='pass')loadPass(); if(name==='flag')setTimeout(flagOpen); if(name==='story'){SEASON.story($('storyL'));bookUI();storyUI();} if(name==='home'){storyUI();giftUI();tutClaim();if(acct&&Date.now()>questEnd)loadQuest();}
   for(const b of $('bar').querySelectorAll('[data-go]')) b.classList.toggle('active',b.dataset.go===(name==='mart'?'deals':name));
   $('acct').classList.toggle('active',name==='mine');
+  for(const d of $('bar').querySelectorAll('details')) d.firstElementChild.classList.toggle('active',!!d.querySelector('.active:not(summary)'));
   if(name!=='home'&&callEnd===Infinity){callEnd=0;callUI();} // 새 아이디 안내는 첫 화면에만 (내 페이지에도 같은 글이 있다)
   $('lobby').scrollTop=0;
 }
 for(const b of lobbyPanel.querySelectorAll('[data-go]')) b.onclick=()=>openView(b.dataset.go);
+const barShut=()=>{const d=$('bar').querySelector('details[open]');if(d)d.open=false;return d;}; // 위쪽 메뉴의 펼친 목록(더보기, 내 정보)
+addEventListener('click',e=>{for(const d of $('bar').querySelectorAll('details[open]'))if(!d.contains(e.target)||e.target.closest('button'))d.open=false;});
 // 시즌: 이야기와 예고 영상은 season.js
 $('seasonEye').append(`${SEASON.n}　${SEASON.name}`);$('loginN').textContent=[SEASON.n,until(SEASON.end)].filter(Boolean).join(' · ');$('loginT').textContent=$('storyT').textContent=SEASON.name;$('storyP').textContent=SEASON.about;
 const HOOK={stars:()=>gs||local&&!/[?&]solo=1/.test(location.search)?null:(loadBag(),bag.n),play:i=>{location.href='?solo=1&story='+i;},name:id=>CHARS[id].name,me:()=>acct?.id,sound:()=>{audio();return ac&&[ac,bus,OPT.vol*OPT.info];}};SEASON.hook(HOOK);

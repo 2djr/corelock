@@ -39,7 +39,7 @@ function giveKey() { // 가장 먼저 보이는, 살 수 있는 요청부터
 $('ask').onclick = askKey;
 let shopState = '', shopShut = false; // shopShut: 이번 준비 시간에 B로 닫았는지
 let shopQ = false; // 난전에서는 싸우는 중에도 B로 총을 고른다
-const shopOn = () => !!(S && (S.ph === 'prep' ? !shopShut && S.qk?.k !== 'gg' : shopQ && S.qk?.k === 'dm' && S.ph === 'live') && S.my && S.my.t != null && !plan && performance.now() > lineEnd);
+const shopOn = () => !!(S && (S.ph === 'prep' ? !shopShut && S.qk?.k !== 'gg' : shopQ && S.qk?.k === 'dm' && S.ph === 'live') && S.my && S.my.t != null && !plan && performance.now() > lineEnd && !worldTurn());
 function shopMouse(open) { // 무기고가 열리면 커서를 돌려주고 시점을 멈춘다. 닫히면 다시 고정한다 (게임이 스스로 푼 고정은 클릭 없이도 다시 걸린다)
   document.body.classList.toggle('shopping', open);
   if (!open) { lockAt = performance.now() + 400; return grab({ target: cv }); } // 고정이 걸릴 때까지 커서 자리로 시점이 돌지 않게

@@ -63,7 +63,7 @@ async function paperUI(no) { // no: 몇 호. 없으면 가장 새것
   } catch (e) { if (n === paperN) { $('paperS').hidden = true; say(e.code ? e.message : '서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.'); } }
 }
 $('paperL').onclick = () => paperUI(paperNo - 1); $('paperR').onclick = () => paperUI(paperNo + 1);
-function acctUI() { $('rankBtn').hidden = $('paperBtn').hidden = $('socialBtn').hidden = $('questBtn').hidden = $('questHome').hidden = $('passBtn').hidden = $('passHome').hidden = false; questUI(); $('rcall').hidden = !acct || !mineRoom(); socUI(); $('acct').hidden = false; $('acct').textContent = acct ? '내 페이지' : '들어가기'; }
+function acctUI() { $('rankBtn').hidden = $('paperBtn').hidden = $('socialBtn').hidden = $('questBtn').hidden = $('questHome').hidden = $('passBtn').hidden = $('passHome').hidden = false; questUI(); $('rcall').hidden = !acct || !mineRoom(); socUI(); $('acct').hidden = false; $('acct').textContent = acct ? '내 페이지' : '들어가기'; if (acct) $('meBox').append($('acct')); else $('bar').querySelector('nav').after($('acct')); }
 // 계정 전적과 분리된 기기 기록. 서버가 확정한 내 이벤트만 한 응답에 한 번 저장한다.
 const profileKey = part => 'corelock:' + part + ':' + acct.id;
 function recentMoments() {

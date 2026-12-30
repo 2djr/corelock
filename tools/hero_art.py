@@ -55,6 +55,13 @@ def beats(d):  # 좁혀 드는 박자 고리 셋과 소리 막대
     for i, h in enumerate([10, 20, 34, 24, 42, 30, 16, 26, 12, 6]): d.rounded_rectangle([132 + i * 17, 205 - h // 2, 140 + i * 17, 205 + h // 2], 3, fill=(223, 232, 242, 225) if i % 3 else (127, 216, 255, 240))
 
 
+def doors(d):  # 옥 실로 이어진 두 문
+    for x, c in ((96, (8, 11, 11, 255)), (250, (8, 11, 11, 255))):
+        d.rectangle([x - 21, 170, x + 21, 236], fill=(143, 232, 200, 255)); d.rectangle([x - 16, 175, x + 16, 236], fill=c)
+        for s in (-1, 1): d.polygon([(x + s * 16, 175), (x + s * 34, 168), (x + s * 34, 243), (x + s * 16, 236)], fill=(76, 64, 54, 245)); [d.line([(x + s * 18, y), (x + s * 32, y - 3)], fill=(150, 138, 122, 220), width=2) for y in (190, 204, 218)]
+    d.arc([96, 176, 250, 232], 20, 160, fill=(143, 232, 200, 245), width=4)
+
+
 def cards(d):  # 부채처럼 펼친 카드 다섯. 하나는 빠져나가 떠 있다
     for i in range(5):
         a = np.radians(-44 + i * 20); ox, oy = (118, 268) if i < 4 else (150, 262); c, s = np.cos(a), np.sin(a); P = lambda x, y: (ox + x * c - y * s, oy + x * s + y * c)
@@ -66,8 +73,9 @@ for cid, n, a in [('dan', '17', dict(dark=[.075, .05, .055], glow=[.5, .13, .15]
                   ('kael', '19', dict(dark=[.03, .04, .085], glow=[.2, .27, .56], band=(32, 46, 104, 170), line=(255, 224, 160, 235), ink=(200, 212, 255, 88), mark=orbits, flat=.045)),
                   ('justia', '20', dict(dark=[.06, .065, .085], glow=[.36, .4, .5], band=(74, 80, 100, 170), line=(223, 230, 244, 235), ink=(232, 238, 250, 88), mark=scales)),
                   ('tempo', '21', dict(dark=[.035, .045, .065], glow=[.14, .32, .46], band=(34, 58, 92, 170), line=(127, 216, 255, 235), ink=(207, 228, 246, 88), mark=beats, flat=.039, x0=633)),
-                  ('corvin', '22', dict(dark=[.03, .05, .045], glow=[.09, .4, .26], band=(20, 74, 54, 170), line=(47, 227, 140, 235), ink=(204, 244, 224, 88), mark=cards))]:
+                  ('ieum', '22', dict(dark=[.04, .055, .052], glow=[.3, .4, .37], band=(58, 66, 62, 170), line=(143, 232, 200, 235), ink=(214, 236, 228, 88), mark=doors)),
+                  ('corvin', '23', dict(dark=[.03, .05, .045], glow=[.09, .4, .26], band=(20, 74, 54, 170), line=(47, 227, 140, 235), ink=(204, 244, 224, 88), mark=cards))]:
     if not os.path.exists(f'{sys.argv[1]}/{cid}-얼굴.png'): continue
     man, face = [Image.open(f'{sys.argv[1]}/{cid}-{k}.png').convert('RGB') for k in ('전신', '얼굴')]
-    up = {'geumeum': 140, 'tempo': 170}.get(cid, 40); small = Image.fromarray(np.pad(np.asarray(face)[up:], ((0, up), (0, 0), (0, 0)), 'edge'))  # 작은 칸에서 턱이 잘리지 않게 올린다. 얼굴 칸은 위쪽 280줄만 쓰니 아래는 늘려 채운다
+    up = {'geumeum': 140, 'tempo': 170, 'ieum': 0}.get(cid, 40); small = Image.fromarray(np.pad(np.asarray(face)[up:], ((0, up), (0, 0), (0, 0)), 'edge'))  # 작은 칸에서 턱이 잘리지 않게 올린다. 얼굴 칸은 위쪽 280줄만 쓰니 아래는 늘려 채운다
     out(man.resize((398, 797), Image.LANCZOS), 'full-' + cid, 90); out(small.resize((300, 480), Image.LANCZOS), n, 90); card(cid, face, **a)
