@@ -1,7 +1,7 @@
 // ---- 거인 술래잡기: 괴물의 모형과 움직임, 할퀴기와 스킬, 화면 안내. 규칙은 rules.js의 "거인 술래잡기" 묶음(GT) ----
-// 괴물 번호: 1 거인, 2 작은 괴물. 코어에 물든 바윗덩어리가 살아난 모습이고, 거인은 등에 박힌 코어가 약점이다
-const GSPEED = [0, 140, 158], GREACH = [0, 125, 75], GSCALE = [1, 1.9, .86], GAB = [{}, { Q: ['돌진', 9], E: ['땅 울리기', 14] }, { Q: ['덮치기', 6] }]; // rules.js GT.V, GT.REACH와 같아야 한다 (test.js가 본다)
-const inGt = () => S?.qk?.k === 'gt', monOf = id => S?.qk?.mn?.[id] || 0, myMon = () => inGt() && S.my?.al ? monOf(myId) : 0, isBig = q => (q === me ? myMon() : q?.mon) === 1;
+// 괴물 번호: 1 거인, 2 작은 괴물, 3 클랜 보스전의 코어 거신(boss.js). 코어에 물든 바윗덩어리가 살아난 모습이고, 거인은 등에 박힌 코어가 약점이다
+const GSPEED = [0, 140, 158, 118], GREACH = [0, 125, 75, 150], GSCALE = [1, 1.9, .86, 2.9], GAB = [{}, { Q: ['돌진', 9], E: ['땅 울리기', 14] }, { Q: ['덮치기', 6] }]; // rules.js GT.V, GT.REACH와 같아야 한다 (test.js가 본다)
+const inGt = () => S?.qk?.k === 'gt', monOf = id => S?.qk?.mn?.[id] || 0, myMon = () => inGt() && S.my?.al ? monOf(myId) : 0, bigMon = m => m === 1 || m === 3, isBig = q => bigMon(q === me ? myMon() : q?.mon);
 const backHit = q => Math.cos(Math.atan2(me.y - q.y, me.x - q.x) - q.a) < -.25; // 거인의 등 쪽에서 맞혔는가. rules.js gtPart와 짝
 const hid = (a, b) => blocked(a, b) && (!isBig(b) || blocked(a, b, 40)) && (!isBig(a) || blocked(a, b, 0, 25)); // 키 큰 거인은 상자 위로 보이고, 상자 너머를 본다
 // ---- 모형 ----
@@ -20,12 +20,13 @@ function golemParts(mon, side, fine) { // 조각을 붙이는 도구와 재질
 }
 const gemGeo = new THREE.OctahedronGeometry(1, 0), clampGeo = new THREE.TorusGeometry(1, .16, 4, 9, 4.7);
 function golemArm(K, mon, s, up, el) { // 팔은 +x로 뻗는다. up 어깨, el 팔꿈치
-  const { rock, spike } = K;
-  if (mon === 1) {
+  const { rock, spike, add, m } = K;
+  if (bigMon(mon)) {
     rock('a', [.4, .6, s * .5], [8.2, 7.4, 7.4], up); rock('b', [.2, 3.2, s * 1.2], [5.6, 3, 5.2], up, [0, .4, 0]); spike('hot', [-1, 3.6, s * 2], .9, 4, up, [s * .5, 0, .5]); spike('hot', [1.2, 3.8, s * 1.4], .6, 2.6, up, [s * .3, 0, -.2]);
     rock('hot', [4.6, 0, 0], [3.6, 2.8, 2.8], up); rock('b', [5, .5, s * .4], [3.6, 3.8, 3.6], up);
     rock('hot', [0, 0, 0], [3, 3, 3], el); rock('a', [4.4, .3, 0], [8.4, 5.8, 5.6], el); rock('b', [4, 2.4, s * .8], [6, 2.4, 4], el, [0, .2, 0]); rock('hot', [8.4, 0, 0], [2, 3.4, 3.4], el); rock('a', [10.4, 0, 0], [4.8, 5, 5.6], el);
     for (const z of [-1.9, 0, 1.9]) { rock('b', [12.4, .6, z], [2.6, 2, 1.6], el); spike('d', [13.2, .4, z], .75, 3.6, el, [0, 0, -P2 - .35]); } spike('d', [10.6, -1, -s * 2.6], .8, 3.2, el, [0, 0, -P2 - .9]);
+    if (mon === 3) { for (const [x, l, r] of [[-1.6, 9, .5], [.8, 7, 0], [2.6, 5, -.4]]) add(gemGeo, m.core, [x, 4.6 + l * .3, s * 2.2], [1.1, l * .55, 1.1], up, [s * .5, 0, r]); for (const x of [2.6, 6.4]) add(clampGeo, m.s, [x, .2, 0], [3.9, 3.9, 6], el, [0, P2, x]); spike('s', [6, 3.4, s * .8], 1, 5.5, el, [0, 0, .7]); }
   } else {
     rock('a', [.2, .3, s * .3], [4.2, 3.8, 3.8], up); spike('hot', [-.4, 1.4, s * .8], .5, 2.6, up, [s * .5, 0, .5]); rock('b', [3.4, 0, 0], [5.4, 2.3, 2.3], up);
     rock('hot', [0, 0, 0], [1.9, 1.9, 1.9], el); rock('a', [3.2, .1, 0], [6.4, 2.9, 2.8], el); rock('b', [6.8, 0, 0], [2.6, 2.6, 3], el);
@@ -33,7 +34,7 @@ function golemArm(K, mon, s, up, el) { // 팔은 +x로 뻗는다. up 어깨, el 
   }
 }
 function golemRig(mon, side, fine) { // richModel과 같은 뼈대(몸, 상체, 다리 둘, 팔 둘)라서 걷기와 쓰러지기를 그대로 쓴다
-  const g = new THREE.Group(), u = g.userData, body = new THREE.Group(), ub = new THREE.Group(), K = golemParts(mon, side, fine), { rock, spike, add, m } = K, big = mon === 1; ub.position.y = 20; g.add(body); body.add(ub); u.legs = []; u.arms = [];
+  const g = new THREE.Group(), u = g.userData, body = new THREE.Group(), ub = new THREE.Group(), K = golemParts(mon, side, fine), { rock, spike, add, m } = K, big = bigMon(mon); ub.position.y = 20; g.add(body); body.add(ub); u.legs = []; u.arms = [];
   if (big) {
     rock('hot', [0, 19.6, 0], [5.4, 4.6, 6.6], body); rock('d', [0, 19.2, 0], [6.6, 4.2, 5.4], body); rock('a', [.6, 18.6, 0], [6.4, 4, 3.4], body);
     rock('hot', [0, 3.6, 0], [6.4, 7.4, 7.4], ub); rock('hot', [.2, 9.6, 0], [8.4, 8, 11.4], ub);
@@ -42,6 +43,10 @@ function golemRig(mon, side, fine) { // richModel과 같은 뼈대(몸, 상체, 
     add(clampGeo, m.s, [-5, 10, 0], [4.7, 4.7, 4.7], ub, [0, P2, .4]); for (const s of [-1, 1]) add(unitBox, m.s, [-4.4, 10, s * 4.4], [3, 1.3, 1.1], ub); // 코어를 붙잡고 있던 부러진 쇠고리
     const hd = new THREE.Group(); hd.position.set(4.6, 15.2, 0); ub.add(hd); rock('a', [0, .4, 0], [5.6, 5, 5.8], hd); rock('b', [1.5, 1.9, 0], [3.6, 2, 5.6], hd, [0, 0, -.2]); rock('hot', [.9, -1.6, 0], [3.4, 1.4, 3.8], hd); rock('d', [1.2, -2.7, 0], [4.8, 2, 5], hd);
     for (const s of [-1, 1]) { add(unitBox, m.core, [2.7, .6, s * 1.35], [.8, .65, 1.5], hd, [s * .35, 0, 0]); spike('d', [-.6, 2.2, s * 2.1], 1.1, 5.4, hd, [s * .75, 0, .45]); for (const z of [.6, 1.6]) spike('s', [3, -2.2, s * z], .32, 1.1, hd); }
+    if (mon === 3) { // 거신: 머리의 수정 관, 가슴의 쇠판, 등의 코어를 두 겹으로 감싼 고리
+      for (const [a, l] of [[-.9, 5], [-.45, 7], [0, 9], [.45, 7], [.9, 5]]) add(gemGeo, m.core, [-1.4, 3 + l * .42, Math.sin(a) * 3.6], [.9, l * .55, .9], hd, [a * .7, 0, .28]);
+      for (const s of [-1, 1]) { add(unitBox, m.s, [5.9, 10.4, s * 2.7], [.9, 5.4, 4.4], ub, [0, -s * .3, -.12]); add(unitBox, m.core, [6.4, 10.6, s * 2.6], [.5, .8, 3], ub, [s * .5, -s * .3, 0]); }
+      add(gemGeo, m.core, [6.5, 7, 0], [1, 1.9, 1.2], ub); add(clampGeo, m.s, [-6.6, 10, 0], [6.6, 6.6, 5], ub, [0, P2, 2.6]); for (let i = 0; i < 4; i++) add(gemGeo, m.hot, [-4.4, 12 + i * 1.5, (i - 1.5) * 3.4], [.9, 3.4 - i % 2, .9], ub, [(i - 1.5) * .35, 0, .75]); }
   } else {
     rock('hot', [0, 19.6, 0], [3.4, 3, 4], body); rock('d', [0, 19.4, 0], [4.2, 2.6, 3.4], body);
     rock('hot', [.2, 4.6, 0], [3.8, 7.6, 4.2], ub); rock('b', [1.3, 2.6, 0], [2.8, 3, 3.8], ub); rock('hot', [.6, 9, 0], [5, 5, 6.4], ub);
@@ -61,7 +66,7 @@ function golemRig(mon, side, fine) { // richModel과 같은 뼈대(몸, 상체, 
 }
 // 걷기 자세(animModel) 위에 괴물의 팔과 구부정한 등을 얹는다. q.clawT 할퀸 때, q.gsT 땅을 울리기 시작한 때, q.gdT 돌진한 때
 function monAnim(u, q, now) {
-  const big = q.mon === 1, ms = big ? 620 : 320, hitAt = big ? .48 : .32, c = win(now, q.clawT, ms), st = win(now, q.gsT, 1250), dash = win(now, q.gdT, 520), up = win(now, q.bornT, 1500), wave = Math.sin((u.ph || 0) * TAU) * Math.min(1, (q.spd || 0) / 90), odd = (q.clawN || 0) % 2;
+  const big = bigMon(q.mon), ms = big ? 620 : 320, hitAt = big ? .48 : .32, c = win(now, q.clawT, ms), st = win(now, q.gsT, 1250), dash = win(now, q.gdT, 520), up = win(now, q.bornT, 1500), wave = Math.sin((u.ph || 0) * TAU) * Math.min(1, (q.spd || 0) / 90), odd = (q.clawN || 0) % 2;
   u.gun.visible = false; u.ub.rotation.z -= (big ? .16 : .42) + (dash < 0 ? 0 : .3 * Math.sin(Math.PI * dash));
   u.arms.forEach((a, i) => { const s = i ? 1 : -1, e = a.userData.el; let z = (big ? -1.15 : -.75) + s * wave * .5 + Math.sin(now / 700 + i) * .03, el = big ? .5 : .75, y = s * (big ? .12 : .2);
     if (c >= 0 && (big ? 1 : i === odd)) { const k = c < hitAt ? ease(c / hitAt) : 1 - ease((c - hitAt) / (1 - hitAt)); z = mixN(z, c < hitAt ? 2.1 : -.1, k); el = mixN(el, .15, k); y = mixN(y, big ? -s * .1 : -s * .35, k); } // 들었다가 내려친다
@@ -69,6 +74,7 @@ function monAnim(u, q, now) {
     if (dash >= 0) z = mixN(z, -2.4, Math.sin(Math.PI * dash));
     if (up >= 0) { const k = Math.sin(Math.PI * up); z = mixN(z, .3, k); y = mixN(y, s * 1.1, k); }
     a.rotation.set(0, y, z); e.rotation.z = el; });
+  if (q.mon === 3) bossPose(u, q, now);
 }
 const roofOf = (x, y, z) => M.boxes ? M.ceil(x, y, z) - z : 1e9;
 function monPose(g, q, now) { // 크기: 거인은 솟아나며 커지고, 천장이 낮은 곳에서는 몸을 낮춘다
@@ -77,7 +83,8 @@ function monPose(g, q, now) { // 크기: 거인은 솟아나며 커지고, 천�
 }
 const golemKits = {}; let gtWarmN = 0;
 const golemKit = (mon, side) => golemKits[mon + '' + side] ||= bakeRig(fine => golemRig(mon, side, fine), side, DYE);
-function gtWarm() { // 준비 시간에 네 벌(거인과 작은 괴물, 우리 편과 상대)과 내 팔을 미리 굽는다
+function gtWarm() { if (inBs()) { if (golemKits[31] || golemKits[30]) return golemKits[20] ? false : !!golemKit(2, 0); return !!golemKit(3, hue(1)); } // 보스전은 거신과 작은 골렘만
+  // 준비 시간에 네 벌(거인과 작은 괴물, 우리 편과 상대)과 내 팔을 미리 굽는다
   if (!inGt() || gtWarmN > 5) return false; const n = gtWarmN++; if (n < 4) golemKit(1 + (n >> 1), n & 1); else gtArms(n - 3); return true;
 }
 // ---- 내 눈에 보이는 두 팔 ----
@@ -112,9 +119,10 @@ function gtStep(q) { // 거인의 발걸음: 멀리서도 들리고, 가까우�
 }
 function gtSeen([what, id, x, y, a], now) { // 서버가 알린 일
   const q = id === myId ? me : others.get(id), o = S.roster.find(o => o.id === id), p = { x, y }, mine = id === myId, name = o?.n || '누군가', near = Math.max(0, 1 - dist(me, p) / 900), z = (q?.z || 0) - fl0(x, y);
-  if (what === 'claw') { if (q) { q.clawT = now; q.clawN = (q.clawN || 0) + 1; q.shotT = 0; } at(o && monOf(id) === 1 ? 'gclaw' : 'knife', p, 900, 1); if (S.my?.al && !monOf(myId)) lastShot = { x, y, t: now }; return; }
+  if (what === 'claw') { if (q) { q.clawT = now; q.clawN = (q.clawN || 0) + 1; q.shotT = 0; } at(o && bigMon(monOf(id)) ? 'gclaw' : 'knife', p, 900, 1); if (S.my?.al && !monOf(myId)) lastShot = { x, y, t: now }; return; }
   if (what === 'stomp') { if (q) q.gsT = now; at('groar', p, 1500, .9, { rate: 1.25 }); return; }
   if (what === 'dash' || what === 'leap') { if (q) q.gdT = now; at(what === 'dash' ? 'groar' : 'gclaw', p, 1300, .9, { rate: 1.45 }); emit('puff', 12, { x, y, h: z + 4, r: 12, v: 90, up: [5, 40], life: [.35, .7], s: [8, 24], c: ['#8c8578', '#b5ab98'], a: .5, dr: 3 }); return; }
+  if (inBs()) { if (q) q.bornT = now; emit('rock', 14, { x, y, h: z + 4, r: 12, v: 120, up: [90, 210], life: [.6, 1.2], s: [5, 3], c: ['#474b57', '#5d626f'], g: 460, spin: 8 }); at('groar', p, 900, .4, { rate: 1.9 }); return; }
   const big = what === 'up', C = monOf(myId) || mine ? ['#4fc3ff', '#c4f0ff'] : ['#ff7a33', '#ffd08a']; if (q) q.bornT = now;
   emit('rock', big ? 40 : 16, { x, y, h: z + 4, r: big ? 26 : 12, v: big ? 210 : 120, up: [90, big ? 330 : 210], life: [.6, 1.3], s: [big ? 9 : 5, 3], c: ['#474b57', '#5d626f', '#262931'], g: 460, spin: 8 }); emit('puff', big ? 26 : 12, { x, y, h: z + 5, r: 20, v: 150, up: [8, 70], life: [.6, 1.3], s: [14, 46], c: ['#6e6a66', '#938c82'], a: .6, dr: 3 }); emit('glow', big ? 22 : 10, { x, y, h: z + 14, r: 12, v: 120, up: [40, 200], life: [.4, .9], s: [9, 2], c: C });
   if (big) { play('groar', .35 + .65 * near); shake = Math.max(shake, mine ? .5 : near); if (mine) gtSay('거인이 되었습니다!', '사람을 모두 잡으세요. 등에 있는 코어를 맞으면 크게 다칩니다', 1); else gtSay(`${name} 님이 거인이 되었습니다`, '도망치면서 등에 있는 코어를 쏘세요', 0); }

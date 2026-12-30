@@ -549,9 +549,17 @@ const RANGE = { name: '연습장', W: 1500, H: 1260, atk: [200, 300], def: [1100
     [840, 760, 20, 300], [560, 1080, 75, 75], [980, 1100, 60, 60], [660, 700, 110, 60]], // 마당: 벽 너머 스킬을 써 볼 얇은 벽과 엄폐물
   plats: [[1230, 720, 170, 160, 48], [1110, 760, 120, 80, 48, 'e'], [640, 850, 60, 60, 22]] }; // 2층 단과 계단, 뛰어오르는 상자
 mkRoom(RANGE, 1160, 1000, 220, 150, [['w', 40, 70], ['n', 70, 80]], [['w', 115, 25]]);
+// 클랜 보스전의 경기장: 넓은 여덟모 마당에 기둥 넷. 이름(MAPS.arena)으로만 찾아지고 맵 목록에는 안 나온다. rules.js의 BS_PADS(발판)가 기둥과 안 겹쳐야 한다(test.js)
+const ARENA = { name: '코어 심장부', W: 1200, H: 1200, atk: [140, 529], def: [600, 600], tp: [],
+  sites: [{ n: 'A', x: 580, y: 560, w: 40, h: 40 }, { n: 'B', x: 580, y: 600, w: 40, h: 40 }], // 규칙이 거점 둘을 찾는다. 화면에는 안 그린다
+  walls: [[0, 0, 1200, 60], [0, 1140, 1200, 60], [0, 0, 60, 1200], [1140, 0, 60, 1200],
+    ...[[0, 0], [1, 0], [0, 1], [1, 1]].flatMap(([a, b]) => [[230, 60], [150, 90], [75, 75]].map(([w, h], i) => { const y = 60 + [0, 60, 150][i]; return [a ? 1140 - w : 60, b ? 1200 - y - h : y, w, h]; })), // 네 모서리를 계단처럼 깎는다
+    ...[[390, 390], [750, 390], [390, 750], [750, 750]].map(([x, y]) => [x, y, 60, 60])],
+  plats: [[260, 590, 70, 24, 22], [870, 590, 70, 24, 22]] };
+Object.defineProperty(MAPS, 'arena', { value: ARENA });
 // 맵 크기: 위 좌표는 원래 크기로 적혀 있고, 여기서 전부 1.3배로 키운다 (10명이 뛰기에 넉넉하게). rules.js의 시작 위치도 같은 배율.
 const big = v => Math.round(v * 13 / 10);
-for (const m of [...Object.values(MAPS), RANGE]) {
+for (const m of [...Object.values(MAPS), RANGE, ARENA]) {
   m.W = big(m.W); m.H = big(m.H); m.atk = m.atk.map(big); m.def = m.def.map(big);
   m.walls = m.walls.map(r => r.map(big)); m.plats = m.plats.map(([x, y, w, h, top, dir]) => [big(x), big(y), big(w), big(h), top, dir]);
   for (const st of m.sites) for (const k of ['x', 'y', 'w', 'h']) st[k] = big(st[k]);
@@ -581,7 +589,7 @@ function trainAt(m, ms) {
 const flyAt = ([x, y, x2, y2], u) => [x + (x2 - x) * u, y + (y2 - y) * u, 185 * 4 * u * (1 - u)]; // 대포로 나는 길: 시작, 끝, 0~1. 건물 지붕(담 100) 위로 넘어간다
 // 높낮이. plats = [x, y, 가로, 세로, 높이, 방향]: 위에 올라설 수 있는 단. 방향(e/w/s/n)이 있으면 그쪽으로 갈수록 높아지는 계단.
 // 낮은 상자(22)는 점프로 올라가고, 2층(48)은 계단으로만 올라간다. 건물 1층 안은 막혀 있다.
-for (const m of [...Object.values(MAPS), RANGE]) {
+for (const m of [...Object.values(MAPS), RANGE, ARENA]) {
   m.ref = 0; // 층이 있는 맵에서 높이를 말하지 않고 바닥을 물으면 이 높이에 선 것으로 본다 (화면만 바꾼다. 규칙은 늘 높이를 넘긴다)
   m.ground = (x, y) => { // 땅에서 솟은 단과 계단의 높이
     let z = 0;
@@ -666,7 +674,7 @@ function ropeNear(m, x, y, z, far = 45) { // 가장 가까운 로프 [번호, �
 }
 // 유스티아의 법정: 맵에서 멀리 떨어진 24m 네모 방. 둘은 양쪽 문에서 마주 보고 시작하고, 기둥 넷은 어느 쪽에서 보아도 똑같다
 const COURT = { R: 240, GATE: 200, P: 105, at: i => [-6000, i * 1200], walls: (x, y) => [[x - 280, y - 280, 560, 40], [x - 280, y + 240, 560, 40], [x - 280, y - 240, 40, 480], [x + 240, y - 240, 40, 480], ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [x + a * COURT.P - 24, y + b * COURT.P * .7 - 24, 48, 48])] };
-for (const m of [...Object.values(MAPS), RANGE]) Object.assign(m, { court: COURT, rayBox, smokeCut, cutWalls, knockAt, holeAt, ropeAt, ropeNear, trainAt, trainRun, flyAt, FLY, GUN_CD, TRAIN_V, TRAIN_WARN });
+for (const m of [...Object.values(MAPS), RANGE, ARENA]) Object.assign(m, { court: COURT, rayBox, smokeCut, cutWalls, knockAt, holeAt, ropeAt, ropeNear, trainAt, trainRun, flyAt, FLY, GUN_CD, TRAIN_V, TRAIN_WARN });
 // MAPS-END
 for (const m of Object.values(MAPS)) if (m.from <= [0, 0, S2AT, S3AT, S4AT, S5AT][SN]) m.from = 0; // 미리 보기(?season=2)에서는 그 시즌의 맵도 연다
 const openMaps = () => Object.entries(MAPS).filter(([, m]) => !(m.from > Date.now())); // 시즌 맵은 from(여는 때) 전에는 화면에도 서버(rules.js mapIds)에도 없다
