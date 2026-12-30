@@ -110,7 +110,8 @@ window.cardBook = (ids, name, guns = [], maps = []) => { // guns와 maps: [[열�
   // 시즌 패스에서 받는 것(pass): 받으면 산 것처럼 bag.cs에 적힌다. 번호는 pass.js의 보상표와 같다
   [['깨어난 코어', 'awake', 3, 'spark', 5], ['서른한 번째 신호', 'signal', 4, 'snow', 13]].forEach(([n, a, t, p, w], i) => { CARDS[311 + i] = { n, a, t, p, b: 'on', pass: 1, how: `시즌 1 패스 ${w}승` }; });
   [['정전을 본 사람', 2, 3], ['3초를 세는 사람', 3, 9]].forEach(([n, t, w], i) => { TITLES[921 + i] = { n, t, pass: 1, how: `시즌 1 패스 ${w}승`, gr: 'pass' }; });
-  TITLES[925] = { n: '3초를 되찾은 사람', t: 3, how: '시즌 1 스토리 모드 6화까지 깨기', now: st => [1, 2, 3, 4, 5, 6].filter(i => st.n?.['st' + i]).length, goal: 6, gr: 'win' }; // 스토리 모드(story.js)가 bag.n에 st1~st6을 적는다
+  TITLES[925] = { n: '3초를 되찾은 사람', t: 3, how: '시즌 1 스토리 모드 6화까지 깨기', now: st => [1, 2, 3, 4, 5, 6].filter(i => st.n?.['st' + i]).length, goal: 6, gr: 'win' }; // 스토리 모드(story.js)가 bag.n에 st1~st12를 적는다
+  TITLES[963] = { n: '셋을 세지 못한 사람', t: 3, from, how: '시즌 2 스토리 모드 6화까지 깨기', now: st => [7, 8, 9, 10, 11, 12].filter(i => st.n?.['st' + i]).length, goal: 6, gr: 'win' };
   CARDS[313] = { n: '켜진 창문', a: 'window', t: 4, p: 'spark', b: 'on', pass: 1, from, how: '시즌 2 패스 5승' };
   [['문 앞에 선 사람', 2, 1], ['거꾸로 걷는 사람', 3, 4]].forEach(([n, t, w], i) => { TITLES[923 + i] = { n, t, pass: 1, from, how: `시즌 2 패스 ${w}승`, gr: 'pass' }; });
   [['끝나지 않는 저녁', 'dusk', 3, 'snow', 3], ['백 년 만의 아침', 'dawn', 4, 'spark', 5]].forEach(([n, a, t, p, w], i) => { CARDS[314 + i] = { n, a, t, p, b: 'on', pass: 1, from: from3, how: `시즌 3 패스 ${w}승` }; });

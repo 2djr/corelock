@@ -6,7 +6,7 @@ const quick = () => synced && me.fn != null && pend.length < SENT_MAX && !ADMIN 
 // 연습판: 규칙(rules.js)이 페이지 안에 들어 있으면 서버 없이 이 브라우저에서 혼자 돌린다
 const local = typeof step === 'function' && { s: newRoom() };
 const LAB = local && /[?&]lab=1/.test(location.search); // 캐릭터 연습장 (파일 끝쪽의 labTick)
-const SAGA = local && +(/[?&]story=([1-6])\b/.exec(location.search)?.[1] || 0); let saga = null; // 스토리 모드의 화 번호와 진행기(story.js). 튜토리얼과 연습장처럼 기록과 보상에서 빠진다
+const SAGA = local && +(/[?&]story=([1-9]|1[0-2])\b/.exec(location.search)?.[1] || 0); let saga = null; // 스토리 모드의 화 번호와 진행기(story.js). 튜토리얼과 연습장처럼 기록과 보상에서 빠진다
 // 구글 Apps Script 버전: 웹 앱 안에서 열리면 WebSocket 대신 google.script.run으로 Code.gs의 sync()를 부른다 (훨씬 느림)
 const gs = typeof google !== 'undefined' && google.script, GASURL = '__GAS_URL__';
 const nav = q => { if (gs) window.open(GASURL + q, '_top'); else location.search = q; }; // 주소 뒤 ?값을 바꿔 다시 열기

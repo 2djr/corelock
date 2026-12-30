@@ -207,7 +207,7 @@ function lay(I) {
   } });
   I.wind(24, 4, .04, 1200); I.wind(49.6, 4, .05, 1200);
 }
-window.seasonNext = {
+window.season2 = window.seasonNext = { // season2: 시즌이 지나도 스토리 모드가 찾는다
   n: '시즌 2', name: '거꾸로 선 도시', end: '2027-01-04', key: 'season2', own: 'art/season2-', pics: ['key', 'newyear', 'carousel', 'dinner', 'sea', 'door', 'window', 'dawn'], names: { dawn: '0번' }, ink: INK, last: '시즌 2 끝. 불을 켠 사람은 누구일까요?',
   about: '새해를 세던 밤, 사라졌던 3초가 돌아왔습니다. 그리고 하늘에 도시 하나가 거꾸로 매달렸습니다. 백 년 전에 시간이 멈춘 도시입니다. 그런데 새해 단체 사진에 찍힌 사람은 서른 명이 아니라 서른한 명이었습니다. 누군가는 처음부터 알고 있었고, 아직 말하지 않았습니다.',
   map: { depot: '0번 총이 사라진 창고', cross: '새해 3초가 멈췄던 거리', garden: '찢어진 첫 장이 나온 곳', harbor: '탑 끝이 바다에 닿을 듯한 곳', mill: '끊긴 발소리가 천장에 남은 곳', park: '백 년 전 노래가 흐르는 곳', summit: '하늘의 문이 열린 곳', tower: '하늘의 도시가 처음 땅에 닿은 곳', yard: '두 반이 하늘을 보며 줄을 선 운동장' },
