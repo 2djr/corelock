@@ -30,7 +30,7 @@ function pgStore(url) {
     swapBag: async (id, was, bag) => (await q('UPDATE accounts SET bag = $3 WHERE id = $1 AND bag = $2::jsonb', [id, JSON.stringify(was), bag])).rowCount > 0, // 읽은 뒤에 다른 일이 바꿨으면 바꾸지 않는다
     addStat: r => q(`INSERT INTO stats (id, ch, nm, ${COLS}) VALUES ($1, $2, $3, ${COLS.map((c, i) => '$' + (i + 4))}) ON CONFLICT (id, ch) DO UPDATE SET nm = excluded.nm, at = now(), ${COLS.map(c => `${c} = stats.${c} + excluded.${c}`)}`, [r.id, r.ch, r.nm, ...COLS.map(c => r[c])]),
     addSide: (map, day, bot, a, d) => q('INSERT INTO sides (map, day, bot, atk, def) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (map, day, bot) DO UPDATE SET atk = sides.atk + excluded.atk, def = sides.def + excluded.def', [map, day, bot, a, d]),
-    sides: async from => (await q('SELECT map, bot, sum(atk)::int AS atk, sum(def)::int AS def FROM sides WHERE day >= $1 GROUP BY map, bot', [from])).rows,
+    sides: async from => (await q('SELECT map, sum(atk)::int AS atk, sum(def)::int AS def FROM sides WHERE day >= $1 AND NOT bot GROUP BY map', [from])).rows,
     addDuels: rows => q('INSERT INTO duels (win, lose, n) SELECT * FROM unnest($1::text[], $2::text[], $3::int[]) ON CONFLICT (win, lose) DO UPDATE SET n = duels.n + excluded.n', [0, 1, 2].map(i => rows.map(r => r[i]))),
     duels: async ids => (await q('SELECT win, lose, n FROM duels WHERE win = ANY($1) AND lose = ANY($1)', [ids])).rows,
     stats: async id => (await q(`SELECT ch, ${COLS} FROM stats WHERE id = $1`, [id])).rows,
@@ -54,7 +54,7 @@ function cleanBag(b) {
   const cs = {}, card = k => Number.isInteger(k) && k > 0 && k < 1000 ? k : 1; for (const k of Object.keys(obj(b.cs)).slice(0, 500)) if (/^[ct]\d{1,3}$/.test(k)) cs[k] = 1; // 카드와 칭호
   const n = {}; for (const [k, v] of Object.entries(obj(b.n)).slice(0, 300)) if (/^[a-z][a-z0-9]{0,3}(_[a-z]{1,12})?$/.test(k) && v > 0) n[k] = Math.min(1e9, Math.floor(v)); // 도전 과제에서 센 것
   const cnt = (o, max) => Object.fromEntries(Object.entries(obj(o)).filter(([k, v]) => /^\d$/.test(k) && Number.isInteger(v) && v > 0 && v <= max)), dr = Number.isInteger(b.dr) && b.dr > 0 ? b.dr : 0;
-  const got = { c: Math.min(1e7, Math.max(0, Math.floor(+b.c) || 0)), own, eq }; S.takeBack(got); // 없앤 스킨은 코어로 바뀐다
+  const got = { c: Math.min(1e7, Math.max(0, Math.floor(+b.c) || 0)), own, ch, eq }; S.takeBack(got); // 없앤 스킨은 코어로 바뀐다
   return { c: Math.min(1e7, got.c), own, ch, eq, cs, n, cd: card(b.cd), tt: card(b.tt), last: typeof b.last === 'string' ? b.last.slice(0, 40) : Number.isFinite(b.last) ? b.last : 0, v: b.v === 1 ? 1 : 0, so: Array.isArray(b.so) ? b.so : [0, 0, 0], fu: Math.min(S.FREE_DRAWS + dr, Math.max(0, Math.floor(+b.fu) || 0)), tk: Number.isInteger(b.tk) ? b.tk : 0, dr, pk: Number.isInteger(b.pk) && b.pk > 0 ? b.pk : 0, tg: cnt(b.tg, 999), sp: cnt(b.sp, 32767), nw: (Array.isArray(b.nw) ? b.nw : []).filter(t => typeof t === 'string').slice(0, 100).map(t => t.slice(0, 40)), wn: [...new Set(Array.isArray(b.wn) ? b.wn : [])].filter(k => typeof k === 'string' && /^\d{1,2}[a-z]{1,12}$/.test(k)).slice(0, 100), ds: Array.isArray(b.ds) ? b.ds.slice(0, 9) : [], my: S.myClean(b.my) };
 }
 // 화면이 들고 온 것을 받는 때는 두 번뿐이다: 새 아이디에 로그인 전에 모은 것을 옮길 때, 이 업데이트 전에 못 올린 것을 계정에 한 번 올릴 때. 잃는 것이 없고 값어치가 BRING 안에서 늘 때만 받는다
@@ -85,7 +85,7 @@ function accounts(store, live, clock = Date.now) { // clock: 시즌 패스가 �
   async function gear(id, b) { const st = S.stat(await store.stats(id)); return { own: b.own, ch: b.ch, no: S.lack(b, st), co: b.c }; }
   async function change(id, f, put = store.swapBag) { // 계정의 bag을 바꾸는 단 하나의 길: 읽고, f가 고치고, 그사이 아무도 안 바꿨을 때만 적는다. f가 false를 주면 그대로 둔다. put: 다른 표도 같은 저장에서 함께 바꿀 때(선물)
     for (let n = 0; n < 20; n++) {
-      const was = (await store.byId(id)).bag, b = cleanBag(was), off = f(b) === false; if (off && Object.keys(b.own).length === Object.keys(obj(was.own)).length) return b; // 없앤 스킨을 돌려준 것은 f가 할 일이 없어도 적는다
+      const was = (await store.byId(id)).bag, b = cleanBag(was), off = f(b) === false; if (off && ['own', 'ch'].every(k => Object.keys(b[k]).length === Object.keys(obj(was[k])).length)) return b; // 없앤 스킨과 기본이 된 캐릭터를 돌려준 것은 f가 할 일이 없어도 적는다
       if (await (off ? store.swapBag : put)(id, was, b)) { if (live) try { live.gear(id, await gear(id, b)); } catch (e) { console.error('가진 것 알리기 실패:', e.message); } return b; }
     }
     throw refuse(503, '지금은 처리하지 못했습니다. 잠시 뒤 다시 해 주세요.');
