@@ -1112,7 +1112,7 @@ function ungrip(s, m, now) { DEBUFF.forEach(function (k) { if (k !== 'jammed' ||
 function stuckMate(o) { return living(o.s).some(function (m) { return m.t === o.p.t && near(m, o.p.x, o.p.y, GRAB_R) && DEBUFF.some(function (k) { return k !== 'jammed' && m[k] > o.now; }); }); }
 function rollCall(s, by, q, now) { if (by && by.t !== q.t && (s.roll || []).some(function (o) { return o.t === q.t && o.end > now; })) { kitMark(by, q.t, now + ROLL_SEEN); for (var k in s.pl) if (s.pl[k] === by) haruNews(s, 'roll', by.z || 0, [k, q.t]); } } // 점호: 빈자리를 만든 사람이 드러난다
 // ---- 단 ---- 상태는 모두 s.tools에 둔다(상태 비트가 꽉 찼다): dan0 베는 중, dan1 허공의 칼자국, dan3 한 칼
-var PARRY_MS = 1500, PARRY_COS = .4, SLIT_MS = 15000, SLIT_R = 50, SLIT_ARM = 400, SLIT_DMG = 40, ONE_FAR = 1200, ONE_W = 26, ONE_WARN = 1000, ONE_CUT = 1500, ONE_DMG = 600, ONE_BIG = 90; // index.html과 같다. ONE_CUT: 칼을 꽂는 때(그은 선이 보인 뒤부터). ONE_DMG: 방탄복 50에 피해 절반이 두 겹이어도 한 번에 쓰러진다. ONE_BIG: 거인에게는
+var PARRY_MS = 1500, PARRY_COS = .4, SLIT_MS = 15000, SLIT_R = 50, SLIT_ARM = 400, SLIT_DMG = 40, ONE_FAR = 1200, ONE_W = 26, ONE_WARN = 1200, ONE_CUT = 1700, ONE_DMG = 600, ONE_BIG = 90; // index.html과 같다. ONE_CUT: 칼을 꽂는 때(그은 선이 보인 뒤부터). ONE_DMG: 방탄복 50에 피해 절반이 두 겹이어도 한 번에 쓰러진다. ONE_BIG: 거인에게는
 function toolOf(s, id, key, now) { return (s.tools || []).filter(function (z) { return z.key === key && z.by === id && z.end > now; })[0]; }
 function idOf(s, p) { for (var k in s.pl) if (s.pl[k] === p) return k; }
 function parryOf(s, q, by, now) { // 총알 베기: 바라보는 쪽에서 날아온 총알만 벤다. 옆과 뒤, 칼과 스킬은 못 막는다
