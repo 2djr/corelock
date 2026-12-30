@@ -1686,11 +1686,11 @@ console.log('규칙 점검 통과');
 
 (async () => { // 맵 승률은 관리자만 본다
   const got = [], ids = { b: 'boss1', k: 'kim01' }, crypto = require('crypto'), sha = t => crypto.createHash('sha256').update(t).digest('hex');
-  const pg = process.env.TEST_DATABASE_URL && require('./accounts').pgStore(process.env.TEST_DATABASE_URL), mem = { addSide: async (...a) => { got.push(a); }, sides: async from => [{ map: 'mill', bot: false, atk: got.filter(g => g[1] >= from && g[3]).length, def: got.filter(g => g[1] >= from && g[4]).length }] };
+  const pg = process.env.TEST_DATABASE_URL && require('./accounts').pgStore(process.env.TEST_DATABASE_URL), mem = { addSide: async (...a) => { got.push(a); }, sides: async from => [{ map: 'mill', atk: got.filter(g => g[1] >= from && !g[2] && g[3]).length, def: got.filter(g => g[1] >= from && !g[2] && g[4]).length }] };
   const api = require('./accounts').accounts({ ...(pg || mem), byTok: async h => { const k = Object.keys(ids).find(k => sha(k) === h); return k && { id: ids[k] }; }, stats: async () => [], rankOf: async () => null }, { boss: 'boss1', each() {}, all: () => new Map() });
   if (pg) await (async () => { const p = new (require('pg').Pool)({ connectionString: process.env.TEST_DATABASE_URL }); await p.query('DROP TABLE IF EXISTS sides'); await p.end(); })();
-  for (const atk of [true, true, false]) await api.addSide({ map: 'mill', atk, bot: false });
-  assert.deepStrictEqual((await api.sides({ tok: 'b' })).rows, [{ map: 'mill', bot: false, atk: 2, def: 1 }]); assert(!((await api.sides({ tok: 'b', from: '2099-01-01' })).rows[0]?.atk));
+  for (const atk of [true, true, false]) await api.addSide({ map: 'mill', atk, bot: false }); await api.addSide({ map: 'mill', atk: true, bot: true }); // AI가 섞인 라운드는 안 보인다
+  assert.deepStrictEqual((await api.sides({ tok: 'b' })).rows, [{ map: 'mill', atk: 2, def: 1 }]); assert(!((await api.sides({ tok: 'b', from: '2099-01-01' })).rows[0]?.atk));
   for (const tok of ['k', 'x', undefined]) await assert.rejects(api.sides({ tok }), e => e.code === (tok === 'k' ? 403 : 401)); assert.strictEqual((await api.stats({ tok: 'b' })).boss, true); assert(!JSON.stringify(await api.stats({ tok: 'k' })).includes('boss'));
   if (pg) { // 라이벌: 상대 전적이 쌓이고, 물어본 사람들끼리의 것만 준다
     const p = new (require('pg').Pool)({ connectionString: process.env.TEST_DATABASE_URL }); await p.query('DELETE FROM duels'); await p.end(); await api.addDuels([]);
