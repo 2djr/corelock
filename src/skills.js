@@ -24,7 +24,7 @@ function wallAhead(len, d, fake) {
 }
 function fortress() {
   const x = Math.round(me.x), y = Math.round(me.y);
-  for (const r of [[x - 70, y - 70, 140, 16], [x - 70, y + 54, 140, 16], [x - 70, y - 70, 16, 140], [x + 54, y - 70, 16, 140]]) wallRect(r, 8);
+  for (const r of [[x - 70, y - 70, 140, 16], [x - 70, y + 54, 140, 16], [x - 70, y - 70, 16, 140], [x + 54, y - 70, 16, 140]]) wallRect(r, 7);
 }
 function pickMate(range) { // 조준선에 가장 가까운 팀원 (수호 고리, 치유 광선, 생명 나눔)
   let best = null, bo = 0.5;
