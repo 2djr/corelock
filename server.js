@@ -158,7 +158,7 @@ function gather(r, ws, out) { // 새 서버: 준비 시간이 되면 옛 화면�
   const w = r.wait; if (!w) return; if (ws.ver === VER) w.back.add(out.id);
   const late = Object.keys(s.pl).filter(k => !s.pl[k].bot && s.pl[k].t != null && !w.back.has(k));
   if (!late.length || now > w.till || s.ph !== 'prep') { r.wait = null; return; }
-  s.end = now + rules.PREP + (s.rd ? 0 : rules.LINE); for (const k of late) s.pl[k].seen = now; out.up = late.length;
+  s.end = now + rules.prepMs(s); for (const k of late) s.pl[k].seen = now; out.up = late.length;
 }
 process.on('SIGTERM', move);
 server.listen(process.env.PORT || 3000, () => console.log('http://localhost:' + (process.env.PORT || 3000)));
