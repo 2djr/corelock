@@ -14,7 +14,8 @@ const danStow = m => { m.position.set(-5.2, 15.5, 6.6); m.rotation.set(Math.PI +
 function danWear(u, ub) { const m = u.blade = new THREE.Mesh(danBlade(), heldMaterial); ub.add(m); danStow(m); }
 const STEEL = '#ffe9e6', GASH = '#ff4a55', toolAge = o => (o[5] + (S.pz ? 0 : performance.now() - leftAt)) / 1000, toolBy = (key, id) => (S?.tools || []).find(o => o[3] === key && o[10] === id);
 const danHand = new THREE.Group(), DAN_EYE = .36, danCuts = {}, slip = { t: -1e9, x: 0, y: 0 }; danHand.visible = false; camera.add(danHand); // danCuts: 칼자국을 그은 때(짧은 베기 동작), slip: 순식간에 옮긴 자리를 눈이 따라가는 길
-const oneCut = () => { const o = toolBy('dan3', myId); return !!o && toolAge(o) < 1.5; }; // 한 칼을 긋는 동안은 걸을 수 없다
+const ONE_AT = 1.2, ONE_END = 1.7; // 한 칼이 나가는 때와 칼을 꽂는 때(초). rules.js의 ONE_WARN, ONE_CUT과 같다
+const oneCut = () => { const o = toolBy('dan3', myId); return !!o && toolAge(o) < ONE_END; }; // 한 칼을 긋는 동안은 걸을 수 없다
 function cutRun() { // 벽, 방벽, 단에 닿을 때까지 곧게 달릴 수 있는 거리. rules.js의 rush와 같은 셈
   let z = M.floor(me.x, me.y, me.z), d = 0; const rs = solids(z), c = Math.cos(yaw), n = Math.sin(yaw);
   for (let k = 10; k <= 1200; k += 10) { const x = me.x + c * k, y = me.y + n * k, f = M.floor(x, y, z); if (rs.some(r => circRect(x, y, 15, r)) || PITS.some(r => circRect(x, y, 15, r)) || Math.abs(f - z) > 12 || M.top(x, y, z) > z + 12) break; z = f; d = k; }
@@ -42,9 +43,9 @@ function bladeAct(id, now) { // 지금 칼을 뽑아 든 동작 [종류, 지난 
 }
 function bladePose(k, t, fp) { // [x, 높이, z, 돌림 x, y, z]. fp는 내 눈앞(카메라 기준)
   const at = (a, b, u) => { const e = sstep(0, 1, u); return a.map((v, i) => v + (b[i] - v) * e); }, s = Math.sin(t * 12.5);
-  if (fp) { if (k === 'cut') return [s * 1.7, -2.7 + .5 * Math.abs(s), -8, -.35, 0, -s * 1.15]; if (k === 'slit') return at([-2.6, -3, -8, -.5, 0, .9], [2.4, -2.2, -8, -.7, 0, -1.7], t / .16); const back = [3.1, -3.1 + .04 * Math.sin(t * 60), -7.4, .25, .5, -1.15], cut = [-2.2, -2.1, -8, -.3, 0, 1.45], plant = [1.7, -.1, -9, -.12, .3, Math.PI - .12]; return t < 1 ? at([2, -6, -7, 0, 0, -.2], back, t / .3) : t < 1.5 ? at(back, cut, (t - 1) / .1) : at([1.7, 2.6, -9, -.12, .3, Math.PI - .12], plant, (t - 1.5) / .07); }
+  if (fp) { if (k === 'cut') return [s * 1.7, -2.7 + .5 * Math.abs(s), -8, -.35, 0, -s * 1.15]; if (k === 'slit') return at([-2.6, -3, -8, -.5, 0, .9], [2.4, -2.2, -8, -.7, 0, -1.7], t / .16); const back = [3.1, -3.1 + .04 * Math.sin(t * 60), -7.4, .25, .5, -1.15], cut = [-2.2, -2.1, -8, -.3, 0, 1.45], plant = [1.7, -.1, -9, -.12, .3, Math.PI - .12]; return t < ONE_AT ? at([2, -6, -7, 0, 0, -.2], back, t / .3) : t < ONE_END ? at(back, cut, (t - ONE_AT) / .1) : at([1.7, 2.6, -9, -.12, .3, Math.PI - .12], plant, (t - ONE_END) / .07); }
   if (k === 'cut') return [11, 6, s * 3, s * 1.55, 0, -.32]; if (k === 'slit') return at([9, 9, -4, -1.5, 0, -.5], [10, 6, 4, 1.7, 0, -1.2], t / .16);
-  const back = [1, 3, 7, -.25, 0, 2 + .02 * Math.sin(t * 60)], cut = [12, 7, -4, .2, 0, -1.55]; return t < 1 ? at([3, 10, 7, 0, 0, .3], back, t / .3) : t < 1.5 ? at(back, cut, (t - 1) / .1) : at([11, 26, 0, 0, 0, Math.PI], [11, 13.5, 0, 0, 0, Math.PI], (t - 1.5) / .07);
+  const back = [1, 3, 7, -.25, 0, 2 + .02 * Math.sin(t * 60)], cut = [12, 7, -4, .2, 0, -1.55]; return t < ONE_AT ? at([3, 10, 7, 0, 0, .3], back, t / .3) : t < ONE_END ? at(back, cut, (t - ONE_AT) / .1) : at([11, 26, 0, 0, 0, Math.PI], [11, 13.5, 0, 0, 0, Math.PI], (t - ONE_END) / .07);
 }
 const setBlade = (m, p, s = 1) => { m.position.set(p[0], p[1], p[2]); m.rotation.set(p[3], p[4], p[5]); m.scale.setScalar(s); };
 function danGrip() { // 내 눈앞의 칼과 그 손잡이를 두 손으로 쥔 팔. 처음 뽑을 때 한 번 만든다
@@ -59,9 +60,9 @@ function danFrame(now) {
   if (S.my?.c === 'dan' && !danHand.children[0]) danGrip(); // 싸우는 중에 처음 만들면 끊기니 미리
   for (const [id, g] of models) { const u = g.userData; if (!u.blade) continue; const act = bladeAct(id, now); if (act) { setBlade(u.blade, bladePose(...act)); u.gun.visible = false; } else if (u.drawn) { danStow(u.blade); u.gun.visible = true; } u.drawn = !!act; }
   const eye = S.my?.al ? myId : eyeId, act = (S.my?.al ? S.my : others.get(eye))?.c === 'dan' ? bladeAct(eye, now) : null; if (danHand.visible = !!act) danEye(bladePose(...act, 1));
-  if (act?.[0] === 'one' && act[1] < 1 && Math.random() < .5) shake = Math.max(shake, .1 * act[1]);
+  if (act?.[0] === 'one' && act[1] < ONE_AT && Math.random() < .5) shake = Math.max(shake, .1 * act[1]);
 }
 function danText() { // 내 눈앞의 안내 [글, 밝기]
-  const id = myId, q = toolBy('dan0', id), one = toolBy('dan3', id), warn = one ? null : (S.tools || []).find(o => { if (o[3] !== 'dan3' || toolAge(o) > 1.5 || o[10] === id || Math.abs((o[9] || 0) - me.z) > 60) return false; const dx = o[6][0] - o[0], dy = o[6][1] - o[1], n = dx * dx + dy * dy || 1, u = Math.max(0, Math.min(1, ((me.x - o[0]) * dx + (me.y - o[1]) * dy) / n)); return Math.hypot(me.x - o[0] - dx * u, me.y - o[1] - dy * u) < 26; });
-  if (warn) return `붉은 선 밖으로! ${Math.max(0, 1.5 - toolAge(warn)).toFixed(1)}초`; if (q && toolAge(q) < 1.5) return `총알 베기 ${(1.5 - toolAge(q)).toFixed(1)}초 · 앞쪽 총알만 벱니다`; if (one && toolAge(one) < 1) return `한 칼 ${(1 - toolAge(one)).toFixed(1)}초`;
+  const id = myId, q = toolBy('dan0', id), one = toolBy('dan3', id), warn = one ? null : (S.tools || []).find(o => { if (o[3] !== 'dan3' || toolAge(o) > ONE_END || o[10] === id || Math.abs((o[9] || 0) - me.z) > 60) return false; const dx = o[6][0] - o[0], dy = o[6][1] - o[1], n = dx * dx + dy * dy || 1, u = Math.max(0, Math.min(1, ((me.x - o[0]) * dx + (me.y - o[1]) * dy) / n)); return Math.hypot(me.x - o[0] - dx * u, me.y - o[1] - dy * u) < 26; });
+  if (warn) return `붉은 선 밖으로! ${Math.max(0, ONE_END - toolAge(warn)).toFixed(1)}초`; if (q && toolAge(q) < 1.5) return `총알 베기 ${(1.5 - toolAge(q)).toFixed(1)}초 · 앞쪽 총알만 벱니다`; if (one && toolAge(one) < ONE_AT) return `한 칼 ${(ONE_AT - toolAge(one)).toFixed(1)}초`;
 }
