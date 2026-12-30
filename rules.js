@@ -1776,7 +1776,7 @@ function corvinTick(s, now) {
 }
 function kitGo(s, id, p, k, e, now, ez0) { // 스킬 한 번을 실제로 쓴다. 쓸 수 없는 때면 거짓
   if (p.c==='haru' && !haruOk(s,p,k,now) || p.c==='sumbi' && !sumbiOk(s,p,k,now) || p.c==='simji' && !simjiOk(s,p,k,now,e.range) || p.c==='dan' && !danOk(s,p,k,now) || p.c==='geumeum' && !geumeumOk(s,p,k) || p.c==='kael' && !kaelOk(s,p,k,now) || p.c==='justia' && !justiaOk(s,p,k,now) || p.c==='tempo' && !tempoOk(s,p,k,now) || p.c==='ieum' && !ieumOk(s,p,k,now,e.at) || p.c==='volto' && !voltoOk(s,p,k,now) || (p.c==='peony' || p.c==='vega') && k===1 && !swapMark(s,p,now,p.c==='peony' ? NOTE_FAR : 0) || !new2Go(s,id,p,k,now) || k<3 && !new3Go(s,id,p,k,now) || !new4Go(s,id,p,k,now) || p.c==='corvin' && !corvinOk(s,p,k,now)) return false;
-  kitCast(s,id,p,k,now,e.range,e.at||e.pick);
+  kitCast(s,id,p,k,now,e.range,p.c==='corvin'?e.kn:e.at||e.pick);
   if (p.c === 'veil' && k === 0 && p.al && !(p.sil > now)) soon(s, id, p, 'dark', 450, 0.5, now); // 베일의 암전: 0.5초 뒤 그 자리 주변 적의 화면이 어두워진다
   if (p.c === 'veil' && k === 2 && !(p.sil > now)) { // 베일의 꼭두각시: 앞으로 뻗은 그림자(벽도 지나간다)에 스친 사람은 3초간 걸음이 거꾸로
     var fx2 = p.x + Math.cos(p.a) * 800, fy2 = p.y + Math.sin(p.a) * 800, fv = living(s, p).filter(function (v) { return on(s, v, { x: p.x, y: p.y, z: e.z }, 900) && segDist(v.x, v.y, p.x, p.y, fx2, fy2) < 70; });
@@ -2005,7 +2005,7 @@ function kitCast(s,id,p,k,now,range,pick) {
     case 'hanul5': var pie=pieAim(s,p), trip=pie&&Math.round(dist(pie)/PIE_V)+300; if(!pie)break; mine1(s,id,key); field(20,trip*2+3000,true).to=[trip,Math.round(pie.x),Math.round(pie.y),pie.w||'dd',0]; cast.v[4]=Math.round(pie.x); cast.v[5]=Math.round(pie.y); break;
     case 'vega3': for(var h=0;h<3;h++){var st=field(20,HUNT_WAIT+HUNT_MS,true); st.n=h; st.to=[]; st.last=now;} break;
     case 'corvin0': case 'corvin3': var prey=swapMark(s,p,now); if(prey){field(20,LOOT_MS[k]+400,true).to=[prey]; cast.v[4]=Math.round(s.pl[prey].x); cast.v[5]=Math.round(s.pl[prey].y); cast.v.push(prey);} break;
-    case 'corvin2': s.tools=(s.tools||[]).filter(function(z){return z.key!=='corvin2'||z.by!==id;}); field(BAIT_R,BAIT_MS); break;
+    case 'corvin2': s.tools=(s.tools||[]).filter(function(z){return z.key!=='corvin2'||z.by!==id;}); var bg=pick&&gunIn(p,false)||(pick?gunIn(p,true):[p.w,p.wk]); field(BAIT_R,BAIT_MS).to=[bg[0],gunSkin(p,bg)]; break; // 든 총과 스킨 그대로. pick = 칼을 들고 있음: 주무기, 없으면 권총
     case 'simji3': var sink=holeSpot(s,x,y); if(sink){s.hole={by:id,t:p.t,x:sink[0],y:sink[1],r:sink[2],at:now+HOLE_WARN,end:now+HOLE_WARN+HOLE_MS}; cast.v[4]=sink[0]; cast.v[5]=sink[1];} break;
   }
 }
