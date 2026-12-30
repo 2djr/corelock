@@ -8,7 +8,7 @@ addEventListener('pagehide', () => { try { if (!local && !ADMIN && S?.my?.t != n
 let left = false, S = null, myId = cameBack && Date.now() - cameBack.at < 7000 ? cameBack.id : seatBack?.id || '', room = 'main', sel = { team: null, char: (cameBack || seatBack)?.char || 'bolt' }; // 서버는 8초 동안 자리를 남겨 둔다
 let yaw = 0, pitch = 0, lastT = 0, kick = 0, hurt = 0, healed = 0, lastHp = 100, lastSeq, leftAt = 0;
 const me = { bag: {}, x: 0, y: 0, sp: -1, w: 'pistol', held: false, ammo: 12, rl: 0, fire: 0, cds: { Q: 0, E: 0, C: 0 }, dashT: 0, speedT: 0, rapidT: 0, aimT: 0, slowT: 0, blindT: 0, armT: 0, z: 0, vz: 0, gnd: true, prog: 0, done: false, heat: 0, burst: 0, run: false, slideT: 0, overT: 0, shieldT: 0, trackT: 0, xrayT: 0, flipT: 0, darkT: 0, fireT: 0, markT: 0, launchT: 0, ramT: 0, freeQ: 0, braced: false, anchor: null, pvx: 0, pvy: 0, drone: null, blinkN: 0, blinkUntil: 0, hist: [], histT: 0, debtAt: 0, owe: 0, oweT: 0 };
-const NEWROUND = { invT: 0, slideT: 0, overT: 0, shieldT: 0, trackT: 0, xrayT: 0, flipT: 0, darkT: 0, fireT: 0, markT: 0, launchT: 0, ramT: 0, freeQ: 0, braced: false, anchor: null, drone: null, blinkN: 0, hist: null, histT: 0, rope: null, fly: null, bend: false, side: 0, orb: null, beat: null, law: null }; // 라운드가 바뀌면 지우는 스킬 상태
+const NEWROUND = { invT: 0, slideT: 0, overT: 0, shieldT: 0, trackT: 0, xrayT: 0, flipT: 0, darkT: 0, fireT: 0, markT: 0, launchT: 0, ramT: 0, freeQ: 0, braced: false, anchor: null, drone: null, blinkN: 0, hist: null, histT: 0, rope: null, fly: null, bend: false, side: 0, orb: null, beat: null, law: null, dollOn: false, eyeT: 0, twCd: null, bd4: null }; // 라운드가 바뀌면 지우는 스킬 상태
 const FL = { inv: 1, shd: 2, und: 4, sil: 8, root: 16, brn: 32, hsh: 64, mk: 128, hvy: 256, tst: 512 }, myFl = () => S && S.my ? S.my.fl || 0 : 0; // 서버가 알려 주는 상태(rules.js의 flags)
 const KIT_ST = ['reflect', 'shell', 'gear', 'plate', 'echo', 'chorus', 'paint', 'hull', 'freeRun', 'jammed', 'prism', 'stain', 'dazzle', 'tar', 'warp', 'flow', 'rain', 'debt', 'coil', 'knl', 'fgt', 'dive']; KIT_ST.forEach((k, i) => FL[k] = 1024 << i); // 신규 요원의 상태. 순서는 rules.js의 KIT_ST와 같아야 한다
 const links = []; // 두 사람을 잇는 줄: 수호 고리, 치유 광선
@@ -56,7 +56,7 @@ const barriers0 = () => !extra.length && !S.br.length ? S.br : S.br.filter(b => 
 const hushed = (q, fl) => fl & FL.hsh && smokes().some(([x, y, r, , f]) => f == null && Math.hypot(q.x - x, q.y - y) < r); // 헤이즈의 연막 은신: 연막 안에서는 소리도 탐지도 없다
 const steady = () => me.aimT > 0 || me.slideT > 0 || me.braced; // 총알이 퍼지지 않는 상태
 const smokes = () => !extra.length ? S.sm : S.sm.concat(extra.filter(o => o.s).map(o => o.s));
-const eye = () => EYE - (me.cr ? 10 : 0) - (me.sub || 0) * 21 + (me.tall || 0) + me.z; // 내 눈높이
+const eye = () => EYE - (me.cr ? 10 : 0) - (me.sub || 0) * 21 + (me.tall || 0) + (me.lift3 || 0) + me.z; // 내 눈높이
 // 층이 있는 맵(M.boxes)에서는 바닥 높이도 막는 것도 어느 높이에서 묻느냐에 달렸다. M.ref = 지금 다루는 것이 있는 높이 (평소에는 내 높이)
 const onLv = (z, fn) => { const r = M.ref; M.ref = z ?? r; const v = fn(); M.ref = r; return v; };
 const onIt = (x, y, r, z) => dist(me, { x, y }) < r && M.same(me.z, z); // 내가 그 범위 안에, 같은 층에 있는가
@@ -73,7 +73,7 @@ function hold(n) {
   if (!S?.my?.al || S.pz || myMon()) return; if (lastBlade()) { me.knife = true; return note('마지막은 칼로 처치해야 합니다'); } if (n === 3) { me.knife = true; return; }
   const w = gunIn(n) || me.knife && me.w; // 주무기가 없어도 1을 누르면 칼은 넣는다
   if (!w) return note(S.qk?.k === 'gg' ? '총 릴레이에서는 지금 총과 칼만 씁니다' : '주무기가 없습니다');
-  me.knife = false; if (w === me.w || S.g2?.[0] !== w) return;
+  me.knife = false; if (w === me.w || S.g2?.[0] !== w) return; if (numbed()) return note('해파리가 총에 붙어 바꿀 수 없습니다');
   keepGun(); drawGun(w); flipMine(); insT = 0; send({ t: 'sw', w, v: me.gn ?? 0 });
 }
 const slotNow = () => me.knife ? 3 : isSide(me.w) ? 2 : 1;

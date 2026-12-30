@@ -108,6 +108,7 @@ function cast(k) {
   if (!playing() || !S.my || !S.my.al || me.fly) return; if (myMon()) return gtCast(k);
   const a = k === 'E' && thief() ? S.loot && lootAb(S.loot) : CHARS[S.my.c].ab[k];
   if (myFl() & FL.sil) { note('방해 전파에 걸려 스킬을 쓸 수 없습니다'); return; }
+  if (k === 'E' && thief() && eyeing()) { if (me.cds.E <= 0) { eyeKey(); me.cds.E = .5; } return; } // 훔친 인형의 눈과 커튼콜: 훔친 뒤에는 E 하나로 돌아온다
   const before = { x: me.x, y: me.y };
   if (k === 'X') { if (S.my.u < ULT || a[3]() === false) return; S.my.u = 0; send({ t: 'ult', range:kitRange(a), at: me.ultAt || undefined }); me.ultAt = null; castFx(k, before); }
   else { // Q, E, C: 남은 횟수가 있고 재사용 시간이 지났을 때만

@@ -50,16 +50,17 @@ const xhSet = () => { store('opt', OPT); xhShow(); };
 xhShow();
 const sendName = () => { $('who').textContent = $('name').value; try { localStorage.name = $('name').value; } catch {} send({ t: 'join', name: $('name').value }); };
 $('name').onchange = sendName;
-const artSheets = ['art/1.webp','art/2.webp','art/3.webp','art/4.webp','art/5.webp','art/9.webp','art/10.webp','art/11.webp','art/12.webp','art/13.webp','art/14.webp','art/15.webp','art/16.webp','art/17.webp','art/18.webp','art/19.webp','art/20.webp','art/21.webp','art/22.webp','art/23.webp'];
+const artSheets = ['art/1.webp','art/2.webp','art/3.webp','art/4.webp','art/5.webp','art/9.webp','art/10.webp','art/11.webp','art/12.webp','art/13.webp','art/14.webp','art/15.webp','art/16.webp','art/17.webp','art/18.webp','art/19.webp','art/20.webp','art/21.webp','art/22.webp','art/23.webp','art/24.webp','art/25.webp','art/26.webp','art/27.webp','art/28.webp','art/29.webp','art/30.webp','art/31.webp','art/32.webp','art/33.webp','art/34.webp','art/35.webp','art/36.webp','art/37.webp','art/38.webp','art/39.webp','art/40.webp','art/41.webp'];
 const rosterIds = Object.keys(SUIT);
-const FACES = 43, faceSheets = {}; // 얼굴만 모은 작은 그림(tools/faces.py). 새 요원은 여기 넣기 전까지 artSheets의 원본을 쓴다
+const FACES = 61, faceSheets = {}; // 얼굴만 모은 작은 그림(tools/faces.py). 새 요원은 여기 넣기 전까지 artSheets의 원본을 쓴다
 const faceImg = src => faceSheets[src] ||= Object.assign(new Image(), { src });
 const sheetIndex = id => {
   const n = rosterIds.indexOf(id);
   return n < 20 ? Math.floor(n/4) : n < 30 ? 5 + Math.floor((n-20)/5) : n - 23; // 제로부터는 한 명에 한 장
 };
 const portraitFrames={
-  zero:[22,250], haru:[25,250], ferro:[22,250], ordo:[22,250], sumbi:[62,190], simji:[22,250], dan:[22,250], geumeum:[22,250], kael:[22,250], justia:[22,250], tempo:[22,250], ieum:[22,250], corvin:[22,250],
+  zero:[22,250], haru:[25,250], ferro:[22,250], ordo:[22,250], sumbi:[62,190], simji:[22,250], dan:[22,250], geumeum:[22,250], kael:[22,250], justia:[22,250], tempo:[22,250], ieum:[22,250], volto:[22,250],
+  peony:[22,250], tundra:[22,250], lumen:[22,250], mint:[22,250], vega:[22,250], rivet:[22,250], morrow:[22,250], echo:[22,250], palette:[22,250], rift:[22,250], solene:[22,250], nix:[22,250], vanta:[22,250], ciel:[22,250], anchor:[22,250], haven:[22,250], hanul:[22,250], corvin:[22,250],
   pleat:[68,215], tally:[429,210], nacre:[795,210], spindle:[1168,220], kiln:[1450,230],
   ratchet:[92,210], chime:[445,215], ink:[776,245], keel:[1125,222], moth:[1490,242],
   bolt:[20,210],spark:[387,202],iron:[774,208],blink:[1163,198],
@@ -70,7 +71,7 @@ const portraitFrames={
 };
 const faceAt = id => { // 얼굴 [그림, 왼쪽, 얼굴 너비, 그림 너비]
   const [left,width] = portraitFrames[id], n = rosterIds.indexOf(id);
-  return n < FACES ? [`art/thumb-face-${'abcde'[Math.floor(n/10)]}.webp`, n%10*250, width, Math.min(10, FACES-Math.floor(n/10)*10)*250] : [artSheets[sheetIndex(id)], left, width, n >= 30 ? 300 : n < 20 ? 1536 : 1774];
+  return n < FACES ? [`art/thumb-face-${'abcdefg'[Math.floor(n/10)]}.webp`, n%10*250, width, Math.min(10, FACES-Math.floor(n/10)*10)*250] : [artSheets[sheetIndex(id)], left, width, n >= 30 ? 300 : n < 20 ? 1536 : 1774];
 };
 for (const id of rosterIds) faceImg(faceAt(id)[0]);
 function artwork(el,id) { // 얼굴. 각 얼굴과 영문 이름 사이에 여백을 남긴다

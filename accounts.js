@@ -51,7 +51,7 @@ function cleanBag(b) {
   for (const k of Object.keys(obj(b.ch)).slice(0, 100)) if (/^[a-z]{1,12}$/.test(k)) ch[k] = 1;
   for (const [w, k] of Object.entries(obj(b.eq)).slice(0, 30)) if (/^[a-z]{1,12}$/.test(w) && no(k) && (own[k + kin(w)] || P.HELD.includes(k + kin(w)))) eq[w] = k; // 받은 사람인지는 withPrizes가 본다
   for (const w in eq) if (w !== kin(w) && eq[w] === eq[kin(w)]) delete eq[w]; // 같은 종류의 두 총에 같은 스킨은 못 끼운다
-  const cs = {}, card = k => Number.isInteger(k) && k > 0 && k < 1000 ? k : 1; for (const k of Object.keys(obj(b.cs)).slice(0, 500)) if (/^[ct]\d{1,3}$/.test(k)) cs[k] = 1; // 카드와 칭호
+  const cs = {}, card = k => Number.isInteger(k) && k > 0 && k < 2000 ? k : 1; for (const k of Object.keys(obj(b.cs)).slice(0, 500)) if (/^[ct]\d{1,3}$/.test(k)) cs[k] = 1; // 카드와 칭호
   const n = {}; for (const [k, v] of Object.entries(obj(b.n)).slice(0, 300)) if (/^[a-z][a-z0-9]{0,3}(_[a-z]{1,12})?$/.test(k) && v > 0) n[k] = Math.min(1e9, Math.floor(v)); // 도전 과제에서 센 것
   const cnt = (o, max) => Object.fromEntries(Object.entries(obj(o)).filter(([k, v]) => /^\d$/.test(k) && Number.isInteger(v) && v > 0 && v <= max)), dr = Number.isInteger(b.dr) && b.dr > 0 ? b.dr : 0;
   const got = { c: Math.min(1e7, Math.max(0, Math.floor(+b.c) || 0)), own, ch, eq }; S.takeBack(got); // 없앤 스킨은 코어로 바뀐다

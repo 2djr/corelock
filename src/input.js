@@ -103,8 +103,9 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyB' && S) { if (S.qk?.k === 'gg') note('총 릴레이에서는 처치할 때마다 총이 저절로 바뀝니다'); else if (S.ph === 'prep') { shopShut = !shopShut; shopUI(); } else if (inBs()) note('보스전에서는 준비 시간에만 총을 고릅니다'); else if (inGt()) note('거인 술래잡기에서는 준비 시간에만 총을 고릅니다'); else if (S.qk && S.ph === 'live') { shopQ = !shopQ; shopUI(); } else note('무기고는 준비 시간에만 열 수 있습니다'); }
   if (e.code === 'KeyY' && !shopOn()) inspect();
   if (e.code === 'KeyG' && !S?.qk) send(shopOn() ? { t: 'sell' } : { t: 'drop', m: me.ammo }); // 무기고에서는 방금 산 총 되팔기, 경기 중에는 총 버리기 (팀원에게 주기)
-  if (e.code === 'KeyR' && !myMon() && me.rl <= 0 && me.ammo < WEAPONS[me.w].mag) me.rl = WEAPONS[me.w].rl;
+  if (e.code === 'KeyR' && !myMon() && !numbed() && me.rl <= 0 && me.ammo < WEAPONS[me.w].mag) me.rl = WEAPONS[me.w].rl * (palOn(myId, 2) ? .6 : 1);
   if (e.code === 'Space' && me.rope) { me.rope = null; me.vz = 60; }
+  else if (e.code === 'Space' && hanging()) me.unh = 1;
   else if (e.code === 'Space' && me.gnd && playing() && S.my && S.my.al && me.prog === 0 && !me.braced && !(myFl() & (FL.root | FL.hvy | FL.knl)) && !pressed(me) && !burrowed(myId)) { me.vz = 150; play('jump', 0.6, 0, { rate: jit() }); } // 점프 (무게 추에 맞으면 못 뜀)
   const buy = SHELF[SHOPKEY.indexOf(e.code)]; // 총은 숫자 키 1~9, 0, 방탄복은 Y U, 스킬은 J K L (Shift를 누르고 있어도 같은 키)
   if (buy && shopOn()) { if (e.shiftKey) shopPick(buy, true); else shopTap(buy); }

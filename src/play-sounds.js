@@ -32,7 +32,7 @@ function fxSound([type, x, y, r = 100, sec]) { // 스킬이 터지는 소리: �
   else if (type === 'ping' && r === 300) at('ping', p, 800, 0.4, { rate: 1.5 }); // 정찰 드론이 훑는 소리
   else if (FXS[type] && !(type === 'sil' && r === 130)) at(FXS[type], p, far, type === 'warn' ? 0.8 : 1);
 }
-const castSound = () => play('c_' + castId + castKey, castKey === 'X' ? 1 : 0.85); // 내가 스킬을 쓴 순간
+const castSound = () => play('c_' + castId + (S.my.c === 'hanul' && me.tw ? { Q: 'R', C: 'T' }[castKey] || castKey : castKey), castKey === 'X' ? 1 : 0.85); // 내가 스킬을 쓴 순간
 const ZNS = { slow: 'slowp', heal: 'heal', burn: 'burn', ice: 'ice', ward: 'ward', grav: 'grav' }; let had = null, works = new Map(), castsOf = '', wasAl = false, lastCr = 0, lastAr = 0;
 function worldSound(now) { // 서버에서 새 상태가 올 때마다: 새로 생긴 연막, 장판, 벽, 설치물과 라운드의 흐름
   const my = S.my, cur = { sp: S.sp, sm: S.sm, zn: S.zn, br: S.br, ob: S.ob || [] };

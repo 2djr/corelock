@@ -92,7 +92,7 @@ function apply(r) {
   if (r.fix) { me.x = r.fix[0]; me.y = r.fix[1]; me.rope = null; if (M.boxes && r.fix[2] != null) { me.z = r.fix[2]; me.vz = 0; } } // 서버가 이동을 받아들이지 않음: 서버가 아는 자리로 돌아간다
   S.my = S.roster.find(o => o.id === myId); if (wonNew) showWon();
   { const owe = S.kit?.owe || 0; if (!S.kit?.buffs.includes('debt')) me.debtAt = me.owe = 0; else { me.debtAt ||= now; if (owe > me.owe) { me.oweT = now; play('zowe', .7, 0, { rate: 1 + Math.min(1, owe / 120) * .5 }); } me.owe = owe; } } // 제로의 밀린 3초
-  for (const [k, ms] of [['knl', 2000], ['fgt', 4000]]) { const on = S.my?.al && S.kit?.buffs.includes(k); if (!on) me[k + 'At'] = 0; else if (!me[k + 'At'] || now - me[k + 'At'] > ms + 300) { me[k + 'At'] = now; if (k === 'knl') { play('okneel', 1); shake = Math.max(shake, .5); } } } // 오르도에게 걸린 때
+  for (const [k, ms] of [['knl', 2000], ['fgt', 4000]]) { const on = S.my?.al && S.kit?.buffs.includes(k) && !(k === 'knl' && downed4(myId)); if (!on) me[k + 'At'] = 0; else if (!me[k + 'At'] || now - me[k + 'At'] > ms + 300) { me[k + 'At'] = now; if (k === 'knl') { play('okneel', 1); shake = Math.max(shake, .5); } } } // 오르도에게 걸린 때
   if (S.my && S.my.k > (me.lastK ?? S.my.k) && !inBs()) { killT = now; me.got = S.my.k - (me.lastK ?? 0); me.ks = (me.ks || 0) + 1; play('kill', 0.9, 0, { rate: 2 ** ([0, 2, 4, 7, 12][Math.min(4, me.ks - 1)] / 12) }); } // 처치 확인
   if (S.my && S.my.k > (me.lastK ?? S.my.k) && me.overT > 0 && !inGt() && !inBs()) me.freeQ++; me.lastK = S.my ? S.my.k : 0; // 볼트의 과부하: 처치하면 돌진을 얻는다
   if (S.my && !S.my.al) Object.assign(me, NEWROUND);
@@ -111,7 +111,7 @@ function apply(r) {
     if (o.sk3) { if (S.ph === 'prep') q.cd = null; else o.sk3.forEach((n, i) => { if (q.sk3 && n < q.sk3[i]) (q.cd ||= [0, 0, 0])[i] = now + CHARS[o.c].ab['QEC'[i]][1] * 1000; }); q.sk3 = o.sk3; } // 관전: 스킬을 쓴 때부터 재사용 시간을 센다
     watchSample(q, o, now);
     q.lt = now; q.k = o.k; q.kk = o.kk; q.hs = o.hs; q.tpi = (o.pi || 0) / 50;
-    Object.assign(q, { tx: o.x, ty: o.y, ta: o.a, z: M.boxes || M.guns ? q.z ?? o.z : o.z, tz: o.z, cz: o.cz, hp: o.hp, t: o.t, n: o.n, c: o.c, w: o.w, sk: o.sk, rq: o.rq, fl: o.fl || 0, bot: o.cd === -1, mon: monOf(o.id) }); others.set(o.id, q);
+    Object.assign(q, { tx: o.x, ty: o.y, ta: o.a, z: M.boxes || M.guns ? q.z ?? o.z : o.z, tz: o.z, cz: o.cz, hp: o.hp, t: o.t, n: o.n, c: o.c, w: o.w, sk: o.sk, rq: o.rq, fl: o.fl || 0, bot: o.cd === -1, mon: monOf(o.id), id: o.id }); others.set(o.id, q);
   }
   for (const id of others.keys()) if (!seen.has(id)) others.delete(id);
   if (r.pln) planGot(r.pln);
@@ -132,7 +132,7 @@ function apply(r) {
     if (['hung', 'thaw', 'owe', 'swp'].includes(e.t)) { zeroSeen(e, now); continue; }
     if (['lace', 'knock', 'seen'].includes(e.t)) { haruSeen(e, now); continue; }
     if (e.t === 'yank') { yankSeen(e.v, now); continue; } if (['dome', 'wake', 'crumble'].includes(e.t)) { ordoSeen(e, now); continue; }
-    if (['parry', 'slit', 'dash', 'sheath'].includes(e.t)) { danSeen(e, now); continue; } if (e.t === 'unmask' || e.t === 'shade') { geumeumSeen(e, now); continue; } if (e.t === 'moon' || e.t === 'sling') { kaelSeen(e, now); continue; } if (['weigh', 'breach', 'penal', 'court', 'verdict'].includes(e.t)) { justiaSeen(e, now); continue; } if (e.t === 'beat' || e.t === 'sweep') { tempoSeen(e, now); continue; } if (e.t === 'gate') { ieumSeen(e, now); continue; }
+    if (['parry', 'slit', 'dash', 'sheath'].includes(e.t)) { danSeen(e, now); continue; } if (e.t === 'unmask' || e.t === 'shade') { geumeumSeen(e, now); continue; } if (e.t === 'moon' || e.t === 'sling') { kaelSeen(e, now); continue; } if (['weigh', 'breach', 'penal', 'court', 'verdict'].includes(e.t)) { justiaSeen(e, now); continue; } if (e.t === 'beat' || e.t === 'sweep') { tempoSeen(e, now); continue; } if (e.t === 'gate') { ieumSeen(e, now); continue; } if (e.t === 'doll' || e.t === 'bell') { voltoSeen(e, now); continue; } if (NEW1_EV.includes(e.t)) { new1Seen(e, now); continue; } if (NEW2_EV.includes(e.t)) { new2Seen(e, now); continue; } if (NEW3_EV.includes(e.t)) { new3Seen(e, now); continue; } if (NEW4_EV.includes(e.t)) { new4Seen(e, now); continue; }
     if (['steal', 'slip', 'clip', 'bait'].includes(e.t)) { corvinSeen(e, now); continue; }
     if (e.t === 'float') { buoySeen(e); continue; } if (['tun', 'hole', 'roll'].includes(e.t)) { simjiSeen(e, now); continue; }
     if (e.t === 'kfx') { const s = SKINS[e.v[2] - 1]; if (s?.t) { // 일반 등급은 무늬뿐
@@ -184,8 +184,9 @@ function apply(r) {
       fx.push({ v: [e.t, x, y, 220], t: now });
       const by = others.get(e.by); if (by && dist(by, { x, y }) > 40) fx.push({ z0: by.z, v: ['toss', by.x, by.y, x, y], t: now, c: by.c });
     } else {
+      if (e.t === 'shot' && traceless(e.by)) continue; // 반타의 흔적 없는 총
       fx.push({ v: [e.t, ...e.v], t: now, c: others.get(e.by)?.c, by: e.by, k: e.t === 'shot' ? others.get(e.by)?.sk : 0 }); if (e.t === 'shot') gateTrail(e.v, others.get(e.by)?.sk, now);
-      if (e.t === 'shot' && now - lastGun > 40) { lastGun = now; const from = { x: e.v[0], y: e.v[1] }, o = others.get(e.by), hush = WEAPONS[o?.w]?.hush, mute = muted(from); if (!mute) gunSound(dist(me, from) * (hush ? 2.6 : 1), o && o.w, panOf(from), o && o.sk, o?.rq); if (o && S.my && o.t !== S.my.t && !hush && !mute) lastShot = { ...from, t: now }; flySound(e.v, o && S.my && o.t !== S.my.t); } // 산탄은 한 번만
+      if (e.t === 'shot' && now - lastGun > 40) { lastGun = now; const plm = feathered(e.by), from = plm ? { x: plm[0], y: plm[1] } : { x: e.v[0], y: e.v[1] }, o = others.get(e.by), hush = WEAPONS[o?.w]?.hush, mute = muted(from); if (!mute) gunSound(dist(me, from) * (hush ? 2.6 : 1), o && o.w, panOf(from), o && o.sk, o?.rq); if (o && S.my && o.t !== S.my.t && !hush && !mute) lastShot = { ...from, t: now }; if (plm) emit('star', 3, { ...from, h: 26, r: 4, life: [.06, .12], s: [24, 8], c: ['#ffffff', '#ff3b46'] }); else flySound(e.v, o && S.my && o.t !== S.my.t); } // 산탄은 한 번만
     }
   }
   M.ref = me.z;
