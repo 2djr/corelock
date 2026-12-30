@@ -48,7 +48,7 @@ var ZERO_AT = typeof S2 !== 'undefined' && S2 ? 0 : Infinity; // 제로(시즌 2
 var HARU_AT = typeof S3 !== 'undefined' && S3 ? 0 : Infinity; // 하루(시즌 3에서 3승): 서버는 pass.js의 시즌 3 시작을 따른다
 var SUMBI_AT = typeof S4 !== 'undefined' && S4 ? 0 : Infinity; // 숨비(시즌 4에서 3승)
 var SIMJI_AT = typeof S5 !== 'undefined' && S5 ? 0 : Infinity; // 심지(시즌 5에서 3승)
-var TRY_OUT = []; // 계정에 받은 사람(p.ch)에게만 열 캐릭터. 여기, src/chars.js의 TRY_OUT, src/skins.js의 GIFT(99), public/cards.js의 opens(2099년)에 함께 넣고, 모두에게 열 때 함께 뺀다
+var TRY_OUT = ['hanul']; // 계정에 받은 사람(p.ch)에게만 열 캐릭터. 여기, src/chars.js의 TRY_OUT, src/skins.js의 GIFT(99), public/cards.js의 opens(2099년)에 함께 넣고, 모두에게 열 때 함께 뺀다
 function charOk(c, p) { return Object.prototype.hasOwnProperty.call(CD_OK, c) && (TRY_OUT.indexOf(c) < 0 && Date.now() >= ({ zero: ZERO_AT, haru: HARU_AT, sumbi: SUMBI_AT, simji: SIMJI_AT }[c] || 0) || !!(p && p.ch && p.ch[c])); } // p.ch: 계정이 가진 캐릭터(server.js가 적는다). 미리 받은 사람은 시즌 전에도 고른다
 var ULT = 4; // 필살기 필요 점수(라운드마다 +1, 처치마다 +1, 구슬을 먹으면 +1)
 var TEAM = ['레드', '블루'];
