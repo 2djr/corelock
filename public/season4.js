@@ -9,7 +9,7 @@ const says = {
   ember: '백 년이나 참았으면, 이제 쉬게 해 줘야죠.', fuse: '고래 배 속에서는 절대 안 터뜨릴게. 진짜로!', howser: '바다가 하늘에 있으니 포를 어디로 겨눠야 할지 모르겠군.', mirror: '하늘이 물이라 위를 봐도 내가 비쳐.',
   pleat: '종이배를 접었어. 이번에는 날려야 바다에 뜨네.', tally: '고래가 마신 물이 얼마인지 적어 뒀어. 다 돌려받을 거야.', nacre: '잠망경을 거꾸로 들었더니 딱 맞아. 드디어 쓸모가 있네.', kiln: '숨도 그릇과 같아요. 너무 오래 채워 두면 금이 갑니다.',
   spindle: '저 사람 밧줄 매듭 봤어? 백 년이 지나도 안 풀렸어.', ratchet: '마른 바닥에 배가 줄줄이 누워 있어. 고칠 게 산더미야!', chime: '작은 노크일수록 끝까지 들어 줘야 해요.', ink: '하늘에 고래를 그리려고 했는데 진짜가 지나갔어.',
-  keel: '닻을 위로 던졌더니 걸리더군. 40년 만에 처음이야.', moth: '등불을 끄면 더 잘 보여요. 바다가 스스로 빛나거든요.', zero: '숨 한 번 참고 온다더니, 진짜로 한 번이었네.', haru: '물이 하늘로 이사 갔어! 이번에는 내가 안 그랬어.', sumbi: '물속에서는 서두르는 사람이 먼저 진다. 천천히 와.', dan: '물은 베어도 다시 붙더라. 그래서 한 번 더 벴어.', geumeum: '바다 밑은 언제나 그믐이지요. 고향에 온 것 같습니다.', kael: '바다를 들어 올린 것은 달이다. 놀랄 일이 아니지.', justia: '백 년이 지난 일이라도 저울에는 똑같이 올립니다.', tempo: '물속에서는 소리가 느리게 와. 그러니까 내가 먼저 움직일게.', ieum: '물속의 문은 천천히 열립니다. 대신 닫힐 때는 조심하세요.', simji: '물이 위로 갔어? 그럼 이제 밑에서 올라올 수 있겠다.', ferro: '바닷물은 쇠를 갉아먹지. 이번에는 내가 먼저 삼킨다.', ordo: '바다가 하늘로 물러났다. 왕좌는 물러나지 않는다.',
+  keel: '닻을 위로 던졌더니 걸리더군. 40년 만에 처음이야.', moth: '등불을 끄면 더 잘 보여요. 바다가 스스로 빛나거든요.', zero: '숨 한 번 참고 온다더니, 진짜로 한 번이었네.', haru: '물이 하늘로 이사 갔어! 이번에는 내가 안 그랬어.', sumbi: '물속에서는 서두르는 사람이 먼저 진다. 천천히 와.', dan: '물은 베어도 다시 붙더라. 그래서 한 번 더 벴어.', geumeum: '바다 밑은 언제나 그믐이지요. 고향에 온 것 같습니다.', kael: '바다를 들어 올린 것은 달이다. 놀랄 일이 아니지.', justia: '백 년이 지난 일이라도 저울에는 똑같이 올립니다.', tempo: '물속에서는 소리가 느리게 와. 그러니까 내가 먼저 움직일게.', ieum: '물속의 문은 천천히 열립니다. 대신 닫힐 때는 조심하세요.', volto: '물속에서는 실이 저절로 춤을 춰. 손을 놓아도 될 만큼.', simji: '물이 위로 갔어? 그럼 이제 밑에서 올라올 수 있겠다.', ferro: '바닷물은 쇠를 갉아먹지. 이번에는 내가 먼저 삼킨다.', ordo: '바다가 하늘로 물러났다. 왕좌는 물러나지 않는다.',
 };
 const eps = [
   ['harbor', '물이 이사 간 날', [
@@ -211,6 +211,6 @@ window.seasonNext = {
   n: '시즌 4', name: '가라앉은 하늘', end: '2027-01-19', key: 'season4', own: 'art/season4-', pics: ['key', 'dry', 'whale', 'heart', 'rain', 'asleep', 'sumbi', 'dawn'], names: { dawn: '0번' }, ink: INK, last: '시즌 4 끝. 고래는 물을 누구에게서 숨겼을까요?',
   about: '시계 도시가 바다에 내려앉은 다음 날, 바다가 하늘로 올라가 버렸습니다. 고개를 들면 파도와 고래 그림자가 보입니다. 그 바다 한가운데 주황색 부표 하나가 떠 있습니다. 백 년 전 숨 한 번 참고 오겠다던 사람의 부표입니다.',
   map: { depot: '산으로 옮길 짐을 싸는 곳', cross: '하늘에서 물결 빛이 비치는 거리', garden: '물길이 지나갈 자리를 비워 둔 곳', harbor: '물이 이사 간 항구', mill: '고래에게 닿을 밧줄을 꼬는 곳', park: '백 년 만에 숨비가 웃은 곳', summit: '숨비소리를 다 함께 들은 곳', tower: '종소리에 물결이 이는 곳', market: '시계 대신 물결이 시간을 재는 시장', isle: '고래가 등에 업어 준 섬', yard: '고래 구름을 보며 응원하던 운동장' },
-  says, eps, scenes: ['key', 'dry', 'whale', 'heart', 'sumbi', 'summit', 'garden', 'cross', 'park'], cast: Object.keys(says).filter(k => !['zero', 'haru', 'sumbi', 'ordo', 'simji', 'dan', 'geumeum', 'kael', 'justia', 'tempo', 'ieum'].includes(k)), draw, score, lay, LOOP, len: 65, film: 'art/season4-film.webm', cuts: CUTS, warp,
+  says, eps, scenes: ['key', 'dry', 'whale', 'heart', 'sumbi', 'summit', 'garden', 'cross', 'park'], cast: Object.keys(says).filter(k => !['zero', 'haru', 'sumbi', 'ordo', 'simji', 'dan', 'geumeum', 'kael', 'justia', 'tempo', 'ieum', 'volto'].includes(k)), draw, score, lay, LOOP, len: 65, film: 'art/season4-film.webm', cuts: CUTS, warp,
 };
 }

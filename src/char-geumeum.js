@@ -37,8 +37,8 @@ function geumeumFrame(now, dt) {
   }
   M.ref = me.z; for (const [n, s] of shades) if (!live.has(n)) { smokeUp(s.x, s.y, s.z - fl0(s.x, s.y), .7); dropModel(s.g); shades.delete(n); }
 }
-const shadeTargets = () => [...shades].map(([n, s]) => ['gs-' + n, s]);
-function hitShade(id, melee) { const n = sNum(id), s = shades.get(n); if (!s) return false; send({ t: 'khit', id: n, melee: melee ? 1 : 0 }); hitMark = { part: 'body', id, t: performance.now() }; s.hitT = hitMark.t; emit('puff', 5, { x: s.x, y: s.y, h: s.z - fl0(s.x, s.y) + 24, r: 6, v: 50, life: [.3, .6], s: [6, 14], c: [NIGHTFALL, VIOLET], a: .7 }); hitSound('body'); return true; } // 얼마나 닳았는지는 서버가 정한다
+const shadeTargets = () => [...shades, ...dolls].map(([n, s]) => ['gs-' + n, s]);
+function hitShade(id, melee) { const n = sNum(id), s = shades.get(n) || dolls.get(n); if (!s) return false; send({ t: 'khit', id: n, melee: melee ? 1 : 0 }); hitMark = { part: 'body', id, t: performance.now() }; s.hitT = hitMark.t; emit('puff', 5, { x: s.x, y: s.y, h: s.z - fl0(s.x, s.y) + 24, r: 6, v: 50, life: [.3, .6], s: [6, 14], c: [NIGHTFALL, VIOLET], a: .7 }); hitSound('body'); return true; } // 얼마나 닳았는지는 서버가 정한다
 function geumeumText() {
   const m = maskOf(myId), st = toolBy('geumeum0', myId); if (m) { const d = S.roster.find(r => r.id === m[6][0]); return `빌린 모습 ${(6 - toolAge(m)).toFixed(1)}초 · 상대에게는 ${d ? d.n : '자기편'} 님으로 보입니다`; }
   if (st && toolAge(st) < 1) { const d = S.roster.find(r => r.id === st[6][0]); return `${(1 - toolAge(st)).toFixed(1)}초 뒤 ${d ? d.n : '우리 편'} 님의 그림자로`; }
