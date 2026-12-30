@@ -26,6 +26,7 @@ function drawShot(f, age, h1, h2, now, key) {
   dyn.add(m);
 }
 function frame() {
+  if (world && !wdNow()) setWorld(0); // 시상대와 대기방은 원래 모습으로
   requestAnimationFrame(frame);
   if (!S) return;
   if (ctlOn()) return ctlFrame(performance.now());
@@ -268,8 +269,8 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   if (last) lastFrame(now);
   camera.userData.sky.position.copy(camera.position);
   mapGroup.userData.sortWalls?.(camera.position); VX.flush();
-  if (apexT(now)) APEX.lean = leanEffects, APEX.draw(finNow, apexT(now), scene, camera); else if (finNow?.sky) hourDraw(finNow, Math.max(.001, hourT)); else if (last) lastDraw(); else renderer.render(scene, camera);
-  warpK += ((alive && S.kit?.warp ? 1 : 0) - warpK) * (1 - Math.exp(-dt * 7)); if (warpK > .02) drawWarp(warpK, now / 1000);
+  worldStep(now); if (apexT(now)) APEX.lean = leanEffects, APEX.draw(finNow, apexT(now), scene, camera); else if (finNow?.sky) hourDraw(finNow, Math.max(.001, hourT)); else if (last) lastDraw(); else renderer.render(scene, camera);
+  worldPost(now); warpK += ((alive && S.kit?.warp ? 1 : 0) - warpK) * (1 - Math.exp(-dt * 7)); if (warpK > .02) drawWarp(warpK, now / 1000);
   rallyShow(now); featShow(now); if (featNow) FEAT.draw(featNow.kind, featNow.n, (now - featNow.t) / 1000, renderer.domElement.width, renderer.domElement.height);
 
   // ---- HUD (2D 캔버스를 위에 겹침) ----
@@ -489,7 +490,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   document.body.classList.toggle('play', !ADMIN && !spec && !lobbyOpen);
   if (!ADMIN && !lobbyOpen && !locked && !shopOn() && !pickMap && !plan && alive && !TOUCH && S.ph !== 'over') { ctx.fillStyle = 'rgba(0,0,0,.6)'; const y=inGt()?104:S.qk?.k==='gg'?112:70;ctx.fillRect(CW/2-149,y,298,30);text('클릭하여 조준　 /　 ESC 메뉴 · 나가기',CW/2,y+20,13,'#d5f6f0'); }
   if (S.pz) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, CH / 2 - 60, CW, 90); text('일시정지', CW / 2, CH / 2, 44, '#ffd166'); }
-  if (S.ph === 'prep' && !seeing() && !plan) { if (!shopOn()) text(`${S.qk ? MODES[S.qk.k][0] : role} 준비! ${tm}`, CW / 2, CH / 2 - 80, 44, '#ffd166'); if (S.qk) text(S.qk.k === 'dm' ? '5분 동안 더 많이 쓰러뜨린 팀이 이깁니다' : inGt() ? '10초 동안 흩어진 뒤 한 명이 거인이 됩니다. 총을 고르고 도망칠 준비를 하세요' : '처치할 때마다 총이 바뀝니다. 마지막 칼까지 먼저 처치하세요', CW / 2, CH / 2 - 16, 18, '#e8edf5', 'center', CW * .9); if (LV.op >= 0) text(`이번 라운드에 뚫린 벽: ${M.brkN[LV.op]}`, CW / 2, CH / 2 - 44, 18, '#7dffb0'); } liveHud(now, CW, CH);
+  if (S.ph === 'prep' && !seeing() && !plan && !worldTurn()) { if (!shopOn()) text(`${S.qk ? MODES[S.qk.k][0] : role} 준비! ${tm}`, CW / 2, CH / 2 - 80, 44, '#ffd166'); if (S.qk) text(S.qk.k === 'dm' ? '5분 동안 더 많이 쓰러뜨린 팀이 이깁니다' : inGt() ? '10초 동안 흩어진 뒤 한 명이 거인이 됩니다. 총을 고르고 도망칠 준비를 하세요' : '처치할 때마다 총이 바뀝니다. 마지막 칼까지 먼저 처치하세요', CW / 2, CH / 2 - 16, 18, '#e8edf5', 'center', CW * .9); if (LV.op >= 0) text(`이번 라운드에 뚫린 벽: ${M.brkN[LV.op]}`, CW / 2, CH / 2 - 44, 18, '#7dffb0'); } worldHud(now, CW, CH); liveHud(now, CW, CH);
   if (S.msg !== msgWas) { msgWas = S.msg; msgT = now; }
   if (!finNow?.apex && (my?.al || others.has(watch))) for (const t of [FIN_CUT, finLife * 1000]) { const a = 1 - Math.abs(now - finT - t) / 170; if (a > 0) { ctx.fillStyle = `rgba(4,12,20,${a})`; ctx.fillRect(0, 0, CW, CH); } } // 보던 눈과 마무리 장면을 오갈 때 잠깐 어두워진다
   const stay = finNow && !finNow.apex ? Math.max(0, Math.min(1, (1500 - now + msgT) / 300)) : featNow ? Math.max(0, 1 - (now - featNow.t) / 200) : 1; // 마무리나 에이스가 피어나면 알림 띠가 비켜 준다

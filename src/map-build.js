@@ -5,7 +5,7 @@ const WELL = window.well(THREE, { bake: bakeParts, sky: skyMat, paint: (...a) =>
 const YARD = window.yard(THREE, { sky: skyMat, paint: (...a) => { const t = paintCanvas(...a); t.colorSpace = THREE.SRGBColorSpace; return t; }, grad, pile: PARK.pile, emit: (...a) => emit(...a) }); // 운동장 맵의 모습 (public/yard.js)
 function buildClassicMap(put) {
   const th = THEME[curMap], basic = color => new THREE.MeshBasicMaterial({ color });
-  const floor = floorTex(curMap); floor.repeat.set(W/130,H/130); floor.anisotropy = 2;
+  const floor = floorTex(curMap); floor.repeat.set(W/130,H/130); floor.anisotropy = 2; floor.userData.wk = 'floor';
   const ground = M.pit ? WELL.ground(M) : new THREE.PlaneGeometry(W,H).rotateX(-Math.PI/2); ground.setAttribute('uv1',ground.attributes.uv);
   const groundMat = mapSurface(floor); groundMat.lightMap = groundLight(curMap); groundMat.lightMapIntensity = Math.PI;
   (mapGroup.userData.ground = put(ground,groundMat,W/2,0,H/2)).renderOrder = 20;
@@ -119,7 +119,7 @@ function buildClassicMap(put) {
     put2(long?w+8:w+10,16,long?h+10:h+8,cx,WALLH-8,cz);
     for (const sg of [-1,1]) put2(long?5:w+6,WALLH,long?h+6:5,long?cx+sg*(w/2+1):cx,WALLH/2,long?cz:cz+sg*(h/2+1));
   }
-  const wallMap = plainTex(curMap), none = () => ({points:[],colors:[],uv:[]}), own = (b,x,y,z) => { const m = drawBatch(b,wallMap); m.geometry.translate(-x,-y,-z); m.position.set(x,y,z); return m; };
+  const wallMap = plainTex(curMap), as = (t,k) => { if (t) t.userData.wk = k; return t; }, none = () => ({points:[],colors:[],uv:[]}), own = (b,x,y,z) => { const m = drawBatch(b,wallMap); m.geometry.translate(-x,-y,-z); m.position.set(x,y,z); return m; };
   const chunk = (b,x,y,z,w,h,d,rx,ry,rz,tint) => { // 기울어진 조각: 상자를 돌려서 담는다
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)), n = new THREE.Vector3(), v = new THREE.Vector3(), c = new THREE.Color(tint), idx = unitBox.index;
     for (let i=0;i<idx.count;i++) { const j = idx.getX(i); n.fromBufferAttribute(unitBox.attributes.normal,j).applyQuaternion(q); const lit = .5+.3*Math.max(0,n.y)+.22*Math.max(0,n.x*sunny.x+n.z*sunny.y);
@@ -151,10 +151,10 @@ function buildClassicMap(put) {
     geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
     return batch.mesh = put(geo,mapSurface(map,true,side),0,0,0);
   }
-  drawBatch(planks,layered&&plankTex()); drawBatch(crates,crateTex(curMap)); drawBatch(walls,wallMap).renderOrder = 1;
+  as(wallMap,'wall'); drawBatch(planks,layered&&as(plankTex(),'plank')); drawBatch(crates,as(crateTex(curMap),'crate')); drawBatch(walls,wallMap).renderOrder = 1;
   mapGroup.add(mapGroup.userData.skyline = buildSkyline(curMap));
   if (blocks.length) {
-    const mesh = drawBatch(houses,facadeTex(curMap)); mesh.renderOrder = -1;
+    const mesh = drawBatch(houses,as(facadeTex(curMap),'house')); mesh.renderOrder = -1;
     // 가까운 벽이 먼저 깊이 버퍼를 채우게 한다. 위치가 한 칸 바뀔 때만 인덱스를 갱신한다.
     const indices = new THREE.BufferAttribute(new Uint16Array(houses.points.length/3),1);
     indices.setUsage(THREE.DynamicDrawUsage);
@@ -180,12 +180,12 @@ function buildClassicMap(put) {
   for (const [x,z,w,d] of M.rooms||[]) {
     if (layered) { // 2층 천장: 마루 널, 들보, 빛이 드는 천창
       const c = {points:[],colors:[],uv:[]}, wide = w>=d; box(x,z,w,d,6,'#8a5f44',c,WALLH,'#8a5f44');
-      for (let i=1;i<6;i++) box(wide?x+w*i/6-5:x,wide?z:z+d*i/6-5,wide?10:w,wide?d:10,9,'#6a4530',c,WALLH-9,'#6a4530'); box(wide?x:x+w/2-6,wide?z+d/2-6:z,wide?w:12,wide?12:d,6,'#5a3a2a',c,WALLH-14,'#5a3a2a'); roofs.add(drawBatch(c,plankTex()));
+      for (let i=1;i<6;i++) box(wide?x+w*i/6-5:x,wide?z:z+d*i/6-5,wide?10:w,wide?d:10,9,'#6a4530',c,WALLH-9,'#6a4530'); box(wide?x:x+w/2-6,wide?z+d/2-6:z,wide?w:12,wide?12:d,6,'#5a3a2a',c,WALLH-14,'#5a3a2a'); roofs.add(drawBatch(c,as(plankTex(),'plank')));
       const g = {points:[],colors:[],uv:[]}; for (let i=0;i<5;i++) for (const o of [.27,.73]) { const bw = wide?w/6*.55:w*.13, bd = wide?d*.13:d/6*.55, cx = wide?x+w*(i+1)/6+w/12:x+w*o, cz = wide?z+d*o:z+d*(i+1)/6+d/12; box(cx-bw/2,cz-bd/2,bw,bd,2,'#ffeecb',g,WALLH-1.6,'#ffeecb'); } roofs.add(drawBatch(g,clothTex())); }
     else roofs.add(put(new THREE.BoxGeometry(w,6,d),basic('#435169'),x+w/2,WALLH+3,z+d/2));
     if (gable) hipRoof(x,z,w,d,WALLH+6);
   }
-  if (tiles.points.length) roofs.add(drawBatch(tiles,tex('roof',th.house[2]).clone(),THREE.DoubleSide));
+  if (tiles.points.length) roofs.add(drawBatch(tiles,as(tex('roof',th.house[2]).clone(),'roof'),THREE.DoubleSide));
   for (const s of SITES) {
     const x = s.x+s.w/2, z = s.y+s.h/2;
     put(new THREE.PlaneGeometry(s.w,s.h).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:siteTex(s.n),transparent:true,depthWrite:false}),x,.5,z).name='site';
@@ -211,7 +211,8 @@ function cutMap(o) {
   }
   for (const [m, { was, at, uv, cl }] of all) { const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', at, 3], ['color', cl, 3], ['uv', uv, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); const bits = new THREE.Mesh(g, m.material); bits.renderOrder = m.renderOrder; bits.visible = at.length > 0; m.add(bits); cutNow.push([m, was, bits]); }
 }
-function buildMap(id) {
+function buildMap(id) { if (world) setWorld(0); // 바뀐 세상에서는 원래 모습으로 되돌린 뒤에 짓는다
+ 
   curMap = id; M = MAPS[id]; WALLH = M.wallH || 100; ({ W, H, walls: WALLS, sites: SITES } = M); if (LAB) SITES = []; BOXES = M.boxes; cutNow = []; // 연습장에는 거점이 없다
   mapGroup.traverse(o => { if(o.isInstancedMesh)o.dispose(); if (o.geometry && ![gableGeo, unitBox, pipeGeo, acGeo, lampGeo, fanGeo].includes(o.geometry)) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if ([pipeM, acM, lampM, fanM].includes(m)) continue; if (m.map && !Object.values(decalTex).includes(m.map)) m.map.dispose(); m.lightMap?.dispose(); m.dispose(); } }); mapGroup.clear(); mapGroup.userData = {};
   const hi = GFX === 'high', th = THEME[id], put = (geo, material, x, y, z, shade = true) => { const m = new THREE.Mesh(geo, material); m.position.set(x, y, z); m.castShadow = m.receiveShadow = shade; mapGroup.add(m); return m; };

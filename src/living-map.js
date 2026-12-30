@@ -45,7 +45,7 @@ function liveSky(now, dt, fp) { // 안개와 하늘을 정전이나 날씨 쪽�
   const flick = on && LV.k === 'dark' && (LV.ph === 1 ? t > 2.4 && Math.sin(now / 31) + Math.sin(now / 47) > 1.1 : t < .5 && Math.sin(now / 24) > .2); // 꺼지기 직전과 직후에 깜빡인다
   go('dark', on && LV.k === 'dark' && LV.ph === 2 ? 1 : M.lamps && playing() && inDark(me) ? .8 : 0, .3); go('storm', on && LV.k === 'storm' ? LV.ph === 2 ? 1 : .35 : 0, 1.4);
   const d = Math.max(0, Math.min(1, LV.dark + (flick ? LV.ph === 1 ? .55 : -.5 : 0))), w = LV.storm, k = fp ? Math.max(d, w) : 0, W3 = WEATHER[curMap], g = $('gloom');
-  if (!k && !LV.look) return; LV.look = k; const base = LV.fog.set(THEME[curMap].fog), to = d >= w ? [.012, .02, .045] : W3[1], e = Math.min(1, k * 1.4);
+  if (!k && !LV.look) return; LV.look = k; const base = LV.fog.set(worldFog()), to = d >= w ? [.012, .02, .045] : W3[1], e = Math.min(1, k * 1.4);
   hazeM.material.color.setRGB(...to, THREE.SRGBColorSpace); scene.fog.color.copy(base).lerp(hazeM.material.color, e);
   if (fp) { const m = Math.sqrt(k); scene.fog.near = 900 + ((d >= w ? -160 : 20) - 900) * m; scene.fog.far = 3200 + ((d >= w ? 640 : 560) - 3200) * m; }
   hazeM.visible = k > 0; hazeM.position.copy(camera.position); hazeM.material.opacity = Math.min(1, k * 1.05);
