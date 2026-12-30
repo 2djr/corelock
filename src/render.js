@@ -123,6 +123,7 @@ const THEME = {
   well: { floor: ['tile', '#6f7787', 140], wall: ['brick', '#8f97a6'], edge: ['brick', '#8a92a4'], bldg: '#4f5a72', sun: [420, 760, 520], house: ['plaster', ['#ffffff', '#f1ece2', '#e6eaf4'], '#3d4a63', true], out: 'asph', fog: '#8792b4' },
   yard: { floor: ['tile', '#cdb088', 140], wall: ['panel', '#e6dcc8'], edge: ['brick', '#e9e0cd'], bldg: '#b5694a', sun: [460, 900, 420], house: ['plaster', ['#ffffff', '#fff6ea', '#f2f7f7'], '#5a7f86', false], out: 'tree', fog: '#cfe3ec' },
   isle: { floor: ['tile', '#7f8f88', 140], wall: ['brick', '#a9b8b0'], edge: ['brick', '#7f948e'], bldg: '#5a6f6a', sun: [-480, 860, 420], house: ['plaster', ['#e3e0d2', '#c9d6cf', '#d8cdb8'], '#44706c', true], out: 'water', fog: '#b9d6d0' },
+  arena: { floor: ['tile', '#8b93a2', 150], wall: ['panel', '#6d7688'], edge: ['panel', '#4a5263'], bldg: '#4f8f92', sun: [420, 900, -380], house: ['plaster', ['#ffffff', '#eef2fa', '#e6edf7'], '#39414e', false], out: 'asph', fog: '#5a6a88' },
   range: { floor: ['tile', '#b9c4cc', 150], wall: ['panel', '#cfd8de'], edge: ['panel', '#5f7f8c'], bldg: '#4f8f92', sun: [-560, 900, -300], house: ['bldg', ['#dfe7ea', '#c9d6da', '#b7c8ce'], '#33505c', false], out: 'box', fog: '#cfe0e8' },
   garden: { floor: ['grass', '#5f9a4c', 160], wall: ['hedge', '#3f8a45'], edge: ['brick', '#b9b2a4'], bldg: '#c9b48a', sun: [300, 900, -500], house: ['plaster', ['#f0e6d0', '#e6d2ac', '#d8c3a0'], '#b05a36', true], out: 'tree', fog: '#cfe0e6' },
 };

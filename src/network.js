@@ -93,8 +93,8 @@ function apply(r) {
   S.my = S.roster.find(o => o.id === myId); if (wonNew) showWon();
   { const owe = S.kit?.owe || 0; if (!S.kit?.buffs.includes('debt')) me.debtAt = me.owe = 0; else { me.debtAt ||= now; if (owe > me.owe) { me.oweT = now; play('zowe', .7, 0, { rate: 1 + Math.min(1, owe / 120) * .5 }); } me.owe = owe; } } // 제로의 밀린 3초
   for (const [k, ms] of [['knl', 2000], ['fgt', 4000]]) { const on = S.my?.al && S.kit?.buffs.includes(k); if (!on) me[k + 'At'] = 0; else if (!me[k + 'At'] || now - me[k + 'At'] > ms + 300) { me[k + 'At'] = now; if (k === 'knl') { play('okneel', 1); shake = Math.max(shake, .5); } } } // 오르도에게 걸린 때
-  if (S.my && S.my.k > (me.lastK ?? S.my.k)) { killT = now; me.got = S.my.k - (me.lastK ?? 0); me.ks = (me.ks || 0) + 1; play('kill', 0.9, 0, { rate: 2 ** ([0, 2, 4, 7, 12][Math.min(4, me.ks - 1)] / 12) }); } // 처치 확인
-  if (S.my && S.my.k > (me.lastK ?? S.my.k) && me.overT > 0 && !inGt()) me.freeQ++; me.lastK = S.my ? S.my.k : 0; // 볼트의 과부하: 처치하면 돌진을 얻는다
+  if (S.my && S.my.k > (me.lastK ?? S.my.k) && !inBs()) { killT = now; me.got = S.my.k - (me.lastK ?? 0); me.ks = (me.ks || 0) + 1; play('kill', 0.9, 0, { rate: 2 ** ([0, 2, 4, 7, 12][Math.min(4, me.ks - 1)] / 12) }); } // 처치 확인
+  if (S.my && S.my.k > (me.lastK ?? S.my.k) && me.overT > 0 && !inGt() && !inBs()) me.freeQ++; me.lastK = S.my ? S.my.k : 0; // 볼트의 과부하: 처치하면 돌진을 얻는다
   if (S.my && !S.my.al) Object.assign(me, NEWROUND);
   M.ref = me.z;
   for (const o of S.roster) {
@@ -126,6 +126,7 @@ function apply(r) {
     { const by = e.by != null && others.get(e.by); // 그 사람의 몸짓: 쏘면 반동(탄창을 다 쓰면 장전), 그 밖의 일은 스킬을 쓰는 손짓
       if (by && e.t === 'shot') { if (e.by === eyeId) { kick = 1; shotAt = now; shotN++; insT = 0; } if (now - (by.shotT || 0) > 40) { by.shotT = now; by.n2 = (by.n2 || 0) + 1; const wp = WEAPONS[by.w]; if (wp && by.hs == null && by.n2 >= wp.mag) { by.n2 = 0; by.rlT = now + 120; by.rlMs = wp.rl * 1000; } } }
       else if (by && !['say', 'mark', 'door', 'tp', 'work', 'gtx'].includes(e.t)) { by.castT = now; castAt(by, now); } }
+    if (e.t === 'bsx') { bossSeen(e.v, now); continue; } if (e.t === 'warn' && e.v[4] === 'rock') bsRocks.push({ x: e.v[0], y: e.v[1], end: now + e.v[3] * 1000 });
     if (e.t === 'gtx') { gtSeen(e.v, now); continue; }
     if (e.t === 'kit') { kitSeen(e.v, now); continue; }
     if (['hung', 'thaw', 'owe', 'swp'].includes(e.t)) { zeroSeen(e, now); continue; }
@@ -140,7 +141,7 @@ function apply(r) {
     if (e.t === 'best') { if (!tut && !SAGA) bestQ = { v: e.v, t: now }; continue; } // 라운드 최고 선수
     if (e.t === 'feat') { if (!tut && !SAGA) { featQ = { v: e.v, t: now }; $('spree').className = ''; } continue; } // 에이스, 클러치
     if (e.t === 'bounty') { if (e.v[0] === myId) { prize = { v: e.v[1], t: now }; [784, 1175].forEach((f, i) => chime(f, .7, 0, i * .09)); } continue; } // 내가 현상금을 받았다
-    if (e.t === 'spree') { if (!tut && !SAGA && !LAB) spreeShow(e.v, now); continue; } // 첫 킬, 연속 킬, 복수
+    if (e.t === 'spree') { if (!tut && !SAGA && !LAB && !inBs()) spreeShow(e.v, now); continue; } // 첫 킬, 연속 킬, 복수
     if (e.t === 'rally') { if (!tut && !SAGA) rally = { v: e.v, t: now, at: 0 }; continue; } // 역전 불꽃
     if (e.t === 'work') { workSound(e.by, e.v); continue; }
     if (e.t === 'mark') { showMark(e.v[0], e.v[1]); continue; }

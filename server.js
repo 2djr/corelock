@@ -17,6 +17,11 @@ const live = { // 친구와 클랜(social.js)이 지금 누가 어느 방에 있
     if (rooms.size >= 190) return null; let k; do k = 'p-' + crypto.randomInt(1000, 10000); while (rooms.has(k));
     const s = newRoom(); s.free = true; s.war = { no: [a.no, b.no], n: [a.nm, b.nm] }; rooms.set(k, { s, at: Date.now() }); return k;
   },
+  raid(no) { const now = Date.now(); for (const [room, r] of rooms) if (r.s.raid?.no === no && now - r.at < 60000) return room; return null; }, // 이 클랜의 열려 있는 보스전 방. 1분 동안 비면 새로 연다
+  openRaid(c) {
+    if (rooms.size >= 190) return null; let k; do k = 'p-' + crypto.randomInt(1000, 10000); while (rooms.has(k));
+    const s = newRoom(); s.free = true; s.raid = { no: c.no, n: c.nm }; rooms.set(k, { s, at: Date.now() }); return k;
+  },
   boss: BOSS, grad: () => page.includes('const GRAD_OPEN = true;'), cup() { const c = rooms.get(CUP)?.s.cup; return c ? { c, champ: rules.cupChamp(c) } : null; },
   won(id, ks) { for (const r of rooms.values()) for (const pid in r.s.pl) if (r.s.pl[pid].acct === id) r.s.pl[pid].won = ks; }, // 받은 대회 상품이 바뀌었다
   gear(id, g) { for (const r of rooms.values()) for (const pid in r.s.pl) if (r.s.pl[pid].acct === id) Object.assign(r.s.pl[pid], g); }, // 가진 것이나 코어가 바뀌었다: { own, ch, no, co }
@@ -108,7 +113,7 @@ new WebSocketServer({ server, maxPayload: 16384 }).on('connection', (ws, req) =>
         };
         if (who && p) { p.tok = who.tok; know(1); }
         if (r.s.gid !== gid) meet(r.s);
-        if (was !== 'over' && r.s.ph === 'over') { const rows = rules.tally(r.s), w = r.s.war; members.record(rows); members.earn(rows, w && { no: w.no, n: w.n, h: w.h, win: r.s.win }); members.addDaily(rules.daily(r.s)); members.payWins(rules.payout(r.s)); members.addDuels(rules.duels(r.s)); members.addWeek(rules.weekNews(r.s));
+        if (was !== 'over' && r.s.ph === 'over') { const rows = rules.tally(r.s), w = r.s.war; members.record(rows); members.earn(rows, w && { no: w.no, n: w.n, h: w.h, win: r.s.win }); members.addDaily(rules.daily(r.s)); members.payWins(rules.payout(r.s)); members.addDuels(rules.duels(r.s)); members.addWeek(rules.weekNews(r.s)); const won = rules.raidOf(r.s); if (won) members.addRaid(won);
           members.addRanked(rules.ranked(r.s), (o, rt) => { const p = r.s.pl[o.pid]; if (p && p.acct === o.id) p.rr = [o.d, rt]; }); }
       }
       const mine = r.s.pl[out.id];

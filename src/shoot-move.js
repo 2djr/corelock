@@ -30,7 +30,7 @@ function shoot() {
       if (q.t === S.my.t) continue;
       const tc = (q.x - me.x) * dx + (q.y - me.y) * dy; // 몸 한가운데를 지나는 거리
       const at = d => eye() + slope * d - q.z, [hx, hy, hz] = headOf(id, q), rise = hz - eye(), th = ((hx - me.x) * dx + (hy - me.y) * dy + rise * slope) / (1 + slope * slope); // th: 머리 한가운데에 가장 가까운 거리
-      const big = q.mon === 1, G1 = big ? models.get(id)?.userData.gs || GSCALE[1] : 1, head = !big && th > 0 && block >= th && Math.hypot(me.x + dx * th - hx, me.y + dy * th - hy, slope * th - rise) <= HEADR;
+      const big = q.mon === 1 || q.mon === 3, G1 = big ? models.get(id)?.userData.gs || GSCALE[q.mon] : 1, head = !big && th > 0 && block >= th && Math.hypot(me.x + dx * th - hx, me.y + dy * th - hy, slope * th - rise) <= HEADR;
       const te = head ? th : rayCircle(me.x, me.y, dx, dy, q.x, q.y, BODYR * G1);
       const hgt = Math.max(at(tc), Math.min(0, at(te))); // 높이는 몸 한가운데에서 잰다: 둘레에서 재면 내려다볼 때 머리가 빗나간다. 발 앞 바닥에 닿은 탄은 다리
       if (te < t && (head || !(at(tc) >= 0 && block < tc) && hgt >= 0 && hgt <= (big ? 42 * G1 : hz - q.z - 3))) { t = te; hit = id; wallId = null; part = big ? backHit(q) ? 'head' : 'body' : head ? 'head' : hgt < (q.cz ? 6.3 : 9) ? 'legs' : 'body'; } // 다리, 그 위로 턱까지 몸통
