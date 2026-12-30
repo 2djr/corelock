@@ -60,7 +60,7 @@ function shopUI() {
   if (open !== document.body.classList.contains('shopping')) shopMouse(open);
   if (!open) return;
   $('shop').classList.toggle('free', !!S.qk);
-  if (S.qk) { $('sell').hidden = $('ask').hidden = true; $('asks').replaceChildren(); $('credits').replaceChildren(tag('b', '', '모두 무료'), tag('span', '', S.ph === 'prep' ? inGt() ? '10초 동안 흩어진 뒤 한 명이 거인이 됩니다. 멀리서 쏠 총을 고르세요' : '주무기와 권총을 하나씩 듭니다' : '지금 고른 총은 다음에 다시 태어날 때 듭니다'), tag('small', '', '1–0 무기 (한 번 더 누르면 아래 총)　 B 닫기')); for (const b of document.querySelectorAll('[data-w]')) { b.disabled = false; b.classList.toggle('on', !!S.qk.lo?.includes(b.dataset.w)); } return; }
+  if (S.qk) { $('sell').hidden = $('ask').hidden = true; $('asks').replaceChildren(); $('credits').replaceChildren(tag('b', '', '모두 무료'), tag('span', '', S.ph === 'prep' ? inBs() ? '모두 방탄 50을 받고 시작합니다. 거신은 크니 기관총과 소총이 좋습니다' : inGt() ? '10초 동안 흩어진 뒤 한 명이 거인이 됩니다. 멀리서 쏠 총을 고르세요' : '주무기와 권총을 하나씩 듭니다' : '지금 고른 총은 다음에 다시 태어날 때 듭니다'), tag('small', '', '1–0 무기 (한 번 더 누르면 아래 총)　 B 닫기')); for (const b of document.querySelectorAll('[data-w]')) { b.disabled = false; b.classList.toggle('on', !!S.qk.lo?.includes(b.dataset.w)); } return; }
   $('ask').hidden = false;
   $('credits').replaceChildren(tag('b', '', S.my.cr + ' CR'), tag('small', '', (S.nx ? `이대로 지면 다음 라운드에 ${Math.min(9000, S.my.cr + S.nx)} CR` + (S.rd === 6 ? '' : `　 (살아서 지면 ${Math.min(9000, S.my.cr + 1000)} CR)`) : S.nx === 0 ? '다음 라운드에는 크레딧과 총이 처음으로 돌아갑니다. 지금 다 쓰세요' : '')), tag('small', '', '1–0 무기 (한 번 더 누르면 아래 총)　 Y U 방탄복　 J K L 스킬　 Shift + 숫자 선물　 B 닫기'));
   const [w, cr, was] = S.sl || []; $('sell').hidden = !w; if (w) $('sell').textContent = cr ? `G. ${WEAPONS[w].name} 되팔기　 +${cr} CR` : `G. ${was ? WEAPONS[was].name + ' 다시 들기' : WEAPONS[w].name + ' 돌려놓기'}`;

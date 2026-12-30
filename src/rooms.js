@@ -43,6 +43,7 @@ for (const [id, name] of [['', '랜덤'], ...openMaps().map(([k, m]) => [k, m.na
 $('rmaps').style.setProperty('--maps', $('rmaps').children.length); // 시즌마다 맵이 늘어난다
 // 경기 모드: 대기방에서는 방장이, AI 연습에서는 내가 고른다. 규칙은 rules.js의 "빠른 모드"
 const MODES = { '': ['장치 설치전', '장치를 설치하거나 막습니다. 6라운드를 먼저 이기면 승리합니다.'], dm: ['5분 난전', '쓰러져도 바로 살아납니다. 5분 동안 더 많이 쓰러뜨린 팀이 이깁니다. 총은 모두 무료입니다.'], gg: ['총 릴레이', '처치할 때마다 총이 바뀝니다. 총 아홉 자루를 지나 마지막 칼까지 먼저 처치한 사람의 팀이 이깁니다. 스킬은 없습니다.'], gt: ['거인 술래잡기', '한 명이 거인이 되고 나머지가 힘을 합쳐 막습니다. 잡힌 사람은 작은 괴물이 되어 편이 바뀝니다. 세 번 해서 점수가 가장 높은 사람이 1등입니다. 여섯 명이 안 되면 AI가 채웁니다.'] };
+const modeOf = () => S.qk.k === 'bs' ? ['클랜 보스전', ''] : MODES[S.qk.k]; // 보스전은 클랜 화면에서만 열어 고르는 칸(MODES)에는 없다
 let soloMode = Object.hasOwn(MODES, new URLSearchParams(location.search).get('mode')) ? new URLSearchParams(location.search).get('mode') : '';
 for (const box of document.querySelectorAll('.modes')) { for (const k in MODES) { const b = document.createElement('button'); b.dataset.mode = k; b.textContent = MODES[k][0]; b.onclick = () => { if (local) { soloMode = k; lastSig = ''; lobbyUI(); } else send({ t: 'mode', k }); }; box.append(b); } box.append(document.createElement('p')); }
 function modeUI(box, now, can) { for (const b of box.querySelectorAll('button')) { const on = b.dataset.mode === now; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = !can; } box.lastChild.textContent = MODES[now][1]; }
@@ -50,11 +51,12 @@ const me0 = () => S.my?.t;
 function roomUI() { // 대기방: 두 팀의 자리, 맵, 시작
   const C = S.cup, wait1 = C && me0() == null; $('room').classList.toggle('wait', !!wait1); if (wait1) cupRoom();
   const host = S.free && S.host === myId, open = S.ph === 'lobby', me = S.my, people = S.roster.filter(o => o.t != null), el = (tag, cls, txt) => { const x = document.createElement(tag); x.className = cls; if (txt) x.textContent = txt; return x; };
-  $('roomBtn').hidden = !inRoom(); $('roomT').textContent = C ? (!wait1 && C.now ? cupAt(C, C.now).map(t => C.teams[t]).join(' 대 ') : C.n || '대회방 602') : S.war ? S.war.n.join(' 대 ') : S.mm ? `빠른 매칭 ${S.mm.n.join(' 대 ')}` : S.free ? '대기방 ' + room.slice(2) : '공식 대기방'; $('rcopy').hidden = !S.free || !!S.mm;
+  $('roomBtn').hidden = !inRoom(); $('roomT').textContent = C ? (!wait1 && C.now ? cupAt(C, C.now).map(t => C.teams[t]).join(' 대 ') : C.n || '대회방 602') : S.war ? S.war.boss ? '클랜 보스전 · ' + S.war.n[0] : S.war.n.join(' 대 ') : S.mm ? `빠른 매칭 ${S.mm.n.join(' 대 ')}` : S.free ? '대기방 ' + room.slice(2) : '공식 대기방'; $('rcopy').hidden = !S.free || !!S.mm;
   const here = S.roster.filter(o => o.lg).map(o => o.id).join(); if (here !== hereKey) { hereKey = here; social(); } // 들어온 사람이 이미 친구인지 알아야 친구 추가 단추를 감춘다
   const pals = new Set(soc ? [...soc.friends, ...soc.asks, ...soc.sent].map(o => o.pid) : []);
   const left = people.filter(o => o.cd >= 0 && !o.ok && o.id !== S.host), none = S.free && !C && !S.mm ? S.roster.filter(o => o.t == null) : [];
   for (const t of [0, 1]) {
+    if (t && S.war?.boss) { bossRoom($('r1')); continue; }
     const box = $('r' + t), list = people.filter(o => o.t === t), join = !C && !S.mm && me?.t !== t && list.length < 5 && (!S.war || S.war.me === t), top = el(join ? 'button' : 'div', 'top');
     top.append(el('span', '', C && C.now ? C.teams[cupAt(C, C.now)[t]] : teamName(t)), el('span', '', join ? '들어가기' : list.length + ' / ' + (S.mm ? S.mm.n[t] : 5))); if (join) top.onclick = () => { sel.team = t; pick(); };
     box.replaceChildren(top, ...list.map(o => {
@@ -65,17 +67,21 @@ function roomUI() { // 대기방: 두 팀의 자리, 맵, 시작
       return s;
     }), ...Array.from({ length: Math.max(0, (S.mm ? S.mm.st ? 0 : S.mm.n[t] : 5) - list.length) }, (_, i) => { const add = host && open && !S.war && !i, v = el(add ? 'button' : 'div', 'vacant', add ? '+ AI 넣기' : S.mm ? '들어오는 중' : '빈 자리'); if (add) v.onclick = () => send({ t: 'bot', team: t }); return v; }));
   }
-  document.querySelector('.deck').style.display = open ? '' : 'none'; $('rmaps').style.visibility = S.free && !C ? '' : 'hidden'; $('rmaps').style.display = S.mm ? 'none' : '';
+  document.querySelector('.deck').style.display = open ? '' : 'none'; $('rmaps').style.visibility = S.free && !C && !S.war?.boss ? '' : 'hidden'; $('rmaps').style.display = S.mm ? 'none' : '';
   for (const b of $('rmaps').children) { const on = b.dataset.map === S.pick; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = !host; }
   { const on = open && S.free && !C && !S.mm && !S.war; $('rmode').style.display = on ? '' : 'none'; $('room').classList.toggle('pick', !!on); } modeUI($('rmode'), S.md || '', host);
   if (open && S.pick) new Image().src = mapArt(S.pick); // 시작할 때 바로 보이게 고른 맵만 미리 받는다
-  const wait = !host && me?.ok; const alone = S.war && [0, 1].some(t => !people.some(o => o.t === t && o.cd >= 0)); $('rgo').disabled = me?.t == null || host && (left.length > 0 || alone); $('rgo').classList.toggle('wait', !!wait);
-  $('rgo').textContent = host ? (left.length ? `${left.length}명이 고르는 중` : alone ? '상대를 기다리는 중' : '게임 시작') : wait ? '선택 완료 ✓' : '캐릭터 선택 완료';
+  const wait = !host && me?.ok; const boss = S.war?.boss, alone = boss ? people.filter(o => o.t === 0 && o.cd >= 0).length < 2 : S.war && [0, 1].some(t => !people.some(o => o.t === t && o.cd >= 0)); $('rgo').disabled = me?.t == null || host && (left.length > 0 || alone); $('rgo').classList.toggle('wait', !!wait);
+  $('rgo').textContent = host ? (left.length ? `${left.length}명이 고르는 중` : alone ? boss ? '두 명부터 시작' : '상대를 기다리는 중' : boss ? '도전 시작' : '게임 시작') : wait ? '선택 완료 ✓' : '캐릭터 선택 완료';
   if (S.mm) { const again = S.mm.st || S.mm.me < 0; if (again) { $('rgo').textContent = '다시 찾기'; $('rgo').disabled = false; $('rgo').classList.remove('wait'); } else if (S.mm.at < 2) { const c = S.mm.v?.[myId]; $('rgo').disabled = true; $('rgo').textContent = !S.mm.at ? '기다리는 중' : c ? CHARS[c].name + '에 투표함' : '밴할 캐릭터 고르기'; } return mmTurn(); }
   if (wait1) return $('rstate').textContent = C.rounds.at(-1)?.[0] != null ? '대회가 끝났습니다.' : !C.now ? (C.teams.length ? '관리자가 다음 경기를 부르기를 기다리는 중입니다.' : '관리자가 팀을 나누기를 기다리는 중입니다.') : cupStage(C, C.now) + (open ? ' 준비 중입니다.' : ` 진행 중 · ${S.sc[0]} 대 ${S.sc[1]}`);
-  $('rstate').textContent = !open ? S.qk ? `${MODES[S.qk.k][0]} 진행 중입니다. 캐릭터를 고르고 팀에 들어가면 바로 출전합니다.` : '경기 진행 중입니다. 캐릭터를 고르고 팀에 들어가면 다음 라운드부터 출전합니다.'
-    : (S.war && S.war.me < 0 ? '두 클랜의 사람만 뛸 수 있습니다.' : me?.t == null ? '들어갈 팀을 눌러 주세요.' : alone ? '상대 클랜이 들어오기를 기다리는 중입니다.' : host ? (left.length ? '모두 캐릭터를 고르면 시작할 수 있습니다.' : '모드와 맵을 정하고 게임 시작을 누르세요.') : wait ? (S.free && !C ? '방장이 시작하기를 기다리는 중입니다.' : '관리자가 시작하기를 기다리는 중입니다.') : '캐릭터를 고르고 선택 완료를 눌러 주세요.')
+  $('rstate').textContent = !open ? boss ? '보스전이 진행 중입니다. 끝나면 함께 도전할 수 있습니다.' : S.qk ? `${modeOf()[0]} 진행 중입니다. 캐릭터를 고르고 팀에 들어가면 바로 출전합니다.` : '경기 진행 중입니다. 캐릭터를 고르고 팀에 들어가면 다음 라운드부터 출전합니다.'
+    : (S.war && S.war.me < 0 ? boss ? '이 클랜의 사람만 도전할 수 있습니다.' : '두 클랜의 사람만 뛸 수 있습니다.' : me?.t == null ? '들어갈 팀을 눌러 주세요.' : alone ? boss ? '혼자서는 깰 수 없습니다. 클랜 사람을 한 명 더 불러 주세요.' : '상대 클랜이 들어오기를 기다리는 중입니다.' : host ? (left.length ? '모두 캐릭터를 고르면 시작할 수 있습니다.' : boss ? '모두 준비됐습니다. 도전 시작을 누르세요.' : '모드와 맵을 정하고 게임 시작을 누르세요.') : wait ? (S.free && !C ? '방장이 시작하기를 기다리는 중입니다.' : '관리자가 시작하기를 기다리는 중입니다.') : '캐릭터를 고르고 선택 완료를 눌러 주세요.')
     + (none.length ? ' 팀을 안 고른 사람: ' + none.map(o => o.n).join(', ') : '');
+}
+function bossRoom(box) { // 보스전 대기방의 오른쪽: 상대 자리 대신 무엇을 함께 해야 하는지 알려 준다
+  if (box.dataset.boss) return; box.dataset.boss = 1; const el = (t, c, s) => { const x = document.createElement(t); x.className = c; x.textContent = s; return x; }, top = el('div', 'top', ''); top.append(el('span', '', BSN), el('span', '', '7분'));
+  box.replaceChildren(top, ...[['등을 쏘기', '앞은 단단합니다. 한 명이 끄는 동안 나머지가 등의 코어를 쏩니다.'], ['발판 함께 밟기', '보호막이 켜지면 한 명씩 나눠 밟고 3초 버팁니다.'], ['함께 막기', '초록 원에 모여 나눠 맞습니다.'], ['붙잡힌 동료 구하기', '7초 안에 거신을 쏘아 풀어 줍니다.'], ['일으키기', '쓰러진 동료 옆에 2.5초 서 있습니다.']].map(([a, b]) => { const s = el('div', 'how', ''); s.append(el('b', '', a), el('small', '', b)); return s; }));
 }
 $('abot0').onclick = () => send({ t: 'bot', team: 0 }); $('abot1').onclick = () => send({ t: 'bot', team: 1 }); $('anobot').onclick = () => send({ t: 'nobot' });
 $('aall').onclick = () => { follow = null; lastSig = ''; };

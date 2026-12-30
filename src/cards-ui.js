@@ -65,7 +65,7 @@ $('pickB').onclick = async () => {
 };
 // 경기 중의 카드: 1라운드 시작에 두 팀, 쓰러지면 나를 잡은 상대, 경기가 끝나면 최우수 선수
 const LINE_MS = 5000, KILL_MS = 5200, BEST_MS = 3200, picSeen = new Set(); let bestQ = null, cardPh = '', lineEnd = 0, killBy = null, cardOff = 0;
-const bestOf = () => S.roster.filter(o => o.t != null).sort((p, q) => q.k - p.k || q.as - p.as || p.d - q.d)[0];
+const bestOf = () => S.roster.filter(o => o.t != null && !(inBs() && o.t)).sort((p, q) => (inBs() ? S.qk.dm[q.id] - S.qk.dm[p.id] : 0) || q.k - p.k || q.as - p.as || p.d - q.d)[0];
 function showCards(mode, life, ...kids) { const el = $('pcards'); el.className = ''; el.replaceChildren(...kids); if (!mode) return; el.style.setProperty('--life', life + 'ms'); void el.offsetWidth; el.className = mode; cardOff = life ? performance.now() + life + 300 : Infinity; }
 const labeled = (label, card) => { const d = document.createElement('div'), c = document.createElement('div'); c.className = 'cap'; c.textContent = label; d.append(c, card); return d; };
 const teamName = t => S.war ? S.war.n[t] : TEAMN[t] + ' 팀';
@@ -78,7 +78,7 @@ function quickHud(my) { // 빠른 모드: 점수판 바로 아래 한 줄. 릴�
   if (wait && my?.al && S.ph === 'live') text(`보호 ${(wait / 1000).toFixed(1)}초　쏘면 풀립니다`, 0, y, 15, '#9ad0ff');
 }
 function lineUp(now) {
-  const side = (t, cls) => { const d = document.createElement('div'), cap = document.createElement('div'); d.className = 'side ' + cls; d.style.setProperty('--c', COL[hue(t)]); cap.className = 'cap'; cap.textContent = (S.war ? teamName(t) : sideName(t)) + ' · ' + (S.qk ? MODES[S.qk.k][0] : S.atk === t ? '공격' : '수비'); d.append(cap);
+  const side = (t, cls) => { const d = document.createElement('div'), cap = document.createElement('div'); d.className = 'side ' + cls; d.style.setProperty('--c', COL[hue(t)]); cap.className = 'cap'; cap.textContent = (S.war ? teamName(t) : sideName(t)) + ' · ' + (S.qk ? modeOf()[0] : S.atk === t ? '공격' : '수비'); d.append(cap);
     S.roster.filter(o => o.t === t).slice(0, 5).forEach((o, i) => { const C = CARDS[o.cd], e = cardOf(o, o.id === myId || C?.t > 3, CHARS[o.c].name); e.style.setProperty('--i', i); if (o.id === myId) e.classList.add('me'); e.dataset.id = o.id; d.append(e); }); return d; };
   const vs = document.createElement('div'), b = document.createElement('b'), m = document.createElement('span'); vs.className = 'vs'; b.textContent = 'VS'; m.textContent = MAPS[S.map]?.name || ''; vs.append(b, m); if (SEASON.map[S.map]) { const e = document.createElement('em'); e.textContent = SEASON.map[S.map]; vs.append(e); }
   $('pcards').style.setProperty('--map', `url(${mapArt(S.map)})`); lineEnd = now + LINE_MS; showCards('line', LINE_MS, side(S.my?.t ?? 0, 'l'), side(1 - (S.my?.t ?? 0), 'r'), vs);
@@ -130,10 +130,10 @@ function cardTick(now) { // 서버 답이 올 때마다
   const on = seeing() || S.my && S.my.t != null;
   if (ph !== cardPh) {
     cardPh = ph; if (ph === 'prep' || ph === 'lobby' || ph === 'pose') showCards();
-    if (on && S.ph === 'prep' && S.rd === 1 && S.left > (S.qk ? 9000 : 13000) && !tut && !inGt()) lineUp(now);
+    if (on && S.ph === 'prep' && S.rd === 1 && S.left > (S.qk ? 9000 : 13000) && !tut && !inGt() && !inBs()) lineUp(now);
     if (on && ph === 'over') { const o = bestOf(); showCards('mvp', 0, cardOf(o, true, '최우수 선수')); }
   }
-  const by = S.my?.t != null && !S.my.al && S.ph !== 'over' && S.ph !== 'prep' && S.kb || null;
+  const by = S.my?.t != null && !S.my.al && S.ph !== 'over' && S.ph !== 'prep' && !inBs() && S.kb || null;
   bestShow(now);
   if (by !== killBy && !finNow && !bestOn() && !featQ && !featNow && !lastQ) { killBy = by; const o = S.roster.find(o => o.id === by); if (o) showCards('kill', KILL_MS, labeled(S.riv?.[0] === by ? '나를 쓰러뜨린 라이벌 · 상대 전적 ' + vsText(S.riv) : '나를 쓰러뜨린 상대', cardOf(o, true, CHARS[o.c].name))); else if ($('pcards').className === 'kill') showCards(); }
   if (S.riv && $('pcards').className === 'line') { const e = $('pcards').querySelector(`[data-id="${S.riv[0]}"]:not(.rival)`); if (e) { e.classList.add('rival'); e.querySelector('em').prepend('라이벌 · '); } } // 지난 전적은 경기가 시작된 뒤에 도착한다
