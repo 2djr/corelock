@@ -17,7 +17,7 @@ const danHand = new THREE.Group(), DAN_EYE = .36, danCuts = {}, slip = { t: -1e9
 const oneCut = () => { const o = toolBy('dan3', myId); return !!o && toolAge(o) < 1.5; }; // 한 칼을 긋는 동안은 걸을 수 없다
 function cutRun() { // 벽, 방벽, 단에 닿을 때까지 곧게 달릴 수 있는 거리. rules.js의 rush와 같은 셈
   let z = M.floor(me.x, me.y, me.z), d = 0; const rs = solids(z), c = Math.cos(yaw), n = Math.sin(yaw);
-  for (let k = 10; k <= 500; k += 10) { const x = me.x + c * k, y = me.y + n * k, f = M.floor(x, y, z); if (rs.some(r => circRect(x, y, 15, r)) || PITS.some(r => circRect(x, y, 15, r)) || Math.abs(f - z) > 12 || M.top(x, y, z) > z + 12) break; z = f; d = k; }
+  for (let k = 10; k <= 1200; k += 10) { const x = me.x + c * k, y = me.y + n * k, f = M.floor(x, y, z); if (rs.some(r => circRect(x, y, 15, r)) || PITS.some(r => circRect(x, y, 15, r)) || Math.abs(f - z) > 12 || M.top(x, y, z) > z + 12) break; z = f; d = k; }
   return d;
 }
 function redLine(x0, y0, x1, y1, w, op) { // 베이는 자리 그대로인 붉은 띠. 어느 편이든 다치니 늘 빨강
