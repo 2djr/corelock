@@ -669,6 +669,21 @@ function gateSee(key, A, B, p, q) { // p가 문 A로 들여다볼 때 문 B 앞�
   const w = gateMap(A, B, p[0], p[1]), v = [w[0], w[1], p[2] + B[3] - A[3], w[2]], t = gateCut(key, B, q, v); if (t < 0 || (p[0] - A[0]) * Math.cos(A[2]) + (p[1] - A[1]) * Math.sin(A[2]) <= 0) return null;
   const b = [0, 1, 2].map(i => q[i] + (v[i] - q[i]) * t), a = gateMap(B, A, b[0], b[1]); return { v, b, a: [a[0], a[1], b[2] + A[3] - B[3]] };
 }
+// 한울의 우는 화살: 쏜 자리에서 포물선으로 날아가 떨어지는 자리. 화면의 점선과 서버의 판정이 함께 쓴다. brs = 스킬로 세운 벽 [x, y, 가로, 세로, 아래]
+// 벽 꼭대기(wallH)보다 높으면 담을 넘고, 맵 둘레는 못 넘는다. 벽, 천장, 지붕에 걸리면 그 앞의 바닥으로 떨어진다
+const ARROW = { V: 420, G: 420, H: 44 };
+function arrowRun(m, walls, boxes, brs, x, y, z, a, p) {
+  const top = m.wallH || 100, edge = m.walls.slice(0, 4), dt = .02, vx = Math.cos(a) * Math.cos(p) * ARROW.V, vy = Math.sin(a) * Math.cos(p) * ARROW.V, vz = Math.sin(p) * ARROW.V, pts = [[x, y, z + ARROW.H]];
+  const within = (x, y, r, k) => x > r[0] - k && x < r[0] + r[2] + k && y > r[1] - k && y < r[1] + r[3] + k, roof = (x, y, h) => h > top && (m.rooms || []).some(r => within(x, y, r, 0));
+  let X = x, Y = y, h = z + ARROW.H, ok = [x, y, h], t = 0;
+  const solid = (x, y, h) => walls.some(r => within(x, y, r, 3) && (h < top || edge.includes(r)));
+  for (; t < 4; t += dt) {
+    const nx = X + vx * dt, ny = Y + vy * dt, nh = z + ARROW.H + vz * (t + dt) - ARROW.G * (t + dt) ** 2 / 2;
+    if (solid(nx, ny, Math.min(h, nh)) || (h > top) !== (nh > top) && (m.rooms || []).some(r => within(nx, ny, r, 0)) || brs.some(b => rayBox(X, Y, h, nx - X, ny - Y, nh - h, [b[0], b[1], b[2], b[3], b[4] || 0, (b[4] || 0) + 66]) <= 1) || !m.over(X, Y, h, nx, ny, nh, boxes)) break;
+    X = nx; Y = ny; h = nh; pts.push([X, Y, h]); if (!roof(X, Y, h) && !walls.some(r => within(X, Y, r, 5))) ok = [X, Y, h]; if (h <= m.floor(X, Y, h) + 1) break;
+  }
+  const f = m.floor(ok[0], ok[1], ok[2]); pts.push([ok[0], ok[1], f]); return { x: Math.round(ok[0]), y: Math.round(ok[1]), z: f, ms: Math.round(t * 1000), pts };
+}
 // 광선이 상자에 닿는 비율 t (안 닿으면 무한대). b = [x, y, 가로, 세로, 아래, 위]
 function rayBox(x, y, z, dx, dy, dz, b) {
   let near = 0, far = Infinity;
@@ -706,7 +721,7 @@ function ropeNear(m, x, y, z, far = 45) { // 가장 가까운 로프 [번호, �
 }
 // 유스티아의 법정: 맵에서 멀리 떨어진 24m 네모 방. 둘은 양쪽 문에서 마주 보고 시작하고, 기둥 넷은 어느 쪽에서 보아도 똑같다
 const COURT = { R: 240, GATE: 200, P: 105, at: i => [-6000, i * 1200], walls: (x, y) => [[x - 280, y - 280, 560, 40], [x - 280, y + 240, 560, 40], [x - 280, y - 240, 40, 480], [x + 240, y - 240, 40, 480], ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [x + a * COURT.P - 24, y + b * COURT.P * .7 - 24, 48, 48])] };
-for (const m of [...Object.values(MAPS), RANGE, ARENA]) Object.assign(m, { court: COURT, rayBox, smokeCut, cutWalls, knockAt, holeAt, ropeAt, ropeNear, trainAt, trainRun, flyAt, FLY, GUN_CD, TRAIN_V, TRAIN_WARN, GATE, gateAim, gateBack, gateNear, gateMap, gateCut, gateSee });
+for (const m of [...Object.values(MAPS), RANGE, ARENA]) Object.assign(m, { court: COURT, rayBox, smokeCut, cutWalls, knockAt, holeAt, ropeAt, ropeNear, trainAt, trainRun, flyAt, FLY, GUN_CD, TRAIN_V, TRAIN_WARN, GATE, gateAim, gateBack, gateNear, gateMap, gateCut, gateSee, arrowRun });
 // MAPS-END
 for (const m of Object.values(MAPS)) if (m.from <= [0, 0, S2AT, S3AT, S4AT, S5AT][SN]) m.from = 0; // 미리 보기(?season=2)에서는 그 시즌의 맵도 연다
 const openMaps = () => Object.entries(MAPS).filter(([, m]) => !(m.from > Date.now())); // 시즌 맵은 from(여는 때) 전에는 화면에도 서버(rules.js mapIds)에도 없다

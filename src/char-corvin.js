@@ -7,7 +7,7 @@ const lootAb = ([c, k]) => CHARS[c].ab['QECX'[k]].map((v, i) => i === 1 ? 1 : v)
 const steals = leveled([]); // 훔친 기술 조각이 주인에게서 코빈에게 날아가는 중
 function corvinSeen({ t, v, z = 0 }, now) {
   if (t === 'loot') { const [id, qid, c, k, x, y] = v, name = CHARS[c].ab['QECX'[k]][0]; at('c_corvinE', { x, y }, 1200, 1); steals.push({ id, x, y, z, t: now });
-    if (id === myId) { Object.assign(me, { braced: false, law: null, bend: false, beat: null, orb: null, anchor: null, blinkN: 0 }); pickMap = null; me.cds.E = 0; note(`${CHARS[c].name}의 ${name}: E로 한 번 쓸 수 있습니다`); } // 앞서 훔친 스킬에서 이어지던 것은 여기서 끝난다
+    if (id === myId) { Object.assign(me, { braced: false, law: null, bend: false, bow: false, beat: null, orb: null, anchor: null, blinkN: 0 }); pickMap = null; me.cds.E = 0; note(`${CHARS[c].name}의 ${name}: E로 한 번 쓸 수 있습니다`); } // 앞서 훔친 스킬에서 이어지던 것은 여기서 끝난다
     if (qid === myId) note(`코빈이 내 ${k === 3 ? '필살기를' : '스킬을'} 훔쳤습니다: ${name}`); return; }
   if (t === 'slip') { const p = manOf(v[0]); if (p) at('kbreak', p, 900, .5); if (v[0] === myId) note('놓쳤습니다. 사이에 벽이 끼면 끊깁니다'); return; }
   if (t === 'clip') { const [id, qid, x, y, got] = v; at('magout', { x, y }, 900, 1); emit('petal', 14, { x, y, h: 3, r: 14, up: [20, 90], life: [.4, .8], s: [4, 2], c: [CGREEN, CDARK], spin: 6 }); if (qid === myId) note(got ? `코빈에게 크레딧 ${got}을 소매치기당했습니다` : '코빈이 주머니를 뒤졌습니다'); if (id === myId) note(got ? `크레딧 +${got}, 탄창을 가득 채웠습니다` : '탄창을 가득 채웠습니다'); return; }
