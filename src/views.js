@@ -74,8 +74,8 @@ function lobbyUI() {
     else if (S.free && !S.cup && S.ph === 'lobby' && !mine && seated !== myId) { seated = myId; const n = t => S.roster.filter(o => o.t === t).length; sel.team = n(1) < n(0) ? 1 : 0; pick(); } // 학생 방에 들어오면 사람이 적은 팀에 앉힌다
   }
   wasPlay = false; if (!mine) newsUI();
-  const sig = JSON.stringify([S.roster.map(o => [o.id, o.n, o.t, o.c, o.ok, o.lg]), S.ph, S.host, S.pick, S.md, S.sc, S.mm && [S.mm.st, S.mm.me, S.mm.rt, S.mm.at, S.mm.ban, S.mm.v]]);
-  if (S.mm) mmTurn();
+  const sig = JSON.stringify([S.roster.map(o => [o.id, o.n, o.t, o.c, o.ok, o.lg]), S.ph, S.host, S.pick, S.md, S.sc, S.mm && [S.mm.st, S.mm.me, S.mm.rt, S.mm.at, S.mm.ban, S.mm.v], S.bp, S.bpk && [S.bpk.me, S.bpk.at, S.bpk.ban, S.bpk.v]]);
+  if (draft()) mmTurn();
   if (sig === lastSig) return; lastSig = sig;
   if (!local) roomUI();
   for (const t of [0, 1]) {
@@ -91,7 +91,7 @@ function lobbyUI() {
   $('chars').classList.toggle('ban', banning());
   for (const b of document.querySelectorAll('[data-char]')) {
     const id = b.dataset.char;
-    const v = banning() ? Object.values(S.mm.v || {}).filter(c => c === id).length : 0, no = banned(id) && !S.mm.st; b.classList.toggle('no', no); b.classList.toggle('vote', !!v); if (v || no) b.dataset.v = no ? '밴' : v + '표'; else delete b.dataset.v;
+    const v = banning() ? Object.values(draft().v || {}).filter(c => c === id).length : 0, no = banned(id) && !S.mm?.st; b.classList.toggle('no', no); b.classList.toggle('vote', !!v); if (v || no) b.dataset.v = no ? '밴' : v + '표'; else delete b.dataset.v;
     b.disabled = no || !banning() && owned(id) && taken(id); // 잠긴 캐릭터는 팀원이 쓰고 있어도 구경하고 살 수 있다
   }
   markSel();

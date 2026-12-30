@@ -43,7 +43,7 @@ var BOUNTY = { from: 3, cr: 100, max: 800 }; // 현상금: 안 쓰러지고 3명
 function bounty(s, p) { return !s.calm && !s.qk && p.run >= BOUNTY.from ? Math.min(BOUNTY.max, p.run * BOUNTY.cr) : 0; } // p를 쓰러뜨린 상대가 더 받는 크레딧. 튜토리얼과 스토리 모드(calm)에는 없다
 function freshAt(rd) { return rd === SWAP || rd >= 2 * SWAP; } // 공수가 바뀌는 라운드와 연장전 라운드는 크레딧, 총, 방탄복, 산 스킬이 처음으로 돌아간다
 function fresh(s) { s.ls = [0, 0]; for (var i in s.pl) { var p = s.pl[i]; p.cr = s.rd >= 2 * SWAP ? OT_CR : START_CR; p.w = 'pistol'; p.wk = p.o = null; p.ar = 0; p.sk = null; p.run = 0; } }
-var CD_OK = { bolt: '볼트', haze: '헤이즈', lumi: '루미', sona: '소나', gard: '가드', ember: '엠버', frost: '프로스트', spark: '스파크', iron: '아이언', veil: '베일', arc: '아크', mist: '미스트', fuse: '퓨즈', warden: '워든', howser: '하우저', mirror: '미러', hawk: '호크', grav: '그래비', blink: '블링크', scout: '스카우트', moth: '모스', keel: '킬', ink: '잉크', chime: '차임', ratchet: '래칫', kiln: '킬른', spindle: '스핀들', nacre: '네이커', tally: '탤리', pleat: '플리트', zero: '제로', haru: '하루', ferro: '페로', ordo: '오르도', sumbi: '숨비', simji: '심지' , dan: '단', geumeum: '그믐', kael: '카엘', justia: '유스티아', tempo: '템포'}; // 앞 여섯 명은 처음부터 쓰는 캐릭터(index.html의 FREE_CHARS와 짝).  캐릭터 목록. 스킬 내용은 index.html의 CHARS
+var CD_OK = { bolt: '볼트', haze: '헤이즈', lumi: '루미', sona: '소나', gard: '가드', ember: '엠버', mist: '미스트', scout: '스카우트', keel: '킬', chime: '차임', frost: '프로스트', spark: '스파크', iron: '아이언', veil: '베일', arc: '아크', fuse: '퓨즈', warden: '워든', howser: '하우저', mirror: '미러', hawk: '호크', grav: '그래비', blink: '블링크', moth: '모스', ink: '잉크', ratchet: '래칫', kiln: '킬른', spindle: '스핀들', nacre: '네이커', tally: '탤리', pleat: '플리트', zero: '제로', haru: '하루', ferro: '페로', ordo: '오르도', sumbi: '숨비', simji: '심지' , dan: '단', geumeum: '그믐', kael: '카엘', justia: '유스티아', tempo: '템포'}; // 앞 열 명은 처음부터 쓰는 캐릭터(index.html의 FREE_CHARS와 짝).  캐릭터 목록. 스킬 내용은 index.html의 CHARS
 var ZERO_AT = typeof S2 !== 'undefined' && S2 ? 0 : Infinity; // 제로(시즌 2에서 3승하면 받는다)를 고를 수 있는 때. 화면은 시즌 2 스위치를, 서버는 prize.js END를 따른다(server.js)
 var HARU_AT = typeof S3 !== 'undefined' && S3 ? 0 : Infinity; // 하루(시즌 3에서 3승): 서버는 pass.js의 시즌 3 시작을 따른다
 var SUMBI_AT = typeof S4 !== 'undefined' && S4 ? 0 : Infinity; // 숨비(시즌 4에서 3승)
@@ -215,17 +215,31 @@ function mmTick(s, now) {
   }
   for (var t = 0; t < 2; t++) { if (n[t]) s.mm.off[t] = 0; else if (!s.mm.off[t]) s.mm.off[t] = now; else if (s.ph !== 'over' && now - s.mm.off[t] >= MM_LEFT) finish(s, 1 - t, ' (상대가 모두 나갔습니다)', now); }
 }
+// 학생 방의 밴픽: 방장이 켜 두고(s.bp) 시작을 누르면 매칭과 같은 밴 10초, 픽 15초를 거쳐 시작한다. s.bpk = { at 1 밴, 2 픽, end, ban, st 1이면 경기를 시작했음 }. 막힌 캐릭터는 그 경기 동안만 못 쓴다
+function bpOk(s) { return !!s.free && !s.cup && !s.mm && !s.war && !s.raid; }
+function bpTick(s, now) {
+  var b = s.bpk; if (!b) return; if (s.ph !== 'lobby') { b.st = 1; return; }
+  var men = Object.keys(s.pl).map(function (k) { return s.pl[k]; }).filter(function (m) { return !m.bot && m.t != null; }); if (b.st || !men.length) { s.bpk = null; return; }
+  if (now < b.end && (b.at === 1 || men.some(function (m) { return !m.ok; }))) return;
+  if (b.at === 1) { b.at = 2; b.end = now + MM_PICK; mmBan(s); return; }
+  b.st = 1; begin(s, s.pick, now);
+}
+function voteOf(s, t) { var v = {}; for (var k in s.pl) if (s.pl[k].t === t && s.pl[k].bn) v[k] = s.pl[k].bn; return v; } // 한 팀이 던진 밴 표
+function bpView(s, p, now) { // 대기방의 모두와, 경기 중에는 아직 팀에 없는 사람에게만 보낸다
+  var b = s.bpk, t = p && p.t != null ? p.t : -1; if (!b || s.ph !== 'lobby' && t >= 0) return;
+  return { me: t, st: b.st, at: b.at, ban: b.ban, left: Math.max(0, Math.ceil((b.end - now) / 1000)), v: t >= 0 && b.at === 1 ? voteOf(s, t) : undefined };
+}
 function mmBan(s) { // 팀마다 표가 가장 많은 한 명을 막는다. 같으면 그중에서 무작위, 표가 없으면 막지 않는다
-  s.mm.ban = [0, 1].map(function (t) {
+  (s.mm || s.bpk).ban = [0, 1].map(function (t) {
     var v = {}, top = 0; teamOf(s, t).forEach(function (m) { if (m.bn) top = Math.max(top, v[m.bn] = (v[m.bn] || 0) + 1); });
     var c = Object.keys(v).filter(function (k) { return v[k] === top; }); return c.length ? c[Math.floor(Math.random() * c.length)] : '';
   });
-  for (var i in s.pl) if (s.pl[i].t != null) s.pl[i].c = freeChar(s, s.pl[i].t, s.pl[i].c, s.pl[i]); // 막힌 캐릭터를 골라 둔 사람은 다른 캐릭터로
+  var no = banned(s); for (var i in s.pl) if (s.pl[i].t != null) { if (!s.pl[i].bot) s.pl[i].c = freeChar(s, s.pl[i].t, s.pl[i].c, s.pl[i]); else if (no[s.pl[i].c]) botChar(s, s.pl[i]); } // 막힌 캐릭터를 골라 둔 사람은 다른 캐릭터로
 }
-function banned(s) { var o = {}; if (s.mm) s.mm.ban.forEach(function (c) { if (c) o[c] = 1; }); return o; }
+function banned(s) { var o = {}, b = s.mm || s.bpk; if (b) b.ban.forEach(function (c) { if (c) o[c] = 1; }); return o; }
 function mmView(s, p, now) { // me: 내 팀(-1은 이 경기의 사람이 아님), n: 두 팀의 사람 수, rt: 아이디로 들어온 사람의 랭크 점수, v: 우리 팀이 던진 밴 표
   var m = p && mmMan(s, p), o = { me: m ? m.t : -1, st: s.mm.st, n: [0, 1].map(function (t) { return s.mm.men.filter(function (m) { return m.t === t; }).length; }) }; if (s.ph !== 'lobby') return o;
-  o.at = s.mm.at; o.ban = s.mm.ban; if (m && o.at === 1) { o.v = {}; for (var k in s.pl) if (s.pl[k].t === m.t && s.pl[k].bn) o.v[k] = s.pl[k].bn; }
+  o.at = s.mm.at; o.ban = s.mm.ban; if (m && o.at === 1) o.v = voteOf(s, m.t);
   o.left = Math.max(0, Math.ceil((s.mm.end - now) / 1000)); o.rt = {}; s.mm.men.forEach(function (m) { var i = mmPid(s, m); if (i && m.acct) o.rt[i] = m.rate; }); return o;
 }
 function rankPt(me, foe, win) { var e = 1 / (1 + Math.pow(10, (foe - me) / 400)); return win ? Math.max(5, Math.round(50 * (1 - e))) : -Math.max(4, Math.round(40 * e)); } // 비슷하면 이겨서 +25, 져서 -20
@@ -2107,12 +2121,13 @@ function step(s, id, me, evs, now) {
   for (i = 0; i < evs.length && i < 120; i++) {
     var e = evs[i] || {}; tagZ();
     // 경기 시작과 중지, 맵, 봇은 관리자만. 단, 학생 방(s.free)에서는 방장이 한다
-    if (admin || (id === hostOf(s) && (s.raid ? { start: 1, out: 1 } : s.war ? { start: 1, map: 1 } : { start: 1, stop: 1, bot: 1, nobot: 1, map: 1, mode: 1, out: 1 })[e.t])) {
-      var ids = mapIds();
+    if (admin || (id === hostOf(s) && (s.raid ? { start: 1, out: 1 } : s.war ? { start: 1, map: 1 } : { start: 1, stop: 1, bot: 1, nobot: 1, map: 1, mode: 1, bp: 1, out: 1 })[e.t])) {
+      var ids = mapIds(); if (s.bpk && s.ph === 'lobby' && e.t !== 'stop') continue; // 밴픽을 하는 동안에는 취소만 된다
       if (e.t === 'start' && s.ph === 'lobby' && (admin ? teamOf(s, 0).length || teamOf(s, 1).length : p.t != null && !waiting(s, id).length) && (!s.war || warReady(s)) && (!s.raid || raidReady(s)) && (!s.cup || cupReady(s, now))) {
-        begin(s, e.map == null ? s.pick : e.map, now); // 방장은 대기방에서 고른 맵, 관리자는 자기 화면에서 고른 맵
+        if (s.bp && bpOk(s)) { s.bpk = { at: 1, end: now + MM_BAN, ban: ['', ''], st: 0 }; for (var bk in s.pl) { s.pl[bk].bn = ''; s.pl[bk].ok = 0; } }
+        else begin(s, e.map == null ? s.pick : e.map, now); // 방장은 대기방에서 고른 맵, 관리자는 자기 화면에서 고른 맵
       }
-      else if (e.t === 'stop') { s.ph = 'lobby'; s.msg = ''; s.dev = null; s.pz = 0; for (var k in s.pl) s.pl[k].al = false; }
+      else if (e.t === 'stop') { s.bpk = null; s.ph = 'lobby'; s.msg = ''; s.dev = null; s.pz = 0; for (var k in s.pl) s.pl[k].al = false; }
       else if (e.t === 'pause' && s.ph !== 'lobby') { // 일시정지 / 다시 시작: 멈춰 있던 만큼 모든 시간을 뒤로 민다
         if (!s.pz) { s.pz = now; say(s, '관리자가 경기를 일시정지했습니다', now); }
         else {
@@ -2128,6 +2143,7 @@ function step(s, id, me, evs, now) {
       }
       else if (e.t === 'map') s.pick = ids.indexOf(e.map) >= 0 ? e.map : ''; // 빈 값은 랜덤
       else if (e.t === 'mode') { if (s.ph === 'lobby') s.md = ['dm', 'gg', 'gt'].indexOf(e.k) >= 0 ? e.k : ''; } // 빈 값은 원래의 장치 설치전
+      else if (e.t === 'bp') { if (s.ph === 'lobby' && bpOk(s)) s.bp = e.on ? 1 : 0; } // 밴픽을 하고 시작할지
       else if (e.t === 'out' && s.ph === 'lobby' && e.id !== id && Object.prototype.hasOwnProperty.call(s.pl, e.id)) { if (s.pl[e.id].bot) delete s.pl[e.id]; else { s.pl[e.id].t = null; s.pl[e.id].ok = 0; } } // 팀에서 빼기: 자리를 비운 사람 때문에 시작이 막히지 않게
       else if (e.t === 'nobot') dropBots(s);
       else if (e.t === 'cup' && s.cup) { cupDo(s, e, now); s.cup.at = 0; }
@@ -2142,8 +2158,8 @@ function step(s, id, me, evs, now) {
     else if (e.t === 'acct') p.dev = String(e.dev || '').slice(0, 40); // 로그인 열쇠(tok)는 server.js가 본다
     else if (e.t === 'join') p.n = String(e.name || '').trim().slice(0, 12) || '플레이어';
     else if (e.t === 'team') { var cm = s.cup && !cupLock(s.cup) && s.cup.men.filter(function (o) { return o.pid === id; })[0]; if (cm) { cupTeam(s.cup, cm, e.tm); s.cup.at = 0; } } // 대회: 첫 경기 전에는 학생이 팀을 고른다
-    else if (e.t === 'ok') { if (s.ph === 'lobby' && p.t != null && (!s.mm || s.mm.at === 2)) p.ok = e.on ? 1 : 0; } // 캐릭터 선택 완료
-    else if (e.t === 'ban') { if (s.mm && s.mm.at === 1 && !s.mm.st && p.t != null && charOk(e.char)) p.bn = e.char; } // 밴 투표. 시간 안에는 바꿀 수 있다
+    else if (e.t === 'ok') { if (s.ph === 'lobby' && p.t != null && (!s.mm || s.mm.at === 2) && (!s.bpk || s.bpk.at === 2)) p.ok = e.on ? 1 : 0; } // 캐릭터 선택 완료
+    else if (e.t === 'ban') { var bv = s.mm || s.bpk; if (bv && bv.at === 1 && !bv.st && p.t != null && charOk(e.char)) p.bn = e.char; } // 밴 투표. 시간 안에는 바꿀 수 있다
     else if (e.t === 'pick') {
       var free = s.ph === 'lobby' || p.t == null; // 경기 중 합류하면 다음 라운드부터 출전
       if (s.cup) e.team = null; // 대회: 자리는 대진표가 정한다
@@ -2151,6 +2167,7 @@ function step(s, id, me, evs, now) {
       if (s.raid && s.ph !== 'lobby') continue; // 보스전: 시작한 뒤에는 못 들어온다
       if (s.war || s.raid) e.team = warSide(s, p); // 클랜전: 우리 클랜 자리에만 앉는다
       if (!free) continue;
+      if (s.bpk && s.ph === 'lobby' && p.t != null) e.team = null; // 밴픽을 하는 동안에는 팀을 못 바꾼다
       p.ok = 0; // 다시 고르면 선택 완료도 다시 눌러야 한다
       if ((e.team === 0 || e.team === 1) && e.team !== p.t && teamOf(s, e.team).length < MAXTEAM) p.t = e.team;
       var taken = s.ph === 'lobby' && p.t != null && teamOf(s, p.t).filter(function (m) { return m.bot && m.c === (charOk(e.char, p) ? e.char : p.c); })[0];
@@ -2540,6 +2557,7 @@ function step(s, id, me, evs, now) {
 
   if (gtOn(s) && s.ph === 'lobby') gtBack(s); if (bsOn(s) && s.ph === 'lobby') bsBack(s);
   if (s.mm && !s.pz) mmTick(s, now);
+  bpTick(s, now);
   if (s.cup && now - s.cup.at >= 400) { cupSync(s, now); camSync(s, now); }
   if (s.cup && admin && me.tv) s.cup.tv = now; // 중계 창이 이어져 있다
   var pl = [];
@@ -2547,7 +2565,7 @@ function step(s, id, me, evs, now) {
   if (p && p.ctN) { p.ctN = 0; p.ctT = now; }
   var since0 = num(me.q) ? me.q : -1, since = num(me.q) ? me.q : s.seq; // since0: 막 들어온 화면은 아무것도 못 받은 것으로 본다
   return {
-    id: id, free: s.free ? 1 : 0, host: hostOf(s), war: s.raid ? { n: [s.raid.n, BS_NAME], me: p ? warSide(s, p) : -1, boss: 1 } : s.war ? { n: s.war.n, me: p ? warSide(s, p) : -1 } : null, mm: s.mm ? mmView(s, p, now) : undefined, rr: p && p.rr || undefined, cup: s.cup ? (me.cv === s.cup.v ? 1 : Object.assign(cupView(s.cup), { v: s.cup.v })) : null, cam: s.cup && s.ph !== 'lobby' && (!p || p.t == null) ? [s.cup.cam.id, s.cup.cam.v, s.cup.cam.auto].concat(s.cup.cam.v === 'free' && s.cup.cam.f ? [s.cup.cam.f] : []) : undefined, tv: s.cup && admin ? (now - (s.cup.tv || -1e9) < 5000 ? 1 : 0) : undefined, pick: s.pick || '', md: s.md || '', qk: s.qk && s.ph !== 'lobby' ? qkView(s, p, now) : undefined, ph: s.ph, left: Math.max(0, s.end - Math.max(s.pz || now, s.hold ? s.hold.end : 0)), pz: s.pz ? 1 : 0, fix: p ? fix : null, fn: p ? fix ? p.fn = (p.fn || 0) + 1 : p.fn || 0 : undefined,
+    id: id, free: s.free ? 1 : 0, host: hostOf(s), war: s.raid ? { n: [s.raid.n, BS_NAME], me: p ? warSide(s, p) : -1, boss: 1 } : s.war ? { n: s.war.n, me: p ? warSide(s, p) : -1 } : null, mm: s.mm ? mmView(s, p, now) : undefined, rr: p && p.rr || undefined, cup: s.cup ? (me.cv === s.cup.v ? 1 : Object.assign(cupView(s.cup), { v: s.cup.v })) : null, cam: s.cup && s.ph !== 'lobby' && (!p || p.t == null) ? [s.cup.cam.id, s.cup.cam.v, s.cup.cam.auto].concat(s.cup.cam.v === 'free' && s.cup.cam.f ? [s.cup.cam.f] : []) : undefined, tv: s.cup && admin ? (now - (s.cup.tv || -1e9) < 5000 ? 1 : 0) : undefined, pick: s.pick || '', md: s.md || '', bp: s.bp || 0, bpk: bpView(s, p, now), qk: s.qk && s.ph !== 'lobby' ? qkView(s, p, now) : undefined, ph: s.ph, left: Math.max(0, s.end - Math.max(s.pz || now, s.hold ? s.hold.end : 0)), pz: s.pz ? 1 : 0, fix: p ? fix : null, fn: p ? fix ? p.fn = (p.fn || 0) + 1 : p.fn || 0 : undefined,
     car: (function () { if (p && p.t !== atkTeam(s)) return null; for (var c in s.pl) if (s.pl[c].dv) return c; return null; })(), // 누가 장치를 들었는지는 공격팀과 관리자만 안다
     dd: s.dd ? [Math.round(s.dd.x), Math.round(s.dd.y), Math.round(s.dd.z || 0)] : null,
     dr: (s.dr || []).map(function (o) { return [Math.round(o.x), Math.round(o.y), o.w, o.k || 0, Math.round(o.z || 0)]; }), sc: s.sc, rd: s.rd + 1, atk: atkTeam(s), msg: s.msg, sp: p ? tok(s, p) : s.sp, dev: s.dev, seq: s.seq,
