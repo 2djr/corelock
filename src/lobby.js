@@ -54,27 +54,12 @@ const artSheets = ['art/1.webp','art/2.webp','art/3.webp','art/4.webp','art/5.we
 const rosterIds = Object.keys(SUIT);
 const FACES = 61, faceSheets = {}; // 얼굴만 모은 작은 그림(tools/faces.py). 새 요원은 여기 넣기 전까지 artSheets의 원본을 쓴다
 const faceImg = src => faceSheets[src] ||= Object.assign(new Image(), { src });
-const sheetIndex = id => {
+const faceAt = id => { // 얼굴 [그림, 왼쪽, 얼굴 너비, 그림 너비]. 머리의 크기와 자리는 tools/faces.py의 HEAD가 맞춘다
   const n = rosterIds.indexOf(id);
-  return n < 20 ? Math.floor(n/4) : n < 30 ? 5 + Math.floor((n-20)/5) : n - 23; // 제로부터는 한 명에 한 장
-};
-const portraitFrames={
-  zero:[22,250], haru:[25,250], ferro:[22,250], ordo:[22,250], sumbi:[62,190], simji:[22,250], dan:[22,250], geumeum:[22,250], kael:[22,250], justia:[22,250], tempo:[22,250], ieum:[22,250], volto:[22,250],
-  peony:[22,250], tundra:[22,250], lumen:[22,250], mint:[22,250], vega:[22,250], rivet:[22,250], morrow:[22,250], echo:[22,250], palette:[22,250], rift:[22,250], solene:[22,250], nix:[22,250], vanta:[22,250], ciel:[22,250], anchor:[22,250], haven:[22,250], hanul:[22,250], corvin:[22,250],
-  pleat:[68,215], tally:[429,210], nacre:[795,210], spindle:[1168,220], kiln:[1450,230],
-  ratchet:[92,210], chime:[445,215], ink:[776,245], keel:[1125,222], moth:[1490,242],
-  bolt:[20,210],spark:[387,202],iron:[774,208],blink:[1163,198],
-  sona:[19,215],arc:[397,216],veil:[783,202],scout:[1158,207],
-  haze:[8,196],mist:[391,209],frost:[777,198],grav:[1164,201],
-  gard:[19,200],warden:[389,204],hawk:[786,212],lumi:[1154,201],
-  ember:[8,196],fuse:[388,213],howser:[735,186],mirror:[1143,201]
-};
-const faceAt = id => { // 얼굴 [그림, 왼쪽, 얼굴 너비, 그림 너비]
-  const [left,width] = portraitFrames[id], n = rosterIds.indexOf(id);
-  return n < FACES ? [`art/thumb-face-${'abcdefg'[Math.floor(n/10)]}.webp`, n%10*250, width, Math.min(10, FACES-Math.floor(n/10)*10)*250] : [artSheets[sheetIndex(id)], left, width, n >= 30 ? 300 : n < 20 ? 1536 : 1774];
+  return n < FACES ? [`art/thumb-face-${'abcdefg'[Math.floor(n/10)]}.webp`, n%10*250, 250, Math.min(10, FACES-Math.floor(n/10)*10)*250] : [artSheets[n-23], 22, 250, 300]; // 제로부터는 한 명에 한 장
 };
 for (const id of rosterIds) faceImg(faceAt(id)[0]);
-function artwork(el,id) { // 얼굴. 각 얼굴과 영문 이름 사이에 여백을 남긴다
+function artwork(el,id) { // 얼굴. 칸은 정사각이고, 납작한 자리에서는 아래쪽(목)이 가려진다
   const [src,left,width,W] = faceAt(id);
   el.style.backgroundImage = 'url('+src+')';
   el.style.backgroundSize = W*100/width+'% auto';
