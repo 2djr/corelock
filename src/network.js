@@ -47,7 +47,7 @@ function loop() {
   if (!local && S?.ph === 'lobby' && room !== CUP && !seeking && performance.now() - restT > 900000) { hangUp(); asleep = true; return; }
   if (tut) tutTick(); if (LAB) labTick(); saga?.tick();
   const evs = outbox.splice(0), t0 = performance.now();
-  call(room, myId, ADMIN ? { key: adminKey, q: lastSeq, tok: acct?.tok, cv: cupV?.v, tv: TV ? 1 : undefined } : { ...(room === CUP && { tok: acct?.tok, cv: cupV?.v }), x: Math.round(me.x), y: Math.round(me.y), a: +yaw.toFixed(2), z: Math.round(me.z), sp: me.sp, fn: me.fn, q: lastSeq, pg: Math.round(ping), c: me.cr ? 1 : 0, pi: Math.round(pitch * 50), hs: me.ammo * 16 + (aiming() ? 1 : 0) + (me.rl > 0 ? 2 : 0) + (me.knife ? 4 : 0) + (insT ? 8 : 0), w: me.w, gv: me.gn ?? 0 }, evs)
+  call(room, myId, ADMIN ? { key: adminKey, q: lastSeq, tok: acct?.tok, cv: cupV?.v, tv: TV ? 1 : undefined } : { ...(room === CUP && { tok: acct?.tok, cv: cupV?.v }), x: Math.round(me.x), y: Math.round(me.y), a: +yaw.toFixed(2), z: Math.round(me.z - (me.fall || 0)), sp: me.sp, fn: me.fn, q: lastSeq, pg: Math.round(ping), c: me.cr ? 1 : 0, pi: Math.round(pitch * 50), hs: me.ammo * 16 + (aiming() ? 1 : 0) + (me.rl > 0 ? 2 : 0) + (me.knife ? 4 : 0) + (insT ? 8 : 0), w: me.w, gv: me.gn ?? 0 }, evs)
     .then(r => { const dt = performance.now() - t0; ping = ping ? ping * 0.8 + dt * 0.2 : dt; fails = 0; if (evs.some(e => e.t === 'bye')) return goOut(); if (r.gone) return nav('?q=0'); if (r.mv || r.wait) { if (r.mv) hangUp(); outbox.unshift(...evs); if (room !== 'main') updMove(); return loopIn(r.mv ? 200 : 500); } if (r.shut) { cupShut(); return loopIn(3000); } synced = !!sock; apply(r); updTick(r); if (!beatT && !quitting) loopIn(gs ? 250 : quick() ? Math.max(0, BEAT - dt) : idle() ? IDLE : 40); }) // Apps Script는 하루 사용량 제한이 있어 천천히 부른다
     .catch(() => { if (gs && ADMIN && !adminKey) return; redo(evs); missed(); });
   if (evs.some(e => e.t === 'bye')) quitting = true; else if (quick()) loopIn(BEAT);
@@ -132,7 +132,7 @@ function apply(r) {
     if (['hung', 'thaw', 'owe', 'swp'].includes(e.t)) { zeroSeen(e, now); continue; }
     if (['lace', 'knock', 'seen'].includes(e.t)) { haruSeen(e, now); continue; }
     if (e.t === 'yank') { yankSeen(e.v, now); continue; } if (['dome', 'wake', 'crumble'].includes(e.t)) { ordoSeen(e, now); continue; }
-    if (['parry', 'slit', 'dash', 'sheath'].includes(e.t)) { danSeen(e, now); continue; } if (e.t === 'unmask' || e.t === 'shade') { geumeumSeen(e, now); continue; } if (e.t === 'moon' || e.t === 'sling') { kaelSeen(e, now); continue; } if (['weigh', 'breach', 'penal', 'court', 'verdict'].includes(e.t)) { justiaSeen(e, now); continue; } if (e.t === 'beat' || e.t === 'sweep') { tempoSeen(e, now); continue; }
+    if (['parry', 'slit', 'dash', 'sheath'].includes(e.t)) { danSeen(e, now); continue; } if (e.t === 'unmask' || e.t === 'shade') { geumeumSeen(e, now); continue; } if (e.t === 'moon' || e.t === 'sling') { kaelSeen(e, now); continue; } if (['weigh', 'breach', 'penal', 'court', 'verdict'].includes(e.t)) { justiaSeen(e, now); continue; } if (e.t === 'beat' || e.t === 'sweep') { tempoSeen(e, now); continue; } if (e.t === 'gate') { ieumSeen(e, now); continue; }
     if (e.t === 'float') { buoySeen(e); continue; } if (['tun', 'hole', 'roll'].includes(e.t)) { simjiSeen(e, now); continue; }
     if (e.t === 'kfx') { const s = SKINS[e.v[2] - 1]; if (s?.t) { // 일반 등급은 무늬뿐
       fx.push({ v: ['kfx', ...e.v], t: now }); const n0 = s.snd || [520 + e.v[2] * 30, 780 + e.v[2] * 30, 'triangle'], p = { x: e.v[0], y: e.v[1] }, v = Math.max(0, 1 - dist(me, p) / 900); if (s.t === 5) cry(e.v[2], .35 * v, panOf(p)); for (let i = 0; i < 1 + Math.min(3, s.t); i++) chime(n0[0] * (1 + i * .3), (.35 + s.t * .08) * v, panOf(p), i * .07); } continue; } // 스킨 처치 효과
@@ -183,7 +183,7 @@ function apply(r) {
       fx.push({ v: [e.t, x, y, 220], t: now });
       const by = others.get(e.by); if (by && dist(by, { x, y }) > 40) fx.push({ z0: by.z, v: ['toss', by.x, by.y, x, y], t: now, c: by.c });
     } else {
-      fx.push({ v: [e.t, ...e.v], t: now, c: others.get(e.by)?.c, by: e.by, k: e.t === 'shot' ? others.get(e.by)?.sk : 0 });
+      fx.push({ v: [e.t, ...e.v], t: now, c: others.get(e.by)?.c, by: e.by, k: e.t === 'shot' ? others.get(e.by)?.sk : 0 }); if (e.t === 'shot') gateTrail(e.v, others.get(e.by)?.sk, now);
       if (e.t === 'shot' && now - lastGun > 40) { lastGun = now; const from = { x: e.v[0], y: e.v[1] }, o = others.get(e.by), hush = WEAPONS[o?.w]?.hush, mute = muted(from); if (!mute) gunSound(dist(me, from) * (hush ? 2.6 : 1), o && o.w, panOf(from), o && o.sk, o?.rq); if (o && S.my && o.t !== S.my.t && !hush && !mute) lastShot = { ...from, t: now }; flySound(e.v, o && S.my && o.t !== S.my.t); } // 산탄은 한 번만
     }
   }
@@ -218,7 +218,7 @@ function visible(q) {
   if (q.fl & FL.dive) return false; // 숨비의 잠수: 물거품만 보인다(sumbiFrame)
   if (!S.my || S.my.t == null || q.t === S.my.t) return true;
   if (q.z > 100 && M.guns) return true; // 대포로 날아가는 사람은 지붕 위로 누구에게나 보인다
-  if (q.covered) return false;
+  if (q.covered) return false; const thru = gatesOn().length && !(q.fl & FL.inv) && gateSpied(q); if (thru) return true; // 이음의 문 너머로 보인다
   if (q.detected) return true;
   if (q.fl & FL.inv) return S.my.al && dist(me, q) < 150 && !blocked(me, q); // 투명한 베일은 코앞에서만 보인다
   const far = S.lv?.[3] === 2 && LIVESEE[S.lv[1]] || 1300; if (S.my.al && dist(me, q) < Math.min(far, farOf(me, q)) && !hid(me, q)) return true; // 정전과 날씨 속에서는 가까이만 보인다
