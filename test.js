@@ -89,6 +89,12 @@ use(MAPS1);
   for (const [n, k] of [['GSPEED', 'V'], ['GREACH', 'REACH']]) assert.deepStrictEqual(JSON.parse(new RegExp(n + ' = (\\[[^\\]]*\\])').exec(html)[1]), [...sb.GT[k]], '화면의 ' + n + '와 서버의 GT.' + k + '가 다르다');
   { const r = warm('gt'), { s, h, H, G } = r; r.go(sb.LINE + QK.PREP + 500); step(s, h, {}, [{ t: 'nobot' }], r.t); assert.strictEqual(Object.keys(s.pl).length, 6); step(s, h, {}, [{ t: 'stop' }], r.t); assert(s.ph === 'lobby' && H.t === 0 && G.t === 1 && Object.keys(s.pl).length === 2, '중지해도 원래 팀으로'); }
   for (const f of ['cup', 'mm', 'war']) { const s = newRoom(); s.md = 'dm'; s[f] = f === 'cup' ? sb.newCup(1) : f === 'mm' ? { men: [], st: 1 } : { no: [1, 2], n: ['가', '나'] }; s.pl = { a: { n: 'a', t: 0, c: 'bolt', k: 0 }, b: { n: 'b', t: 1, c: 'arc', k: 0 } }; sb.begin(s, 'depot', 1000); assert.strictEqual(s.qk, null, f + ' 방에서는 빠른 모드가 안 켜진다'); }
+  { // 세상이 바뀌는 판: 규칙은 장치 설치전 그대로, 라운드마다 세상만 바뀐다. 셋이 다 나온 뒤에 다시 섞고 같은 세상이 이어지지 않는다
+    const s = newRoom(); s.free = true; let t = 1e6; const h = step(s, '', {}, [{ t: 'join', name: '방장' }], t).id; step(s, '', K, [0, 1, 1].map(team => ({ t: 'bot', team })), t);
+    step(s, h, {}, [{ t: 'pick', team: 0, char: 'bolt' }], t); assert.strictEqual(step(s, h, {}, [{ t: 'mode', k: 'wd' }], t).wd, undefined, '대기방은 원래 모습'); step(s, h, {}, [{ t: 'start', map: 'depot' }], t);
+    assert.deepStrictEqual([s.md, s.qk, s.ph, s.pl[h].w, s.pl[h].cr], ['wd', null, 'prep', 'pistol', sb.START_CR]); const seen = [s.wd]; assert.strictEqual(step(s, h, {}, [], t).wd, s.wd);
+    for (let i = 0; i < 29; i++) { sb.startRound(s, t); seen.push(s.wd); } for (let i = 0; i < 30; i += 3) assert.strictEqual(seen.slice(i, i + 3).sort().join(''), '123', seen.join('')); seen.forEach((w, i) => assert(w !== seen[i - 1], seen.join('')));
+    for (const f of ['cup', 'mm', 'war', 'raid']) { const r = Object.assign(newRoom(), { md: 'wd', wd: 2, [f]: {} }); sb.nextWorld(r); assert.strictEqual(r.wd, 0, f); } const r = newRoom(); sb.nextWorld(r); assert.strictEqual(r.wd, 0, '보통 방'); }
   use(MAPS); QK.MS = 1e5; // 봇끼리: 모든 맵에서 두 모드가 끝까지 간다 (난전은 줄여서)
   for (const map of Object.keys(MAPS)) for (const k of ['dm', 'gg', 'gt']) {
     const s = sb.liveRoom(); let t = 1000, max = 0, n = 0, near = 0, born = 0, seenBy = 0; step(s, '', K, [0, 0, 0, 1, 1, 1].map(team => ({ t: 'bot', team })).concat({ t: 'mode', k }, { t: 'start', map }), t); const was = {};
@@ -2162,7 +2168,7 @@ console.log('규칙 점검 통과');
   for (const [n, s] of Object.entries(g.SND)) assert(g.ROOM[s[1]] && s[0] < (n.startsWith('x_') ? 8 : 6) && (s.length === 6 || s.length === 7 && s[6].every(([a, b]) => a < b && b < s[0])), n); // x_: 초월 총의 긴 소리. 일곱째 칸은 정적
   // 소리 설정: 갈래마다 맞게 나뉘고, '장치·알림'에는 아래 것만 남는다(새 소리를 넣고 갈래를 빠뜨리면 여기서 걸린다)
   for (const [n, k] of [['g_rifle', 'gun'], ['bolt', 'gun'], ['step1', 'step'], ['c_boltX', 'skill'], ['boom', 'skill'], ['x_moonfin', 'skin']]) assert(g.SND[n] && g.sndKind(n) === k, n);
-  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'ace beep beep2 bigbell bigroll blast blizzard buy calm cannon carousel clutch coins collapse creak defused defusing door final first flicker gourdhit gourdpop gust handgo handtick inhale knock3 lose mark match mirror multi pad palmopen planted planting powerdown powerup radio rally ready revenge round shard snapdoor spout train trainbell ui well win wind');
+  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'ace beep beep2 bigbell bigroll blast blizzard buy calm cannon carousel clutch coins collapse creak defused defusing door final first flicker gourdhit gourdpop gust handgo handtick inhale knock3 lose mark match mirror multi pad palmopen planted planting powerdown powerup radio rally ready revenge round shard snapdoor spout train trainbell ui well win wind worldshift');
   console.log('소리 점검 통과');
 }
 { // 조준점: 어떤 값이든 80칸 그림 안에 들어가고, 십자의 틈이 가운데를 사이에 두고 똑같다. T자는 위 줄이 없다

@@ -260,6 +260,12 @@ function standUp(p) { // 라운드가 시작되거나 다시 태어날 때: 체�
   p.sk = (p.sk || [0, 0, 0]).map(function (n) { return Math.max(1, n); }); // 스킬(Q, E, C)은 라운드마다 한 번씩은 무료, 더 쓰려면 상점에서 산다 (안 쓴 것은 남는다)
   p.dv = 0; p.bl = []; p.pn = 0; p.ask = null;
 }
+// 세상이 바뀌는 판(s.md 'wd'): 규칙은 장치 설치전 그대로이고, 라운드마다 화면의 모습만 바뀐다. s.wd 1 블록, 2 연필, 3 네온(0은 원래 모습), s.wq 아직 안 나온 세상
+function nextWorld(s) {
+  if (s.md !== 'wd' || s.cup || s.mm || s.war || s.raid) { s.wd = 0; return; }
+  if (!s.wq || !s.wq.length) { s.wq = [1, 2, 3].sort(function () { return Math.random() - 0.5; }); if (s.wq[0] === s.wd) s.wq.push(s.wq.shift()); } // 셋이 한 번씩 다 나온 뒤에 다시 섞고, 같은 세상이 이어서 나오지 않는다
+  s.wd = s.wq.shift();
+}
 function startRound(s, now) {
   if (gtOn(s)) gtReset(s);
   if (s.cup || s.mm) cupFill(s);
@@ -271,7 +277,7 @@ function startRound(s, now) {
   s.tools = []; s.sm = []; s.br = []; s.rv = []; s.zn = []; s.dr = []; s.dev = null; s.dd = null; s.ob = []; s.dl = []; s.pln = []; s.plq = ++s.seq; s.dc = []; s.solo = [null, null]; s.open = null; s.swp = []; s.tie = []; s.knk = []; s.hold = s.song = s.tide = s.hole = null; s.flo = []; s.tun = []; s.roll = [];
   var gm0 = GEO && GEO[s.map]; s.dw = gm0 && gm0.doors ? gm0.doors.map(function () { return 0; }) : []; s.dwT = [];
   rideStart(s, gm0, now); handStart(s, gm0, now); wellStart(s, gm0); yardStart(s, gm0);
-  liveStart(s);
+  liveStart(s); nextWorld(s);
   var atk = atkTeam(s), idx = [0, 0];
   for (var i in s.pl) {
     var p = s.pl[i]; if (p.t == null) continue;
@@ -462,7 +468,7 @@ function begin(s, want, now) { // 경기 시작. 없는 맵이나 빈 값이면 
   var ids = mapIds(); s.map = s.raid ? 'arena' : ids.indexOf(want) >= 0 ? want : ids[Math.floor(Math.random() * ids.length)];
   s.sc = [0, 0]; s.ls = [0, 0]; s.rd = 0; s.gid = now; s.gap = [0, 0]; s.rly = 0; s.vs = 0; s.gone = []; s.ft = []; s.men = [[], []]; s.du = {}; s.past = null;
   for (var j in s.pl) { s.pl[j].ok = 0; s.pl[j].rc = null; s.pl[j].k = 0; s.pl[j].zk = {}; s.pl[j].d = 0; s.pl[j].nem = null; s.pl[j].as = 0; s.pl[j].sn = s.pl[j].hn = 0; s.pl[j].hw = 1; s.pl[j].cr = START_CR; s.pl[j].run = 0; s.pl[j].w = 'pistol'; s.pl[j].wk = s.pl[j].o = null; s.pl[j].one = false; s.pl[j].u = 0; s.pl[j].ar = 0; s.pl[j].sk = null; s.pl[j].gl = s.pl[j].rsp = 0; }
-  s.qk = s.raid ? { k: 'bs' } : s.md && !s.cup && !s.mm && !s.war ? { k: s.md } : null; if (bsOn(s)) bsBegin(s); else if (s.qk) [0, 1].forEach(function (t) { if (!teamOf(s, t).length) while (teamOf(s, t).length < teamOf(s, 1 - t).length) addBot(s, t); }); // 상대가 없으면 AI가 맡는다
+  s.wd = 0; s.wq = []; s.qk = s.raid ? { k: 'bs' } : s.md && s.md !== 'wd' && !s.cup && !s.mm && !s.war ? { k: s.md } : null; if (bsOn(s)) bsBegin(s); else if (s.qk) [0, 1].forEach(function (t) { if (!teamOf(s, t).length) while (teamOf(s, t).length < teamOf(s, 1 - t).length) addBot(s, t); }); // 상대가 없으면 AI가 맡는다
   if (gtOn(s)) gtBegin(s);
   startRound(s, now); // 캐릭터는 대기실에서 고르고, 시작하면 바로 1라운드 준비 시간
 }
@@ -2142,7 +2148,7 @@ function step(s, id, me, evs, now) {
         addBot(s, e.team);
       }
       else if (e.t === 'map') s.pick = ids.indexOf(e.map) >= 0 ? e.map : ''; // 빈 값은 랜덤
-      else if (e.t === 'mode') { if (s.ph === 'lobby') s.md = ['dm', 'gg', 'gt'].indexOf(e.k) >= 0 ? e.k : ''; } // 빈 값은 원래의 장치 설치전
+      else if (e.t === 'mode') { if (s.ph === 'lobby') s.md = ['dm', 'gg', 'gt', 'wd'].indexOf(e.k) >= 0 ? e.k : ''; } // 빈 값은 원래의 장치 설치전
       else if (e.t === 'bp') { if (s.ph === 'lobby' && bpOk(s)) s.bp = e.on ? 1 : 0; } // 밴픽을 하고 시작할지
       else if (e.t === 'out' && s.ph === 'lobby' && e.id !== id && Object.prototype.hasOwnProperty.call(s.pl, e.id)) { if (s.pl[e.id].bot) delete s.pl[e.id]; else { s.pl[e.id].t = null; s.pl[e.id].ok = 0; } } // 팀에서 빼기: 자리를 비운 사람 때문에 시작이 막히지 않게
       else if (e.t === 'nobot') dropBots(s);
@@ -2565,7 +2571,7 @@ function step(s, id, me, evs, now) {
   if (p && p.ctN) { p.ctN = 0; p.ctT = now; }
   var since0 = num(me.q) ? me.q : -1, since = num(me.q) ? me.q : s.seq; // since0: 막 들어온 화면은 아무것도 못 받은 것으로 본다
   return {
-    id: id, free: s.free ? 1 : 0, host: hostOf(s), war: s.raid ? { n: [s.raid.n, BS_NAME], me: p ? warSide(s, p) : -1, boss: 1 } : s.war ? { n: s.war.n, me: p ? warSide(s, p) : -1 } : null, mm: s.mm ? mmView(s, p, now) : undefined, rr: p && p.rr || undefined, cup: s.cup ? (me.cv === s.cup.v ? 1 : Object.assign(cupView(s.cup), { v: s.cup.v })) : null, cam: s.cup && s.ph !== 'lobby' && (!p || p.t == null) ? [s.cup.cam.id, s.cup.cam.v, s.cup.cam.auto].concat(s.cup.cam.v === 'free' && s.cup.cam.f ? [s.cup.cam.f] : []) : undefined, tv: s.cup && admin ? (now - (s.cup.tv || -1e9) < 5000 ? 1 : 0) : undefined, pick: s.pick || '', md: s.md || '', bp: s.bp || 0, bpk: bpView(s, p, now), qk: s.qk && s.ph !== 'lobby' ? qkView(s, p, now) : undefined, ph: s.ph, left: Math.max(0, s.end - Math.max(s.pz || now, s.hold ? s.hold.end : 0)), pz: s.pz ? 1 : 0, fix: p ? fix : null, fn: p ? fix ? p.fn = (p.fn || 0) + 1 : p.fn || 0 : undefined,
+    id: id, free: s.free ? 1 : 0, host: hostOf(s), war: s.raid ? { n: [s.raid.n, BS_NAME], me: p ? warSide(s, p) : -1, boss: 1 } : s.war ? { n: s.war.n, me: p ? warSide(s, p) : -1 } : null, mm: s.mm ? mmView(s, p, now) : undefined, rr: p && p.rr || undefined, cup: s.cup ? (me.cv === s.cup.v ? 1 : Object.assign(cupView(s.cup), { v: s.cup.v })) : null, cam: s.cup && s.ph !== 'lobby' && (!p || p.t == null) ? [s.cup.cam.id, s.cup.cam.v, s.cup.cam.auto].concat(s.cup.cam.v === 'free' && s.cup.cam.f ? [s.cup.cam.f] : []) : undefined, tv: s.cup && admin ? (now - (s.cup.tv || -1e9) < 5000 ? 1 : 0) : undefined, pick: s.pick || '', md: s.md || '', wd: s.ph !== 'lobby' && s.wd || undefined, bp: s.bp || 0, bpk: bpView(s, p, now), qk: s.qk && s.ph !== 'lobby' ? qkView(s, p, now) : undefined, ph: s.ph, left: Math.max(0, s.end - Math.max(s.pz || now, s.hold ? s.hold.end : 0)), pz: s.pz ? 1 : 0, fix: p ? fix : null, fn: p ? fix ? p.fn = (p.fn || 0) + 1 : p.fn || 0 : undefined,
     car: (function () { if (p && p.t !== atkTeam(s)) return null; for (var c in s.pl) if (s.pl[c].dv) return c; return null; })(), // 누가 장치를 들었는지는 공격팀과 관리자만 안다
     dd: s.dd ? [Math.round(s.dd.x), Math.round(s.dd.y), Math.round(s.dd.z || 0)] : null,
     dr: (s.dr || []).map(function (o) { return [Math.round(o.x), Math.round(o.y), o.w, o.k || 0, Math.round(o.z || 0)]; }), sc: s.sc, rd: s.rd + 1, atk: atkTeam(s), msg: s.msg, sp: p ? tok(s, p) : s.sp, dev: s.dev, seq: s.seq,
