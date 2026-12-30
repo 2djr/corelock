@@ -671,9 +671,9 @@ function gateSee(key, A, B, p, q) { // p가 문 A로 들여다볼 때 문 B 앞�
 }
 // 한울의 우는 화살: 쏜 자리에서 포물선으로 날아가 떨어지는 자리. 화면의 점선과 서버의 판정이 함께 쓴다. brs = 스킬로 세운 벽 [x, y, 가로, 세로, 아래]
 // 벽 꼭대기(wallH)보다 높으면 담을 넘고, 맵 둘레는 못 넘는다. 벽, 천장, 지붕에 걸리면 그 앞의 바닥으로 떨어진다
-const ARROW = { V: 420, G: 420, H: 44 };
-function arrowRun(m, walls, boxes, brs, x, y, z, a, p) {
-  const top = m.wallH || 100, edge = m.walls.slice(0, 4), dt = .02, vx = Math.cos(a) * Math.cos(p) * ARROW.V, vy = Math.sin(a) * Math.cos(p) * ARROW.V, vz = Math.sin(p) * ARROW.V, pts = [[x, y, z + ARROW.H]];
+const ARROW = { V: 420, UP: 160, G: 420, H: 44 };
+function arrowRun(m, walls, boxes, brs, x, y, z, a, p, k = 0) { // k: 시위를 당긴 힘 0~1. 톡 쏘면 21m, 끝까지 당기면 40m까지 간다
+  const top = m.wallH || 100, edge = m.walls.slice(0, 4), dt = .02, V = ARROW.V + ARROW.UP * k, vx = Math.cos(a) * Math.cos(p) * V, vy = Math.sin(a) * Math.cos(p) * V, vz = Math.sin(p) * V, pts = [[x, y, z + ARROW.H]];
   const within = (x, y, r, k) => x > r[0] - k && x < r[0] + r[2] + k && y > r[1] - k && y < r[1] + r[3] + k, roof = (x, y, h) => h > top && (m.rooms || []).some(r => within(x, y, r, 0));
   let X = x, Y = y, h = z + ARROW.H, ok = [x, y, h], t = 0;
   const solid = (x, y, h) => walls.some(r => within(x, y, r, 3) && (h < top || edge.includes(r)));

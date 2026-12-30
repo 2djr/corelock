@@ -1114,7 +1114,7 @@ Object.assign(BOTSK, {
   ciel: [[3,'foe',BIRD_FAR,skIf(function(o){return new4Ok(o.s,o.p,'ciel3',o.now);})], [0,'foe',BIRD_FAR,skIf(function(o){return new4Ok(o.s,o.p,'ciel0',o.now);})], [2,'foe',700,skDo(),150], [1,'site',0,skDo()]],
   anchor: [[3,'foe',700,skDo(),60], [2,'foe',700,skIf(mateIn(500))], [1,'go',0,skIf(mateIn(80))], [0,'hurt',900,skDo(),60]], // shortcut: 봇은 벽판을 세우기만 하고 넘어뜨리지 않는다
   haven: [[3,'foe',600,skIf(mateIn(CODE_R))], [0,'mate',0,skDo()], [0,'hurt',900,skDo()], [2,'hurt',900,skDo()], [1,'foe',900,skDo()]],
-  hanul: [[3,'foe',500,skDo()], [2,'foe',560,skDo()], [0,'foe',400,skDo()]], // shortcut: 봇은 남매를 바꾸지 않아서 울의 부채와 까치 표식을 안 쓴다
+  hanul: [[3,'foe',500,skDo()], [2,'foe',560,skDo()], [0,'foe',400,skDo()]], // shortcut: 봇은 남매를 바꾸지 않아서 울의 바람 타기와 까치 표식을 안 쓴다
   palette: [[3,'foe',900,skDo()], [1,'foe',SWAP_FAR,skIf(function(o){return !!swapMark(o.s,o.p,o.now);})], [2,'foe',600,skDo()], [0,'foe',900,skDo(),30]],
   ieum: [[3,'go',0,skIf(mateIn(300))], [2,'foe',420,skDo()], [0,'go',0,skDo()]], // 봇은 문을 이으면 곧바로 지나간다. 창은 쓰지 않는다
   corvin: [[3,'foe',SWAP_FAR,skDo()], [0,'foe',SWAP_FAR,skDo()], [2,'go',0,skDo(),150]],
@@ -1597,7 +1597,7 @@ function alongPath(t, d) { for (var i = 0; i + 3 < t.length; i += 2) { var l = M
 var BIRD_FAR = 500, BIRD_WAIT = 400, BIRD_V = .7, BIRD_JAM = 900, AIR_H = 60, AIR_MS = 1300, BACK_R = 500, BACK_MS = 10000, FEATHER_MS = 8000;
 var BOARD_W = 55, BOARD_HP = 160, PLANK_MS = 8000, BOARD_FALL = 450, BOARD_L = 78, BOARD_DMG = 40, BACKS_MS = 8000, BACKS_R = 50, THUMB_MS = 6000, THUMB_HP = 40, PUSH_W = 80, PUSH_MS = 8000, PUSH_V = .04, PUSH_HP = 500, PUSH_OWN = .15;
 var LAMP_MS = 8000, LAMP_GAP = 750, LAMP_HP = 5, LAMP_R = 45, CHECK_MS = 8000, STANCH_MS = 4000, STANCH_MAX = 50, CODE_R = 300, CODE_MS = 8000, DOWN_MS = 5000, DOWN_R = 45, DOWN_NEED = 2000, DOWN_HP = 50;
-var TWIN_MS = 900, WAIL_MS = 5000, WAIL_DMG = 40, HOP_DRY = 500, PAIR_FAR = 600, PAIR_W = 16, PAIR_DMG = 20, PAIR_WAIT = 1000, PAIR_R = 40, PAIR_DMG2 = 25, TAE_MID = 20, TAE_R = 200, TAE_MS = 8000, TAE_V = .0006, TAE_K = .2, FAN_R = 160, FAN_COS = .6, FAN_D = 160, FAN_MAN = 100, FAN_RUN = 3000, MAG_W = 24, MAG_V = .7, MAG_MS = 4000, MAG_COS = .5, ARROW_V = .42;
+var TWIN_MS = 900, WAIL_MS = 5000, WAIL_DMG = 40, HOP_DRY = 500, PAIR_FAR = 600, PAIR_W = 16, PAIR_DMG = 20, PAIR_WAIT = 1000, PAIR_R = 40, PAIR_DMG2 = 25, TAE_MID = 20, TAE_R = 200, TAE_MS = 8000, TAE_V = .0006, TAE_K = .2, GUST_D = 160, MAG_W = 24, MAG_V = .7, MAG_MS = 4000, MAG_COS = .5, ARROW_V = .42;
 function twinK(p, k) { return p.c === 'hanul' && p.tw && k !== 1 && k < 3 ? k ? 5 : 4 : k; } // 누이 울의 Q와 C는 따로 센다
 function twinGo(s, id, p, now) { // 남매 교체: 횟수를 안 쓴다. 울이 나와 있는 동안 hanul1이 남아 모두가 안다
   if (now - (p.twT || 0) < TWIN_MS) return; p.twT = now; p.tw = p.tw ? 0 : 1; mine1(s, id, 'hanul1');
@@ -1652,11 +1652,6 @@ function downed(s, byId, q, src, now) { // 코드 그린: 쓰러지는 대신 5�
   z.to = z.to.filter(function (k) { return k !== id; }); q.hp = 1; q.brn = 0; q.pt = 0; q.safe = now + 400; q.knl = now + DOWN_MS; q.jammed = Math.max(q.jammed || 0, now + DOWN_MS);
   s.tools.push({ key: 'haven4', by: z.by, t: q.t, x: q.x, y: q.y, z: q.gz || 0, a: 0, r: DOWN_R, start: now, end: now + DOWN_MS + 500, to: [id, 0], k: byId, src: src, sum: 0 }); haruNews(s, 'down', q.z || 0, [id, 0, Math.round(q.x), Math.round(q.y)]); return true;
 }
-function fanGo(s, p, pz, now) { // 바람 부채: 앞의 연막과 장판은 8m, 적은 5m 밀려나고, 우리 편은 3초간 빨라진다
-  var c = Math.cos(p.a), n = Math.sin(p.a), at = { x: p.x, y: p.y, z: pz }, inn = function (o, r) { var dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy); return d < r && (dx * c + dy * n) > d * FAN_COS; };
-  s.sm.concat(s.zn).forEach(function (o) { if (!inn(o, FAN_R + (o.r || 0)) || !on(s, o, at, 1e4)) return; for (var k = 0; k < FAN_D && clear(s, o.x, o.y, o.x + c * 10, o.y + n * 10, (o.z || 0) + 30, (o.z || 0) + 30); k += 10) { o.x = Math.round((o.x + c * 10) * 10) / 10; o.y = Math.round((o.y + n * 10) * 10) / 10; } });
-  living(s, p).forEach(function (o) { if (!o.fly && !(o.mon & 1) && !(o.dive > now) && inn(o, FAN_R) && on(s, o, at, FAN_R) && clear(s, p.x, p.y, o.x, o.y, pz + 30, (o.z || 0) + 30)) { if (o.t !== p.t) shove(s, o, p.a, FAN_MAN); else if (o !== p) o.flow = Math.max(o.flow || 0, now + FAN_RUN); } });
-}
 function new4Tick(s, z, p, who, age, now) {
   var m, k, dt, c, n;
   switch (z.key) {
@@ -1677,9 +1672,9 @@ function new4Tick(s, z, p, who, age, now) {
       if (z.sum >= DOWN_NEED) { z.end = now; s.tools = s.tools.filter(function (o) { return o !== z; }); who.hp = DOWN_HP; who.knl = who.jammed = 0; haruNews(s, 'down', who.z || 0, [z.to[0], 1, Math.round(who.x), Math.round(who.y)]); break; }
       z.to = [z.to[0], Math.round(z.sum / DOWN_NEED * 100)]; if (age >= DOWN_MS || !m.length) { z.end = now; who.safe = 0; wound(s, s.pl[z.k] || null, who, 999, z.src, 'body', now); } break;
     case 'hanul1': if (!p.tw) z.end = now; break; // 다시 살아나면 오라비부터
-    case 'hanul0': if (z.hit) break; for (dt = z.last || z.start; !z.hit; ) { dt = Math.min(now, dt + 30); k = Math.min(1, (dt - z.start) / z.fly); c = (dt - z.start) / 1000; m = { x: z.to[2] + (z.x - z.to[2]) * k, y: z.to[3] + (z.y - z.to[3]) * k, h: z.to[4] + 44 + Math.sin(z.to[5]) * 420 * c - 210 * c * c };
+    case 'hanul0': if (z.hit) break; for (dt = z.last || z.start; !z.hit; ) { dt = Math.min(now, dt + 30); k = Math.min(1, (dt - z.start) / z.fly); c = (dt - z.start) / 1000; m = { x: z.to[2] + (z.x - z.to[2]) * k, y: z.to[3] + (z.y - z.to[3]) * k, h: z.to[4] + 44 + Math.sin(z.to[5]) * z.to[7] * c - 210 * c * c };
         if (z.to[6]) { n = s.pl[z.to[6]]; if (n && n.al) { z.x = n.x; z.y = n.y; z.z = n.gz || 0; } m = homeAt(z, n && n.al ? n : z, dt - z.start); n = z.m || { x: z.to[2], y: z.to[3], h: z.to[4] + 44 };
-          if (!clear(s, n.x, n.y, m.x, m.y, n.h, m.h)) { z.x = Math.round(n.x); z.y = Math.round(n.y); z.z = flAt(s, n.x, n.y, n.h - 20); z.fly = dt - z.start; z.end = dt + WAIL_MS; z.to = [0, z.fly].concat(z.to.slice(2, 6)); z.hit = 1; haruNews(s, 'wail', z.z, [z.x, z.y, 0]); break; } z.m = m; } // 벽에 가리면 거기 꽂힌다. 누이는 그 자리로 올 수 있다
+          if (!clear(s, n.x, n.y, m.x, m.y, n.h, m.h)) { z.x = Math.round(n.x); z.y = Math.round(n.y); z.z = flAt(s, n.x, n.y, n.h - 20); z.fly = dt - z.start; z.end = dt + WAIL_MS; z.to = [0, z.fly].concat(z.to.slice(2, 6), [0, 420]); z.hit = 1; haruNews(s, 'wail', z.z, [z.x, z.y, 0]); break; } z.m = m; } // 벽에 가리면 거기 꽂힌다. 누이는 그 자리로 올 수 있다
         n = p && foes(s, z.t).filter(function (o) { return !o.fly && !(o.dive > now) && near(o, m.x, m.y, 17) && m.h > (o.z || 0) - 4 && m.h < (o.z || 0) + 62; })[0]; // 날아가다 사람을 맞히면 거기서 끝난다
         if (n) { z.hit = 1; z.end = now; haruNews(s, 'wail', n.z || 0, [Math.round(n.x), Math.round(n.y), 2]); hurt(s, p, n, WAIL_DMG, 'hanul', 'body', now, 1); } else if (k >= 1) { z.hit = 1; haruNews(s, 'wail', z.z || 0, [z.x, z.y, 0]); } if (dt >= now) break; } z.last = now; break;
     case 'hanul5': n = s.pl[z.to[0]]; if (!n || !n.al) { if (z.to[0]) z.end = now; break; } z.x = n.x; z.y = n.y; z.z = n.gz || 0; if (age >= z.to[1] && !z.sat) { z.sat = 1; haruNews(s, 'wail', n.z || 0, [Math.round(n.x), Math.round(n.y), 4]); } break; // 까치가 머리에 앉는다
@@ -2021,13 +2016,13 @@ function kitCast(s,id,p,k,now,range,pick) {
     case 'haven0': case 'haven2': var care=mateMark(s,p); s.tools=(s.tools||[]).filter(function(z){return z.key!==key||z.by!==id&&z.to[0]!==care;}); field(20,k?STANCH_MS*2:LAMP_MS,true).to=k?[care,0,0]:[care]; cast.v.push(care); break;
     case 'haven1': field(20,CHECK_MS,true); break;
     case 'haven3': field(CODE_R,CODE_MS,true).to=tell(friends.filter(function(m){return !m.fly&&on(s,m,p,CODE_R);})).map(function(m){return idOf(s,m);}); break;
-    case 'hanul0': mine1(s,id,key); var up=pick&&num(pick.p)?clamp(pick.p,-1.3,1.3):bowUp(d), gm=GEO[s.map], z0=p.z||0, run=gm.arrowRun(gm,walls(s),gm.boxes&&boxes(s,gm),s.br.filter(function(b){return !b.fake;}).map(function(b){return [b.r[0],b.r[1],b.r[2],b.r[3],b.z||0];}),p.x,p.y,z0,a,up), ar=field(20,WAIL_MS+run.ms);
-      ar.x=run.x; ar.y=run.y; ar.z=run.z; ar.fly=run.ms; ar.to=[0,run.ms,Math.round(p.x),Math.round(p.y),Math.round(z0),+up.toFixed(2)]; cast.v[4]=run.x; cast.v[5]=run.y;
-      var mg=toolOf(s,id,'hanul5',now), mq=mg&&now-mg.start>=mg.to[1]&&s.pl[mg.to[0]]; if(mq&&mq.al&&(mq.x-p.x)*cs+(mq.y-p.y)*sn>dist(mq)*MAG_COS){mg.end=now; ar.fly=Math.round(Math.max(250,dist(mq)/ARROW_V)); ar.end=now+ar.fly+WAIL_MS; ar.x=mq.x; ar.y=mq.y; ar.z=mq.gz||0; ar.to=[0,ar.fly].concat(ar.to.slice(2),[mg.to[0],Math.round(dist(mq))]);} break; // 활로 쏜 화살은 날아가 꽂힌 뒤부터 5초. 까치가 앉은 적이 앞쪽 60도 안에 있으면 그 적에게 휘어 들고 까치는 날아간다
+    case 'hanul0': mine1(s,id,key); var up=pick&&num(pick.p)?clamp(pick.p,-1.3,1.3):bowUp(d), pw=pick&&num(pick.k)?clamp(pick.k,0,1):0, gm=GEO[s.map], z0=p.z||0, run=gm.arrowRun(gm,walls(s),gm.boxes&&boxes(s,gm),s.br.filter(function(b){return !b.fake;}).map(function(b){return [b.r[0],b.r[1],b.r[2],b.r[3],b.z||0];}),p.x,p.y,z0,a,up,pw), ar=field(20,WAIL_MS+run.ms);
+      ar.x=run.x; ar.y=run.y; ar.z=run.z; ar.fly=run.ms; ar.to=[0,run.ms,Math.round(p.x),Math.round(p.y),Math.round(z0),+up.toFixed(2),0,Math.round(420+160*pw)]; cast.v[4]=run.x; cast.v[5]=run.y;
+      var mg=toolOf(s,id,'hanul5',now), mq=mg&&now-mg.start>=mg.to[1]&&s.pl[mg.to[0]]; if(mq&&mq.al&&(mq.x-p.x)*cs+(mq.y-p.y)*sn>dist(mq)*MAG_COS){mg.end=now; ar.fly=Math.round(Math.max(250,dist(mq)/ARROW_V)); ar.end=now+ar.fly+WAIL_MS; ar.x=mq.x; ar.y=mq.y; ar.z=mq.gz||0; ar.to=[0,ar.fly].concat(ar.to.slice(2,6),[mg.to[0],Math.round(dist(mq))]);} break; // 활로 쏜 화살은 날아가 꽂힌 뒤부터 5초. 까치가 앉은 적이 앞쪽 60도 안에 있으면 그 적에게 휘어 들고 까치는 날아간다
     case 'hanul2': var aim2=pick&&num(pick.p)?clamp(pick.p,-1.3,1.3):0, fst=pairShot(s,p,aim2,now), pr; if(p.bot&&fst)aim2=Math.atan(((fst.z||0)-14-(p.z||0))/(dist(fst)||1)); if(fst){pr=field(PAIR_R,PAIR_WAIT+400); pr.x=Math.round(fst.x); pr.y=Math.round(fst.y); pr.z=fst.gz||0; hurt(s,p,fst,PAIR_DMG,'hanul','body',now,1); cast.v[4]=pr.x; cast.v[5]=pr.y;}
       else {d=PAIR_FAR; while(d>20&&!clear(s,p.x,p.y,p.x+d*cs,p.y+d*sn,(p.z||0)+44,(p.z||0)+44+Math.tan(aim2)*d))d-=20; cast.v[4]=Math.round(p.x+d*cs); cast.v[5]=Math.round(p.y+d*sn);} break; // 안 맞으면 둘째 화살도 없다
     case 'hanul3': field(TAE_R,TAE_MS,true); break;
-    case 'hanul4': fanGo(s,p,pz,now); break;
+    case 'hanul4': cast.v[4]=Math.round(p.x+cs*GUST_D); cast.v[5]=Math.round(p.y+sn*GUST_D); break; // 바람 타기: 움직임은 화면이 하고(돌진과 같다) 여기서는 바람이 부는 쪽만 알린다
     case 'hanul5': mine1(s,id,key); var aim5=pick&&num(pick.p)?clamp(pick.p,-1.3,1.3):0, prey5=pairShot(s,p,aim5,now,MAG_W), z5=(p.z||0)+44, bird=field(20,0); d=PAIR_FAR; if(!prey5)while(d>20&&!clear(s,p.x,p.y,p.x+d*cs,p.y+d*sn,z5,z5+Math.tan(aim5)*d))d-=20;
       bird.x=prey5?prey5.x:Math.round(p.x+d*cs); bird.y=prey5?prey5.y:Math.round(p.y+d*sn); bird.z=prey5?prey5.gz||0:pz; bird.to=[prey5?idOf(s,prey5):'',Math.round(Math.max(150,(prey5?dist(prey5):d)/MAG_V)),Math.round(p.x),Math.round(p.y),Math.round(z5),+aim5.toFixed(2)]; bird.end=now+bird.to[1]+(prey5?MAG_MS:0); cast.v[4]=Math.round(bird.x); cast.v[5]=Math.round(bird.y); break; // 까치 표식: 맞은 적의 머리에 4초 앉는다
     case 'vega3': for(var h=0;h<3;h++){var st=field(20,HUNT_WAIT+HUNT_MS,true); st.n=h; st.to=[]; st.last=now;} break;
