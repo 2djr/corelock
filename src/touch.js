@@ -36,7 +36,7 @@ for (const b of document.querySelectorAll('#touch button')) {
 { // 빈 화면을 끌면 시점이 돈다
   const last = new Map();
   cv.addEventListener('touchstart', e => { if (TOUCH) e.preventDefault(); }, { passive: false }); // 터치가 마우스 클릭(사격)으로 바뀌지 않게
-  cv.addEventListener('pointerdown', e => { if (TOUCH && e.pointerType !== 'mouse' && plan) { if (!plan.pts) { Object.assign(plan, { x: e.clientX, y: e.clientY, id: e.pointerId }); planDown(); } } else if (TOUCH && e.pointerType !== 'mouse' && pickOn()) { Object.assign(pickMap, { x: e.clientX, y: e.clientY }); cast(pickMap.k); } else if (TOUCH && e.pointerType !== 'mouse') last.set(e.pointerId, [e.clientX, e.clientY]); });
+  cv.addEventListener('pointerdown', e => { if (TOUCH && e.pointerType !== 'mouse' && plan) { if (!plan.pts) { Object.assign(plan, { x: e.clientX, y: e.clientY, id: e.pointerId }); planDown(); } } else if (TOUCH && e.pointerType !== 'mouse' && pickOn()) { Object.assign(pickMap, { x: e.clientX, y: e.clientY }); cast(pickMap.key); } else if (TOUCH && e.pointerType !== 'mouse') last.set(e.pointerId, [e.clientX, e.clientY]); });
   cv.addEventListener('pointermove', e => {
     if (plan?.pts && plan.id === e.pointerId) { Object.assign(plan, { x: e.clientX, y: e.clientY }); return planMove(); }
     const p = last.get(e.pointerId); if (!p) return;

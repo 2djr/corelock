@@ -40,7 +40,7 @@ cv.addEventListener('mousedown', e => {
   if (bending() && e.button !== 1) return bendGo(e.button ? 1 : -1);
   if (lawing() && e.button !== 1) { audio(); return lawGo(!e.button); }
   if (e.button === 1) { e.preventDefault(); mark(); } // 휠 클릭: 바라보는 곳에 위치 핑
-  if (pickOn() && e.button !== 1) { if (e.button === 0) { audio(); cast(pickMap.k); } else pickMap = null; return; } // 지도에서 왼쪽 클릭은 쓰기, 오른쪽 클릭은 닫기
+  if (pickOn() && e.button !== 1) { if (e.button === 0) { audio(); cast(pickMap.key); } else pickMap = null; return; } // 지도에서 왼쪽 클릭은 쓰기, 오른쪽 클릭은 닫기
   if (plan && e.button !== 1) { audio(); if (e.button) send({ t: 'plan' }); else planDown(); return; } // 작전 지도에서 끌면 선, 오른쪽 클릭은 마지막 선 지우기
   if (e.button === 2) mouse.right = true; // 오른쪽 버튼을 누르고 있는 동안 저격총 줌
   if (e.button !== 0) return;
@@ -79,7 +79,7 @@ function inspect() { insT = me.rl > 0 ? 0 : performance.now(); const n = SKINS[(
 addEventListener('keydown', e => {
   if(lobbyOpen && !ADMIN){ if(e.code==='Escape'){if(pull)pullNext(true);else openView('home');}return; }
   if ($('menu').open || e.target.tagName === 'INPUT') return;
-  if (pickOn() && !e.repeat && ['Escape', 'Key' + pickMap.k, 'KeyM'].includes(e.code)) { e.preventDefault(); pickMap = null; return; } // 고르는 지도 닫기
+  if (pickOn() && !e.repeat && ['Escape', 'Key' + pickMap.key, 'KeyM'].includes(e.code)) { e.preventDefault(); pickMap = null; return; } // 고르는 지도 닫기
   if (plan && !e.repeat && ['Escape', 'KeyM', 'KeyB'].includes(e.code)) { e.preventDefault(); if (e.code === 'KeyB') shopShut = false; return planClose(); } // 작전 지도 닫기. B는 바로 무기고로
   if (e.code === 'Escape') { e.preventDefault(); return openMenu(); } // 막지 않으면 같은 Esc가 방금 연 메뉴를 닫는다
   if (S && seeing() && S.ph !== 'lobby' && !e.ctrlKey && !e.metaKey && !e.altKey) { audio(); return watchKey(e); }

@@ -87,7 +87,7 @@ function frame() {
       }
     } // 상대 팀 이름표는 숨긴다 (관리자와 관전자는 모두 봄)
     if (q.spd > 100 && now - (q.step || 0) > (q.mon === 3 ? 620 : q.mon === 1 ? 460 : 330) && !hushed(q, q.fl) && !muted(q)) { q.step = now; if (bigMon(q.mon)) gtStep(q); else stepSound(dist(me, q), panOf(q), q); } // 뛰는 사람의 발소리 (걸으면 안 남)
-    if (my?.c === 'sona' && q.t !== my.t) { q.trail = q.trail || []; if (q.spd > 20 && now - (q.trT || 0) > 350) { q.trT = now; q.trail.push([q.tx, q.ty, now, q.z]); } while (q.trail.length && now - q.trail[0][2] > 8000) q.trail.shift(); } // 소나의 발자국 추적용: 적이 지나간 자리
+    if (hand() === 'sona' && q.t !== my.t) { q.trail = q.trail || []; if (q.spd > 20 && now - (q.trT || 0) > 350) { q.trT = now; q.trail.push([q.tx, q.ty, now, q.z]); } while (q.trail.length && now - q.trail[0][2] > 8000) q.trail.shift(); } // 소나의 발자국 추적용: 적이 지나간 자리
   }
   for (let i = decoys.length - 1; i >= 0; i--) { // 분신: 벽에 닿을 때까지 달리고 6초 뒤 사라진다
     const d = decoys[i]; d.z = M.boxes ? M.floor(d.x, d.y, d.z) : 0; if (now - d.t > 6000) { decoys.splice(i, 1); continue; }
@@ -112,17 +112,14 @@ function frame() {
     m.scale.set(60, h, 6); m.position.set(x, M.floor(x, y, z) + h / 2, y); m.rotation.y = -a; m.material.uniforms.sz.value.set(60, h, 6);
   }
   for (const [x, y, r, z, fa, team, hold] of smokes()) { if (fa != null) continue; M.ref = z || 0; rim(x, y, r + 1, team); const zs = hold != null, m = fxMesh(M.boxes ? puffCap : puffGeo, zs ? 'smz' : 'smk', zs ? newSmz : newSmk, 0, zs ? '#ad9c86' : '#8d98a8', zs ? '#fffaf0' : '#e9eef5', 1, 0, 0); if (zs) zeroSmoke(m, x, y, r, z || 0, hold, dt, now); if (M.boxes) { m.scale.set(r, smokeH(M, x, y, r, z || 0), r); m.position.set(x, z || 0, y); } else { m.scale.setScalar(r); m.position.set(x, 10, y); } m.material.uniforms.sz.value.set(r % 7, r % 5, 0); } // 연막: 빈틈없이 가리는 공 겉면에서 구름이 천천히 흐른다
-  kitFields(dt, my); kitStates(now, dt); rainFall(dt); zeroFrame(now, dt); haruFrame(now, dt); ferroFrame(now, dt); ordoFrame(now); bossFrame(now, dt); danFrame(now); geumeumFrame(now, dt); kaelFrame(now, dt); justiaFrame(); tempoFrame(now, dt); sumbiFrame(now, dt); simjiFrame(now, dt);
+  kitFields(dt, my); kitStates(now, dt); rainFall(dt); zeroFrame(now, dt); haruFrame(now, dt); ferroFrame(now, dt); ordoFrame(now); bossFrame(now, dt); danFrame(now); geumeumFrame(now, dt); kaelFrame(now, dt); justiaFrame(); tempoFrame(now, dt); corvinFrame(now); sumbiFrame(now, dt); simjiFrame(now, dt);
   for (const [x, y, r, kind, team, z, all] of S.zn) { M.ref = z || 0; rim(x, y, r, kind === 'burn' || all ? HARM : team); const [a, b] = ZONEHUE[kind]; disc(kind, x, y, r, a, b, 1, 0, 1); // 장판: 종류마다 다른 바닥 무늬
     if (kind === 'grav') vol('dome', x, y, 0, r, r * .55, a, b, .6, 0).rotation.y = now / 4000; else if (kind === 'ward') vol('col', x, y, 0, r, 34, a, b, .5, 0, .6); }
   M.ref = me.z;
   for (const [x, y, w, h, id, hp, , fold, bz = 0, team, left = 20, mir] of sightWalls) { if (mir) continue; if (fold === 'ferro3') { jaws(9, [x, y, w, h, w > h], M.boxes ? bz : M.floor(x + w / 2, y + h / 2), foeOf(team)); if (Math.random() < .02 + .1 * (1 - hp / 250)) emit('spark', 2, { x: x + w / 2, y: y + h / 2, h: 40, r: Math.max(w, h) / 2, v: 60, up: [-20, 60], life: [.2, .5], s: [2.4, 1], c: [HOT, '#e6f1ff'], g: 300, st: 1 }); continue; } const K = WALK[fold], ice = !K && (w === 180 || h === 180), [kind, a, b, full] = K || (ice ? [1, '#5fb4e6', '#f2fbff', 250] : foeOf(team) ? [0, '#b03a48', '#ffd6d6', 250] : [0, '#1fa890', '#c8fff0', 250]), m = fxMesh(unitBox, 'wal', newWal, kind, a, b, 1, hp < full / 2 ? 1 - hp / full * 2 : 0, -10), rise = K ? 1 - (1 - Math.min(1, (now - (wallAt[id] ??= now)) / 260 + .15)) ** 3 : 1, height = (M.boxes ? 66 : WALLH + M.floor(x+w/2,y+h/2)) * rise; m.scale.set(w,height,h); m.position.set(x+w/2,(M.boxes ? bz : 0)+height/2,y+h/2); m.material.uniforms.sz.value.set(w, height, h); { const e = reMesh(unitBox, rimMat[foeOf(team)]), k = left / 20; e.scale.set(w > h ? w * k : w + .6, 1.6, w > h ? h + .6 : h * k); e.position.set(x + w / 2, (M.boxes ? bz : 0) + height + .4, y + h / 2); dyn.add(e); } } // 위쪽 띠: 우리 편은 초록, 적은 빨강이고 남은 시간만큼 짧아진다. 길이 180은 프로스트의 빙벽, 종이와 방파제는 플리트와 킬, 나머지는 육각 무늬 방벽. 절반 넘게 닳으면 금이 간다
   const aim = S.my && S.my.al && playing() && !nearDev() ? nearGun() : null;
   for (const [x, y, w, k0, z] of S.dr || []) { // 떨어진 총: 그 총 모양이 노란 고리 위에서 돈다 (그 칸이 비어 있을 때 밟으면 줍고, F로 바꿔 든다). 지금 F로 들 수 있는 총은 고리가 크다
-    const k = SKINS[k0 - 1] ? k0 : 0, g = classic() ? new THREE.Mesh(gunGeo(GUNX[w] ? w : 'pistol', true, k), gunMat(k)) : gunModel(GUNX[w] ? w : 'pistol', 4), f = M.floor(x, y, z);
-    g.scale.setScalar(2.4);
-    g.position.set(x, f + 8 + Math.sin(now / 300), y); g.rotation.y = now / 600; dyn.add(g);
-    const r = reMesh(ringGeo, dropMat); r.scale.setScalar(x === aim?.[0] && y === aim[1] ? 20 : 13); r.position.set(x, f + 0.8, y); dyn.add(r);
+    floorGun(x, y, z, w, SKINS[k0 - 1] ? k0 : 0, x === aim?.[0] && y === aim[1], now);
   }
   const device=(x,y,lit,z)=>{
     const base=M.floor(x,y,z);
@@ -169,7 +166,7 @@ function frame() {
   for (let i = ghosts.length - 1; i >= 0; i--) { const gh = ghosts[i], age = (now - gh.t) / 1000; if (age > 0.7) { ghosts.splice(i, 1); continue; } if (age < 0) continue; // 블링크의 잔상: 빛나는 사람 모양이 흩어진다
     const op = 0.55 * (1 - age / 0.7), f = M.floor(gh.x, gh.y, gh.z), b = reMesh(cap(4.5, 18), pooled('ghost', () => ghostMat.clone())); b.material.opacity = op; b.position.set(gh.x, f + 15 + age * 6, gh.y); dyn.add(b);
     const hd = reMesh(smokeGeo, b.material); hd.scale.setScalar(3.4); hd.position.set(gh.x, f + 35 + age * 6, gh.y); dyn.add(hd); if (Math.random() < 0.5) emit('clock', 1, { x: gh.x, y: gh.y, h: 4, hr: 36, r: 6, up: [10, 40], life: [.3, .5], s: [5, 2], c: HUE.blink }); }
-  if (alive && my && my.c === 'blink' && me.hist && me.hist.length) { const p = me.hist[0], f = M.floor(p.x, p.y, p.z); const m = reMesh(ringGeo, ghostMat); m.scale.setScalar(12 + Math.sin(now / 180) * 2); m.position.set(p.x, f + 1.2, p.y); dyn.add(m); const c = addM(colGeo, scanTex, '#7df9ff', 0.3); c.material.map.offset.y = now / 1200; c.scale.set(8, 40, 8); c.position.set(p.x, f, p.y); dyn.add(c); } // 되감기로 돌아갈 자리 (나에게만)
+  if (alive && my && hand() === 'blink' && me.hist && me.hist.length) { const p = me.hist[0], f = M.floor(p.x, p.y, p.z); const m = reMesh(ringGeo, ghostMat); m.scale.setScalar(12 + Math.sin(now / 180) * 2); m.position.set(p.x, f + 1.2, p.y); dyn.add(m); const c = addM(colGeo, scanTex, '#7df9ff', 0.3); c.material.map.offset.y = now / 1200; c.scale.set(8, 40, 8); c.position.set(p.x, f, p.y); dyn.add(c); } // 되감기로 돌아갈 자리 (나에게만)
   if (me.drone && alive) drawDrone(me.drone.x, me.drone.y, M.floor(me.drone.x, me.drone.y, me.drone.z) + 34, me.drone.a, now);
   for (const [id, d] of drones) { const k = (now - d.t) / 500; if (k > 1.4) { drones.delete(id); continue; } const x = d.px + (d.x - d.px) * Math.min(1, k), y = d.py + (d.y - d.py) * Math.min(1, k); drawDrone(x, y, M.floor(x, y, d.z) + 34, Math.atan2(d.y - d.py, d.x - d.px), now); }
   for (const q of others.values()) { if (!q.vis || q.covered) continue; // 그래비의 무게 추에 맞은 사람(발목에 보랏빛 추), 시간이 멈춘 사람(시계 고리)
@@ -310,7 +307,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   if (alive && playing()) { // 스킬을 쓴 순간 캐릭터 색 빛, 돌진할 때 속도선, 체력이 낮을 때 심장 박동
     const edgeGlow = (col, a, inner = 0.3) => { const g = ctx.createRadialGradient(CW / 2, CH / 2, CH * inner, CW / 2, CH / 2, CW * 0.62), c = new THREE.Color(col), rgbS = `${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0}`; g.addColorStop(0, `rgba(${rgbS},0)`); g.addColorStop(1, `rgba(${rgbS},${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); };
     const ck = (now - castT) / (now - ultT < 900 ? 900 : 380); if (ck < 1) { castPulse(ck); edgeGlow(castCol,(1-ck)*(castKey==='X' ? .45 : .22)); }
-    if (now - ultT < 1200) text(CHARS[my.c].ab.X[0] + '!', CW / 2, CH * 0.28 - (now - ultT) * 0.02, 46 + Math.max(0, 1 - (now - ultT) / 200) * 30, castCol);
+    if (now - ultT < 1200) text(CHARS[castId].ab.X[0] + '!', CW / 2, CH * 0.28 - (now - ultT) * 0.02, 46 + Math.max(0, 1 - (now - ultT) / 200) * 30, castCol);
     if (me.dashT > 0 || me.launchT > 0 || me.slideT > 0.3) { ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 28; i++) { const a = i * 2.39996 + now / 37, r0 = CH * (0.32 + Math.random() * 0.1); ctx.moveTo(CW / 2 + Math.cos(a) * r0, CH / 2 + Math.sin(a) * r0); ctx.lineTo(CW / 2 + Math.cos(a) * CW, CH / 2 + Math.sin(a) * CW); } ctx.stroke(); }
     if (my.hp <= 30) { const beat = Math.max(0, Math.sin(now / 140)) ** 6 * 0.25 + 0.2 + (30 - my.hp) / 100; edgeGlow('#ff1a1a', beat, 0.25); if (now - (lowHpT || 0) > 850) { lowHpT = now; play('heart', 0.8); } }
   }
@@ -336,7 +333,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     const boom = pickMap.k === 'X', what = CHARS[pickMap.c].ab[pickMap.k][0]; ctx.save(); ctx.strokeStyle = pickPt().ok ? '#fff' : '#ff5a5a'; ctx.fillStyle = boom ? 'rgba(255,122,47,.28)' : 'rgba(200,208,220,.35)'; ctx.lineWidth = 2;
     for (const [dx, dy] of boom ? SHELLS : [[0, 0]]) { ctx.beginPath(); ctx.arc(pickMap.x + dx * ms, pickMap.y + dy * ms, (boom ? 150 : 90) * ms, 0, 7); ctx.fill(); ctx.stroke(); }
     ctx.beginPath(); ctx.moveTo(pickMap.x - 8, pickMap.y); ctx.lineTo(pickMap.x + 8, pickMap.y); ctx.moveTo(pickMap.x, pickMap.y - 8); ctx.lineTo(pickMap.x, pickMap.y + 8); ctx.stroke(); ctx.restore();
-    text(TOUCH ? `${what}: 지도를 누르세요 · ${pickMap.k} 단추를 다시 누르면 닫기` : `${what}: 지도를 클릭하세요 · 우클릭이나 ${pickMap.k}로 닫기`, CW / 2, (CH - H * ms) / 2 - 12, 17, '#ffe7a8');
+    text(TOUCH ? `${what}: 지도를 누르세요 · ${pickMap.key} 단추를 다시 누르면 닫기` : `${what}: 지도를 클릭하세요 · 우클릭이나 ${pickMap.key}로 닫기`, CW / 2, (CH - H * ms) / 2 - 12, 17, '#ffe7a8');
   }
   if (me.darkT > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, me.darkT / .4)})`; ctx.fillRect(0, 0, CW, CH); text(`암전! ${me.darkT.toFixed(1)}초`, CW / 2, CH * 0.36, 24, '#c9b6ff'); } // 베일의 암전: 섬광과 같은 방식으로 완전히 깜깜하다
   if (me.blindT > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, me.blindT / .4)})`; ctx.fillRect(0, 0, CW, CH); text(`섬광! ${me.blindT.toFixed(1)}초`, CW / 2, CH * 0.36, 24, '#555'); } // 섬광과 눈부심: 조준점과 미니맵까지 완전히 하얗고, 끝나기 0.4초 전부터 돌아온다
@@ -374,7 +371,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     const sw=Math.min(CW-(compact?16:468),520), cw=sw/4;
     const baseline=compact?sy-12:CH-27;
     const height = compact ? 220 : 145;
-    paintStrip({ c: my.c, al: my.al, mon: myMon(), max: myMon() === 1 ? S.qk.hp?.[1] : 100, hp: my.hp, ar: my.ar, owe: me.owe, u: my.u, sk: S.sk, cds: me.cds, knife: me.knife, w: me.w, slot: slotNow(), guns: [gunIn(1), gunIn(2)], ammo: me.ammo, rl: me.rl > 0, lost }, CW, CH);
+    paintStrip({ c: my.c, al: my.al, mon: myMon(), max: myMon() === 1 ? S.qk.hp?.[1] : 100, hp: my.hp, ar: my.ar, owe: me.owe, u: my.u, sk: S.sk, loot: S.loot, cds: me.cds, knife: me.knife, w: me.w, slot: slotNow(), guns: [gunIn(1), gunIn(2)], ammo: me.ammo, rl: me.rl > 0, lost }, CW, CH);
     if (!cine) { ctx.drawImage(statusStrip,0,CH-height);
     text(S.qk?'':my.cr+' CR',CW-pad,baseline+10,16,'#ffd166','right'); if(!compact)text(Math.round(ping)+' ms',CW-pad-76,baseline+10,12,'#9fb6c0','right'); }
     if (my.u >= ULT && (me.lastU ?? ULT) < ULT) { ultReadyT = now; play('ready'); } me.lastU = my.u; // 필살기가 막 준비됨
@@ -392,10 +389,10 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     if (me.wakeT && now - me.wakeT < 900) { const k = 1 - (now - me.wakeT) / 900; ctx.fillStyle = `rgba(255,247,226,${.85 * k * k})`; ctx.fillRect(0, 0, CW, CH); } // 왕좌에서 일어난 순간
     { const w = S.pz ? 0 : now - leftAt, d = my.al && (S.tools || []).find(o => o[3] === 'ordo1' && o[6] === myId && o[5] + w < 3000), o = my.al && (S.ob || []).find(o => o[1] === 'throne' && o[4] === my.t && Math.hypot(o[2] - me.x, o[3] - me.y) < 300); let y = CH * .165; // 내 막과 우리 편 왕좌의 남은 시간
       if (d) { text(`불가침 ${((3000 - d[5] - w) / 1000).toFixed(1)}초 · 총을 쏘면 꺼집니다`, CW / 2, y, 20, '#fff2cf'); y += 28; } if (o) text(`왕좌가 지켜 주는 중 ${(Math.max(0, o[10] - w) / 1000).toFixed(1)}초`, CW / 2, y, 20, '#fff2cf'); }
-    { const line = my.al && (danText() || geumeumText() || justiaText() || kaelText() || tempoText()); if (line) { ctx.fillStyle = 'rgba(14,8,18,.74)'; const w = Math.max(230, line.length * 9 + 20); ctx.fillRect(CW / 2 - w, CH * .37 - 26, w * 2, 40); text(line, CW / 2, CH * .37, 20, line[0] === '붉' ? '#ff9aa0' : '#f0e6ff'); } } // 단, 그믐, 카엘, 유스티아
+    { const line = my.al && (danText() || geumeumText() || justiaText() || kaelText() || tempoText() || corvinText()); if (line) { ctx.fillStyle = 'rgba(14,8,18,.74)'; const w = Math.max(230, line.length * 9 + 20); ctx.fillRect(CW / 2 - w, CH * .37 - 26, w * 2, 40); text(line, CW / 2, CH * .37, 20, line[0] === '붉' ? '#ff9aa0' : '#f0e6ff'); } } // 단, 그믐, 카엘, 유스티아
     for (const o of swaps) if (my.al && (o.a === myId || o.b === myId)) { // 자리 맞바꾸기: 걸린 사람에게는 피할 방법을 알린다
       const left = Math.max(0, 1 - (now - o.t) / 1000), foe = o.b === myId, y = CH * .36, who = S.roster.find(q => q.id === (foe ? o.a : o.b)); ctx.fillStyle = 'rgba(22,17,14,.78)'; ctx.fillRect(CW / 2 - 210, y - 30, 420, foe ? 74 : 48); ctx.fillStyle = foe ? '#ff8f78' : '#fff0d4'; ctx.fillRect(CW / 2 - 210, y + (foe ? 44 : 18), 420 * left, 4);
-      text(foe ? `${left.toFixed(1)}초 뒤 제로와 자리가 바뀝니다` : `${left.toFixed(1)}초 뒤 ${who?.n || '적'} 님과 자리를 바꿉니다`, CW / 2, y, 22, foe ? '#ffb3a1' : '#fff0d4'); if (foe) text('벽 뒤로 숨으면 끊깁니다', CW / 2, y + 28, 16, '#ffd9cc'); }
+      text(foe ? `${left.toFixed(1)}초 뒤 상대와 자리가 바뀝니다` : `${left.toFixed(1)}초 뒤 ${who?.n || '적'} 님과 자리를 바꿉니다`, CW / 2, y, 22, foe ? '#ffb3a1' : '#fff0d4'); if (foe) text('벽 뒤로 숨으면 끊깁니다', CW / 2, y + 28, 16, '#ffd9cc'); }
     if (me.knock && me.knock !== 1) text(me.knock === 'thick' ? '너무 두꺼운 벽' : '벽 뒤에 설 자리가 없음', CW / 2, CH / 2 + 118, 16, '#ffb3a1'); else if (me.knock) text('[E] 똑똑똑', CW / 2, CH / 2 + 118, 16, HGOLD);
     if (my.al && (S.tie || []).some(o => o[0] === myId || o[1] === myId)) { const o = S.tie.find(o => o[0] === myId || o[1] === myId), sec = Math.max(0, o[2] - (now - leftAt)) / 1000, tug = now - (me.tug || 0) < 250; ctx.fillStyle = 'rgba(30,12,16,.78)'; ctx.fillRect(CW / 2 - 210, CH * .41 - 30, 420, 48); ctx.fillStyle = '#ff5a4c'; ctx.fillRect(CW / 2 - 210, CH * .41 + 18, 420 * sec / 5, 4); text(tug ? `끈이 팽팽합니다! ${sec.toFixed(1)}초` : `우리 편과 묶임 ${sec.toFixed(1)}초`, CW / 2, CH * .41, 22, tug ? '#ffffff' : '#ffb3a1'); }
     if (me.sub && me.dirt) { ctx.fillStyle = `rgba(24,14,8,${.94 * me.sub})`; ctx.fillRect(0, 0, CW, CH); if (myFl() & FL.dive) text('땅굴을 지나는 중', CW / 2, CH * .3, 22, '#ffd9a0'); }
@@ -422,7 +419,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     }
     const fl = myFl(), fxText = [S.kit?.jam && '총기 잠김', S.kit?.tar && '끈끈이', S.kit?.run && '프리러닝', plated() && `철판 딛기 ${((S.kit.plate - (performance.now() - leftAt)) / 1000).toFixed(1)}초 (앉기로 내려오기)`,
       ...(S.kit?.buffs||[]).map(k=>({shell:'백자 갑옷',plate:'보강판',gear:'과열',chorus:'합주',hull:'선체장갑',paint:'형광표식',echo:'잔향',reflect:'반사광',trail:'흔적 노출',flow:'물길 (빨라짐)',rain:'폭우 (먼 총알 피해 절반)',debt:'',knl:'',fgt:''})[k]), rainOn(1 - my.t) && '상대의 폭우 (내 먼 총알 피해 절반)',me.speedT > 0 && '질주', me.rapidT > 0 && '연사 강화', me.aimT > 0 && '정밀 조준', me.armT > 0 && `철갑 ${me.armT.toFixed(1)}초 (받는 피해 절반)`, me.slowT > 0 && '둔화됨',
-      me.overT > 0 && `과부하${me.freeQ ? ' (돌진 +' + me.freeQ + ')' : ''}`, me.trackT > 0 && '발자국 추적', me.xrayT > 0 && '벽 투시', me.fireT > 0 && '불타는 탄환', me.markT > 0 && '표식 사격 준비', me.braced && '거치 중 (C로 풀기)', me.anchor && '귀환 표식 있음 (E로 귀환)',
+      me.overT > 0 && `과부하${me.freeQ ? ' (돌진 +' + me.freeQ + ')' : ''}`, me.trackT > 0 && '발자국 추적', me.xrayT > 0 && '벽 투시', me.fireT > 0 && '불타는 탄환', me.markT > 0 && '표식 사격 준비', me.braced && `거치 중 (${myKey('C')}로 풀기)`, me.anchor && '귀환 표식 있음 (E로 귀환)',
       fl & FL.und && '불굴', pressed(me) && '깊은 수압 (앉은 채로만 움직임)', fl & FL.hsh && '연막 은신', fl & FL.sil && '스킬 봉인됨', fl & FL.tst && '시간 정지됨', fl & FL.root && !(fl & FL.tst) && '얼어붙음', fl & FL.hvy && '무게 추 (느려짐, 점프 불가)', fl & FL.brn && '불붙음', fl & FL.mk && '표식 찍힘 (위치 노출)'].filter(Boolean).join(' · ');
     if (fxText) text(fxText, CW / 2, CH / 2 + 150, 18, '#9ad0ff');
     if (me.prog > 0) {

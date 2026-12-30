@@ -1,5 +1,5 @@
 // 몰래 쓰는 스킬(투명화, 덫, 감지기, 정찰): 적에게는 가까이에서만 들린다. 우리 팀에는 그대로
-const SNEAK = new Set(['geumeum1', 'geumeum2', 'veil3', 'veil1', 'haze2', 'sona1', 'sona2', 'scout1', 'fuse1', 'warden1', 'hawk0', 'hawk1', 'arc2', 'mirror2']);
+const SNEAK = new Set(['corvin2', 'geumeum1', 'geumeum2', 'veil3', 'veil1', 'haze2', 'sona1', 'sona2', 'scout1', 'fuse1', 'warden1', 'hawk0', 'hawk1', 'arc2', 'mirror2']);
 // 쓴 사람에게 한동안 남는 강화 상태: [몇 초, 그리기]. P(모양, 1초에 몇 개, 옵션)는 그 사람 자리에 뿌리고, g는 총을 든 앞쪽
 const BUFFX = {
   bolt3: [6, P => { P('zap', 26, { hr: 34, r: 11, life: [.1, .2], s: [13, 8], c: ['#ffb070', '#ffffff'], w: .1 }); P('spark', 26, { hr: 30, r: 10, up: [20, 90], life: [.3, .55], s: [2.6, 1], c: ['#ff5a3c', '#ffd27a'], st: 1.6 }); }],
@@ -14,8 +14,8 @@ const BUFFX = {
   simji2: [10, P => P('glow', 9, { h: 2, hr: 40, r: 17, edge: 1, up: [8, 20], life: [.6, 1], s: [2.2, 1], c: ['#fff6e4', '#ffb347'] })],
   howser2: [60, P => { P('ring', 1.6, { r: 1, life: [.7, .9], s: [22, 25], c: ['#ffa24a'], a: .55 }); P('hex', 3, { r: 18, edge: 1, up: [4, 12], life: [.5, .8], s: [4, 3], c: ['#ffa24a', '#c9d3dc'], rot: 0 }); }]
 };
-function kitSeen([id, k, x0, y0, x, y, ...ids], now) { // 요원이 스킬을 쓴 순간: 소리와 몸짓은 모두에게, 빛은 그 사람이 보일 때만
-  const who = S.roster.find(o => o.id === id), mine = id === myId, q = others.get(id); if (!who || !HUE[who.c]) return;
+function kitSeen([id, k, x0, y0, x, y, ...ids], now, c) { // 요원이 스킬을 쓴 순간: 소리와 몸짓은 모두에게, 빛은 그 사람이 보일 때만
+  const man = S.roster.find(o => o.id === id), who = man && { ...man, c: c || man.c }, mine = id === myId, q = others.get(id); if (!who || !HUE[who.c]) return; // c: 코빈이 훔쳐 쓴 스킬의 원래 주인
   if (who.c === 'simji' && k === 1 && ids.includes(myId)) { gripT = now + 2000; if (!mine) note(`${who.n} 님이 손을 내밀었습니다`); }
   if (who.c === 'dan' && k === 1) danCuts[id] = now;
   const [A, B, , shape] = HUE[who.c], key = who.c + k, ult = k === 3, near = Math.hypot(x0 - me.x, y0 - me.y) < 1600;
@@ -41,13 +41,13 @@ function kitBreak(q, fl) { // 갑옷, 거울, 보강판이 사라진 순간: 조
   for (const k in KITCRACK) if (q.fl & FL[k] && !(fl & FL[k]) && q.vis && !q.covered) { const p = { x: q.x, y: q.y, h: q.z - fl0(q.x, q.y) + 20 }; emit('shard', 14, { ...p, hr: 10, r: 13, edge: 1, v: 110, up: [20, 130], life: [.4, .8], s: [4, 2.6], c: KITCRACK[k], g: 380, spin: 9 }); at('block', q, 800, .7, { rate: 1.35 }); }
 }
 const kitJobs = c => Object.keys(KITART).filter(k => k.startsWith(c)).map(k => () => renderer.initTexture(kitTex(k))).concat((KITUSE[c] || []).map(k => () => kitGeo(k)));
-const KITUSE = { iron: ['guard'], sona: ['sensor'], scout: ['stake'], fuse: ['bomb', 'mine'], warden: ['spool'], mist: ['sheet'], pleat: ['pad', 'plane'], tally: ['magnet'], nacre: ['scope', 'lens', 'pearls', 'mirror'], spindle: ['mast'], kiln: ['shards', 'shell'], ratchet: ['trap', 'arm', 'saw', 'cog', 'slab'], chime: ['fork', 'bell', 'ding', 'halo'], ink: ['cloud', 'goo', 'drip'], keel: ['anchor', 'wave', 'keelback'], moth: ['lure', 'lamp'], zero: ['octa'], ferro: ['scrap', 'plate', 'jaw'], ordo: ['throne', 'yoke', 'slate'], dan: ['gash'], geumeum: ['umbra'], kael: ['ksat', 'korb', 'kplanet'], justia: ['jchain', 'jscale', 'jpillar', 'jhall'], sumbi: ['buoy'], simji: ['mouth', 'slabs'] };
+const KITUSE = { corvin: ['ccard'], iron: ['guard'], sona: ['sensor'], scout: ['stake'], fuse: ['bomb', 'mine'], warden: ['spool'], mist: ['sheet'], pleat: ['pad', 'plane'], tally: ['magnet'], nacre: ['scope', 'lens', 'pearls', 'mirror'], spindle: ['mast'], kiln: ['shards', 'shell'], ratchet: ['trap', 'arm', 'saw', 'cog', 'slab'], chime: ['fork', 'bell', 'ding', 'halo'], ink: ['cloud', 'goo', 'drip'], keel: ['anchor', 'wave', 'keelback'], moth: ['lure', 'lamp'], zero: ['octa'], ferro: ['scrap', 'plate', 'jaw'], ordo: ['throne', 'yoke', 'slate'], dan: ['gash'], geumeum: ['umbra'], kael: ['ksat', 'korb', 'kplanet'], justia: ['jchain', 'jscale', 'jpillar', 'jhall'], sumbi: ['buoy'], simji: ['mouth', 'slabs'] };
 let kitTodo = [], kitDone = new Set();
 function warmKit() { // 준비 시간에 이번 경기에 나온 요원의 그림과 모형을 장면마다 하나씩 미리 만든다
   if (kitTodo.length) return void kitTodo.shift()(); const o = S.roster && S.roster.find(o => o.t != null && KITUSE[o.c] && !kitDone.has(o.c)); if (o) { kitDone.add(o.c); kitTodo = kitJobs(o.c); }
 }
 // 캐릭터마다 스킬 빛깔 [기본, 밝은 빛, 어두운 빛]과 시전할 때 튀는 입자 모양
-const HUE = { dan: ['#ff4a55', '#ffe9e6', '#3a1a1e', 'shard'], geumeum: ['#a97bff', '#b896ff', '#1c1230', 'puff'], kael: ['#8ea6ff', '#ffe0a0', '#0b1026', 'ring'], justia: ['#cfd6e4', '#ffffff', '#20242f', 'plus'], tempo: ['#5fc8ff', '#eefaff', '#16324a', 'star'], ferro: ['#7ab8ff', '#e6f1ff', '#2a3040', 'shard'], sumbi: ['#5fe0b8', '#e8fff6', '#0b3d36', 'ring'], simji: ['#ffb347', '#fff1d0', '#6b4a2e', 'shard'], haru: ['#ffc83a', '#fff3cf', '#5b3a86', 'ring'], ordo: ['#ffc83d', '#fffaf0', '#b8821f', 'shard'], zero: ['#ffe2b8', '#fff8ea', '#2b2622', 'shard'], moth: ['#eaf53b', '#fff5df', '#583765', 'petal'], keel: ['#ffe6be', '#fff5df', '#313961', 'hex'], ink: ['#ff2297', '#fff5df', '#382339', 'pixel'], chime: ['#ffc364', '#fff5df', '#427d6f', 'ring'], ratchet: ['#ffd54a', '#fff5df', '#f87320', 'spark'], kiln: ['#ffcc54', '#fff5df', '#333762', 'hex'], spindle: ['#6effeb', '#fff5df', '#208f84', 'wind'], nacre: ['#74ebff', '#fff5df', '#e2d7ec', 'star'], tally: ['#f74637', '#fff5df', '#e8a22a', 'spark'], pleat: ['#fff1cb', '#fff5df', '#d63536', 'shard'], bolt: ['#ffc21a', '#fff2a8', '#b86a00', 'zap'], spark: ['#4fb8ff', '#d9f3ff', '#1c4bd6', 'zap'], iron: ['#ffa62e', '#ffe9b8', '#9c4a12', 'spark'], blink: ['#35e6ff', '#dffcff', '#1277b8', 'clock'], sona: ['#3f9dff', '#cfe6ff', '#1b3fa8', 'ring'], arc: ['#ff5cb8', '#ffe0f2', '#a81a78', 'star'], veil: ['#a066ff', '#e6d6ff', '#3a1a80', 'wind'], scout: ['#8dff4a', '#e6ffd0', '#2f7a1a', 'pixel'], haze: ['#aebcd0', '#f2f6fb', '#5c6880', 'puff'], mist: ['#5fe0d0', '#e0fffa', '#1f7f86', 'wind'], frost: ['#7fd4ff', '#f0fbff', '#2a78c8', 'shard'], grav: ['#9a5cff', '#e6d2ff', '#35108a', 'ring'], gard: ['#3fe0c0', '#d6fff4', '#0f6f6a', 'hex'], warden: ['#ffd257', '#fff6d2', '#a8741a', 'hex'], hawk: ['#d8b04a', '#fff0c0', '#6f5418', 'petal'], lumi: ['#4fe88a', '#dcffe6', '#168a52', 'plus'], ember: ['#ff6a1a', '#ffe08a', '#b01e08', 'flame'], fuse: ['#ff4a2e', '#ffd08a', '#8f1408', 'spark'], howser: ['#ff8a2e', '#ffe6a0', '#8a3a0c', 'spark'], mirror: ['#e07aff', '#fbe6ff', '#6a3ae0', 'pixel'] };
+const HUE = { corvin: ['#2fe38c', '#d6ffe9', '#0c1f1a', 'petal'], dan: ['#ff4a55', '#ffe9e6', '#3a1a1e', 'shard'], geumeum: ['#a97bff', '#b896ff', '#1c1230', 'puff'], kael: ['#8ea6ff', '#ffe0a0', '#0b1026', 'ring'], justia: ['#cfd6e4', '#ffffff', '#20242f', 'plus'], tempo: ['#5fc8ff', '#eefaff', '#16324a', 'star'], ferro: ['#7ab8ff', '#e6f1ff', '#2a3040', 'shard'], sumbi: ['#5fe0b8', '#e8fff6', '#0b3d36', 'ring'], simji: ['#ffb347', '#fff1d0', '#6b4a2e', 'shard'], haru: ['#ffc83a', '#fff3cf', '#5b3a86', 'ring'], ordo: ['#ffc83d', '#fffaf0', '#b8821f', 'shard'], zero: ['#ffe2b8', '#fff8ea', '#2b2622', 'shard'], moth: ['#eaf53b', '#fff5df', '#583765', 'petal'], keel: ['#ffe6be', '#fff5df', '#313961', 'hex'], ink: ['#ff2297', '#fff5df', '#382339', 'pixel'], chime: ['#ffc364', '#fff5df', '#427d6f', 'ring'], ratchet: ['#ffd54a', '#fff5df', '#f87320', 'spark'], kiln: ['#ffcc54', '#fff5df', '#333762', 'hex'], spindle: ['#6effeb', '#fff5df', '#208f84', 'wind'], nacre: ['#74ebff', '#fff5df', '#e2d7ec', 'star'], tally: ['#f74637', '#fff5df', '#e8a22a', 'spark'], pleat: ['#fff1cb', '#fff5df', '#d63536', 'shard'], bolt: ['#ffc21a', '#fff2a8', '#b86a00', 'zap'], spark: ['#4fb8ff', '#d9f3ff', '#1c4bd6', 'zap'], iron: ['#ffa62e', '#ffe9b8', '#9c4a12', 'spark'], blink: ['#35e6ff', '#dffcff', '#1277b8', 'clock'], sona: ['#3f9dff', '#cfe6ff', '#1b3fa8', 'ring'], arc: ['#ff5cb8', '#ffe0f2', '#a81a78', 'star'], veil: ['#a066ff', '#e6d6ff', '#3a1a80', 'wind'], scout: ['#8dff4a', '#e6ffd0', '#2f7a1a', 'pixel'], haze: ['#aebcd0', '#f2f6fb', '#5c6880', 'puff'], mist: ['#5fe0d0', '#e0fffa', '#1f7f86', 'wind'], frost: ['#7fd4ff', '#f0fbff', '#2a78c8', 'shard'], grav: ['#9a5cff', '#e6d2ff', '#35108a', 'ring'], gard: ['#3fe0c0', '#d6fff4', '#0f6f6a', 'hex'], warden: ['#ffd257', '#fff6d2', '#a8741a', 'hex'], hawk: ['#d8b04a', '#fff0c0', '#6f5418', 'petal'], lumi: ['#4fe88a', '#dcffe6', '#168a52', 'plus'], ember: ['#ff6a1a', '#ffe08a', '#b01e08', 'flame'], fuse: ['#ff4a2e', '#ffd08a', '#8f1408', 'spark'], howser: ['#ff8a2e', '#ffe6a0', '#8a3a0c', 'spark'], mirror: ['#e07aff', '#fbe6ff', '#6a3ae0', 'pixel'] };
 const FXHUE = { heal: ['#4fe88a', '#dcffe6'], ping: ['#3f9dff', '#d6ecff'], boom: ['#ff7a1f', '#ffe08a'], flash: ['#fff2c0', '#ffffff'], slowp: ['#7fd4ff', '#f0fbff'], sil: ['#4fb8ff', '#e6f6ff'], root: ['#7fd4ff', '#f0fbff'], push: ['#3fe0c0', '#e6fff8'], warn: ['#ff3b2e', '#ffd0a0'], block: ['#ffb84a', '#fff4d6'], pull: ['#9a5cff', '#ecdcff'], hvy: ['#8a5cff', '#e0d0ff'], crush: ['#9a3dff', '#f0dcff'], stop: ['#35e6ff', '#e6fdff'], scan: ['#8dff4a', '#f0ffe0'] };
 const ownHue = { kit: 1, heal: 1, ping: 1, flash: 1 }; // 여럿이 쓰는 효과는 쓴 사람의 빛깔로 물든다
 const fxHue = (v, c) => (ownHue[v[0]] && HUE[c]) || FXHUE[v[0]] || ['#ffffff', '#ffffff'];
@@ -122,7 +122,7 @@ const skillSymbols = {
   haru:'orbit', ferro:'magnet',
   ordo:'halo',
   sumbi:'wave',
-  simji:'halo', dan:'speed', geumeum:'eclipse', kael:'orbit', justia:'shield', tempo:'sonar'
+  corvin:'eclipse', simji:'halo', dan:'speed', geumeum:'eclipse', kael:'orbit', justia:'shield', tempo:'sonar'
 };
 const impactSymbols = {pull:'orbit',crush:'orbit',hvy:'prism',stop:'clock',scan:'sight',heal:'medic',ping:'sonar',boom:'blast',flash:'star',slowp:'ice',sil:'eclipse',root:'ice',push:'speed',warn:'danger',block:'shield'};
 const sigils = new Map();
@@ -256,8 +256,8 @@ let phWas = '', devWas = null;
 let castT = 0, castCol = '#ffffff', ultT = 0, lowHpT = 0, ultReadyT = 0, beepT = 0, msgWas = '', msgT = 0;
 const a4 = ab => ab[4] && ab[4](); // 이어지는 스킬의 두 번째 누름 차례인지
 function castFx(k, before) { // 내가 스킬을 쓴 순간: 손앞에서 캐릭터 빛깔의 입자, 화면 가장자리 빛, 시전 소리. 순간이동했으면 떠난 자리와 도착한 자리에 빛가루
-  const [A, B, D, shape] = HUE[S.my.c] || HUE.bolt, h0 = me.z - fl0(me.x, me.y), ult = k === 'X';
-  castT = performance.now(); castCol = A; castKey=k; castId=S.my.c; castSound(k);
+  [castId, castKey] = k === 'E' && thief() ? [S.loot[0], 'QECX'[S.loot[1]]] : [S.my.c, k]; const [A, B, D, shape] = HUE[castId] || HUE.bolt, h0 = me.z - fl0(me.x, me.y), ult = k === 'X';
+  castT = performance.now(); castCol = A; castSound();
   const p = { x: me.x + Math.cos(yaw) * 46, y: me.y + Math.sin(yaw) * 46 }, h = eye() - 8 - fl0(p.x, p.y);
   emit(shape, ult ? 22 : 10, { ...p, h, r: 6, v: ult ? 120 : 70, up: [-20, 60], life: [.3, .6], s: [3.4, 1.4], c: [A, B], w: .3, er: 0, spin: 5, rot: shape === 'plus' ? 0 : undefined }); emit('spark', ult ? 34 : 14, { ...p, h, r: 4, v: ult ? 260 : 150, up: [-60, 110], life: [.16, .36], s: [1.2, .6], c: [B, A], st: 1 });
   if (ult) { ultT = castT; emit('spark', 46, { x: me.x, y: me.y, h: h0 + 2, r: 46, edge: 1, up: [180, 460], life: [.35, .8], s: [2, 1], c: [A, B], st: 1.6, dlr: .25 }); emit('ring', 3, { x: me.x, y: me.y, h: h0 + 4, life: [.4, .6], s: [20, 90], c: [A], dlr: .15 }); }
@@ -282,7 +282,7 @@ function mark() {
   const x = Math.round(me.x + dx * t), y = Math.round(me.y + dy * t);
   send({ t: 'mark', x, y }); showMark(x, y);
 }
-const ring = (type, p, r) => { fx.push({ z: p.z, v: [type, p.x, p.y, r], t: performance.now(), c: S.my?.c }); };
+const ring = (type, p, r) => { fx.push({ z: p.z, v: [type, p.x, p.y, r], t: performance.now(), c: hand() }); };
 function land(p) { if (p.z != null) return p; // 던진 것이 실제로 떨어지는 자리: 벽, 방벽, 닫힌 셔터, 건물 옆면은 못 뚫고 그 앞에 떨어진다
   const len = dist(me, p) || 1, dx = (p.x - me.x) / len, dy = (p.y - me.y) / len; let t = len;
   for (const r of solids()) t = Math.min(t, rayRect(me.x, me.y, dx, dy, r) - 16);
@@ -297,11 +297,11 @@ function spread(pts, gap = 120) { // 여러 개를 던질 때: 벽에 막혀 같
 }
 function toss(p, fn) { // 멀리 던지는 스킬은 0.3초 날아간 뒤에 터진다
   p = land(p); if (dist(me, p) < 40) return fn(p);
-  fx.push({ z: p.z, z0: me.z, v: ['toss', me.x, me.y, p.x, p.y], t: performance.now(), c: S.my?.c }); setTimeout(() => fn(p), 300);
+  fx.push({ z: p.z, z0: me.z, v: ['toss', me.x, me.y, p.x, p.y], t: performance.now(), c: hand() }); setTimeout(() => fn(p), 300);
 }
 const blindIf = (x, y, z) => { const off = Math.atan2(y - me.y, x - me.x) - yaw, half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect); // 터지는 순간 가깝고, 안 가려지고, 화면 안에 보이면 눈이 먼다
   if (S && S.my && S.my.al && dist(me, { x, y }) < 500 && !blocked(me, { x, y, z }) && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < half) { me.blindT = 2; play('blind'); } };
-const flash = (p, c) => { if (!c) p = land(p); else if (M.boxes) p.z = Math.round(M.floor(p.x, p.y, me.z)); const t = performance.now(), who = S.my?.c; fx.push({ z: p.z, z0: me.z, v: ['toss', me.x, me.y, p.x, p.y, c && c.x, c && c.y], t, c: who }, { z: p.z, v: ['fuse', p.x, p.y], t, c: who }); setTimeout(() => { fx.push({ z: p.z, v: ['flash', p.x, p.y, 500], t: performance.now(), c: who }); if (who !== 'arc') blindIf(p.x, p.y, p.z); }, 1000); send({ t: 'flash', ...p, cx: c && Math.round(c.x), cy: c && Math.round(c.y) }); }; // 섬광탄: 바로 알리고, 모두의 화면에서 1초 뒤에 터진다. 아크만 자기 섬광에 눈이 안 먼다
+const flash = (p, c) => { if (!c) p = land(p); else if (M.boxes) p.z = Math.round(M.floor(p.x, p.y, me.z)); const t = performance.now(), who = hand(); fx.push({ z: p.z, z0: me.z, v: ['toss', me.x, me.y, p.x, p.y, c && c.x, c && c.y], t, c: who }, { z: p.z, v: ['fuse', p.x, p.y], t, c: who }); setTimeout(() => { fx.push({ z: p.z, v: ['flash', p.x, p.y, 500], t: performance.now(), c: who }); if (who !== 'arc') blindIf(p.x, p.y, p.z); }, 1000); send({ t: 'flash', ...p, cx: c && Math.round(c.x), cy: c && Math.round(c.y) }); }; // 섬광탄: 바로 알리고, 모두의 화면에서 1초 뒤에 터진다. 아크만 자기 섬광에 눈이 안 먼다
 function curvePath(side) { // 휘는 섬광: 앞으로 가다가 옆(side 1 = 오른쪽)으로 휘어 떨어진다. 가는 길에 벽이 있으면 그 앞에 떨어진다
   const c = ahead(260), e = { x: c.x - Math.sin(yaw) * 240 * side, y: c.y + Math.cos(yaw) * 240 * side }, at = [];
   let p = { x: Math.round(me.x), y: Math.round(me.y) }, end = 0;
@@ -310,8 +310,8 @@ function curvePath(side) { // 휘는 섬광: 앞으로 가다가 옆(side 1 = �
 }
 const curveFlash = side => { const { p, c } = curvePath(side); flash(p, c); };
 // 휘는 섬광의 방향 고르기: Q를 누르면 두 길이 보이고, 왼쪽이나 오른쪽을 눌러 던진다. Q를 다시 누르면 그만둔다
-const bending = () => me.bend && playing() && S.my && S.my.al && S.my.c === 'arc';
-function bendGo(side) { me.side = side; cast('Q'); me.side = 0; me.bend = false; }
+const bending = () => me.bend && playing() && S.my && S.my.al && hand() === 'arc';
+function bendGo(side) { me.side = side; cast(myKey('Q')); me.side = 0; me.bend = false; }
 function drawBend(CW, CH) {
   drawLaw(CW, CH); drawBeat(CW, CH);
   const on = bending(); document.body.classList.toggle('bend', !!on); if (!on) return;
@@ -320,14 +320,14 @@ function drawBend(CW, CH) {
     ctx.fillStyle = col; pts.forEach(([x, y], i) => { ctx.beginPath(); ctx.arc(x, y, i === pts.length - 1 ? 9 : 3.5, 0, 7); ctx.fill(); });
     if (!TOUCH) text(side < 0 ? '◀ 왼쪽 클릭' : '오른쪽 클릭 ▶', CW / 2 + side * 110, CH * .62, 20, col);
   }
-  text(TOUCH ? '던질 방향을 누르세요' : 'Q를 다시 누르면 취소', CW / 2, CH * (TOUCH ? .4 : .66), 15, '#ffffff');
+  text(TOUCH ? '던질 방향을 누르세요' : `${myKey('Q')}를 다시 누르면 취소`, CW / 2, CH * (TOUCH ? .4 : .66), 15, '#ffffff');
 }
 function smokeAt(p, r, d) { toss(p, p => { send({ t: 'smoke', ...p, r, d }); extra.push({ s: [p.x, p.y, r, p.z], until: performance.now() + 1500 }); }); }
 // 지도에서 고르는 스킬(헤이즈의 연막, 하우저의 집중 포격): 한 번 누르면 큰 지도가 열리고, 지도에서 누른 자리에 쓴다. pick은 지도가 열려 있는 동안의 { 커서 자리(화면 좌표), 스킬 키, 캐릭터 }
 let pickMap = null;
 const SHELLS = [[0, 0], [200, 0], [-200, 0], [0, 200], [0, -200]]; // 집중 포격이 떨어지는 자리 (rules.js의 SHELLS와 같다)
 const bigMs = () => Math.min(hud.width * .8 / W, hud.height * .66 / H); // 큰 지도의 배율
-const pickOn = () => !!pickMap && playing() && S.my?.al && S.my.c === pickMap.c && !(me.darkT > 0);
+const pickOn = () => !!pickMap && playing() && S.my?.al && hand() === pickMap.c && !(me.darkT > 0);
 const pickPt = () => { // 커서가 가리키는 맵 자리. ok는 쓸 수 있는 자리인지 (맵 안이고 벽 속이 아님)
   const ms = bigMs(), x = Math.round((pickMap.x - hud.width / 2) / ms + W / 2), y = Math.round((pickMap.y - hud.height / 2) / ms + H / 2), z = M.boxes ? Math.round(M.floor(x, y, me.z)) : undefined;
   return { x, y, z, ok: x > 0 && y > 0 && x < W && y < H && !hard(z).concat(PITS).some(r => circRect(x, y, 5, r)) };
@@ -335,7 +335,7 @@ const pickPt = () => { // 커서가 가리키는 맵 자리. ok는 쓸 수 있�
 function mapPick(k, fn) { // 지도를 여는 첫 번째 누름은 false라서 횟수나 필살기 점수를 쓰지 않는다
   if (!pickMap) {
     if (me.darkT > 0) { note('어두워서 지도를 볼 수 없습니다'); return false; }
-    const ms = bigMs(); pickMap = { x: hud.width / 2 + (me.x - W / 2) * ms, y: hud.height / 2 + (me.y - H / 2) * ms, k, c: S.my.c }; mouse.down = mouse.right = false; mouse.nx = 0;
+    const ms = bigMs(); pickMap = { x: hud.width / 2 + (me.x - W / 2) * ms, y: hud.height / 2 + (me.y - H / 2) * ms, k, key: myKey(k), c: hand() }; mouse.down = mouse.right = false; mouse.nx = 0;
     return false;
   }
   const { ok, ...p } = pickPt(); if (!ok) { note('벽 안이나 맵 밖에는 쓸 수 없습니다'); return false; }

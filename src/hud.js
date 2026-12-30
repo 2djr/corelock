@@ -12,7 +12,7 @@ function newsLine(s, y, bar, color, CW) { // 알림 줄: 화면 오른쪽 끝의
 const statusStrip = document.createElement('canvas');
 let lastStrip = '';
 function paintStrip(o, CW, CH) { // 화면 아래의 체력, 스킬, 탄약: 뛰는 사람과, 그 사람의 화면을 보는 관전자가 같은 그림을 쓴다
-    const c=CHARS[o.c], ab=o.mon?GAB[o.mon]:c.ab, hpK=100/(o.max||100), wp=WEAPONS[o.w], sy=CH-91, compact=CW<850, pad=compact?10:28, sw=Math.min(CW-(compact?16:468),520), cw=sw/4, baseline=compact?sy-12:CH-27, height=compact?220:145;
+    const c=CHARS[o.c], own=o.c==='corvin'&&!o.mon, held=own&&o.loot&&(o.sk[1]>0||a4(lootAb(o.loot)))&&lootAb(o.loot), ab=o.mon?GAB[o.mon]:own?{...c.ab,E:held||c.ab.E}:c.ab, hpK=100/(o.max||100), wp=WEAPONS[o.w], sy=CH-91, compact=CW<850, pad=compact?10:28, sw=Math.min(CW-(compact?16:468),520), cw=sw/4, baseline=compact?sy-12:CH-27, height=compact?220:145;
     const stripKey = [CW,CH,JSON.stringify({ ...o, cds: ['Q','E','C'].map(k=>Math.ceil(o.cds[k]*10)) }),faceImg(faceAt(o.c)[0]).naturalWidth].join('|');
     if (stripKey !== lastStrip) {
       lastStrip = stripKey;
@@ -52,12 +52,12 @@ function paintStrip(o, CW, CH) { // 화면 아래의 체력, 스킬, 탄약: 뛰
       if(!o.mon)paintText(ctx, o.knife?'1':o.rl?'재장전':o.lost?'?':String(o.ammo),CW-pad-46,baseline-10,o.rl?20:31,!o.lost&&o.ammo<4?'#ff997d':'#fff','right');
       paintText(ctx, o.mon?'클릭':o.knife?'전환':'/ '+wp.mag,CW-pad,baseline-10,16,'#b6dcdf','right');
       Object.entries(ab).forEach(([k,[name,cd]],i,list)=>{
-        const ult=k==='X',total=ult?ULT:o.mon?1:3,left=ult?o.u:o.mon?1:o.sk[i],delay=ult?0:o.cds[k],ready=ult?left>=ULT:delay<=0&&left>0;
+        const ult=k==='X',total=ult?ULT:o.mon?1:3,left=ult?o.u:o.mon?1:o.sk[i],delay=ult?0:o.cds[k],ready=ult?left>=ULT:delay<=0&&(left>0||own&&k==='E'&&!!held);
         const x=CW/2+(i-(list.length-1)/2)*cw, tint=ult?'#ffd48d':S5?'#f3e2c4':S4?'#b4ffdc':S3?'#dccbff':S2?'#f3e6f2':'#7cf8db';
         ctx.fillStyle=hued(ready?'#0e2430bd':'#08101ab0');ctx.fillRect(x-cw/2+3,sy,cw-6,72);
         ctx.save();ctx.translate(x,sy+22);if(S2)ctx.scale(.86,1.16);ctx.rotate(Math.PI*.25);
         ctx.fillStyle=ready?tint:hued('#243441');ctx.fillRect(-12,-12,24,24);
-        if(delay>0){ctx.fillStyle=hued('#86baba66');ctx.fillRect(-12,-12,24,24*Math.min(1,delay/(!o.mon&&a4(c.ab[k]) ? .5 : cd||1)));}
+        if(delay>0){ctx.fillStyle=hued('#86baba66');ctx.fillRect(-12,-12,24,24*Math.min(1,delay/(!o.mon&&a4(ab[k]) ? .5 : cd||1)));}
         ctx.restore();ctx.font='900 15px "Pretendard Variable", "Noto Sans KR", sans-serif';ctx.textAlign='center';ctx.fillStyle=ready?'#021720':'#fff';
         ctx.fillText(delay>0?Math.ceil(delay):k,x,sy+27);
         paintText(ctx, (delay>0?k+' ':'')+name,x,sy+55,14,ready?'#fff':'#b5c2ce','center',cw-16);
