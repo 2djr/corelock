@@ -226,7 +226,7 @@ const KITDRAW = {
   corvin0(o) { const s = THIEF_S[o.big ? 'corvin3' : 'corvin0'], p = manOf(o.by), q = manOf(o.to[0]); if (o.t > s || !p || !q || p !== me && !p.vis || q !== me && !q.vis) return; const zp = p.z + (p === me ? 14 : 26), zq = q.z + (q === me ? 14 : 26), a = Math.atan2(q.y - p.y, q.x - p.x), n = o.big ? 9 : 5; // 적에게서 코빈에게 조각이 줄지어 끌려온다
     beam([p.x, zp, p.y], [q.x, zq, q.y], o.big ? 2.2 : 1.2, CGREEN, .06, { a: .5 }); for (let i = 0; i < n; i++) { const u = 1 - (i / n + o.t * 1.6) % 1, h = Math.sin(u * Math.PI) * 9; prop('ccard', p.x + (q.x - p.x) * u, zp + (zq - zp) * u + h, p.y + (q.y - p.y) * u, a + o.t * 8 + i, o.big ? 1 : .7).rotation.z = o.t * 6 + i; } emit('petal', o.n(o.big ? 40 : 24), { x: q.x, y: q.y, h: zq - 14 - fl0(q.x, q.y), hr: 22, r: 14, v: 30, up: [10, 60], life: [.4, .8], s: [4, 2], c: [CGREEN, CDARK], spin: 6 }); },
   corvin3(o) { KITDRAW.corvin0({ ...o, big: 1 }); },
-  corvin2(o) { floorGun(o.x, o.y, o.f, 'rifle', 0, false, performance.now()); if (!foeOf(o.team)) { rim(o.x, o.y, o.r, o.team); o.P('petal', 3, { h: 14, r: 10, up: [6, 20], life: [.6, 1], s: [3, 2], c: [CGREEN, CLIGHT], spin: 4 }); } if (o.t % 2 < .12) emit('star', o.n(30), { x: o.x, y: o.y, h: 10, life: [.18, .25], s: [11, 3], c: [CGREEN], spin: 3 }); }, // 미끼 총: 떨어진 총과 똑같이 그린다. 2초마다 초록빛이 스쳐서 자세히 보면 알 수 있다
+  corvin2(o) { floorGun(o.x, o.y, o.f, ...o.to || ['rifle', 0], false, performance.now()); if (!foeOf(o.team)) { rim(o.x, o.y, o.r, o.team); o.P('petal', 3, { h: 14, r: 10, up: [6, 20], life: [.6, 1], s: [3, 2], c: [CGREEN, CLIGHT], spin: 4 }); } if (o.t % 2 < .12) emit('star', o.n(30), { x: o.x, y: o.y, h: 10, life: [.18, .25], s: [11, 3], c: [CGREEN], spin: 3 }); }, // 미끼 총: 떨어진 총과 똑같이 그린다. 2초마다 초록빛이 스쳐서 자세히 보면 알 수 있다
   tempo0(o) { if (o.t < .3) o.P('spark', 40, { h: 4, hr: 30, r: 12, up: [0, 30], life: [.2, .45], s: [2.4, 1], c: ['#5fc8ff', '#eefaff'], w: .3 }); },
   tempo1(o) { const p = manOf(o.by), q = manOf(o.to[0]); if (o.t > 2 || !p || !q || p !== me && !p.vis || q !== me && !q.vis) return; const k = o.g * Math.min(1, (2 - o.t) * 4), f = fl0(p.x, p.y); // 템포에게 떨어지는 무대 조명과, 적의 눈에서 그리로 흐르는 빛
     if (p !== me) { vol('col', p.x, p.y, 0, 22, 190, '#eefaff', '#5fc8ff', .32 * k, 0, .6); const m = addM(rimGeo, null, '#5fc8ff', .9 * k); m.scale.setScalar(24 + 3 * Math.sin(o.t * 12)); m.position.set(p.x, f + 2, p.y); m.renderOrder = 2; dyn.add(m); }
@@ -303,6 +303,7 @@ const foeOf = team => team != null && S.my?.t != null && team !== S.my.t ? 1 : 0
 function rim(x, y, r, team) { const m = reMesh(rimGeo, rimMat[foeOf(team)]); m.scale.setScalar(r); m.position.set(x, fl0(x, y) + 2.2, y); m.renderOrder = 2; dyn.add(m); }
 const KIT_HARM = ['moth0', 'moth2', 'keel3', 'kiln0', 'ratchet3', 'ink0', 'ink1', 'ink3', 'keel0', 'sumbi2', 'ordo0', 'justia1', 'tempo3', 'ieum2', 'tundra3']; // 우리 편도 걸리는 장판 (rules.js의 KIT_ALL과 오르도의 굴복)
 function floorGun(x, y, z, w, k, big, now) { // 바닥에 떨어진 총. 코빈의 미끼 총도 똑같이 보여야 해서 함께 쓴다
+  if (!SKINS[k - 1]) k = 0;
   const g = classic() ? new THREE.Mesh(gunGeo(GUNX[w] ? w : 'pistol', true, k), gunMat(k)) : gunModel(GUNX[w] ? w : 'pistol', 4), f = M.floor(x, y, z);
   g.scale.setScalar(2.4); g.position.set(x, f + 8 + Math.sin(now / 300), y); g.rotation.y = now / 600; dyn.add(g);
   const r = reMesh(ringGeo, dropMat); r.scale.setScalar(big ? 20 : 13); r.position.set(x, f + 0.8, y); dyn.add(r);

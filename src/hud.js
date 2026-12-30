@@ -33,7 +33,7 @@ function paintStrip(o, CW, CH) { // 화면 아래의 체력, 스킬, 탄약: 뛰
         if(face.naturalWidth){
           ctx.save();ctx.beginPath();ctx.moveTo(pad,baseline-57);ctx.lineTo(pad+62,baseline-57);
           ctx.lineTo(pad+62,baseline-4);ctx.lineTo(pad+52,baseline+6);ctx.lineTo(pad,baseline+6);ctx.closePath();ctx.clip();
-          ctx.drawImage(face,src,0,size,size*.83,pad,baseline-57,62,63);ctx.restore();
+          ctx.drawImage(face,src,0,size,size,pad,baseline-57,63,63);ctx.restore();
         }
       }
       paintText(ctx, o.mon?o.mon===1?'거인':'작은 괴물':o.c.toUpperCase(),leftX,baseline-43,12,'#b4f9ec','left');
