@@ -2523,3 +2523,7 @@ console.log('규칙 점검 통과');
     } catch (e) { console.error(e); process.exitCode = 1; } finally { sv.kill(); }
   });
 }
+{ // 위쪽 메뉴: 단추를 더보기와 내 정보에 접어 두어도 모든 화면에 갈 수 있는지
+  const bar = require('./page')().match(/<header id="bar">[\s\S]*?<\/header>/)[0], go = [...bar.matchAll(/data-go="(\w+)"/g)].map(m => m[1]).sort();
+  require('assert').deepStrictEqual(go, ['armory', 'card', 'deals', 'draft', 'guide', 'home', 'options', 'paper', 'pass', 'quest', 'rank', 'room', 'social']);
+}

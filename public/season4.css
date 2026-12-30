@@ -11,7 +11,7 @@
 
 /* 제목 앞에는 떠 있는 테왁, 지금 메뉴에는 물방울 */
 .eyeline em{width:18px;height:18px;transform:none;border-radius:50%;background:radial-gradient(circle at 34% 30%,#ffd2a6,#ff7a1f 46%,#b4480c);box-shadow:0 0 0 2px #efe4c866;clip-path:none}
-#bar nav button.active:after{bottom:-1px;height:9px;inset-inline:calc(50% - 5px);background:#c8ff9a;border-radius:0 50% 50% 50%;transform:rotate(45deg)}
+#bar :is(nav>button,summary).active:after{bottom:-1px;height:9px;inset-inline:calc(50% - 5px);background:#c8ff9a;border-radius:0 50% 50% 50%;transform:rotate(45deg)}
 #bar{border-color:#5fe0b84d;background:#04130f59}
 
 /* 단추 */
