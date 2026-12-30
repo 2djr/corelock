@@ -32,7 +32,7 @@ function makeModel(o) {
   const [body, ub, l0, k0, l1, k1, a0, e0, a1, e1, top] = bones; /* top: 머리만 따로 떠오르게 하는 뼈 */ l0.userData.kn = k0; l1.userData.kn = k1; a0.userData.el = e0; a1.userData.el = e1;
   const gunM = grows(sk) ? castMat(sk, 'of' + o.id) : gunMat(sk), gun = new THREE.Mesh(gunGeo(w, true, sk), gunM); /* 시즌 총은 사람마다 단계가 달라 재질도 따로 */ gun.scale.setScalar(kit.gunScale); ub.add(gun); const rq = SKINS[sk - 1]?.deco === 'requiem' && RQ.badge(w); if (rq) gun.add(rq);
   const flash = new THREE.Mesh(flashGeo, gmat(sk ? SKINS[sk - 1].c[3] : '#ffd27a')); flash.position.set(7.4 - tipZ * kit.gunScale, 6.8, 0); flash.visible = false; ub.add(flash);
-  if (o.c === 'dan' && !o.mon) danWear(u, ub);
+  if (o.c === 'dan' && !o.mon) danWear(u, ub); if (o.c === 'hanul' && !o.mon) bowWear(u, ub);
   const tag = label(o.n, COL[side]); tag.position.y = 52; if (o.mon) { tag.position.y = 46; tag.scale.divideScalar(kit.scale); gun.visible = false; } g.add(tag);
   Object.assign(u, { pose: kit.pose, top, ball, body, ub, legs: [l0, l1], arms: [a0, a1], gun, flash, muz: -tipZ * kit.gunScale, tag, sil, skel, sig: sigOf(o), lod: d => { const box = world === 1 && !o.mon && voxKit(kit), bg = box && voxGun(w, sk); skinMesh.geometry = box ? d < 260 ? box.near : box.far : d < 125 ? kit.near : d < 300 ? kit.mid : kit.far; gun.geometry = bg || gunGeo(w, d > 125, sk); gun.material = bg ? heldMaterial : gunM; if (rq && (rq.visible = d < 420)) rq.set(others.get(o.id)?.rq); } });
   scene.add(g); return g;

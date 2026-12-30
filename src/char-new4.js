@@ -11,18 +11,56 @@ const bowKey = () => { if (me.bow !== 2) { me.bow = !me.bow; if (me.bow) mouse.d
 function bowGo() { me.bow = 2; cast(myKey('Q')); me.bow = false; me.ultAt = null; }
 const onBridge4 = (x, y, f) => (S?.tools || []).some(o => { if (o[3] !== 'hanul5' || toolAge(o) > 8 || Math.abs(f - (o[9] || 0)) > 30) return false; const c = Math.cos(o[7]), s = Math.sin(o[7]), u = (x - o[0]) * c + (y - o[1]) * s; return u > 0 && u < o[6][1] && Math.abs((y - o[1]) * c - (x - o[0]) * s) < 24; }); // 까치 다리 위. rules.js의 onBridge와 같은 셈
 const bowRun = () => M.arrowRun(M, WALLS, BOXES, barriers().map(r => [r[0], r[1], r[2], r[3], r[8] || 0]), me.x, me.y, me.z, yaw, Math.max(-1.3, Math.min(1.3, pitch)));
-const bowHand = new THREE.Group(); bowHand.visible = false; camera.add(bowHand);
-function bowMake() { // 내 눈앞의 활과 시위를 당긴 두 손. 처음 들 때 한 번 만든다
-  const V = (...a) => new THREE.Vector3(...a), rod = (a, b, r, col) => { const d = b.clone().sub(a), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 6), new THREE.MeshLambertMaterial({ color: col })); m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); bowHand.add(m); };
-  const G = V(-1.5, -1.1, -7.2), S0 = V(.9, -1.5, -4.6), at = u => V(G.x - u * .5, G.y + u * 3.1, G.z + 1.5 * u * u - .5 * (Math.abs(u) > .85 ? (Math.abs(u) - .85) * 6 : 0)); // 끝이 바깥으로 말린 각궁
-  for (let i = -8; i < 8; i++) rod(at(i / 8), at((i + 1) / 8), Math.abs(i + .5) < 1.6 ? .13 : .1, i % 5 ? '#6b4428' : '#e8c06a'); for (const e of [-1, 1]) rod(at(e), S0, .022, '#f4ecd8'); rod(S0, G.clone().add(G.clone().sub(S0).multiplyScalar(.28)), .045, '#d8b98a'); rod(G.clone().add(G.clone().sub(S0).multiplyScalar(.28)), G.clone().add(G.clone().sub(S0).multiplyScalar(.42)), .11, '#4f8cff');
-  const tris = new THREE.CylinderGeometry(.16, .16, 4, 10).toNonIndexed().attributes.position.array;
-  for (const m of [1, -1]) { const h = HANDS(SUIT.hanul, HAND), g = new THREE.Group(), p = m > 0 ? G : S0; g.position.copy(p); h.root.scale.x = m; g.add(h.root); bowHand.add(g); const hold = HANDS.fit(tris, { p: V(-1, 0, .3), q: KITH.fx.face(V(.7, 0, -.7), V(-.7, 0, -.7)), elbow: V(-3, -3, 4), curl: fingers([0, 0, 0], G_THUMB), size: HAND, wrap: 1 }), e = V(m > 0 ? 3 : 4, -6, 6), q = new THREE.Quaternion().setFromAxisAngle(EYE_Y, Math.atan2(e.x, e.z) + Math.PI / 4); h.pose({ p: hold.p.clone().applyQuaternion(q), q: q.clone().multiply(hold.q), elbow: e, curl: hold.curl }); }
+// ---- 한의 활 ---- 활채, 위아래 활대, 시위 두 가닥, 화살. 눈앞, 남의 손, 등에 멘 활이 모두 이 하나다. 줌통이 0, +y가 위, 화살은 -z로 난다
+const BOW_TIP = [0, 12.6, 3.4], BOW_REST = 3.4, V4 = (...a) => new THREE.Vector3(...a), ease4 = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+let bowGeos; const bowGeo = () => {
+  if (bowGeos) return bowGeos; const wood = pm('#4a3022', .4, .1), au = pm('#d9ae5a', .3, .55), bl = pm('#2f5fd0', .55, .04), pe = [pm('#d5ecee', .18, .35), pm('#e4d4ee', .18, .35), pm('#cfe2f6', .18, .35)], lit = gmat('#7fb0ff');
+  const part = f => { const g = new THREE.Group(); f((geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; }); return bakeParts(g); }, cyl = (r, h, n = 8) => new THREE.CylinderGeometry(r, r, h, n);
+  const path = new THREE.CatmullRomCurve3([[0, 1.2, 0], [0, 3.6, -.9], [0, 7, -.3], [0, 10.4, 2.1], [0, 12.6, 3.4], [0, 13.8, 2.9], [0, 14.3, 1.7]].map(p => V4(...p))), tube = new THREE.TubeGeometry(path, 18, .62, 7), P = tube.attributes.position; // 끝이 바깥으로 말린 각궁
+  for (let i = 0, v = V4(); i <= 18; i++) { const c = path.getPointAt(i / 18), k = 1 - .55 * i / 18; for (let j = 0; j < 8; j++) { const n = i * 8 + j; v.fromBufferAttribute(P, n).sub(c).multiplyScalar(k).add(c); P.setXYZ(n, v.x, v.y, v.z); } }
+  return bowGeos = { limb: part(a => { a(tube, wood); for (const y of [.12, .5, .8]) { const p = path.getPointAt(y), m = a(cyl(.72 - y * .3, .5), au, ...p); m.quaternion.setFromUnitVectors(V4(0, 1, 0), path.getTangentAt(y)); } for (let i = 0; i < 6; i++) { const p = path.getPointAt(.18 + i * .05); a(new THREE.SphereGeometry(.26, 6, 5), pe[i % 3], i % 2 ? .22 : -.22, p.y, p.z + .3); } }),
+    grip: part(a => { a(cyl(.66, 3), bl); for (const y of [-1.5, -.5, .5, 1.5]) a(cyl(.74, .26), au, 0, y); }), string: part(a => a(cyl(1, 1, 5), pm('#f4ecd8', .6, 0))),
+    arrow: part(a => { a(cyl(.3, 1, 6), pm('#a87a48', .6, 0), 0, 0, -.5).rotation.x = P2; for (let i = 0; i < 3; i++) { const m = a(new THREE.BoxGeometry(.12, 1.2, .16), i ? pm('#ffffff', .6, 0) : bl, 0, 0, -.13); m.rotation.z = i * TAU / 3; m.translateY(.65); } a(new THREE.ConeGeometry(.5, .09, 6), pm('#c9d3dc', .25, .9), 0, 0, -1.03).rotation.x = -P2; a(new THREE.SphereGeometry(.42, 7, 6).scale(1, 1, .14), lit, 0, 0, -.93); }) }; // 길이 1: 쓰는 쪽에서 늘인다
+};
+function bowRig(len) { // pull(당긴 만큼 0~1, 시위의 오늬 자리, 화살이 걸려 있는지)
+  const g = new THREE.Group(), G = bowGeo(), put = geo => { const m = new THREE.Mesh(geo, heldMaterial); g.add(m); return m; }, limbs = [put(G.limb), put(G.limb)], strs = [put(G.string), put(G.string)], arrow = put(G.arrow), t = V4(), d = V4(), UP = V4(0, 1, 0), FWD = V4(0, 0, -1); put(G.grip);
+  g.userData.pull = (k, nock, on) => { limbs.forEach((m, i) => { m.rotation.set((i ? -.17 : .17) * k, 0, i ? Math.PI : 0); t.set(...BOW_TIP).applyEuler(m.rotation); d.copy(nock).sub(t); const s = strs[i], L = d.length(); s.position.copy(t).addScaledVector(d, .5); s.quaternion.setFromUnitVectors(UP, d.divideScalar(L)); s.scale.set(.09, L, .09); });
+    if (arrow.visible = !!on) { arrow.position.copy(nock); arrow.scale.set(1, 1, len); arrow.quaternion.setFromUnitVectors(FWD, d.set(.75, 2.1, 0).sub(nock).normalize()); } }; g.userData.pull(0, V4(0, 0, BOW_REST), 0); return g;
+}
+const bowHand = new THREE.Group(), BOW_AT = [-1.65, -1.05, -7.2], BOW_DRAW = [.3, -1.95, -4], BOW_EYE = .22, bowS = { on: 0, d: 0, off: 0, loose: 0 }; bowHand.visible = false; camera.add(bowHand); // 활을 쥔 자리, 끝까지 당긴 손의 자리. bowS: 지금 동작(on 든 때, d 당긴 만큼, loose 놓을 참, off 놓거나 거둔 때)
+function bowMake() { // 내 눈앞의 활과 두 손. 처음 들 때 한 번 만든다
+  const hold = new THREE.Group(), rig = bowRig(4.6 / BOW_EYE), hands = [1, -1].map(m => { // 1 활을 쥔 왼손, -1 시위를 당기는 오른손
+    const h = HANDS(SUIT.hanul, HAND), g = new THREE.Group(), r = m > 0 ? .15 : .09, tris = new THREE.CylinderGeometry(r, r, 4, 10).toNonIndexed().attributes.position.array; h.root.scale.x = m; g.scale.setScalar(.86); g.add(h.root);
+    const fit = HANDS.fit(tris, { p: V4(-1, 0, .3), q: KITH.fx.face(V4(.7, 0, -.7), V4(-.7, 0, -.7)), elbow: V4(-3, -3, 4), curl: fingers([0, 0, 0], G_THUMB), size: HAND, wrap: m > 0 }), e = m > 0 ? V4(-2.4, -6, 5) : V4(-4.6, -3.4, 3.6), q = new THREE.Quaternion().setFromAxisAngle(EYE_Y, Math.atan2(e.x, e.z) + Math.PI / 4), pose = { p: fit.p.clone().applyQuaternion(q), q: q.clone().multiply(fit.q), elbow: e };
+    return { g, open: k => h.pose({ ...pose, curl: HANDS.mixed(fit.curl, [.35, .55, .6], k) }) }; });
+  rig.scale.setScalar(BOW_EYE); hold.add(rig, hands[0].g); hold.rotation.z = -.2; hands[0].open(0); bowHand.add(hold, hands[1].g); Object.assign(bowHand.userData, { hold, rig, right: hands[1] });
   bowHand.traverse(o => { o.renderOrder = -3; o.frustumCulled = false; });
 }
+const bowLoose = () => { const now = performance.now(); if (!bowS.on || bowS.off) Object.assign(bowS, { on: now, d: 0, off: 0 }); bowS.loose = 1; }; // 쏜 순간(castFx): 덜 당겼으면 마저 빠르게 당겼다가 놓는다. 짝화살은 활을 휙 꺼내 쏜다
+function bowEye(now) { // 드는 .2초, 당기는 .4초, 놓은 뒤 시위가 떨고 .5초 만에 내린다
+  if (S?.my && wield() === 'hanul' && !bowHand.children[0]) bowMake(); if (me.bow && !bowing()) me.bow = false;
+  const s = bowS, dt = Math.min(.1, (now - (s.at || now)) / 1000); s.at = now;
+  if (bowing() && (!s.on || s.off)) Object.assign(s, { on: now, d: 0, off: 0, loose: 0 }); if (s.on && !s.off && !s.loose && !bowing()) s.off = now; // 거둠
+  const t = s.off ? (now - s.off) / 1000 : 0; if (s.on && (!S?.my?.al || !playing() || wield() !== 'hanul' || t > .5 || t > (s.loose ? .5 : .16) || s.off && shotAt > s.off)) { s.on = s.off = s.loose = 0; vm.position.y = -5; } // 총은 아래에서 다시 올라온다
+  if (!(bowHand.visible = !!s.on && !!bowHand.children[0])) return;
+  const T = (now - s.on) / 1000; if (!s.off) { if (T > (s.loose ? .04 : .14)) s.d = Math.min(1, s.d + dt / (s.loose ? .1 : .4)); if (s.loose && s.d >= 1) s.off = now; }
+  const { hold, rig, right } = bowHand.userData, gone = s.off && s.loose, f = gone ? ease4(t / .1) : 0, low = s.off ? ease4((t - (s.loose ? .3 : 0)) / (s.loose ? .2 : .16)) : 0, up = ease4(T / (s.loose ? .09 : .2)), d = gone ? Math.max(0, 1 - t / .035) : ease4(s.d), buzz = gone ? Math.sin(t * 120) * Math.exp(-t * 12) : 0, tense = gone ? 0 : d * Math.sin(now / 38) * .008;
+  bowHand.position.set(Math.sin(now / 900) * .04 + tense, Math.sin(now / 700) * .04 - 4.5 * (1 - up) - 5 * low + tense, 0); bowHand.rotation.x = -.25 * (1 - up) - .2 * low;
+  hold.position.set(BOW_AT[0] - .12 * f, BOW_AT[1] + .1 * f, BOW_AT[2] + .5 * (1 - d) * (1 - f) - .3 * f); hold.rotation.x = -.16 * f; hold.updateMatrix(); // 놓으면 활이 앞으로 살짝 튕긴다
+  const nock = V4(0, 0, BOW_REST * BOW_EYE).applyMatrix4(hold.matrix).lerp(V4(...BOW_DRAW), d), hand = gone ? V4(...BOW_DRAW).add(V4(.75, .05, .5).multiplyScalar(f)) : nock; right.g.position.copy(hand); right.open(f);
+  nock.applyMatrix4(EYE_M.copy(hold.matrix).invert()).divideScalar(BOW_EYE); nock.z += buzz * 1.1; rig.userData.pull(Math.max(0, d + buzz * .25), nock, !gone);
+}
+const bowStow = m => { m.position.set(-6.6, 7, -.6); m.rotation.set(-.62, P2, 0, 'XYZ'); m.scale.setScalar(1); m.userData.pull(0, V4(0, 0, BOW_REST), 0); }; // 등에 비스듬히, 시위가 등 쪽
+function bowWear(u, ub) { ub.add(u.bow = bowRig(8.6)); bowStow(u.bow); }
+function bowBody(g, t) { // 남에게 보이는 모습: 활을 등에서 내려 당겼다 놓는다. t: 쏜 뒤 초
+  const u = g.userData, [L, R] = u.arms, d = t < .16 ? ease4(t / .16) : Math.max(0, 1 - (t - .16) / .04), f = ease4((t - .16) / .1), out = ease4((t - .55) / .2), up = u.gun.rotation.x + u.ub.rotation.z, c = Math.cos(up), s = Math.sin(up), at = (x, y, z) => [x * c - y * s, 10.8 + x * s + y * c, z], buzz = t > .16 ? Math.sin(t * 110) * Math.exp(-(t - .16) * 11) : 0;
+  u.bow0 ||= [L, R].map(a => [a.rotation.clone(), a.userData.el.rotation.clone()]); const l = PODIUM.reach(L, at(9.4 - 3 * out, -5 * out, -1), [0, -1, -.5]), r = PODIUM.reach(R, t < .16 ? at(6.4 - 4 * d, .4, .4) : at(2.4 - 1.4 * f, .4 - 4.5 * out, 1 + 2.4 * f), [-.3, .1, 1]);
+  const b = u.bow; b.position.copy(l); b.scale.setScalar(.8); b.quaternion.setFromAxisAngle(V4(0, 0, 1), up).multiply(EYE_Q.setFromAxisAngle(EYE_Y, -P2)); b.updateMatrix(); b.userData.pull(Math.max(0, d + buzz * .2), t < .16 ? r.applyMatrix4(EYE_M.copy(b.matrix).invert()) : V4(0, 0, BOW_REST + buzz), t < .16);
+}
 function bowFrame(now) {
-  if (S?.my && wield() === 'hanul' && !bowHand.children[0]) bowMake(); if (me.bow && !bowing()) me.bow = false; bowHand.visible = !!bowing(); if (!bowHand.visible) return;
-  bowHand.position.set(Math.sin(now / 900) * .05, Math.sin(now / 700) * .05, 0); const { pts, x, y } = bowRun();
+  bowEye(now);
+  for (const [id, g] of models) { const u = g.userData; if (!u.bow) continue; const t = (now - (others.get(id)?.bowT ?? -1e9)) / 1000, on = t < .75; if (on) { bowBody(g, t); u.gun.visible = false; } else if (u.bowOn) { bowStow(u.bow); u.gun.visible = true; u.arms.forEach((a, i) => { a.rotation.copy(u.bow0[i][0]); a.userData.el.rotation.copy(u.bow0[i][1]); }); } u.bowOn = on; }
+  if (!bowing()) return; const { pts, x, y } = bowRun();
   for (let i = 5; i < pts.length; i += 3) { const m = addM(ballGeo, null, i % 2 ? '#ffffff' : TBLU, .85); m.scale.setScalar(1.3); m.position.set(pts[i][0], pts[i][2], pts[i][1]); dyn.add(m); } rim(x, y, 14, S.my.t);
 }
 const boardUp = () => { const o = toolOn('anchor0', myId, 8); return !!o && !o[6][0]; }, boardKey = () => { if (boardUp()) send({ t: 'link2' }); return true; };

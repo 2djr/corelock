@@ -59,7 +59,7 @@ window.podiumKit = ({ THREE, makeModel, dropModel, legPose, pm, bakeParts, mat, 
     set.bits.instanceMatrix.needsUpdate = true;
   }
   return {
-    POSES, WHO,
+    POSES, WHO, reach,
     open(rows, color, art) { // rows: 이긴 팀, 많이 쓰러뜨린 차례
       set || build(); const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 2, 900), folk = rows.slice(0, 5).map((o, i) => { const g = makeModel(o), [x, z] = SPOT[i]; scene.add(g); g.position.set(x, STEP(i), z); g.rotation.y = z * .006; g.userData.tag.visible = false; g.userData.lod(0); return { g, o, foot: V(x + 12, 0, z) }; }), mid = folk.length % 2 ? 0 : 12.5; // 짝수면 가운데가 비지 않게 카메라를 옮긴다
       set.seats.forEach((q, i) => { q.visible = i < folk.length; });
