@@ -312,5 +312,5 @@ const CHARS = { // 직업 6개(돌격, 정찰, 차단, 수호, 화력, 지원·�
     C: ['미끼 총', 18, '겨눈 자리에 지금 든 총과 스킨까지 똑같은 가짜 총을 20초간 놓음(칼을 들었으면 주무기, 없으면 권총). 내 총은 그대로 남음. 가까이 온 적의 방탄복을 최대 25 빼앗고 3초간 위치를 드러냄. 가끔 초록빛으로 반짝여서 자세히 보면 알 수 있음', kitAim],
     X: ['필살기 훔치기', 0, '조준점 가까이 있는 30m 안의 적과 1초간 이어진 뒤 그 적의 필살기 점수를 0으로 만들고, 그 필살기를 E에 담아 한 번 씀. 그동안 적이 벽 뒤로 숨으면 끊김', () => swapAim()] } }
 };
-const TRY_OUT = ['peony', 'tundra', 'lumen', 'mint', 'vega', 'rivet', 'morrow', 'echo', 'palette', 'rift', 'solene', 'nix', 'vanta', 'ciel', 'anchor', 'haven', 'hanul']; // 아직 계정에 받은 사람(bag.ch)에게만 보이는 캐릭터. rules.js의 TRY_OUT과 같아야 한다
+const TRY_OUT = []; // 계정에 받은 사람(bag.ch)에게만 보이는 캐릭터. rules.js의 TRY_OUT과 같아야 한다
 const inSeason = id => !!bag.ch[id] || (SN > 1 || id !== 'zero') && (SN > 2 || id !== 'haru') && (SN > 3 || id !== 'sumbi') && (SN > 4 || id !== 'simji') && !TRY_OUT.includes(id); // 다음 시즌의 캐릭터는 고르는 화면마다 숨긴다. 서버도 그때까지 받지 않는다(rules.js HARU_AT). 계정에 미리 받은 사람(bag.ch)에게는 보인다

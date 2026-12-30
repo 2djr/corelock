@@ -158,7 +158,7 @@ function frame() {
   if (S.qk) for (const id of S.qk.sh) { const q = others.get(id); if (q && q.vis && !q.covered) for (const h of [2, 20, 38]) { const m = reMesh(ringGeo, linkMat); m.scale.setScalar(13); m.position.set(q.x, q.z + h, q.y); dyn.add(m); } } // 막 태어나 맞지 않는 사람: 고리 세 겹
   for (const q of others.values()) { if (!q.vis || q.covered) continue; // 다른 사람에게 걸린 상태: 방패, 불붙음, 얼어붙음
     if (q.fl & FL.shd) { const m = reMesh(guardGeo, shieldMaterial), x = q.x + Math.cos(q.a) * 15, y = q.y + Math.sin(q.a) * 15; m.position.set(x, q.z + 21, y); m.rotation.y = -q.a; dyn.add(m); prop('guard', x, q.z + 21, y, q.a); }
-    if (q.fl & FL.root && !(q.fl & FL.tst) && !q.fell && !wrapOn(id)) for (let i = 0; i < 7; i++) { const a = i * .9, d = 9 + (i % 3) * 3, m = vol('ice', q.x + Math.cos(a) * d, q.y + Math.sin(a) * d, q.z - fl0(q.x, q.y) - 1, 4.5 + i % 2 * 1.6, 22 + (i * 7) % 18, '#4aa6e8', '#f0fbff', 1, 0); m.rotation.set(Math.sin(a) * .3, 0, -Math.cos(a) * .3); } // 얼어붙은 사람: 발밑에서 얼음 결정이 감싼다
+    if (q.fl & FL.root && !(q.fl & FL.tst) && !q.fell && !wrapOn(q.id)) for (let i = 0; i < 7; i++) { const a = i * .9, d = 9 + (i % 3) * 3, m = vol('ice', q.x + Math.cos(a) * d, q.y + Math.sin(a) * d, q.z - fl0(q.x, q.y) - 1, 4.5 + i % 2 * 1.6, 22 + (i * 7) % 18, '#4aa6e8', '#f0fbff', 1, 0); m.rotation.set(Math.sin(a) * .3, 0, -Math.cos(a) * .3); } // 얼어붙은 사람: 발밑에서 얼음 결정이 감싼다
   }
   for (let i = links.length - 1; i >= 0; i--) { // 수호 고리(노랑)와 치유 광선(초록)
     const L = links[i]; if (L.until < now) { links.splice(i, 1); continue; }
