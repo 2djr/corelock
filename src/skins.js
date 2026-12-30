@@ -1,5 +1,5 @@
 // SKINS-BEGIN (test.js도 이 구간을 읽는다)
-const GIFT = { zero: 2, haru: 3, sumbi: 4, simji: 5, peony: 99, tundra: 99, lumen: 99, mint: 99, vega: 99 }; // 시즌 패스로만 받는 캐릭터와 그 시즌. 99는 아직 안 파는 캐릭터(TRY_OUT)
+const GIFT = { zero: 2, haru: 3, sumbi: 4, simji: 5, peony: 99, tundra: 99, lumen: 99, mint: 99, vega: 99, rivet: 99, morrow: 99, echo: 99, palette: 99 }; // 시즌 패스로만 받는 캐릭터와 그 시즌. 99는 아직 안 파는 캐릭터(TRY_OUT)
 // 총 스킨: 컨셉 하나가 무기 11종 전부에 있다. 번호 = 배열 순서 + 1이고 저장되므로 새 컨셉은 맨 뒤에만 붙인다. t: -1은 없앤 스킨: 줄은 지우지 않고 rules.js의 SKIN_GONE에도 적는다. 가진 사람은 takeBack이 코어로 돌려준다
 // gift(마지막 날)가 있으면 기간 한정 스킨: 받는 기간과 그 뒤에도 뽑기에서 늘 빠진다. 기간 한정은 꼭 gift를 적는다. cup이면 대회 상품(뽑기에서 빠지고 서버의 prize.js가 from부터 준다), guns 있는 무기가 정해진 스킨, t 등급, c [쇠, 어두운 부분, 장식, 빛(예광탄, 총구 불꽃)], pat 무늬(PATTERN), deco 덧붙이는 모양(DECO), snd 총소리에 얹는 음 [처음, 끝, 종류, 길이], flow 무늬가 흐르는 빠르기
 // p 뽑기 확률, cost 골라서 바로 사는 값(없으면 뽑기로만). 그 등급 아무거나 하나를 뽑는 데 드는 평균(210, 330, 670, 1820)보다 비싸게 둔다

@@ -111,7 +111,7 @@ function apply(r) {
     if (o.sk3) { if (S.ph === 'prep') q.cd = null; else o.sk3.forEach((n, i) => { if (q.sk3 && n < q.sk3[i]) (q.cd ||= [0, 0, 0])[i] = now + CHARS[o.c].ab['QEC'[i]][1] * 1000; }); q.sk3 = o.sk3; } // 관전: 스킬을 쓴 때부터 재사용 시간을 센다
     watchSample(q, o, now);
     q.lt = now; q.k = o.k; q.kk = o.kk; q.hs = o.hs; q.tpi = (o.pi || 0) / 50;
-    Object.assign(q, { tx: o.x, ty: o.y, ta: o.a, z: M.boxes || M.guns ? q.z ?? o.z : o.z, tz: o.z, cz: o.cz, hp: o.hp, t: o.t, n: o.n, c: o.c, w: o.w, sk: o.sk, rq: o.rq, fl: o.fl || 0, bot: o.cd === -1, mon: monOf(o.id) }); others.set(o.id, q);
+    Object.assign(q, { tx: o.x, ty: o.y, ta: o.a, z: M.boxes || M.guns ? q.z ?? o.z : o.z, tz: o.z, cz: o.cz, hp: o.hp, t: o.t, n: o.n, c: o.c, w: o.w, sk: o.sk, rq: o.rq, fl: o.fl || 0, bot: o.cd === -1, mon: monOf(o.id), id: o.id }); others.set(o.id, q);
   }
   for (const id of others.keys()) if (!seen.has(id)) others.delete(id);
   if (r.pln) planGot(r.pln);
@@ -132,7 +132,7 @@ function apply(r) {
     if (['hung', 'thaw', 'owe', 'swp'].includes(e.t)) { zeroSeen(e, now); continue; }
     if (['lace', 'knock', 'seen'].includes(e.t)) { haruSeen(e, now); continue; }
     if (e.t === 'yank') { yankSeen(e.v, now); continue; } if (['dome', 'wake', 'crumble'].includes(e.t)) { ordoSeen(e, now); continue; }
-    if (['parry', 'slit', 'dash', 'sheath'].includes(e.t)) { danSeen(e, now); continue; } if (e.t === 'unmask' || e.t === 'shade') { geumeumSeen(e, now); continue; } if (e.t === 'moon' || e.t === 'sling') { kaelSeen(e, now); continue; } if (['weigh', 'breach', 'penal', 'court', 'verdict'].includes(e.t)) { justiaSeen(e, now); continue; } if (e.t === 'beat' || e.t === 'sweep') { tempoSeen(e, now); continue; } if (e.t === 'gate') { ieumSeen(e, now); continue; } if (e.t === 'doll' || e.t === 'bell') { voltoSeen(e, now); continue; } if (NEW1_EV.includes(e.t)) { new1Seen(e, now); continue; }
+    if (['parry', 'slit', 'dash', 'sheath'].includes(e.t)) { danSeen(e, now); continue; } if (e.t === 'unmask' || e.t === 'shade') { geumeumSeen(e, now); continue; } if (e.t === 'moon' || e.t === 'sling') { kaelSeen(e, now); continue; } if (['weigh', 'breach', 'penal', 'court', 'verdict'].includes(e.t)) { justiaSeen(e, now); continue; } if (e.t === 'beat' || e.t === 'sweep') { tempoSeen(e, now); continue; } if (e.t === 'gate') { ieumSeen(e, now); continue; } if (e.t === 'doll' || e.t === 'bell') { voltoSeen(e, now); continue; } if (NEW1_EV.includes(e.t)) { new1Seen(e, now); continue; } if (NEW2_EV.includes(e.t)) { new2Seen(e, now); continue; }
     if (e.t === 'float') { buoySeen(e); continue; } if (['tun', 'hole', 'roll'].includes(e.t)) { simjiSeen(e, now); continue; }
     if (e.t === 'kfx') { const s = SKINS[e.v[2] - 1]; if (s?.t) { // 일반 등급은 무늬뿐
       fx.push({ v: ['kfx', ...e.v], t: now }); const n0 = s.snd || [520 + e.v[2] * 30, 780 + e.v[2] * 30, 'triangle'], p = { x: e.v[0], y: e.v[1] }, v = Math.max(0, 1 - dist(me, p) / 900); if (s.t === 5) cry(e.v[2], .35 * v, panOf(p)); for (let i = 0; i < 1 + Math.min(3, s.t); i++) chime(n0[0] * (1 + i * .3), (.35 + s.t * .08) * v, panOf(p), i * .07); } continue; } // 스킨 처치 효과

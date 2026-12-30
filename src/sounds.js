@@ -84,6 +84,21 @@ const SND = {
   mbox: [.6, 'room', .12, 1.2, .24, k => { k.hit(0, .6, 170, .06); k.crk(.02, .2, .7, 12, 700, 3200); k.bell(.08, .5, [1047, 1568], .4, .09); }], // 민트: 상자를 엶, 고리가 닫힘
   mlap: [1.1, 'hall', .26, 1.6, .32, k => { k.wh(0, .3, 1.2, 600, 5200, 1.1, -.9, .9); k.hit(.12, 1.2, 80, .2); [659, 880, 1175, 1568].forEach((f, i) => k.f(.1 + i * .04, .6, .6, f, 2.01, 1.1)); }],
   vhit: [.6, 'hall', .2, 1.4, .26, k => { k.hit(0, .8, 130, .07); k.f(0, .5, .9, 1175, 2.76, 1.4); k.f(.03, .4, .5, 1760, 2.01, 1); k.spk(.02, .3, .4, 10); }], // 베가: 별이 맞음, 부서짐
+  rpunch: [1, 'hall', .2, 1.8, .34, k => { k.hit(0, 1.6, 72, .16); k.crk(0, .2, .9, 14, 500, 3000); k.f(.01, .5, .5, 262, 2.76, 1.6); }], // 리벳: 주먹이 닿음, 벽에 부딪힘, 밧줄을 당김, 거절, 철판을 받음, 땅이 갈라짐
+  rwall: [.9, 'hall', .24, 1.7, .32, k => { k.hit(0, 1.4, 90, .14); k.crk(0, .5, 1, 30, 300, 2400); }],
+  rrope: [.7, 'hall', .16, 1.2, .24, k => { k.wh(0, .4, 1.1, 2400, 600, 1.1, .5, -.5); k.hit(.3, .8, 110, .1); }],
+  rslack: [.4, 'room', .1, 1, .2, k => { k.wh(0, .25, .7, 900, 300, 1.2); k.clk(.05, .4, 1200); }],
+  rpatch: [.6, 'room', .14, 1.3, .24, k => { k.clk(0, .9, 1500); k.clk(.08, .8, 1900); k.f(.1, .5, .7, 587, 2.76, 1.2); }],
+  rquake: [1.6, 'out', .3, 2, .4, k => { k.hit(0, 2, 42, .4); k.rum(0, 1.2, 1.4, 140, .02); k.crk(0, .8, 1.1, 46, 200, 2200); }],
+  mbrolly: [.5, 'room', .14, 1.3, .24, k => { k.hit(0, .6, 240, .05); k.f(0, .5, .8, 494, 2.4, 1.2); k.crk(.02, .12, .5, 8, 1800, 5200); }], // 모로: 우산이 막음, 체력이 돌아감, 지각, 종이 울림
+  mjot: [.9, 'hall', .22, 1.3, .24, k => { for (let i = 0; i < 5; i++) k.clk(i * .05, .5, 2600 - i * 200); k.bell(.24, .6, [784, 988, 1175], .7, .06); }],
+  mlate: [1, 'hall', .24, 1.4, .26, k => { k.bell(0, .8, [330, 466], .9, .02); k.hit(0, .5, 140, .08); k.clk(.2, .6, 1600); k.clk(.4, .5, 1300); k.clk(.66, .4, 1100); }],
+  mmorn: [2, 'hall', .4, 1.6, .32, k => { for (let i = 0; i < 3; i++) k.bell(i * .42, .9 - i * .15, [262, 392, 523], 1.3, .02); k.pad(0, 1.8, .4, [131, 196], .3, 1200); }],
+  eagain: [.35, 'hall', .2, 1.1, .2, k => { k.hit(0, .6, 200, .05); k.o(0, .14, .6, 990, 330); k.n(0, .06, .6, 'bandpass', 2400); }], // 에코: 메아리 탄, 스킬이 돌아옴, 적의 수, 앙코르
+  eredo: [.8, 'hall', .2, 1.3, .24, k => { [1175, 988, 1175, 1568].forEach((f, i) => k.f(i * .08, .4, .7, f, 2.01, .9)); k.wh(0, .3, .6, 3200, 900, 1.2); }],
+  eheads: [1, 'hall', .3, 1.2, .24, k => { for (let i = 0; i < 3; i++) k.o(i * .24, .3, .8 - i * .24, 1240, 1180); }],
+  eencore: [.8, 'hall', .28, 1.6, .32, k => { k.hit(0, 1.2, 84, .2); k.o(0, .3, .8, 880, 220); k.o(.12, .3, .5, 880, 220); k.f(0, .5, .6, 659, 2.01, 1.2); }],
+  psplat: [.4, 'room', .1, 1.4, .24, k => { k.hit(0, .6, 170, .05); k.n(0, .16, 1, 'lowpass', 1600, 300, 1, .001); k.n(.05, .14, .5, 'bandpass', 900, 400, 2); }], // 팔레트: 물감이 튐
   vfade: [.4, 'hall', .16, 1.1, .18, k => { k.crk(0, .2, .7, 10, 2400, 7000); k.f(0, .3, .5, 988, 2.76, 1); }],
   tbeat: [.4, 'room', .12, 1.3, .2, k => { k.hit(0, .9, 110, .06); k.f(0, .24, .8, 880, 2.01, 1.2); k.wh(0, .2, .8, 900, 3600, 1.2, -.5, .5); k.n(0, .04, .5, 'highpass', 5200); }], // 템포: 박자 걸음, 놓친 박자, 채찍에 맞음
   tmiss: [.35, 'room', .08, 1, .16, k => { k.f(0, .2, .7, 311, 1.41, 1.6); k.f(.08, .22, .7, 233, 1.41, 1.6); }],
@@ -448,6 +463,22 @@ const CASTS = {
     k => { k.hit(0, .8, 130, .08); k.crk(.02, .2, .6, 10, 600, 2600); k.bell(.12, .5, [880, 1175], .4, .1); },
     k => { k.wh(0, .3, 1, 900, 3800, 1.2, .8, -.8); k.f(.08, .4, .6, 1047, 2.01, 1); k.f(.16, .4, .6, 1568, 2.01, 1); },
     k => { k.saw(0, .9, .6, 165, 660, 500, 5200, .1); k.wh(0, .9, 1.1, 500, 5600, 1, -.9, .9); for (let i = 0; i < 6; i++) k.f(i * .09, .2, .6, 659 * 2 ** (i / 6), 2.01, 1.1); k.hit(0, .8, 90, .12); }],
+  rivet: [k => { k.clk(0, .8, 900); k.saw(0, .22, .8, 90, 240, 400, 2600, .02); k.hit(.2, .8, 90, .1); }, // 유압이 당겨진다
+    k => { k.clk(0, .7, 2200); k.wh(.02, .35, .9, 700, 3000, 1.2, -.5, .3); k.clk(.34, .7, 1500); },
+    k => { k.hit(0, .9, 150, .08); k.clk(.05, .7, 1700); k.clk(.14, .6, 2100); k.bell(.18, .4, [784, 1175], .4, .08); },
+    k => { k.hit(0, 1.2, 60, .3); k.rum(0, 1, 1.2, 120, .5); k.crk(.05, .9, 1, 34, 300, 2200); }],
+  morrow: [k => { k.clk(0, .7, 1400); k.wh(.03, .3, 1.1, 400, 2200, 1); for (let i = 0; i < 6; i++) k.clk(.06 + i * .025, .35, 2400 + i * 160); k.f(.12, .8, .5, 392, 2.01, 1); }, // 우산이 펴진다
+    k => { for (let i = 0; i < 4; i++) k.clk(i * .11, .6, i % 2 ? 1800 : 2300); k.bell(.02, .4, [988], .8, .08); },
+    k => { k.bell(0, .6, [523, 740], .7, .1); for (let i = 0; i < 5; i++) k.clk(.1 + i * (.06 + i * .03), .6 - i * .06, 2000 - i * 200); },
+    k => { k.bell(0, .9, [262, 392], 1.4, .02); k.pad(0, 1.4, .5, [131, 196, 262], .2, 1600); for (let i = 0; i < 8; i++) k.clk(i * .09 * (1 - i * .05), .5, 2200); }],
+  echo: [k => { k.o(0, .12, .9, 660, 990); k.o(.16, .12, .5, 660, 990); k.o(.32, .12, .25, 660, 990); k.clk(0, .5, 2600); }, // 녹음이 켜지고 메아리친다
+    k => { k.wh(0, .3, .8, 3600, 700, 1.3, .7, -.7); k.f(.12, .4, .6, 1319, 2.01, 1); k.f(.24, .4, .6, 880, 2.01, 1); k.clk(.02, .5, 1800); },
+    k => { k.o(0, .5, .8, 1500, 1500); k.o(.22, .5, .4, 1500, 1500); k.o(.44, .5, .2, 1500, 1500); },
+    k => { k.pad(0, .9, .6, [165, 247, 330, 494], .05, 2600); k.hit(0, 1, 70, .25); for (let i = 0; i < 4; i++) k.o(i * .18, .16, .7 - i * .12, 440 * 1.25 ** i, 440 * 1.25 ** i); }],
+  palette: [k => { for (let i = 0; i < 3; i++) k.clk(i * .05, .5, 1600 + i * 300); k.n(.1, .4, .9, 'bandpass', 2600, 1200, 1, .02); k.n(.2, .2, .8, 'lowpass', 700, 200, 1); }, // 깡통을 흔들고 뿌린다
+    k => { k.n(0, .3, 1, 'bandpass', 3200, 1400, 1.2, .01); k.hit(.18, .5, 220, .05); },
+    k => { k.hit(0, .7, 180, .06); for (let i = 0; i < 4; i++) k.o(.06 + i * .07, .09, .5, 320 + i * 90, 640 + i * 120); },
+    k => { k.n(0, .9, .9, 'bandpass', 4200, 300, .8, .05); k.pad(.1, 1.2, .6, [196, 294, 440], .3, 1800); k.o(.1, .9, .5, 1200, 200); }],
   vega: [k => { k.wh(0, .35, 1.1, 800, 4400, 1.2, -.8, .8); k.f(0, .5, .8, 988, 2.76, 1.3); k.clk(0, .5, 3000); }, // 별이 휘어 난다
     k => { k.bell(0, .6, [1175, 1760], .6, .08); k.clk(.02, .5, 2400); k.wh(0, .2, .5, 1600, 3600, 1.4); },
     k => { for (let i = 0; i < 3; i++) { k.f(i * .12, .7, .7, [784, 988, 1319][i], 2.01, 1, i - 1); k.hit(i * .12, .4, 160, .05); } k.pad(.4, .7, .4, [392, 587], .1, 2400); },
@@ -602,7 +633,7 @@ let baking = Promise.resolve(); // 한 번에 하나씩: 여러 스킨이 모여
 const bakeApex = (deco, all = 1) => { for (const n in SND) if (ac && n.startsWith('x_' + deco) && (all || !/show\d?$/.test(n)) && !(n in SB)) { SB[n] = null; baking = baking.then(() => bakeSoft(n)).catch(() => {}); } return baking; }; // all 0: 남의 스킨은 둘러보기 소리를 굽지 않는다
 let voices = 0, showing, hushT = 0; // hushT: 이때까지 로비 음악을 줄인다
 const sndKind = n => /^[ghf]_|^(whiz|rico|hit|head|kill|hurt|armor|death|heart|knife|stab|draw|blade|magout|magin|slide|shell|pump|bolt|pickup)$/.test(n) ? 'gun' : /^((step|snow|grass|metal|puddle)\d|jump|land)$/.test(n) ? 'step' : /^x_|^(chime|reveal|roar|finhit)$/.test(n) ? 'skin'
-  : /^c_|^(boom|flash|blind|heal|ping|slowp|root|sil|push|block|warn|pull|crush|hvy|stop|scan|chain|tele|smoke|burn|ice|wall|crash|grav|ward|trap|place|s(buoy|pop|dive|breath|tide|drain)|m(dig|up|crack|fall|rise|roll)|h(lace|snip|knock|door|hold|tick|song|turn|seen)|z(hang|thaw|owe|pay|free|last|shut|link|swap|cut)|f(yank|warn|bite)|g(step|claw|hit|roar|walk|mask|pop|shot|blade|rise)|d(parry|slit|dash|sheath)|k(moon|break|load|sling)|j(weigh|breach|penal|court|gavel)|t(beat|miss|hit)|i(open|shut|pass|link|fall)|d(set|link|home|break|swap|bell)|o(dome|kneel|wake|fall)|p(paper|crane|burst)|t(fly|block|chill|snow|freeze)|l(bend|split|ray)|m(box|lap)|v(hit|fade))$/.test(n) ? 'skill' : 'info'; // 소리 설정의 갈래. 새 소리는 여기에도 넣는다(없으면 장치·알림)
+  : /^c_|^(boom|flash|blind|heal|ping|slowp|root|sil|push|block|warn|pull|crush|hvy|stop|scan|chain|tele|smoke|burn|ice|wall|crash|grav|ward|trap|place|s(buoy|pop|dive|breath|tide|drain)|m(dig|up|crack|fall|rise|roll)|h(lace|snip|knock|door|hold|tick|song|turn|seen)|z(hang|thaw|owe|pay|free|last|shut|link|swap|cut)|f(yank|warn|bite)|g(step|claw|hit|roar|walk|mask|pop|shot|blade|rise)|d(parry|slit|dash|sheath)|k(moon|break|load|sling)|j(weigh|breach|penal|court|gavel)|t(beat|miss|hit)|i(open|shut|pass|link|fall)|d(set|link|home|break|swap|bell)|o(dome|kneel|wake|fall)|p(paper|crane|burst)|t(fly|block|chill|snow|freeze)|l(bend|split|ray)|m(box|lap)|v(hit|fade)|r(punch|wall|rope|slack|patch|quake)|m(brolly|jot|late|morn)|e(again|redo|heads|encore)|psplat)$/.test(n) ? 'skill' : 'info'; // 소리 설정의 갈래. 새 소리는 여기에도 넣는다(없으면 장치·알림)
 const loud = kind => OPT.vol * OPT[kind];
 function play(name, v = 1, pan = 0, o = {}) { // o: rate 빠르기, lp 먹먹함, at 몇 초 뒤, from 몇 초 자리부터. 돌려주는 stop()으로 끊는다
   v *= loud(sndKind(name)); if (!ac || !SB[name] || !(v >= 0.01) || voices > (pan || o.lp ? 30 : 60)) return null;
