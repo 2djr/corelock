@@ -1313,7 +1313,7 @@ function wake(s, by, q, now) { // 가짜 최후: 왕좌 가까이서 쓰러진 �
 }
 var WASH = 220; // 씻어내기가 닿는 거리
 // ---- 코빈 ---- 적을 쓰러뜨리면 그 적이 마지막에 쓴 스킬을 E에 담아 한 번 쓴다. p.loot = [캐릭터, 칸(3은 필살기)], 남은 횟수는 p.sk[1]. 쓴 뒤에도 loot는 남아 이어 누르는 스킬이 이어진다
-var THIEF_MS = { 0: 500, 3: 1000 }, SNEAK_SLOW = 2500, SNEAK_FAST = 3000, BAIT_R = 32, BAIT_MS = 20000, BAIT_ARM = 600, BAIT_AR = 25; // char-corvin.js와 같다
+var THIEF_MS = { 0: 500, 3: 1000 }, BAIT_R = 32, BAIT_MS = 20000, BAIT_ARM = 600, BAIT_AR = 25; // char-corvin.js와 같다
 var NO_LOOT = { mirror1: 1, dan2: 1 }; // 혼자서는 쓸 수 없는 스킬(먼저 보낸 분신, 먼저 그은 칼자국이 있어야 한다). 대신 Q를 훔친다
 function isA(p, c) { return p.c === c || p.c === 'corvin' && !!p.loot && p.loot[0] === c; } // 이 캐릭터의 스킬을 쓰는 사람인가
 function may(p, c) { return p.c === c || p.c === 'corvin'; } // 걸어 둔 장치를 다시 확인하는 자리: 코빈은 그사이 다른 스킬을 훔쳤을 수 있다
@@ -1337,7 +1337,7 @@ function corvinTick(s, now) {
       z.bit = 1; z.end = now; var got = Math.min(BAIT_AR, v.ar || 0); v.ar = (v.ar || 0) - got; if (p.al) p.ar = Math.min(50, (p.ar || 0) + got); kitMark(v, z.t, now + 3000); haruNews(s, 'bait', z.z || 0, [z.by, idOf(s, v), z.x, z.y, got]); return; }
     var k = z.key === 'corvin0' ? 0 : z.key === 'corvin3' ? 3 : -1; if (k < 0) return; var q = s.pl[z.to[0]], ok = p.al && q && q.al && !p.fly && !q.fly && sees(s, p, q); if (ok && now < z.start + THIEF_MS[k]) return; // 벽 뒤로 숨으면 끊긴다
     z.bit = 1; z.end = now + (ok && !k ? 300 : 0); if (!ok) { haruNews(s, 'slip', p.z || 0, [z.by, z.to[0]]); return; }
-    if (k) { q.u = 0; lootSet(s, z.by, p, z.to[0], [q.c, 3]); } else { q.tar = now + SNEAK_SLOW; p.flow = now + SNEAK_FAST; haruNews(s, 'steps', q.z || 0, [z.by, z.to[0], Math.round(q.x), Math.round(q.y)]); } });
+    if (k) { q.u = 0; lootSet(s, z.by, p, z.to[0], [q.c, 3]); } else { p.supply = (p.supply || 0) + 1; if (q.bot) q.jammed = Math.max(q.jammed || 0, now + 700); haruNews(s, 'clip', /* 사람은 자기 화면에서 남은 탄의 절반을 잃는다. 탄을 세지 않는 봇은 대신 잠깐 못 쏜다 */ q.z || 0, [z.by, z.to[0], Math.round(q.x), Math.round(q.y)]); } });
 }
 function kitGo(s, id, p, k, e, now, ez0) { // 스킬 한 번을 실제로 쓴다. 쓸 수 없는 때면 거짓
   if (p.c==='haru' && !haruOk(s,p,k,now) || p.c==='sumbi' && !sumbiOk(s,p,k,now) || p.c==='simji' && !simjiOk(s,p,k,now,e.range) || p.c==='dan' && !danOk(s,p,k,now) || p.c==='geumeum' && !geumeumOk(s,p,k) || p.c==='kael' && !kaelOk(s,p,k,now) || p.c==='justia' && !justiaOk(s,p,k,now) || p.c==='tempo' && !tempoOk(s,p,k,now) || p.c==='corvin' && !corvinOk(s,p,k,now)) return false;

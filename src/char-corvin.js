@@ -9,7 +9,7 @@ function corvinSeen({ t, v, z = 0 }, now) {
     if (id === myId) { Object.assign(me, { braced: false, law: null, bend: false, beat: null, orb: null, anchor: null, blinkN: 0 }); pickMap = null; me.cds.E = 0; note(`${CHARS[c].name}의 ${name}: E로 한 번 쓸 수 있습니다`); } // 앞서 훔친 스킬에서 이어지던 것은 여기서 끝난다
     if (qid === myId) note(`코빈이 내 ${k === 3 ? '필살기를' : '스킬을'} 훔쳤습니다: ${name}`); return; }
   if (t === 'slip') { const p = manOf(v[0]); if (p) at('kbreak', p, 900, .5); if (v[0] === myId) note('놓쳤습니다. 사이에 벽이 끼면 끊깁니다'); return; }
-  if (t === 'steps') { const [id, qid, x, y] = v; at('slowp', { x, y }, 900, .8); emit('petal', 14, { x, y, h: 3, r: 14, up: [20, 90], life: [.4, .8], s: [4, 2], c: [CGREEN, CDARK], spin: 6 }); if (qid === myId) note('발걸음을 빼앗겼습니다'); return; }
+  if (t === 'clip') { const [id, qid, x, y] = v; at('magout', { x, y }, 900, 1); emit('petal', 14, { x, y, h: 3, r: 14, up: [20, 90], life: [.4, .8], s: [4, 2], c: [CGREEN, CDARK], spin: 6 }); if (qid === myId) { me.ammo = Math.ceil(me.ammo / 2); note(`탄창의 절반을 빼앗겼습니다: ${me.ammo}발 남음`); } if (id === myId) note('탄창을 가득 채웠습니다'); return; }
   const [id, qid, x, y, got] = v, p = { x, y }; at('trap', p, 1100, 1); at('c_corvinE', p, 1000, .7); emit('shard', 24, { ...p, h: 8, r: 8, v: 110, up: [30, 160], life: [.4, .8], s: [4, 2], c: [CGREEN, CLIGHT], g: 420, spin: 8 }); emit('petal', 16, { ...p, h: 6, r: 14, v: 60, up: [30, 110], life: [.6, 1.1], s: [6, 3], c: [CDARK, CGREEN], spin: 5 });
   if (qid === myId) { shake = Math.max(shake, .4); note(got ? `미끼 총입니다! 방탄복 ${got}을 빼앗기고 위치가 드러납니다` : '미끼 총입니다! 위치가 드러납니다'); } if (id === myId) note(got ? `미끼에 걸렸습니다: 방탄복 +${got}` : '미끼에 걸렸습니다');
 }
@@ -20,5 +20,5 @@ function corvinFrame(now) {
 }
 function corvinText() {
   for (const o of S.tools || []) { const s = THIEF_S[o[3]], left = s - toolAge(o); if (!s || left <= 0) continue; const foe = o[6][0] === myId; if (!foe && o[10] !== myId) continue; const ult = o[3] === 'corvin3';
-    return foe ? `코빈이 ${ult ? '필살기를' : '발걸음을'} 훔치는 중 ${left.toFixed(1)}초 · 벽 뒤로 숨으세요` : `${ult ? '필살기' : '발걸음'} 훔치는 중 ${left.toFixed(1)}초 · 눈에서 놓치지 마세요`; }
+    return foe ? `코빈이 ${ult ? '필살기를' : '총알을'} 훔치는 중 ${left.toFixed(1)}초 · 벽 뒤로 숨으세요` : `${ult ? '필살기' : '총알'} 훔치는 중 ${left.toFixed(1)}초 · 눈에서 놓치지 마세요`; }
 }

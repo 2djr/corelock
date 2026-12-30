@@ -384,8 +384,8 @@ use(MAPS1);
   { // 라운드를 넘겨도 남고, E는 못 산다
     const r = room(), A = r.add(0, X, Y, 0, 'corvin'), p = r.pl[A]; p.loot = ['ink', 0]; p.sk = [0, 1, 0]; sb.standUp(p); assert.strictEqual(J([p.loot, p.sk]), '[["ink",0],[1,1,1]]'); p.loot = null; p.sk = [0, 1, 0]; sb.standUp(p); assert.strictEqual(J(p.sk), '[1,0,1]');
     r.ph = 'prep'; p.cr = 900; go(r, A, T0 + 50, [{ t: 'buy', w: 'skE' }, { t: 'buy', w: 'skQ' }]); assert.strictEqual(J([p.sk, p.cr]), '[[2,0,1],700]'); }
-  { // Q: 0.5초 뒤 적은 느려지고 나는 빨라진다. 벽 뒤로 숨으면 끊긴다
-    const cut = w => { const r = room(), A = r.add(0, X, Y, 0, 'corvin'), B = r.add(1, X + 300, Y, Math.PI); go(r, A, T0, [{ t: 'use', k: 0 }]); go(r, A, T0 + 300); assert(!(r.pl[B].tar > T0)); if (w) wall(r, 150); go(r, A, T0 + 600); return [r.pl[B].tar > T0 + 2500, r.pl[A].flow > T0 + 3000, ev(r, 'slip').length]; }; assert.strictEqual(J([cut(), cut(1)]), '[[true,true,0],[false,false,1]]'); }
+  { // Q: 0.5초 뒤 적의 탄창 절반을 빼앗고 내 탄창이 찬다. 벽 뒤로 숨으면 끊긴다
+    const cut = w => { const r = room(), A = r.add(0, X, Y, 0, 'corvin'), B = r.add(1, X + 300, Y, Math.PI); go(r, A, T0, [{ t: 'use', k: 0 }]); go(r, A, T0 + 300); assert(!r.pl[A].supply); if (w) wall(r, 150); go(r, A, T0 + 600); return [r.pl[A].supply || 0, ev(r, 'clip').length, ev(r, 'slip').length]; }; assert.strictEqual(J([cut(), cut(1)]), '[[1,1,0],[0,0,1]]'); }
   { // C: 놓고 0.6초 뒤부터 적에게만 한 번
     const r = room(), A = r.add(0, X, Y, 0, 'corvin'), M = r.add(0, X + 200, Y), B = r.add(1, X + 390, Y, Math.PI), p = r.pl; p[B].ar = 40; go(r, A, T0, [{ t: 'use', k: 2, range: 200 }]); go(r, A, T0 + 1000); assert(!r.tools[0].bit, '우리 편은 안 걸린다'); p[B].x = X + 215; go(r, A, T0 + 1100); assert.strictEqual(J([p[B].ar, p[A].ar, p[B].mkT > T0 + 4000, p[B].hp]), '[15,25,true,100]'); go(r, A, T0 + 1200); assert.strictEqual(p[B].ar, 15); go(r, A, T0 + 1300); assert(!r.tools.some(z => z.end > T0 + 1300)); }
   { // X: 1초 뒤 적의 필살기 점수는 0이 되고 나는 그 필살기를 한 번 쓴다
