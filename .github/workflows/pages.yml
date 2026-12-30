@@ -1,4 +1,4 @@
-# main에 합치면 게임 화면을 GitHub Pages에 올린다. 게임 서버(Neon)는 여기서 만든 server.json을 내려받아 돈다(neon.js)
+# main에 합치면 게임 화면을 GitHub Pages에 올린다. 게임 서버(Render나 Neon, where.js)는 여기서 만든 server.json을 내려받아 돈다(neon.js)
 name: pages
 on:
   push: { branches: [main] }
