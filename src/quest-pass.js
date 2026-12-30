@@ -7,7 +7,7 @@ async function loadQuest(i) { // i: 보상을 받을 퀘스트. 없으면 조용
 }
 function questUI(msg) {
   const Q = acct && quest, n = Q ? Q.filter(g => g.at >= g.to && !g.got).length : 0, h = Math.max(0, questEnd - Date.now()) / 36e5, done = Q && Q.every(g => g.got);
-  $('questBtn').lastChild.textContent = n || ''; $('questHome').classList.toggle('free', !!n);
+  paperTag(); $('questBtn').lastChild.textContent = n || ''; $('questHome').classList.toggle('free', !!n);
   $('questHome').textContent = !Q ? '오늘의 퀘스트를 하고 코어 받기' : n ? `퀘스트 보상 ${n}개를 받을 수 있습니다` : done ? '오늘의 퀘스트를 모두 끝냈습니다' : `오늘의 퀘스트 ${Q[3].at} / 3 · 받을 수 있는 코어 ${Q.reduce((c, g) => c + (g.got ? 0 : g.core), 0)}`;
   $('questP').textContent = msg || (!acct ? '오늘의 퀘스트는 아이디로 들어온 사람만 할 수 있습니다.' : !Q ? '불러오는 중입니다…' : (done ? '모두 끝냈습니다. ' : '') + (h >= 1 ? Math.floor(h) + '시간' : Math.ceil(h * 60) + '분') + ' 뒤에 새 퀘스트가 나옵니다.');
   $('questL').replaceChildren(...Q ? Q.map((g, i) => goalRow(g, '', () => loadQuest(i))) : []); $('questGo').textContent = acct ? '플레이　→' : '들어가기';

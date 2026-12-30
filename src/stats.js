@@ -51,6 +51,7 @@ function rankTab(by, t) { const b = document.createElement('button'); b.textCont
 for (const [by, t] of [['rr', '랭크'], ['pt', '숙련도'], ['w', '승리'], ['kd', '킬뎃'], ['acc', '명중률']]) rankTab(by, t); $('rankD').lastElementChild.onchange = rankUI;
 for (const id of rosterIds.filter(inSeason)) $('rankC').add(new Option(CHARS[id].name, id)); $('rankC').onchange = rankUI;
 // 주간 신문: 싣는 것은 서버(weekly.js), 글과 지면은 paper.js
+const paperWeek = (t = Date.now()) => Math.floor(((t + 324e5) / 864e5 + 3) / 7), paperTag = () => { $('paperBtn').lastChild.textContent = acct && (bag.n.pp || 0) < paperWeek() ? '새 호' : ''; }; // 월요일 0시(한국)마다 새 호. 본 주는 bag.n.pp (weekOf와 같은 셈)
 let paperNo = 0, paperN = 0, paperOf = null;
 async function paperUI(no) { // no: 몇 호. 없으면 가장 새것
   const n = ++paperN, say = t => { $('paperP').textContent = t; }; $('paperL').disabled = $('paperR').disabled = true;
@@ -59,7 +60,7 @@ async function paperUI(no) { // no: 몇 호. 없으면 가장 새것
   try {
     const d = await api('weekly', { tok: acct.tok, no }); if (n !== paperN) return;
     paperOf ??= window.paperKit({ char: id => CHARS[id]?.name || id, map: id => MAPS[id]?.name || id, full: fullArt, view: mapArt });
-    paperNo = d.no; $('paperL').disabled = d.no <= 1; $('paperR').disabled = d.no >= d.last; $('paperS').replaceChildren(...paperOf(d)); $('paperS').hidden = false; say('');
+    paperNo = d.no; $('paperL').disabled = d.no <= 1; $('paperR').disabled = d.no >= d.last; $('paperS').replaceChildren(...paperOf(d)); $('paperS').hidden = false; say(''); if (!no) { loadBag(); bag.n.pp = paperWeek(); saveBag(); paperTag(); }
   } catch (e) { if (n === paperN) { $('paperS').hidden = true; say(e.code ? e.message : '서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.'); } }
 }
 $('paperL').onclick = () => paperUI(paperNo - 1); $('paperR').onclick = () => paperUI(paperNo + 1);
