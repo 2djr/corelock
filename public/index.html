@@ -215,7 +215,7 @@ if (SN > 1) { document.write((SN > 2 ? '<script defer src="season2.js"><\/script
 <div id="palList"></div></div>
 <div><div id="clanBox"></div><div id="clanNone">
 <h3>클랜 만들기</h3><form id="mkForm"><input id="mkNm" aria-label="클랜 이름" placeholder="클랜 이름 (2~12자)" maxlength="12" autocomplete="off"><input id="mkTag" aria-label="이름 앞에 붙는 표시" placeholder="이름 앞 표시 (2~4자)" maxlength="4" autocomplete="off"><button class="btn go">만들기</button></form>
-</div><div><h3>클랜 순위</h3><form id="findForm"><input id="findIn" type="search" aria-label="클랜 이름이나 표시" placeholder="클랜 이름이나 표시" maxlength="12" autocomplete="off"><button class="btn">찾기</button></form><div id="findList"></div></div></div></div>
+</div><div><div id="raidList"></div><h3>클랜 순위</h3><form id="findForm"><input id="findIn" type="search" aria-label="클랜 이름이나 표시" placeholder="클랜 이름이나 표시" maxlength="12" autocomplete="off"><button class="btn">찾기</button></form><div id="findList"></div></div></div></div>
 </section>
 <section id="den" class="screen"><div class="head"><div><div class="eyeline"><em></em> MY ROOM</div><h2 id="denT">내 방</h2></div><div class="row"><button id="denEdit" class="go" hidden>꾸미기</button><button id="denHome" hidden>내 방으로</button><button id="denBack">친구와 클랜</button></div></div><p id="denP" aria-live="polite"></p>
 <div id="denBox"><div id="denView"><button id="denPrev" aria-label="앞의 물건 보기">◀</button><button id="denNext" aria-label="다음 물건 보기">▶</button><button id="denFar">방 전체 보기</button><div id="denSay" aria-live="polite" hidden><b></b><p></p></div></div>
@@ -318,8 +318,8 @@ const $ = id => document.getElementById(id);
 const hud = $('h'), ctx = hud.getContext('2d');
 const COL = ['#ff5a5a', '#4da3ff'], TEAMN = ['레드', '블루'], EYE = 30, STEP = 12, R = 14;
 const hue = t => S?.my?.t == null ? t : t === S.my.t ? 1 : 0; // 화면 색: 뛰는 사람에게는 언제나 우리 편이 파랑, 상대가 빨강. 관전자와 관리자에게는 팀 색 그대로
-const teamCall = t => S?.qk?.k === 'gt' ? gtSide(t) : S?.cup?.now ? S.cup.teams[cupAt(S.cup, S.cup.now)[t]] : TEAMN[t] + ' 팀'; // 서버의 알림 글(S.msg)이 부르는 팀 이름
-const sideName = t => S?.qk?.k === 'gt' ? gtSide(t) : S?.my?.t == null ? teamCall(t) : t === S.my.t ? '우리 팀' : '상대 팀'; // 대회를 관전하는 사람에게는 팀 이름
+const teamCall = t => S?.qk?.k === 'gt' ? gtSide(t) : S?.qk?.k === 'bs' ? t ? '코어 거신' : S.war.n[0] : S?.cup?.now ? S.cup.teams[cupAt(S.cup, S.cup.now)[t]] : TEAMN[t] + ' 팀'; // 서버의 알림 글(S.msg)이 부르는 팀 이름
+const sideName = t => S?.qk?.k === 'gt' ? gtSide(t) : S?.qk?.k === 'bs' ? t ? '코어 거신' : '우리 클랜' : S?.my?.t == null ? teamCall(t) : t === S.my.t ? '우리 팀' : '상대 팀'; // 대회를 관전하는 사람에게는 팀 이름
 //@ maps.js 맵: 벽, 거점, 문 (서버도 MAPS 구간을 읽는다)
 //@ living-map.js 살아 있는 맵: 정전, 날씨, 뚫리는 벽, 구름다리
 //@ chars.js 캐릭터와 스킬 목록
@@ -344,6 +344,7 @@ const sideName = t => S?.qk?.k === 'gt' ? gtSide(t) : S?.my?.t == null ? teamCal
 //@ char-model.js 캐릭터 모형 만들기
 //@ char-anim.js 걷기, 앉기, 쓰러지기
 //@ giant.js 거인 술래잡기: 괴물 모형, 할퀴기, 안내
+//@ boss.js 클랜 보스전: 코어 거신의 공격 그림, 안내, 경기장 모습
 //@ world.js 세상이 바뀌는 판: 블록 세상, 연필 그림, 네온 세상
 //@ network.js 서버와 주고받기, 보이는 적 가리기
 //@ lobby.js 설정, 조준점, 캐릭터 고르기

@@ -87,7 +87,7 @@ function frame() {
         detailFor(g); animModel(g, { spd: q.spd > 20 ? q.spd : 0, fwd: q.fwd, side: q.side, cz: q.cz, air: (q.z || 0) - M.floor(q.x, q.y, q.z) > 3, shotT: q.shotT, rlT: q.rlT, rlMs: q.rlMs, hitT: q.hitT, castT: q.castT, pi: q.pi }, now, Math.max(dt, Math.min(.08, elapsed / 1000))); if (q.mon) monAnim(u, q, now);
       }
     } // 상대 팀 이름표는 숨긴다 (관리자와 관전자는 모두 봄)
-    if (q.spd > 100 && now - (q.step || 0) > (q.mon === 1 ? 460 : 330) && !hushed(q, q.fl) && !muted(q)) { q.step = now; if (q.mon === 1) gtStep(q); else stepSound(dist(me, q), panOf(q), q); } // 뛰는 사람의 발소리 (걸으면 안 남)
+    if (q.spd > 100 && now - (q.step || 0) > (q.mon === 3 ? 620 : q.mon === 1 ? 460 : 330) && !hushed(q, q.fl) && !muted(q)) { q.step = now; if (bigMon(q.mon)) gtStep(q); else stepSound(dist(me, q), panOf(q), q); } // 뛰는 사람의 발소리 (걸으면 안 남)
     if (my?.c === 'sona' && q.t !== my.t) { q.trail = q.trail || []; if (q.spd > 20 && now - (q.trT || 0) > 350) { q.trT = now; q.trail.push([q.tx, q.ty, now, q.z]); } while (q.trail.length && now - q.trail[0][2] > 8000) q.trail.shift(); } // 소나의 발자국 추적용: 적이 지나간 자리
   }
   for (let i = decoys.length - 1; i >= 0; i--) { // 분신: 벽에 닿을 때까지 달리고 6초 뒤 사라진다
@@ -113,7 +113,7 @@ function frame() {
     m.scale.set(60, h, 6); m.position.set(x, M.floor(x, y, z) + h / 2, y); m.rotation.y = -a; m.material.uniforms.sz.value.set(60, h, 6);
   }
   for (const [x, y, r, z, fa, team, hold] of smokes()) { if (fa != null) continue; M.ref = z || 0; rim(x, y, r + 1, team); const zs = hold != null, m = fxMesh(M.boxes ? puffCap : puffGeo, zs ? 'smz' : 'smk', zs ? newSmz : newSmk, 0, zs ? '#ad9c86' : '#8d98a8', zs ? '#fffaf0' : '#e9eef5', 1, 0, 0); if (zs) zeroSmoke(m, x, y, r, z || 0, hold, dt, now); if (M.boxes) { m.scale.set(r, smokeH(M, x, y, r, z || 0), r); m.position.set(x, z || 0, y); } else { m.scale.setScalar(r); m.position.set(x, 10, y); } m.material.uniforms.sz.value.set(r % 7, r % 5, 0); } // 연막: 빈틈없이 가리는 공 겉면에서 구름이 천천히 흐른다
-  kitFields(dt, my); kitStates(now, dt); rainFall(dt); zeroFrame(now, dt); haruFrame(now, dt); ferroFrame(now, dt); ordoFrame(now); danFrame(now); geumeumFrame(now, dt); kaelFrame(now, dt); justiaFrame(); tempoFrame(now, dt); sumbiFrame(now, dt); simjiFrame(now, dt);
+  kitFields(dt, my); kitStates(now, dt); rainFall(dt); zeroFrame(now, dt); haruFrame(now, dt); ferroFrame(now, dt); ordoFrame(now); bossFrame(now, dt); danFrame(now); geumeumFrame(now, dt); kaelFrame(now, dt); justiaFrame(); tempoFrame(now, dt); sumbiFrame(now, dt); simjiFrame(now, dt);
   for (const [x, y, r, kind, team, z, all] of S.zn) { M.ref = z || 0; rim(x, y, r, kind === 'burn' || all ? HARM : team); const [a, b] = ZONEHUE[kind]; disc(kind, x, y, r, a, b, 1, 0, 1); // 장판: 종류마다 다른 바닥 무늬
     if (kind === 'grav') vol('dome', x, y, 0, r, r * .55, a, b, .6, 0).rotation.y = now / 4000; else if (kind === 'ward') vol('col', x, y, 0, r, 34, a, b, .5, 0, .6); }
   M.ref = me.z;
@@ -354,13 +354,13 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     const side=team?1:-1;
     ctx.fillStyle=COL[hue(team)];ctx.fillRect(side*109,0,side*113,3);
     text(sideName(team),side*169,29,14,COL[hue(team)]);
-    text(String(S.sc[team]),side*122,33,27,'#fff9ed');
+    text(inBs()?team?'':String(S.roster.filter(o=>o.t===0&&o.al).length):String(S.sc[team]),side*122,33,27,'#fff9ed'); // 보스전은 서 있는 사람 수
   }
   text(String(Math.floor(tm/60))+':'+String(tm%60).padStart(2,'0'),0,32,25,tm<=10?'#ff776c':'#f7fffc');
-  text(S.qk?S.qk.k==='gg'?'릴레이':inGt()?`${S.qk.n} / 3판`:'난전':'R '+String(S.rd).padStart(2,'0'),-74,28,13,'#b9d7da');
+  text(S.qk?S.qk.k==='gg'?'릴레이':inBs()?`${S.qk.n}단계`:inGt()?`${S.qk.n} / 3판`:'난전':'R '+String(S.rd).padStart(2,'0'),-74,28,13,'#b9d7da');
   text(S.qk?S.qk.ot?'연장':'':S.ph==='planted'?'설치됨':role,73,28,14,S.qk||S.ph==='planted'?'#ff7668':'#82ebda');
-  if (S.qk) quickHud(my);
-  ctx.restore(); if (inGt()) gtHud(my, CW, CH, now);
+  if (S.qk && !inBs()) quickHud(my);
+  ctx.restore(); if (inGt()) gtHud(my, CW, CH, now); if (inBs()) bossHud(my, CW, CH, now);
   }
   if (!seeing() && (!my || my.t == null || my.al)) S.bt?.forEach(([id, n], i) => { const o = S.roster.find(o => o.id === id); if (o) newsLine(id === myId ? `내게 걸린 현상금 ${n}` : `현상금 ${n} · ${o.n}`, 174 + i * 26, id === myId ? '#ffd166' : COL[hue(o.t)], '#ffe7a8', CW); }); // 쓰러지면 받은 피해 칸이 이 자리에 뜬다
   if (!seeing()) S.feed.forEach((s, i) => newsLine(s, 24 + i * 26, '#ffd166', '#ffe7a8', CW));
@@ -432,7 +432,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       text(my.t === S.atk ? '장치 설치 중' : '장치 해체 중', CW / 2, CH / 2 + 50);
     }
     if (!my.al && !SAGA && !finNow && !featNow && S.ph !== 'prep' && S.ph !== 'lobby') { // 사망 요약: 누구에게, 무슨 총으로, 어디를, 얼마나
-      if (!bestOn()) text(S.qk ? S.ph === 'end' ? '경기 끝' : `${(Math.max(0, S.qk.rs - now + leftAt) / 1000).toFixed(1)}초 뒤 ${inGt() && S.qk.hp ? '작은 괴물로 돌아옵니다' : '다시 태어납니다'}${S.qk.k === 'dm' ? '　/　[B] 총 고르기' : ''}` : '사망. 다음 라운드를 기다리는 중', CW / 2, CH - 100, 22, '#ff8a8a');
+      if (!bestOn()) text(S.qk ? S.ph === 'end' ? '경기 끝' : inBs() ? '쓰러졌습니다. 동료가 옆에 2.5초 동안 서 있으면 일어납니다' : `${(Math.max(0, S.qk.rs - now + leftAt) / 1000).toFixed(1)}초 뒤 ${inGt() && S.qk.hp ? '작은 괴물로 돌아옵니다' : '다시 태어납니다'}${S.qk.k === 'dm' ? '　/　[B] 총 고르기' : ''}` : '사망. 다음 라운드를 기다리는 중', CW / 2, CH - 100, 22, '#ff8a8a');
       const rows = new Map(); let total = 0;
       for (const [by, w, part, dmg] of S.log) {
         const k = by + '|' + w + '|' + part, r = rows.get(k) || { by, w, part, dmg: 0, n: 0 };
@@ -443,31 +443,31 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
       text(`받은 피해 합계 ${total}`, x, y, 20, '#ff8a8a', 'left');
       list.forEach((r, i) => text(`${r.by} · ${WEAPONS[r.w] ? WEAPONS[r.w].name : SRC[r.w]} · ${PARTN[r.part]} ${r.n}발 · ${r.dmg}`, x, y + 30 + i * 26, 16, r.part === 'head' ? '#ffd166' : '#e8edf5', 'left'));
     }
-    if (keys.has('Tab') && (!SAGA || saga?.duel) || S.ph === 'over') { const gt = inGt(); // 점수판. 경기가 끝나면 자동으로 뜨고 최우수 선수와 내 기록을 함께 보여 준다
+    if (keys.has('Tab') && (!SAGA || saga?.duel) || S.ph === 'over') { const gt = inGt(), bs = inBs(); // 점수판. 경기가 끝나면 자동으로 뜨고 최우수 선수와 내 기록을 함께 보여 준다
       const oy = S.ph === 'over' ? Math.max(0, CH / 2 - 100) : 0, mvp = bestOf();
-      if (S.ph === 'over' && mvp) text(gt ? `1등 ★ ${mvp.n} ${mvp.k}점 · 내 점수 ${my.k}점` : `최우수 선수 ★ ${mvp.n} (${mvp.k}킬 ${mvp.d}데스 ${mvp.as}도움) · 내 기록 ${my.k}킬 ${my.d}데스 ${my.as}도움`, CW / 2, 70 + oy, 20, '#ffd166');
+      if (S.ph === 'over' && mvp) text(bs ? bossEnd() : gt ? `1등 ★ ${mvp.n} ${mvp.k}점 · 내 점수 ${my.k}점` : `최우수 선수 ★ ${mvp.n} (${mvp.k}킬 ${mvp.d}데스 ${mvp.as}도움) · 내 기록 ${my.k}킬 ${my.d}데스 ${my.as}도움`, CW / 2, 70 + oy, 20, '#ffd166');
       if (S.ph === 'over' && S.rw && S.rw[3]) text('상대가 항복한 경기는 승리 보상 코어가 없습니다', CW / 2, oy - 45, 24, '#8dfff0');
       else if (S.ph === 'over' && gain) text(`경기 승리 보상 코어 +${gain}${['', ' (같은 상대는 하루 3번까지 100)', ' (상대가 거의 싸우지 않은 경기)'][gainWhy] || ''} · 모은 코어 ${bag.c}`, CW / 2, oy - 45, 24, '#8dfff0');
       if (S.ph === 'over' && S.mp) text(`${CHARS[my.c].name} 숙련도 +${S.mp}`, CW / 2, oy - 78, 24, '#ffd984');
       ctx.fillStyle = hued('#051720f2'); ctx.fillRect(CW / 2 - 330, 90 + oy, 660, 60 + S.roster.length * 26);
       if (S.ph === 'over' && S.rr) text(rrText(S.rr), CW / 2, 184 + oy + S.roster.length * 26, 24, S.rr[0] < 0 ? '#ff9a9a' : '#8fd0ff'); // 점수판 바로 아래
-      text('이름 · 캐릭터', CW / 2 - 310, 118 + oy, 15, '#a6b1c4', 'left'); text(gt ? '점수 / 잡힘 / 도움' : '킬 / 데스 / 도움', CW / 2 + 60, 118 + oy, 15, '#a6b1c4'); text(!S.qk ? '크레딧' : S.qk.k === 'gg' ? '총' : gt ? '지금' : '', CW / 2 + 170, 118 + oy, 15, '#a6b1c4'); text('핑', CW / 2 + 280, 118 + oy, 15, '#a6b1c4');
-      S.roster.filter(o => o.t != null).sort((p, q) => p.t - q.t || q.k - p.k).forEach((o, i) => {
+      text('이름 · 캐릭터', CW / 2 - 310, 118 + oy, 15, '#a6b1c4', 'left'); text(bs ? '준 피해' : gt ? '점수 / 잡힘 / 도움' : '킬 / 데스 / 도움', CW / 2 + 60, 118 + oy, 15, '#a6b1c4'); text(!S.qk ? '크레딧' : S.qk.k === 'gg' ? '총' : gt ? '지금' : bs ? '쓰러짐' : '', CW / 2 + 170, 118 + oy, 15, '#a6b1c4'); text('핑', CW / 2 + 280, 118 + oy, 15, '#a6b1c4');
+      S.roster.filter(o => o.t != null && !(bs && o.t)).sort((p, q) => p.t - q.t || (bs ? S.qk.dm[q.id] - S.qk.dm[p.id] : q.k - p.k)).forEach((o, i) => {
         const y = 148 + oy + i * 26, foe = S.riv?.[0] === o.id; ctx.fillStyle = COL[hue(o.t)]; ctx.globalAlpha = o.id === myId ? .3 : .1; ctx.fillRect(CW / 2 - 330, y - 18, 660, 25); ctx.globalAlpha = 1; ctx.fillRect(CW / 2 - 330, y - 18, 4, 25); if (foe) { ctx.fillStyle = RIVC + '40'; ctx.fillRect(CW / 2 - 330, y - 18, 660, 26); }
         text(`${foe ? '[라이벌] ' : ''}${o.al ? '' : '✕ '}${o.id === S.car ? '◆ ' : ''}${S.ph === 'over' && o === mvp ? '★ ' : ''}${o.n} · ${CHARS[o.c].name}${bountyOf(o.id) ? ` · 현상금 ${bountyOf(o.id)}` : ''}`, CW / 2 - 310, y, 17, COL[hue(o.t)], 'left', 300);
-        text(`${o.k} / ${o.d} / ${o.as}`, CW / 2 + 60, y, 17); text(!S.qk ? o.t === my.t ? String(o.cr) : '-' : S.qk.k === 'gg' ? `${Math.min(S.qk.g.length, S.qk.st[o.id] + 1)} / ${S.qk.g.length}` : gt ? gtRow(o) : '', CW / 2 + 170, y, 17, '#9ad0ff'); text(o.pg + 'ms', CW / 2 + 280, y, 15, '#a6b1c4');
+        text(bs ? (S.qk.dm[o.id] || 0).toLocaleString('ko-KR') : `${o.k} / ${o.d} / ${o.as}`, CW / 2 + 60, y, 17); text(!S.qk ? o.t === my.t ? String(o.cr) : '-' : S.qk.k === 'gg' ? `${Math.min(S.qk.g.length, S.qk.st[o.id] + 1)} / ${S.qk.g.length}` : gt ? gtRow(o) : bs ? String(o.d) : '', CW / 2 + 170, y, 17, '#9ad0ff'); text(o.pg + 'ms', CW / 2 + 280, y, 15, '#a6b1c4');
       });
     }
     if (hitMark && now - hitMark.t < 250) { const k = 1 - (now - hitMark.t) / 250, g = 7 + 6 * k; ctx.strokeStyle = hitMark.part === 'head' ? '#ffd166' : '#ffffff'; ctx.lineWidth = 3; ctx.globalAlpha = k; ctx.beginPath(); // 명중 표시: 조준선 둘레의 X
       for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { ctx.moveTo(CW / 2 + sx * g, CH / 2 + sy * g); ctx.lineTo(CW / 2 + sx * (g + 10), CH / 2 + sy * (g + 10)); } ctx.stroke(); ctx.globalAlpha = 1; }
-    if (dmgNum && now - dmgNum.t < 700) text(dmgNum.v + (dmgNum.head ? inGt() && others.get(hitMark?.id)?.mon === 1 ? ' 등' : ' 머리' : ''), CW / 2 + 50, CH / 2 - 22 - (now - dmgNum.t) * 0.03, 20, dmgNum.head ? '#ffd166' : '#ffffff');
-    if (killT && now - killT < 1200 && !featNow) text((inGt() ? `+${me.got}점` : '처치') + (prize && now - prize.t < 1200 ? ` · 현상금 +${prize.v}` : ''), CW / 2, CH / 2 + 74, 26, '#ff6b6b');
+    if (dmgNum && now - dmgNum.t < 700) text(dmgNum.v + (dmgNum.head ? isBig(others.get(hitMark?.id)) ? ' 등' : ' 머리' : ''), CW / 2 + 50, CH / 2 - 22 - (now - dmgNum.t) * 0.03, 20, dmgNum.head ? '#ffd166' : '#ffffff');
+    if (killT && now - killT < 1200 && !featNow) text((inBs() ? '' : inGt() ? `+${me.got}점` : '처치') + (prize && now - prize.t < 1200 ? ` · 현상금 +${prize.v}` : ''), CW / 2, CH / 2 + 74, 26, '#ff6b6b');
     if (hitDir && now - hitDir.t < 1000 && alive) { const a = hitDir.a - yaw - Math.PI / 2; ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 12; ctx.globalAlpha = 1 - (now - hitDir.t) / 1000; ctx.beginPath(); ctx.arc(CW / 2, CH / 2, CH * 0.22, a - 0.3, a + 0.3); ctx.stroke(); ctx.globalAlpha = 1; } // 맞은 방향: 화면 위쪽이 앞
     // 장치 설치 / 해체 안내
     if (alive && playing() && me.prog === 0) {
       const atk = my.t === S.atk, inSite = onSite();
       const carrier = S.roster.find(o => o.id === S.car);
-      const tip = inGt() ? gtTip(my) : S.qk ? '' : atk && S.ph === 'live' ? (S.dd ? '장치 회수　/　미니맵의 노란 표식으로 이동'
+      const tip = inBs() ? bossTip() : inGt() ? gtTip(my) : S.qk ? '' : atk && S.ph === 'live' ? (S.dd ? '장치 회수　/　미니맵의 노란 표식으로 이동'
           : S.car !== myId ? `장치는 ${carrier ? carrier.n : '팀원'} 님이 들고 있습니다. 함께 거점으로 가세요`
           : inSite ? '[4] 또는 [F] 길게 눌러 장치 설치' : '장치 운반 중　/　거점 ' + SITES.map(s => s.n).join(', ') + ' 중 한 곳에 설치　/　[T] 버리기')
         : atk ? '장치가 터질 때까지 지키세요'
@@ -475,22 +475,22 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
         : '거점 방어　/　장치 설치 저지';
       const di = nearDoor(), gi = nearCannon(), fg = nearGun(); let tip2 = tip[0] === '[' ? tip : fg ? `[F] ${WEAPONS[fg[2]].name} ${[undefined, 'pistol'].includes(gunIn(isSide(fg[2]) ? 2 : 1)) ? '줍기' : '바꿔 들기'}` : me.fly ? '날아가는 중　/　내리면 바로 싸울 수 있습니다' : gi >= 0 ? S.gt?.[gi] ? `${M.hang ? '샘이 다시 차오르는 중' : M.sea ? '숨구멍이 물을 모으는 중' : M.pit ? '열기구가 돌아오는 중' : '대포 준비 중'}　${Math.ceil(S.gt[gi] / 1000)}초` : `[F] ${M.hang ? '거꾸로 샘에 들어가기' : M.sea ? '숨구멍 타기' : M.pit ? '등불 열기구 타기' : '인간 대포 타기'} (${M.gunN[gi]})` : M.turn?.includes(di) && !S.dw[di] && circRect(me.x, me.y, R, M.doors[di]) ? '문턱에서 비키면 회전목마를 돌릴 수 있습니다' : M.turn?.includes(di) ? '[F] 회전목마 돌리기 (열린 문과 닫힌 문이 바뀝니다)' : nearKnock() ? palmH.on ? `황제의 왼손이 펴져 있습니다${palmH.at ? '　' + Math.max(0, Math.ceil((palmH.at - now) / 1000)) + '초' : ''}` : palmH.at ? '손이 펴지는 중' : now < palmH.ok ? `다시 두드리기까지 ${Math.ceil((palmH.ok - now) / 1000)}초` : '[F] 똑똑똑 두드리기 (황제의 왼손이 펴져 다리가 됩니다)' : nearBall() ? ballC.at ? '공이 굴러가는 중' : now < ballC.ok ? `다시 밀기까지 ${Math.ceil((ballC.ok - now) / 1000)}초` : M.ball[ballTo()] ? `[F] 큰 공 밀기 (${ballTo() > ballC.i ? '거점 B' : '거점 A'} 쪽으로 굴러가 길을 막습니다)` : '반대쪽에서 밀어야 굴러갑니다' : nearLamp() >= 0 ? '[F] 등불 다시 켜기' : nearKey() ? now < bigH.ok || bigH.at - now <= HANDW ? '태엽이 풀리는 중입니다　/　잠시 뒤에 다시 감을 수 있습니다' : `[F] 태엽 감기 (3초 뒤 큰 바늘이 ${M.handN[(bigH.i + 1) % 4]} 길을 막습니다)` : M.snap?.includes(di) ? S.dw[di] ? '[F] 3초 문 열기 (3초 뒤 저절로 닫힙니다)' : '3초 문이 곧 저절로 닫힙니다' : di >= 0 ? `[F] 셔터 ${S.dw && S.dw[di] ? '열기' : '닫기'}` : nearSecret() ? '[F] 낯선 물건 살펴보기' : me.rope ? (M.ropes[me.rope.i].zip ? '[W] 바라보는 쪽으로 이동　[Space] 놓기' : '[W] 오르기　[S] 내려가기　[Space] 놓기') : nearRope() ? '[F] 로프 타기' : S.br.some(b => b[11] && Math.hypot(b[0] + b[2] / 2 - me.x, b[1] + b[3] / 2 - me.y) < 130) ? '요술 거울　/　총으로 깨면 길이 열립니다' : tip;
       if ((tut || LAB || SAGA && !saga?.duel) && tip2[0] !== '[') tip2 = ''; // 튜토리얼에서는 할 일을 카드가 알려 준다
-      const active=tip2[0]==='[',y=active?CH*.63:(locked||TOUCH?80:123)+(inGt()?36:0);
+      const active=tip2[0]==='[',y=active?CH*.63:(locked||TOUCH?80:123)+(inGt()||inBs()?36:0);
       const width=Math.min(CW-24,tip2.length*13+25);
       ctx.fillStyle=hued('#041621c7');if(tip2)ctx.fillRect((CW-width)/2,y-19,width,29);
       text(tip2,CW/2,y+1,active?17:14,active?'#ffd166':'#e8edf5','center',width-14);
     }
   }
-  if (!alive && !cine && !seeing() && others.has(watch)) text('관전 중: ' + others.get(watch).n + (ADMIN ? '' : ' (클릭하면 다음 팀원)'), CW / 2, inGt() ? 122 : 84, 20, '#ffd166');
+  if (!alive && !cine && !seeing() && others.has(watch)) text('관전 중: ' + others.get(watch).n + (ADMIN ? '' : ' (클릭하면 다음 팀원)'), CW / 2, inBs() ? 170 : inGt() ? 122 : 84, 20, '#ffd166');
   if (seen && seeing() && view === 'eye') { // 개인 화면: 그 선수의 화면 아래 칸을 그대로. 큰 TV에서는 멀리서도 읽히게 키운다
     const z = Math.max(1, CH / 760), vw = Math.round(CW / z), vh = Math.round(CH / z), o = S.roster.find(o => o.id === watch), sl = hand.knife ? 3 : isSide(hand.w) ? 2 : 1, cd = i => Math.max(0, ((seen.cd?.[i] || 0) - now) / 1000);
     if (o) { paintStrip({ c: o.c, al: o.al, hp: o.hp, ar: o.ar, u: o.u, sk: o.sk3 || [0, 0, 0], cds: { Q: cd(0), E: cd(1), C: cd(2) }, knife: hand.knife, w: hand.w, slot: sl, guns: isSide(hand.w) ? [0, hand.w] : [hand.w, 0], ammo: seen.hs == null ? '-' : seen.hs >> 4, rl: !!hand.rl }, vw, vh);
       ctx.drawImage(statusStrip, 0, CH - statusStrip.height * z, CW, statusStrip.height * z); text(`${o.n} 님의 화면`, CW / 2, CH - 106 * z, 19 * z, '#ffd166'); text(o.cr + ' CR', CW - (vw < 850 ? 10 : 28) * z, CH - 19 * z, 12 * z, '#9ff3de', 'right'); }
-  } else if (seen) text(`체력 ${seen.hp} · ${hand.knife ? '근접 무기' : WEAPONS[hand.w].name + (hand.rl ? ' 재장전' : seen.hs == null ? '' : ' ' + (seen.hs >> 4))}`, CW / 2, seeing() ? CH - 150 : 110, 17, '#dcf2ff');
+  } else if (seen) text(`체력 ${seen.hp} · ${hand.knife ? '근접 무기' : WEAPONS[hand.w].name + (hand.rl ? ' 재장전' : seen.hs == null ? '' : ' ' + (seen.hs >> 4))}`, CW / 2, seeing() ? CH - 150 : inBs() ? 192 : 110, 17, '#dcf2ff');
   document.body.classList.toggle('play', !ADMIN && !spec && !lobbyOpen);
-  if (!ADMIN && !lobbyOpen && !locked && !shopOn() && !pickMap && !plan && alive && !TOUCH && S.ph !== 'over') { ctx.fillStyle = 'rgba(0,0,0,.6)'; const y=inGt()?104:S.qk?.k==='gg'?112:70;ctx.fillRect(CW/2-149,y,298,30);text('클릭하여 조준　 /　 ESC 메뉴 · 나가기',CW/2,y+20,13,'#d5f6f0'); }
+  if (!ADMIN && !lobbyOpen && !locked && !shopOn() && !pickMap && !plan && alive && !TOUCH && S.ph !== 'over') { ctx.fillStyle = 'rgba(0,0,0,.6)'; const y=inGt()||inBs()?104:S.qk?.k==='gg'?112:70;ctx.fillRect(CW/2-149,y,298,30);text('클릭하여 조준　 /　 ESC 메뉴 · 나가기',CW/2,y+20,13,'#d5f6f0'); }
   if (S.pz) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, CH / 2 - 60, CW, 90); text('일시정지', CW / 2, CH / 2, 44, '#ffd166'); }
-  if (S.ph === 'prep' && !seeing() && !plan && !worldTurn()) { if (!shopOn()) text(`${S.qk ? MODES[S.qk.k][0] : role} 준비! ${tm}`, CW / 2, CH / 2 - 80, 44, '#ffd166'); if (S.qk) text(S.qk.k === 'dm' ? '5분 동안 더 많이 쓰러뜨린 팀이 이깁니다' : inGt() ? '10초 동안 흩어진 뒤 한 명이 거인이 됩니다. 총을 고르고 도망칠 준비를 하세요' : '처치할 때마다 총이 바뀝니다. 마지막 칼까지 먼저 처치하세요', CW / 2, CH / 2 - 16, 18, '#e8edf5', 'center', CW * .9); if (LV.op >= 0) text(`이번 라운드에 뚫린 벽: ${M.brkN[LV.op]}`, CW / 2, CH / 2 - 44, 18, '#7dffb0'); } worldHud(now, CW, CH); liveHud(now, CW, CH);
+  if (S.ph === 'prep' && !seeing() && !plan && !worldTurn()) { if (!shopOn()) text(`${S.qk ? modeOf()[0] : role} 준비! ${tm}`, CW / 2, CH / 2 - 80, 44, '#ffd166'); if (S.qk) text(S.qk.k === 'dm' ? '5분 동안 더 많이 쓰러뜨린 팀이 이깁니다' : inBs() ? '한 명이 끌고 나머지가 등을 쏘는 싸움입니다. 총을 고르고 누가 끌지 정하세요' : inGt() ? '10초 동안 흩어진 뒤 한 명이 거인이 됩니다. 총을 고르고 도망칠 준비를 하세요' : '처치할 때마다 총이 바뀝니다. 마지막 칼까지 먼저 처치하세요', CW / 2, CH / 2 - 16, 18, '#e8edf5', 'center', CW * .9); if (LV.op >= 0) text(`이번 라운드에 뚫린 벽: ${M.brkN[LV.op]}`, CW / 2, CH / 2 - 44, 18, '#7dffb0'); } worldHud(now, CW, CH); liveHud(now, CW, CH);
   if (S.msg !== msgWas) { msgWas = S.msg; msgT = now; }
   if (!finNow?.apex && (my?.al || others.has(watch))) for (const t of [FIN_CUT, finLife * 1000]) { const a = 1 - Math.abs(now - finT - t) / 170; if (a > 0) { ctx.fillStyle = `rgba(4,12,20,${a})`; ctx.fillRect(0, 0, CW, CH); } } // 보던 눈과 마무리 장면을 오갈 때 잠깐 어두워진다
   const stay = finNow && !finNow.apex ? Math.max(0, Math.min(1, (1500 - now + msgT) / 300)) : featNow ? Math.max(0, 1 - (now - featNow.t) / 200) : 1; // 마무리나 에이스가 피어나면 알림 띠가 비켜 준다

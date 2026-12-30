@@ -94,7 +94,7 @@ use(MAPS1);
     step(s, h, {}, [{ t: 'pick', team: 0, char: 'bolt' }], t); assert.strictEqual(step(s, h, {}, [{ t: 'mode', k: 'wd' }], t).wd, undefined, '대기방은 원래 모습'); step(s, h, {}, [{ t: 'start', map: 'depot' }], t);
     assert.deepStrictEqual([s.md, s.qk, s.ph, s.pl[h].w, s.pl[h].cr], ['wd', null, 'prep', 'pistol', sb.START_CR]); const seen = [s.wd]; assert.strictEqual(step(s, h, {}, [], t).wd, s.wd);
     for (let i = 0; i < 29; i++) { sb.startRound(s, t); seen.push(s.wd); } for (let i = 0; i < 30; i += 3) assert.strictEqual(seen.slice(i, i + 3).sort().join(''), '123', seen.join('')); seen.forEach((w, i) => assert(w !== seen[i - 1], seen.join('')));
-    for (const f of ['cup', 'mm', 'war']) { const r = Object.assign(newRoom(), { md: 'wd', wd: 2, [f]: {} }); sb.nextWorld(r); assert.strictEqual(r.wd, 0, f); } const r = newRoom(); sb.nextWorld(r); assert.strictEqual(r.wd, 0, '보통 방'); }
+    for (const f of ['cup', 'mm', 'war', 'raid']) { const r = Object.assign(newRoom(), { md: 'wd', wd: 2, [f]: {} }); sb.nextWorld(r); assert.strictEqual(r.wd, 0, f); } const r = newRoom(); sb.nextWorld(r); assert.strictEqual(r.wd, 0, '보통 방'); }
   use(MAPS); QK.MS = 1e5; // 봇끼리: 모든 맵에서 두 모드가 끝까지 간다 (난전은 줄여서)
   for (const map of Object.keys(MAPS)) for (const k of ['dm', 'gg', 'gt']) {
     const s = sb.liveRoom(); let t = 1000, max = 0, n = 0, near = 0, born = 0, seenBy = 0; step(s, '', K, [0, 0, 0, 1, 1, 1].map(team => ({ t: 'bot', team })).concat({ t: 'mode', k }, { t: 'start', map }), t); const was = {};
@@ -103,6 +103,31 @@ use(MAPS1);
     assert.strictEqual(s.ph, 'over', map + ' ' + k); assert(born > 3, map + ' ' + k + ' 처치가 너무 적음 ' + born); assert(near <= Math.max(2, born * 0.05), map + ' 적 옆에서 태어남 ' + near + '/' + born);
     console.log('빠른 모드 봇 경기(' + map + ', ' + k + '):', String(s.sc), '이긴 팀', s.win, '걸린 시간(초)', Math.round((t - 1000) / 1000), '태어남', born, '가까이', near, '적에게 보이는 자리', seenBy, '자리', sb.qkSpots(s).length, '가장 오래 걸린 한 번', max + 'ms'); }
   use(MAPS1); QK.MS = 3e5; console.log('빠른 모드 점검 통과');
+}
+{ // 클랜 보스전: 혼자서는 시작도 못 하고, 등을 쏘고 발판을 함께 밟고 서로 구해야 깬다
+  const { BS, newRoom, step } = sb, map0 = sb.GEO; use(MAPS); const A = MAPS.arena; for (const [x, y] of sb.BS_PADS) assert(!sb.inWall({ map: 'arena', br: [] }, A.W / 2 + x, A.H / 2 + y, 30, 0), '발판이 벽 속에 있다 ' + [x, y]);
+  const open = (n, same) => { const s = newRoom(); s.free = true; s.raid = { no: 7, n: '가나다' }; let t = 1e6; const ids = []; for (let i = 0; i < n; i++) { const id = step(s, '', {}, [{ t: 'join', name: 'P' + i }, { t: 'acct', dev: same ? 'd' : 'd' + i }], t).id; ids.push(id); s.pl[id].cl = 7; s.pl[id].acct = same ? 'a' : 'a' + i; step(s, id, {}, [{ t: 'pick', team: 0, char: ['bolt', 'arc', 'haze', 'iron', 'sona'][i % 5] }, { t: 'ok', on: 1 }], t); }
+    const r = { s, ids, P: ids.map(i => s.pl[i]), get t() { return t; }, go(ms, evs = [], who = 0) { let o; for (const end = t + ms; t < end;) { t += 100; for (const i of ids) if (s.pl[i]) { const v = step(s, i, {}, evs.length && i === ids[who] ? evs : [], t); if (i === ids[0]) o = v; } evs = []; } return o; } }; r.go(100, [{ t: 'start' }]); return r; };
+  assert.strictEqual(open(1).s.ph, 'lobby', '혼자서는 시작할 수 없다'); assert.strictEqual(open(2, 1).s.ph, 'lobby', '한 사람이 창 둘로 채울 수 없다');
+  { const r = open(2), x = step(r.s, '', {}, [{ t: 'join', name: '남' }, { t: 'pick', team: 0, char: 'bolt' }], r.t).id; assert(r.s.ph === 'prep' && !(r.s.pl[x].t === 0 && r.s.pl[x].al), '다른 클랜 사람은 못 낀다'); }
+  const start = n => { const r = open(n), { s } = r; assert.strictEqual(s.ph, 'prep'); let i = 0; while (s.ph !== 'live' && i++ < 600) r.go(100); assert.strictEqual(s.ph, 'live'); const Q = s.qk, b = s.pl[Q.id]; r.Q = Q; r.b = b; Q.busy = 1e15; for (const k in Q.cd) Q.cd[k] = 1e15; for (const p of r.P) p.seen = 1e15;
+    r.put = (p, x, y) => Object.assign(p, { x, y, z: 0, gz: 0, mb: null }); r.far = () => r.P.forEach((p, i) => r.put(p, b.x + (i - 1) * 60, b.y - 300)); r.far(); return r; };
+  const r = start(3), { s, Q, b, P, ids } = r; assert.deepStrictEqual([Object.values(s.pl).filter(p => p.t === 1).length, b.mon, Q.n, b.hp], [1, 3, 3, Q.mx]);
+  { const h = b.hp; sb.hurt(s, P[0], b, 100, 'rifle', 'body', r.t); assert.strictEqual(h - b.hp, 35, '앞은 단단하다'); sb.hurt(s, P[0], b, 100, 'rifle', 'head', r.t); assert.strictEqual(h - b.hp, 135, '등은 그대로 다 받는다'); assert.strictEqual(Q.dm[ids[0]], 135); }
+  sb.hurt(s, P[0], b, 1e6, 'rifle', 'head', r.t); assert.strictEqual(b.hp, Math.ceil(Q.mx * BS.CUT[0]), '보호막이 켜지는 체력 밑으로 한 번에 못 내린다');
+  let o = r.go(200); assert(Q.sh && o.qk.pd[0].length === 3, '세 명이면 발판 셋'); { const h = b.hp; sb.hurt(s, P[0], b, 500, 'rifle', 'head', r.t); assert.strictEqual(b.hp, h, '보호막 중에는 안 아프다'); }
+  const calm = () => { for (const k in s.pl) if (s.pl[k].mon === 2) s.pl[k].al = false; }, pads = n => P.forEach((p, i) => i < n && r.put(p, ...Q.sh.ps[i]));
+  pads(2); r.put(P[2], b.x, b.y - 200); calm(); r.go(3500); assert(Q.sh && !Q.sh.p, '한 발판이라도 비면 안 풀린다'); pads(3); P[1].sk = [0, 0, 0]; r.go(BS.HOLD + 300); assert(!Q.sh && Q.st === 2 && Q.free > r.t && P[1].sk.every(Boolean), '함께 밟으면 깨지고 스킬이 찬다');
+  { const h = b.hp; sb.hurt(s, P[0], b, 100, 'rifle', 'body', r.t); assert.strictEqual(h - b.hp, 100, '힘이 빠지면 앞도 아프다'); } r.go(BS.STUN); Q.busy = 1e15; for (const k in Q.cd) Q.cd[k] = 1e15; r.far();
+  P.forEach(p => { p.hp = 100; p.ar = 0; p.safe = 0; }); Q.mk = { id: ids[0], at: r.t + 100 }; r.go(200); { const all = Math.round((70 + 75) / 3); assert.deepStrictEqual(P.map(p => p.hp), [100 - all, 100 - all, 100 - all], '함께 막으면 나눠 맞는다'); }
+  P.forEach(p => p.hp = 100); r.put(P[0], b.x + 400, b.y); Q.mk = { id: ids[0], at: r.t + 100 }; r.go(200); assert(!P[0].al && P[0].down, '혼자 막으면 쓰러진다'); assert.strictEqual(P[1].hp, 100);
+  r.put(P[1], P[0].x + 40, P[0].y); o = r.go(1000); assert(!P[0].al && o.qk.dn[0][3] > 0); r.go(BS.RISE); assert(P[0].al && P[0].hp >= 60 && P[0].rs, '동료가 옆에 있으면 일어난다');
+  r.far(); Q.gr = { id: ids[1], at: r.t + BS.GRAB_MS, hp: 200, mx: 200 }; r.go(200); assert(P[1].root > r.t && P[1].jammed > r.t, '붙잡히면 움직이지도 쏘지도 못한다'); sb.hurt(s, P[1], b, 300, 'rifle', 'head', r.t); assert.strictEqual(Q.gr.hp, 200, '스스로는 못 푼다'); sb.hurt(s, P[0], b, 300, 'rifle', 'head', r.t); r.go(200); assert(!Q.gr && P[1].al, '동료가 구한다');
+  b.hp = Math.ceil(Q.mx * BS.CUT[1]); r.go(200); assert(Q.sh); Q.sh.at = r.t + 100; P.forEach(p => { p.hp = 100; p.ar = p.safe = 0; }); r.go(200); assert(P.every(p => p.hp === 50) && Q.sh, '발판을 못 밟으면 모두 다친다'); calm(); pads(3); r.go(BS.HOLD + 300); assert.strictEqual(Q.st, 3); assert.strictEqual(sb.raidOf(s), null);
+  P.forEach((p, i) => sb.hurt(s, p, b, i < 2 ? 100 : 1e6, 'rifle', 'head', r.t)); r.go(200); assert(s.ph === 'end' && !Q.w); { let i = 0; while (s.ph === 'end' && i++ < 300) r.go(100); } assert(s.ph === 'over' && s.win === 0 && /가나다 클랜/.test(s.msg)); { const w = sb.raidOf(s); assert(w.no === 7 && w.n === 3 && w.ms > 0 && w.ids.length === 3); }
+  r.go(16000); assert(s.ph === 'lobby' && s.qk === null && Object.keys(s.pl).length === 3 && s.raid, '끝나면 거신이 사라지고 같은 방에서 다시 도전한다');
+  for (const how of ['down', 'time', 'left']) { const r = start(2); if (how === 'down') r.P.forEach(p => { p.safe = p.ar = 0; sb.hurt(r.s, r.b, p, 500, 'claw', 'body', r.t); }); if (how === 'time') r.s.end = r.t; if (how === 'left') { step(r.s, r.ids[1], {}, [{ t: 'bye' }], r.t); delete r.s.pl[r.ids[1]]; } r.go(200); assert(r.s.ph === 'end' && r.Q.w === 1, how); r.go(9000); assert(r.s.msg === '도전 실패' && !sb.raidOf(r.s), how + ' ' + r.s.msg); }
+  for (const [n, v] of [['BSHARE', BS.SHARE], ['BPAD', BS.PAD]]) assert.strictEqual(+new RegExp(n + ' = (\\d+)').exec(html)[1], v, '화면의 ' + n + '가 규칙과 다르다'); assert(html.includes(`BSN = '${sb.BS_NAME}'`)); use(map0); console.log('클랜 보스전 점검 통과');
 }
 { // 화면 코드가 통째로 읽히는가: 같은 이름을 두 번 선언하면 게임이 아예 안 켜진다
   const m = html.indexOf('<script type="module">') + 22, r = require('child_process').spawnSync(process.execPath, ['--input-type=module', '--check', '-'], { input: html.slice(m, html.indexOf('</script>', m)), encoding: 'utf8' });
@@ -274,7 +299,7 @@ use(MAPS1);
     p[A].kitCD = []; go(r, A, T0 + 1200, [{ t: 'use', k: 2 }]); assert.deepStrictEqual([p[A].x, p[A].y, r.tools.length], [X + 60, Y, 0]); assert.strictEqual(ev(r, 'dash').length, 1); }
   { // 단 X: 1초 뒤 긋고 1.5초에 꽂는다. 꽂기 전에 쓰러뜨리면 아무도 안 베이고, 선을 벗어나도 안 베인다
     const set = () => { const r = room(); return { r, p: r.pl, A: r.add(0, X, Y, 0, 'dan'), B: r.add(1, X + 300, Y + 20), M: r.add(0, X + 200, Y), F: r.add(1, X + 300, Y + 40) }; };
-    let { r, p, A, B, M, F } = set(); go(r, A, T0, [{ t: 'ult' }]); const L = r.tools[0].r; assert(L >= 480 && L <= 500 && p[A].u === 0 && p[A].x === X, L); go(r, A, T0 + 900); assert.strictEqual(p[A].x, X); go(r, A, T0 + 1010); assert(p[A].x === X + L && p[B].hp === 100); p[B].ar = 50; p[B].arm = T0 + 9e4; go(r, A, T0 + 1510); assert.deepStrictEqual([A, B, M, F].map(k => p[k].al), [true, false, false, true], '방탄복에 피해 절반이어도 한 번에 쓰러진다'); assert.deepStrictEqual([...ev(r, 'sheath')[0].v.slice(5)], [B, M]);
+    let { r, p, A, B, M, F } = set(); go(r, A, T0, [{ t: 'ult' }]); const L = r.tools[0].r; assert(L >= 1150 && L <= 1200 && p[A].u === 0 && p[A].x === X, L); go(r, A, T0 + 900); assert.strictEqual(p[A].x, X); go(r, A, T0 + 1010); assert(p[A].x === X + L && p[B].hp === 100); p[B].ar = 50; p[B].arm = T0 + 9e4; go(r, A, T0 + 1510); assert.deepStrictEqual([A, B, M, F].map(k => p[k].al), [true, false, false, true], '방탄복에 피해 절반이어도 한 번에 쓰러진다'); assert.deepStrictEqual([...ev(r, 'sheath')[0].v.slice(5)], [B, M]);
     ({ r, p, A, B, M, F } = set()); go(r, A, T0, [{ t: 'ult' }]); go(r, A, T0 + 1010); sb.hurt(r, p[F], p[A], 200, 'rifle', 'body', T0 + 1200); go(r, B, T0 + 1510); assert.strictEqual(p[B].hp, 100);
     ({ r, p, A, B, M, F } = set()); r.br.push({ id: 1, team: 1, hp: 99, r: [X + 30, Y - 50, 18, 100], end: T0 + 9e4 }); go(r, A, T0, [{ t: 'ult' }]); assert.strictEqual(p[A].u, 4, '바로 앞이 막혔으면 닳지 않는다'); }
   { // 그믐 Q: 1초 뒤 겨눈 우리 편의 등 뒤로. 우리 편이 쓰러지면 끊긴다
@@ -1618,7 +1643,7 @@ console.log('규칙 점검 통과');
     const cs = {}, all = Object.values(CARDS).filter(c => c.cost).length; for (let i = 0; i < all; i++) { const k = draw(none, cs, rnd); assert(k && !cs['c' + k] && CARDS[k].cost, '가진 배너가 또 나옴'); cs['c' + k] = 1; } assert.strictEqual(draw(none, cs, rnd), 0);
     assert(![...Array(500)].some(() => draw({ ...none, pt: () => 300 }, {}, rnd) > 100), '숙련도로 이미 얻은 캐릭터 배너는 나오지 않는다'); }
   const s = sb.newRoom(), K = { key: sb.ADMIN_KEY }, a = sb.step(s, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }, { t: 'skin', eq: {}, cd: 17, tt: 'x' }], 0).id; sb.LINE = 5000; sb.step(s, '', K, [{ t: 'bot', team: 1 }, { t: 'start', map: 'depot' }], 0);
-  assert.strictEqual(s.end, 17000); s.rd = 1; sb.startRound(s, 0); assert.strictEqual(s.end, 12000); sb.LINE = 0;
+  assert.strictEqual(s.end, 17000); s.rd = 1; sb.startRound(s, 0); assert.strictEqual(s.end, 9000); sb.LINE = 0;
   const out = sb.step(s, a, {}, [], 1), me = out.pl.find(q => q[0] === a), bot = out.pl.find(q => q[0] !== a); assert.deepStrictEqual([me[21], me[22], bot[21], out.kb], [17, 1, -1, null].map(v => v));
   s.ph = 'live'; s.end = 1e6; sb.hurt(s, s.pl[bot[0]], s.pl[a], 500, 'rifle', 'body', 2); assert.strictEqual(sb.step(s, a, {}, [], 2).kb, bot[0]); sb.startRound(s, 3); assert.strictEqual(sb.step(s, a, {}, [], 3).kb, null);
   console.log('프로필 카드 점검 통과');
@@ -1913,7 +1938,7 @@ console.log('규칙 점검 통과');
 })().catch(e => { console.error(e); process.exit(1); });
 (async () => { // 친구와 클랜. 저장소는 메모리로 바꾸고, TEST_DATABASE_URL이 있으면 실제 Postgres로도 똑같이 본다
   const memory = () => {
-    const P = new Map(), F = [], C = new Map(), W = [], K = [], G = [], B = {}; let n = 0, at = 0; const swap = (id, was, b) => JSON.stringify(B[id]) === JSON.stringify(was) && !!(B[id] = structuredClone(b)); const link = (a, b) => F.find(f => f.a === a && f.b === b || f.a === b && f.b === a), copy = p => p && { ...p };
+    const P = new Map(), F = [], C = new Map(), W = [], R = [], K = [], G = [], B = {}; let n = 0, at = 0; const swap = (id, was, b) => JSON.stringify(B[id]) === JSON.stringify(was) && !!(B[id] = structuredClone(b)); const link = (a, b) => F.find(f => f.a === a && f.b === b || f.a === b && f.b === a), copy = p => p && { ...p };
     return {
       prof: async id => copy(P.get(id)), byCode: async c => copy([...P.values()].find(p => p.code === c)), addProf: async (id, code, nm) => { P.set(id, { id, code, nm, clan: null, ask: null, at: 0 }); },
       bagOf: async (id, b) => { B[id] = b; }, byId: async id => ({ bag: structuredClone(B[id]) }), giftsTo: async id => G.filter(g => g.b === id && !g.st).map(g => ({ ...g })), giftDay: async (a, b, day) => ({ gave: G.filter(g => g.day === day && g.a === a).length, took: G.filter(g => g.day === day && g.b === b).length }),
@@ -1927,6 +1952,8 @@ console.log('규칙 점검 통과');
       addWeek: async (no, wk, id, r) => { let o = K.find(o => o.no === no && o.wk === wk && o.id === id); if (!o) K.push(o = { no, wk, id, g: 0, w: 0, k: 0, got: 0 }); for (const k of 'gwk') o[k] += r[k]; },
       week: async (no, wk, id) => { const of = K.filter(o => o.no === no && o.wk === wk), sum = k => of.reduce((a, o) => a + o[k], 0); return { w: sum('w'), k: sum('k'), mine: of.find(o => o.id === id)?.g || 0 }; },
       got: async (wk, id) => K.filter(o => o.wk === wk && o.id === id).reduce((a, o) => a | o.got, 0), take: async (no, wk, id, bit) => { K.find(o => o.no === no && o.wk === wk && o.id === id).got |= bit; },
+      addRaid: async (no, n, ms, ids) => { R.push({ no, n, ms, ids }); }, raidTop: async () => [...C.values()].map(c => { const o = R.filter(r => r.no === c.no); return { ...c, w: o.length, ms: Math.min(...o.map(r => r.ms)) }; }).filter(c => c.w).sort((a, b) => b.w - a.w || a.ms - b.ms),
+      raidMen: async no => [...P.values()].filter(p => p.clan === no).map(p => ({ code: p.code, nm: p.nm, w: R.filter(r => r.no === no && r.ids.includes(p.id)).length })).filter(p => p.w).sort((a, b) => b.w - a.w || (a.nm < b.nm ? -1 : 1)),
       addWar: async (a, b, win, pts) => { W.unshift({ a: a.no, b: b.no, an: a.nm, bn: b.nm, win, pts, at: new Date() }); }, warsOf: async no => W.filter(o => o.a === no || o.b === no),
       setLead: async (no, id) => { C.get(no).lead = id; }, delClan: async no => { C.delete(no); for (const p of P.values()) if (p.ask === no) p.ask = null; },
       members: async no => [...P.values()].filter(p => p.clan === no).sort((a, b) => a.at - b.at), asks: async no => [...P.values()].filter(p => p.ask === no),
@@ -1934,8 +1961,8 @@ console.log('규칙 점검 통과');
   };
   const { social, socialStore, TABLES } = require('./social'), refuse = (code, msg) => Object.assign(new Error(msg), { code, msg });
   const run = async (store, name) => {
-    const at = new Map(), tags = new Map(), wars = new Set(), pokes = [], ids = ['kim01', 'lee02', 'park3', 'choi4'];
-    const api = social(store, async tok => ids.includes(tok) ? tok : null, { all: () => at, at: (room, pid) => [...at].find(([, w]) => w.room === room && w.pid === pid)?.[0], tag: (id, c) => tags.set(id, c ? c.tag : ''), war: no => wars.has(no) ? 'p-7777' : null, open: (a, b) => { wars.add(a.no).add(b.no); return 'p-7777'; }, poke: id => pokes.push(id) }, refuse, { change: async (id, f, put) => { const was = (await store.byId(id)).bag, b = structuredClone(was); if (f(b) !== false && !await put(id, was, b)) throw Error('겹침'); return b; }, full: async (id, b) => b });
+    const at = new Map(), tags = new Map(), wars = new Set(), raids = new Map(), pokes = [], ids = ['kim01', 'lee02', 'park3', 'choi4'];
+    const api = social(store, async tok => ids.includes(tok) ? tok : null, { all: () => at, at: (room, pid) => [...at].find(([, w]) => w.room === room && w.pid === pid)?.[0], tag: (id, c) => tags.set(id, c ? c.tag : ''), war: no => wars.has(no) ? 'p-7777' : null, open: (a, b) => { wars.add(a.no).add(b.no); return 'p-7777'; }, raid: no => raids.get(no) || null, openRaid: c => { raids.set(c.no, 'p-8888'); return 'p-8888'; }, poke: id => pokes.push(id) }, refuse, { change: async (id, f, put) => { const was = (await store.byId(id)).bag, b = structuredClone(was); if (f(b) !== false && !await put(id, was, b)) throw Error('겹침'); return b; }, full: async (id, b) => b });
     let played = 9; store.stats = async () => [{ g: 4 }, { g: played - 4 }];
     const go = (tok, act, d) => api.social({ tok, act, ...d }), no = (p, code = 400) => assert.rejects(p, e => e.code === code && !!e.msg);
     await no(go('x'), 401); await no(go('kim01', 'constructor'));
@@ -1971,11 +1998,15 @@ console.log('규칙 점검 통과');
     c = (await go('park3')).clan; assert.deepStrictEqual([c.rt, c.l, c.rank, c.xp, c.log[0].win], [984, 1, 2, 50, false]);
     assert.strictEqual((await go('kim01', 'claim', { i: 1 })).core, 100); await no(go('kim01', 'claim', { i: 1 })); await no(go('kim01', 'claim', { i: 0 })); await no(go('kim01', 'claim', { i: '__proto__' })); await no(go('lee02', 'claim', { i: 1 }));
     await fight([2, 2], 1); assert.strictEqual((await go('kim01')).clan.rt, 999); await fight([3, 3], 0); c = (await go('kim01')).clan; assert.deepStrictEqual([c.rt, c.log[0].pts, c.log.length], [999, 0, 3], '같은 상대와는 하루 두 번까지만 점수가 걸린다');
+    // 클랜 보스전: 클랜 사람 누구나 열고, 열려 있으면 같은 방으로 간다. 순위는 깬 횟수, 같으면 빠른 시간
+    await no(go('choi4', 'raid')); assert.strictEqual((await go('lee02', 'raid')).go, 'p-8888'); assert.strictEqual((await go('kim01', 'raid')).go, 'p-8888'); { const k = await go('kim01'); assert.strictEqual(k.clan.raid, 'p-8888'); assert(k.inv.some(v => v.raid && v.room === 'p-8888')); }
+    await api.addRaid({ no: sky, n: 2, ms: 90000, ids: ['park3', 'choi4'] }); await api.addRaid({ no: kim, n: 2, ms: 200000, ids: ['kim01', 'lee02'] }); assert.deepStrictEqual((await go('kim01', 'raids')).raids.map(o => [o.tag, o.w, o.ms]), [['SKY', 1, 90000], ['BG', 1, 200000]], '횟수가 같으면 빠른 쪽이 위');
+    await api.addRaid({ no: kim, n: 2, ms: 150000, ids: ['kim01'] }); { const r = await go('kim01', 'raids'); assert.deepStrictEqual(r.raids.map(o => [o.tag, o.w, o.ms]), [['BG', 2, 150000], ['SKY', 1, 90000]]); assert.deepStrictEqual(r.men.map(o => o.w), [2, 1]); assert(!ids.some(id => JSON.stringify(r).includes(id)), '로그인 아이디가 새어 나감'); }
     await go('park3', 'leave'); wars.clear();
     await go('kim01', 'leave'); assert((await go('lee02')).clan.lead, '클랜장이 나가면 다음 사람이 잇는다'); await go('choi4', 'join', { no: clans[0].no }); await go('lee02', 'leave');
     assert.strictEqual((await go('lee02', 'find', { q: '' })).clans.length, 0); assert.strictEqual((await go('choi4')).ask, null);
     { // 스킨 선물: 친구에게만, 하루 한 번, 코어는 한 번만 빠지고 스킨은 한 번만 생긴다. 그사이 얻은 스킨이면 보낸 사람이 돌려받는다
-      const s2 = require('./social').social(store, async t => t, { all: () => new Map(), war: () => null, poke() {} }, refuse, { change: async (id, f, put) => { const was = (await store.byId(id)).bag, b = structuredClone(was); if (f(b) !== false && !await put(id, was, b)) throw Error('겹침'); return b; }, full: async (id, b) => b });
+      const s2 = require('./social').social(store, async t => t, { all: () => new Map(), war: () => null, raid: () => null, poke() {} }, refuse, { change: async (id, f, put) => { const was = (await store.byId(id)).bag, b = structuredClone(was); if (f(b) !== false && !await put(id, was, b)) throw Error('겹침'); return b; }, full: async (id, b) => b });
       const go = (tok, act, d) => s2.social({ tok, act, ...d }), bag = async id => (await store.byId(id)).bag, make = async (id, c, own = {}) => { await store.bagOf(id, { c, own }); return (await go(id)).code; };
       const A = await make('gift1', 3000), B = await make('gift2', 0, { '1rifle': 1 }), C = await make('gift3', 100), g = { code: B, k: 6, w: 'rifle' };
       played = 10; await no(go('gift1', 'give', g)); for (const id of ['gift1', 'gift3']) { await go(id, 'ask', { code: B }); await go('gift2', 'yes', { code: id === 'gift1' ? A : C }); }

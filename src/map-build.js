@@ -211,9 +211,9 @@ function cutMap(o) {
   }
   for (const [m, { was, at, uv, cl }] of all) { const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', at, 3], ['color', cl, 3], ['uv', uv, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); const bits = new THREE.Mesh(g, m.material); bits.renderOrder = m.renderOrder; bits.visible = at.length > 0; m.add(bits); cutNow.push([m, was, bits]); }
 }
-function buildMap(id) { if (world) setWorld(0); // 바뀐 세상에서는 원래 모습으로 되돌린 뒤에 짓는다
- 
-  curMap = id; M = MAPS[id]; WALLH = M.wallH || 100; ({ W, H, walls: WALLS, sites: SITES } = M); if (LAB) SITES = []; BOXES = M.boxes; cutNow = []; // 연습장에는 거점이 없다
+function buildMap(id) {
+  if (world) setWorld(0); // 바뀐 세상에서는 원래 모습으로 되돌린 뒤에 짓는다
+  curMap = id; M = MAPS[id]; WALLH = M.wallH || 100; ({ W, H, walls: WALLS, sites: SITES } = M); if (LAB || id === 'arena') SITES = []; BOXES = M.boxes; cutNow = []; // 연습장과 보스전 경기장에는 거점이 없다
   mapGroup.traverse(o => { if(o.isInstancedMesh)o.dispose(); if (o.geometry && ![gableGeo, unitBox, pipeGeo, acGeo, lampGeo, fanGeo].includes(o.geometry)) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if ([pipeM, acM, lampM, fanM].includes(m)) continue; if (m.map && !Object.values(decalTex).includes(m.map)) m.map.dispose(); m.lightMap?.dispose(); m.dispose(); } }); mapGroup.clear(); mapGroup.userData = {};
   const hi = GFX === 'high', th = THEME[id], put = (geo, material, x, y, z, shade = true) => { const m = new THREE.Mesh(geo, material); m.position.set(x, y, z); m.castShadow = m.receiveShadow = shade; mapGroup.add(m); return m; };
   const hash = i => { const v = Math.sin(i * 127.1 + id.length * 311.7) * 43758.5453; return v - Math.floor(v); }; // 0~1, 같은 맵에서는 늘 같은 값

@@ -224,7 +224,7 @@ function worldPost(now, still) {
       gl_FragColor = vec4( c.rgb, a ); }` }); wipeScene = fullQuad(wipeMat); }
   const u = wipeMat.uniforms, auto = renderer.autoClear; u.map.value = worldWas.t; u.k.value = t / 1.5; u.kind.value = world || 1; u.asp.value = renderer.domElement.width / renderer.domElement.height; renderer.autoClear = false; renderer.render(wipeScene, camera); renderer.autoClear = auto;
 }
-const worldTurn = () => !!(S?.wd && S.ph === 'prep' && (performance.now() < lineEnd || performance.now() - worldAt < 2300 || !world)); // 바뀌는 동안에는 상점을 열지 않는다
+const worldTurn = () => !!(S?.wd && S.ph === 'prep' && (performance.now() < lineEnd || performance.now() - worldAt < 1800 || !world)); // 바뀌는 동안에는 상점을 열지 않는다
 function worldHud(now, CW, CH) { // 바뀐 세상의 이름
   if (!world) return; const w = WORLDS[world], t = (now - worldAt) / 1000; if (t < .35 || t > 2.6) return;
   const k = Math.min(1, (t - .35) / .22), a = Math.min(1, k, (2.6 - t) / .35), y = CH * .4, s = Math.min(76, CW * .1) * (1 + .5 * (1 - k) ** 2); ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(5,14,24,.74)'; ctx.fillRect(0, y - s * 1.05, CW, s * 1.95); text('이번 판은', CW / 2, y - s * .62, 18, '#dfe9ff'); text(w.n, CW / 2, y + s * .28, Math.round(s), w.c); text(w.d, CW / 2, y + s * .68, 18, '#dfe9ff', 'center', CW - 30); ctx.restore();

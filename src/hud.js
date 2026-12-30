@@ -152,8 +152,8 @@ function miniMap(ctx, ms, now, alive, at) { // 지도 하나: 경기 화면의 �
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * 55, y + Math.sin(a) * 55); ctx.stroke();
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
   };
-  for (const [id, q] of others) if (q.vis) { dot(q.x, q.y, q.a, COL[hue(maskLook(id, q)?.t ?? q.t)], q.mon === 1 ? 46 : 26); if (M.boxes && !M.same(q.z, me.z)) { const u = q.z > me.z ? -1 : 1; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(q.x - 34, q.y + u * 40); ctx.lineTo(q.x + 34, q.y + u * 40); ctx.lineTo(q.x, q.y + u * 88); ctx.fill(); } } // 다른 층에 있으면 위아래 화살표
-  if (!S.qk) for (const site of SITES) paintText(ctx, site.n, site.x + site.w / 2, site.y + site.h / 2 + 5 / ms, 14 / ms, '#ffe19c');
+  for (const [id, q] of others) if (q.vis) { dot(q.x, q.y, q.a, COL[hue(maskLook(id, q)?.t ?? q.t)], isBig(q) ? 46 : 26); if (M.boxes && !M.same(q.z, me.z)) { const u = q.z > me.z ? -1 : 1; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(q.x - 34, q.y + u * 40); ctx.lineTo(q.x + 34, q.y + u * 40); ctx.lineTo(q.x, q.y + u * 88); ctx.fill(); } } // 다른 층에 있으면 위아래 화살표
+  bossMap(ms); if (!S.qk) for (const site of SITES) paintText(ctx, site.n, site.x + site.w / 2, site.y + site.h / 2 + 5 / ms, 14 / ms, '#ffe19c');
   if (others.has(at)) { const q = others.get(at); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 16; ctx.beginPath(); ctx.arc(q.x, q.y, 52, 0, 7); ctx.stroke(); } // 지금 비추는 선수
   if(alive){
     ctx.translate(me.x,me.y);ctx.rotate(yaw);
