@@ -1,11 +1,11 @@
 // ---- 친구와 클랜: 서버의 social.js와 짝. 할 일을 보내면 지금 상태 전체(soc)가 돌아와 다시 그린다. 이름은 다른 사람이 적은 글이라 textContent로만 넣는다 ----
-let soc = null, socN = null, socKey = '', found = null, hereKey = '', callEnd = 0;
+let soc = null, socN = null, socKey = '', found = null, raids = null, hereKey = '', callEnd = 0;
 const mineRoom = () => !local && /^p-\d{3,4}$/.test(room), socOpen = () => lobbyPanel.dataset.view === 'social';
 async function social(act, d) { // act가 없으면 조용히 새로 받기만 한다
   const a = acct; if (!a) return null;
   try {
     const r = await api('social', { tok: a.tok, name: $('name').value, act, ...d }); if (acct !== a) return null; if (r.bag) { gotBag(r.bag); delete r.bag; }
-    if (act === 'find') return r; const was = soc?.clan; soc = r; socUI(); if (was && r.clan?.no === was.no && r.clan.rt !== was.rt) call1(`${r.clan.rt > was.rt ? '클랜전 승리!' : '클랜전 패배.'} 클랜 점수 ${was.rt} → ${r.clan.rt}`); if (was && r.clan?.no === was.no && r.clan.lv > was.lv) socSay(`클랜 레벨이 ${r.clan.lv}(으)로 올랐습니다!`); if (r.msg) socSay(r.msg); return r;
+    if (act === 'find' || act === 'raids') return r; const was = soc?.clan; soc = r; socUI(); if (was && r.clan?.no === was.no && r.clan.rt !== was.rt) call1(`${r.clan.rt > was.rt ? '클랜전 승리!' : '클랜전 패배.'} 클랜 점수 ${was.rt} → ${r.clan.rt}`); if (was && r.clan?.no === was.no && r.clan.lv > was.lv) socSay(`클랜 레벨이 ${r.clan.lv}(으)로 올랐습니다!`); if (r.msg) socSay(r.msg); return r;
   } catch (e) { if (act && acct === a) { if (e.code === 401) signOut(e.message); else socSay(e.code ? e.message : '서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.'); } return null; }
 }
 function socSay(t) { if (socOpen()) $('socP').textContent = t; else call1(t); }
@@ -34,14 +34,14 @@ let giftLater = 0; // 나중에를 누른 선물까지는 알림을 띄우지 �
 async function openGift(no) { if (pull || $('reveal').classList.contains('open')) return; const r = await social('open', { no }); if (r?.got) showOne(r.got); }
 function callUI() { // 초대 알림. 싸우는 중에는 대기실이 가려져 있어 보이지 않고, 끝나면 보인다
   if (callEnd && performance.now() < callEnd - 50) return; callEnd = 0;
-  const v = soc?.inv.filter(v => v.room !== room && (!v.war || soc.clan?.room === v.room)).pop(), g = soc?.gifts.find(g => g.no > giftLater); if (!v && !g) { $('call').hidden = true; return; }
+  const v = soc?.inv.filter(v => v.room !== room && (!v.war || soc.clan?.room === v.room) && (!v.raid || soc.clan?.raid === v.room)).pop(), g = soc?.gifts.find(g => g.no > giftLater); if (!v && !g) { $('call').hidden = true; return; }
   if (!v) return call1(`${g.nm} 님이 스킨을 선물했습니다.`, socBtn('열어 보기', () => openGift(g.no), 'go'), socBtn('나중에', () => { giftLater = soc.gifts.at(-1).no; callUI(); }));
-  const go = socBtn('들어가기', () => goRoom(v.room), 'go'), no = socBtn('닫기', () => social('seen')); call1(v.war ? `클랜전이 열렸습니다: ${v.nm}` : `${v.nm} 님이 대기방 ${v.room.slice(2)}(으)로 불렀습니다.`, go, no);
+  const go = socBtn('들어가기', () => goRoom(v.room), 'go'), no = socBtn('닫기', () => social('seen')); call1(v.war ? `클랜전이 열렸습니다: ${v.nm}` : v.raid ? `${v.nm} 님이 클랜 보스전을 열었습니다.` : `${v.nm} 님이 대기방 ${v.room.slice(2)}(으)로 불렀습니다.`, go, no);
 }
 function socUI() {
   $('socOut').hidden = !!acct; $('pals').style.display = acct && soc ? '' : 'none';
   $('socialBtn').lastChild.textContent = soc ? (soc.asks.length + soc.gifts.length + (soc.clan ? soc.clan.asks.length + soc.clan.from.length + soc.clan.goals.filter(g => soc.clan.mine && g.at >= g.to && !g.got).length : 0)) || '' : '';
-  const key = JSON.stringify([soc, found, room]); if (key === socKey) return; socKey = key; lastSig = ''; callUI(); $('socP').textContent = ''; if (!soc) return;
+  const key = JSON.stringify([soc, found, raids, room]); if (key === socKey) return; socKey = key; lastSig = ''; callUI(); $('socP').textContent = ''; if (!soc) return;
   const c = soc.clan, known = new Set([...soc.friends, ...soc.sent, ...soc.asks].map(o => o.code));
   $('socCode').textContent = soc.code; $('socNm').textContent = soc.nm; $('nmForm').style.display = soc.named ? 'none' : '';
   $('palList').replaceChildren(
@@ -57,8 +57,9 @@ function socUI() {
     const say = (t, cls) => { const e = document.createElement('small'); e.textContent = t; e.className = cls; return e; }, war = document.createElement('div'), wb = document.createElement('b'), tip = document.createElement('p'); war.className = 'slab war'; tip.className = 'none';
     slab.append(clanBar((c.xp - c.base) / ((c.next || c.xp + 1) - c.base)), say((c.rank ? `클랜 순위 ${c.rank}등 · ` : '') + `${c.rt}점 · 클랜전 ${c.w}승 ${c.l}패 · ` + (c.next ? `다음 레벨까지 ${c.next - c.xp}` : '가장 높은 레벨'), 'wide'));
     if (c.room) { wb.textContent = '클랜전이 열렸습니다'; war.append(wb, c.room === room ? socBtn('대기방으로', () => openView('room'), 'go') : socBtn('들어가기', () => goRoom(c.room), 'go')); }
+    const raid = document.createElement('div'), rb = document.createElement('b'); raid.className = 'slab war'; rb.style.flex = 1; rb.textContent = c.raid ? '클랜 보스전이 열려 있습니다' : '클랜 보스전 · ' + BSN; raid.append(rb, c.raid && c.raid === room ? socBtn('대기방으로', () => openView('room'), 'go') : socBtn(c.raid ? '들어가기' : '도전하기', async b => { b.disabled = true; const r = await social('raid'); b.disabled = false; if (r?.go) goRoom(r.go); }, 'go'), socBtn('순위 보기', () => $('raidList').scrollIntoView({ behavior: 'smooth' })), say('클랜 사람 두 명부터 다섯 명까지 함께 도전합니다. 혼자서는 깰 수 없습니다.', 'wide'));
     tip.textContent = '클랜장이 아래 순위에서 도전하고 상대 클랜장이 받으면 방이 열립니다. 인원이 모자란 쪽은 AI가 채우고, 양쪽 모두 2명 이상일 때 점수가 걸립니다. 같은 클랜과는 하루 두 번까지 점수가 오갑니다.';
-    $('clanBox').replaceChildren(slab, ...c.room ? [war] : [],
+    $('clanBox').replaceChildren(slab, raid, ...c.room ? [war] : [],
       ...headed('받은 도전', c.from.map(o => palRow(`[${o.tag}] ${o.nm}`, '클랜전을 하자고 합니다', 1, doBtn('받기', 'fight', { no: o.no }, 'go'), doBtn('거절', 'flee', { no: o.no })))),
       ...headed('보낸 도전', c.to.map(o => palRow(`[${o.tag}] ${o.nm}`, '답을 기다리는 중', 0, doBtn('거두기', 'flee', { no: o.no })))),
       ...headed('가입 신청', c.asks.map(o => palRow(o.nm, '들어오고 싶어 합니다', 0, doBtn('받기', 'take', { code: o.code }, 'go'), doBtn('거절', 'pass', { code: o.code })))),
@@ -67,11 +68,13 @@ function socUI() {
       ...headed('클랜 사람', c.members.sort(byOn).map(o => palRow(o.nm + (o.me ? ' (나)' : ''), (o.lead ? '클랜장 · ' : '') + ONS[o.on], o.on, ...o.me ? [] : [inviteBtn(o), socBtn('방 구경', () => openDen(o.code)), !known.has(o.code) && doBtn('친구 추가', 'ask', { code: o.code }), c.lead && sureBtn('클랜장 넘기기', 'lead', { code: o.code }), c.lead && sureBtn('내보내기', 'kick', { code: o.code })]))));
   } else if (soc.ask) { name.textContent = `[${soc.ask.tag}] ${soc.ask.nm}`; sub.textContent = '가입 신청을 보냈습니다'; slab.append(doBtn('거두기', 'unjoin')); $('clanBox').replaceChildren(slab); }
   else $('clanBox').textContent = '';
+  if (raids) $('raidList').replaceChildren(...headed('보스전 순위', raids.raids.map((o, i) => { const n = document.createElement('em'), d = palRow('', `${o.w}번 깸 · 가장 빠른 기록 ${clockOf(o.ms)}`, 0); d.querySelector('b').append(nameTag(o.tag, o.lv), o.nm); n.textContent = i + 1; d.prepend(n); if (c?.no === o.no) d.classList.add('we'); return d; }), '아직 보스를 깬 클랜이 없습니다. 첫 번째가 되어 보세요.'),
+    ...headed('우리 클랜에서 많이 깬 사람', raids.men.map((o, i) => { const n = document.createElement('em'), d = palRow(o.nm, `${o.w}번 깸`, 0); n.textContent = i + 1; d.prepend(n); if (o.code === soc.code) d.classList.add('we'); return d; })));
   if (found) $('findList').replaceChildren(...found.length ? found.map((o, i) => { const own = c?.no === o.no, n = document.createElement('em'), d = palRow('', `레벨 ${o.lv} · ${o.n}명 · ` + (o.w + o.l ? `${o.rt}점 · ${o.w}승 ${o.l}패` : '클랜전 전'), 0, !c ? doBtn('가입 신청', 'join', { no: o.no }) : c.lead && !own && !c.room && ![...c.to, ...c.from].some(x => x.no === o.no) && doBtn('클랜전 도전', 'duel', { no: o.no }, 'go'));
     d.querySelector('b').append(nameTag(o.tag, o.lv), o.nm); n.textContent = o.w + o.l ? o.rank : '-'; d.prepend(n); if (own) d.classList.add('we'); return d; }) : headed('', [], '찾는 클랜이 없습니다.').slice(1));
 }
 async function findClan() { const r = await social('find', { q: $('findIn').value }); if (r) { found = r.clans; socUI(); } }
-async function socShow() { $('socP').textContent = ''; socUI(); await social(); findClan(); }
+async function socShow() { $('socP').textContent = ''; socUI(); await social(); findClan(); const r = await social('raids'); if (r) { raids = r; socUI(); } }
 const socForm = (id, f) => { $(id).onsubmit = async e => { e.preventDefault(); const b = $(id).querySelector('button'); if (b.disabled) return; b.disabled = true; await f(); b.disabled = false; }; };
 socForm('palForm', async () => { const code = $('palIn').value.trim(); if (code && await social('ask', { code })) $('palIn').value = ''; });
 socForm('mkForm', async () => { if (await social('make', { nm: $('mkNm').value, tag: $('mkTag').value })) $('mkNm').value = $('mkTag').value = ''; });

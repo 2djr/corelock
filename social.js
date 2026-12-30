@@ -22,8 +22,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS clans_nm ON clans (lower(nm)); CREATE UNIQUE I
 CREATE TABLE IF NOT EXISTS profiles (id text PRIMARY KEY, code text NOT NULL UNIQUE, nm text NOT NULL, clan integer REFERENCES clans ON DELETE SET NULL, ask integer REFERENCES clans ON DELETE SET NULL, at timestamptz NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS profiles_clan ON profiles (clan); CREATE INDEX IF NOT EXISTS profiles_ask ON profiles (ask);
 CREATE TABLE IF NOT EXISTS friends (a text NOT NULL, b text NOT NULL, st smallint NOT NULL DEFAULT 0, PRIMARY KEY (a, b)); CREATE UNIQUE INDEX IF NOT EXISTS friends_pair ON friends (least(a, b), greatest(a, b)); CREATE INDEX IF NOT EXISTS friends_b ON friends (b);
-CREATE TABLE IF NOT EXISTS gifts (no serial PRIMARY KEY, a text NOT NULL, b text NOT NULL, nm text NOT NULL, k integer NOT NULL, w text NOT NULL, cost integer NOT NULL, day integer NOT NULL, st smallint NOT NULL DEFAULT 0); CREATE INDEX IF NOT EXISTS gifts_a ON gifts (a, day); CREATE INDEX IF NOT EXISTS gifts_b ON gifts (b, st)`;
+CREATE TABLE IF NOT EXISTS gifts (no serial PRIMARY KEY, a text NOT NULL, b text NOT NULL, nm text NOT NULL, k integer NOT NULL, w text NOT NULL, cost integer NOT NULL, day integer NOT NULL, st smallint NOT NULL DEFAULT 0); CREATE INDEX IF NOT EXISTS gifts_a ON gifts (a, day); CREATE INDEX IF NOT EXISTS gifts_b ON gifts (b, st);
+CREATE TABLE IF NOT EXISTS raids (id serial PRIMARY KEY, clan integer NOT NULL, n smallint NOT NULL, ms integer NOT NULL, ids text[] NOT NULL, at timestamptz NOT NULL DEFAULT now()); CREATE INDEX IF NOT EXISTS raids_clan ON raids (clan)`;
 // friends: a가 b에게 보낸 요청 한 줄. st 0 기다림, 1 친구, -1 b가 거절함(a는 다시 못 보낸다). 두 사람 사이에는 한 줄만 있다
+// raids: 클랜 보스전을 깬 한 번에 한 줄. n 사람 수, ms 걸린 시간, ids 함께 깬 사람
 // gifts: a가 b에게 산 스킨(번호 k, 무기 w). nm 보낸 사람의 이름, cost 낸 코어, st 0 아직 안 열어 봄, 1 끝남
 const socialStore = q => {
   const all = async (sql, v) => (await q(sql, v)).rows, one = async (sql, v) => (await q(sql, v)).rows[0];
@@ -52,6 +54,9 @@ const socialStore = q => {
     take: (no, wk, id, bit) => q('UPDATE clan_week SET got = got | $4 WHERE clan = $1 AND wk = $2 AND id = $3', [no, wk, id, bit]),
     addWar: (a, b, win, pts) => q('INSERT INTO wars (a, b, an, bn, win, pts) VALUES ($1, $2, $3, $4, $5, $6)', [a.no, b.no, a.nm, b.nm, win, pts]),
     warsOf: (no, at) => all('SELECT a, b, an, bn, win, pts, at FROM wars WHERE (a = $1 OR b = $1) AND at >= $2 ORDER BY id DESC LIMIT 200', [no, at]),
+    addRaid: (no, n, ms, ids) => q('INSERT INTO raids (clan, n, ms, ids) VALUES ($1, $2, $3, $4)', [no, n, ms, ids]),
+    raidTop: () => all('SELECT c.no, c.nm, c.tag, c.xp, count(*)::int AS w, min(r.ms)::int AS ms FROM raids r JOIN clans c ON c.no = r.clan GROUP BY c.no ORDER BY w DESC, ms, c.no LIMIT 100'),
+    raidMen: no => all('SELECT p.code, p.nm, count(*)::int AS w FROM raids r CROSS JOIN LATERAL unnest(r.ids) AS u(id) JOIN profiles p ON p.id = u.id WHERE r.clan = $1 AND p.clan = $1 GROUP BY p.code, p.nm ORDER BY w DESC, p.nm, p.code', [no]),
     delClan: no => q('DELETE FROM clans WHERE no = $1', [no]), // 남은 신청은 표가 알아서 비운다
     members: no => all('SELECT id, code, nm FROM profiles WHERE clan = $1 ORDER BY at, id', [no]),
     asks: no => all('SELECT id, code, nm FROM profiles WHERE ask = $1 ORDER BY nm, id LIMIT 50', [no]),
@@ -83,9 +88,9 @@ function social(store, whois, live, refuse, bags) {
     const out = { code: p.code, nm: p.nm, named: !plain(p.nm), msg, clan: null, ask: null,
       friends: links.filter(o => o.st === 1).map(o => row(o, true)), asks: links.filter(o => !o.st && !o.mine).map(o => row(o)), sent: links.filter(o => !o.st && o.mine).map(o => ({ code: o.code, nm: o.nm, pid: row(o).pid })),
       gifts: (await store.giftsTo(p.id)).map(({ no, nm, k, w }) => ({ no, nm, k, w })),
-      inv: fresh(p.id).map(v => ({ nm: v.nm, war: v.war, room: v.room, at: v.at })) };
+      inv: fresh(p.id).map(v => ({ nm: v.nm, war: v.war, raid: v.raid, room: v.room, at: v.at })) };
     const c = p.clan && await store.clan(p.clan);
-    if (c) out.clan = { no: c.no, rt: c.rt, w: c.w, l: c.l, rank: c.w + c.l ? c.rank : 0, xp: c.xp, ...level(c.xp), ...await weekly(c, p.id), room: live.war(c.no), ...await dueling(c, p.id),
+    if (c) out.clan = { no: c.no, rt: c.rt, w: c.w, l: c.l, rank: c.w + c.l ? c.rank : 0, xp: c.xp, ...level(c.xp), ...await weekly(c, p.id), room: live.war(c.no), raid: live.raid(c.no), ...await dueling(c, p.id),
       log: (await store.warsOf(c.no, new Date(Date.now() - 30 * DAY))).slice(0, 5).map(o => { const me = o.a === c.no ? 0 : 1; return { nm: me ? o.an : o.bn, win: o.win === me, pts: o.pts, at: +new Date(o.at) }; }), nm: c.nm, tag: c.tag, lead: c.lead === p.id, max: MAX_CLAN, members: (await store.members(c.no)).map(o => ({ ...row(o), lead: o.id === c.lead, me: o.id === p.id })), asks: c.lead === p.id ? (await store.asks(c.no)).map(o => ({ code: o.code, nm: o.nm })) : [] };
     else if (p.ask) { const a = await store.clan(p.ask); if (a) out.ask = { nm: a.nm, tag: a.tag }; }
     return out;
@@ -172,6 +177,12 @@ function social(store, whois, live, refuse, bags) {
     },
     async fight(p, d) { const [c, o] = await rival(p, d); if (!duelAt(o.no, c.no)) no('도전이 없어졌습니다.'); if (live.war(c.no) || live.war(o.no)) no('이미 다른 클랜전이 열렸습니다.'); return battle(o, c); },
     async flee(p, d) { const [c, o] = await rival(p, d); duels.delete(o.no + '>' + c.no); duels.delete(c.no + '>' + o.no); live.poke(o.lead); }, // 거절하거나 거두기
+    async raid(p) { // 클랜 보스전: 클랜 사람이면 누구나 연다. 이미 열려 있으면 그 방으로 간다
+      const c = p.clan && await store.clan(p.clan); if (!c) no('클랜에 들어 있어야 합니다.'); const old = live.raid(c.no); if (old) return { go: old };
+      const room = live.openRaid(c); if (!room) no('지금은 방이 가득 찼습니다. 잠시 뒤 다시 해 주세요.');
+      for (const o of await store.members(c.no)) if (o.id !== p.id) { invites.set(o.id, [...fresh(o.id).filter(v => !v.raid), { nm: p.nm, raid: 1, room, at: Date.now() }].slice(-5)); live.poke(o.id); }
+      return { go: room };
+    },
     async claim(p, d) { // 주간 과제 보상. 코어는 accounts.js의 paid가 더한다
       const c = p.clan && await store.clan(p.clan); if (!c) no('클랜에 들어 있어야 합니다.'); const w = await weekly(c, p.id), g = Number.isInteger(d.i) && w.goals[d.i]; if (!g || g.at < g.to) no('아직 다 채우지 못했습니다.');
       if (!w.mine) no('이번 주에 사람과 겨룬 경기를 한 판은 해야 받을 수 있습니다.'); if (g.got) no('이미 받았습니다.');
@@ -204,11 +215,13 @@ function social(store, whois, live, refuse, bags) {
     async social(d) {
       const id = await whois(d.tok); if (!id) throw refuse(401, '다른 기기에서 로그인했거나 로그인이 끝났습니다.');
       const act = d.act || ''; if (act === 'find') { await me(id, d.name); return { clans: (await store.find(String(d.q || '').trim().toLowerCase().slice(0, 12))).map(o => ({ no: o.no, nm: o.nm, tag: o.tag, n: o.n, rt: o.rt, w: o.w, l: o.l, rank: o.rank, lv: lvOf(o.xp) })) }; }
+      if (act === 'raids') { const p = await me(id, d.name); return { raids: (await store.raidTop()).map(o => ({ no: o.no, nm: o.nm, tag: o.tag, w: o.w, ms: o.ms, lv: lvOf(o.xp) })), men: p.clan ? await store.raidMen(p.clan) : [] }; }
       if (act && !Object.hasOwn(ACTS, act)) throw refuse(400, '없는 기능입니다.');
       if (!act) return view(await me(id, d.name));
       limit(id); const msg = await inTurn(async () => ACTS[act](await me(id, d.name), d));
       const { msg: say, ...more } = Object(msg) === msg ? msg : { msg }; return { ...await view(await me(id), say), ...more };
     },
+    addRaid: async r => { try { await store.addRaid(r.no, r.n, r.ms, r.ids); for (const o of await store.members(r.no)) live.poke(o.id); } catch (e) { console.error('보스전 기록 저장 실패:', e.message); } },
     async clanOf(id) { const p = await store.prof(id), c = p && p.clan && await store.clan(p.clan); return c ? { no: c.no, tag: c.tag, lv: lvOf(c.xp) } : null; },
     // 끝난 경기: 클랜 사람이 한 것을 주간 과제와 경험치에 더하고, 클랜전이면 점수를 옮긴다. war: { no, n, h: 시작할 때 양쪽의 사람 수, win } 또는 없음
     earn: (rows, war) => inTurn(async () => {
