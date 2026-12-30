@@ -15,22 +15,12 @@ const bakedModels = {};
 // 캐릭터와 팀마다 한 번만 만들어 굽고, 같은 캐릭터는 도형을 나눠 쓴다. 뼈대가 움직여도 몸 전체를 한 번에 그린다.
 function bakedModel(c, t) {
   const key = c + t; if (bakedModels[key]) return bakedModels[key];
-  return bakedModels[key] = bakeRig((fine, far) => richModel({ c, t }, fine, far), t, pale[c] ? Math.min(PALE, pale[c]) : DYE);
-}
-const foldTex = () => foldTex.t ||= (() => { // 원화의 각진 옷 주름: 붓으로 찍은 밝고 어두운 조각. 모서리는 무늬 없는 자리의 색
-  const n = 512, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = n; x.fillStyle = '#e2e0e2'; x.fillRect(0, 0, n, n); let q = 11; const r = (a, b) => a + (b - a) * ((q = q * 16807 % 2147483647) / 2147483647);
-  for (const [col, k, L, W] of [['#d0cdd1', 14, 250, 60], ['#f6f4f6', 12, 220, 40], ['#bcb7be', 12, 210, 34], ['#a49eaa', 7, 150, 16], ['#ffffff', 6, 120, 12]]) for (let i = 0; i < k; i++) { const X = r(0, n), Y = r(0, n), a = r(-.5, .5) + (i % 3 ? .55 : -.75), l = r(.5, 1) * L / 2, w = r(.5, 1) * W, b = r(-.6, .6), v = [[-l, 0], [l * b, -w * .55], [l, r(-.2, .2) * w], [l * b * .3, w * .45]]; x.fillStyle = col; for (const dx of [-n, 0, n]) for (const dy of [-n, 0, n]) { x.beginPath(); for (const [e, f] of v) x.lineTo(X + dx + e * Math.cos(a) - f * Math.sin(a), Y + dy + e * Math.sin(a) + f * Math.cos(a)); x.fill(); } }
-  x.fillStyle = '#e2e0e2'; x.fillRect(0, n - 40, 40, 40); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; })();
-const foldMat = COL.map(() => null), clothMat = side => foldMat[side] ||= shadeMat(COL[side], .5, { map: foldTex() });
-function foldUv(g) { // 옷에 주름 그림을 입힐 자리: 면마다 향한 쪽에서 곧게 비춘다. 쇠와 빛나는 조각은 밝은 한 점만 쓴다
-  const A = g.attributes, I = g.index.array, P = A.position.array, N = A.normal.array, seen = new Map(), from = [], uv = [], idx = [], S = 1 / 11;
-  for (let i = 0; i < I.length; i += 3) { const n = [0, 1, 2].map(k => Math.abs(N[I[i] * 3 + k] + N[I[i + 1] * 3 + k] + N[I[i + 2] * 3 + k])), ax = n[0] > n[1] && n[0] > n[2] ? 0 : n[2] > n[1] ? 2 : 1; for (let k = 0; k < 3; k++) { const v = I[i + k], cloth = A.gloss.array[v] >= 0 && A.gloss.array[v] < .42 && !A.bare.array[v], key = v * 4 + (cloth ? ax : 3); let j = seen.get(key); if (j === undefined) { seen.set(key, j = from.length); from.push(v); const b = A.skinIndex.array[v * 4] * .37, [X, Y, Z] = P.slice(v * 3, v * 3 + 3); uv.push(...cloth ? ax === 0 ? [Z * S + b, Y * S] : ax === 2 ? [X * S + b, Y * S] : [X * S + b, Z * S] : [.04, .04]); } idx.push(j); } }
-  const o = new THREE.BufferGeometry(); o.setIndex(idx); for (const k in A) { const a = A[k], s = a.itemSize, d = new a.array.constructor(from.length * s); from.forEach((v, j) => { for (let e = 0; e < s; e++) d[j * s + e] = a.array[v * s + e]; }); o.setAttribute(k, new THREE.BufferAttribute(d, s)); } o.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return o;
+  return bakedModels[key] = bakeRig(fine => richModel({ c, t }, fine), t, pale[c] ? Math.min(PALE, pale[c]) : DYE);
 }
 function bakeRig(rig, t, dye) {
-  const make = (fine, min) => { const g = rig(fine, min > 2), u = g.userData, bones = [u.body, u.ub, ...u.legs.flatMap(l => [l, l.userData.kn]), ...u.arms.flatMap(a => [a, a.userData.el])]; if (u.head) { const [he, id] = u.head; headMat(id); /* 그림을 미리 받는다 */ g.updateMatrixWorld(true); u.headGeo = headPart(id, true, !fine).clone().applyMatrix4(u.ub.matrixWorld.clone().invert().multiply(he.matrixWorld)); } return { g, bones, geo: dyed((u.head ? foldUv : g => g)(bakeParts(u.body, bones, u.gun, min, u.bare)), t, dye) }; };
+  const make = (fine, min) => { const g = rig(fine), u = g.userData, bones = [u.body, u.ub, ...u.legs.flatMap(l => [l, l.userData.kn]), ...u.arms.flatMap(a => [a, a.userData.el])]; return { g, bones, geo: dyed(bakeParts(u.body, bones, u.gun, min, u.bare), t, dye) }; };
   const near = make(true, 0), mid = make(false, 1.1), far = make(false, 2.1); // 가까이 / 중간 / 멀리: 작게 보일수록 작은 조각을 뺀다
-  return { head: near.g.userData.headGeo, headMid: mid.g.userData.headGeo, near: near.geo, mid: mid.geo, far: far.geo, scale: near.g.scale.x, rig: near.bones.map(b => ({ up: near.bones.indexOf(b.parent), p: b.position.clone(), r: b.rotation.clone() })), gunScale: near.g.userData.gun.scale.x, pose: near.g.userData.pose };
+  return { near: near.geo, mid: mid.geo, far: far.geo, scale: near.g.scale.x, rig: near.bones.map(b => ({ up: near.bones.indexOf(b.parent), p: b.position.clone(), r: b.rotation.clone() })), gunScale: near.g.userData.gun.scale.x, pose: near.g.userData.pose };
 }
 function makeModel(o) {
   const w = GUNX[o.w] ? o.w : 'pistol', sk = SKINS[o.sk - 1] ? o.sk : 0, tipZ = endOf(w, sk), side = hue(o.t) ? 1 : 0, kit = o.mon ? golemKit(o.mon, side) : bakedModel(SUIT[o.c] ? o.c : 'bolt', side), g = new THREE.Group(), u = g.userData;
@@ -38,13 +28,13 @@ function makeModel(o) {
   kit.rig.forEach(({ up }, i) => (up < 0 ? g : bones[up]).add(bones[i])); g.scale.setScalar(kit.scale);
   const skel = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())), still = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(0, 21, 0), 34);
   const skinned = mat => { const m = new THREE.SkinnedMesh(kit.near, mat); m.bind(skel, still); m.boundingSphere = ball; g.add(m); return m; }; // 눈에 보이는 범위를 미리 적어 두어 정점을 하나씩 훑지 않는다
-  const skinMesh = skinned(saga?.ghost(o.id) ? ghostBody : kit.head ? clothMat(side) : (pale[o.c] ? paleMat : bodyMat)[side]), sil = skinned(classicGlow); skinMesh.renderOrder = -2; sil.geometry = kit.far; sil.visible = false; sil.renderOrder = 10;
+  const skinMesh = skinned(saga?.ghost(o.id) ? ghostBody : (pale[o.c] ? paleMat : bodyMat)[side]), sil = skinned(classicGlow); skinMesh.renderOrder = -2; sil.geometry = kit.far; sil.visible = false; sil.renderOrder = 10;
   const [body, ub, l0, k0, l1, k1, a0, e0, a1, e1] = bones; l0.userData.kn = k0; l1.userData.kn = k1; a0.userData.el = e0; a1.userData.el = e1;
   const gunM = grows(sk) ? castMat(sk, 'of' + o.id) : gunMat(sk), gun = new THREE.Mesh(gunGeo(w, true, sk), gunM); /* 시즌 총은 사람마다 단계가 달라 재질도 따로 */ gun.scale.setScalar(kit.gunScale); ub.add(gun); const rq = SKINS[sk - 1]?.deco === 'requiem' && RQ.badge(w); if (rq) gun.add(rq);
   const flash = new THREE.Mesh(flashGeo, gmat(sk ? SKINS[sk - 1].c[3] : '#ffd27a')); flash.position.set(7.4 - tipZ * kit.gunScale, 6.8, 0); flash.visible = false; ub.add(flash);
-  if (o.c === 'dan' && !o.mon) danWear(u, ub); if (kit.head) { u.head = new THREE.Mesh(kit.head, saga?.ghost(o.id) ? ghostBody : headMat(o.c)); u.head.renderOrder = -2; ub.add(u.head); }
+  if (o.c === 'dan' && !o.mon) danWear(u, ub);
   const tag = label(o.n, COL[side]); tag.position.y = 52; if (o.mon) { tag.position.y = 46; tag.scale.divideScalar(kit.scale); gun.visible = false; } g.add(tag);
-  Object.assign(u, { pose: kit.pose, body, ub, legs: [l0, l1], arms: [a0, a1], gun, flash, muz: -tipZ * kit.gunScale, tag, sil, skel, sig: sigOf(o), lod: d => { const box = world === 1 && !o.mon && voxKit(kit), bg = box && voxGun(w, sk); if (u.head) { if (!headMat(o.c).map.image) d = Math.max(d, 300); /* 얼굴 그림을 받는 동안은 멀리서 쓰는 머리 */ u.head.visible = !box && d < 300; u.head.geometry = d < 125 ? kit.head : kit.headMid; } skinMesh.geometry = box ? d < 260 ? box.near : box.far : d < 125 ? kit.near : d < 300 ? kit.mid : kit.far; gun.geometry = bg || gunGeo(w, d > 125, sk); gun.material = bg ? heldMaterial : gunM; if (rq && (rq.visible = d < 420)) rq.set(others.get(o.id)?.rq); } });
+  Object.assign(u, { pose: kit.pose, body, ub, legs: [l0, l1], arms: [a0, a1], gun, flash, muz: -tipZ * kit.gunScale, tag, sil, skel, sig: sigOf(o), lod: d => { const box = world === 1 && !o.mon && voxKit(kit), bg = box && voxGun(w, sk); skinMesh.geometry = box ? d < 260 ? box.near : box.far : d < 125 ? kit.near : d < 300 ? kit.mid : kit.far; gun.geometry = bg || gunGeo(w, d > 125, sk); gun.material = bg ? heldMaterial : gunM; if (rq && (rq.visible = d < 420)) rq.set(others.get(o.id)?.rq); } });
   scene.add(g); return g;
 }
 const flashGeo = new THREE.SphereGeometry(1.6, 8, 6);

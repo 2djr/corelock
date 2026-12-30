@@ -591,9 +591,9 @@ function wound(s, by, q, dmg, src, part, now) { // 줄일 것을 다 줄인 피�
   say(s, (by ? by.n : '?') + (helps.length ? ' + ' + helps.join(', ') : '') + ' ▸ ' + q.n + (part === 'head' ? q.mon & 1 ? ' (등의 핵)' : ' (머리)' : '') + (by === q ? ' (자기 스킬)' : by && by.t === q.t ? ' (우리 편)' : '') + (prize ? ' · 현상금 +' + prize : ''), now);
   if (by && by.t !== q.t && by.al && by.run === BOUNTY.from && bounty(s, by)) say(s, by.n + ' 님에게 현상금 ' + bounty(s, by), now);
 }
-function swapMark(s, p, now) { // 자리를 바꿀 적: 바라보는 쪽 앞에서 겨눈 선에 가장 가까운, 벽에 안 가린 적
+function swapMark(s, p, now, far) { // 자리를 바꿀 적: 바라보는 쪽 앞에서 겨눈 선에 가장 가까운, 벽에 안 가린 적
   var best = null, bd = 60;
-  for (var k in s.pl) { var q = s.pl[k]; if (!q.al || q.t == null || q.t === p.t || q.fly || q.inv > now || !near(q, p.x, p.y, SWAP_FAR)) continue;
+  for (var k in s.pl) { var q = s.pl[k]; if (!q.al || q.t == null || q.t === p.t || q.fly || q.inv > now || !near(q, p.x, p.y, far || SWAP_FAR)) continue;
     var dx = q.x - p.x, dy = q.y - p.y, ahead = dx * Math.cos(p.a) + dy * Math.sin(p.a), off = Math.abs(dy * Math.cos(p.a) - dx * Math.sin(p.a)); if (ahead > 0 && off < bd && sees(s, p, q)) { bd = off; best = k; } }
   return best;
 }
@@ -1098,7 +1098,7 @@ Object.assign(BOTSK, {
   geumeum: [[3,'foe',700,skIf(function(o){return fallen(o.s).length>0;})], [1,'foe',SHADE_FAR,skDo()], [1,'site',0,skDo()], [0,'hurt',900,skIf(function(o){var m=stepMate(o.s,o.p);return m&&!near(o.p,o.s.pl[m].x,o.s.pl[m].y,300);})], [2,'go',0,skIf(function(o){return fallen(o.s,1-o.p.t).length>0;})]],
   kael: [[3,'go',0,skIf(mateIn(300))], [0,'foe',900,skDo()], [2,'foe',SWAP_FAR,skDo()], [1,'foe',700,skDo()]],
   justia: [[3,'foe',COURT_FAR-20,skDo()], [0,'hurt',SWAP_FAR,skIf(function(o){return o.foe.mon!==1&&o.foe.hp>o.p.hp+20;})], [2,'foe',900,skDo()], [1,'foe',420,skDo()]],
-  peony: [[3,'hurt',900,skDo(),80], [0,'mate',450,skDo()], [1,'foe',800,skIf(function(o){return !!swapMark(o.s,o.p,o.now);})], [2,'hurt',900,skDo()], [0,'site',0,skDo()]],
+  peony: [[3,'hurt',900,skDo(),80], [0,'mate',450,skDo()], [1,'foe',640,skIf(function(o){return !!swapMark(o.s,o.p,o.now,NOTE_FAR);})], [2,'hurt',900,skDo()], [0,'site',0,skDo()]],
   tundra: [[3,'foe',260,skDo()], [1,'foe',900,skDo()], [2,'foe',500,skDo()], [0,'hurt',900,skDo()]],
   lumen: [[3,'foe',700,skDo()], [2,'foe',900,skDo(),70], [1,'hurt',900,skDo()]], // shortcut: 봇은 프리즘을 겨누지 못해 쓰지 않는다
   vega: [[3,'foe',600,skDo()], [1,'foe',800,skIf(function(o){return !!swapMark(o.s,o.p,o.now);})], [2,'foe',420,skDo()], [0,'foe',480,skIf(function(o){return Math.hypot(o.foe.x-o.p.x,o.foe.y-o.p.y)>420;})]],
@@ -1454,9 +1454,9 @@ function ieumTick(s, now) {
 }
 // ---- 그림 속 새 요원 1차: 피오니, 툰드라, 루멘, 민트, 베가 ---- 화면(src/char-new1.js)과 같은 값을 쓴다
 var RIDE = { peony0: 1, tundra0: 1, peony1: 1, peony2: 0, tundra1: 0, lumen1: 0, mint0: 0, mint2: 0, mint3: 0, vega1: 1, rivet1: 1, morrow0: 0, morrow1: 1, echo0: 0, palette1: 1, palette2: 0, rift1: 0, rift2: 0, solene1: 0, nix0: 1, nix1: 0, vanta1: 0, vanta2: 0, ciel1: 0, anchor1: 0, anchor2: 0, haven0: 1, haven1: 0, haven2: 1, haven4: 1, hanul1: 0 }; // 1은 걸린 사람(to[0])을, 0은 쓴 사람을 따라다닌다
-var CRANE_MS = 15000, CRANE_AT = 35, CRANE_HP = 30, NOTE_MS = 6000, NOTE_R = 60, NOTE_DMG = 45, NOTE_REST = 1000, THIN_MS = 3000, THIN_COS = .6, FLOCK_MS = 10000, FLOCK_W = 300, FLOCK_HOLE = 16, FLOCK_MAX = 60; // 학 벽: 한쪽 길이, 구멍 하나의 크기, 구멍의 수
+var CRANE_MS = 15000, CRANE_AT = 35, CRANE_HP = 30, NOTE_MS = 6000, NOTE_FAR = 640, NOTE_R = 60, NOTE_DMG = 45, NOTE_REST = 1000, THIN_MS = 3000, THIN_COS = .6, FLOCK_MS = 10000, FLOCK_W = 240, FLOCK_HOLE = 16, FLOCK_MAX = 60; // 병풍: 한쪽 길이의 두 배(폭), 구멍 하나의 크기, 구멍의 수
 var ICEP_MS = 8000, ICEP_N = 4, ICEP_R = 300, ICEP_FLY = 600, CHILL_ARM = 6000, CHILL_MS = 3000, CHILL = 1.6, BALL_FAR = 600, BALL_V = .26, AGE_R = 280, AGE_WARN = 1000, AGE_MS = 6000, AGE_STILL = 1000, AGE_ROOT = 1500, AGE_REST = 2500;
-var PRISM_MS = 10000, PRISM_FAR = 600, PRISM_K = .6, PRISM_N = 6, BEND_MS = 3000, VEIL_MS = 5000, SPLIT_R = 100, RAY_WARN = 1200, RAY_W = 20, RAY_DMG = 85, RAY_LEG = 800;
+var PRISM_MS = 10000, PRISM_FAR = 400, PRISM_K = .4, PRISM_N = 3, BEND_MS = 3000, VEIL_MS = 5000, SPLIT_R = 100, RAY_WARN = 1200, RAY_W = 20, RAY_DMG = 85, RAY_LEG = 800;
 var CLIMB_MS = 5000, BOX_MS = 20000, BOX_HP = 30, TRICK_MS = 4000, LAP_MS = 8000, LAP_STEP = 50, LAP_DMG = 60;
 var ARC_FAR = 500, ARC_BEND = .35, ARC_V = .6, ARC_DMG = 40, STAR_MS = 6000, STAR_DMG = 40, TRI_R = 110, TRI_WARN = 800, TRI_MS = 6000, HUNT_WAIT = 1000, HUNT_MS = 7000, HUNT_V = .15, HUNT_DMG = 45;
 // ---- 그림 속 새 요원 2차: 리벳, 모로, 에코, 팔레트 ---- 화면은 src/char-new2.js
@@ -1675,13 +1675,13 @@ function iceBlock(s, q, by, now) { // 떠돌이 방패: 총에 맞은 우리 편
   if (!(now - z.last < 30)) { z.last = now; z.to = [k, z.to[1] - 1]; haruNews(s, 'plate', q.z || 0, [1, k, z.to[1], Math.round(q.x), Math.round(q.y)]); if (z.to[1] <= 0) z.end = now + 30; }
   return true;
 }
-function craneAt(z, x1, y1, z1, x2, y2, z2) { // 줄이 종이학 벽을 지나는 자리 [가운데에서 옆으로, 바닥에서 위로]
+function craneAt(z, x1, y1, z1, x2, y2, z2) { // 줄이 종이 병풍을 지나는 자리 [가운데에서 옆으로, 바닥에서 위로]
   var c = Math.cos(z.a), n = Math.sin(z.a), a = (x1 - z.x) * c + (y1 - z.y) * n, b = (x2 - z.x) * c + (y2 - z.y) * n; if (a * b > 0 || a === b) return null;
   var t = a / (a - b), u = (y1 + (y2 - y1) * t - z.y) * c - (x1 + (x2 - x1) * t - z.x) * n, h = z1 + (z2 - z1) * t - (z.z || 0); return Math.abs(u) <= z.r && h > -10 && h < 66 ? [Math.round(u), Math.round(h)] : null;
 }
-function craneShot(s, x1, y1, z1, x2, y2, z2) { (s.tools || []).forEach(function (z) { var o = z.key === 'peony3' && craneAt(z, x1, y1, z1, x2, y2, z2); if (o && z.to.length < FLOCK_MAX * 2 && !craneHole(z, o, 8)) z.to = z.to.concat(o); }); } // 총알이 지나간 자리의 학은 흩어진다
+function craneShot(s, x1, y1, z1, x2, y2, z2) { (s.tools || []).forEach(function (z) { var o = z.key === 'peony3' && craneAt(z, x1, y1, z1, x2, y2, z2); if (o && z.to.length < FLOCK_MAX * 2 && !craneHole(z, o, 8)) z.to = z.to.concat(o); }); } // 총알이 지나간 자리의 종이는 젖혀 열린다
 function craneHole(z, o, r) { for (var i = 0; i < z.to.length; i += 2) if (Math.hypot(z.to[i] - o[0], z.to[i + 1] - o[1]) < r) return true; return false; }
-function craned(s, p, q, now) { return (s.tools || []).some(function (z) { var o = z.key === 'peony3' && z.end > now && craneAt(z, p.x, p.y, (p.z || 0) + 30, q.x, q.y, (q.z || 0) + 30); return o && !craneHole(z, o, FLOCK_HOLE); }) || vantaHid(s, p, q, now); } // 봇도 학 벽 너머는 못 본다
+function craned(s, p, q, now) { return (s.tools || []).some(function (z) { var o = z.key === 'peony3' && z.end > now && craneAt(z, p.x, p.y, (p.z || 0) + 30, q.x, q.y, (q.z || 0) + 30); return o && !craneHole(z, o, FLOCK_HOLE); }) || vantaHid(s, p, q, now); } // 봇도 병풍 너머는 못 본다
 function splitBeam(s, by, q, dmg, src, now) { // 분광막을 지난 총알: 맞은 적 둘레 5m의 가장 가까운 다른 적도 절반을 맞는다
   if (by.split || !(s.tools || []).some(function (z) { return z.key === 'lumen2' && z.t === by.t && z.end > now && crosses(z, by, q); })) return;
   var o = foes(s, by.t).filter(function (m) { return m !== q && !m.fly && on(s, m, q, SPLIT_R) && clear(s, q.x, q.y, m.x, m.y, (q.z || 0) + 28, (m.z || 0) + 28); }).sort(function (a, b) { return Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y); })[0]; if (!o) return;
@@ -1695,7 +1695,7 @@ function prismCut(s, id, p, x1, y1, z1, x2, y2, z2, now) { // 내 총알이 내 
   var z = may(p, 'lumen') && toolOf(s, id, 'lumen0', now); if (!z) return null;
   var o = [z.x, z.y, (z.z || 0) + 34], d = [x2 - x1, y2 - y1, z2 - z1], L = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] || 1, t = clamp(((o[0] - x1) * d[0] + (o[1] - y1) * d[1] + (o[2] - z1) * d[2]) / L, 0, 1); if (Math.hypot(x1 + d[0] * t - o[0], y1 + d[1] * t - o[1], z1 + d[2] * t - o[2]) > 13) return null;
   p.hung = now; if (now - z.last < 30) return o; z.last = now; var q = foes(s, p.t).filter(function (m) { return !m.fly && near(m, o[0], o[1], PRISM_FAR) && clear(s, o[0], o[1], m.x, m.y, o[2], (m.z || 0) + 28); }).sort(function (a, b) { return Math.hypot(a.x - o[0], a.y - o[1]) - Math.hypot(b.x - o[0], b.y - o[1]); })[0];
-  if (q) { haruNews(s, 'prism', z.z || 0, [o[0], o[1], Math.round(q.x), Math.round(q.y), Math.round((q.z || 0) + 26), idOf(s, q), id]); hurt(s, p, q, Math.round(WEAPONS[p.w].dmg * PRISM_K), p.w, 'body', now); z.to = [z.to[0] - 1]; if (!z.to[0]) z.end = now + 30; } // 여섯 번 꺾으면 깨진다
+  if (q) { haruNews(s, 'prism', z.z || 0, [o[0], o[1], Math.round(q.x), Math.round(q.y), Math.round((q.z || 0) + 26), idOf(s, q), id]); hurt(s, p, q, Math.round(WEAPONS[p.w].dmg * PRISM_K), p.w, 'body', now); z.to = [z.to[0] - 1]; if (!z.to[0]) z.end = now + 30; } // 세 번 꺾으면 깨진다
   return o;
 }
 function rayPath(s, p) { // 무지개 창이 벽에 세 번 튕기며 지나갈 길 [x, y, x, y, ...]
@@ -1769,7 +1769,7 @@ function corvinTick(s, now) {
     if (k) { q.u = 0; lootSet(s, z.by, p, z.to[0], [q.c, 3]); } else { p.supply = (p.supply || 0) + 1; var got = s.qk ? 0 : Math.min(LOOT_CR, q.cr || 0); if (got) { q.cr -= got; p.cr = Math.min(MAX_CR, (p.cr || 0) + got); } haruNews(s, 'clip', q.z || 0, [z.by, z.to[0], Math.round(q.x), Math.round(q.y), got]); } });
 }
 function kitGo(s, id, p, k, e, now, ez0) { // 스킬 한 번을 실제로 쓴다. 쓸 수 없는 때면 거짓
-  if (p.c==='haru' && !haruOk(s,p,k,now) || p.c==='sumbi' && !sumbiOk(s,p,k,now) || p.c==='simji' && !simjiOk(s,p,k,now,e.range) || p.c==='dan' && !danOk(s,p,k,now) || p.c==='geumeum' && !geumeumOk(s,p,k) || p.c==='kael' && !kaelOk(s,p,k,now) || p.c==='justia' && !justiaOk(s,p,k,now) || p.c==='tempo' && !tempoOk(s,p,k,now) || p.c==='ieum' && !ieumOk(s,p,k,now,e.at) || p.c==='volto' && !voltoOk(s,p,k,now) || (p.c==='peony' || p.c==='vega') && k===1 && !swapMark(s,p,now) || !new2Go(s,id,p,k,now) || k<3 && !new3Go(s,id,p,k,now) || !new4Go(s,id,p,k,now) || p.c==='corvin' && !corvinOk(s,p,k,now)) return false;
+  if (p.c==='haru' && !haruOk(s,p,k,now) || p.c==='sumbi' && !sumbiOk(s,p,k,now) || p.c==='simji' && !simjiOk(s,p,k,now,e.range) || p.c==='dan' && !danOk(s,p,k,now) || p.c==='geumeum' && !geumeumOk(s,p,k) || p.c==='kael' && !kaelOk(s,p,k,now) || p.c==='justia' && !justiaOk(s,p,k,now) || p.c==='tempo' && !tempoOk(s,p,k,now) || p.c==='ieum' && !ieumOk(s,p,k,now,e.at) || p.c==='volto' && !voltoOk(s,p,k,now) || (p.c==='peony' || p.c==='vega') && k===1 && !swapMark(s,p,now,p.c==='peony' ? NOTE_FAR : 0) || !new2Go(s,id,p,k,now) || k<3 && !new3Go(s,id,p,k,now) || !new4Go(s,id,p,k,now) || p.c==='corvin' && !corvinOk(s,p,k,now)) return false;
   kitCast(s,id,p,k,now,e.range,e.at||e.pick);
   if (p.c === 'veil' && k === 0 && p.al && !(p.sil > now)) soon(s, id, p, 'dark', 450, 0.5, now); // 베일의 암전: 0.5초 뒤 그 자리 주변 적의 화면이 어두워진다
   if (p.c === 'veil' && k === 2 && !(p.sil > now)) { // 베일의 꼭두각시: 앞으로 뻗은 그림자(벽도 지나간다)에 스친 사람은 3초간 걸음이 거꾸로
@@ -1816,7 +1816,7 @@ function kitCast(s,id,p,k,now,range,pick) {
   function tell(list){for(var i in s.pl)if(list.indexOf(s.pl[i])>=0)cast.v.push(i);return list;}
   function moved(){cast.v[4]=p.x;cast.v[5]=p.y;}
   switch(key) {
-    case 'mist0': case 'lumen2': case 'peony3': // 물의 장막, 분광막, 종이학 벽: 겨눈 자리에 가로로. 양쪽 끝은 벽을 만나면 거기까지
+    case 'mist0': case 'lumen2': case 'peony3': // 물의 장막, 분광막, 종이 병풍: 겨눈 자리에 가로로. 양쪽 끝은 벽을 만나면 거기까지
       var far={mist0:150,lumen2:60,peony3:FLOCK_W}[key], side=function(q){for(var n=0;n<far&&clear(s,x,y,x-sn*q*(n+15),y+cs*q*(n+15),pz+30,pz+30);n+=15);return n;}, L=side(-1), M=side(1);
       x=Math.round(x-sn*(M-L)/2); y=Math.round(y+cs*(M-L)/2); field(Math.max(30,(L+M)/2),{mist0:6000,lumen2:VEIL_MS,peony3:FLOCK_MS}[key]).to=[]; break;
     case 'mist1': field(50,6000,true).to=[x,y]; break;
@@ -1934,7 +1934,7 @@ function kitCast(s,id,p,k,now,range,pick) {
     case 'volto2': s.tools=(s.tools||[]).filter(function(z){return z.key!=='volto2'||z.by!==id;}); var mine=eyed(s,p), bells=field(BELL_R,BELL_MS,true); if(mine){bells.x=mine.x; bells.y=mine.y; bells.z=mine.z;} bells.x=Math.round(bells.x); bells.y=Math.round(bells.y); bells.hit={}; break; // 조종 중이면 두고 온 몸 둘레에
     case 'volto3': s.tools=(s.tools||[]).filter(function(z){return z.key!=='volto0'||z.by!==id;}); [-.5,.5].forEach(function(o){putDoll(s,id,p,'volto3',a+o,150,CALL_MS,now);}); eyeIn(s,id,p,putDoll(s,id,p,'volto0',a,170,DOLL_MS,now),CALL_MS,now); break;
     case 'peony0': mine1(s,id,key); var kin=mateMark(s,p); field(20,CRANE_MS,true).to=[kin]; cast.v.push(kin); break;
-    case 'peony1': var memo=swapMark(s,p,now); if(memo){var nt=field(NOTE_R,NOTE_MS+400,true); nt.to=[memo]; nt.last=now; cast.v[4]=Math.round(s.pl[memo].x); cast.v[5]=Math.round(s.pl[memo].y); cast.v.push(memo);} break;
+    case 'peony1': var memo=swapMark(s,p,now,NOTE_FAR); if(memo){var nt=field(NOTE_R,NOTE_MS+400,true); nt.to=[memo]; nt.last=now; cast.v[4]=Math.round(s.pl[memo].x); cast.v[5]=Math.round(s.pl[memo].y); cast.v.push(memo);} break;
     case 'peony2': field(20,THIN_MS,true); break;
     case 'tundra0': mine1(s,id,key); field(ICEP_R,ICEP_MS,true).to=[id,ICEP_N]; break;
     case 'tundra1': mine1(s,id,key); field(20,CHILL_ARM,true); break;
