@@ -62,7 +62,7 @@ function shoot() {
   }
   if (LAB) labShot(y0, p0, yaw - y0, pitch - p0);
 }
-function armor() { send({ t: 'armor' }); me.armT = 4; } // 철갑: 효과는 서버가 계산하고, 여기서는 남은 시간만 보여 준다
+function armor() { send({ t: 'armor' }); me.armT = 3; } // 철갑: 효과는 서버가 계산하고, 여기서는 남은 시간만 보여 준다
 const inZone = kind => S.zn.find(([x, y, zr, k, team, z]) => k === kind && (kind === 'burn' || (kind === 'heal') === (team === S.my.t)) && onIt(x, y, zr, z)); // 나에게 영향을 주는 장판 위인가
 const isSlowed = () => me.slowT > 0 || S.zn.some(([x, y, zr, kind, team, z, all]) => kind === 'slow' && (all || team !== S.my.t) && onIt(x, y, zr, z)); // 빙결탄에 맞았거나 둔화 지대 안
 // 내 캐릭터는 내 브라우저에서 바로 움직인다 (서버 응답을 기다리면 너무 느림)
