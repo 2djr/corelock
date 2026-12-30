@@ -637,6 +637,38 @@ function holeAt(m, walls, x, y) {
   for (const r of [115, 100, 85]) for (let d = 0; d <= 160; d += 20) for (let i = 0; i < (d ? 16 : 1); i++) { const a = Math.round(x + Math.cos(i * Math.PI / 8) * d), b = Math.round(y + Math.sin(i * Math.PI / 8) * d); if (ok(a, b, r)) return [a, b, r]; }
   return null;
 }
+// 이음의 문: 평평한 벽 앞에 선다. 문 하나 = [x, y, 보는 쪽(0, 90, 180, 270도), 바닥 높이]. 이 자리가 문의 앞면이고 벽은 GATE_D만큼 뒤에 있다(몸 반지름 14보다 멀어야 벽에 안 막히고 지나간다)
+// GATE: [너비의 절반, 위, 아래, 걸어서 지나갈 수 있는가]
+const GATE = { ieum0: [22, 56, 0, 1], ieum1: [22, 46, 16, 0], ieum3: [48, 64, 0, 1] }, GATE_D = 17, GATE_FAR = 700;
+const gateSolid = (m, walls, boxes, z) => walls.concat(m.at(z, boxes), m.doors || [], m.belts || [], ...(m.pit || [])), gateWall = (m, r) => r.length > 4 ? r[6] === 'wall' : m.walls.includes(r);
+function gateFit(m, solid, r, side, u, z, key) { // 벽 r의 한 면(0 동, 1 남, 2 서, 3 북)에서 u에 가장 가까운, 문이 다 들어가고 앞이 트인 자리
+  const [hw, top] = GATE[key], up = side % 2, lo = r[up ? 0 : 1] + hw + 6, hi = lo + r[up ? 2 : 3] - 2 * hw - 12, sg = side < 2 ? 1 : -1, face = up ? r[1] + (sg > 0 ? r[3] : 0) : r[0] + (sg > 0 ? r[2] : 0); if (hi < lo) return null;
+  const pt = (d, c) => up ? [c, face + sg * d] : [face + sg * d, c], stuck = ([x, y], k) => x < k || y < k || x > m.W - k || y > m.H - k || solid.some(q => q !== r && x > q[0] - k && x < q[0] + q[2] + k && y > q[1] - k && y < q[1] + q[3] + k);
+  for (let i = 0; i < 9; i++) { const c = Math.max(lo, Math.min(hi, u + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 14)), f = m.floor(...pt(32, c), z);
+    if (r.length > 4 && (r[4] > f + 2 || r[5] < f + top) || Math.abs(f - z) > 62) continue;
+    if ([-1, 0, 1].every(k => !stuck(pt(32, c + k * (hw - 8)), 14) && !stuck(pt(9, c + k * hw), 0) && [9, 20, 32].every(d => Math.abs(m.top(...pt(d, c + k * (hw - 8)), f) - f) < 2))) { const [x, y] = pt(GATE_D, c); return [Math.round(x), Math.round(y), side * Math.PI / 2, f]; } }
+  return null;
+}
+function gateAim(m, walls, boxes, key, x, y, z, a) { // 바라보는 벽에 놓을 자리. { at: 문, r, side } 또는 { why: 'far' | 'wall' | 'room' }
+  const solid = gateSolid(m, walls, boxes, z), dx = Math.cos(a), dy = Math.sin(a); let r = null, t = GATE_FAR;
+  for (const q of solid) { const k = rayBox(x, y, 0, dx, dy, 0, [q[0], q[1], q[2], q[3], -1, 1]); if (k < t) { t = k; r = q; } } if (!r) return { why: 'far' }; if (!gateWall(m, r)) return { why: 'wall' };
+  const hx = x + dx * t, hy = y + dy * t, e = [r[0] + r[2] - hx, r[1] + r[3] - hy, hx - r[0], hy - r[1]].map(Math.abs), side = e.indexOf(Math.min(...e)), at = gateFit(m, solid, r, side, side % 2 ? hx : hy, z, key);
+  return at ? { at, r, side } : { why: 'room' };
+}
+function gateBack(m, walls, boxes, key, o, z) { return gateFit(m, gateSolid(m, walls, boxes, z), o.r, (o.side + 2) % 4, o.side % 2 ? o.at[0] : o.at[1], z, key); } // 같은 벽의 반대쪽
+function gateNear(m, walls, boxes, key, x, y, z, far) { // 그 자리에서 가장 가까운 벽에 놓을 자리
+  const solid = gateSolid(m, walls, boxes, z), list = []; for (const r of solid) if (gateWall(m, r)) for (let s = 0; s < 4; s++) { const d = [x - r[0] - r[2], y - r[1] - r[3], r[0] - x, r[1] - y][s]; if (d < 0) continue; const u = s % 2 ? x : y, lo = r[s % 2 ? 0 : 1], e = Math.hypot(d, u - Math.max(lo, Math.min(u, lo + r[s % 2 ? 2 : 3]))); if (e < far) list.push([e, r, s, u]); }
+  for (const [, r, s, u] of list.sort((a, b) => a[0] - b[0])) { const at = gateFit(m, solid, r, s, u, z, key); if (at && Math.hypot(at[0] - x, at[1] - y) < far) return at; } return null;
+}
+const gateMap = (A, B, x, y) => { const r = B[2] - A[2] + Math.PI, c = Math.cos(r), s = Math.sin(r); x -= A[0]; y -= A[1]; return [B[0] + x * c - y * s, B[1] + x * s + y * c, r]; }; // 문 A 앞의 자리를 문 B 쪽 자리로. 셋째는 도는 각
+function gateCut(key, A, p, q) { // 선분 p→q([x, y, 높이])가 문 A의 앞에서 뒤로 문틀 안을 지나는 비율 t. 안 지나면 -1
+  const [hw, top, low] = GATE[key], c = Math.cos(A[2]), s = Math.sin(A[2]), d1 = (p[0] - A[0]) * c + (p[1] - A[1]) * s, d2 = (q[0] - A[0]) * c + (q[1] - A[1]) * s; if (d1 <= 0 || d2 > 0) return -1;
+  const t = d1 / (d1 - d2), x = p[0] + (q[0] - p[0]) * t - A[0], y = p[1] + (q[1] - p[1]) * t - A[1], h = p[2] + (q[2] - p[2]) * t - A[3]; return Math.abs(y * c - x * s) <= hw && h >= low && h <= top ? t : -1;
+}
+function gateSee(key, A, B, p, q) { // p가 문 A로 들여다볼 때 문 B 앞의 q가 문틀 안에 들어오는가. { v: 문 너머에서 본 내 자리 [x, y, 높이, 도는 각], a, b: 시선이 지나는 두 문 위의 자리 }
+  const w = gateMap(A, B, p[0], p[1]), v = [w[0], w[1], p[2] + B[3] - A[3], w[2]], t = gateCut(key, B, q, v); if (t < 0 || (p[0] - A[0]) * Math.cos(A[2]) + (p[1] - A[1]) * Math.sin(A[2]) <= 0) return null;
+  const b = [0, 1, 2].map(i => q[i] + (v[i] - q[i]) * t), a = gateMap(B, A, b[0], b[1]); return { v, b, a: [a[0], a[1], b[2] + A[3] - B[3]] };
+}
 // 광선이 상자에 닿는 비율 t (안 닿으면 무한대). b = [x, y, 가로, 세로, 아래, 위]
 function rayBox(x, y, z, dx, dy, dz, b) {
   let near = 0, far = Infinity;
@@ -674,7 +706,7 @@ function ropeNear(m, x, y, z, far = 45) { // 가장 가까운 로프 [번호, �
 }
 // 유스티아의 법정: 맵에서 멀리 떨어진 24m 네모 방. 둘은 양쪽 문에서 마주 보고 시작하고, 기둥 넷은 어느 쪽에서 보아도 똑같다
 const COURT = { R: 240, GATE: 200, P: 105, at: i => [-6000, i * 1200], walls: (x, y) => [[x - 280, y - 280, 560, 40], [x - 280, y + 240, 560, 40], [x - 280, y - 240, 40, 480], [x + 240, y - 240, 40, 480], ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [x + a * COURT.P - 24, y + b * COURT.P * .7 - 24, 48, 48])] };
-for (const m of [...Object.values(MAPS), RANGE, ARENA]) Object.assign(m, { court: COURT, rayBox, smokeCut, cutWalls, knockAt, holeAt, ropeAt, ropeNear, trainAt, trainRun, flyAt, FLY, GUN_CD, TRAIN_V, TRAIN_WARN });
+for (const m of [...Object.values(MAPS), RANGE, ARENA]) Object.assign(m, { court: COURT, rayBox, smokeCut, cutWalls, knockAt, holeAt, ropeAt, ropeNear, trainAt, trainRun, flyAt, FLY, GUN_CD, TRAIN_V, TRAIN_WARN, GATE, gateAim, gateBack, gateNear, gateMap, gateCut, gateSee });
 // MAPS-END
 for (const m of Object.values(MAPS)) if (m.from <= [0, 0, S2AT, S3AT, S4AT, S5AT][SN]) m.from = 0; // 미리 보기(?season=2)에서는 그 시즌의 맵도 연다
 const openMaps = () => Object.entries(MAPS).filter(([, m]) => !(m.from > Date.now())); // 시즌 맵은 from(여는 때) 전에는 화면에도 서버(rules.js mapIds)에도 없다
