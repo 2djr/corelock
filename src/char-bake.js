@@ -30,11 +30,11 @@ function makeModel(o) {
   const skinned = mat => { const m = new THREE.SkinnedMesh(kit.near, mat); m.bind(skel, still); m.boundingSphere = ball; g.add(m); return m; }; // 눈에 보이는 범위를 미리 적어 두어 정점을 하나씩 훑지 않는다
   const skinMesh = skinned(saga?.ghost(o.id) ? ghostBody : (pale[o.c] ? paleMat : bodyMat)[side]), sil = skinned(classicGlow); skinMesh.renderOrder = -2; sil.geometry = kit.far; sil.visible = false; sil.renderOrder = 10;
   const [body, ub, l0, k0, l1, k1, a0, e0, a1, e1] = bones; l0.userData.kn = k0; l1.userData.kn = k1; a0.userData.el = e0; a1.userData.el = e1;
-  const gun = new THREE.Mesh(gunGeo(w, true, sk), grows(sk) ? castMat(sk, 'of' + o.id) : gunMat(sk)); /* 시즌 총은 사람마다 단계가 달라 재질도 따로 */ gun.scale.setScalar(kit.gunScale); ub.add(gun); const rq = SKINS[sk - 1]?.deco === 'requiem' && RQ.badge(w); if (rq) gun.add(rq);
+  const gunM = grows(sk) ? castMat(sk, 'of' + o.id) : gunMat(sk), gun = new THREE.Mesh(gunGeo(w, true, sk), gunM); /* 시즌 총은 사람마다 단계가 달라 재질도 따로 */ gun.scale.setScalar(kit.gunScale); ub.add(gun); const rq = SKINS[sk - 1]?.deco === 'requiem' && RQ.badge(w); if (rq) gun.add(rq);
   const flash = new THREE.Mesh(flashGeo, gmat(sk ? SKINS[sk - 1].c[3] : '#ffd27a')); flash.position.set(7.4 - tipZ * kit.gunScale, 6.8, 0); flash.visible = false; ub.add(flash);
   if (o.c === 'dan' && !o.mon) danWear(u, ub);
   const tag = label(o.n, COL[side]); tag.position.y = 52; if (o.mon) { tag.position.y = 46; tag.scale.divideScalar(kit.scale); gun.visible = false; } g.add(tag);
-  Object.assign(u, { pose: kit.pose, body, ub, legs: [l0, l1], arms: [a0, a1], gun, flash, muz: -tipZ * kit.gunScale, tag, sil, skel, sig: sigOf(o), lod: d => { skinMesh.geometry = d < 125 ? kit.near : d < 300 ? kit.mid : kit.far; gun.geometry = gunGeo(w, d > 125, sk); if (rq && (rq.visible = d < 420)) rq.set(others.get(o.id)?.rq); } });
+  Object.assign(u, { pose: kit.pose, body, ub, legs: [l0, l1], arms: [a0, a1], gun, flash, muz: -tipZ * kit.gunScale, tag, sil, skel, sig: sigOf(o), lod: d => { const box = world === 1 && !o.mon && voxKit(kit), bg = box && voxGun(w, sk); skinMesh.geometry = box ? d < 260 ? box.near : box.far : d < 125 ? kit.near : d < 300 ? kit.mid : kit.far; gun.geometry = bg || gunGeo(w, d > 125, sk); gun.material = bg ? heldMaterial : gunM; if (rq && (rq.visible = d < 420)) rq.set(others.get(o.id)?.rq); } });
   scene.add(g); return g;
 }
 const flashGeo = new THREE.SphereGeometry(1.6, 8, 6);
@@ -42,7 +42,7 @@ const flashGeo = new THREE.SphereGeometry(1.6, 8, 6);
 // 화면에서 작게 보이면 가벼운 모형을 쓴다. 조준경으로 당겨 보면 그만큼 가깝게 친다
 const detailFor = g => g.userData.lod?.(g.position.distanceTo(camera.position) * camera.fov / 75 * (slowWindows > 1 ? 2 : 1)); // 프레임이 떨어지면 해상도 대신 이 거리를 줄인다
 let compiled = false, primeAt = 0; const primes = [];
-const prime = (...os) => { for (const o of os) renderer.compile(o, camera, scene); primes.push(os); primeAt = performance.now() + 400; };
+const prime = (...os) => { if (world) for (const o of os) dressAll(o, world); for (const o of os) renderer.compile(o, camera, scene); primes.push(os); primeAt = performance.now() + 400; };
 function drawPrimes() { // 그래픽 카드는 처음 그릴 때 한 번 더 준비하므로 구석 두 칸에 미리 그려 본다. 곧바로 게임 화면이 덮는다
   const g = new THREE.Group(); camera.getWorldDirection(g.position).multiplyScalar(150).add(camera.position); g.add(...primes.shift().filter(o => !o.parent)); scene.add(g);
   renderer.setScissor(0, 0, 2, 2); renderer.setScissorTest(true); renderer.render(scene, camera); renderer.setScissorTest(false); scene.remove(g); g.clear();
@@ -88,7 +88,7 @@ function warmRoom() { // 팀을 고르고 기다리는 동안: 내가 살 수 �
   return false;
 }
 function warmNext() {
-  const now = performance.now(); if (S.ph === 'prep' && gtWarm()) return;
+  const now = performance.now(); if (S.ph === 'prep' && (gtWarm() || warmWorld())) return;
   if (primes.length && now > primeAt && (now > primeAt + 3000 || renderer.info.programs.every(p => p.isReady()))) return drawPrimes(); // 셰이더가 다 만들어지기 전에 그리면 그동안 화면이 멈춘다
   if (now < nextWarmScan && !kitTodo.length && S.ph === 'lobby') return;
   if (!warpTex && S.roster.some(o => o.c === 'nacre')) drawWarp(0, 0); warmKit(); if (S.ph === 'prep') { FEAT.warm(renderer.domElement.width, renderer.domElement.height); if (!RALLY.hot) { RALLY.hot = 1; RALLY.draw(0, 0, 1, 1); } } if (warmGuns()) return;

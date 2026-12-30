@@ -109,7 +109,7 @@ function cast(k) {
   const a = CHARS[S.my.c].ab[k];
   if (myFl() & FL.sil) { note('방해 전파에 걸려 스킬을 쓸 수 없습니다'); return; }
   const before = { x: me.x, y: me.y };
-  if (k === 'X') { if (S.my.u < ULT || a[3]() === false) return; S.my.u = 0; send({ t: 'ult', range:kitRange(a) }); castFx(k, before); }
+  if (k === 'X') { if (S.my.u < ULT || a[3]() === false) return; S.my.u = 0; send({ t: 'ult', range:kitRange(a), at: me.ultAt || undefined }); me.ultAt = null; castFx(k, before); }
   else { // Q, E, C: 남은 횟수가 있고 재사용 시간이 지났을 때만
     const i = 'QEC'.indexOf(k);
     if (k === 'Q' && me.freeQ > 0 && S.my.c === 'bolt') { me.freeQ--; a[3](); castFx(k, before); return; } // 과부하로 얻은 돌진은 횟수도 재사용 시간도 안 쓴다
