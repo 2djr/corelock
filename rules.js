@@ -19,7 +19,8 @@ var MAPS = {
   yard: { atk: [1716, 137, Math.PI / 2], def: [1716, 1996, -Math.PI / 2] }
 };
 var LINE = 5000; // 첫 라운드 앞에 두 팀의 카드를 보여 주는 시간
-var WIN = 6, SWAP = 5, MAXTEAM = 5, PREP = 12000, PLAN_MAX = 6, PLAN_PTS = 24, SKILL_CR = 200;
+var WIN = 6, SWAP = 5, MAXTEAM = 5, PREP = 9000, PREP1 = 12000, PLAN_MAX = 6, PLAN_PTS = 24, SKILL_CR = 200;
+function prepMs(s) { return s.qk ? QK.PREP + (s.rd ? 0 : LINE) : s.rd ? PREP : PREP1 + LINE; } // 첫 라운드는 길게 둔다: 느린 기기가 이때 총과 캐릭터를 미리 굽는다
 // 총: 가격과 한 발(산탄총은 탄알 하나)당 피해. 연사 속도 등 나머지 성능은 index.html의 WEAPONS에 있다.
 // mag = 탄창, rl = 장전하는 초 (index.html의 WEAPONS와 같다). per = 1초에 인정하는 최대 명중 수(연사 2배 스킬까지 감안), range = 사거리. 이보다 빠르거나 먼 명중은 무시한다.
 var WEAPONS = { pistol: { mag: 12, rl: 1.4, price: 0, dmg: 26, per: 7, range: 1000 },
@@ -251,7 +252,7 @@ function startRound(s, now) {
   if ([0, 1].every(function (t) { return teamOf(s, t).some(function (m) { return !m.bot; }); })) s.vs = 1; // 두 팀 모두 사람이 있었던 경기
   seat(s, 1);
   if (ZERO_RESET === 'round') for (var zi in s.pl) s.pl[zi].zk = {};
-  s.ph = 'prep'; s.end = now + (s.qk ? QK.PREP : PREP) + (s.rd ? 0 : LINE); s.msg = ''; s.sp++;
+  s.ph = 'prep'; s.end = now + prepMs(s); s.msg = ''; s.sp++;
   s.tools = []; s.sm = []; s.br = []; s.rv = []; s.zn = []; s.dr = []; s.dev = null; s.dd = null; s.ob = []; s.dl = []; s.pln = []; s.plq = ++s.seq; s.dc = []; s.solo = [null, null]; s.open = null; s.swp = []; s.tie = []; s.knk = []; s.hold = s.song = s.tide = s.hole = null; s.flo = []; s.tun = []; s.roll = [];
   var gm0 = GEO && GEO[s.map]; s.dw = gm0 && gm0.doors ? gm0.doors.map(function () { return 0; }) : []; s.dwT = [];
   rideStart(s, gm0, now); handStart(s, gm0, now); wellStart(s, gm0); yardStart(s, gm0);
@@ -706,9 +707,9 @@ function crush(s, r, now, what, most) { // 다리나 건물이 떨어진 자리:
 // ---- 놀이공원의 놀이기구. 자리는 index.html의 MAPS.park(turn, train, guns, glass, belts)에 있고, 다른 맵에서는 아무 일도 하지 않는다 ----
 var TURN_CD = 2500, TRAIN_GAP = 14000, TRAIN_DMG = 35, GLASS_HP = 60, BELT_V = 95; // BELT_V: 무빙워크가 옮겨 주는 속도 (index.html의 BELTV와 같다)
 function rideStart(s, g, now) {
-  s.tn = g && g.train ? { at: now + PREP + (s.rd ? 0 : LINE) + 9000 + Math.floor(Math.random() * 5000), hit: {}, r: null } : null; s.gnT = ((g && g.guns) || []).map(function () { return 0; });
-  s.hg = g && g.hang ? { k: s.rd % 2, at: now + PREP + (s.rd ? 0 : LINE) + 15000 } : null; // 라운드마다 다른 묶음이 내려온 채로 시작한다
-  s.sea = g && g.sea ? { at: now + PREP + (s.rd ? 0 : LINE) + 15000 + Math.floor(Math.random() * 5000) } : null; // 고래섬: 다음 밀물이 차는 시각
+  s.tn = g && g.train ? { at: now + prepMs(s) + 9000 + Math.floor(Math.random() * 5000), hit: {}, r: null } : null; s.gnT = ((g && g.guns) || []).map(function () { return 0; });
+  s.hg = g && g.hang ? { k: s.rd % 2, at: now + prepMs(s) + 15000 } : null; // 라운드마다 다른 묶음이 내려온 채로 시작한다
+  s.sea = g && g.sea ? { at: now + prepMs(s) + 15000 + Math.floor(Math.random() * 5000) } : null; // 고래섬: 다음 밀물이 차는 시각
   if (g && g.turn) g.turn.forEach(function (d, i) { s.dw[d] = (i < 2) === (s.rd % 2 === 0) ? 0 : 1; }); // 회전목마는 라운드마다 다른 쪽이 열린 채로 시작한다
   if (g && g.glass) g.glass.forEach(function (r, i) { s.br.push({ id: ++s.seq, team: null, hp: GLASS_HP, r: r.slice(0, 4), z: 0, end: now + 1e9, mir: i + 1 }); }); // 요술 거울: 총에 맞으면 깨지고 길이 된다
 }
@@ -756,7 +757,7 @@ function beltPush(s, p, dt, now) { // 봇만: 사람은 화면이 옮긴다
 // 큰 바늘: 시계방 둘레의 네 길 가운데 늘 하나를 벽처럼 막는다. s.hd = { i: 막은 길, at: 다음 길로 옮기는 시각, was: 지난번에 옮긴 시각 }
 var HAND_GAP = 20000, HAND_WARN = 3000, HAND_CD = 8000, SNAP_MS = 3000; // HAND_WARN과 HAND_CD는 index.html의 HANDW, HANDCD와 같다. SNAP_MS: 3초 문이 열려 있는 시간
 function handStart(s, g, now) {
-  s.hd = g && g.hand ? { i: s.rd % g.hand.length, at: now + PREP + (s.rd ? 0 : LINE) + HAND_GAP, was: now } : null;
+  s.hd = g && g.hand ? { i: s.rd % g.hand.length, at: now + prepMs(s) + HAND_GAP, was: now } : null;
   if (g && g.snap) g.snap.forEach(function (d) { s.dw[d] = 1; });
 }
 function handTick(s, now) { // 경기 중일 때만 부른다. 내려오는 자리에 있던 사람과 물건은 다치지 않고 옆으로 밀려난다

@@ -1612,7 +1612,7 @@ console.log('규칙 점검 통과');
     const cs = {}, all = Object.values(CARDS).filter(c => c.cost).length; for (let i = 0; i < all; i++) { const k = draw(none, cs, rnd); assert(k && !cs['c' + k] && CARDS[k].cost, '가진 배너가 또 나옴'); cs['c' + k] = 1; } assert.strictEqual(draw(none, cs, rnd), 0);
     assert(![...Array(500)].some(() => draw({ ...none, pt: () => 300 }, {}, rnd) > 100), '숙련도로 이미 얻은 캐릭터 배너는 나오지 않는다'); }
   const s = sb.newRoom(), K = { key: sb.ADMIN_KEY }, a = sb.step(s, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }, { t: 'skin', eq: {}, cd: 17, tt: 'x' }], 0).id; sb.LINE = 5000; sb.step(s, '', K, [{ t: 'bot', team: 1 }, { t: 'start', map: 'depot' }], 0);
-  assert.strictEqual(s.end, 17000); s.rd = 1; sb.startRound(s, 0); assert.strictEqual(s.end, 12000); sb.LINE = 0;
+  assert.strictEqual(s.end, 17000); s.rd = 1; sb.startRound(s, 0); assert.strictEqual(s.end, 9000); sb.LINE = 0;
   const out = sb.step(s, a, {}, [], 1), me = out.pl.find(q => q[0] === a), bot = out.pl.find(q => q[0] !== a); assert.deepStrictEqual([me[21], me[22], bot[21], out.kb], [17, 1, -1, null].map(v => v));
   s.ph = 'live'; s.end = 1e6; sb.hurt(s, s.pl[bot[0]], s.pl[a], 500, 'rifle', 'body', 2); assert.strictEqual(sb.step(s, a, {}, [], 2).kb, bot[0]); sb.startRound(s, 3); assert.strictEqual(sb.step(s, a, {}, [], 3).kb, null);
   console.log('프로필 카드 점검 통과');
