@@ -1055,7 +1055,7 @@ console.log('규칙 점검 통과');
     sb.kitCast(r, me, P, k, tt, 60, c === 'ieum' ? [1000, 1500] : undefined);
     const o = sb.step(r, foe, { q: q0 }, [], tt), e = o.ev.filter(v => v.t === 'kit'); assert.strictEqual(e.length, 1, c + k + ': 상대가 시전을 한 번 들어야 함'); assert.strictEqual(e[0].v[0], me); assert.strictEqual(e[0].v[1], k); assert(e[0].v.slice(2, 6).every(Number.isFinite), c + k);
     for (const z of o.tools) seen.add(z[3]); for (const w of o.br) if (w[7]) seen.add(w[7]); for (const i of all) client.forEach((v, n) => { if (o.pl.find(q => q[0] === i)[19] & 1024 << n) used.push(v); });
-    if (o.tools.length + o.br.filter(w => w[7]).length === 0 && !['tally0', 'tally1', 'spindle0', 'spindle1', 'kiln1', 'zero0', 'zero2', 'zero3', 'haru1', 'haru2', 'haru3', 'ferro0', 'ferro2', 'ordo3', 'sumbi0', 'sumbi1', 'sumbi3', 'simji1', 'simji2', 'simji3', 'dan2', 'geumeum2', 'geumeum3', 'volto1'].includes(c + k)) assert(r.tools.length || all.some(i => client.some(v => r.pl[i][v] > tt)), c + k + ': 남는 것이 없음');
+    if (o.tools.length + o.br.filter(w => w[7]).length === 0 && !['tally0', 'tally1', 'spindle0', 'spindle1', 'kiln1', 'zero0', 'zero2', 'zero3', 'haru1', 'haru2', 'haru3', 'ferro0', 'ferro2', 'ordo3', 'sumbi0', 'sumbi1', 'sumbi3', 'simji1', 'simji2', 'simji3', 'dan2', 'geumeum2', 'geumeum3', 'volto1', 'morrow2', 'morrow3', 'echo1', 'echo2', 'echo3'].includes(c + k)) assert(r.tools.length || all.some(i => client.some(v => r.pl[i][v] > tt)), c + k + ': 남는 것이 없음');
   }
   const src = n => html.slice(html.indexOf(`const ${n} = `), html.indexOf('\n}', html.indexOf(`const ${n} = `))), draw = src('KITDRAW'), walls = html.match(/const WALK = .*/)[0];
   for (const k of seen) assert(new RegExp(`\\b${k}[(:]`).test(draw + walls), k + ': 화면에 그리는 그림이 없음');
@@ -1501,7 +1501,7 @@ console.log('규칙 점검 통과');
   const pick = (from, to) => html.slice(html.indexOf(from), html.indexOf(to, html.indexOf(from)));
   const shapes = [...pick('const VXK = {', '\n};').matchAll(/^  (\w+): \(/gm)].map(m => m[1]), hue = eval('(' + pick('const HUE = ', ';\n').slice(12) + ')'), zone = eval('(' + pick('const ZONEHUE = ', ';\n').slice(16) + ')'), floor = eval('(' + pick('const FLRK = ', ';\n').slice(13) + ')');
   assert.equal(shapes.length, 16);
-  const chars = [...pick('const CHARS = {', '\n};').matchAll(/^  (\w+): \{ name/gm)].map(m => m[1]); assert.equal(chars.length, 48);
+  const chars = [...pick('const CHARS = {', '\n};').matchAll(/^  (\w+): \{ name/gm)].map(m => m[1]); assert.equal(chars.length, 52);
   for (const c of chars) assert(hue[c] && hue[c].length === 4 && shapes.includes(hue[c][3]), c + ' 빛깔');
   for (const m of html.matchAll(/\bemit\('(\w+)'/g)) assert(shapes.includes(m[1]), '없는 입자 모양 ' + m[1]);
   for (const m of html.matchAll(/\bdisc\('(\w+)'/g)) assert(m[1] in floor, '없는 바닥 무늬 ' + m[1]);
@@ -1597,9 +1597,9 @@ console.log('규칙 점검 통과');
 { // 캐릭터 모두 체형·옷 표에 있어야 모형이 만들어진다
   const table = n => { const a = html.indexOf(`const ${n} = {`); assert(a >= 0, n); return vm.runInNewContext(`(${html.slice(html.indexOf('{', a), html.indexOf('\n};', a) + 2)})`); };
   const ids = Object.keys(table('SUIT')).sort();
-  assert.equal(ids.length, 48);
+  assert.equal(ids.length, 52);
   for (const n of ['SCULPT', 'COSTUME']) assert.deepEqual(Object.keys(table(n)).sort(), ids, n);
-  const sheets = vm.runInNewContext(html.match(/^const artSheets = (.*);/m)[1]), order = Object.keys(sb.CD_OK).length, file = /art\\\/\(\[1-9\]\|1\[0-9\]\|2\[0-8\]\)/; // 얼굴 그림: 마지막 캐릭터의 장까지 있고, 서버도 내준다
+  const sheets = vm.runInNewContext(html.match(/^const artSheets = (.*);/m)[1]), order = Object.keys(sb.CD_OK).length, file = /art\\\/\(\[1-9\]\|1\[0-9\]\|2\[0-9\]\|3\[0-2\]\)/; // 얼굴 그림: 마지막 캐릭터의 장까지 있고, 서버도 내준다
   assert.equal(sheets.length, order - 23, '얼굴 그림 목록이 모자람'); for (const f of sheets) assert(fs.existsSync(path.join(__dirname, 'public', f)), f); assert(file.test(fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8')), '서버가 얼굴 그림을 안 줌');
   console.log('캐릭터 체형·옷 표 점검 통과');
 }
@@ -2537,7 +2537,7 @@ console.log('규칙 점검 통과');
     S.lay(new Proxy({}, { get: (_, f) => (t, ...a) => { n++; assert(t >= 0 && t < S.LOOP && a.every(Number.isFinite) && t + end[f](a) + 2.4 <= S.LOOP + S.TAIL, `로비 음악 ${f} ${t}`); } })); assert(n > 100); }
   const S = w.season, chars = [...html.slice(html.indexOf('const CHARS = {'), html.indexOf('\n};', html.indexOf('const CHARS = {'))).matchAll(/^  (\w+): \{ name/gm)].map(m => m[1]), maps = Object.keys(S.map), pic = k => assert(fs.existsSync(path.join(__dirname, 'public/art', `season-${k}.webp`)), '시즌 그림이 없음: ' + k);
   assert.deepStrictEqual(Object.keys(S.says).sort(), chars.sort(), '한마디가 없는 캐릭터'); for (const m of maps) assert(html.includes(`  ${m}: `) || html.includes(`${m}: {`), m);
-  for (const k of [...chars.filter(c => !['ordo', 'dan', 'geumeum', 'kael', 'justia', 'tempo', 'ieum', 'volto', 'peony', 'tundra', 'lumen', 'mint', 'vega'].includes(c)), ...maps, 'key', 'core', 'cliff', 'beam']) pic(k); // 오르도, 단, 그믐, 카엘, 유스티아는 시즌 이야기에 안 나와 시즌 그림이 없다
+  for (const k of [...chars.filter(c => !['ordo', 'dan', 'geumeum', 'kael', 'justia', 'tempo', 'ieum', 'volto', 'peony', 'tundra', 'lumen', 'mint', 'vega', 'rivet', 'morrow', 'echo', 'palette'].includes(c)), ...maps, 'key', 'core', 'cliff', 'beam']) pic(k); // 오르도, 단, 그믐, 카엘, 유스티아는 시즌 이야기에 안 나와 시즌 그림이 없다
   assert.strictEqual(S.eps.length, 6); for (const [m, t, say] of S.eps) { assert(maps.includes(m), t); for (const l of say) assert(!l[0] || chars.includes(l[0]), t + ': ' + l[0]); }
   { // 시즌 2~5: season2.js~season5.js가 season.js에 끼워진다
     for (const n of [1, 2, 3, 4, 5]) { const o = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public/news.js'), 'utf8'), { window: o, SN: n }); assert.strictEqual(['2027-01-20', '2027-01-13', '2027-01-05', '2026-12-30'].filter(d => o.news.some(x => x.d === d)).length, n - 1, '시즌 소식은 그 시즌부터'); assert(n > 1 || !/시즌 [2-9]/.test(JSON.stringify(o.news)), '시즌 1에서는 다음 시즌을 알리지 않는다'); assert(o.news.every((x, i) => !i || x.d < o.news[i - 1].d), '시즌 소식 순서'); }
