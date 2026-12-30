@@ -12,6 +12,7 @@ const BUFFX = {
   ember2: [4, (P, g) => { P('flame', 28, { ...g, r: 4, up: [18, 40], life: [.28, .45], s: [9, 5], c: ['#ff7a1f', '#ffb52e'] }); P('spark', 6, { ...g, r: 4, up: [40, 90], life: [.3, .5], s: [1.4, .7], c: ['#ffd27a'], v: 20, st: 1 }); }],
   ferro2: [4, P => { P('spark', 16, { h: -2, hr: 2, r: 13, up: [-90, -30], life: [.25, .45], s: [2, .8], c: ['#7ab8ff', '#e6f1ff'], st: 1.2 }); P('ring', 2, { h: -3, r: 1, life: [.4, .6], s: [12, 26], c: ['#7ab8ff'], a: .5 }); }],
   simji2: [10, P => P('glow', 9, { h: 2, hr: 40, r: 17, edge: 1, up: [8, 20], life: [.6, 1], s: [2.2, 1], c: ['#fff6e4', '#ffb347'] })],
+  hanul4: [3, P => P('petal', 8, { r: 16, edge: 1, up: [10, 40], life: [.5, .9], s: [4, 2], c: ['#ff6b7d', '#fff4e4'], spin: 5 })],
   howser2: [60, P => { P('ring', 1.6, { r: 1, life: [.7, .9], s: [22, 25], c: ['#ffa24a'], a: .55 }); P('hex', 3, { r: 18, edge: 1, up: [4, 12], life: [.5, .8], s: [4, 3], c: ['#ffa24a', '#c9d3dc'], rot: 0 }); }]
 };
 function kitSeen([id, k, x0, y0, x, y, ...ids], now, c) { // 요원이 스킬을 쓴 순간: 소리와 몸짓은 모두에게, 빛은 그 사람이 보일 때만
@@ -24,7 +25,7 @@ function kitSeen([id, k, x0, y0, x, y, ...ids], now, c) { // 요원이 스킬을
   const pos = i => { if (i === myId) return me; const o = others.get(i); return o && o.vis && !o.covered ? o : null; }, F = p => [p.x, (p.z ?? fl0(p.x, p.y)) + 22, p.y], from = { x: x0, y: y0 }, got = ids.map(pos).filter(Boolean);
   emit(shape, ult ? 18 : 7, { ...from, h: 4, r: ult ? 34 : 16, edge: 1, v: 30, up: [30, 110], life: [.4, .8], s: [5, 2], c: [A, B], w: .3, er: 0, spin: 5, rot: undefined });
   if (ult) { kitWave(x0, y0, 130, who.c, now); emit('spark', 30, { ...from, h: 2, r: 30, edge: 1, up: [140, 380], life: [.35, .7], s: [2.4, 1], c: [A, B], st: 1.6, dlr: .2 }); }
-  if (key === 'hanul4') fan4([id, k, x0, y0, x, y], now);
+  if (key === 'hanul4') gust4([id, k, x0, y0, x, y]);
   if (key === 'tally0' && ids.length) { for (let i = 0; i < 3; i++) zigzag([x, fl0(x, y) + 8, y], F(from), 2.6, '#ff6a55', .3, { n: 6, dl: i * .09 }); emit('spark', 20, { x, y, h: 6, r: 10, up: [30, 130], life: [.3, .6], s: [2.4, 1], c: ['#ff8a70', '#ffffff'], st: 1 }); }
   else if (key === 'tally1') { kitWave(x0, y0, 300, who.c, now); for (const p of got) { if (p.x !== x0 || p.y !== y0) beam(F(from), F(p), 3, '#ffd08a', .3, { w1: 1 }); emit('shard', 10, { x: p.x, y: p.y, h: 20, r: 16, edge: 1, v: -40, up: [-10, 40], life: [.35, .6], s: [2.6, 1.6], c: ['#e8b13c', '#fff0c0'], spin: 8 }); } }
   else if (key === 'tally3' || key === 'nacre3') { const m = key === 'tally3'; kitWave(x0, y0, 300, who.c, now); for (const p of got) { if (m) zigzag(F(from), F(p), 3, '#ff6a55', .35, { fork: 1 }); else for (const [i, col] of ['#8feaff', '#f3b8ff', '#fff3c4'].entries()) { const e = F(p); beam(F(from), [e[0], e[1] + i * 5 - 5, e[2]], 4, col, .45, { dl: i * .06 }); } emit('star', 6, { x: p.x, y: p.y, h: 26, r: 8, life: [.2, .4], s: [22, 4], c: m ? ['#ffb0a0'] : ['#c9f6ff', '#f3c9ff'] }); } }

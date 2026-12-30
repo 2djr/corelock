@@ -9,8 +9,8 @@ for (const b of document.querySelectorAll('[data-ctl]')) b.onclick = () => setCt
 { let saved = null; try { saved = localStorage.getItem('ctl'); } catch {} setCtl(saved ? saved === 'touch' : matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches); } // 처음에는 마우스가 없는 기기만 터치로
 const press = (k, down) => {
   if (k === 'fire' && down && lawing()) lawGo(true);
-  else if (k === 'fire' && down && bowing()) bowGo();
-  else if (k === 'fire') { mouse.down = down; if (down) audio(); }
+  else if (k === 'fire' && down && bowing()) bowHold();
+  else if (k === 'fire') { mouse.down = down; if (down) audio(); else bowFree(); }
   else if (k === 'zoom') mouse.right = down;
   else if (k === 'mark') { if (down) mark(); }
   else if (k === 'knife') { if (down) hold(slotNow() % 3 + 1 === 1 && !gunIn(1) ? 2 : slotNow() % 3 + 1); }
