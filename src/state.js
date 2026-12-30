@@ -56,7 +56,7 @@ const barriers0 = () => !extra.length && !S.br.length ? S.br : S.br.filter(b => 
 const hushed = (q, fl) => fl & FL.hsh && smokes().some(([x, y, r, , f]) => f == null && Math.hypot(q.x - x, q.y - y) < r); // 헤이즈의 연막 은신: 연막 안에서는 소리도 탐지도 없다
 const steady = () => me.aimT > 0 || me.slideT > 0 || me.braced; // 총알이 퍼지지 않는 상태
 const smokes = () => !extra.length ? S.sm : S.sm.concat(extra.filter(o => o.s).map(o => o.s));
-const eye = () => EYE - (me.cr ? 10 : 0) - (me.sub || 0) * 21 + (me.tall || 0) + me.z; // 내 눈높이
+const eye = () => EYE - (me.cr ? 10 : 0) - (me.sub || 0) * 21 + (me.tall || 0) + (me.lift3 || 0) + me.z; // 내 눈높이
 // 층이 있는 맵(M.boxes)에서는 바닥 높이도 막는 것도 어느 높이에서 묻느냐에 달렸다. M.ref = 지금 다루는 것이 있는 높이 (평소에는 내 높이)
 const onLv = (z, fn) => { const r = M.ref; M.ref = z ?? r; const v = fn(); M.ref = r; return v; };
 const onIt = (x, y, r, z) => dist(me, { x, y }) < r && M.same(me.z, z); // 내가 그 범위 안에, 같은 층에 있는가
@@ -73,7 +73,7 @@ function hold(n) {
   if (!S?.my?.al || S.pz || myMon()) return; if (lastBlade()) { me.knife = true; return note('마지막은 칼로 처치해야 합니다'); } if (n === 3) { me.knife = true; return; }
   const w = gunIn(n) || me.knife && me.w; // 주무기가 없어도 1을 누르면 칼은 넣는다
   if (!w) return note(S.qk?.k === 'gg' ? '총 릴레이에서는 지금 총과 칼만 씁니다' : '주무기가 없습니다');
-  me.knife = false; if (w === me.w || S.g2?.[0] !== w) return;
+  me.knife = false; if (w === me.w || S.g2?.[0] !== w) return; if (numbed()) return note('해파리가 총에 붙어 바꿀 수 없습니다');
   keepGun(); drawGun(w); flipMine(); insT = 0; send({ t: 'sw', w, v: me.gn ?? 0 });
 }
 const slotNow = () => me.knife ? 3 : isSide(me.w) ? 2 : 1;
