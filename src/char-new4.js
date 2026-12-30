@@ -150,7 +150,7 @@ function new4Text() {
     if (k === 'haven4' && to[0] === myId && t < 5) return `쓰러짐 ${left(5)} · 우리 편 곁으로 기어가세요 ${to[1]}%`;
     if (k === 'anchor0' && to[0] && t < .45 && u > -5 && u < 90 && w < 70) return '벽판이 넘어집니다 · 비키세요!';
     if (k === 'haven4' && !foe && to[0] !== myId && t < 5 && Math.hypot(me.x - o[0], me.y - o[1]) < 300) line = '쓰러진 우리 편 곁에 2초 있으면 일으킬 수 있습니다';
-    if (k === 'hanul3' && !foe && t < 8 && Math.hypot(me.x - o[0], me.y - o[1]) < o[2]) { const a = o[7] + t * .6, X = (me.x - o[0]) * Math.cos(a) + (me.y - o[1]) * Math.sin(a), Y = (me.y - o[1]) * Math.cos(a) - (me.x - o[0]) * Math.sin(a), h = o[2] / 2, blue = Math.hypot(X - h, Y) < h ? false : Math.hypot(X + h, Y) < h ? true : Y > 0; line = Math.hypot(X, Y) < 20 ? '태극 한가운데 · 30% 덜 받고 30% 더 줍니다' : blue ? '태극 푸른 쪽 · 총 피해를 30% 덜 받습니다' : '태극 붉은 쪽 · 내 총 피해가 30% 늘어납니다'; }
+    if (k === 'hanul3' && !foe && t < 8 && Math.hypot(me.x - o[0], me.y - o[1]) < o[2]) { const a = o[7] + t * .6, X = (me.x - o[0]) * Math.cos(a) + (me.y - o[1]) * Math.sin(a), Y = (me.y - o[1]) * Math.cos(a) - (me.x - o[0]) * Math.sin(a), h = o[2] / 2, blue = Math.hypot(X - h, Y) < h ? false : Math.hypot(X + h, Y) < h ? true : Y > 0; line = Math.hypot(X, Y) < 20 ? '태극 한가운데 · 20% 덜 받고 20% 더 줍니다' : blue ? '태극 푸른 쪽 · 총 피해를 20% 덜 받습니다' : '태극 붉은 쪽 · 내 총 피해가 20% 늘어납니다'; }
     if (k === 'hanul2' && foe && t < 1 && Math.hypot(me.x - o[0], me.y - o[1]) < o[2] + 6) return '누이의 화살이 떨어집니다 · 비키세요!';
     if (k === 'haven0' && to[0] === myId && t < 8) line = `등불 ${left(8)} · 더 다친 우리 편을 스치면 넘어갑니다`;
     if (k === 'haven2' && to[0] === myId && t < 8) line = t < 4 ? `지혈: 돌려받을 체력 ${Math.floor(to[1])}` : `지혈: 체력이 돌아옵니다 ${to[2]}/${Math.floor(to[1])}`;

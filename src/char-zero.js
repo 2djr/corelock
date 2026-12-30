@@ -6,7 +6,7 @@ function iceAt(dx, dy, slope) { // 내가 쏘는 탄이 멈춘 연막 겉면에 
   const n = Math.hypot(1, slope), wait = S.pz ? 0 : performance.now() - leftAt; let best = Infinity;
   for (const [x, y, r, z = 0, , , hold] of S.sm) { if (!(hold > wait)) continue;
     const f = [me.x - x, me.y - y, eye() - 16 - z], b = (f[0] * dx + f[1] * dy + f[2] * slope) / n, c = f[0] ** 2 + f[1] ** 2 + f[2] ** 2 - r * r, t = c <= 0 ? 24 : b * b >= c ? -b - Math.sqrt(b * b - c) : -1; if (t >= 0) best = Math.min(best, t / n); }
-  for (const o of [S.tide, seaPool()]) if (o && o[3] !== S.my.t && o[4] <= wait) { const fx = me.x - o[0], fy = me.y - o[1], b = fx * dx + fy * dy, d = b * b - fx * fx - fy * fy + o[2] * o[2]; if (d > 0) { const a = Math.max(0, -b - Math.sqrt(d)) + 200, h = eye() + slope * a / 2 - o[6]; if (a < -b + Math.sqrt(d) && h < 80 && h > -10) best = Math.min(best, a); } } // 상대의 만조: 물속에서는 10m까지만. rules.js의 tideCut과 같은 셈
+  for (const o of [S.tide, seaPool()]) if (o && o[3] !== S.my.t && o[4] <= wait) { const fx = me.x - o[0], fy = me.y - o[1], b = fx * dx + fy * dy, d = b * b - fx * fx - fy * fy + o[2] * o[2]; if (d > 0) { const a = Math.max(0, -b - Math.sqrt(d)) + (o === S.tide ? 260 : 200), h = eye() + slope * a / 2 - o[6]; if (a < -b + Math.sqrt(d) && h < 80 && h > -10) best = Math.min(best, a); } } // 상대의 만조: 물속에서는 13m까지만(맵의 밀물은 10m). rules.js의 tideCut과 같은 셈
   return best;
 }
 const swaps = []; // 자리를 바꾸려고 이어진 두 사람 { a, b, t }
