@@ -5,7 +5,7 @@ const headOf = (id, q) => { if (floatUp(id)) return [q.x, q.y, q.z + 36 + floatU
 // 걷고 뛰는 속도 [vx, vy]를 원하는 속도 [tx, ty]로 옮긴다. 키를 놓으면 0.2초쯤 밀리다 서고(뛰던 속도 130 기준), 반대 키로 브레이크를 걸면 두 배 빨리 선다
 const walkVel = (vx, vy, tx, ty, dt) => { const dx = tx - vx, dy = ty - vy, d = Math.hypot(dx, dy), t2 = tx * tx + ty * ty, k = (t2 && vx * tx + vy * ty <= t2 ? 1300 : 650) * dt; return d <= k ? [tx, ty] : [vx + dx / d * k, vy + dy / d * k]; };
 const BENT = .07, plated = () => !!S.kit?.plate && S.kit.plate > performance.now() - leftAt; // 페로: 휜 총열이 총알을 비끼게 하는 각도, 철판을 딛고 있는가
-const stationary = () => (me.gnd || plated() || hanging()) && Math.hypot(me.pvx, me.pvy) < me.still; // 거의 멈춘 속도(최대 35, 느리게 걸을 때는 그 속도의 1/4)부터 정확하다
+const stationary = () => (me.gnd || plated() || hanging() || aloft()) && Math.hypot(me.pvx, me.pvy) < me.still; // 거의 멈춘 속도(최대 35, 느리게 걸을 때는 그 속도의 1/4)부터 정확하다
 function shoot() {
   const wp = WEAPONS[me.w], y0 = yaw, p0 = pitch;
   me.invT = 0; // 쏘면 투명이 풀린다 (서버도 같다)
@@ -46,7 +46,7 @@ function shoot() {
     }
     const ice = iceAt(dx, dy, slope), door = back ? null : gateRay(dx, dy, slope, Math.min(t, end, ice, domeCut(dx, dy, slope, Math.min(t, end)))); if (door) { t = end = door.d; hit = wallId = broke = null; }
     const pr = back ? 1e9 : prismAt(dx, dy, slope, Math.min(t, end, ice)); if (pr < 1e9) { t = end = pr; hit = wallId = broke = null; } // 루멘의 프리즘: 꺾여서 맞는 것은 서버가 정한다
-    const iced = ice < Math.min(t, end), dome = domeCut(dx, dy, slope, Math.min(t, end)), domed = dome < 1e9; // 멈춘 연막에 걸린 탄: 화면만 거기서 멈추고, 끝까지 가는 길은 서버에 그대로 알린다 (멈췄는지는 서버가 정한다)
+    const iced = ice < Math.min(t, end), dome = Math.min(domeCut(dx, dy, slope, Math.min(t, end)), pushCut(dx, dy, slope, Math.min(t, end))), domed = dome < 1e9; // 멈춘 연막에 걸린 탄: 화면만 거기서 멈추고, 끝까지 가는 길은 서버에 그대로 알린다 (멈췄는지는 서버가 정한다)
     end = Math.min(t, end, dome); const v = [Math.round(me.x), Math.round(me.y), Math.round(me.x + dx * end), Math.round(me.y + dy * end), Math.round(eye() - 6), +Math.max(M.hole ? -HOLE_D : 1, eye() + slope * end).toFixed(1)]; // 끝 둘은 탄이 지나간 높이: 탄흔이 조준점 자리에 남는다
     fx.push({ v: ['shot', ...(iced ? [v[0], v[1], me.x + dx * ice, me.y + dy * ice, v[4], eye() + slope * ice] : v)], t: performance.now(), k: S.my?.sk, ...(back ? { z: M.ref, tape: 1 } : { own: 1 }) });
     if (!back) send({ t: 'shot', x1: v[0], y1: v[1], x2: v[2], y2: v[3], z1: v[4], z2: v[5], i });
@@ -74,8 +74,8 @@ const floats = () => playing() && S.my?.al && me.prog === 0 && !me.braced && !(m
 function simulate(dt) {
   if (!M || (S && S.pz)) return; // 맵을 받기 전, 일시정지
   const rope = me.rope && M.ropes && S.my?.al ? M.ropes[me.rope.i] : null; if (!rope) me.rope = null;
-  const fl = M.floor(me.x, me.y, me.z), lowG = plated() ? [0, 0, 0, 0, 0, fl] : S.zn && S.zn.find(([x, y, zr, k, , z]) => k === 'grav' && onIt(x, y, zr, z)), roof = M.boxes ? M.ceil(me.x, me.y, me.z) - 36 : 1e9; if (rope) me.vz = 0; else if (hanging()) { me.vz = 0; me.z += (Math.min(fl + 56, roof) - me.z) * Math.min(1, dt * 7); if (keys.has('ControlLeft') || keys.has('KeyV')) me.unh = 1; } else { me.vz -= (lowG ? 170 : 500) * dt; if (lowG && floats()) { const up = Math.max(-40, Math.min(110, (Math.min(fl + 50, (lowG[5] || 0) + 56, roof) + Math.sin(performance.now() / 400) * 4 - me.z) * 3)); if (me.gnd && up > 60) play('jump', 0.4, 0, { rate: 0.7 }); me.vz = Math.max(me.vz, up); } if (onWall() && keys.has('Space')) me.vz = Math.max(me.vz, Math.max(-40, Math.min(110, (Math.min(fl + 48, roof) - me.z) * 6))); me.z += me.vz * dt; if (me.z > roof && me.vz > 0) { me.z = Math.max(fl, roof); me.vz = 0; } } // 점프와 중력 (그래비의 무중력 구역에서는 저절로 떠올라 머문다. 구역이 닿는 높이 62를 넘지 않게 한다)
-  me.gnd = !rope && !hanging() && (me.z <= fl || me.gnd && me.vz <= 0 && me.z - fl < 14); M.ref = me.z; // 계단을 내려갈 때는 바닥에 붙어 간다
+  const fl = M.floor(me.x, me.y, me.z), lowG = plated() ? [0, 0, 0, 0, 0, fl] : S.zn && S.zn.find(([x, y, zr, k, , z]) => k === 'grav' && onIt(x, y, zr, z)), roof = M.boxes ? M.ceil(me.x, me.y, me.z) - 36 : 1e9; if (rope) me.vz = 0; else if (hanging()) { me.vz = 0; me.z += (Math.min(fl + 56, roof) - me.z) * Math.min(1, dt * 7); if (keys.has('ControlLeft') || keys.has('KeyV')) me.unh = 1; } else if (aloft()) { me.vz = 0; me.z += (Math.min(fl + 60, roof) - me.z) * Math.min(1, dt * 5); } else { me.vz -= (lowG ? 170 : 500) * dt; if (lowG && floats()) { const up = Math.max(-40, Math.min(110, (Math.min(fl + 50, (lowG[5] || 0) + 56, roof) + Math.sin(performance.now() / 400) * 4 - me.z) * 3)); if (me.gnd && up > 60) play('jump', 0.4, 0, { rate: 0.7 }); me.vz = Math.max(me.vz, up); } if (onWall() && keys.has('Space')) me.vz = Math.max(me.vz, Math.max(-40, Math.min(110, (Math.min(fl + 48, roof) - me.z) * 6))); me.z += me.vz * dt; if (me.z > roof && me.vz > 0) { me.z = Math.max(fl, roof); me.vz = 0; } } // 점프와 중력 (그래비의 무중력 구역에서는 저절로 떠올라 머문다. 구역이 닿는 높이 62를 넘지 않게 한다)
+  me.gnd = !rope && !hanging() && !aloft() && (me.z <= fl || me.gnd && me.vz <= 0 && me.z - fl < 14); M.ref = me.z; // 계단을 내려갈 때는 바닥에 붙어 간다
   if (me.gnd) { if (me.vz < -110) play('land', Math.min(1, me.vz / -260)); me.z = fl; me.vz = 0; }
   for (const k in me.cds) me.cds[k] = Math.max(0, me.cds[k] - dt);
   for (const k of ['speedT', 'rapidT', 'aimT', 'slowT', 'blindT', 'armT', 'slideT', 'overT', 'shieldT', 'trackT', 'xrayT', 'flipT', 'darkT', 'fireT', 'markT']) me[k] = Math.max(0, me[k] - dt);
@@ -124,7 +124,7 @@ function simulate(dt) {
   if (me.slideT > 0 && me.dashT <= 0) { const v = 180 + 380 * me.slideT / 0.7; vx = Math.cos(me.slideA) * v; vy = Math.sin(me.slideA) * v; } // 볼트의 슬라이딩
   for (const [jx, jy, ja] of M.jp || []) if (me.gnd && me.vz <= 0 && Math.hypot(me.x - jx, me.y - jy) < 30) { me.vz = 280; me.launchT = 0.55; me.launchA = ja; play('pad'); } // 점프 패드: 컨테이너 위로 날려 보낸다
   if (me.launchT > 0) { me.launchT -= dt; vx = Math.cos(me.launchA) * 420; vy = Math.sin(me.launchA) * 420; } // 퓨즈의 폭발 점프
-  if (me.braced || myFl() & FL.root || burrowed(myId) || oneCut() || hanging()) vx = vy = 0; // 거치했거나 얼어붙었거나 한 칼을 긋는 중이면 못 움직인다
+  if (me.braced || myFl() & FL.root || burrowed(myId) || oneCut() || hanging() || aloft()) vx = vy = 0; // 거치했거나 얼어붙었거나 한 칼을 긋는 중이면 못 움직인다
   if (me.gnd && S.zn.some(([x, y, zr, k, , z]) => k === 'ice' && onIt(x, y, zr, z))) { const k = Math.min(1, dt * 1.3); vx = me.pvx + (vx - me.pvx) * k; vy = me.pvy + (vy - me.pvy) * k; } // 빙판: 가던 방향으로 미끄러진다
   if (me.rope && (me.dashT > 0 || me.launchT > 0)) me.rope = null;
   if (me.rope) { // 로프: W로 오르고 S로 내려간다. 건너가는 줄은 바라보는 쪽으로 간다. 끝에 닿으면 저절로 내린다
