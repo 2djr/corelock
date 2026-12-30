@@ -1377,8 +1377,8 @@ console.log('규칙 점검 통과');
   for (const m of html.matchAll(/\bdisc\('(\w+)'/g)) assert(m[1] in floor, '없는 바닥 무늬 ' + m[1]);
   for (const k of ['burn', 'heal', 'slow', 'ice', 'ward', 'grav']) assert(k in zone && k in floor, '장판 ' + k);
   assert(!/classic\(\)/.test(pick('function emit(', '\n}')), '입자는 어떤 그래픽 설정에서도 나와야 한다');
-  const free = JSON.parse(pick('const FREE_CHARS = ', ', CHAR_COST').slice(19).replace(/'/g, '"')); assert.equal(free.length, 6);
-  assert.deepEqual(free, Object.keys(sb.CD_OK).slice(0, 6), '겹칠 때 서버가 주는 캐릭터는 모두 기본 캐릭터여야 한다(한 팀 5명)');
+  const free = JSON.parse(pick('const FREE_CHARS = ', ', CHAR_COST').slice(19).replace(/'/g, '"')); assert.equal(free.length, 10);
+  assert.deepEqual(free, Object.keys(sb.CD_OK).slice(0, 10), '겹칠 때 서버가 주는 캐릭터는 모두 기본 캐릭터여야 한다(한 팀 5명)');
   console.log('스킬 효과 표 점검 통과');
 }
 
@@ -2224,6 +2224,25 @@ console.log('규칙 점검 통과');
     const M = { ...MAPS.mill }, f = [500, 500, 38, 0, 0.6], n = [-Math.sin(0.6), Math.cos(0.6)], cut = k => M.smokeCut(M, f, [500 + n[0] * 50 + k, 500 + n[1] * 50, 30], [500 - n[0] * 50 + k, 500 - n[1] * 50, 30]); assert(cut(0) && !cut(80), '층이 있는 맵의 불장벽');
     console.log('불장벽 점검 통과');
   }
+}
+{ // 학생 방의 밴픽: 방장만 켜고, 밴 10초와 픽 15초를 거쳐 고른 맵으로 시작하고, 경기가 끝나면 막힌 캐릭터가 풀린다
+  const s = sb.newRoom(); s.free = true; let t = 1e6; const id = {}, P = k => s.pl[id[k]], go = (k, ...e) => { const r = sb.step(s, id[k] || '', {}, e, t += 10); id[k] = r.id; return r; }, wait = ms => { t += ms; for (const p of Object.values(s.pl)) p.seen = t; };
+  const sit = (team, char) => ({ t: 'pick', team, char }), ok = { t: 'ok', on: 1 }, start = { t: 'start' };
+  go('a', sit(0, 'bolt'), { t: 'bot', team: 1 }, { t: 'map', map: 'depot' }); go('b', sit(0, 'haze'), { t: 'bp', on: 1 }); assert(!s.bp, '방장만 켠다'); go('c', sit(1, 'lumi'));
+  assert.strictEqual(go('a', { t: 'bp', on: 1 }).bp, 1); go('a', start); assert(!s.bpk, '모두 준비해야 시작'); go('b', ok); go('c', ok); const bot = Object.values(s.pl).find(p => p.bot); bot.c = 'bolt'; bot.n = '볼트 봇';
+  const r = go('a', start, { t: 'mode', k: 'dm' }, { t: 'bp', on: 0 }, { t: 'bot', team: 0 }); assert(s.ph === 'lobby' && s.bpk.at === 1 && r.bpk.left === 10 && !P('b').ok && !s.md && s.bp && sb.teamOf(s, 0).length === 2, '밴부터, 그동안 방은 못 바꾼다');
+  go('a', { t: 'ban', char: 'bolt' }, ok, sit(1, 'bolt')); assert(!P('a').ok && P('a').t === 0, '밴 차례에는 완료도 팀 바꾸기도 없다'); go('c', { t: 'ban', char: 'lumi' }); assert.deepStrictEqual({ ...go('b').bpk.v }, { [id.a]: 'bolt' }, '우리 팀 표만 보인다');
+  wait(10000); go('a'); assert.deepStrictEqual([s.bpk.at, ...s.bpk.ban], [2, 'bolt', 'lumi']); for (const p of Object.values(s.pl)) assert(!['bolt', 'lumi'].includes(p.c)); assert.strictEqual(bot.n, sb.CD_OK[bot.c] + ' 봇', '막힌 봇은 이름도 바뀐다');
+  go('a', sit(0, 'lumi'), ok); assert.notStrictEqual(P('a').c, 'lumi'); go('b', ok); assert.strictEqual(s.ph, 'lobby'); go('c', ok); go('a'); assert(s.ph === 'prep' && s.map === 'depot' && go('a').bpk === undefined, '모두 고르면 시작');
+  go('d'); assert.deepStrictEqual([...go('d').bpk.ban], ['bolt', 'lumi'], '아직 팀에 없는 사람은 막힌 캐릭터를 본다'); go('d', sit(1, 'bolt')); assert.notStrictEqual(P('d').c, 'bolt', '경기 중에 들어와도 못 쓴다');
+  go('a', { t: 'stop' }); assert(!s.bpk && s.bp && s.ph === 'lobby'); go('a', sit(0, 'bolt')); assert.strictEqual(P('a').c, 'bolt', '끝나면 풀린다');
+  for (const k of 'bcd') go(k, ok); go('a', start); assert.strictEqual(s.bpk.at, 1); go('a', { t: 'stop' }); assert(!s.bpk && s.ph === 'lobby', '방장은 취소할 수 있다');
+  go('a', start); assert(!s.bpk); for (const k of 'bcd') go(k, ok); go('a', start); wait(10000); go('a'); assert.deepStrictEqual([...s.bpk.ban], ['', ''], '앞 경기의 표는 안 남는다'); wait(15000); go('a'); assert.strictEqual(s.ph, 'prep', '시간이 다 되면 시작');
+  sb.finish(s, 0, '', t); wait(60000); go('a'); go('a'); assert(s.ph === 'lobby' && !s.bpk, '경기가 끝나고 돌아와도 풀린다');
+  go('a', { t: 'bp', on: 0 }); for (const k of 'bcd') go(k, ok); go('a', start); assert(s.ph === 'prep' && !s.bpk, '끄면 바로 시작');
+  const F = require('./shop').FREE_CHARS; for (let i = 0; i < F.length; i++) for (let j = 0; j < i; j++) { const q = sb.newRoom(); q.bpk = { ban: [F[i], F[j]] }; for (let n = 0; n < 5; n++) q.pl[n] = { t: 0, c: sb.freeChar(q, 0, F[i]) }; const c = Object.values(q.pl).map(p => p.c); assert(new Set(c).size === 5 && c.every(x => F.includes(x) && x !== F[i] && x !== F[j]), '기본 캐릭터만 있어도 다섯 명이 고를 수 있다'); }
+  const C = require('./accounts').cleanBag, was = C({ c: 50, ch: { mist: 1, chime: 1, arc: 1 } }); assert.deepStrictEqual([was.c, was.ch, C(was).c], [650, { arc: 1 }, 650], '기본이 된 캐릭터는 한 번만 돌려준다');
+  console.log('학생 방 밴픽 점검 통과');
 }
 { // 클랜전 방: 자기 클랜 자리에만 앉고, 두 클랜이 다 있어야 시작하고, 모자란 자리는 AI가 채운다. 방장도 남을 빼거나 경기를 멈출 수 없다
   const s = sb.newRoom(), join = cl => { const id = sb.step(s, '', {}, [], 0).id; s.pl[id].cl = cl; return id; }, ev = (id, ...e) => sb.step(s, id, {}, e, 0), pick = (id, team) => ev(id, { t: 'pick', team, char: 'bolt' });
