@@ -20,8 +20,8 @@ function voltoSeen({ t, v, z = 0 }, now) {
   if (how === 2 || how === 4) at('dhome', p1, 900, own ? 1 : .6); if (how === 6 || how === 7) { at('dswap', p0, 1100, .9); at('dswap', p1, 1100, .9); silkUp(x1, y1, z1); emit('spark', 24, { x: x1, y: y1, h: 4, hr: 34, r: 12, up: [20, 120], life: [.3, .6], s: [2.4, 1], c: [VSILK, VMASK], st: 1.4 }); }
 }
 function voltoFrame(now, dt) {
-  const mine = !!myDoll(); if (S.my?.c === 'volto') { if (mine && me.cds.Q > .6) me.cds.Q = .5; if (me.dollOn && !mine && S.my.al) me.cds.Q = DOLL_CDS; me.dollOn = mine; }
-  for (const [id, q] of others) { if (q.c !== 'volto') continue; const g = models.get(id), u = g?.userData; if (!u) continue; const on = !!eyeing(id), m = skinOf3(g); u.own ??= m.material; m.material = on ? dollMat[foeOf(q.t)] : u.own; // 조종 중인 사람은 도자기 인형으로 보인다
+  const mine = !!myDoll(); if (wield() === 'volto') { const k = myKey('Q'); if (mine && me.cds[k] > .6) me.cds[k] = .5; if (me.dollOn && !mine && S.my.al && !thief()) me.cds.Q = DOLL_CDS; me.dollOn = mine; }
+  for (const [id, q] of others) { if (!mayC(q, 'volto')) continue; const g = models.get(id), u = g?.userData; if (!u) continue; const on = !!eyeing(id), m = skinOf3(g); u.own ??= m.material; m.material = on ? dollMat[foeOf(q.t)] : u.own; // 조종 중인 사람은 도자기 인형으로 보인다
     if (on && g.visible) for (let i = rate(26, dt); i > 0; i--) { const s = i % 2 ? 1 : -1, c = Math.cos(q.a + P2) * 8 * s, n = Math.sin(q.a + P2) * 8 * s; beam([q.x + c, q.z + 30, q.y + n], [q.x + c * 1.8, q.z + 130, q.y + n * 1.8], 1.1, VSILK, .08, { w1: .3 }); } }
   const live = new Set();
   for (const o of S.tools || []) { const [x, y, , key, team, , to, a, , z = 0, by] = o; if (key !== 'volto0' && key !== 'volto3') continue; const n = to[0], body = key === 'volto0' && to[1] === 1, t = toolAge(o); if (!body && t > DOLL_WAIT + .5) continue; live.add(n); M.ref = z;
@@ -37,9 +37,9 @@ function voltoFrame(now, dt) {
 }
 function voltoText() { // 기다리는 인형의 안내는 처음과 마지막 4초만: 조준점 위를 오래 가리지 않게
   const o = myDoll(); if (!o) return; const t = toolAge(o);
-  if (o[6][1] !== 1) return t > 4 && o[6][3] / 1000 - t > 4 ? undefined : `인형이 기다리는 중 ${Math.max(0, Math.ceil(o[6][3] / 1000 - t))}초 · [Q] 눈 옮기기 · [E] 자리 바꾸기`;
+  if (o[6][1] !== 1) return t > 4 && o[6][3] / 1000 - t > 4 ? undefined : `인형이 기다리는 중 ${Math.max(0, Math.ceil(o[6][3] / 1000 - t))}초 · [${myKey('Q')}] 눈 옮기기${thief() ? '' : ' · [E] 자리 바꾸기'}`;
   const sec = Math.max(0, o[6][3] / 1000 - t).toFixed(1), more = (S.tools || []).filter(q => q[3] === 'volto3' && q[10] === myId).length;
-  return more ? `커튼콜 ${sec}초 · 남은 인형 ${more} · [Q] 다음 인형으로` : `인형 조종 ${sec}초 · [Q] 몸으로 돌아가기 · [E] 몸 부르기`;
+  return more ? `커튼콜 ${sec}초 · 남은 인형 ${more} · [${myKey('Q')}] 다음 인형으로` : `인형 조종 ${sec}초 · [${myKey('Q')}] 몸으로 돌아가기${thief() ? '' : ' · [E] 몸 부르기'}`;
 }
 function drawVolto(CW, CH) { // 인형의 눈으로 보는 동안: 가장자리에 드리운 실과 청록빛 테두리. 가운데는 비워 둔다
   const now = performance.now(), k = Math.max(0, 1 - (now - (me.eyeT || -1e9)) / 350); if (k && S.my?.al) { ctx.fillStyle = `rgba(4,14,16,${.75 * k * k})`; ctx.fillRect(0, 0, CW, CH); } // 눈을 옮기는 순간은 잠깐 감았다 뜬다

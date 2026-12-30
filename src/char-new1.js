@@ -2,11 +2,11 @@
 const SPEC = ['#ff5a6a', '#ff9d3c', '#ffe14a', '#5fe08a', '#4fc8ff', '#6a7dff', '#c77dff'], ICEB = '#9fdcff', MINTC = '#3ff0c0', VBLUE = '#3f7dff', PRED = '#e5484d', PCREAM = '#fff4e4';
 const iceMat = shadeMat('#cdefff', .5, { transparent: true, opacity: .72, side: THREE.DoubleSide });
 const seenMan = id => { const q = manOf(id); return q && (q === me || q.vis && !q.covered) ? q : null; }, toolOn = (key, id, s) => { const o = toolBy(key, id); return o && toolAge(o) < s ? o : null; }, toolIn = (key, id, s) => (S?.tools || []).find(o => o[3] === key && o[6]?.[0] === id && toolAge(o) < s);
-const edgeOn = (id, q) => { const o = q.c === 'peony' && toolOn('peony2', id, 3); return !!o && Math.abs(Math.cos((q.a || 0) - Math.atan2(me.y - q.y, me.x - q.x))) < .6; }; // 납작 종이: 옆에서 쏜 내 총알은 스쳐 지나간다
+const edgeOn = (id, q) => { const o = mayC(q, 'peony') && toolOn('peony2', id, 3); return !!o && Math.abs(Math.cos((q.a || 0) - Math.atan2(me.y - q.y, me.x - q.x))) < .6; }; // 납작 종이: 옆에서 쏜 내 총알은 스쳐 지나간다
 const iceHeld = (id, q = others.get(id)) => !!q && !!toolIn('tundra0', id, 8) && Math.cos((q.a || 0) - Math.atan2(me.y - q.y, me.x - q.x)) >= .3; // 떠돌이 방패가 막아 줄 총알인가
 const chilledMe = () => !!toolIn('tundra1', myId, 3), midair = () => !me.gnd && !!toolOn('mint2', myId, 4), bentAt = id => toolOn('lumen1', id, 3);
 function prismAt(dx, dy, slope, far) { // 내 탄이 내 프리즘에 닿는 거리
-  const o = S.my?.c === 'lumen' && toolBy('lumen0', myId); if (!o) return 1e9; const x = o[0] - me.x, y = o[1] - me.y, h = (o[9] || 0) + 34 - eye(), t = (x * dx + y * dy + h * slope) / (1 + slope * slope); return t > 0 && t < far && Math.hypot(x - dx * t, y - dy * t, h - slope * t) <= 13 ? t : 1e9;
+  const o = wield() === 'lumen' && toolBy('lumen0', myId); if (!o) return 1e9; const x = o[0] - me.x, y = o[1] - me.y, h = (o[9] || 0) + 34 - eye(), t = (x * dx + y * dy + h * slope) / (1 + slope * slope); return t > 0 && t < far && Math.hypot(x - dx * t, y - dy * t, h - slope * t) <= 13 ? t : 1e9;
 }
 // 벽 타기: 벽에 붙어 있는가
 const onWall = () => !!toolOn('mint0', myId, 5) && [0, 1, 2, 3, 4, 5, 6, 7].some(i => { const x = me.x + Math.cos(i * TAU / 8) * (R + 6), y = me.y + Math.sin(i * TAU / 8) * (R + 6); return solids().some(r => circRect(x, y, 1, r)) || M.top(x, y, me.z) > me.z + STEP; });
@@ -78,8 +78,8 @@ function new1Seen({ t, v, z = 0 }, now) {
 }
 const NEW1_EV = ['thin', 'plate', 'chill', 'prism', 'split', 'crane', 'note', 'snow', 'frz', 'ray', 'parcel', 'lap', 'star', 'snap'];
 function new1Frame() {
-  starN = {}; for (const [id, q] of others) { const g = models.get(id); if (!g || q.c !== 'peony' && q.c !== 'lumen') continue; const thin = q.c === 'peony' && toolOn('peony2', id, 3), u = g.userData; u.flat ??= g.scale.x; const t = thin ? toolAge(thin) : 9; g.scale.x = u.flat * (t < 3 ? Math.max(.1, 1 - Math.min(1, t * 5) * .9, 1 - (3 - t) * 6) : 1); // 납작 종이: 앞뒤로 얇아진다
-    const o = q.c === 'lumen' && foeOf(q.t) && bentAt(id); u.bent = !!o; if (o) { g.position.x -= Math.sin(o[7]) * 40; g.position.z += Math.cos(o[7]) * 40; } } // 빗겨 보이기: 적의 눈에는 옆으로 2m
+  starN = {}; for (const [id, q] of others) { const g = models.get(id); if (!g || !mayC(q, 'peony') && q.c !== 'lumen') continue; const thin = mayC(q, 'peony') && toolOn('peony2', id, 3), u = g.userData; u.flat ??= g.scale.x; const t = thin ? toolAge(thin) : 9; g.scale.x = u.flat * (t < 3 ? Math.max(.1, 1 - Math.min(1, t * 5) * .9, 1 - (3 - t) * 6) : 1); // 납작 종이: 앞뒤로 얇아진다
+    const o = mayC(q, 'lumen') && foeOf(q.t) && bentAt(id); u.bent = !!o; if (o) { g.position.x -= Math.sin(o[7]) * 40; g.position.z += Math.cos(o[7]) * 40; } } // 빗겨 보이기: 적의 눈에는 옆으로 2m
 }
 function new1Text() {
   let line; for (const o of S.tools || []) { const t = toolAge(o), k = o[3], to = o[6], near = d => Math.hypot(me.x - o[0], me.y - o[1]) < d && Math.abs(me.z - (o[9] || 0)) < 60, foe = o[10] !== myId;

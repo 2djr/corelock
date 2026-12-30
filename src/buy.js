@@ -69,7 +69,7 @@ function shopUI() {
   for (const b of document.querySelectorAll('[data-w]')) {
     const id = b.dataset.w, own = WEAPONS[id] && haveGun(id) || (ARMOR[id] && S.my.ar === ARMOR[id].ar);
     b.classList.toggle('on', !!own); b.classList.toggle('poor', !own && SHOP[id].price > S.my.cr + swapBack(id));
-    b.disabled = asking && WEAPONS[id] ? own || !SHOP[id].price : !own && (SHOP[id].price > S.my.cr + swapBack(id) || (ARMOR[id] && S.my.ar >= ARMOR[id].ar) || (SKBUY[id] && (S.sk['QEC'.indexOf(id[2])] >= 3 || id === 'skE' && S.my.c === 'hanul')));
+    b.disabled = asking && WEAPONS[id] ? own || !SHOP[id].price : !own && (SHOP[id].price > S.my.cr + swapBack(id) || (ARMOR[id] && S.my.ar >= ARMOR[id].ar) || (SKBUY[id] && ((id === 'skE' && thief() || S.sk['QEC'.indexOf(id[2])] >= 3 || id === 'skE' && S.my.c === 'hanul'))));
   }
 }
 

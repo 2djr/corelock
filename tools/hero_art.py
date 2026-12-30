@@ -1,5 +1,5 @@
-"""단, 그믐, 카엘, 유스티아, 템포, 이음, 볼토의 그림을 만든다: public/art/full-<id>, card-<id>, <얼굴 번호>.webp
-필요한 것: numpy pillow scipy. python3 tools/hero_art.py <원화 폴더: dan-전신.png dan-얼굴.png ...>(그림이 있는 캐릭터만 만든다), 그다음 tools/faces.py"""
+"""단, 그믐, 카엘, 유스티아, 템포, 이음, 볼토, 코빈의 그림을 만든다: public/art/full-<id>, card-<id>, <얼굴 번호>.webp
+필요한 것: numpy pillow scipy. python3 tools/hero_art.py <원화 폴더: dan-전신.png dan-얼굴.png, 있으면 dan-배너.png ...>(그림이 있는 캐릭터만 만든다), 그다음 tools/faces.py"""
 import os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -68,14 +68,20 @@ def masks(d):  # 빛나는 실로 이어진 하얀 가면 셋
         d.polygon([(x - 19, y - 22), (x + 19, y - 22), (x + 20, y + 4), (x + 8, y + 27), (x - 8, y + 27), (x - 20, y + 4)], fill=(238, 244, 243, 240)); [d.polygon([(x + s * 4, y - 3), (x + s * 14, y - 8), (x + s * 13, y - 1)], fill=(18, 32, 34, 255)) for s in (-1, 1)]; d.line([(x - 5, y + 15), (x + 5, y + 15)], fill=(18, 32, 34, 255), width=2)
 
 
+def shards(d):  # 바늘 손가락에 매단 실과 훔친 기술 조각
+    for i, (x, h, r) in enumerate([(70, 34, 13), (122, 8, 18), (178, 44, 11), (232, 20, 16)]):
+        y = 168 + h; d.line([(x + 18, 250), (x, y)], fill=(47, 227, 140, 200), width=2); d.polygon([(x, y - r * 1.7), (x + r, y), (x, y + r * 1.7), (x - r, y)], fill=(47, 227, 140, 225)); d.polygon([(x, y - r * 1.7), (x + r * .35, y), (x, y + r * 1.7), (x - r, y)], fill=(170, 255, 214, 170))
+
+
 for cid, n, a in [('dan', '17', dict(dark=[.075, .05, .055], glow=[.5, .13, .15], band=(110, 30, 38, 170), line=(255, 74, 85, 235), ink=(255, 214, 210, 88), mark=cut)),
                   ('geumeum', '18', dict(dark=[.05, .035, .085], glow=[.3, .17, .52], band=(62, 40, 112, 170), line=(169, 123, 255, 235), ink=(222, 208, 255, 88), mark=moon)),
                   ('kael', '19', dict(dark=[.03, .04, .085], glow=[.2, .27, .56], band=(32, 46, 104, 170), line=(255, 224, 160, 235), ink=(200, 212, 255, 88), mark=orbits, flat=.045)),
                   ('justia', '20', dict(dark=[.06, .065, .085], glow=[.36, .4, .5], band=(74, 80, 100, 170), line=(223, 230, 244, 235), ink=(232, 238, 250, 88), mark=scales)),
                   ('tempo', '21', dict(dark=[.035, .045, .065], glow=[.14, .32, .46], band=(34, 58, 92, 170), line=(127, 216, 255, 235), ink=(207, 228, 246, 88), mark=beats, flat=.039, x0=633)),
                   ('ieum', '22', dict(dark=[.04, .055, .052], glow=[.3, .4, .37], band=(58, 66, 62, 170), line=(143, 232, 200, 235), ink=(214, 236, 228, 88), mark=doors)),
-                  ('volto', '23', dict(dark=[.03, .055, .058], glow=[.13, .42, .4], band=(24, 74, 76, 170), line=(53, 232, 207, 235), ink=(208, 240, 236, 88), mark=masks))]:
+                  ('volto', '23', dict(dark=[.03, .055, .058], glow=[.13, .42, .4], band=(24, 74, 76, 170), line=(53, 232, 207, 235), ink=(208, 240, 236, 88), mark=masks)),
+                  ('corvin', '41', dict(dark=[.05, .052, .042], glow=[.3, .36, .27], band=(70, 74, 54, 170), line=(47, 227, 140, 235), ink=(222, 232, 212, 88), mark=shards))]:
     if not os.path.exists(f'{sys.argv[1]}/{cid}-얼굴.png'): continue
     man, face = [Image.open(f'{sys.argv[1]}/{cid}-{k}.png').convert('RGB') for k in ('전신', '얼굴')]
     up = {'geumeum': 140, 'tempo': 170, 'ieum': 0, 'volto': 260}.get(cid, 40); small = Image.fromarray(np.pad(np.asarray(face)[up:], ((0, up), (0, 0), (0, 0)), 'edge'))  # 작은 칸에서 턱이 잘리지 않게 올린다. 얼굴 칸은 위쪽 280줄만 쓰니 아래는 늘려 채운다
-    out(man.resize((398, 797), Image.LANCZOS), 'full-' + cid, 90); out(small.resize((300, 480), Image.LANCZOS), n, 90); card(cid, face, **a)
+    out(man.resize((398, 797), Image.LANCZOS), 'full-' + cid, 90); out(small.resize((300, 480), Image.LANCZOS), n, 90); wide = f'{sys.argv[1]}/{cid}-배너.png'; card(cid, Image.open(wide).convert('RGB') if os.path.exists(wide) else face, **a)  # 배너에 쓸 넓은 그림이 따로 있으면 그것으로

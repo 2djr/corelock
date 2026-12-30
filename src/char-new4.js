@@ -71,7 +71,7 @@ function new4Seen({ t, v, z = 0 }, now) {
 const NEW4_EV = ['pod4', 'snatch', 'hoist', 'tip', 'thud', 'clang', 'thumb', 'lamp', 'down', 'twin', 'bull', 'pie'];
 function new4Frame(now) {
   if (S?.my?.c === 'hanul') { const srv = toolOn('hanul1', myId, 1e9) ? 1 : 0; if (now - (me.twAt || 0) > 900 && srv !== (me.tw || 0)) twinTo(srv); for (const k of 'QC') if (CHARS.hanul.ab[k] !== TWINAB[k][me.tw || 0]) CHARS.hanul.ab[k] = TWINAB[k][me.tw || 0]; } else if (CHARS.hanul.ab.Q !== TWINAB.Q[0]) for (const k of 'QC') CHARS.hanul.ab[k] = TWINAB[k][0];
-  if (S?.my?.c === 'anchor') { const o = toolOn('anchor0', myId, 8); if (o && me.bd4 == null) me.bd4 = now + BOARD12 - toolAge(o) * 1000; if (!o && me.bd4 != null) { if (S.my.al) me.cds.Q = Math.max(me.cds.Q, (me.bd4 - now) / 1000); me.bd4 = null; } } // 안 넘어뜨리고 사라져도 처음 쓴 때부터 12초
+  if (S?.my && wield() === 'anchor') { const o = toolOn('anchor0', myId, 8); if (o && me.bd4 == null) me.bd4 = now + BOARD12 - toolAge(o) * 1000; if (!o && me.bd4 != null) { if (S.my.al) me.cds[myKey('Q')] = Math.max(me.cds[myKey('Q')], (me.bd4 - now) / 1000); me.bd4 = null; } } // 안 넘어뜨리고 사라져도 처음 쓴 때부터 12초
 }
 const spot4 = (x, h, y, CW, CH) => { pinV.set(x, h, y).project(camera); return pinV.z < 1 ? [(pinV.x + 1) * CW / 2, (1 - pinV.y) * CH / 2] : null; };
 function drawNew4(CW, CH) {

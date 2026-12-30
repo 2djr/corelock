@@ -2,16 +2,16 @@
 const JSILVER = '#dfe6f4', JDARK = '#20242f', JGOLD = '#ffe6b0', COURT_S = 10, LAWS = ['뛰기', '점프', '장전'], LAW_TIP = ['걸어서만 움직이세요', '점프하지 마세요', '장전하지 마세요'];
 const courts = () => (S?.tools || []).filter(o => o[3] === 'justia3' && o[6].length > 1), courtMine = () => courts().find(o => o[10] === myId || o[6][0] === myId); // 열린 법정: [6]은 [상대, 돌아갈 자리 x, y, 상대의 x, y, 0 준비 1 재판 2 판결 뒤, 유스티아의 남은 방어막]
 // 금지령 고르기: E를 누를 때마다 뛰기, 점프, 장전, 닫기 차례로 바뀌고, 쏘기 단추를 누르면 그 자리에 세운다
-const lawing = () => !!me.law && playing() && S.my?.al && (S.my.c === 'justia' || S.my.c === 'palette');
+const lawing = () => !!me.law && playing() && S.my?.al && ['justia', 'palette'].includes(wield());
 function lawKey() { if (me.law?.go) return true; const k = lawing() ? me.law.k + 1 : 0; me.law = k < 3 ? { k } : null; return false; }
-function lawGo(ok) { if (ok && lawing()) { me.law.go = 1; cast(S.my.c === 'palette' ? 'Q' : 'E'); } me.law = null; }
+function lawGo(ok) { if (ok && lawing()) { me.law.go = 1; cast(myKey(wield() === 'palette' ? 'Q' : 'E')); } me.law = null; }
 function lawSign(i, x, y, f, op) { // 낮은 눈높이에서는 바닥 글자가 눕기 때문에 머리 위에도 세워 보여 준다
   const m = decal('justia1' + 'abc'[i], x, y, 46, 0, op); m.position.y = f + 74; m.rotation.set(P2, Math.atan2(camera.position.x - x, camera.position.z - y), 0, 'YXZ'); m.renderOrder = 3;
 }
 function drawLaw(CW, CH) {
-  if (!lawing()) return; const y = CH * .64, w = 116; ctx.fillStyle = 'rgba(14,16,24,.6)'; ctx.fillRect(CW / 2 - 210, y - 64, 420, 126); const pal = S.my.c === 'palette'; text(pal ? '무슨 색을 깔까요?' : '무엇을 금지할까요?', CW / 2, y - 40, 18, JSILVER);
+  if (!lawing()) return; const y = CH * .64, w = 116; ctx.fillStyle = 'rgba(14,16,24,.6)'; ctx.fillRect(CW / 2 - 210, y - 64, 420, 126); const pal = wield() === 'palette'; text(pal ? '무슨 색을 깔까요?' : '무엇을 금지할까요?', CW / 2, y - 40, 18, JSILVER);
   (pal ? PALN : LAWS).forEach((n, i) => { const x = CW / 2 + (i - 1) * (w + 10), on = i === me.law.k; ctx.fillStyle = on ? pal ? PAL3[i] : 'rgba(223,230,244,.94)' : 'rgba(14,16,24,.78)'; ctx.fillRect(x - w / 2, y - 22, w, 42); text(TOUCH ? n : `${i + 1} ${n}`, x, y + 6, 20, on ? '#12151f' : JSILVER); });
-  if (pal) text(PALT[me.law.k], CW / 2, y + 34, 15, PAL3[me.law.k]); const K = pal ? 'Q' : 'E', go = pal ? '깔기' : '세우기'; text(TOUCH ? `${K}: 바꾸기 · 쏘기 단추: ${go}` : `${K}: 바꾸기 · 왼쪽 클릭: ${go} · 오른쪽 클릭: 취소`, CW / 2, y + 52, 15, '#ffffff');
+  if (pal) text(PALT[me.law.k], CW / 2, y + 34, 15, PAL3[me.law.k]); const K = myKey(pal ? 'Q' : 'E'), go = pal ? '깔기' : '세우기'; text(TOUCH ? `${K}: 바꾸기 · 쏘기 단추: ${go}` : `${K}: 바꾸기 · 왼쪽 클릭: ${go} · 오른쪽 클릭: 취소`, CW / 2, y + 52, 15, '#ffffff');
 }
 function justiaSeen({ t, v, z = 0 }, now) {
   if (t === 'weigh') { const [ok, a, b, hp] = v, p = manOf(a), q = manOf(b), mine = a === myId || b === myId, c = p || q; if (!c) return; at(ok ? 'jweigh' : 'kbreak', c, 1300, ok ? 1 : .5); if (mine) note(ok ? `이제 두 사람의 체력은 ${hp}입니다` : '저울의 사슬이 끊겼습니다');
@@ -25,7 +25,7 @@ function justiaSeen({ t, v, z = 0 }, now) {
   emit('shard', 30, { x, y, h: 20, hr: 60, r: 130, edge: 1, v: 40, up: [10, 90], life: [.5, 1], s: [5, 2], c: [JSILVER, '#8d95a6'], g: 260, spin: 7 }); if (mine) { shake = Math.max(shake, .5); note(how === 3 ? '최후의 재판: 무승부입니다' : win === myId ? how === 1 ? '최후의 재판에서 이겨 체력을 모두 회복했습니다' : '최후의 재판: 상대가 피해 40을 받습니다' : how === 2 ? '최후의 재판: 덜 맞혀 피해 40을 받습니다' : '최후의 재판에서 졌습니다'); }
 }
 function justiaFrame() {
-  if (me.law && !lawing()) me.law = null; if (!lawing() || S.my.c !== 'justia') return; const p = aimPt(420); M.ref = p.z ?? me.z; decal('justia1', p.x, p.y, 140, 0, .45); decal('justia1' + 'abc'[me.law.k], p.x, p.y, 84, yaw + P2, .85, 1.8); lawSign(me.law.k, p.x, p.y, fl0(p.x, p.y), .9); rim(p.x, p.y, 140, HARM); M.ref = me.z; // 서버가 받는 것과 같은 자리(kitRange)
+  if (me.law && !lawing()) me.law = null; if (!lawing() || wield() !== 'justia') return; const p = aimPt(420); M.ref = p.z ?? me.z; decal('justia1', p.x, p.y, 140, 0, .45); decal('justia1' + 'abc'[me.law.k], p.x, p.y, 84, yaw + P2, .85, 1.8); lawSign(me.law.k, p.x, p.y, fl0(p.x, p.y), .9); rim(p.x, p.y, 140, HARM); M.ref = me.z; // 서버가 받는 것과 같은 자리(kitRange)
 }
 function justiaText() {
   const name = id => S.roster.find(r => r.id === id)?.n || '적'; let own, law;

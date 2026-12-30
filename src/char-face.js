@@ -18,6 +18,7 @@ const TOON = {
   haven:   { eye: [.4, 1.42, .44, .11, .22], brow: [.43, .1, .124, .1], mouth: [.45, .15, 0], nose: .45, jaw: .98, lash: .8 },
   hanul:   { eye: [.4, 1.38, .37, .13, .36], brow: [.36, .12, .13, .05], mouth: [.37, .05, 0], nose: .6, jaw: .98, lash: .4 },
   hanulb:  { eye: [.4, 1.42, .44, .11, .16], brow: [.45, .07, .098, .12], mouth: [.43, .15, 0], nose: .43, jaw: .94, lash: 1 },
+  corvin:  { eye: [.4, 1.42, .36, .17, .5], brow: [.25, .26, .16, .02], mouth: [.42, -.04, 0], nose: .8, jaw: .95, lash: .5 },
 };
 const TEYE_Y = -.42, TMOUTH_Y = -1.74;
 function toonSkull(T, J, W) { // 턱을 줄이고 볼에서 턱끝으로 갸름하게 모은다

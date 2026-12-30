@@ -4,7 +4,7 @@ const gateAge = o => toolAge(o) * 1000 - o[6][2], gateOpen = o => !!M.GATE?.[o[3
 const gatesOn = () => S?.tools?.length ? S.tools.filter(gateOpen) : [];
 const gateSides = f => { for (const o of gatesOn()) for (const k of [0, 1]) { const r = f(o[3], o[6][k], o[6][1 - k], o); if (r) return r; } return null; }; // 문마다 앞뒤 두 쪽
 const gateFront = (A, x, y) => (x - A[0]) * Math.cos(A[2]) + (y - A[1]) * Math.sin(A[2]), gateSideways = (A, x, y) => (y - A[1]) * Math.cos(A[2]) - (x - A[0]) * Math.sin(A[2]);
-const myGate = () => { const o = S.my?.c === 'ieum' && toolBy('ieum0', myId); return o && !o[6][1] ? o : null; }; // 짝을 기다리는 내 문
+const myGate = () => { const o = wield() === 'ieum' && toolBy('ieum0', myId); return o && !o[6][1] ? o : null; }; // 짝을 기다리는 내 문
 const gateTight = at => (S.tools || []).some(o => M.GATE[o[3]] && [o[6][0], o[6][1]].some(d => d && d[2] === at[2] && Math.hypot(d[0] - at[0], d[1] - at[1]) <= 110));
 const gateFloor = () => Math.round(M.floor(me.x, me.y, me.z));
 function gateSpot(key, quiet) { // 바라보는 벽에 놓을 자리. 없으면 까닭을 알린다
@@ -56,7 +56,7 @@ function ieumSeen({ v: [k, id, ax, ay, bx, by], z = 0 }, now) {
 const gateHeard = new Map();
 function ieumFrame(now) {
   for (const o of S.tools || []) if (M.GATE[o[3]] && o[6][1]) { const id = o[3] + o[10] + o[6][1], a = gateAge(o), st = a < 0 ? 0 : a < o[6][3] - 350 ? 1 : 2; if ((gateHeard.get(id) ?? st) < st) for (const [x, y] of [o[6][0], o[6][1]]) at(st > 1 ? 'ishut' : 'iopen', { x, y }, o[3] === 'ieum3' ? 1500 : 900, o[3] === 'ieum3' ? 1 : .8); gateHeard.set(id, st); if (gateHeard.size > 40) gateHeard.clear(); }
-  if (me.link && now - me.link > 900) { if (myGate()) me.cds.Q = 0; me.link = 0; } // 서버가 두 번째 문을 안 받아 주었으면 다시 누를 수 있다
+  if (me.link && now - me.link > 900) { if (myGate()) me.cds[myKey('Q')] = 0; me.link = 0; } // 서버가 두 번째 문을 안 받아 주었으면 다시 누를 수 있다
   const f = S.my?.al ? fallAt(myId) : 0; if (f) { if (!me.fall) play('ifall', .9); me.fall = f; me.z = M.floor(me.x, me.y, S.tools.find(o => o[3] === 'ieum2' && o[6].includes(myId))[9] || 0) + f; me.vz = 0; me.gnd = false; } else if (me.fall) { me.z -= me.fall; me.fall = 0; me.vz = 0; play('land', .8); }
   const w = myGate() && S.my.al && gateSpot('ieum0', 1); if (w) { const m = prop('gate0', w.at[0], w.at[3], w.at[1], w.at[2], 1, ghostMat); m.renderOrder = 3; } // 짝이 되는 문이 설 자리
 }
