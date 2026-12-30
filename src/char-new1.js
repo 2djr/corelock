@@ -3,7 +3,7 @@ const SPEC = ['#ff5a6a', '#ff9d3c', '#ffe14a', '#5fe08a', '#4fc8ff', '#6a7dff', 
 const iceMat = shadeMat('#cdefff', .5, { transparent: true, opacity: .72, side: THREE.DoubleSide });
 const seenMan = id => { const q = manOf(id); return q && (q === me || q.vis && !q.covered) ? q : null; }, toolOn = (key, id, s) => { const o = toolBy(key, id); return o && toolAge(o) < s ? o : null; }, toolIn = (key, id, s) => (S?.tools || []).find(o => o[3] === key && o[6]?.[0] === id && toolAge(o) < s);
 const edgeOn = (id, q) => { const o = q.c === 'peony' && toolOn('peony2', id, 3); return !!o && Math.abs(Math.cos((q.a || 0) - Math.atan2(me.y - q.y, me.x - q.x))) < .6; }; // 납작 종이: 옆에서 쏜 내 총알은 스쳐 지나간다
-const iceHeld = (id, q) => !!toolIn('tundra0', id, 8) && Math.cos((q.a || 0) - Math.atan2(me.y - q.y, me.x - q.x)) >= .3; // 떠돌이 방패가 막아 줄 총알인가
+const iceHeld = (id, q = others.get(id)) => !!q && !!toolIn('tundra0', id, 8) && Math.cos((q.a || 0) - Math.atan2(me.y - q.y, me.x - q.x)) >= .3; // 떠돌이 방패가 막아 줄 총알인가
 const chilledMe = () => !!toolIn('tundra1', myId, 3), midair = () => !me.gnd && !!toolOn('mint2', myId, 4), bentAt = id => toolOn('lumen1', id, 3);
 function prismAt(dx, dy, slope, far) { // 내 탄이 내 프리즘에 닿는 거리
   const o = S.my?.c === 'lumen' && toolBy('lumen0', myId); if (!o) return 1e9; const x = o[0] - me.x, y = o[1] - me.y, h = (o[9] || 0) + 34 - eye(), t = (x * dx + y * dy + h * slope) / (1 + slope * slope); return t > 0 && t < far && Math.hypot(x - dx * t, y - dy * t, h - slope * t) <= 13 ? t : 1e9;
