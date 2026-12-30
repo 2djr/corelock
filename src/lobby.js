@@ -1,6 +1,6 @@
 // ---- 로비 ----
 let saved = ''; try { saved = localStorage.name; } catch {}
-$('name').value = saved || '플레이어' + Math.floor(Math.random() * 900 + 100);
+$('who').textContent = $('name').value = saved || '플레이어' + Math.floor(Math.random() * 900 + 100);
 // 설정: 마우스 감도. 이 브라우저에 저장된다. 환경 설정과 경기 중 메뉴(Esc)에 같은 막대와 숫자 칸(0.01 단위)이 있고, 경기 중에는 [ ] 키로도 바꾼다
 const setSens = v => { OPT.sens = Math.round(Math.max(0.01, Math.min(3, v)) * 100) / 100; store('opt', OPT); sensText(); };
 function sensText() { for (const i of document.querySelectorAll('[data-sens]')) i.value = OPT.sens.toFixed(2); }
@@ -48,7 +48,7 @@ function xhShow() {
 }
 const xhSet = () => { store('opt', OPT); xhShow(); };
 xhShow();
-const sendName = () => { try { localStorage.name = $('name').value; } catch {} send({ t: 'join', name: $('name').value }); };
+const sendName = () => { $('who').textContent = $('name').value; try { localStorage.name = $('name').value; } catch {} send({ t: 'join', name: $('name').value }); };
 $('name').onchange = sendName;
 const artSheets = ['art/1.webp','art/2.webp','art/3.webp','art/4.webp','art/5.webp','art/9.webp','art/10.webp','art/11.webp','art/12.webp','art/13.webp','art/14.webp','art/15.webp','art/16.webp','art/17.webp','art/18.webp','art/19.webp','art/20.webp','art/21.webp'];
 const rosterIds = Object.keys(SUIT);

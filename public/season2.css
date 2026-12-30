@@ -11,7 +11,7 @@
 
 /* 수정 조각: 제목 앞 빗금과 지금 메뉴 표시. 메뉴 표시는 도시처럼 아래로 매달린다 */
 .eyeline em{width:30px;height:18px;transform:none;background:#ffe9dc;clip-path:polygon(0 50%,17% 0,34% 50%,17% 100%,0 50%,40% 50%,53% 12%,66% 50%,53% 88%,40% 50%,74% 50%,84% 24%,94% 50%,84% 76%,74% 50%)}
-#bar nav button.active:after{bottom:-13px;height:13px;inset-inline:calc(50% - 9px);background:linear-gradient(90deg,#ffe9dc 50%,#ff8a72 50%);clip-path:polygon(0 0,100% 0,50% 100%)}
+#bar :is(nav>button,summary).active:after{bottom:-13px;height:13px;inset-inline:calc(50% - 9px);background:linear-gradient(90deg,#ffe9dc 50%,#ff8a72 50%);clip-path:polygon(0 0,100% 0,50% 100%)}
 #bar{border-color:#ffb39a4d;background:#10121e59}
 
 /* 큰 단추: 해가 뜨는 쪽이 밝은 산호빛 */
