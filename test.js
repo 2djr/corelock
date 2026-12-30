@@ -2,6 +2,9 @@
 const fs = require('fs'), vm = require('vm'), path = require('path'), assert = require('assert');
 const sb = vm.createContext({ Math, JSON, Date, String, isFinite });
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), sb);
+{ // rules.js의 맨 바깥 var는 이름이 겹치면 뒤의 값이 앞의 것을 몰래 덮는다 (반타의 유리가 놀이공원 거울을 한 발짜리로 만들었다)
+  const seen = {}; for (const [, line] of fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8').matchAll(/^var (.*)/gm)) for (const [, k] of line.replace(/\/\/ .*/, '').matchAll(/(?:^|, )([A-Z][A-Z0-9_]*) = /g)) { assert(!seen[k], '겹친 이름 ' + k); seen[k] = 1; }
+}
 const html = require('./page')();
 { const src = fs.readdirSync(path.join(__dirname, 'src')).sort(), used = [...fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8').matchAll(/^(?:\/\/|\/\*)@ (\S+)/gm)].map(m => m[1]).sort(); // 나눈 파일: 빠지거나 두 번 들어가면 안 된다
   assert.deepStrictEqual(used, src, 'src의 파일과 index.html의 //@ 줄이 서로 다르다'); }
