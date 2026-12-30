@@ -110,8 +110,8 @@ const gunsOf = s => s.guns || SKIN_GUNS, DRAW_COST = 100, DRAW10_COST = 900, FRE
 // 한 번 뽑기: 등급을 확률대로 정하고 그 등급에서 아직 없는 것을 준다. 다 모은 등급은 빼고 나머지로 확률을 나눈다. own = { '번호+무기': 1 }
 const tierLeft = (own, t) => SKINS.flatMap((s, i) => s.t === t && !s.gift && !s.cup ? gunsOf(s).filter(w => !own[i + 1 + w]).map(w => ({ k: i + 1, w })) : []);
 const TICKETS = [2, 3, 4, 5], gaveOne = (b, t) => t > 3 && !(b.tk & 1 << t), ticketsOf = (b, t) => TICKETS.includes(t) ? gaveOne(b, t) + (b.tg?.[t] || 0) : 0, hasTicket = (b, t) => ticketsOf(b, t) > 0; // 계정마다 신화와 초월 뽑기권 한 장씩(bag.tk: 쓴 등급의 비트). 시즌 패스에서 받은 것은 bag.tg에 장수로
-// 스토리 모드 여섯 화를 모두 깬 보상(재혁 2026-12-29): 계정마다 한 번. 받은 표시는 bag.tk의 6번 비트, 스킨 선택권은 bag.tg[0]에 장수로
-const STORY_GIFT = { skin: 2, char: 2, draw: 10 }, storyDone = b => [1, 2, 3, 4, 5, 6].every(i => b.n?.['st' + i]), storyGot = b => !!(b.tk & 64);
+// 스토리 모드 여섯 화를 모두 깬 보상(재혁 2026-12-29): 시즌 s마다 계정에 한 번. 받은 표시는 bag.tk의 6번(시즌 1), 7번(시즌 2) 비트, 스킨 선택권은 bag.tg[0]에 장수로
+const STORY_GIFT = { skin: 2, char: 2, draw: 10 }, STORY_CHAR = { 2: 'tempo' }, storyDone = (b, s = 1) => [1, 2, 3, 4, 5, 6].every(i => b.n?.['st' + (i + (s - 1) * 6)]), storyGot = (b, s = 1) => !!(b.tk & 32 << s); // STORY_CHAR: 그 시즌에만 더 주는 캐릭터. 이미 있으면 그 값(CHAR_COST)을 코어로 준다
 const chooseLeft = b => b.tg?.[0] || 0, canChoose = (b, k, w) => { const s = Number.isInteger(k) && SKINS[k - 1]; return !!s && chooseLeft(b) > 0 && s.t >= 0 && s.t <= 5 && !s.gift && !s.cup && gunsOf(s).includes(w) && !b.own[k + w]; }; // 초월까지. 기간 한정, 대회 상품, 졸업, 시즌 총은 못 고른다
 function drawSkin(own, rnd = Math.random) {
   const left = TIERS.map((_, t) => tierLeft(own, t));
@@ -164,7 +164,7 @@ function myShop(bag, who, now = Date.now()) {
 // 지금 이 사람이 낼 값. 두 상점에 함께 나왔으면 싼 쪽
 const priceOf = (bag, who, k, w, now) => skinCost(k, w) && Math.min(skinCost(k, w), ...[...dealsOf(bag, who, now), ...myShop(bag, who, now).filter(o => o.open)].filter(o => o.k === k && o.w === w).map(o => o.cost));
 // 코어로 하는 일은 모두 여기서 한다. 로그인한 사람 것은 서버(shop.js)가, 로그인하지 않은 사람 것은 화면이 부른다. 되면 bag을 바꾸고 얻은 것을, 안 되면 그대로 두고 null을 준다
-// d: { op: 'draw' 스킨 뽑기 n, free면 한 사람에 FREE_DRAWS번 주는 무료 뽑기(쓴 횟수 bag.fu) | 'ticket' 그 등급이 꼭 나오는 뽑기권 t(로그인한 계정만) | 'tut' 튜토리얼을 다 깬 보상, 캐릭터 선택권 한 장(계정마다 한 번, 받은 표시는 bag.tk의 0번 비트. 서버는 정말 깼는지 볼 수 없다) | 'story' 스토리 모드를 다 깬 보상(깬 기록 st1~st6은 화면이 올린 것이라 서버는 정말 깼는지 볼 수 없다) | 'choose' 스킨 선택권으로 받기 k, w | 'skin' 스킨 골라 사기 k, w. 오늘의 상점에 있으면 할인한 값으로 산다. c: 화면에 보인 값, 다르면(0시가 지났으면) 팔지 않는다 | 'unlock' 나만의 상점의 자물쇠 열기 m(비트) | 'cards' 배너 뽑기 n | 'char' 캐릭터 id, pick이면 코어 대신 선택권(bag.pk, 시즌 패스와 튜토리얼에서 받는다. 시즌 2 보상인 제로는 못 고른다) | 'card' 배너·칭호 tab, k | 'gift' 선물 w }, st: cards.js의 기록, ids: 모든 캐릭터, who: 오늘의 상점을 정하는 사람(아이디, 로그인 안 했으면 브라우저 번호)
+// d: { op: 'draw' 스킨 뽑기 n, free면 한 사람에 FREE_DRAWS번 주는 무료 뽑기(쓴 횟수 bag.fu) | 'ticket' 그 등급이 꼭 나오는 뽑기권 t(로그인한 계정만) | 'tut' 튜토리얼을 다 깬 보상, 캐릭터 선택권 한 장(계정마다 한 번, 받은 표시는 bag.tk의 0번 비트. 서버는 정말 깼는지 볼 수 없다) | 'story' 시즌 s(1, 2)의 스토리 모드를 다 깬 보상(깬 기록 st1~st12는 화면이 올린 것이라 서버는 정말 깼는지 볼 수 없다) | 'choose' 스킨 선택권으로 받기 k, w | 'skin' 스킨 골라 사기 k, w. 오늘의 상점에 있으면 할인한 값으로 산다. c: 화면에 보인 값, 다르면(0시가 지났으면) 팔지 않는다 | 'unlock' 나만의 상점의 자물쇠 열기 m(비트) | 'cards' 배너 뽑기 n | 'char' 캐릭터 id, pick이면 코어 대신 선택권(bag.pk, 시즌 패스와 튜토리얼에서 받는다. 시즌 2 보상인 제로는 못 고른다) | 'card' 배너·칭호 tab, k | 'gift' 선물 w }, st: cards.js의 기록, ids: 모든 캐릭터, who: 오늘의 상점을 정하는 사람(아이디, 로그인 안 했으면 브라우저 번호)
 function trade(bag, d, BOOK, st, ids, who, rnd = Math.random, now = Date.now()) {
   const n = d.n === 10 ? 10 : 1, spend = c => bag.c >= c && (bag.c -= c, true), got = [];
   if (d.op === 'draw' || d.op === 'cards') {
@@ -174,7 +174,7 @@ function trade(bag, d, BOOK, st, ids, who, rnd = Math.random, now = Date.now()) 
   }
   if (d.op === 'ticket') { const L = hasTicket(bag, d.t) ? tierLeft(bag.own, d.t) : []; if (!L.length) return null; const g = L[Math.floor(rnd() * L.length)]; if (gaveOne(bag, d.t)) bag.tk |= 1 << d.t; else bag.tg[d.t]--; bag.own[g.k + g.w] = 1; return [g]; }
   if (d.op === 'tut') return bag.tk & 1 ? null : (bag.tk |= 1, bag.pk = (bag.pk || 0) + 1, got);
-  if (d.op === 'story') { if (!storyDone(bag) || storyGot(bag)) return null; bag.tk |= 64; bag.pk = (bag.pk || 0) + STORY_GIFT.char; bag.dr = (bag.dr || 0) + STORY_GIFT.draw; bag.tg = { ...bag.tg, 0: chooseLeft(bag) + STORY_GIFT.skin }; return got; }
+  if (d.op === 'story') { const s = d.s === 2 ? 2 : 1, ch = STORY_CHAR[s]; if (!storyDone(bag, s) || storyGot(bag, s)) return null; bag.tk |= 32 << s; if (ch) { if (bag.ch[ch]) bag.c += CHAR_COST; else bag.ch[ch] = 1; } bag.pk = (bag.pk || 0) + STORY_GIFT.char; bag.dr = (bag.dr || 0) + STORY_GIFT.draw; bag.tg = { ...bag.tg, 0: chooseLeft(bag) + STORY_GIFT.skin }; return got; }
   if (d.op === 'choose') { if (!canChoose(bag, d.k, d.w)) return null; bag.tg[0]--; bag.own[d.k + d.w] = 1; return [{ k: d.k, w: d.w }]; }
   if (d.op === 'skin') {
     const key = d.k + d.w, deal = skinCost(d.k, d.w) && dealsOf(bag, who, now).some(o => o.k + o.w === key), c = priceOf(bag, who, d.k, d.w, now); if (!c || bag.own[key] || d.c != null && d.c !== c || !spend(c)) return null;
