@@ -132,7 +132,7 @@ function apply(r) {
     if (['hung', 'thaw', 'owe', 'swp'].includes(e.t)) { zeroSeen(e, now); continue; }
     if (['lace', 'knock', 'seen'].includes(e.t)) { haruSeen(e, now); continue; }
     if (e.t === 'yank') { yankSeen(e.v, now); continue; } if (['dome', 'wake', 'crumble'].includes(e.t)) { ordoSeen(e, now); continue; }
-    if (['parry', 'slit', 'dash', 'sheath'].includes(e.t)) { danSeen(e, now); continue; } if (e.t === 'unmask' || e.t === 'shade') { geumeumSeen(e, now); continue; } if (e.t === 'moon' || e.t === 'sling') { kaelSeen(e, now); continue; } if (['weigh', 'breach', 'penal', 'court', 'verdict'].includes(e.t)) { justiaSeen(e, now); continue; } if (e.t === 'beat' || e.t === 'sweep') { tempoSeen(e, now); continue; } if (e.t === 'gate') { ieumSeen(e, now); continue; } if (e.t === 'doll' || e.t === 'bell') { voltoSeen(e, now); continue; } if (NEW1_EV.includes(e.t)) { new1Seen(e, now); continue; } if (NEW2_EV.includes(e.t)) { new2Seen(e, now); continue; }
+    if (['parry', 'slit', 'dash', 'sheath'].includes(e.t)) { danSeen(e, now); continue; } if (e.t === 'unmask' || e.t === 'shade') { geumeumSeen(e, now); continue; } if (e.t === 'moon' || e.t === 'sling') { kaelSeen(e, now); continue; } if (['weigh', 'breach', 'penal', 'court', 'verdict'].includes(e.t)) { justiaSeen(e, now); continue; } if (e.t === 'beat' || e.t === 'sweep') { tempoSeen(e, now); continue; } if (e.t === 'gate') { ieumSeen(e, now); continue; } if (e.t === 'doll' || e.t === 'bell') { voltoSeen(e, now); continue; } if (NEW1_EV.includes(e.t)) { new1Seen(e, now); continue; } if (NEW2_EV.includes(e.t)) { new2Seen(e, now); continue; } if (NEW3_EV.includes(e.t)) { new3Seen(e, now); continue; }
     if (e.t === 'float') { buoySeen(e); continue; } if (['tun', 'hole', 'roll'].includes(e.t)) { simjiSeen(e, now); continue; }
     if (e.t === 'kfx') { const s = SKINS[e.v[2] - 1]; if (s?.t) { // 일반 등급은 무늬뿐
       fx.push({ v: ['kfx', ...e.v], t: now }); const n0 = s.snd || [520 + e.v[2] * 30, 780 + e.v[2] * 30, 'triangle'], p = { x: e.v[0], y: e.v[1] }, v = Math.max(0, 1 - dist(me, p) / 900); if (s.t === 5) cry(e.v[2], .35 * v, panOf(p)); for (let i = 0; i < 1 + Math.min(3, s.t); i++) chime(n0[0] * (1 + i * .3), (.35 + s.t * .08) * v, panOf(p), i * .07); } continue; } // 스킨 처치 효과
@@ -183,6 +183,7 @@ function apply(r) {
       fx.push({ v: [e.t, x, y, 220], t: now });
       const by = others.get(e.by); if (by && dist(by, { x, y }) > 40) fx.push({ z0: by.z, v: ['toss', by.x, by.y, x, y], t: now, c: by.c });
     } else {
+      if (e.t === 'shot' && traceless(e.by)) continue; // 반타의 흔적 없는 총
       fx.push({ v: [e.t, ...e.v], t: now, c: others.get(e.by)?.c, by: e.by, k: e.t === 'shot' ? others.get(e.by)?.sk : 0 }); if (e.t === 'shot') gateTrail(e.v, others.get(e.by)?.sk, now);
       if (e.t === 'shot' && now - lastGun > 40) { lastGun = now; const from = { x: e.v[0], y: e.v[1] }, o = others.get(e.by), hush = WEAPONS[o?.w]?.hush, mute = muted(from); if (!mute) gunSound(dist(me, from) * (hush ? 2.6 : 1), o && o.w, panOf(from), o && o.sk, o?.rq); if (o && S.my && o.t !== S.my.t && !hush && !mute) lastShot = { ...from, t: now }; flySound(e.v, o && S.my && o.t !== S.my.t); } // 산탄은 한 번만
     }
