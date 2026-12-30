@@ -19,7 +19,7 @@ function kitSeen([id, k, x0, y0, x, y, ...ids], now, c) { // 요원이 스킬을
   if (who.c === 'simji' && k === 1 && ids.includes(myId)) { gripT = now + 2000; if (!mine) note(`${who.n} 님이 손을 내밀었습니다`); }
   if (who.c === 'dan' && k === 1) danCuts[id] = now;
   const [A, B, , shape] = HUE[who.c], key = who.c + k, ult = k === 3, near = Math.hypot(x0 - me.x, y0 - me.y) < 1600;
-  if (!mine) { at('c_' + who.c + 'QECXRT'[k], { x: x0, y: y0 }, SNEAK.has(key) && who.t !== S.my?.t ? 400 : ult ? 1500 : 1000, .9); if (q) { if (BUFFX[key]) q.au = { key, end: now + BUFFX[key][0] * 1000 }; q.castT = now; castAt(q, now); } }
+  if (!mine) { at('c_' + who.c + 'QECXRT'[k], { x: x0, y: y0 }, SNEAK.has(key) && who.t !== S.my?.t ? 400 : ult ? 1500 : 1000, .9); if (q) { if (BUFFX[key]) q.au = { key, end: now + BUFFX[key][0] * 1000 }; q.castT = now; if (key === 'hanul0' || key === 'hanul2') q.bowT = now; castAt(q, now); } }
   if (!near || !(mine || q && q.vis && !q.covered)) return;
   const pos = i => { if (i === myId) return me; const o = others.get(i); return o && o.vis && !o.covered ? o : null; }, F = p => [p.x, (p.z ?? fl0(p.x, p.y)) + 22, p.y], from = { x: x0, y: y0 }, got = ids.map(pos).filter(Boolean);
   emit(shape, ult ? 18 : 7, { ...from, h: 4, r: ult ? 34 : 16, edge: 1, v: 30, up: [30, 110], life: [.4, .8], s: [5, 2], c: [A, B], w: .3, er: 0, spin: 5, rot: undefined });
@@ -259,7 +259,7 @@ let castT = 0, castCol = '#ffffff', ultT = 0, lowHpT = 0, ultReadyT = 0, beepT =
 const a4 = ab => ab[4] && ab[4](); // 이어지는 스킬의 두 번째 누름 차례인지
 function castFx(k, before) { // 내가 스킬을 쓴 순간: 손앞에서 캐릭터 빛깔의 입자, 화면 가장자리 빛, 시전 소리. 순간이동했으면 떠난 자리와 도착한 자리에 빛가루
   [castId, castKey] = k === 'E' && thief() ? [S.loot[0], 'QECX'[S.loot[1]]] : [S.my.c, k]; const [A, B, D, shape] = HUE[castId] || HUE.bolt, h0 = me.z - fl0(me.x, me.y), ult = k === 'X';
-  castT = performance.now(); castCol = A; castSound();
+  castT = performance.now(); castCol = A; castSound(); if (castId === 'hanul' && (castKey === 'Q' || castKey === 'C') && !(S.my.c === 'hanul' && me.tw)) bowLoose();
   const p = { x: me.x + Math.cos(yaw) * 46, y: me.y + Math.sin(yaw) * 46 }, h = eye() - 8 - fl0(p.x, p.y);
   emit(shape, ult ? 22 : 10, { ...p, h, r: 6, v: ult ? 120 : 70, up: [-20, 60], life: [.3, .6], s: [3.4, 1.4], c: [A, B], w: .3, er: 0, spin: 5, rot: shape === 'plus' ? 0 : undefined }); emit('spark', ult ? 34 : 14, { ...p, h, r: 4, v: ult ? 260 : 150, up: [-60, 110], life: [.16, .36], s: [1.2, .6], c: [B, A], st: 1 });
   if (ult) { ultT = castT; emit('spark', 46, { x: me.x, y: me.y, h: h0 + 2, r: 46, edge: 1, up: [180, 460], life: [.35, .8], s: [2, 1], c: [A, B], st: 1.6, dlr: .25 }); emit('ring', 3, { x: me.x, y: me.y, h: h0 + 4, life: [.4, .6], s: [20, 90], c: [A], dlr: .15 }); }

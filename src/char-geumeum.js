@@ -7,7 +7,7 @@ function maskLook(id, q) { // 빌린 모습: 상대 편 눈에만 쓰러진 자�
   const o = S.my?.t != null && q.t !== S.my.t && maskOf(id), d = o && S.roster.find(r => r.id === o[6][0]); return d ? { t: S.my.t, c: d.c, n: d.n, sk: 0 } : null;
 }
 function makeShade(n, c, team, knight) {
-  const g = makeModel({ n: '', t: team, c, w: 'rifle', id: 'gs-' + n }), u = g.userData, m = umbraMat[foeOf(team)]; for (const o of g.children) if (o.isSkinnedMesh && o !== u.sil) o.material = m; u.tag.visible = false; u.gun.clear(); u.gun.material = m; if (u.blade) u.blade.visible = false;
+  const g = makeModel({ n: '', t: team, c, w: 'rifle', id: 'gs-' + n }), u = g.userData, m = umbraMat[foeOf(team)]; for (const o of g.children) if (o.isSkinnedMesh && o !== u.sil) o.material = m; u.tag.visible = false; u.gun.clear(); u.gun.material = m; if (u.blade) u.blade.visible = false; if (u.bow) u.bow.visible = false;
   for (const s of [-1, 1]) { const e = new THREE.Mesh(umbraEye, gmat(foeOf(team) ? '#ff9ac0' : '#d9c2ff')); e.position.set(4.6, 17.2, s * 1.5); u.ub.add(e); }
   if (knight) { u.gun.visible = false; u.sword = new THREE.Mesh(kitGeo('umbra'), heldMaterial); u.ub.add(u.sword); } return g;
 }
