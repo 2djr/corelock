@@ -69,7 +69,7 @@ function num(v) { return typeof v === 'number' && isFinite(v); }
 // 총 스킨: 번호만 나눠 준다 (모양은 index.html의 SKINS). 주운 총은 원래 주인의 스킨 그대로다
 var SKIN_GONE = [2, 3, 7, 23, 24, 26, 28, 32, 42, 43, 45, 46, 48, 49, 50, 54, 55, 57, 58]; // 없앤 스킨. 끼고 있던 사람은 기본 총이 된다
 function skinNo(eq, w) { var k = eq && eq[w]; k = num(k) && k > 0 && k < 100 ? Math.floor(k) : 0; return SKIN_GONE.indexOf(k) < 0 ? k : 0; }
-function cardNo(n) { return num(n) && n > 0 && n < 1000 ? Math.floor(n) : 1; } // 프로필 카드와 칭호의 번호
+function cardNo(n) { return num(n) && n > 0 && n < 2000 ? Math.floor(n) : 1; } // 프로필 카드와 칭호의 번호
 function skinOf(p) { return gunSkin(p, [p.w, p.wk]); }
 function gunSkin(p, g) { return g[1] && g[1][0] === g[0] ? g[1][1] : wears(p, g[0]); }
 // 두 자루 들기: 주무기 한 칸(비어 있을 수 있음)과 권총 한 칸(비면 기본 권총). p.w와 p.wk는 언제나 손에 든 총이고, p.o = [총, 주운 스킨]은 넣어 둔 다른 칸의 총이다

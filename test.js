@@ -1718,6 +1718,8 @@ console.log('규칙 점검 통과');
   assert.deepStrictEqual([[...GUNS].sort().join(), [...MAPK].sort().join()], [Object.keys(sb.WEAPONS).sort().join(), Object.keys(sb.MAPS).sort().join()], '새 총이나 새 맵이 칭호 목록에 없다');
   const { CARDS, TITLES, pic, has } = w.cardBook(ids, id => id, GUNS.map(g => [g, g + ' 총']), MAPK.map(m => [m, m])), there = n => assert(fs.existsSync(path.join(__dirname, 'public', pic(n))), '없는 카드 그림: ' + n);
   for (const c of Object.values(CARDS)) { there(c.a); if (c.b) there(c.a + '-b'); if (c.p) there('p-' + c.p); }
+  for (const id of ids) assert.strictEqual(Object.values(TITLES).filter(o => o.key === 'wc_' + id).length, 5, '다른 칭호와 번호가 겹쳐 사라진 칭호: ' + id); for (const id of sb.TRY_OUT) for (const o of [...Object.values(CARDS), ...Object.values(TITLES)]) if (o.a === id || o.key === 'wc_' + id || o.n === id + ' 장인') assert(Date.parse(o.from) > Date.now() && !o.cost, '아직 안 연 캐릭터의 배너나 칭호가 보인다: ' + o.n);
+  { const { GIFT } = require('./shop'); assert.deepStrictEqual(Object.keys(GIFT).filter(k => GIFT[k] > 90), [...sb.TRY_OUT], '아직 안 연 캐릭터를 살 수 있다'); }
   const none = { pt: () => 0, w: 0, k: 0, a: 0, g: 0, d: 0, sn: 0, hn: 0, wins: 0, chars: 6, skins: 0, apex: 0, xmas: 0, cards: 1 }, got = (o, x, st, cs = {}) => Object.keys(o).filter(k => has(o[k], x + k, { ...none, ...st }, cs)).join();
   assert.strictEqual(got(CARDS, 'c', {}), '1'); assert.strictEqual(got(TITLES, 't', {}), '1'); assert.strictEqual(got(CARDS, 'c', { pt: id => id === 'spark' ? 300 : 0 }, { c5: 1 }), '1,5,102');
   assert.strictEqual(got(TITLES, 't', { w: 10, g: 12, sn: 100, hn: 31 }, { t2: 1 }), '1,2,14,15,25,271,276'); assert.strictEqual(got(TITLES, 't', { g: 9, sn: 10, hn: 10, k: 40 }), '1,201,276');
