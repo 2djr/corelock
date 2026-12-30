@@ -1,0 +1,76 @@
+"""재혁 님이 준 요원 시트(1536x1024)에서 그림을 오려 public/art/full-<id>, card-<id>, <얼굴 번호>.webp를 만든다
+필요한 것: numpy pillow scipy opencv-python-headless. python3 tools/sheet_art.py <시트 폴더(01.png 02.png 03.png vega.png)> [id ...], 그다음 tools/faces.py"""
+import os, sys
+import cv2, numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'art'); FONT = os.environ.get('FONT', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf')
+out = lambda im, n, q: im.save(f'{ART}/{n}.webp', quality=q, method=6)
+
+
+def crop(im, box, size):  # 시트 밖이나 옆 칸으로 넘치는 곳은 가장자리 색을 흐리게 늘려 채운다. box: 왼쪽, 위, 오른쪽, 아래
+    x0, y0, x1, y1 = box; h = y1 - y0; w = round(h * size[0] / size[1]); pad = w - (x1 - x0); a = np.asarray(im.crop(box)); l = max(0, pad // 2)
+    if pad > 0:
+        p = np.pad(a, ((0, 0), (l, pad - l), (0, 0)), 'edge'); b = cv2.GaussianBlur(p, (0, 0), 14); p[:, :l] = b[:, :l]; p[:, l + a.shape[1]:] = b[:, l + a.shape[1]:]; a = p
+    im = Image.fromarray(a).resize(size, Image.LANCZOS); return im.filter(ImageFilter.UnsharpMask(1.6, 70, 2)) if size[1] > h * 1.3 else im
+
+
+def cover(im, box, col):  # 드러난 허리를 옷 색으로 덮는다(초등학생이 하는 게임)
+    a = np.asarray(im).astype(np.float32).copy(); x0, y0, x1, y1 = box; p = a[y0:y1, x0:x1]; m = ((p[..., 0] > p[..., 2] * 1.28) & (p[..., 0] > 120)).astype(np.float32); m = np.clip(cv2.GaussianBlur(cv2.dilate(m, np.ones((3, 3))), (0, 0), .8) * 1.2, 0, 1)[..., None]
+    p[:] = p * (1 - m) + np.array(col, np.float32) * (p.mean(-1, keepdims=True) / 205) * m; return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def bust(im, box, hint):  # 사람만 따 낸다. hint: 틀림없이 사람인 네모들(시트 좌표)
+    a = np.asarray(im.crop(box)); k = 3; big = cv2.resize(a, None, fx=k, fy=k, interpolation=cv2.INTER_LANCZOS4); m = np.full(big.shape[:2], cv2.GC_PR_BGD, np.uint8); hsv = cv2.cvtColor(big, cv2.COLOR_RGB2HSV)
+    m[(hsv[..., 1] > 62) | (hsv[..., 2] < 135)] = cv2.GC_PR_FGD; m[:4] = m[:, :3] = m[:, -3:] = cv2.GC_BGD
+    for x0, y0, x1, y1 in hint: m[(y0 - box[1]) * k:(y1 - box[1]) * k, (x0 - box[0]) * k:(x1 - box[0]) * k] = cv2.GC_FGD
+    cv2.grabCut(cv2.cvtColor(big, cv2.COLOR_RGB2BGR), m, None, np.zeros((1, 65)), np.zeros((1, 65)), 6, cv2.GC_INIT_WITH_MASK); f = ((m == 1) | (m == 3)).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(f); f = np.isin(lab, [i for i in range(1, n) if st[i, 4] > 900]).astype(np.uint8); f = cv2.GaussianBlur(cv2.erode(f, np.ones((3, 3))).astype(np.float32), (0, 0), 1.3)
+    o = Image.fromarray(np.dstack([big, (np.clip(f * 1.1, 0, 1) * 255).astype(np.uint8)])); return o.crop(o.getchannel('A').point(lambda q: 255 * (q > 20)).getbbox())
+
+
+def card(cid, b, dark, glow, band, line, ink, mark, h=300):  # 캐릭터 배너 800x250
+    y, x = np.mgrid[:250, :800].astype(np.float32); g = np.exp(-(((x - 640) / 200) ** 2 + ((y - 90) / 150) ** 2))[..., None]
+    c = Image.fromarray((np.clip(np.array(dark, np.float32) * (1.2 - y[..., None] / 400) + g * np.array(glow, np.float32), 0, 1) * 255).astype(np.uint8)).convert('RGBA'); lay = Image.new('RGBA', c.size); d = ImageDraw.Draw(lay)
+    d.polygon([(470, 0), (530, 0), (380, 250), (320, 250)], fill=(*band, 170)); d.polygon([(560, 0), (574, 0), (424, 250), (410, 250)], fill=(*line, 235)); f, n = 128, cid.upper()
+    while ImageFont.truetype(FONT, f).getlength(n) > 420: f -= 4
+    d.text((36, -.11 * f), n, font=ImageFont.truetype(FONT, f), fill=(*ink, 88)); mark(d); b = b.resize((round(b.width * h / b.height), h), Image.LANCZOS); p = (630 - b.width // 2, 6)
+    c = Image.alpha_composite(c, lay); sh = Image.new('RGBA', c.size); sh.paste((8, 4, 8, 190), (p[0] + 6, p[1] + 6), b); c = Image.alpha_composite(c, sh.filter(ImageFilter.GaussianBlur(9))); top = Image.new('RGBA', c.size); top.paste(b, p); out(Image.alpha_composite(c, top).convert('RGB'), 'card-' + cid, 88)
+
+
+def cranes(d):  # 종이학 셋
+    for x, y, k in ((84, 205, 1), (170, 190, 1.35), (262, 208, 1)):
+        P = lambda *v: [(x + a * k, y + b * k) for a, b in v]; d.polygon(P((-10, 6), (8, 6), (-14, -26)), fill=(255, 214, 210, 240)); d.polygon(P((-10, 6), (8, 6), (20, -20)), fill=(255, 107, 125, 245)); d.polygon(P((-10, 6), (8, 6), (0, 20)), fill=(217, 82, 90, 245)); d.polygon(P((6, 6), (30, -8), (26, -2), (36, 2), (24, 0)), fill=(255, 214, 210, 240)); d.polygon(P((-8, 6), (-32, 14), (-12, -2)), fill=(255, 107, 125, 235))
+
+
+def hexes(d):  # 여섯모 얼음
+    for i, (x, y) in enumerate([(74, 206), (111, 185), (111, 227), (148, 206), (185, 185), (185, 227), (222, 206)]): d.polygon([(x + 22 * np.cos(a), y + 22 * np.sin(a)) for a in np.arange(6) * np.pi / 3], fill=((143, 212, 255), (196, 235, 255), (110, 178, 235))[i % 3] + (225,), outline=(235, 250, 255, 255))
+
+
+def prisms(d):  # 빛을 가르는 프리즘
+    d.line([(30, 214), (112, 206)], fill=(255, 255, 255, 235), width=4); d.polygon([(138, 164), (94, 236), (182, 236)], fill=(255, 244, 236, 80), outline=(255, 255, 255, 255))
+    for i, c in enumerate([(255, 120, 110), (255, 190, 90), (250, 240, 120), (130, 230, 150), (110, 190, 255), (180, 140, 255)]): d.polygon([(158, 200 + i), (320, 166 + i * 13), (320, 179 + i * 13), (158, 201 + i)], fill=(*c, 235))
+
+
+def wheels(d):  # 구르는 바퀴 넷
+    for i in range(4): x = 84 + i * 52; d.ellipse([x - 23, 182, x + 23, 228], outline=(88, 255, 214, 245), width=7); d.ellipse([x - 8, 197, x + 8, 213], fill=(168, 214, 44, 240))
+    for y, a, b in ((176, 18, 60), (234, 40, 300), (242, 90, 250)): d.line([(a, y), (b, y)], fill=(88, 255, 214, 190), width=3)
+
+
+def stars(d):  # 궤도를 도는 네 갈래 별
+    d.arc([56, 172, 284, 236], 20, 330, fill=(111, 155, 255, 235), width=3)
+    for x, y, r in ((170, 204, 38), (66, 190, 18), (268, 222, 18)): d.polygon([(x + (r if i % 2 == 0 else r * .26) * np.sin(i * np.pi / 4), y - (r if i % 2 == 0 else r * .26) * np.cos(i * np.pi / 4)) for i in range(8)], fill=(226, 230, 242, 245)); d.ellipse([x - r * .13, y - r * .13, x + r * .13, y + r * .13], fill=(47, 70, 200, 255))
+
+
+# id: (시트, 얼굴 번호, 전신 네모, 얼굴 네모(폭:높이 = 250:280), 배너 네모, 틀림없이 사람인 네모들, 배너 색과 무늬)
+WHO = {
+    'peony': ('03', 24, (772, 130, 1144, 936), (838, 150, 963, 290), (770, 158, 1100, 430), [(888, 200, 930, 262), (890, 300, 960, 400)], dict(dark=[.09, .05, .065], glow=[.52, .2, .26], band=(116, 78, 140), line=(255, 107, 125), ink=(255, 222, 216), mark=cranes)),
+    'tundra': ('03', 25, (1156, 100, 1534, 936), (1250, 110, 1390, 267), (1190, 118, 1530, 440), [(1310, 140, 1360, 205), (1270, 270, 1390, 400)], dict(dark=[.04, .055, .09], glow=[.24, .36, .56], band=(47, 74, 128), line=(159, 220, 255), ink=(222, 238, 252), mark=hexes)),
+    'lumen': ('01', 26, (6, 120, 380, 936), (117, 126, 242, 266), (30, 130, 372, 420), [(182, 160, 212, 212), (118, 290, 176, 392), (140, 246, 196, 330), (290, 284, 326, 322), (264, 262, 280, 350), (150, 180, 170, 240)], dict(dark=[.075, .065, .055], glow=[.52, .4, .3], band=(35, 67, 77), line=(255, 211, 106), ink=(255, 240, 220), mark=prisms)),
+    'mint': ('02', 27, (4, 160, 378, 958), (240, 225, 372, 373), (20, 185, 378, 500), [(300, 290, 340, 350), (170, 380, 290, 440)], dict(dark=[.03, .07, .065], glow=[.14, .46, .4], band=(38, 90, 84), line=(168, 214, 44), ink=(214, 250, 240), mark=wheels)),
+    'vega': ('vega', 28, (20, 46, 566, 946), (1130, 80, 1390, 371), (940, 66, 1534, 640), [(1200, 190, 1340, 310), (1260, 400, 1480, 600)], dict(dark=[.04, .045, .075], glow=[.2, .26, .56], band=(38, 52, 130), line=(111, 155, 255), ink=(214, 222, 250), mark=stars)),
+}
+for cid in sys.argv[2:] or WHO:
+    sheet, n, full, face, wide, hint, look = WHO[cid]; im = Image.open(f'{sys.argv[1]}/{sheet}.png').convert('RGB')
+    if cid == 'lumen': im = cover(im, (222, 328, 272, 374), (44, 82, 94))
+    out(crop(im, full, (398, 797)), 'full-' + cid, 90); f = crop(im, face, (250, 280)); p = Image.new('RGB', (300, 480)); p.paste(f.resize((300, 336), Image.LANCZOS).crop((0, 0, 300, 336)), (0, 280)); p.paste(crop(im, (face[0] - round((face[2] - face[0]) * .088), face[1], face[2] + round((face[2] - face[0]) * .112), face[3]), (300, 280)), (0, 0)); out(p, n, 90); card(cid, bust(im, wide, hint), **look)
