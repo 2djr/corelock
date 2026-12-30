@@ -88,7 +88,7 @@ function frame() {
         detailFor(g); animModel(g, { spd: q.spd > 20 ? q.spd : 0, fwd: q.fwd, side: q.side, cz: q.cz, air: (q.z || 0) - M.floor(q.x, q.y, q.z) > 3, shotT: q.shotT, rlT: q.rlT, rlMs: q.rlMs, hitT: q.hitT, castT: q.castT, pi: q.pi }, now, Math.max(dt, Math.min(.08, elapsed / 1000))); if (q.mon) monAnim(u, q, now);
       }
     } // 상대 팀 이름표는 숨긴다 (관리자와 관전자는 모두 봄)
-    if (q.spd > 100 && now - (q.step || 0) > (q.mon === 3 ? 620 : q.mon === 1 ? 460 : 330) && !hushed(q, q.fl) && !muted(q)) { q.step = now; if (bigMon(q.mon)) gtStep(q); else stepSound(dist(me, q), panOf(q), q); } // 뛰는 사람의 발소리 (걸으면 안 남)
+    if (q.spd > 100 && now - (q.step || 0) > (q.mon === 3 ? 620 : q.mon === 1 ? 460 : 330) && !hushed(q, q.fl) && !muted(q) && !palOn(q.id, 1)) { q.step = now; if (bigMon(q.mon)) gtStep(q); else stepSound(dist(me, q), panOf(q), q); } // 뛰는 사람의 발소리 (걸으면 안 남)
     if (my?.c === 'sona' && q.t !== my.t) { q.trail = q.trail || []; if (q.spd > 20 && now - (q.trT || 0) > 350) { q.trT = now; q.trail.push([q.tx, q.ty, now, q.z]); } while (q.trail.length && now - q.trail[0][2] > 8000) q.trail.shift(); } // 소나의 발자국 추적용: 적이 지나간 자리
   }
   for (let i = decoys.length - 1; i >= 0; i--) { // 분신: 벽에 닿을 때까지 달리고 6초 뒤 사라진다
@@ -114,7 +114,7 @@ function frame() {
     m.scale.set(60, h, 6); m.position.set(x, M.floor(x, y, z) + h / 2, y); m.rotation.y = -a; m.material.uniforms.sz.value.set(60, h, 6);
   }
   for (const [x, y, r, z, fa, team, hold] of smokes()) { if (fa != null) continue; M.ref = z || 0; rim(x, y, r + 1, team); const zs = hold != null, m = fxMesh(M.boxes ? puffCap : puffGeo, zs ? 'smz' : 'smk', zs ? newSmz : newSmk, 0, zs ? '#ad9c86' : '#8d98a8', zs ? '#fffaf0' : '#e9eef5', 1, 0, 0); if (zs) zeroSmoke(m, x, y, r, z || 0, hold, dt, now); if (M.boxes) { m.scale.set(r, smokeH(M, x, y, r, z || 0), r); m.position.set(x, z || 0, y); } else { m.scale.setScalar(r); m.position.set(x, 10, y); } m.material.uniforms.sz.value.set(r % 7, r % 5, 0); } // 연막: 빈틈없이 가리는 공 겉면에서 구름이 천천히 흐른다
-  kitFields(dt, my); kitStates(now, dt); rainFall(dt); zeroFrame(now, dt); haruFrame(now, dt); ferroFrame(now, dt); ordoFrame(now); bossFrame(now, dt); danFrame(now); geumeumFrame(now, dt); kaelFrame(now, dt); justiaFrame(); tempoFrame(now, dt); ieumFrame(now); voltoFrame(now, dt); new1Frame(); sumbiFrame(now, dt); simjiFrame(now, dt);
+  kitFields(dt, my); kitStates(now, dt); rainFall(dt); zeroFrame(now, dt); haruFrame(now, dt); ferroFrame(now, dt); ordoFrame(now); bossFrame(now, dt); danFrame(now); geumeumFrame(now, dt); kaelFrame(now, dt); justiaFrame(); tempoFrame(now, dt); ieumFrame(now); voltoFrame(now, dt); new1Frame(); new2Frame(now); sumbiFrame(now, dt); simjiFrame(now, dt);
   for (const [x, y, r, kind, team, z, all] of S.zn) { M.ref = z || 0; rim(x, y, r, kind === 'burn' || all ? HARM : team); const [a, b] = ZONEHUE[kind]; disc(kind, x, y, r, a, b, 1, 0, 1); // 장판: 종류마다 다른 바닥 무늬
     if (kind === 'grav') vol('dome', x, y, 0, r, r * .55, a, b, .6, 0).rotation.y = now / 4000; else if (kind === 'ward') vol('col', x, y, 0, r, 34, a, b, .5, 0, .6); }
   M.ref = me.z;
@@ -394,7 +394,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     if (me.wakeT && now - me.wakeT < 900) { const k = 1 - (now - me.wakeT) / 900; ctx.fillStyle = `rgba(255,247,226,${.85 * k * k})`; ctx.fillRect(0, 0, CW, CH); } // 왕좌에서 일어난 순간
     { const w = S.pz ? 0 : now - leftAt, d = my.al && (S.tools || []).find(o => o[3] === 'ordo1' && o[6] === myId && o[5] + w < 3000), o = my.al && (S.ob || []).find(o => o[1] === 'throne' && o[4] === my.t && Math.hypot(o[2] - me.x, o[3] - me.y) < 300); let y = CH * .165; // 내 막과 우리 편 왕좌의 남은 시간
       if (d) { text(`불가침 ${((3000 - d[5] - w) / 1000).toFixed(1)}초 · 총을 쏘면 꺼집니다`, CW / 2, y, 20, '#fff2cf'); y += 28; } if (o) text(`왕좌가 지켜 주는 중 ${(Math.max(0, o[10] - w) / 1000).toFixed(1)}초`, CW / 2, y, 20, '#fff2cf'); }
-    { const line = my.al && (danText() || geumeumText() || justiaText() || kaelText() || tempoText() || ieumText() || voltoText() || new1Text()); if (line) { ctx.fillStyle = 'rgba(14,8,18,.74)'; const w = Math.max(230, line.length * 9 + 20); ctx.fillRect(CW / 2 - w, CH * .37 - 26, w * 2, 40); text(line, CW / 2, CH * .37, 20, line[0] === '붉' ? '#ff9aa0' : '#f0e6ff'); } } // 단, 그믐, 카엘, 유스티아
+    { const line = my.al && (danText() || geumeumText() || justiaText() || kaelText() || tempoText() || ieumText() || voltoText() || new1Text() || new2Text()); if (line) { ctx.fillStyle = 'rgba(14,8,18,.74)'; const w = Math.max(230, line.length * 9 + 20); ctx.fillRect(CW / 2 - w, CH * .37 - 26, w * 2, 40); text(line, CW / 2, CH * .37, 20, line[0] === '붉' ? '#ff9aa0' : '#f0e6ff'); } } // 단, 그믐, 카엘, 유스티아
     for (const o of swaps) if (my.al && (o.a === myId || o.b === myId)) { // 자리 맞바꾸기: 걸린 사람에게는 피할 방법을 알린다
       const left = Math.max(0, 1 - (now - o.t) / 1000), foe = o.b === myId, y = CH * .36, who = S.roster.find(q => q.id === (foe ? o.a : o.b)); ctx.fillStyle = 'rgba(22,17,14,.78)'; ctx.fillRect(CW / 2 - 210, y - 30, 420, foe ? 74 : 48); ctx.fillStyle = foe ? '#ff8f78' : '#fff0d4'; ctx.fillRect(CW / 2 - 210, y + (foe ? 44 : 18), 420 * left, 4);
       text(foe ? `${left.toFixed(1)}초 뒤 제로와 자리가 바뀝니다` : `${left.toFixed(1)}초 뒤 ${who?.n || '적'} 님과 자리를 바꿉니다`, CW / 2, y, 22, foe ? '#ffb3a1' : '#fff0d4'); if (foe) text('벽 뒤로 숨으면 끊깁니다', CW / 2, y + 28, 16, '#ffd9cc'); }

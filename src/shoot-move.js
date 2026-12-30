@@ -145,7 +145,7 @@ function simulate(dt) {
   }
   if (S.tools?.length) gateWalk(vx + bx, vy + by, dt);
   me.run = Math.hypot(vx, vy) > 100 && !acting; me.mov = Math.hypot(vx, vy) > 20 && !acting;
-  if (me.run && me.gnd && !hushed(me, myFl()) && (myStep -= dt) <= 0) { if (myMon() === 1) { myStep = .46; gtStep(me); } else { myStep = 0.33; stepSound(250); } }
+  if (me.run && me.gnd && !hushed(me, myFl()) && !palOn(myId, 1) && (myStep -= dt) <= 0) { if (myMon() === 1) { myStep = .46; gtStep(me); } else { myStep = 0.33; stepSound(250); } }
   if (myMon()) { if (trig && !acting && me.fire <= 0) gtClaw(performance.now()); }
   else if (me.knife) { // 근접 무기: 0.5초에 한 번, 코앞에서 바라보는 적 한 명에게 피해 50 (판정은 서버가 다시 확인)
     if (trig && !acting && me.fire <= 0) {
@@ -158,7 +158,7 @@ function simulate(dt) {
   }
   else if (!S.kit?.jam && (courtMine()?.[6][5] ?? 1) === 1 && ((wp.auto ? trig : fresh) || me.bq > 0) && !acting && me.fire <= 0 && me.rl <= 0 && me.shieldT <= 0) { // me.bq = 점사에서 아직 안 나간 발수 // 연사가 아닌 총은 누를 때마다 한 발
     if (me.ammo > 0) { me.ammo--; me.bq = wp.b ? (me.bq > 0 ? me.bq : wp.b) - 1 : 0; me.fire = me.bq > 0 ? 0.07 : wp.gap * (chilledMe() ? 1.6 : 1) * (me.rapidT > 0 ? 0.65 : 1) * (me.braced ? 0.7 : 1); shoot(); }
-    else { me.rl = wp.rl; me.bq = 0; }
+    else { me.rl = wp.rl * (palOn(myId, 2) ? .6 : 1); me.bq = 0; }
   }
 }
 
