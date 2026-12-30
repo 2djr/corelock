@@ -20,6 +20,9 @@ assert(!/\bunder\(\w*(myId|\.id)\b/.test(html), 'under는 총 쥐는 손을 만�
   sample(400,1050,2); assert.equal(q.views.count,1);
   for (let i=1;i<=12;i++) sample(400+i,1050+i*50,2);
   ctx.watchPose(q,1625+q.views.delay); assert.equal(q.x,411.5);
+  { // 남의 걸음: 초당 200으로 걷는 사람이 받은 자리보다 0.12초 안쪽으로만 늦고, 멈추면 그 자리에 선다
+    const q = {x:0,y:0}; let t = 0, x = 0, far = 0; for (let n = 0; n < 240; n++, t += 1000/60) { if (n % 4 === 0) ctx.watchSample(q, {x: x = Math.min(t, 2000) * .2, y:0, z:0, a:0}, t); ctx.walkOn(q, t, 1/60); if (t > 500 && t < 2000) far = Math.max(far, t * .2 - q.x); }
+    assert(far > 5 && far < 28, '남이 늦게 보임 ' + far); assert(Math.abs(q.x - 400) < .01); }
   S.rd++; sample(410,1700,0); assert.equal(q.views.count,1);
   vm.runInContext(html.slice(html.indexOf('const profileKey ='),html.indexOf('function drawMoments(')),ctx);
   ctx.saveMoments([{t:'best',v:['other',3,300]}]); assert.equal(data.size,0);

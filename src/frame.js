@@ -63,7 +63,7 @@ function frame() {
   for (const q of others.values()) {
     if (q === watched && watchPose(q, now)) continue;
     q.eyeCrouch = undefined;
-    const k = Math.abs(q.tx - q.x) > 3000 ? 1 : Math.min(1, dt * 7); q.x += (q.tx - q.x) * k; q.y += (q.ty - q.y) * k; q.a = q.ta; q.pi = (q.pi || 0) + (q.tpi - (q.pi || 0)) * Math.min(1, dt * 14); q.va = (q.va ?? q.a) + Math.atan2(Math.sin(q.a - (q.va ?? q.a)), Math.cos(q.a - (q.va ?? q.a))) * Math.min(1, dt * 14); if (M?.boxes || M?.guns) q.z += (q.tz - q.z) * Math.min(1, dt * 14); }
+    walkOn(q, now, dt); q.a = q.ta; q.pi = (q.pi || 0) + (q.tpi - (q.pi || 0)) * Math.min(1, dt * 14); q.va = (q.va ?? q.a) + Math.atan2(Math.sin(q.a - (q.va ?? q.a)), Math.cos(q.a - (q.va ?? q.a))) * Math.min(1, dt * 14); if (M?.boxes || M?.guns) q.z += (q.tz - q.z) * Math.min(1, dt * 14); }
   lastTape(now);
   gtFrame(dt, now); const viewer = alive ? me : others.get(watch);
   const sightWalls = extra.length ? S.br.concat(extra.filter(o=>o.r).map(o=>o.r)) : S.br;

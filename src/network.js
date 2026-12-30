@@ -32,7 +32,10 @@ function hangUp() { // 연결을 끊는다. 답을 못 받은 신호는 새 연�
 }
 function missed() { if (++fails > 3) $('status').textContent = '서버 응답이 없습니다. 잠시 뒤 다시 시도합니다…'; loopIn(1000); }
 function cutOff() { hangUp(); missed(); }
-const send = o => outbox.push(o);
+// 바로 보내기: 쏘거나 스킬을 쓰면 다음 박자(평균 33ms 뒤)를 기다리지 않는다. 연사 중에는 박자대로 보내 신호 수가 늘지 않게 한다. 대기방은 1초에 한 번만 묻는 대신, 누른 것은 곧바로 보낸다
+const NOW = { shot: 1, use: 1, ult: 1 }, IDLE = 1000; let rushT = 0;
+const idle = () => !local && !gs && S?.ph === 'lobby' && !outbox.length;
+const send = o => { const slow = idle(); outbox.push(o); const now = performance.now(); if (!beatT || local || !(slow || NOW[o.t] && quick() && now - rushT > 250)) return; if (!slow) rushT = now; loopIn(0); }; // 0: 함께 생긴 일(shot과 hit)을 한 번에 보낸다
 const CUP = 'p-602'; // 대회 방. 관리자 계정으로 들어온 사람에게만 서버가 boss를 준다
 let fails = 0, ADMIN = false, adminKey = null, follow = null, cupV = null, spec = false, TV = false; // spec: 대회에서 다른 팀의 경기를 관전하는 중. TV: 이 창은 큰 화면용 중계 창(?tv=1)
 const tvOn = () => TV && ADMIN, ctlOn = () => ADMIN && room === CUP && !TV, seeing = () => spec || ADMIN && room === CUP; // 중계 창, 조종 창(3D를 그리지 않는다), 대회 관전 화면
@@ -40,11 +43,12 @@ let ping = 0; // 서버에 보내고 답을 받기까지 걸린 시간(ms), 최�
 // 켜 두고 자리를 비운 창: 대기 화면에서 15분 동안 손을 안 대면 서버와 끊고 쉬다가, 손을 대면 다시 잇는다. 창 하나만 켜져 있어도 서버가 못 꺼져서 한 달 무료 시간(400시간)이 준다
 let restT = 0, asleep = false; // restT: 이때까지는 손대는 중으로 본다
 function loop() {
+  clearTimeout(beatT); beatT = 0;
   if (!local && S?.ph === 'lobby' && room !== CUP && !seeking && performance.now() - restT > 900000) { hangUp(); asleep = true; return; }
   if (tut) tutTick(); if (LAB) labTick(); saga?.tick();
   const evs = outbox.splice(0), t0 = performance.now();
-  beatT = 0; call(room, myId, ADMIN ? { key: adminKey, q: lastSeq, tok: acct?.tok, cv: cupV?.v, tv: TV ? 1 : undefined } : { ...(room === CUP && { tok: acct?.tok, cv: cupV?.v }), x: Math.round(me.x), y: Math.round(me.y), a: +yaw.toFixed(2), z: Math.round(me.z), sp: me.sp, fn: me.fn, q: lastSeq, pg: Math.round(ping), c: me.cr ? 1 : 0, pi: Math.round(pitch * 50), hs: me.ammo * 16 + (aiming() ? 1 : 0) + (me.rl > 0 ? 2 : 0) + (me.knife ? 4 : 0) + (insT ? 8 : 0), w: me.w, gv: me.gn ?? 0 }, evs)
-    .then(r => { const dt = performance.now() - t0; ping = ping ? ping * 0.8 + dt * 0.2 : dt; fails = 0; if (evs.some(e => e.t === 'bye')) return goOut(); if (r.gone) return nav('?q=0'); if (r.mv || r.wait) { if (r.mv) hangUp(); outbox.unshift(...evs); if (room !== 'main') updMove(); return loopIn(r.mv ? 200 : 500); } if (r.shut) { cupShut(); return loopIn(3000); } synced = !!sock; apply(r); updTick(r); if (!beatT && !quitting) loopIn(gs ? 250 : quick() ? Math.max(0, BEAT - dt) : 40); }) // Apps Script는 하루 사용량 제한이 있어 천천히 부른다
+  call(room, myId, ADMIN ? { key: adminKey, q: lastSeq, tok: acct?.tok, cv: cupV?.v, tv: TV ? 1 : undefined } : { ...(room === CUP && { tok: acct?.tok, cv: cupV?.v }), x: Math.round(me.x), y: Math.round(me.y), a: +yaw.toFixed(2), z: Math.round(me.z), sp: me.sp, fn: me.fn, q: lastSeq, pg: Math.round(ping), c: me.cr ? 1 : 0, pi: Math.round(pitch * 50), hs: me.ammo * 16 + (aiming() ? 1 : 0) + (me.rl > 0 ? 2 : 0) + (me.knife ? 4 : 0) + (insT ? 8 : 0), w: me.w, gv: me.gn ?? 0 }, evs)
+    .then(r => { const dt = performance.now() - t0; ping = ping ? ping * 0.8 + dt * 0.2 : dt; fails = 0; if (evs.some(e => e.t === 'bye')) return goOut(); if (r.gone) return nav('?q=0'); if (r.mv || r.wait) { if (r.mv) hangUp(); outbox.unshift(...evs); if (room !== 'main') updMove(); return loopIn(r.mv ? 200 : 500); } if (r.shut) { cupShut(); return loopIn(3000); } synced = !!sock; apply(r); updTick(r); if (!beatT && !quitting) loopIn(gs ? 250 : quick() ? Math.max(0, BEAT - dt) : idle() ? IDLE : 40); }) // Apps Script는 하루 사용량 제한이 있어 천천히 부른다
     .catch(() => { if (gs && ADMIN && !adminKey) return; redo(evs); missed(); });
   if (evs.some(e => e.t === 'bye')) quitting = true; else if (quick()) loopIn(BEAT);
 }
@@ -105,10 +109,9 @@ function apply(r) {
     if (o.id === eyeId && o.hs & 8 && !(q.hs & 8)) insT = now;
     if (Math.hypot(o.x - q.x, o.y - q.y) > 260) { q.x = o.x; q.y = o.y; } // 순간이동과 새 라운드는 미끄러지지 않고 바로 옮긴다
     if (o.sk3) { if (S.ph === 'prep') q.cd = null; else o.sk3.forEach((n, i) => { if (q.sk3 && n < q.sk3[i]) (q.cd ||= [0, 0, 0])[i] = now + CHARS[o.c].ab['QEC'[i]][1] * 1000; }); q.sk3 = o.sk3; } // 관전: 스킬을 쓴 때부터 재사용 시간을 센다
-    if (seeing() || ADMIN || !S.my?.al && o.t === S.my?.t) watchSample(q, o, now);
-    else if (q.views) q.views = null;
+    watchSample(q, o, now);
     q.lt = now; q.k = o.k; q.kk = o.kk; q.hs = o.hs; q.tpi = (o.pi || 0) / 50;
-    Object.assign(q, { tx: o.x, ty: o.y, ta: o.a, z: M.boxes || M.guns ? q.z ?? o.z : o.z, tz: o.z, cz: o.cz, hp: o.hp, t: o.t, n: o.n, c: o.c, w: o.w, sk: o.sk, rq: o.rq, fl: o.fl || 0, mon: monOf(o.id) }); others.set(o.id, q);
+    Object.assign(q, { tx: o.x, ty: o.y, ta: o.a, z: M.boxes || M.guns ? q.z ?? o.z : o.z, tz: o.z, cz: o.cz, hp: o.hp, t: o.t, n: o.n, c: o.c, w: o.w, sk: o.sk, rq: o.rq, fl: o.fl || 0, bot: o.cd === -1, mon: monOf(o.id) }); others.set(o.id, q);
   }
   for (const id of others.keys()) if (!seen.has(id)) others.delete(id);
   if (r.pln) planGot(r.pln);

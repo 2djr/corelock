@@ -38,7 +38,7 @@ function watchKey(e) { // 관전할 때의 키: 1~5 왼쪽 팀, 6~0 오른쪽 �
   else if (e.code === 'KeyV') pickView(v[(v.indexOf(watchView()) + 1) % 4]); else if (e.code === 'KeyA') pickAuto(); else return;
   e.preventDefault();
 }
-// 관전용 위치 8개를 재사용한다. 수신 간격에 맞춰 약 한 패킷 뒤에서 재생하고 끊기면 마지막 위치에서 멈춘다.
+// 남의 위치 8개를 재사용한다. 관전 화면은 수신 간격에 맞춰 약 한 패킷 뒤에서 재생하고 끊기면 마지막 위치에서 멈춘다.
 function watchSample(q, o, now) {
   const b = q.views ||= { slots: Array.from({length:8}, () => ({})), head:0, count:0, delay:95 };
   const prev = b.slots[(b.head + 7) % 8], gap = now - prev.time;
@@ -50,13 +50,19 @@ function watchSample(q, o, now) {
   v.time = now; v.round = S.rd; v.x = o.x; v.y = o.y; v.z = o.z || 0; v.a = o.a; v.pi = (o.pi || 0) / 50; v.c = o.cz ? 1 : 0;
   b.head = (b.head + 1) % 8; b.count = Math.min(8, b.count + 1);
 }
+function viewAt(b, t) { // 그때를 사이에 둔 두 위치와, 그 사이의 어디쯤인지
+  let a = b.slots[(b.head+7)%8], z = a;
+  for (let i=2; i<=b.count && a.time>t; i++) { z = a; a = b.slots[(b.head+8-i)%8]; }
+  return [a, z, a.time === z.time ? 1 : Math.max(0, Math.min(1, (t-a.time)/(z.time-a.time)))];
+}
+function walkOn(q, now, dt) { // 남의 걸음: 받은 두 자리 사이를 60ms 뒤에서 따라가고 남은 떨림만 살짝 누른다. 마지막 자리로 천천히 끌어가던 방식(dt * 7)보다 50ms쯤 덜 늦다
+  const [a, z, f] = viewAt(q.views, now - (q.bot ? 0 : 60)), x = mixN(a.x, z.x, f), y = mixN(a.y, z.y, f), k = Math.abs(x - q.x) > 3000 ? 1 : Math.min(1, dt * (q.bot ? 7 : 20)); // 봇은 0.1초에 한 번만 움직여서 천천히 끌어가야 안 끊긴다
+  q.x += (x - q.x) * k; q.y += (y - q.y) * k;
+}
 function watchPose(q, now) {
   const b = q.views;
   if (!b?.count) return false;
-  const t = now - b.delay;
-  let a = b.slots[(b.head+7)%8], z = a;
-  for (let i=2; i<=b.count && a.time>t; i++) { z = a; a = b.slots[(b.head+8-i)%8]; }
-  const f = a.time === z.time ? 1 : Math.max(0, Math.min(1, (t-a.time)/(z.time-a.time)));
+  const [a, z, f] = viewAt(b, now - b.delay);
   q.x = mixN(a.x,z.x,f); q.y = mixN(a.y,z.y,f); q.z = mixN(a.z,z.z,f);
   q.va = q.a = a.a + Math.atan2(Math.sin(z.a-a.a),Math.cos(z.a-a.a))*f;
   q.pi = mixN(a.pi,z.pi,f); q.eyeCrouch = mixN(a.c,z.c,f);
@@ -117,7 +123,7 @@ function freeMark(c) { // 지도에 자유 카메라의 자리와 보는 쪽
 let ctlT = 0, ctlBox = [0, 0, 1];
 function ctlFrame(now) { // 조종 창: 3D 없이 지도와 선수 목록만. 1초에 20번 그린다
   if (now - ctlT < 45) return; const dt = Math.min(.25, (now - ctlT) / 1000); ctlT = now; watchUI(now); if (S.ph === 'lobby') return; if (isFree()) freeStep(now, dt);
-  for (const q of others.values()) { const k = Math.abs(q.tx - q.x) > 3000 ? 1 : Math.min(1, dt * 7); q.x += (q.tx - q.x) * k; q.y += (q.ty - q.y) * k; q.z = q.tz; q.a = q.ta; q.vis = true; } me.z = others.get(watchId())?.z || 0;
+  for (const q of others.values()) { walkOn(q, now, dt); q.z = q.tz; q.a = q.ta; q.vis = true; } me.z = others.get(watchId())?.z || 0;
   const cv = $('ctlmap'), r = devicePixelRatio || 1, w = Math.round(innerWidth * r), h = Math.round(innerHeight * r), u = Math.min(h / 100, w * .006), c = cv.getContext('2d'); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   const x0 = u * 37, y0 = u * 19, ms = Math.min((w - x0 * 2) / W, (h - y0 - u * 3) / H), ox = (w - W * ms) / 2; ctlBox = [ox / r, y0 / r, ms / r];
   c.clearRect(0, 0, w, h); c.save(); c.translate(ox, y0); c.scale(ms, ms); miniMap(c, ms, now, false, isFree() ? null : watchId()); if (isFree()) freeMark(c); c.restore();
