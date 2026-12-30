@@ -3,7 +3,7 @@
 const GSPEED = [0, 140, 158, 118], GREACH = [0, 125, 75, 150], GSCALE = [1, 1.9, .86, 2.9], GAB = [{}, { Q: ['돌진', 9], E: ['땅 울리기', 14] }, { Q: ['덮치기', 6] }]; // rules.js GT.V, GT.REACH와 같아야 한다 (test.js가 본다)
 const inGt = () => S?.qk?.k === 'gt', monOf = id => S?.qk?.mn?.[id] || 0, myMon = () => inGt() && S.my?.al ? monOf(myId) : 0, bigMon = m => m === 1 || m === 3, isBig = q => bigMon(q === me ? myMon() : q?.mon);
 const backHit = q => Math.cos(Math.atan2(me.y - q.y, me.x - q.x) - q.a) < -.25; // 거인의 등 쪽에서 맞혔는가. rules.js gtPart와 짝
-const hid = (a, b) => blocked(a, b) && (!isBig(b) || blocked(a, b, 40)) && (!isBig(a) || blocked(a, b, 0, 25)); // 키 큰 거인은 상자 위로 보이고, 상자 너머를 본다
+const hid = (a, b) => craneHid(a, b) || blocked(a, b) && (!isBig(b) || blocked(a, b, 40)) && (!isBig(a) || blocked(a, b, 0, 25)); // 키 큰 거인은 상자 위로 보이고, 상자 너머를 본다
 // ---- 모형 ----
 const boulders = {};
 function boulderGeo(seed, det) { // 모서리가 깨진 바위 하나. 면마다 밝기가 달라 멀리서도 돌로 읽힌다
