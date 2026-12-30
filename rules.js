@@ -1503,7 +1503,7 @@ var PUD = ['pink', 'hush', 'quick'];
 var HAND_MS = 4000, HAND_K = .4, SCAT_MS = 4000, FLOAT_MS = 3000, ALLSCAT_MS = 5000, ALLSCAT_R = 200;
 var SUNF_R = 300, SUNF_MS = 10000, FOCUS_MS = 3000, FOCUS_NEED = 1500, FOCUS_FAR = 600, FOCUS_W = 26, FOCUS_DMG = 45, SHADOW_R = 400, SHADOW_MS = 5000, PILLAR_R = 60, PILLAR_WARN = 1000, PILLAR_MS = 6000, PILLAR_V = .08, PILLAR_DMG = 10, PILLAR_GAP = 400;
 var JELLY_MS = 2500, HANG_MS = 6000, SHOCK_R = 120, SHOCK_MS = 4000, SHOCK_K = .4, SHOCK_LINK = 160, SWARM_N = 12, SWARM_MS = 7000, SWARM_FAR = 400, SWARM_DMG = 12;
-var GLASS_W = 80, GLASS_MS = 6000, GLASS_HP = 3, TRACE_MS = 6000, THIEF_R = 160, THIEF_MS = 6000, THIEF_AR = 15, THIEF_GUN = 3, THIEF_MAX = 30, DARK_R = 240, DARK_MS = 6000, DARK_SEE = 80, DARK_OWN = 160;
+var GLASS_W = 80, GLASS_MS = 6000, INK_HP = 3, TRACE_MS = 6000, THIEF_R = 160, THIEF_MS = 6000, THIEF_AR = 15, THIEF_GUN = 3, THIEF_MAX = 30, DARK_R = 240, DARK_MS = 6000, DARK_SEE = 80, DARK_OWN = 160;
 function new3Go(s, id, p, k, now) { // 쓸 데가 없으면 횟수를 안 쓴다
   var key = p.c + k, ok = key === 'nix0' ? !!swapMark(s, p, now) : key === 'nix1' ? [0, 1, 2, 3, 4, 5, 6, 7].some(function (i) { return inWall(s, p.x + Math.cos(i * Math.PI / 4) * 34, p.y + Math.sin(i * Math.PI / 4) * 34, 4, p.gz || 0); }) : true;
   if (!ok && !p.bot) haruNews(s, 'nope', 0, [id, k]); return ok;
@@ -1842,7 +1842,7 @@ function kitCast(s,id,p,k,now,range,pick) {
     case 'nix1': field(20,HANG_MS,true); p.hop=now+HANG_MS+300; break;
     case 'nix2': field(SHOCK_R,SHOCK_MS).to=tell(enemies.filter(function(m){return !m.fly&&on(s,m,{x:x,y:y,z:pz},SHOCK_R)&&clear(s,x,y,m.x,m.y,pz+30,(m.z||0)+30);})).map(function(m){return idOf(s,m);}); break;
     case 'nix3': var bloom=field(SWARM_FAR,SWARM_MS,true); bloom.to=[(1<<SWARM_N)-1]; for(var j3=0;j3<SWARM_N;j3++){var ja=p.a+jellyTurn(j3),jd=0; while(jd<SWARM_FAR&&clear(s,p.x,p.y,p.x+Math.cos(ja)*(jd+20),p.y+Math.sin(ja)*(jd+20),pz+30,pz+30))jd+=10; bloom.to.push(jd);} break;
-    case 'vanta0': var gl=[-1,1].map(function(q){for(var n=0;n<GLASS_W&&clear(s,x,y,x-sn*q*(n+15),y+cs*q*(n+15),pz+30,pz+30);n+=15);return n;}); x=Math.round(x-sn*(gl[1]-gl[0])/2); y=Math.round(y+cs*(gl[1]-gl[0])/2); field(Math.max(30,(gl[0]+gl[1])/2),GLASS_MS).to=[GLASS_HP]; break;
+    case 'vanta0': var gl=[-1,1].map(function(q){for(var n=0;n<GLASS_W&&clear(s,x,y,x-sn*q*(n+15),y+cs*q*(n+15),pz+30,pz+30);n+=15);return n;}); x=Math.round(x-sn*(gl[1]-gl[0])/2); y=Math.round(y+cs*(gl[1]-gl[0])/2); field(Math.max(30,(gl[0]+gl[1])/2),GLASS_MS).to=[INK_HP]; break;
     case 'vanta1': field(20,TRACE_MS,true); break;
     case 'vanta2': field(THIEF_R,THIEF_MS,true).to=[0]; break;
     case 'vanta3': field(DARK_R,DARK_MS,true); break;
