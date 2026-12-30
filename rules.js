@@ -1747,7 +1747,7 @@ var NO_LOOT = { mirror1: 1, dan2: 1, volto1: 1 }; // 혼자서는 쓸 수 없는
 function isA(p, c) { return p.c === c || p.c === 'corvin' && !!p.loot && p.loot[0] === c; } // 이 캐릭터의 스킬을 쓰는 사람인가
 function may(p, c) { return p.c === c || p.c === 'corvin'; } // 걸어 둔 장치를 다시 확인하는 자리: 코빈은 그사이 다른 스킬을 훔쳤을 수 있다
 function full(p) { return (p.u || 0) >= ULT || p.c === 'corvin' && !!p.loot && p.loot[1] === 3 && p.sk[1] > 0; } // 필살기를 쓸 수 있는가
-function lootSet(s, id, p, qid, loot) { p.loot = loot; if (p.sk) p.sk[1] = 1; haruNews(s, 'steal', s.pl[qid].z || 0, [id, qid, loot[0], loot[1], Math.round(s.pl[qid].x), Math.round(s.pl[qid].y)]); }
+function lootSet(s, id, p, qid, loot) { p.loot = loot; if (p.sk) p.sk[1] = 1; haruNews(s, 'loot', s.pl[qid].z || 0, [id, qid, loot[0], loot[1], Math.round(s.pl[qid].x), Math.round(s.pl[qid].y)]); }
 function steal(s, id, p, q) { // 쓰러뜨린 적의 스킬을 빼앗는다. 같은 코빈에게서는 그가 아직 안 쓴 훔친 스킬을
   if (!p || p.c !== 'corvin' || !p.al || p.t === q.t || q.mon || p.mon || s.qk && s.qk.k === 'gg') return;
   var k = q.lsk || 0; if (NO_LOOT[q.c + k]) k = 0;
