@@ -49,15 +49,16 @@ async function storyClaim(s,b){ // 방금 깬 기록이 서버에 먼저 올라�
   catch(e){if(e.code===401&&acct===a)signOut(e.message);else call1(e.code?e.message:'서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.');}
   b.disabled=false;storyUI();giftUI();}
 $('storyHome').onclick=()=>{openView('story');if([1,2].some(s=>storyDone(bag,s)&&!storyGot(bag,s)))return;[...$('storyL').querySelectorAll('.go:enabled')].find(b=>b.textContent==='플레이')?.scrollIntoView({block:'center'});}; // 아직 안 깬 화가 보이게
-$('enter').onclick=()=>openView(local?'draft':S&&inRoom()?'room':'play');
-$('modeBtn').textContent=local||gs?'조작 안내':'AI 연습전';
-$('modeBtn').onclick=()=>{if(local||gs)openView('guide');else $('tosolo').click();};
+const SOLO=local&&/[?&]solo=1/.test(location.search); // AI 연습전(?solo=1). 첫 화면 단추는 온라인과 똑같다: 플레이는 온라인으로 돌아가고, AI 연습전은 연습 화면을 연다
+$('enter').onclick=()=>SOLO?location.search=room==='main'?'?go=play':'?room='+encodeURIComponent(room):openView(local?'draft':S&&inRoom()?'room':'play');
+$('modeBtn').textContent=local&&!SOLO||gs?'조작 안내':'AI 연습전';
+$('modeBtn').onclick=()=>{if(SOLO)openView('draft');else if(local||gs)openView('guide');else $('tosolo').click();};
 if(!local)$('console').style.display='none';
-if(local)$('enter').firstChild.textContent='연습 플레이';
+if(local&&!SOLO)$('enter').firstChild.textContent='연습 플레이';
 for(const pair of ['이동|W A S D','점프 · 걷기 · 앉기|Space · Shift · Ctrl','사격 · 조준|좌클릭 · 우클릭','재장전 · 총 버리기|R · G','장치 버리기|T','총 살펴보기|Y','떨어진 총 바꿔 들기|총 앞에서 F','주무기 · 권총 · 칼|1 · 2 · 3 (휠로도 전환)','위치 핑|Z · 휠 클릭','무기고 여닫기 · 큰 지도|B · M','팀 작전 그리기|준비 시간에 M','산 총 되팔기|무기고에서 G','총 요청 · 사 주기|무기고에서 T 누르고 숫자 · H','스킬 · 필살기|Q E C · X','장치 설치 · 해체|4 또는 F 길게 · F 길게','점수판|Tab','메뉴 · 경기 나가기|Esc','팀 신호 · 항복 투표|. 누르고 1~4 · P','감도 조절 · 시점 회전|[ ] · ← →']){
   const [label,key]=pair.split('|');const row=document.createElement('div');row.innerHTML=label+'<b>'+key+'</b>';document.querySelector('.manual').append(row);
 }
-openView(/[?&]q=/.test(location.search)?'play':/[?&]go=story/.test(location.search)?'story':/[?&]go=flag/.test(location.search)?'flag':!/[?&]room=/.test(location.search)?'home':local?'draft':'room');
+openView(/[?&](q=|go=play)/.test(location.search)?'play':/[?&]go=story/.test(location.search)?'story':/[?&]go=flag/.test(location.search)?'flag':!/[?&]room=/.test(location.search)?'home':local?'draft':'room');
 $('roles').firstChild.click(); recUI();
 for (const b of document.querySelectorAll('[data-team]')) b.onclick = () => { sel.team = +b.dataset.team; pick(); };
 let lastSig = '', lobbyOpen = true, wasPlay = false, seated = null; // seated: 자동으로 팀에 앉힌 적이 있는 내 번호. 방장이 뺀 사람을 다시 앉히지 않는다
