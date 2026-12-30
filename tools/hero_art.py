@@ -55,11 +55,18 @@ def beats(d):  # 좁혀 드는 박자 고리 셋과 소리 막대
     for i, h in enumerate([10, 20, 34, 24, 42, 30, 16, 26, 12, 6]): d.rounded_rectangle([132 + i * 17, 205 - h // 2, 140 + i * 17, 205 + h // 2], 3, fill=(223, 232, 242, 225) if i % 3 else (127, 216, 255, 240))
 
 
+def strings(d):  # 조종대와 매달린 인형
+    c, s = (246, 233, 216, 230), (255, 159, 184, 220); d.line([(100, 176), (240, 176)], fill=c, width=6); d.line([(170, 162), (170, 190)], fill=c, width=6)
+    for x, y, q in ((106, 176, 138), (234, 176, 202), (170, 190, 170)): d.line([(x, y), (q, 226 if q != 170 else 204)], fill=s, width=2)
+    d.ellipse([161, 203, 179, 221], fill=c); d.line([(138, 227), (170, 227), (202, 227)], fill=c, width=5); d.line([(170, 222), (170, 238)], fill=c, width=6)
+
+
 for cid, n, a in [('dan', '17', dict(dark=[.075, .05, .055], glow=[.5, .13, .15], band=(110, 30, 38, 170), line=(255, 74, 85, 235), ink=(255, 214, 210, 88), mark=cut)),
                   ('geumeum', '18', dict(dark=[.05, .035, .085], glow=[.3, .17, .52], band=(62, 40, 112, 170), line=(169, 123, 255, 235), ink=(222, 208, 255, 88), mark=moon)),
                   ('kael', '19', dict(dark=[.03, .04, .085], glow=[.2, .27, .56], band=(32, 46, 104, 170), line=(255, 224, 160, 235), ink=(200, 212, 255, 88), mark=orbits, flat=.045)),
                   ('justia', '20', dict(dark=[.06, .065, .085], glow=[.36, .4, .5], band=(74, 80, 100, 170), line=(223, 230, 244, 235), ink=(232, 238, 250, 88), mark=scales)),
-                  ('tempo', '21', dict(dark=[.035, .045, .065], glow=[.14, .32, .46], band=(34, 58, 92, 170), line=(127, 216, 255, 235), ink=(207, 228, 246, 88), mark=beats, flat=.039, x0=633))]:
+                  ('tempo', '21', dict(dark=[.035, .045, .065], glow=[.14, .32, .46], band=(34, 58, 92, 170), line=(127, 216, 255, 235), ink=(207, 228, 246, 88), mark=beats, flat=.039, x0=633)),
+                  ('thea', '22', dict(dark=[.075, .04, .055], glow=[.48, .2, .29], band=(98, 32, 56, 170), line=(255, 159, 184, 235), ink=(255, 222, 226, 88), mark=strings))]:
     if not os.path.exists(f'{sys.argv[1]}/{cid}-얼굴.png'): continue
     man, face = [Image.open(f'{sys.argv[1]}/{cid}-{k}.png').convert('RGB') for k in ('전신', '얼굴')]
     up = {'geumeum': 140, 'tempo': 170}.get(cid, 40); small = Image.fromarray(np.pad(np.asarray(face)[up:], ((0, up), (0, 0), (0, 0)), 'edge'))  # 작은 칸에서 턱이 잘리지 않게 올린다. 얼굴 칸은 위쪽 280줄만 쓰니 아래는 늘려 채운다

@@ -61,7 +61,7 @@ const inZone = kind => S.zn.find(([x, y, zr, k, team, z]) => k === kind && (kind
 const isSlowed = () => me.slowT > 0 || S.zn.some(([x, y, zr, kind, team, z, all]) => kind === 'slow' && (all || team !== S.my.t) && onIt(x, y, zr, z)); // 빙결탄에 맞았거나 둔화 지대 안
 // 내 캐릭터는 내 브라우저에서 바로 움직인다 (서버 응답을 기다리면 너무 느림)
 const onSite = () => !(M.boxes && me.z > 40) && SITES.some(s => me.x > s.x && me.x < s.x + s.w && me.y > s.y && me.y < s.y + s.h); // 설치할 수 있는 자리인가 (2층에서는 안 됨)
-const atDev = () => S.dev && onIt(S.dev.x, S.dev.y, 55, S.dev.z); // 서버는 60까지 받아 준다
+const atDev = () => S.dev && !eyeing() && onIt(S.dev.x, S.dev.y, 55, S.dev.z); // 서버는 60까지 받아 준다
 const nearDev = () => S.ph === 'planted' && S.my.t !== S.atk && !me.rope && onIt(S.dev.x, S.dev.y, 110, S.dev.z); // 해체하러 온 수비팀: 이 안에서 F는 해체에만 쓴다 (장치 위에 떨어진 총, 문, 대포가 가로채지 않게)
 const nearRope = () => M.ropes && !me.rope ? ropeNear(M, me.x, me.y, me.z) : null;
 const floats = () => playing() && S.my?.al && me.prog === 0 && !me.braced && !(myFl() & (FL.root | FL.hvy | FL.knl)) && !['ControlLeft', 'KeyV', 'KeyF', 'Digit4'].some(k => keys.has(k)); // 무중력 구역에서 떠오르는가. 앉기나 설치·해체 키를 누르고 있으면 내려온다
