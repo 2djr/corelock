@@ -30,7 +30,7 @@ function pgStore(url) {
     swapBag: async (id, was, bag) => (await q('UPDATE accounts SET bag = $3 WHERE id = $1 AND bag = $2::jsonb', [id, JSON.stringify(was), bag])).rowCount > 0, // 읽은 뒤에 다른 일이 바꿨으면 바꾸지 않는다
     addStat: r => q(`INSERT INTO stats (id, ch, nm, ${COLS}) VALUES ($1, $2, $3, ${COLS.map((c, i) => '$' + (i + 4))}) ON CONFLICT (id, ch) DO UPDATE SET nm = excluded.nm, at = now(), ${COLS.map(c => `${c} = stats.${c} + excluded.${c}`)}`, [r.id, r.ch, r.nm, ...COLS.map(c => r[c])]),
     addSide: (map, day, bot, a, d) => q('INSERT INTO sides (map, day, bot, atk, def) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (map, day, bot) DO UPDATE SET atk = sides.atk + excluded.atk, def = sides.def + excluded.def', [map, day, bot, a, d]),
-    sides: async from => (await q('SELECT map, bot, sum(atk)::int AS atk, sum(def)::int AS def FROM sides WHERE day >= $1 GROUP BY map, bot', [from])).rows,
+    sides: async from => (await q('SELECT map, sum(atk)::int AS atk, sum(def)::int AS def FROM sides WHERE day >= $1 AND NOT bot GROUP BY map', [from])).rows,
     addDuels: rows => q('INSERT INTO duels (win, lose, n) SELECT * FROM unnest($1::text[], $2::text[], $3::int[]) ON CONFLICT (win, lose) DO UPDATE SET n = duels.n + excluded.n', [0, 1, 2].map(i => rows.map(r => r[i]))),
     duels: async ids => (await q('SELECT win, lose, n FROM duels WHERE win = ANY($1) AND lose = ANY($1)', [ids])).rows,
     stats: async id => (await q(`SELECT ch, ${COLS} FROM stats WHERE id = $1`, [id])).rows,
