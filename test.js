@@ -2392,7 +2392,7 @@ console.log('규칙 점검 통과');
   assert.deepStrictEqual([...see(B, A)], [65, 197, 0], '같은 편은 다 본다'); assert.strictEqual(JSON.stringify(see(V, A)), '[65,197,0,[1,1,1]]', '관전자는 남은 스킬까지 다 본다'); assert.deepStrictEqual([...see(C, A)], [65], '적은 탄약을 못 본다');
 }
 { // 장치 위에 떨어진 총: 손이 닿는 거리(75) 어디서든 수비팀의 F는 해체에만 쓰이고, 공격팀은 그대로 바꿔 든다
-  const c = vm.createContext({ me: { x: 0, y: 0, z: 0 }, S: { ph: 'planted', atk: 0, my: { t: 1 }, dev: { x: 0, y: 0, z: 0 } }, onIt: (x, y, r) => Math.hypot(x - c.me.x, y - c.me.y) < r });
+  const c = vm.createContext({ eyeing: () => null, me: { x: 0, y: 0, z: 0 }, S: { ph: 'planted', atk: 0, my: { t: 1 }, dev: { x: 0, y: 0, z: 0 } }, onIt: (x, y, r) => Math.hypot(x - c.me.x, y - c.me.y) < r });
   vm.runInContext(['atDev', 'nearDev'].map(n => html.match(new RegExp(`^const ${n} = .*`, 'm'))[0].replace('const', 'var')).join('\n'), c);
   c.me.x = 54; assert(c.atDev() && c.nearDev()); c.me.x = 75; assert(!c.atDev() && c.nearDev()); c.S.my.t = 0; assert(!c.nearDev()); c.S.my.t = 1; c.S.ph = 'live'; assert(!c.nearDev());
   assert(/!acting && !nearDev\(\)\) \{/.test(html), 'F가 해체보다 총을 먼저 집음');
