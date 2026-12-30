@@ -1,6 +1,6 @@
 // ---- 상태 ----
 let hitMark = null;
-const SRV = location.hostname === '2djr.github.io' ? 'https://br-shy-lab-bi9ukmjr-corelock.compute.c-5.ap-southeast-1.aws.neon.tech' : location.origin; // 게임 서버: 화면은 GitHub Pages, 서버는 Neon에 있다(neon.js). 다른 곳에서는 화면을 준 서버가 게임 서버다
+const SRV = location.hostname === '2djr.github.io' ? '__SRV__' : location.origin; // 게임 서버: 화면은 GitHub Pages에 있고, 서버 주소는 where.js가 정한다(build-site.js가 적는다). 다른 곳에서는 화면을 준 서버가 게임 서버다
 const VER = '__VER__'; let newVer = VER; // 이 화면의 버전(server.js가 적는다)과 서버가 알려 준 버전
 const cameBack = (() => { try { const b = JSON.parse(sessionStorage.getItem('back')); return b && b.v === VER && Date.now() - b.at < 60000 ? b : null; } catch { return null; } })(); // 저절로 새로고침하기 직전에 있던 자리
 const seatBack = (() => { try { const b = JSON.parse(sessionStorage.getItem('seat')); sessionStorage.removeItem('seat'); return b && b.q === location.search && Date.now() - b.at < 40000 ? b : null; } catch { return null; } })(); // 경기 중에 새로고침했으면 앉아 있던 자리

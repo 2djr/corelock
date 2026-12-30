@@ -6,8 +6,8 @@
 ## 지금 게임이 있는 곳
 
 - 화면과 그림: GitHub Pages (https://2djr.github.io/corelock/). main에 합치면 `.github/workflows/pages.yml`이 `build-site.js`로 만들어 올립니다.
-- 게임 서버와 계정 저장소: Neon Functions의 `corelock` 함수. 켜질 때 Pages의 `server.json`을 내려받아 돌고(`neon.js`), 새 버전이 올라오면 1분 안에 하던 경기를 넘기고 새로 켜집니다.
-- 옛 Render 주소는 새 주소로 보내기만 합니다. 아래는 다른 곳에 따로 올릴 때의 방법입니다. Render에 다시 올리려면 `server.js` 위쪽의 `process.env.RENDER` 줄을 지웁니다.
+- 게임 서버: `where.js`의 `on`이 정합니다(render 또는 neon). 두 곳 모두 켜질 때 Pages의 `server.json`을 내려받아 돌고(`render.js`, `neon.js`), 새 버전이 올라오면 1분 안에 하던 경기를 넘기고 새로 켜집니다. 정해지지 않은 쪽은 경기를 맡지 않고 사람을 새 화면으로 보냅니다.
+- 계정 저장소: Neon의 Postgres. Render에는 `DATABASE_URL`로 넣습니다.
 
 ## 인터넷에 올리기 (Render 무료 요금제)
 

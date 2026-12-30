@@ -2,8 +2,7 @@
 // 실행: npm install && npm start  (http://localhost:3000)
 const fs = require('fs'), vm = require('vm'), http = require('http'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
-// 게임은 GitHub Pages와 Neon으로 옮겼다(neon.js). 옛 주소(Render)로 온 사람은 새 주소로 보내기만 한다. 서버 둘이 같은 저장소를 쓰면 하던 경기를 서로 가져간다
-if (process.env.RENDER) return http.createServer((req, res) => res.writeHead(302, { Location: 'https://2djr.github.io/corelock/' + (/\?.*/.exec(req.url)?.[0] || '') }).end()).listen(process.env.PORT);
+if (process.env.RENDER) return require('./render'); // Render는 저장소의 이 파일을 켠다. 진짜 게임 서버는 Pages에서 받아 돌린다
 const { accounts, handler, pgStore } = require('./accounts'), { pair, START } = require('./match'), { pack: packRoom, unpack, turn } = require('./handoff');
 const news = new Map(); // 아이디 -> 친구·클랜 소식 번호. 바뀌면 그 사람의 화면이 새로 받아 간다
 const CUP = 'p-602', BOSS = 'asasa6878'; // 대회 방의 코드와, 그 방을 열고 진행할 수 있는 단 하나의 계정
@@ -61,8 +60,10 @@ const sendCast = (req, res, file) => {
   res.setHeader('ETag', f.tag); res.setHeader('Cache-Control', 'no-cache'); if ((req.headers['if-none-match'] || '').includes(f.tag)) { res.statusCode = 304; return res.end(); }
   res.setHeader('Content-Type', MIME[path.extname(file)]); if (/\.(js|html)$/.test(file)) res.setHeader('Content-Encoding', 'gzip'); res.end(f.body);
 };
+const SITE = process.env.SITE; // 화면이 다른 곳(GitHub Pages)에 있으면 그 주소(neon.js). 여기서는 계정과 버전만 답하고, 나머지는 화면으로 보낸다
 const server = http.createServer((req, res) => {
   const file = req.url.split("?")[0];
+  if (SITE) { if (file !== '/ver' && !file.startsWith('/api/')) return res.writeHead(302, { Location: SITE + (/\?.*/.exec(req.url)?.[0] || '') }).end(); res.setHeader('Access-Control-Allow-Origin', new URL(SITE).origin); }
   if (file === '/ver') { res.setHeader('Cache-Control', 'no-store'); return res.end(VER); }
   if (file.startsWith('/api/')) return account(req, res);
   if (/^\/((cards|paper|den|vault|feat|lastkill|rally|podium|season[2345]?|story|bios|news|champfin|champion|classmatch|relief|relief16|relief8|hero8|durian|skins16|acts16|skins88|acts88|classfin|snd16|forms|fin3d|finacts|apex|apexfin|apexkit|apexland|apexshow|hands|twins|moonfall|moonfin|paradox|graduation|graduationmesh|graduationfin|secrets|park|tower|market|isle|well|yard|paradoxfin|reaper|requiem|solar|solarfin|sync|syncfin|zero|zerofin|inverse|inversefin|dusk|duskmesh|duskfin|trident|tridentfin|ordohand|ordohandmesh|ordohandfin)\.js|season[2345]\.css|art\/(gun|fin|form|card|full|thumb|season[2345]?)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|1[0-9]|2[01])\.webp|art\/secrets\.webp|art\/intro\/[a-z]+\.webp|art\/season[34]-film\.webm|rules\.js)$/.test(file)) return sendCast(req, res, file);
