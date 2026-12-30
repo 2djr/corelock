@@ -30,11 +30,14 @@ function kaelSeen({ t, v, z = 0 }, now) {
   for (let i = 0; i < n; i++) { const a = i / n * TAU, c = [x0 + Math.cos(a) * 24, z + 28 + 5 * Math.sin(a * 2), y0 + Math.sin(a) * 24], dl = i * .045; if (id !== myId) beam(c, [ex, ez, ey], 5, ORBIT_GOLD, .22, { w1: 1.4, dl }); else { const d = Math.min(34, Math.hypot(ex - x0, ey - y0) * .4), s = (i - (n - 1) / 2) * 5; c[0] = x0 + Math.cos(yaw) * d - Math.sin(yaw) * s; c[1] = z + 17 + Math.abs(s) * .3; c[2] = y0 + Math.sin(yaw) * d + Math.cos(yaw) * s; beam(c, [ex, ez, ey], 1.8, ORBIT_GOLD, .22, { w1: 1.4, dl }); } beam(c, [ex, ez, ey], own ? .7 : 1.6, '#ffffff', .14, { dl }); emit('spark', 5, { x: ex, y: ey, h: ez - fl0(ex, ey), v: 130, up: [0, 110], life: [.15, .35], s: [2.2, 1], c: [ORBIT_GOLD, ORBIT_BLUE], g: 420, st: 1, dl: dl + .08 }); }
   kitWave(x0, y0, 60, 'kael', now); if (id === myId) { shake = Math.max(shake, .25); if (hit) { hitMark = { part: 'body', id: hit, t: now }; hitSound('body'); } } if (hit === myId) { shake = Math.max(shake, .7); lastShot = { x: x0, y: y0, t: now }; }
 }
+const myRing = () => (S.tools || []).find(o => o[3] === 'kael2' && o[10] === myId && toolAge(o) < 3); // 내가 묶은 궤도
 function kaelFrame(now, dt) {
+  const ring = myRing(); if (ring) me.ring = { id: ring[6][0], end: now + (3 - toolAge(ring)) * 1000 }; else if (me.ring) { if (now < me.ring.end - 250 && S.my?.al && others.get(me.ring.id)?.hp > 0) { note('적이 가려져 궤도가 끊겼습니다'); play('kbreak', .5); } me.ring = null; }
   if (me.orb && (hand() !== 'kael' || now >= me.orb.end)) { if (hand() === 'kael' && S.my.al) { me.cds.E = Math.max(me.cds.E, 16 - KORB_S); if (me.orb.n) { note('돌던 총알이 흩어졌습니다'); play('kbreak', .4); } } me.orb = null; }
 }
 function kaelText() {
   if (orbOpen()) return `총알 공전 ${me.orb.n}/${KORB_MAX}발 · 총을 쏘면 모입니다${me.orb.n ? '. E를 다시 누르면 날아갑니다' : ''}`; if (me.orb?.n && hand() === 'kael') return `${KORB_MAX}발이 찼습니다 · E를 누르면 조준점으로 날아갑니다`;
-  const tools = S.tools || [], held = tools.find(o => o[3] === 'kael2' && o[6][0] === myId && toolAge(o) < 3); if (held) return `궤도에 묶임 ${(3 - toolAge(held)).toFixed(1)}초 · 옆으로 돌아 벽 뒤로 가면 끊깁니다`;
+  const tools = S.tools || [], held = tools.find(o => o[3] === 'kael2' && o[6][0] === myId && toolAge(o) < 3); if (held) return `궤도에 묶임 ${(3 - toolAge(held)).toFixed(1)}초 · 다가가거나 물러날 수 없습니다 · 벽 뒤로 가면 끊깁니다`;
+  const mine = myRing(); if (mine) return `궤도에 묶은 적: ${S.roster.find(r => r.id === mine[6][0])?.n || '적'} ${(3 - toolAge(mine)).toFixed(1)}초 · 다가오거나 물러나지 못합니다`;
   const moon = tools.find(o => o[3] === 'kael0' && o[10] === myId && toolAge(o) < 8), dusk = tools.find(o => o[3] === 'kael3' && o[4] === S.my?.t && toolAge(o) < KDUSK_S); if (!dusk) return moon && `위성 ${(8 - toolAge(moon)).toFixed(1)}초 · 앞으로 ${moon[6][0]}발을 더 막습니다`; const p = duskSpot(dusk), left = (KDUSK_S - toolAge(dusk)).toFixed(1); return Math.hypot(me.x - p.x, me.y - p.y) < dusk[2] ? `일식 ${left}초 · 그림자 안에서 쏘지 않으면 안 보입니다` : Math.hypot(me.x - p.x, me.y - p.y) < 500 ? `일식 ${left}초 · 그림자 안으로 들어가세요` : null;
 }
