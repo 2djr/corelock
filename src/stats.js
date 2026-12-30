@@ -26,11 +26,11 @@ function board(head, rows) { // [이름, 값 만드는 함수, 칸 모양]으로
 }
 const COLS = [['숙련도', o => o.pt, 's'], ['승 / 경기', o => o.w + ' / ' + o.g], ['킬 / 데스 / 도움', o => `${o.k} / ${o.d} / ${o.a}`], ['킬뎃', kdOf], ['명중률', accOf]];
 function mapBoard(rows) { // 맵마다 공격과 수비의 라운드 승률. 서버가 관리자에게만 준다
-  const sum = (map, bot) => rows.filter(o => (!map || o.map === map) && o.bot === bot).reduce((s, o) => ({ atk: s.atk + o.atk, def: s.def + o.def }), { atk: 0, def: 0 }), all = o => o.atk + o.def, pct = o => all(o) ? Math.round(o.atk / all(o) * 100) + '%' : '-';
-  const list = [...new Set(rows.map(o => o.map))].map(m => ({ n: MAPS[m]?.name || m, ...sum(m, false), ai: sum(m, true) })).sort((a, b) => all(b) - all(a)); list.push({ n: '모든 맵', ...sum('', false), ai: sum('', true), me: true });
+  const all = o => o.atk + o.def, pct = o => all(o) ? Math.round(o.atk / all(o) * 100) + '%' : '-';
+  const list = rows.map(o => ({ ...o, n: MAPS[o.map]?.name || o.map })).sort((a, b) => all(b) - all(a)); list.push({ n: '모든 맵', atk: rows.reduce((s, o) => s + o.atk, 0), def: rows.reduce((s, o) => s + o.def, 0), me: true });
   const word = o => all(o) < 100 ? '더 모아야 함' : o.atk / all(o) >= .6 ? '공격 유리' : o.atk / all(o) <= .4 ? '수비 유리' : '비슷함';
-  $('rankP').textContent = '관리자에게만 보입니다. 사람끼리 한 라운드를 세고, AI가 섞인 라운드는 따로 셉니다. 100라운드가 넘은 맵부터 판단이 나옵니다.';
-  $('rankT').replaceChildren(board([['맵', o => o.n, 'l'], ['라운드', all], ['공격 승', o => o.atk], ['수비 승', o => o.def], ['공격 승률', pct, 's'], ['판단', word], ['AI 섞임 (공격 : 수비)', o => all(o.ai) ? `${o.ai.atk} : ${o.ai.def} (${pct(o.ai)})` : '-']], list));
+  $('rankP').textContent = '관리자에게만 보입니다. 사람끼리 한 라운드만 세고, AI가 섞인 라운드는 뺍니다. 100라운드가 넘은 맵부터 판단이 나옵니다.';
+  $('rankT').replaceChildren(board([['맵', o => o.n, 'l'], ['라운드', all], ['공격 승', o => o.atk], ['수비 승', o => o.def], ['공격 승률', pct, 's'], ['판단', word]], list));
 }
 async function rankUI() {
   const n = ++rankN; for (const b of $('rankS').children) { b.classList.toggle('on', b.dataset.by === rankBy); b.setAttribute('aria-pressed', String(b.dataset.by === rankBy)); }
