@@ -87,7 +87,7 @@ function frame() {
       }
     } // 상대 팀 이름표는 숨긴다 (관리자와 관전자는 모두 봄)
     if (q.spd > 100 && now - (q.step || 0) > (q.mon === 3 ? 620 : q.mon === 1 ? 460 : 330) && !hushed(q, q.fl) && !muted(q)) { q.step = now; if (bigMon(q.mon)) gtStep(q); else stepSound(dist(me, q), panOf(q), q); } // 뛰는 사람의 발소리 (걸으면 안 남)
-    if (hand() === 'sona' && q.t !== my.t) { q.trail = q.trail || []; if (q.spd > 20 && now - (q.trT || 0) > 350) { q.trT = now; q.trail.push([q.tx, q.ty, now, q.z]); } while (q.trail.length && now - q.trail[0][2] > 8000) q.trail.shift(); } // 소나의 발자국 추적용: 적이 지나간 자리
+    if (wield() === 'sona' && q.t !== my.t) { q.trail = q.trail || []; if (q.spd > 20 && now - (q.trT || 0) > 350) { q.trT = now; q.trail.push([q.tx, q.ty, now, q.z]); } while (q.trail.length && now - q.trail[0][2] > 8000) q.trail.shift(); } // 소나의 발자국 추적용: 적이 지나간 자리
   }
   for (let i = decoys.length - 1; i >= 0; i--) { // 분신: 벽에 닿을 때까지 달리고 6초 뒤 사라진다
     const d = decoys[i]; d.z = M.boxes ? M.floor(d.x, d.y, d.z) : 0; if (now - d.t > 6000) { decoys.splice(i, 1); continue; }
@@ -166,7 +166,7 @@ function frame() {
   for (let i = ghosts.length - 1; i >= 0; i--) { const gh = ghosts[i], age = (now - gh.t) / 1000; if (age > 0.7) { ghosts.splice(i, 1); continue; } if (age < 0) continue; // 블링크의 잔상: 빛나는 사람 모양이 흩어진다
     const op = 0.55 * (1 - age / 0.7), f = M.floor(gh.x, gh.y, gh.z), b = reMesh(cap(4.5, 18), pooled('ghost', () => ghostMat.clone())); b.material.opacity = op; b.position.set(gh.x, f + 15 + age * 6, gh.y); dyn.add(b);
     const hd = reMesh(smokeGeo, b.material); hd.scale.setScalar(3.4); hd.position.set(gh.x, f + 35 + age * 6, gh.y); dyn.add(hd); if (Math.random() < 0.5) emit('clock', 1, { x: gh.x, y: gh.y, h: 4, hr: 36, r: 6, up: [10, 40], life: [.3, .5], s: [5, 2], c: HUE.blink }); }
-  if (alive && my && hand() === 'blink' && me.hist && me.hist.length) { const p = me.hist[0], f = M.floor(p.x, p.y, p.z); const m = reMesh(ringGeo, ghostMat); m.scale.setScalar(12 + Math.sin(now / 180) * 2); m.position.set(p.x, f + 1.2, p.y); dyn.add(m); const c = addM(colGeo, scanTex, '#7df9ff', 0.3); c.material.map.offset.y = now / 1200; c.scale.set(8, 40, 8); c.position.set(p.x, f, p.y); dyn.add(c); } // 되감기로 돌아갈 자리 (나에게만)
+  if (alive && my && wield() === 'blink' && me.hist && me.hist.length) { const p = me.hist[0], f = M.floor(p.x, p.y, p.z); const m = reMesh(ringGeo, ghostMat); m.scale.setScalar(12 + Math.sin(now / 180) * 2); m.position.set(p.x, f + 1.2, p.y); dyn.add(m); const c = addM(colGeo, scanTex, '#7df9ff', 0.3); c.material.map.offset.y = now / 1200; c.scale.set(8, 40, 8); c.position.set(p.x, f, p.y); dyn.add(c); } // 되감기로 돌아갈 자리 (나에게만)
   if (me.drone && alive) drawDrone(me.drone.x, me.drone.y, M.floor(me.drone.x, me.drone.y, me.drone.z) + 34, me.drone.a, now);
   for (const [id, d] of drones) { const k = (now - d.t) / 500; if (k > 1.4) { drones.delete(id); continue; } const x = d.px + (d.x - d.px) * Math.min(1, k), y = d.py + (d.y - d.py) * Math.min(1, k); drawDrone(x, y, M.floor(x, y, d.z) + 34, Math.atan2(d.y - d.py, d.x - d.px), now); }
   for (const q of others.values()) { if (!q.vis || q.covered) continue; // 그래비의 무게 추에 맞은 사람(발목에 보랏빛 추), 시간이 멈춘 사람(시계 고리)

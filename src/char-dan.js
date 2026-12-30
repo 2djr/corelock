@@ -56,9 +56,9 @@ function danEye(p) { if (!danHand.children[0]) danGrip(); setBlade(danHand, p); 
   EYE_Q.setFromAxisAngle(EYE_Y, Math.atan2(e.x, e.z) + Math.PI / 4); h.pose({ p: h.at.copy(h.hold.p).applyQuaternion(EYE_Q), q: h.turn.copy(EYE_Q).multiply(h.hold.q), elbow: e, curl: h.hold.curl }); } } // 팔꿈치는 몸에 붙어 있고, 주먹은 손잡이를 축으로 돌아 팔이 꺾이지 않는다
 const EYE_M = new THREE.Matrix4(), EYE_Q = new THREE.Quaternion(), EYE_Y = new THREE.Vector3(0, 1, 0), swishGeo = new THREE.RingGeometry(.62, 1, 26, 1, -.2, 2.1);
 function danFrame(now) {
-  if (hand() === 'dan' && !danHand.children[0]) danGrip(); // 싸우는 중에 처음 만들면 끊기니 미리
+  if (wield() === 'dan' && !danHand.children[0]) danGrip(); // 싸우는 중에 처음 만들면 끊기니 미리
   for (const [id, g] of models) { const u = g.userData; if (!u.blade) continue; const act = bladeAct(id, now); if (act) { setBlade(u.blade, bladePose(...act)); u.gun.visible = false; } else if (u.drawn) { danStow(u.blade); u.gun.visible = true; } u.drawn = !!act; }
-  const eye = S.my?.al ? myId : eyeId, act = (S.my?.al ? hand() : others.get(eye)?.c) === 'dan' ? bladeAct(eye, now) : null; if (danHand.visible = !!act) danEye(bladePose(...act, 1));
+  const eye = S.my?.al ? myId : eyeId, act = (S.my?.al ? wield() : others.get(eye)?.c) === 'dan' ? bladeAct(eye, now) : null; if (danHand.visible = !!act) danEye(bladePose(...act, 1));
   if (act?.[0] === 'one' && act[1] < 1 && Math.random() < .5) shake = Math.max(shake, .1 * act[1]);
 }
 function danText() { // 내 눈앞의 안내 [글, 밝기]

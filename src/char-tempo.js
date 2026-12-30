@@ -22,7 +22,7 @@ function tempoSeen({ t, v, z = 0 }, now) {
 }
 const gazed = () => { const o = (S.tools || []).find(o => o[3] === 'tempo1' && o[6][0] === myId && toolAge(o) < GAZE_S); return o && others.get(o[10]); };
 function tempoFrame(now, dt) {
-  if (me.beat) { if (hand() !== 'tempo' || !S.my.al) me.beat = null; else if (now - me.beat.t > TEMPO + TEMPO_OK) beatEnd(); else me.cds[myKey('Q')] = 0; }
+  if (me.beat) { if (wield() !== 'tempo' || !S.my.al) me.beat = null; else if (now - me.beat.t > TEMPO + TEMPO_OK) beatEnd(); else me.cds[myKey('Q')] = 0; }
   const q = S.my?.al && gazed(); if (!q) return; const a = Math.atan2(q.y - me.y, q.x - me.x) - yaw, d = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(d) > .05) yaw += Math.sign(d) * Math.min(Math.abs(d), 1.8 * dt); // 마우스로 버틸 수 있을 만큼만 돌린다
 }
 function tempoText() {

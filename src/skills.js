@@ -112,7 +112,7 @@ function cast(k) {
   if (k === 'X') { if (S.my.u < ULT || a[3]() === false) return; S.my.u = 0; send({ t: 'ult', range:kitRange(a) }); castFx(k, before); }
   else { // Q, E, C: 남은 횟수가 있고 재사용 시간이 지났을 때만
     const i = 'QEC'.indexOf(k);
-    if (k === myKey('Q') && me.freeQ > 0 && hand() === 'bolt') { me.freeQ--; CHARS.bolt.ab.Q[3](); castFx(k, before); return; } // 과부하로 얻은 돌진은 횟수도 재사용 시간도 안 쓴다
+    if (k === myKey('Q') && me.freeQ > 0 && wield() === 'bolt') { me.freeQ--; CHARS.bolt.ab.Q[3](); castFx(k, before); return; } // 과부하로 얻은 돌진은 횟수도 재사용 시간도 안 쓴다
     if (k === 'E' && thief() && !(a && (S.sk[1] > 0 || a[4] && a[4]()))) { note('훔친 기술이 없습니다. 적을 쓰러뜨리면 그 적의 스킬을 빼앗습니다'); return; }
     if (a[4] && a[4]()) { if (me.cds[k] <= 0 && a[3]() !== false) { me.cds[k] = a[1]; castFx(k, before); } } // 이어지는 두 번째 누름: 횟수를 또 쓰지 않고, 여기서부터 재사용 시간이 돈다
     else if (S.sk[i] > 0 && me.cds[k] <= 0 && a[3]() !== false) { me.cds[k] = a[4] ? 0.5 : a[1]; S.sk[i]--; send({ t: 'use', k: i, range:kitRange(a), pick: me.law?.k }); castFx(k, before); }

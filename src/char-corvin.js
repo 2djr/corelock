@@ -1,13 +1,13 @@
 // ---- 코빈 ---- 규칙은 rules.js의 코빈. S.loot = 훔친 스킬 [캐릭터, 칸(3은 필살기)], 남은 횟수는 S.sk[1]
 const CGREEN = '#2fe38c', CLIGHT = '#d6ffe9', CDARK = '#0c1f1a', THIEF_S = { corvin0: .5, corvin3: 1 };
-const thief = () => S.my?.c === 'corvin', hand = () => thief() && S.loot ? S.loot[0] : S.my?.c; // 지금 쓸 수 있는 스킬의 원래 주인
+const thief = () => S.my?.c === 'corvin', wield = () => thief() && S.loot ? S.loot[0] : S.my?.c; // 지금 쓸 수 있는 스킬의 원래 주인
 const myKey = k => thief() ? 'E' : k; // 훔친 스킬은 원래 어느 칸이었든 E로 쓴다
 const lootAb = ([c, k]) => CHARS[c].ab['QECX'[k]].map((v, i) => i === 1 ? 1 : v); // 한 번만 쓰니 재사용 시간은 이어 누르는 스킬을 위한 1초뿐
 const steals = leveled([]); // 훔친 카드가 주인에게서 코빈에게 날아가는 중
 function corvinSeen({ t, v, z = 0 }, now) {
   if (t === 'steal') { const [id, qid, c, k, x, y] = v, name = CHARS[c].ab['QECX'[k]][0]; at('c_corvinE', { x, y }, 1200, 1); steals.push({ id, x, y, z, t: now });
     if (id === myId) { Object.assign(me, { braced: false, law: null, bend: false, beat: null, orb: null, anchor: null, blinkN: 0 }); pickMap = null; me.cds.E = 0; note(`${CHARS[c].name}의 ${name}: E로 한 번 쓸 수 있습니다`); } // 앞서 훔친 스킬에서 이어지던 것은 여기서 끝난다
-    if (qid === myId) note(`코빈이 내 ${k === 3 ? '필살기' : '스킬'}를 훔쳤습니다: ${name}`.replace('스킬를', '스킬을')); return; }
+    if (qid === myId) note(`코빈이 내 ${k === 3 ? '필살기를' : '스킬을'} 훔쳤습니다: ${name}`); return; }
   if (t === 'slip') { const p = manOf(v[0]); if (p) at('kbreak', p, 900, .5); if (v[0] === myId) note('놓쳤습니다. 사이에 벽이 끼면 끊깁니다'); return; }
   if (t === 'steps') { const [id, qid, x, y] = v; at('slowp', { x, y }, 900, .8); emit('petal', 14, { x, y, h: 3, r: 14, up: [20, 90], life: [.4, .8], s: [4, 2], c: [CGREEN, CDARK], spin: 6 }); if (qid === myId) note('발걸음을 빼앗겼습니다'); return; }
   const [id, qid, x, y, got] = v, p = { x, y }; at('trap', p, 1100, 1); at('c_corvinE', p, 1000, .7); emit('shard', 24, { ...p, h: 8, r: 8, v: 110, up: [30, 160], life: [.4, .8], s: [4, 2], c: [CGREEN, CLIGHT], g: 420, spin: 8 }); emit('petal', 16, { ...p, h: 6, r: 14, v: 60, up: [30, 110], life: [.6, 1.1], s: [6, 3], c: [CDARK, CGREEN], spin: 5 });

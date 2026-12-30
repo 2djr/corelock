@@ -2,7 +2,7 @@
 const JSILVER = '#dfe6f4', JDARK = '#20242f', JGOLD = '#ffe6b0', COURT_S = 10, LAWS = ['뛰기', '점프', '장전'], LAW_TIP = ['걸어서만 움직이세요', '점프하지 마세요', '장전하지 마세요'];
 const courts = () => (S?.tools || []).filter(o => o[3] === 'justia3' && o[6].length > 1), courtMine = () => courts().find(o => o[10] === myId || o[6][0] === myId); // 열린 법정: [6]은 [상대, 돌아갈 자리 x, y, 상대의 x, y, 0 준비 1 재판 2 판결 뒤, 유스티아의 남은 방어막]
 // 금지령 고르기: E를 누를 때마다 뛰기, 점프, 장전, 닫기 차례로 바뀌고, 쏘기 단추를 누르면 그 자리에 세운다
-const lawing = () => !!me.law && playing() && S.my?.al && hand() === 'justia';
+const lawing = () => !!me.law && playing() && S.my?.al && wield() === 'justia';
 function lawKey() { if (me.law?.go) return true; const k = lawing() ? me.law.k + 1 : 0; me.law = k < 3 ? { k } : null; return false; }
 function lawGo(ok) { if (ok && lawing()) { me.law.go = 1; cast('E'); } me.law = null; }
 function lawSign(i, x, y, f, op) { // 낮은 눈높이에서는 바닥 글자가 눕기 때문에 머리 위에도 세워 보여 준다

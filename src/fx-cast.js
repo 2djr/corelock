@@ -282,7 +282,7 @@ function mark() {
   const x = Math.round(me.x + dx * t), y = Math.round(me.y + dy * t);
   send({ t: 'mark', x, y }); showMark(x, y);
 }
-const ring = (type, p, r) => { fx.push({ z: p.z, v: [type, p.x, p.y, r], t: performance.now(), c: hand() }); };
+const ring = (type, p, r) => { fx.push({ z: p.z, v: [type, p.x, p.y, r], t: performance.now(), c: wield() }); };
 function land(p) { if (p.z != null) return p; // 던진 것이 실제로 떨어지는 자리: 벽, 방벽, 닫힌 셔터, 건물 옆면은 못 뚫고 그 앞에 떨어진다
   const len = dist(me, p) || 1, dx = (p.x - me.x) / len, dy = (p.y - me.y) / len; let t = len;
   for (const r of solids()) t = Math.min(t, rayRect(me.x, me.y, dx, dy, r) - 16);
@@ -297,11 +297,11 @@ function spread(pts, gap = 120) { // 여러 개를 던질 때: 벽에 막혀 같
 }
 function toss(p, fn) { // 멀리 던지는 스킬은 0.3초 날아간 뒤에 터진다
   p = land(p); if (dist(me, p) < 40) return fn(p);
-  fx.push({ z: p.z, z0: me.z, v: ['toss', me.x, me.y, p.x, p.y], t: performance.now(), c: hand() }); setTimeout(() => fn(p), 300);
+  fx.push({ z: p.z, z0: me.z, v: ['toss', me.x, me.y, p.x, p.y], t: performance.now(), c: wield() }); setTimeout(() => fn(p), 300);
 }
 const blindIf = (x, y, z) => { const off = Math.atan2(y - me.y, x - me.x) - yaw, half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect); // 터지는 순간 가깝고, 안 가려지고, 화면 안에 보이면 눈이 먼다
   if (S && S.my && S.my.al && dist(me, { x, y }) < 500 && !blocked(me, { x, y, z }) && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < half) { me.blindT = 2; play('blind'); } };
-const flash = (p, c) => { if (!c) p = land(p); else if (M.boxes) p.z = Math.round(M.floor(p.x, p.y, me.z)); const t = performance.now(), who = hand(); fx.push({ z: p.z, z0: me.z, v: ['toss', me.x, me.y, p.x, p.y, c && c.x, c && c.y], t, c: who }, { z: p.z, v: ['fuse', p.x, p.y], t, c: who }); setTimeout(() => { fx.push({ z: p.z, v: ['flash', p.x, p.y, 500], t: performance.now(), c: who }); if (who !== 'arc') blindIf(p.x, p.y, p.z); }, 1000); send({ t: 'flash', ...p, cx: c && Math.round(c.x), cy: c && Math.round(c.y) }); }; // 섬광탄: 바로 알리고, 모두의 화면에서 1초 뒤에 터진다. 아크만 자기 섬광에 눈이 안 먼다
+const flash = (p, c) => { if (!c) p = land(p); else if (M.boxes) p.z = Math.round(M.floor(p.x, p.y, me.z)); const t = performance.now(), who = wield(); fx.push({ z: p.z, z0: me.z, v: ['toss', me.x, me.y, p.x, p.y, c && c.x, c && c.y], t, c: who }, { z: p.z, v: ['fuse', p.x, p.y], t, c: who }); setTimeout(() => { fx.push({ z: p.z, v: ['flash', p.x, p.y, 500], t: performance.now(), c: who }); if (who !== 'arc') blindIf(p.x, p.y, p.z); }, 1000); send({ t: 'flash', ...p, cx: c && Math.round(c.x), cy: c && Math.round(c.y) }); }; // 섬광탄: 바로 알리고, 모두의 화면에서 1초 뒤에 터진다. 아크만 자기 섬광에 눈이 안 먼다
 function curvePath(side) { // 휘는 섬광: 앞으로 가다가 옆(side 1 = 오른쪽)으로 휘어 떨어진다. 가는 길에 벽이 있으면 그 앞에 떨어진다
   const c = ahead(260), e = { x: c.x - Math.sin(yaw) * 240 * side, y: c.y + Math.cos(yaw) * 240 * side }, at = [];
   let p = { x: Math.round(me.x), y: Math.round(me.y) }, end = 0;
@@ -310,7 +310,7 @@ function curvePath(side) { // 휘는 섬광: 앞으로 가다가 옆(side 1 = �
 }
 const curveFlash = side => { const { p, c } = curvePath(side); flash(p, c); };
 // 휘는 섬광의 방향 고르기: Q를 누르면 두 길이 보이고, 왼쪽이나 오른쪽을 눌러 던진다. Q를 다시 누르면 그만둔다
-const bending = () => me.bend && playing() && S.my && S.my.al && hand() === 'arc';
+const bending = () => me.bend && playing() && S.my && S.my.al && wield() === 'arc';
 function bendGo(side) { me.side = side; cast(myKey('Q')); me.side = 0; me.bend = false; }
 function drawBend(CW, CH) {
   drawLaw(CW, CH); drawBeat(CW, CH);
@@ -327,7 +327,7 @@ function smokeAt(p, r, d) { toss(p, p => { send({ t: 'smoke', ...p, r, d }); ext
 let pickMap = null;
 const SHELLS = [[0, 0], [200, 0], [-200, 0], [0, 200], [0, -200]]; // 집중 포격이 떨어지는 자리 (rules.js의 SHELLS와 같다)
 const bigMs = () => Math.min(hud.width * .8 / W, hud.height * .66 / H); // 큰 지도의 배율
-const pickOn = () => !!pickMap && playing() && S.my?.al && hand() === pickMap.c && !(me.darkT > 0);
+const pickOn = () => !!pickMap && playing() && S.my?.al && wield() === pickMap.c && !(me.darkT > 0);
 const pickPt = () => { // 커서가 가리키는 맵 자리. ok는 쓸 수 있는 자리인지 (맵 안이고 벽 속이 아님)
   const ms = bigMs(), x = Math.round((pickMap.x - hud.width / 2) / ms + W / 2), y = Math.round((pickMap.y - hud.height / 2) / ms + H / 2), z = M.boxes ? Math.round(M.floor(x, y, me.z)) : undefined;
   return { x, y, z, ok: x > 0 && y > 0 && x < W && y < H && !hard(z).concat(PITS).some(r => circRect(x, y, 5, r)) };
@@ -335,7 +335,7 @@ const pickPt = () => { // 커서가 가리키는 맵 자리. ok는 쓸 수 있�
 function mapPick(k, fn) { // 지도를 여는 첫 번째 누름은 false라서 횟수나 필살기 점수를 쓰지 않는다
   if (!pickMap) {
     if (me.darkT > 0) { note('어두워서 지도를 볼 수 없습니다'); return false; }
-    const ms = bigMs(); pickMap = { x: hud.width / 2 + (me.x - W / 2) * ms, y: hud.height / 2 + (me.y - H / 2) * ms, k, key: myKey(k), c: hand() }; mouse.down = mouse.right = false; mouse.nx = 0;
+    const ms = bigMs(); pickMap = { x: hud.width / 2 + (me.x - W / 2) * ms, y: hud.height / 2 + (me.y - H / 2) * ms, k, key: myKey(k), c: wield() }; mouse.down = mouse.right = false; mouse.nx = 0;
     return false;
   }
   const { ok, ...p } = pickPt(); if (!ok) { note('벽 안이나 맵 밖에는 쓸 수 없습니다'); return false; }
