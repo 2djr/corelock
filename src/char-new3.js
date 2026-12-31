@@ -7,7 +7,7 @@ const scatOn = id => !!toolOn('rift1', id, 4) || toolsOf('rift3', 3).some(o => o
 const roof3 = (x, y, z) => M.boxes ? M.ceil(x, y, z) - 40 : 1e9, floatUp = id => { const q = toolOn('rift2', id, 3) && manOf(id); return q ? Math.max(0, Math.min(FLOAT3, roof3(q.x, q.y, q.z || 0) - (q.z || 0))) : 0; };
 const floatOf = m => S?.tools?.some(o => o[3] === 'rift2') ? floatUp(idOf3(m)) : 0, floats3 = (a, b) => !!(floatOf(a) || floatOf(b));
 const vantaHid3 = (a, b) => !!S?.tools?.length && S.tools.some(o => { // rules.js의 vantaHid와 같은 셈
-  if (o[3] === 'vanta3') { if (toolAge(o) > 4) return false; if (!foeOf(o[4]) && a === me || o[4] === a.t) return false; const inn = q => Math.hypot(q.x - o[0], q.y - o[1]) < o[2]; return Math.hypot(a.x - b.x, a.y - b.y) >= 80 && (inn(a) || inn(b)); }
+  if (o[3] === 'vanta3') { if (toolAge(o) > 6) return false; if (!foeOf(o[4]) && a === me || o[4] === a.t) return false; const inn = q => Math.hypot(q.x - o[0], q.y - o[1]) < o[2]; return Math.hypot(a.x - b.x, a.y - b.y) >= 80 && (inn(a) || inn(b)); }
   if (o[3] !== 'vanta0' || o[4] === a.t || a === me && o[4] === S.my.t || toolAge(o) > 5) return false; const c = Math.cos(o[7]), n = Math.sin(o[7]), d = (a.x - o[0]) * c + (a.y - o[1]) * n, e = (b.x - o[0]) * c + (b.y - o[1]) * n; if (d * e > 0 || d === e) return false;
   const t = d / (d - e), u = (a.y + (b.y - a.y) * t - o[1]) * c - (a.x + (b.x - a.x) * t - o[0]) * n, h = (a.z || 0) + 30 + ((b.z || 0) - (a.z || 0)) * t - (o[9] || 0); return Math.abs(u) <= o[2] && h > -10 && h < 66; });
 const byWall = () => [0, 1, 2, 3, 4, 5, 6, 7].find(i => { const x = me.x + Math.cos(i * TAU / 8) * 34, y = me.y + Math.sin(i * TAU / 8) * 34; return solids().some(r => circRect(x, y, 4, r)) || M.top(x, y, me.z) > me.z + STEP; });
@@ -45,7 +45,7 @@ const NEW3 = {
     const q = kitRnd(Math.round(o.x) + 3); for (let i = 0; i < (3 - o.to[0]) * 7; i++) { const u = q(o.r * 1.7) - o.r * .85, h = q(56, 5), L = q(22, 8), t = q(TAU), v = u + Math.cos(t) * L, w = h + Math.sin(t) * L, X = z => o.x - s * z, Y = z => o.y + c * z; beam([X(u), o.f + h, Y(u)], [X(v), o.f + Math.max(2, Math.min(64, w)), Y(v)], 1.1, '#e2c8ff', .05, { w1: .6 }); } }, // 금이 간 만큼 곧 깨진다
   vanta1(o) { const q = seenMan(o.by); if (!q || q === me || o.t > 6) return; emit('puff', o.n(5), { x: q.x, y: q.y, h: q.z - o.f + 20, hr: 20, r: 8, up: [6, 20], life: [.4, .8], s: [6, 12], c: ['#17121f', '#3a2458'], a: .5 }); },
   vanta2(o) { const q = seenMan(o.by); if (!q || o.t > 6) return; const z = q === me ? me.z : q.z, k = o.g * Math.min(1, (6 - o.t) * 4); rim(q.x, q.y, o.r * k, o.team); for (let i = 0; i < 6; i++) { const a = o.t * .9 + i * TAU / 6; prop('vshard', q.x + Math.cos(a) * 42, z + 24 + Math.sin(o.t * 2 + i) * 5, q.y + Math.sin(a) * 42, a, .34 * k); } emit('spark', o.n(22), { x: q.x, y: q.y, h: z - o.f + 26, hr: 20, r: o.r * .9, edge: 1, v: -150, life: [.5, .8], s: [2.6, .6], c: ['#e2c8ff', VPUR], w: .3 }); }, // 빛이 빨려 든다
-  vanta3(o) { if (o.t > 4) return; const k = o.g * Math.min(1, (4 - o.t) * 4), m = reMesh(ballGeo, foeOf(o.team) ? inkMat : inkGlass); m.scale.set(o.r * k, o.r * k, o.r * k); m.position.set(o.x, o.f, o.y); dyn.add(m); rim(o.x, o.y, o.r * k * 1.01, o.team); emit('puff', o.n(14), { x: o.x, y: o.y, h: 6, r: o.r, edge: 1, up: [10, 50], life: [.6, 1.1], s: [16, 40], c: ['#0c0814', '#2a1840'], a: .6 }); }
+  vanta3(o) { if (o.t > 6) return; const k = o.g * Math.min(1, (6 - o.t) * 4), m = reMesh(ballGeo, foeOf(o.team) ? inkMat : inkGlass); m.scale.set(o.r * k, o.r * k, o.r * k); m.position.set(o.x, o.f, o.y); dyn.add(m); rim(o.x, o.y, o.r * k * 1.01, o.team); emit('puff', o.n(14), { x: o.x, y: o.y, h: 6, r: o.r, edge: 1, up: [10, 50], life: [.6, 1.1], s: [16, 40], c: ['#0c0814', '#2a1840'], a: .6 }); }
 };
 function shadowGeo() { const g = new THREE.ShapeGeometry(new THREE.Shape([[0, -.3], [.4, -.26], [.45, -.5], [.72, -.5], [.76, -.2], [.82, -.26], [.95, -.24], [1, 0], [.95, .24], [.82, .26], [.76, .2], [.72, .5], [.45, .5], [.4, .26], [0, .3], [0, .06], [.3, 0], [0, -.06]].map(p => new THREE.Vector2(...p)))); return g.rotateX(P2).scale(1, -1, 1); }
 function arc3(x1, y1, z1, x2, y2, z2, w, life) { let A = [x1, z1, y1]; for (let i = 1; i <= 6; i++) { const u = i / 6, j = i < 6 ? 7 : 0, B = [x1 + (x2 - x1) * u + (Math.random() - .5) * j, z1 + (z2 - z1) * u + (Math.random() - .5) * j, y1 + (y2 - y1) * u + (Math.random() - .5) * j]; beam(A, B, w, i % 2 ? JELB : '#ffffff', life, { w1: w }); A = B; } }
@@ -61,7 +61,7 @@ function new3Seen({ t, v, z = 0 }, now) {
   else if (t === 'focus') { const [id, x, y, by] = v; at('sfocus', { x, y }, 1500); emit('star', 8, { x, y, h: f(x, y) + 28, r: 6, life: [.2, .35], s: [44, 8], c: [SUNC, '#ffffff'] }); emit('flame', 20, { x, y, h: f(x, y) + 20, r: 10, up: [30, 100], life: [.3, .6], s: [12, 2], c: [SUNC, '#ff9a3c'] }); if (by === myId) { hitMark = { part: 'body', id, t: now }; hitSound('body'); } if (id === myId) { shake = Math.max(shake, .6);  } }
 }
 const NEW3_EV = ['scat', 'hand', 'wilt', 'jpop', 'glass', 'zap', 'steal', 'focus'];
-let darkWas = null; const inDark3 = () => toolsOf('vanta3', 4).find(o => foeOf(o[4]) && Math.hypot(me.x - o[0], me.y - o[1]) < o[2]);
+let darkWas = null; const inDark3 = () => toolsOf('vanta3', 6).find(o => foeOf(o[4]) && Math.hypot(me.x - o[0], me.y - o[1]) < o[2]);
 function new3Frame(now, dt) {
   for (const [id, g] of models) apart3(g, id, dt);
   const f = S?.my?.al && toolsOf('solene3', 6).find(o => o[6][1] === myId && o[6][0] > 0); if (f && now - (new3Frame.t || 0) > 420 - 3 * f[6][0]) { new3Frame.t = now; play('swarn', .4 + f[6][0] / 170, 0, { rate: 1 + f[6][0] / 100 }); } // 겨눠지는 동안 점점 빨라지는 경고음
@@ -83,11 +83,11 @@ function new3Text() {
     if (k === 'nix0' && to[0] === myId && t < 2.5) line = `해파리 ${(2.5 - t).toFixed(1)}초 · 장전과 총 바꾸기가 안 됩니다`;
     if (k === 'nix2' && to.includes(myId) && t < 4) line = '감전 · 우리 편과 8m 넘게 떨어지세요';
     if (k === 'solene2' && foe && to.includes(myId) && t < 5) line = '그림자가 길게 늘어져 보입니다 · 볕을 피하세요';
-    if (k === 'vanta3' && t < 4 && near(o[2]) && foe) line = '완전한 어둠 · 4m까지만 보입니다';
+    if (k === 'vanta3' && t < 6 && near(o[2]) && foe) line = '완전한 어둠 · 4m까지만 보입니다';
     if (k === 'rift3' && to.includes(myId) && t < 3) line = `모두 흩어지기 ${(3 - t).toFixed(1)}초 · 머리만 맞고, 쏘면 끝납니다`;
     if (!own) continue;
     if (k === 'rift0' && t < 4) line = `따로 쏘는 손 ${(4 - t).toFixed(1)}초 · 쏘면 손도 함께 쏩니다`; if (k === 'rift1' && t < 4) line = `흩어진 몸 ${(4 - t).toFixed(1)}초 · 머리만 맞고, 쏘면 끝납니다`; if (k === 'rift2' && t < 3) line = `머리 띄우기 ${(3 - t).toFixed(1)}초 · 쏘면 돌아옵니다`;
     if (k === 'solene3' && t < 6) line = to[0] > 0 ? `볕 모으기 ${to[0]}% · 끊기지 않게 계속 겨누세요` : '볕 모으기 · 30m 안의 적을 겨누세요'; if (k === 'nix1' && hanging()) line = `매달리기 ${(6 - t).toFixed(1)}초 · 점프나 앉기로 내려옵니다`;
-    if (k === 'vanta1' && t < 6) line = `흔적 없는 총 ${(6 - t).toFixed(1)}초`; if (k === 'vanta2' && t < 6) line = `빛 도둑 ${(6 - t).toFixed(1)}초 · 얻은 방탄복 ${to[0]}`; if (k === 'vanta3' && t < 4) line = '완전한 어둠 · 적은 4m까지만 보입니다'; }
+    if (k === 'vanta1' && t < 6) line = `흔적 없는 총 ${(6 - t).toFixed(1)}초`; if (k === 'vanta2' && t < 6) line = `빛 도둑 ${(6 - t).toFixed(1)}초 · 얻은 방탄복 ${to[0]}`; if (k === 'vanta3' && t < 6) line = '완전한 어둠 · 적은 4m까지만 보입니다'; }
   return line;
 }
