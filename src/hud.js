@@ -141,6 +141,7 @@ function miniMap(ctx, ms, now, alive, at) { // 지도 하나: 경기 화면의 �
   const mark = (x, y) => { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 12; ctx.strokeRect(x - 42, y - 42, 84, 84); }; // 장치 표시: 노란 네모
   if (S.dd) mark(S.dd[0], S.dd[1]);
   (M.doors || []).forEach(([x, y, w, h], i) => { ctx.fillStyle = S.dw && S.dw[i] ? '#ff5a5a' : '#5fd38a'; ctx.fillRect(x - 6, y - 6, w + 12, h + 12); }); // 셔터: 빨강 닫힘, 초록 열림
+  if (S.gv?.[0]) for (const b of M.brk) { ctx.fillStyle = '#3fe08c66'; ctx.fillRect(...b); ctx.strokeStyle = '#3fe08c'; ctx.lineWidth = 10; ctx.strokeRect(...b); } // 중력 역전: 떠오른 담
   { const b = M.brk[S.lv?.[0]], f = S.lv?.[1] === 'fall' && M.fall[S.lv[2]]; if (b) { ctx.fillStyle = '#3fe08c66'; ctx.fillRect(...b); ctx.strokeStyle = '#3fe08c'; ctx.lineWidth = 10; ctx.strokeRect(...b); } // 이번 라운드에 뚫린 벽
     if (f && (S.lv[3] === 2 || Math.floor(now / 200) % 2)) { ctx.fillStyle = '#ff5a5a'; ctx.fillRect(...f); } } // 무너질(깜빡임), 무너진 다리
   ctx.fillStyle = '#5ff0ff'; for (const [x, y] of M.jp || []) { ctx.beginPath(); ctx.arc(x, y, 30, 0, 7); ctx.fill(); } // 점프 패드

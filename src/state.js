@@ -34,8 +34,10 @@ const HANDW = 3000, HANDCD = 8000, bigH = { i: null, at: 0, ok: 0 }, nearKey = (
 // 등불 우물: palmH = 황제의 왼손(on 펴짐, at 다음에 바뀌는 때, ok 다시 두드릴 수 있는 때. 이 화면의 시각), S.lm = 꺼진 골목 등불. LAMP_SEE와 LAMP_H는 rules.js와 같다
 const LAMP_SEE = 380, LAMP_H = 78, palmH = { on: 0, at: 0, ok: 0 }, nearKnock = () => (M.knock || []).some(k => Math.hypot(k[0] - me.x, k[1] - me.y) < 90), lampPos = l => ({ x: l[0] + l[2] / 2, y: l[1] + l[3] / 2 });
 const nearLamp = () => (M.lamps || []).findIndex((l, i) => S?.lm?.[i] && dist(me, lampPos(l)) < 90), inDark = p => (M.lamps || []).some((l, i) => S?.lm?.[i] && p.x > l[0] && p.x < l[0] + l[2] && p.y > l[1] && p.y < l[1] + l[3]), farOf = (a, b) => M.lamps && (inDark(a) || inDark(b)) ? LAMP_SEE : 1300;
+// 운동장의 중력 역전: gvC = { on 떠오름, at 다음에 바뀌는 때(이 화면의 시각) }. gvUp = 담과 공이 떠오른 정도 0~1: 0.9초에 오르고, 내려올 때는 땅에 닿는 때에 맞춘다
+const GVW = 3000, gvC = { on: 0, at: 0 }, gvUp = now => { if (!gvC.on) return 0; const l = gvC.at - now, u = Math.max(0, Math.min(1, (8000 - l) / 900, l / 350)); return u * u * (3 - 2 * u); };
 // 운동장: ballC = 큰 공(i 자리, to 갈 자리, at 닿는 때(0이면 멈춤), ok 다시 밀 수 있는 때. 이 화면의 시각), S.gd = 박마다 남은 발. BALL_MS와 GOURD_H는 rules.js와 같다
-const BALL_MS = 900, GOURD_H = 84, ballC = { i: 1, to: 1, at: 0, ok: 0 }, nearBall = () => !!M.ball && Math.hypot(M.ball[ballC.i][0] - me.x, M.ball[ballC.i][1] - me.y) < 105, ballTo = () => ballC.i + (me.x < M.ball[ballC.i][0] ? 1 : -1);
+const BALL_MS = 900, GOURD_H = 84, ballC = { i: 1, to: 1, at: 0, ok: 0 }, nearBall = () => !!M.ball && !gvC.on && Math.hypot(M.ball[ballC.i][0] - me.x, M.ball[ballC.i][1] - me.y) < 105, ballTo = () => ballC.i + (me.x < M.ball[ballC.i][0] ? 1 : -1);
 const ballPos = now => { const a = M.ball[ballC.i], b = M.ball[ballC.to], u = ballC.at ? Math.max(0, Math.min(1, 1 - (ballC.at - now) / BALL_MS)) : 0, k = u * u * (3 - 2 * u); return { x: a[0] + (b[0] - a[0]) * k, y: a[1], u }; };
 const nearCannon = () => myMon() ? -1 : (M.guns || []).findIndex(g => Math.hypot(g[0] - me.x, g[1] - me.y) < 90);
 // 고래섬의 밀물: seaIn = 물이 찬 지 몇 ms(음수면 찰 때까지 남은 시간), 다른 맵에서는 -1e9. SEA_LEN은 rules.js와 같다
