@@ -1,5 +1,5 @@
 // ---- 스킬 합체 ---- 같은 편 두 사람의 스킬이 만나면 새 효과가 터진다. 규칙과 판정은 rules.js의 MIX와 mixAt
-const MIX = { ember: '00-0', fuse: '00-0', howser: '0--0', solene: '-0--', bolt: '1--3', gard: '-1--', pleat: '-1--', moth: '--1-', hanul: '1---', mist: '2222', keel: '---2', sumbi: '--22', spark: '3--3', nix: '--3-', tally: '---3' };
+const MIX = { ember: '00-0', fuse: '00-0', howser: '0--0', solene: '-0--', bolt: '3--3', gard: '-1--', pleat: '-1--', moth: '--1-', hanul: '1---', mist: '2222', keel: '---2', sumbi: '--22', spark: '3--3', nix: '--3-', tally: '---3' };
 const MIX_EL = ['불', '바람', '물', '번개'], MIX_C = ['#ff8a2a', '#c8f5e4', '#4fb8ff', '#ffe45c'], MIX_N = ['불 회오리', '감전 웅덩이'], MIX_A = ['#ff8a2a', '#7ad4ff'];
 for (const c in MIX) [...MIX[c]].forEach((e, k) => { if (e === '-') return; const ab = c === 'hanul' ? TWINAB.Q[1] : CHARS[c].ab['QECX'[k]]; ab[2] += `. [${MIX_EL[e]}] 우리 편의 ${MIX_EL[e ^ 1]} 스킬과 만나면 ${MIX_N[e >> 1]}`; });
 const funnelGeo = new THREE.LatheGeometry(Array.from({ length: 15 }, (_, i) => new THREE.Vector2(.2 + .8 * (i / 14) ** 1.5, i / 14)), 28); { const p = funnelGeo.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = y * 7; p.setX(i, p.getX(i) + Math.cos(a) * .16 * y); p.setZ(i, p.getZ(i) + Math.sin(a) * .16 * y); } } // 휘어진 깔때기: 돌리면 기둥이 꿈틀거린다
