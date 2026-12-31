@@ -2720,6 +2720,7 @@ console.log('규칙 점검 통과');
   }
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', 'news.js'), 'utf8'), { window: w }); // 업데이트 내역: 새 날짜가 위, 빈칸 없음
   w.news.forEach(({ d, in: groups }, i) => { assert(/^\d{4}-\d\d-\d\d$/.test(d) && (!i || d < w.news[i - 1].d), '업데이트 내역 날짜 ' + d); for (const row of Object.values(groups).flat()) assert(row.length === 2 && row.every(t => typeof t === 'string' && t.trim()), '업데이트 내역 ' + d + ' ' + row); });
+  { const w2 = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'public', 'news.js'), 'utf8'), { window: w2, SN: 2 }); const P = w2.newsPin; if (P) { assert(/^\d{4}-\d\d-\d\d$/.test(P.until) && P.t && w2.news.some(n => Object.values(n.in).flat().some(r => r[0] === P.row)), '고정 소식과 같은 줄이 소식에 있어야 한다'); for (const r of Object.values(P.in).flat()) assert(r.length === 2 && r.every(t => t.trim()), '고정 소식 빈칸'); } }
   { // 저절로 뜨는 팝업은 안 본 소식만: 계정에 적히는 길이 안에 들고, 본 기록을 빼면 새 줄만 남는다
     for (const { d, in: g } of w.news) { const t = Object.values(g).flat().map(r => r[0]); assert(t.length < 100 && new Set(t).size === t.length && t.every(s => s.length <= 40), '업데이트 내역의 굵은 글이 길거나 겹침 ' + d); }
     const left = vm.runInNewContext(html.match(/const newsLeft = (.*);/)[1]), N = [{ d: '2026-12-25', in: { a: [['가', ''], ['나', '']], b: [['다', '']] } }, { d: '2026-12-24', in: { a: [['라', '']] } }], say = r => left(N, r).flatMap(n => Object.values(n.in).flat().map(x => x[0])).join('');

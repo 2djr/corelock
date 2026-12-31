@@ -28,11 +28,12 @@ let meDone; if (!gs && !new URLSearchParams(location.search).get('admin')) meDon
 }).catch(e => { if (e.code === 401) signOut(e.message); else if (e.code === 503) { acctUI(); if (acct && acct.up) pushBag(); } }).finally(() => { newsOk = true; });
 // 업데이트 내역(글은 news.js): 들어와서 로그인까지 마치면 아직 안 본 소식만 뜬다. 소식 하나는 한 사람에게 한 번만 저절로 뜬다. 본 것은 계정(bag.nw)에 적어 다른 기기에서도 다시 안 뜨고, 로그인하지 않은 사람은 브라우저에 적는다
 let newsOk = gs, newsFor = null; // 로그인 확인이 끝났나, 이미 살펴본 아이디
-const newsTop = NEWS[0].d, newsBig = n => Object.values(n.in).flat().map(r => r[0]);
+const newsTop = NEWS[0].d, PIN = window.newsPin, pinDay = () => PIN && until(PIN.until) && new Date(Date.now() + 324e5).toISOString().slice(0, 10), newsBig = n => Object.values(n.in).flat().map(r => r[0]);
 // 본 기록 [날짜, 그날 본 굵은 글...]을 뺀 나머지 소식. 그날보다 앞의 소식은 모두 본 것으로 친다
 const newsLeft = (news, [day = '', ...saw]) => news.filter(n => n.d >= day).map(({ d, in: g }) => ({ d, in: d > day ? g : Object.fromEntries(Object.entries(g).map(([k, rows]) => [k, rows.filter(r => !saw.includes(r[0]))]).filter(([, rows]) => rows.length)) })).filter(n => Object.keys(n.in).length);
 function openNews(news) {
-  $('newsL').replaceChildren(...news.flatMap(({ d, in: groups }) => { const [, m, day] = d.split('-'); return [tag('h3', '', `${+m}월 ${+day}일`), ...Object.entries(groups).map(([name, rows]) => {
+  if (pinDay()) news = [PIN, ...news.map(n => ({ d: n.d, in: Object.fromEntries(Object.entries(n.in).map(([k, rows]) => [k, rows.filter(r => r[0] !== PIN.row)]).filter(([, rows]) => rows.length)) })).filter(n => Object.keys(n.in).length)]; // 고정 소식이 떠 있는 동안 같은 소식의 짧은 줄은 숨긴다
+  $('newsL').replaceChildren(...news.flatMap(({ d, t, in: groups }) => { const [, m, day] = (d || '').split('-'); return [tag('h3', '', t || `${+m}월 ${+day}일`), ...Object.entries(groups).map(([name, rows]) => {
     const box = document.createElement('section'), ul = document.createElement('ul'); ul.append(...rows.map(([big, small]) => { const li = document.createElement('li'); li.append(tag('b', '', big), small); return li; })); box.append(tag('h4', '', name), ul); return box; })]; }));
   $('news').showModal(); $('newsL').scrollTop = 0; $('newsOk').focus();
 }
@@ -42,7 +43,8 @@ function newsUI() { // 대기 화면에 있는 동안 계속 불린다. 방에 �
   const left = [was, ...acct ? [old(store(key)), old(store('news:'))] : []].reduce(newsLeft, NEWS), saw = [...new Set([newsTop, ...was[0] === newsTop ? was : [], ...newsBig(NEWS[0])])];
   if (acct) { store(key, null); store('news:', null); } // 로그인하기 전에 본 것은 이 사람이 본 것으로 치고, 다음 사람에게는 남기지 않는다
   if (!(was[0] > newsTop)) if (!acct) store(key, saw); else if (was[0] !== newsTop || saw.length > was.length) { bag.nw = saw; saveBag(); }
-  if (left.length) openNews(left);
+  const day = pinDay(), pin = day && store('pin:' + key) !== day; if (pin) store('pin:' + key, day); // 고정 소식은 그날까지 하루에 한 번 뜬다
+  if (left.length || pin) openNews(left);
 }
 $('newsBtn').onclick = () => openNews(NEWS); $('newsOk').onclick = () => $('news').close();
 // 내 방 (public/den.js)
