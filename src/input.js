@@ -38,7 +38,7 @@ document.addEventListener('mousemove', e => {
 });
 cv.addEventListener('mousedown', e => {
   if (bending() && e.button !== 1) return bendGo(e.button ? 1 : -1);
-  if (bowing() && e.button !== 1) { audio(); if (e.button) me.bow = false; else bowGo(); return; } // 한울의 활: 왼쪽 클릭은 쏘기, 오른쪽 클릭은 내리기
+  if (bowing() && e.button !== 1) { audio(); if (e.button) me.bow = false; else bowHold(); return; } // 한울의 활: 왼쪽 클릭은 누르면 당기고 떼면 쏘기, 오른쪽 클릭은 내리기
   if (lawing() && e.button !== 1) { audio(); return lawGo(!e.button); }
   if (e.button === 1) { e.preventDefault(); mark(); } // 휠 클릭: 바라보는 곳에 위치 핑
   if (pickOn() && e.button !== 1) { if (e.button === 0) { audio(); cast(pickMap.key); } else pickMap = null; return; } // 지도에서 왼쪽 클릭은 쓰기, 오른쪽 클릭은 닫기
@@ -64,7 +64,7 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 addEventListener('beforeunload', e => { if (keys.has('ControlLeft')) e.preventDefault(); }); // 앉은 채 탭이 닫히려 하면 한 번 물어본다
 document.addEventListener('mousedown', grab); document.addEventListener('keydown', grab);
 document.addEventListener('mouseleave', e => { if ($('menu').open || shopOn() || pickOn() || plan) return; if (e.clientX <= 0) mouse.nx = -1; else if (e.clientX >= innerWidth - 1) mouse.nx = 1; }); // 밖으로 나간 쪽으로 계속 회전
-addEventListener('mouseup', e => { if (e.button === 2) mouse.right = false; else { mouse.down = false; planUp(); } });
+addEventListener('mouseup', e => { if (e.button === 2) mouse.right = false; else { mouse.down = false; bowFree(); planUp(); } });
 // 조준(오른쪽 버튼, 터치는 줌 버튼): 모든 총에서 된다. 화면이 확대되고 탄이 덜 퍼지는 대신 느리게 걷는다. 저격총만 조준경이 뜬다.
 const AIMFOV = { pistol: 62, burst: 62, magnum: 56, smg: 58, shotgun: 64, carbine: 50, rifle: 46, dmr: 32, lmg: 54, sniper: 22, smgb: 52, shotgunb: 64, rifleb: 48, lmgb: 56, sniperb: 30 }; // 총마다 다른 확대 (기본 시야각 75)
 const aiming = () => mouse.right && !finNow?.sky && !me.knife && me.rl <= 0 && S && S.my && S.my.al && playing();
@@ -117,5 +117,5 @@ addEventListener('keydown', e => {
   }
 });
 addEventListener('keyup', e => keys.delete(e.code));
-addEventListener('blur', () => { planUp(); keys.clear(); mouse.down = mouse.right = false; });
+addEventListener('blur', () => { planUp(); me.bowAt = 0; keys.clear(); mouse.down = mouse.right = false; });
 

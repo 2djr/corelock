@@ -3,13 +3,15 @@ const CRED = '#ff3b46', AORG = '#ff8a1f', HGRN = '#5fe39a', TBLU = '#4f8cff', TR
 const plate4 = shadeMat('#ff9a3a', .5, { transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false });
 // 한울 남매: 울이 나와 있는 동안 서버에 hanul1이 남는다. 내 교체는 답을 기다리지 않고 바로 보인다
 const sisOf = id => id === myId ? !!me.tw && S?.my?.c === 'hanul' : !!toolOn('hanul1', id, 1e9);
-const TWINAB = { Q: [CHARS.hanul.ab.Q, ['바람 부채', 12, '앞 8m 부채꼴의 연막과 장판을 8m, 적을 5m 밀어냄. 앞의 우리 편은 밀리지 않고 3초간 빨라짐', kitAim]], C: [CHARS.hanul.ab.C, ['까치 표식', 18, '30m까지 곧게 날린 까치가 처음 닿은 적의 머리에 4초간 앉음(피해 없음). 그동안 오라비로 바꿔 우는 화살을 쏘면 그 적에게 휘어 들어감. 적이 벽 뒤로 숨으면 화살이 벽에 꽂힘. 한 발에 까치는 날아감', () => { me.ultAt = { p: +pitch.toFixed(2) }; }]] };
+const TWINAB = { Q: [CHARS.hanul.ab.Q, ['바람 타기', 12, '바람을 타고 0.4초간 바라보는 쪽으로 8m 미끄러짐. 가는 동안 시선을 돌리면 방향이 휨. 그 뒤 3초 안에 오라비로 바꿔 활을 들면 시위가 이미 끝까지 당겨져 있음', () => { me.dashT = .4; me.dashV = 400; me.gust = performance.now() + 3400; }]], C: [CHARS.hanul.ab.C, ['까치 표식', 18, '30m까지 곧게 날린 까치가 처음 닿은 적의 머리에 4초간 앉음(피해 없음). 그동안 오라비로 바꿔 우는 화살을 쏘면 그 적에게 휘어 들어감. 적이 벽 뒤로 숨으면 화살이 벽에 꽂힘. 한 발에 까치는 날아감', () => { me.ultAt = { p: +pitch.toFixed(2) }; }]] };
 function twinTo(v) { const now = performance.now(), end = me.twCd || {}, was = {}; me.tw = v; me.twAt = now; for (const k of 'QC') { was[k] = now + me.cds[k] * 1000; me.cds[k] = Math.max(0, ((end[k] || 0) - now) / 1000); } me.twCd = was; }
 function twinKey() { send({ t: 'use', k: 1 }); twinTo(me.tw ? 0 : 1); return true; }
-const bowing = () => me.bow && playing() && S.my?.al && wield() === 'hanul' && !(S.my.c === 'hanul' && me.tw); // Q를 누르면 활을 들고, 왼쪽 클릭으로 쏜다. Q를 다시 누르면 그만둔다
-const bowKey = () => { if (me.bow !== 2) { me.bow = !me.bow; if (me.bow) mouse.down = false; return false; } me.ultAt = { p: +pitch.toFixed(2) }; return true; };
-function bowGo() { me.bow = 2; cast(myKey('Q')); me.bow = false; me.ultAt = null; }
-const bowRun = () => M.arrowRun(M, WALLS, BOXES, barriers().map(r => [r[0], r[1], r[2], r[3], r[8] || 0]), me.x, me.y, me.z, yaw, Math.max(-1.3, Math.min(1.3, pitch)));
+const bowing = () => me.bow && playing() && S.my?.al && wield() === 'hanul' && !(S.my.c === 'hanul' && me.tw); // Q를 누르면 활을 들고, 왼쪽 클릭을 눌러 당겼다가 놓으면 쏜다. Q를 다시 누르면 그만둔다
+const bowKey = () => { if (me.bow !== 2) { me.bow = !me.bow; if (me.bow) mouse.down = false; return false; } me.ultAt = { p: +pitch.toFixed(2), k: +bowPow().toFixed(2) }; return true; };
+const gusty = () => (me.gust || 0) > performance.now(), bowPow = () => me.bowAt ? Math.min(1, (performance.now() - me.bowAt) / 1000) : gusty() ? 1 : 0; // 당긴 힘 0~1: 1초를 누르면 끝까지. 바람을 탄 뒤 3초는 바로 끝까지
+const bowHold = () => { me.bowAt = performance.now() - (gusty() ? 1000 : 0); }, bowFree = () => { if (me.bowAt && bowing()) bowGo(); me.bowAt = 0; }; // 누르면 당기고 떼면 쏜다
+function bowGo() { me.bow = 2; cast(myKey('Q')); me.bow = false; me.bowAt = 0; me.ultAt = null; }
+const bowRun = () => M.arrowRun(M, WALLS, BOXES, barriers().map(r => [r[0], r[1], r[2], r[3], r[8] || 0]), me.x, me.y, me.z, yaw, Math.max(-1.3, Math.min(1.3, pitch)), bowPow());
 // ---- 한의 활 ---- 활채, 위아래 활대, 시위 두 가닥, 화살. 눈앞, 남의 손, 등에 멘 활이 모두 이 하나다. 줌통이 0, +y가 위, 화살은 -z로 난다
 const BOW_TIP = [0, 12.6, 3.4], BOW_REST = 3.4, V4 = (...a) => new THREE.Vector3(...a), ease4 = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
 let bowGeos; const bowGeo = () => {
@@ -37,12 +39,12 @@ function bowMake() { // 내 눈앞의 활과 두 손. 처음 들 때 한 번 만
 }
 const bowLoose = () => { const now = performance.now(); if (!bowS.on || bowS.off) Object.assign(bowS, { on: now, d: 0, off: 0 }); bowS.loose = 1; }; // 쏜 순간(castFx): 덜 당겼으면 마저 빠르게 당겼다가 놓는다. 짝화살은 활을 휙 꺼내 쏜다
 function bowEye(now) { // 드는 .2초, 당기는 .4초, 놓은 뒤 시위가 떨고 .5초 만에 내린다
-  if (S?.my && wield() === 'hanul' && !bowHand.children[0]) bowMake(); if (me.bow && !bowing()) me.bow = false;
+  if (S?.my && wield() === 'hanul' && !bowHand.children[0]) bowMake(); if (me.bow && !bowing()) me.bow = false; if (!me.bow) me.bowAt = 0;
   const s = bowS, dt = Math.min(.1, (now - (s.at || now)) / 1000); s.at = now;
   if (bowing() && (!s.on || s.off)) Object.assign(s, { on: now, d: 0, off: 0, loose: 0 }); if (s.on && !s.off && !s.loose && !bowing()) s.off = now; // 거둠
   const t = s.off ? (now - s.off) / 1000 : 0; if (s.on && (!S?.my?.al || !playing() || wield() !== 'hanul' || t > .5 || t > (s.loose ? .5 : .16) || s.off && shotAt > s.off)) { s.on = s.off = s.loose = 0; vm.position.y = -5; } // 총은 아래에서 다시 올라온다
   if (!(bowHand.visible = !!s.on && !!bowHand.children[0])) return;
-  const T = (now - s.on) / 1000; if (!s.off) { if (T > (s.loose ? .04 : .14)) s.d = Math.min(1, s.d + dt / (s.loose ? .1 : .4)); if (s.loose && s.d >= 1) s.off = now; }
+  const T = (now - s.on) / 1000; if (!s.off) { if (T > (s.loose ? .04 : .14)) s.d = s.loose ? Math.min(1, s.d + dt / .1) : Math.min(.35 + .65 * bowPow(), s.d + dt / .4); if (s.loose && s.d >= 1) s.off = now; }
   const { hold, rig, right } = bowHand.userData, gone = s.off && s.loose, f = gone ? ease4(t / .1) : 0, low = s.off ? ease4((t - (s.loose ? .3 : 0)) / (s.loose ? .2 : .16)) : 0, up = ease4(T / (s.loose ? .09 : .2)), d = gone ? Math.max(0, 1 - t / .035) : ease4(s.d), buzz = gone ? Math.sin(t * 120) * Math.exp(-t * 12) : 0, tense = gone ? 0 : d * Math.sin(now / 38) * .008;
   bowHand.position.set(Math.sin(now / 900) * .04 + tense, Math.sin(now / 700) * .04 - 4.5 * (1 - up) - 5 * low + tense, 0); bowHand.rotation.x = -.25 * (1 - up) - .2 * low;
   hold.position.set(BOW_AT[0] - .12 * f, BOW_AT[1] + .1 * f, BOW_AT[2] + .5 * (1 - d) * (1 - f) - .3 * f); hold.rotation.x = -.16 * f; hold.updateMatrix(); // 놓으면 활이 앞으로 살짝 튕긴다
@@ -100,23 +102,21 @@ const NEW4 = {
   haven2(o) { const q = seenMan(o.to[0]); if (!q || o.t > 8) return; const give = o.t > 4, own = q === me, z = own ? me.z : q.z; if (!own) for (let i = 0; i < 3; i++) { const m = prop('gauze', q.x, z + 12 + i * 8, q.y, o.t * (give ? 3 : 1.4) + i * 2, .82 + .06 * i); m.scale.y *= .8; } emit(give ? 'plus' : 'spark', o.n(give ? 14 : 6), { x: q.x, y: q.y, h: z - o.f + 8, hr: 30, r: own ? 26 : 12, up: [20, 50], life: [.5, .9], s: give ? [5, 2] : [2.4, 1], c: give ? [HGRN, '#ffffff'] : ['#ffffff', '#ff9aa0'] }); },
   haven3(o) { if (o.t > 8) return; const k = o.g * Math.min(1, (8 - o.t) * 3); decal('haven3', o.x, o.y, o.r * k, 0, .4); rim(o.x, o.y, o.r * k, o.team); for (const id of o.to) { const q = seenMan(id); if (q && q !== me) prop('heart4', q.x, headPos(q, 54) + Math.sin(o.t * 5) * 1.4, q.y, o.t * 2, .7); } },
   haven4(o) { if (o.t > 5.4) return; const q = manOf(o.to[0]); if (!q) return; rim(q.x, q.y, 45, o.team); const u = o.to[1] / 100; for (let i = 0; i < 24 * u; i++) { const a = -P2 + i / 24 * TAU, b = a + TAU / 26; bandBox(q.x + Math.cos(a) * 40, q.y + Math.sin(a) * 40, q.x + Math.cos(b) * 40, q.y + Math.sin(b) * 40, o.f + 2.4, 5, .7, HGRN, .95); } if (q !== me && (seenMan(o.to[0]) || !foeOf(o.team))) { prop('heart4', q.x, headPos(q, 50), q.y, o.t * 3, .8 + .18 * Math.sin(o.t * 9)); vol('col', q.x, q.y, 0, 16, 80, HGRN, '#eafff2', .3, 0, 1); } },
-  hanul0(o) { const [n, ms, x0, y0, z0, p, to] = o.to, fly = ms / 1000; if (o.t > fly + 5) return;
+  hanul0(o) { const [n, ms, x0, y0, z0, p, to, V] = o.to, fly = ms / 1000; if (o.t > fly + 5) return;
     if (to && o.t < fly) { const T = manOf(to) || { x: o.x, y: o.y, z: o.f }, A = homeRun(o.to, o.a, T, o.t), B = homeRun(o.to, o.a, T, o.t + .03), m = prop('warrow', A[0], A[2], A[1], 0, 1.15); if (o.t < fly - .03) m.quaternion.setFromUnitVectors(AR_UP, AR_TO.set(B[0] - A[0], B[2] - A[2], B[1] - A[1]).normalize().negate()); emit('petal', o.n(70), { x: A[0], y: A[1], h: Math.max(4, A[2] - fl0(A[0], A[1])), r: 3, life: [.4, .7], s: [4, 1.4], c: [TRED, TBLU, '#ffffff'], spin: 6 }); return; } // 까치가 앉은 적에게 휘어 드는 화살
-    if (o.t < fly) { const u = o.t / fly, h = z0 + 44 + Math.sin(p) * 420 * o.t - 210 * o.t * o.t, x = x0 + (o.x - x0) * u, y = y0 + (o.y - y0) * u, m = prop('warrow', x, Math.max(o.f, h), y, 0, 1.15); m.quaternion.setFromUnitVectors(AR_UP, AR_TO.set(Math.cos(o.a) * Math.cos(p), Math.sin(p) - o.t, Math.sin(o.a) * Math.cos(p)).normalize().negate()); emit('spark', o.n(60), { x, y, h: Math.max(4, h - fl0(x, y)), r: 3, life: [.25, .45], s: [3, .6], c: [TBLU, '#ffffff'], w: .3 }); return; }
+    if (o.t < fly) { const u = o.t / fly, h = z0 + 44 + Math.sin(p) * V * o.t - 210 * o.t * o.t, x = x0 + (o.x - x0) * u, y = y0 + (o.y - y0) * u, m = prop('warrow', x, Math.max(o.f, h), y, 0, 1.15); m.quaternion.setFromUnitVectors(AR_UP, AR_TO.set(Math.cos(o.a) * Math.cos(p), Math.sin(p) - o.t * 420 / V, Math.sin(o.a) * Math.cos(p)).normalize().negate()); emit('spark', o.n(60), { x, y, h: Math.max(4, h - fl0(x, y)), r: 3, life: [.25, .45], s: [3, .6], c: [TBLU, '#ffffff'], w: .3 }); return; }
     const t = o.t - fly, k = Math.min(1, (5 - t) * 4); prop('warrow', o.x, o.f, o.y, o.a, 1.15); rim(o.x, o.y, 15 * k, o.team); emit('spark', o.n(12), { x: o.x, y: o.y, h: 30, hr: 12, r: 6, life: [.3, .5], s: [2.4, .8], c: [TBLU, '#e6f0ff'], w: .5 }); if (o.by === myId) emit('ring', o.n(1.2), { x: o.x, y: o.y, h: 3, life: [.6, .9], s: [8, 40], c: [TRED, '#ffffff'], a: .6, w: 0 }); }, // 붉은 고리: 울이 나타날 자리
   hanul1() {}, // 교체 표시일 뿐이다: 모습은 frame.js가 울의 모형으로 바꿔 그린다
   hanul2(o) { const t = o.t; if (t > 1) return; decal('hanul2', o.x, o.y, o.r * o.g, t * 2, .85); rim(o.x, o.y, o.r * o.g, HARM); if (t > .72) { const h = (1 - t) / .28 * 170, m = prop('warrow', o.x, o.f + h, o.y, 0, 1.15); emit('spark', o.n(80), { x: o.x, y: o.y, h: h + 20, r: 4, life: [.2, .4], s: [3, .6], c: [TRED, '#fff4e4'], w: .3 }); } }, // 1초 뒤 누이의 화살이 떨어질 자리
   hanul3(o) { if (o.t > 8) return; const k = o.g * Math.min(1, (8 - o.t) * 3), a = o.a + o.t * .6; decal('hanul3', o.x, o.y, o.r * k, a, .8); rim(o.x, o.y, o.r * k, o.team); for (const [e, C] of [[1, TRED], [-1, TBLU]]) { const x = o.x + Math.cos(a) * o.r / 2 * e, y = o.y + Math.sin(a) * o.r / 2 * e; prop(e > 0 ? 'orbr' : 'orbb', x, o.f + 22 + Math.sin(o.t * 2 + e) * 3, y, -a * 2, 1.2 * k); emit('spark', o.n(16), { x, y, h: 4, r: o.r * .42, up: [20, 70], life: [.5, .9], s: [3, 1], c: [C, '#ffffff'], w: .3 }); } },
-  hanul4() {}, // 부채질은 순간이라 장판이 없다
   hanul5(o) { // 까치 표식: 날아가 머리에 앉고, 앉아 있는 동안 날개를 파닥인다
     const [id, ms, x0, y0, z0, p] = o.to, fly = ms / 1000, q = id && manOf(id); if (o.t > fly + .3 && (!id || !seenMan(id) || q === me)) return; const gx = q ? q.x : o.x, gy = q ? q.y : o.y, gh = q ? (q === me ? me.z : q.z || 0) + 43 : z0 + Math.tan(p) * Math.hypot(o.x - x0, o.y - y0), sit = o.t >= fly, u = Math.min(1, o.t / fly);
     if (sit && !id) { emit('petal', o.n(40), { x: gx, y: gy, h: gh - o.f, r: 8, up: [10, 60], life: [.3, .5], s: [4, 2], c: ['#ffffff', '#20242c'], spin: 6 }); return; }
     const a = sit ? (q.a || 0) : Math.atan2(gy - y0, gx - x0), x = x0 + (gx - x0) * u, y = y0 + (gy - y0) * u, h = z0 - 6 + (gh - z0 + 6) * u + Math.sin(u * Math.PI) * 14 + (sit ? Math.abs(Math.sin(o.t * 5)) * 1.5 : 0), k = 1.3; prop('magpie', x, h, y, a, k); wings4('pwing', x, h, y, a, .95 * k, sit ? .5 + .25 * Math.sin(o.t * 9) : Math.sin(o.t * 30) * .8);
     if (sit) { const m = addM(rimGeo, null, TRED, .9); m.scale.setScalar(15 + 2 * Math.sin(o.t * 10)); m.position.set(gx, (q.z || 0) + 2, gy); dyn.add(m); } else emit('petal', o.n(30), { x, y, h: h - o.f, r: 4, life: [.3, .5], s: [3, 1.4], c: ['#ffffff', TRED], spin: 6 }); }
 };
-function fan4([, , x0, y0, x, y], now) { // 울의 바람 부채: 닿는 부채꼴 그대로 바람이 분다
-  const a = Math.atan2(y - y0, x - x0), z = me.z; for (let i = 0; i < 70; i++) { const t = a + (Math.random() * 2 - 1) * .92, r = 14 + Math.random() * 60; emit(i % 4 ? 'wind' : 'petal', 1, { x: x0 + Math.cos(t) * r, y: y0 + Math.sin(t) * r, h: 6, hr: 48, vx: Math.cos(t) * 260, vy: Math.sin(t) * 260, life: [.25, .4], s: i % 4 ? [9, 18] : [5, 3], c: i % 4 ? ['#ffffff', '#ffe9e2'] : ['#ff6b7d', '#fff4e4'], a: .8, spin: 6 }); }
-  for (const e of [-.92, .92]) bandBox(x0, y0, x0 + Math.cos(a + e) * 160, y0 + Math.sin(a + e) * 160, fl0(x0, y0) + 2, 2, .5, '#ffffff', .7);
+function gust4([, , x0, y0, x, y]) { // 울의 바람 타기: 지나간 길을 따라 바람과 꽃잎이 흐른다
+  const a = Math.atan2(y - y0, x - x0), c = Math.cos(a), n = Math.sin(a); for (let i = 0; i < 60; i++) { const u = Math.random() * 150, w = (Math.random() - .5) * 30; emit(i % 3 ? 'wind' : 'petal', 1, { x: x0 + c * u - n * w, y: y0 + n * u + c * w, h: 4, hr: 44, vx: c * 220, vy: n * 220, life: [.3, .6], s: i % 3 ? [9, 18] : [5, 3], c: i % 3 ? ['#ffffff', '#ffe9e2'] : ['#ff6b7d', '#fff4e4'], a: .7, spin: 6, dl: u / 400 }); }
 }
 const POD4 = [['qdrop', [CRED, '#ffd0c8', '#3a1a1e']], ['qdrop', [CRED, '#ffd0c8']], ['qdrop', [TBLU, '#e6f0ff', '#5a3b22']]];
 function new4Seen({ t, v, z = 0 }, now) {
@@ -142,6 +142,7 @@ function new4Frame(now) {
 const spot4 = (x, h, y, CW, CH) => { pinV.set(x, h, y).project(camera); return pinV.z < 1 ? [(pinV.x + 1) * CW / 2, (1 - pinV.y) * CH / 2] : null; };
 function drawNew4(CW, CH) {
   if (S?.my?.t == null) return; const s = CH / 900;
+  if (bowing() && bowPow()) { const k = bowPow(), ring = (w, col, u) => { ctx.lineWidth = w * s; ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(CW / 2, CH / 2, 34 * s, -P2, -P2 + TAU * u); ctx.stroke(); }; ring(7, 'rgba(10,14,30,.55)', 1); ring(4, k < 1 ? '#ffffff' : TRED, k); } // 당긴 힘: 끝까지 차면 붉어진다
   for (const o of S.tools || []) { const k = o[3], t = toolAge(o); if (foeOf(o[4])) continue; let p;
     if (k === 'haven4' && t < 5 && o[6][0] !== myId) { const q = manOf(o[6][0]); if (q && (p = spot4(q.x, q.z + 62, q.y, CW, CH))) text(`일으키기 ${o[6][1]}%`, p[0], p[1], 18 * s, HGRN, 'center'); } }
   if ((S.tools || []).some(o => o[3] === 'haven1' && !foeOf(o[4]) && toolAge(o) < 8)) for (const q of others.values()) if (foeOf(q.t) && q.vis && !q.covered && !q.mon) { const p = spot4(q.x, headPos(q, 50), q.y, CW, CH); if (p) text(String(Math.max(1, Math.round(q.hp))), p[0], p[1], 20 * s, q.hp < 40 ? '#ff8a8a' : q.hp < 75 ? '#ffe08a' : '#d8ffe6', 'center'); } // 진단: 보이는 적의 남은 체력
@@ -149,7 +150,7 @@ function drawNew4(CW, CH) {
   const d = toolIn('haven4', myId, 5); if (S.my.al && d) { const g = ctx.createRadialGradient(CW / 2, CH / 2, CH * .3, CW / 2, CH / 2, CW * .62); g.addColorStop(0, 'rgba(20,80,48,0)'); g.addColorStop(1, 'rgba(20,80,48,.75)'); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); ctx.strokeStyle = 'rgba(0,20,10,.6)'; ctx.lineWidth = 12 * s; ctx.beginPath(); ctx.arc(CW / 2, CH / 2, 46 * s, 0, TAU); ctx.stroke(); ctx.strokeStyle = HGRN; ctx.lineWidth = 8 * s; ctx.beginPath(); ctx.arc(CW / 2, CH / 2, 46 * s, -P2, -P2 + TAU * d[6][1] / 100); ctx.stroke(); }
 }
 function new4Text() {
-  let line = bowing() ? `${TOUCH ? '사격 단추로' : '왼쪽 클릭으로'} 활을 쏩니다 · ${myKey('Q')}를 다시 누르면 취소` : undefined; for (const o of S.tools || []) { const t = toolAge(o), k = o[3], to = o[6], own = o[10] === myId, foe = !!foeOf(o[4]), c = Math.cos(o[7]), n = Math.sin(o[7]), u = (me.x - o[0]) * c + (me.y - o[1]) * n, w = Math.abs((me.y - o[1]) * c - (me.x - o[0]) * n), left = s => (s - t).toFixed(1) + '초';
+  let line = bowing() ? me.bowAt ? `당긴 힘 ${Math.round(bowPow() * 100)}% · 떼면 쏩니다` : gusty() ? `바람이 시위를 끝까지 당겼습니다 · ${TOUCH ? '사격 단추로' : '왼쪽 클릭으로'} 바로 쏘세요` : `${TOUCH ? '사격 단추를' : '왼쪽 클릭을'} 길게 누를수록 멀리 날아갑니다 · ${myKey('Q')}를 다시 누르면 취소` : gusty() ? `바람을 탔습니다 ${((me.gust - performance.now()) / 1000).toFixed(1)}초 · ${me.tw ? `${myKey('E')}로 바꿔 ` : ''}${myKey('Q')}로 활을 들면 끝까지 당겨져 있습니다` : undefined; for (const o of S.tools || []) { const t = toolAge(o), k = o[3], to = o[6], own = o[10] === myId, foe = !!foeOf(o[4]), c = Math.cos(o[7]), n = Math.sin(o[7]), u = (me.x - o[0]) * c + (me.y - o[1]) * n, w = Math.abs((me.y - o[1]) * c - (me.x - o[0]) * n), left = s => (s - t).toFixed(1) + '초';
     if ((k === 'ciel0' || k === 'ciel3') && to[0] === myId && !to[2] && t < to[1] / 1000) return '기계 매가 나에게 날아옵니다 · 쏘면 떨어집니다!';
     if (k === 'haven4' && to[0] === myId && t < 5) return `쓰러짐 ${left(5)} · 우리 편 곁으로 기어가세요 ${to[1]}%`;
     if (k === 'anchor0' && to[0] && t < .45 && u > -5 && u < 90 && w < 70) return '벽판이 넘어집니다 · 비키세요!';
