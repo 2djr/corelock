@@ -1,3 +1,4 @@
+// 이야기: 6-2의 세계(왼쪽, 주황)와 5-2의 세계(오른쪽, 청록)가 같은 운동장에서 부딪친다. 라운드마다 하늘의 두 세계가 다가온다. 길과 규칙은 그대로이고, 하늘과 담 밖과 빛깔만 이야기를 한다
 // 운동장 맵의 모습(반 대항전): 모래 운동장과 석회 선, 굴러가는 큰 공, 매달린 박, 만국기 줄, 조회대와 응원석, 담 밖의 학교. 무늬는 모두 코드로 그린다
 // 자리와 규칙은 여기 없다: 자리는 src/maps.js의 MAPS.yard, 공과 박의 시계는 rules.js의 "운동장". 두 반의 색은 언제나 같은 크기와 같은 수로 쓴다(왼쪽 주황 6-2, 오른쪽 청록 5-2)
 window.yard = (THREE, { sky, paint, grad, pile, emit }) => {
@@ -27,7 +28,36 @@ window.yard = (THREE, { sky, paint, grad, pile, emit }) => {
     x.fillStyle = '#d2b48a'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 260; i++) { const r = 3 + rnd(i) * 9, a = r + rnd(i + 300) * (128 - 2 * r), b = r + rnd(i + 600) * (128 - 2 * r); x.fillStyle = ['rgba(236,212,168,.16)', 'rgba(168,130,86,.10)', 'rgba(214,176,128,.16)'][i % 3]; x.beginPath(); x.ellipse(a, b, r, r * .6, rnd(i + 900) * 3, 0, 7); x.fill(); }
     x.strokeStyle = 'rgba(150,112,72,.13)'; x.lineWidth = .5; for (let i = 0; i < 32; i++) { x.beginPath(); for (let k = 0; k <= 32; k++) x.lineTo(k * 4, i * 4 + 1.2 * Math.sin(k * TAU / 16 + (i >> 2))); x.stroke(); }
     for (let i = 0; i < 2600; i++) { x.fillStyle = i % 3 ? 'rgba(120,88,56,.32)' : 'rgba(255,240,210,.5)'; x.fillRect(rnd(i + 1000) * 127.5, rnd(i + 5000) * 127.5, .45, .45); } };
-  const side = u => u < .36 ? '#ffe9d6' : u > .64 ? '#dcf3f4' : '#ffffff'; // 왼쪽 건물은 따뜻하게, 오른쪽은 시원하게: 어느 쪽인지 바로 안다
+  const side = u => u < .44 ? '#ffd2ac' : u > .56 ? '#b4e6ee' : '#f1e8f4'; // 왼쪽 건물은 따뜻하게, 오른쪽은 시원하게: 어느 쪽인지 바로 안다
+
+  function ground(x, w, h) { // 바닥의 빛: 왼쪽은 주황 세계의 노을, 오른쪽은 청록 세계의 새벽
+    const g = x.createLinearGradient(0, 0, w, 0); for (const [k, c] of [[0, '#ffc79a'], [.42, '#ffdcc0'], [.5, '#ffffff'], [.58, '#c8eef2'], [1, '#a2e2ec']]) g.addColorStop(k, c); x.save(); x.globalCompositeOperation = 'multiply'; x.fillStyle = g; x.fillRect(0, 0, w, h); x.restore();
+  }
+
+  // ---- 두 세계 ----
+  const pic = n => { const t = new THREE.TextureLoader().load(`art/yard-${n}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
+  const near = rd => Math.min(1, Math.max(0, rd || 0) / 10), wide = k => (48 + 19 * k) * Math.PI / 180; // 1라운드에는 멀리, 11라운드(5 대 5)에는 머리 위에서 맞닿기 직전. 값은 하늘에서 차지하는 반지름
+  function worlds(M, H, add) {
+    const skyM = map => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, toneMapped: false }), on = (m, o) => { m.frustumCulled = false; m.renderOrder = o; m.raycast = () => {}; return add(m); }, m = skyM(pic('worlds'));
+    const two = [-1, 1].map(o => { const g = new THREE.PlaneGeometry(2, 2), u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setX(i, (u.getX(i) + (o > 0 ? 1 : 0)) / 2); const q = on(new THREE.Mesh(g, m), 1000.5); q.matrixAutoUpdate = false; return q; });
+    const rift = on(new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 3600).translate(0, 1700, 0), skyM(pic('rift')), 2), 1000.6);
+    // 담 밖에서 땅째 떠오른 운동장 조각: 양쪽에 같은 모양, 같은 수
+    const p = pile(); for (const o of [-1, 1]) { const c = o < 0 ? OR : TL, soil = o < 0 ? '#8a5638' : '#3f6b70', top = o < 0 ? '#d99a55' : '#67b79a'; for (let i = 0; i < 9; i++) {
+      const far = i % 3, s = 34 + rnd(i + 3) * 46 + far * 16, X = M.W / 2 + o * (i < 5 ? M.W / 2 + 190 + far * 170 + rnd(i) * 90 : 330 + (i - 5) * 330 + rnd(i) * 80), Z = i < 5 ? H * (.06 + .22 * i) : i % 2 ? -260 - far * 90 : H + 270 + far * 90, Y = 250 + rnd(i + 20) * 190 + far * 50, t = o * (.1 + rnd(i + 9) * .16);
+      const rock = p.put(new THREE.IcosahedronGeometry(s, 1), soil, X, Y - s * .2, Z, [0, i, t]); { const a = rock.geometry.attributes.position; for (let k = 0; k < a.count; k++) { const y = a.getY(k), j = .82 + .3 * rnd(Math.round(a.getX(k) * 3 + a.getZ(k) * 7 + y)); a.setXYZ(k, a.getX(k) * j, y > 0 ? y * .12 : y * 1.35 * j, a.getZ(k) * j); } rock.geometry.computeVertexNormals(); } p.put(new THREE.CylinderGeometry(s * .84, s * .92, 5, 9), top, X, Y - s * .06, Z, [0, i, t]);
+      if (i % 3 === 0) { p.cyl('#6d4a30', X, Y, Z, 4, 46, 3); for (const [a, b] of [[0, 62], [17, 48], [-16, 50]]) p.put(new THREE.IcosahedronGeometry(23, 1), o < 0 ? '#d9802f' : '#3f9f8f', X + a, Y + b, Z + a * .4); }
+      else if (i % 3 === 1) { p.cyl('#d9dde0', X, Y, Z, 2.4, 70, 2.4); p.box('#f4f6f5', X, Y + 62, Z, 36, 25, 3); p.box(c, X, Y + 66, Z - 2, 14, 10, 3); }
+      else for (const a of [-14, 14]) { p.box('#b98350', X + a, Y + 16, Z, 22, 3, 15); for (const b of [-9, 9]) p.box('#59656f', X + a + b, Y, Z, 1.6, 16, 13); p.box(c, X + a, Y + 19, Z, 9, 2, 7); } // 교실 책상
+      for (let k = 0; k < 4; k++) p.put(new THREE.OctahedronGeometry(5 + rnd(i * 4 + k) * 8), soil, X + (rnd(i * 4 + k + 60) - .5) * s * 3, Y - s * (1.1 + rnd(i * 4 + k + 90)), Z + (rnd(i * 4 + k + 30) - .5) * s * 2);
+    } } const bits = add(p.done()); bits.raycast = () => {}; bits.renderOrder = 16;
+    return { two, rift, bits, k: null, X: new THREE.Vector3(), Y: new THREE.Vector3(), Z: new THREE.Vector3(), o: new THREE.Object3D() };
+  }
+  function drift(w, M, { now, cam, rd, hide }) {
+    const to = near(rd), dt = Math.min(.1, (now - (w.at || now)) / 1000); w.at = now; w.k = w.k == null || to < w.k ? to : w.k + (to - w.k) * (1 - Math.exp(-dt * 1.1)); const a = wide(w.k) + Math.sin(now / 5200) * .004, el = .5 - .06 * w.k, D = 1300, R = D * Math.tan(a) / .9;
+    w.two.forEach((q, i) => { const o = i ? 1 : -1; q.visible = !hide; w.Z.set(-o * Math.cos(el), -Math.sin(el), 0); w.X.set(-Math.sin(el), o * Math.cos(el), 0); w.Y.crossVectors(w.Z, w.X); q.matrix.makeBasis(w.X, w.Y, w.Z).scale(w.Y.set(R, R, 1)).setPosition(cam.position.x - w.Z.x * D, cam.position.y - w.Z.y * D, cam.position.z); q.matrixWorldNeedsUpdate = true; });
+    w.rift.visible = !hide; const b = 900 + 1300 * w.k + 26 * Math.sin(now / 700); [[-3200, 0], [M.H + 3200, Math.PI]].forEach(([z, r], i) => { w.o.position.set(M.W / 2, -80, z); w.o.rotation.y = r; w.o.scale.set(r ? -b : b, 1, 1); w.o.updateMatrix(); w.rift.setMatrixAt(i, w.o.matrix); }); w.rift.instanceMatrix.needsUpdate = true; w.rift.material.opacity = .82 + .1 * Math.sin(now / 460);
+    w.bits.position.y = 70 * w.k + 7 * Math.sin(now / 1900);
+  }
 
   // ---- 큰 공, 박 ----
   const R = 50;
@@ -66,10 +96,10 @@ window.yard = (THREE, { sky, paint, grad, pile, emit }) => {
     const b = pile(); for (let i = 0; i < 12; i++) b.put(new THREE.SphereGeometry(R, 4, 18, i * TAU / 12, TAU / 12), [OR, LIME, TL, LIME][i % 4], 0, 0, 0); for (const o of [-1, 1]) { b.cyl(YEL, 0, o * (R - 1.6) - 1.3, 0, 12, 2.6, 12, 18); } st.ball = add(b.done()); st.ball.geometry.rotateX(P2); // 심이 옆(z)을 보아 구르면 줄무늬가 돈다
     st.dark = quiet(add(new THREE.Mesh(new THREE.CircleGeometry(46, 28).rotateX(-P2), new THREE.MeshBasicMaterial({ color: '#4a3320', transparent: true, opacity: .42, depthWrite: false })))); st.dark.renderOrder = 21;
     st.shut = M.gourd.map(() => add(gourd(0))); st.open = M.gourd.map(() => add(gourd(1))); M.gourd.forEach(([x, z], i) => { for (const m of [st.shut[i], st.open[i]]) { m.position.set(x, GH, z); m.userData.turn = Math.abs(x - mid) < 9 ? 0 : P2; quiet(m); } st.open[i].visible = false; }); // 통로에서는 두 색이 함께 보이게 돌려 단다
-    return st;
+    st.worlds = worlds(M, M.H, add); return st;
   }
-  function frame(st, { now, ball, gd, lean }) { // ball = { x, y }, gd = 박마다 남은 발
-    const { M } = st; st.ball.position.set(ball.x, R + (ball.u ? Math.abs(Math.sin(ball.u * Math.PI * 2)) * 3 : 0), ball.y); st.dark.position.set(ball.x, .9, ball.y); st.ball.rotation.z = -(ball.x - M.ball[1][0]) / R;
+  function frame(st, { now, ball, gd, lean, cam, rd, hide }) { // ball = { x, y }, gd = 박마다 남은 발
+    const { M } = st; drift(st.worlds, M, { now, cam, rd, hide }); st.ball.position.set(ball.x, R + (ball.u ? Math.abs(Math.sin(ball.u * Math.PI * 2)) * 3 : 0), ball.y); st.dark.position.set(ball.x, .9, ball.y); st.ball.rotation.z = -(ball.x - M.ball[1][0]) / R;
     if (ball.u && now - (st.dust || 0) > (lean ? 120 : 60)) { st.dust = now; emit('puff', lean ? 1 : 2, { x: ball.x, y: ball.y, h: 5, r: 26, up: [8, 26], v: 30, life: [.5, .9], s: [9, 24], c: ['#d9bd92', '#c7a678'], a: .4, dr: 2 }); }
     if (now - (st.fly || 0) > (lean ? 110 : 55)) { st.fly = now; M.gourd.forEach(([x, y], i) => { if (st.seen[i] || now - st.at[i] > 6800) return; for (const c of [OR, TL]) { const a = Math.random() * TAU, r = 100 * Math.sqrt(Math.random()); emit('shard', lean ? 1 : 2, { x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, h: 40 + Math.sqrt(Math.max(0, 108 * 108 - r * r)) * .75, r: 14, up: [-26, 6], v: 26, life: [1, 1.7], s: [4.4, 3.8], c: [c, c, LIME], g: 14, spin: 7, w: 1 }); } }); } // 색종이 연막 위로 두 반의 색을 똑같이 날린다
     M.gourd.forEach((g, i) => { const n = gd[i] ?? 3; if (n !== st.seen[i]) { if (n < st.seen[i]) st.at[i] = now; st.seen[i] = n; } const t = (now - st.at[i]) / 1000, w = .05 * Math.sin(now / 900 + i * 2) + (t < 1.6 ? .5 * Math.exp(-t * 2.6) * Math.sin(t * 14) : 0); st.shut[i].visible = n > 0; st.open[i].visible = !n; for (const m of [st.shut[i], st.open[i]]) m.rotation.set(w, m.userData.turn, w * .4); });
@@ -85,5 +115,5 @@ window.yard = (THREE, { sky, paint, grad, pile, emit }) => {
     if (i % 5 === 1) { cyl('#7b8790', x, z, 6, 150); bx('#f4f6f5', x, z, 74, 48, 5, 130); bx(OR, x, z - 4, 26, 18, 3, 136); return; } // 농구대
     cyl('#6d4a30', x, z, 9, 96); for (const [a, b, c] of [[0, 138, 0], [36, 112, 18], [-32, 116, -20], [6, 108, -34]]) add(new THREE.IcosahedronGeometry(54 * s, 1), ['#6f9a48', '#c99a3c', '#8aa84a'][(i + Math.abs(a)) % 3], x + a, b * s + 22, z + c); // 느티나무
   }
-  return { facade, wall, crate, floor, side, build, frame, skyline, tint: [1, 1, 1] };
+  return { facade, wall, crate, floor, side, ground, build, frame, skyline, tint: [.56, .47, .7] };
 };
