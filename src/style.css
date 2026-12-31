@@ -501,7 +501,7 @@ body.touch #labshot canvas,body.touch #labshot p{display:none}body.touch #labsho
 #feat .pc{position:absolute;left:50%;top:73vh;width:min(340px,50vw,42vh);margin-left:calc(min(340px,50vw,42vh)/-2);animation:ftUp .4s calc(var(--b) + .26s) both}
 /* 첫 킬, 연속 킬, 복수: 점수판 바로 아래. 내 것은 크게, 다른 사람 것은 이름과 함께 한 줄로 작게. 조준점 둘레는 비워 둔다 */
 #spree{position:fixed;left:50%;top:max(104px,14vh);transform:translateX(-50%);pointer-events:none;display:none;z-index:4;color:#fff;text-align:center;white-space:nowrap;font-weight:800;--c:#ffd166}#spree.on{display:block;animation:ftOut .35s 1.65s both}body.gt #spree{top:max(138px,19vh)}
-#spree.n2{--c:#74f0ff}#spree.n4{--c:#ff9d3c}#spree.n5{--c:#ff7bd5}#spree.rv{--c:#c8a2ff}#spree.m0{--c:#ff9a3c}#spree.m1{--c:rgb(122,212,255)}
+#spree.n2{--c:#74f0ff}#spree.n4{--c:#ff9d3c}#spree.n5{--c:#ff7bd5}#spree.rv{--c:#c8a2ff}#spree.m0{--c:#ff9a3c}#spree.m1{--c:rgb(122,212,255)}#spree.m2{--c:rgb(159,228,255)}#spree.m3{--c:rgb(201,182,255)}#spree.m4{--c:rgb(255,233,138)}#spree.m5{--c:rgb(111,240,168)}#spree.m6{--c:rgb(255,122,192)}#spree.m7{--c:rgb(125,240,210)}#spree.m8{--c:rgb(255,224,138)}#spree.m9{--c:rgb(255,143,163)}
 #spree>div{display:flex;align-items:center;justify-content:center;gap:12px;padding:3px 46px;background:linear-gradient(90deg,transparent,#051720d9 22%,#051720d9 78%,transparent);font-size:clamp(15px,2.5vh,20px)}#spree em{font-style:normal;color:var(--c)}
 #spree.me>div{font-size:clamp(28px,6.2vh,58px);line-height:1.15;font-weight:900;animation:ftWord .32s cubic-bezier(.2,.9,.25,1) both}#spree.me em{text-shadow:0 0 18px color-mix(in srgb,var(--c) 55%,transparent),0 2px 4px #000}
 #spree p{margin:3px 0 0;font-size:clamp(14px,2.3vh,20px);text-shadow:0 1px 3px #000,0 0 8px #000;animation:ftUp .25s .12s both}

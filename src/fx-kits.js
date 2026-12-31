@@ -309,7 +309,7 @@ function floorGun(x, y, z, w, k, big, now) { // 바닥에 떨어진 총. 코빈�
   const r = reMesh(ringGeo, dropMat); r.scale.setScalar(big ? 20 : 13); r.position.set(x, f + 0.8, y); dyn.add(r);
 }
 function kitFields(dt, my) { // 신규 요원의 장판
-  for (const [x0, y0, r, key, team, age, to, a, step, z, by] of S.tools || []) { const own = ['ordo1', 'dan0', 'geumeum0', 'geumeum2', 'kael0', 'kael1', 'justia2'].includes(key) && manOf(by), at1 = own && (own === me || own.vis) ? own : null; M.ref = z || 0; // 불가침은 쓴 사람을 따라다닌다
+  for (const [x0, y0, r, key, team, age, to, a, step, z, by] of S.tools || []) { const own = ['ordo1', 'dan0', 'geumeum0', 'geumeum2', 'kael0', 'kael1', 'justia2', 'aegis'].includes(key) && manOf(by), at1 = own && (own === me || own.vis) ? own : null; M.ref = z || 0; // 불가침은 쓴 사람을 따라다닌다
     const wait = performance.now() - leftAt, t = (age + (S.pz ? 0 : wait)) / 1000, v = key === 'whirl' ? 25 : 85, go = step < 0 ? 0 : Math.min(v, (step + wait) * v / 500), x = at1 ? at1.x : x0 + Math.cos(a) * go, y = at1 ? at1.y : y0 + Math.sin(a) * go, g = 1 - (1 - Math.min(1, t / .3)) ** 3; // 나아가는 장판은 서버가 0.5초에 85(불 회오리는 25)씩 옮기므로 그 사이를 이어 그린다
     if (!KITDRAW[key]) continue; const far = Math.hypot(x - me.x, y - me.y) > 1800, n = k => far ? 0 : rate(k, dt);
     KITDRAW[key]({ x, y, r, a, t, g, to, by, team, f: fl0(x, y), n, P: (k, q, o) => { const m = far ? 0 : rate(q, dt); if (m) emit(k, m, { x, y, out: false, ...o }); } });
