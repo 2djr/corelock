@@ -7,7 +7,7 @@ window.dusk = (THREE, H) => {
   // 그림의 자리(px)를 총의 자리로. GRIP: 단계마다 오른손이 쥐는 곳, HEART: 물이 솟는 노을빛 심장, BAR: 총열 [총구, 끝, 높이들, 반지름, 좌우로 벌어진 만큼, 둥글게 두른 개수, 그 반지름, 그 가운데 높이, 앞쪽 물의 굵기]
   const PX = 101, HZ = .5, HY = -.55, GRIP = [[885, 326], [890, 331], [900, 348], [832, 388], [800, 372], [858, 312]], HEART = [[678, 285], [680, 280], [470, 300], [658, 300], [611, 298], [637, 205]], BAR = [[62, 240, [281, 315], 15, 0], [64, 240, [281, 315], 15, 0], [52, 270, [251, 287, 325], 16, 23], [64, 275, [257, 290, 327], 16, 23], [30, 400, [298, 323], 15.5, 0, 10, 52, 300, 1.62], [-95, 275, [160, 193, 229], 16.5, 0, 10, 54, 190, 1.2]];
   const Z = (s, x) => (x - GRIP[s][0]) / PX + HZ, Y = (s, y) => (GRIP[s][1] - y) / PX + HY, HUB = HEART.map(([x, y], s) => V3(0, Y(s, y), Z(s, x))), AXS = BAR.map((b, s) => Y(s, b[2].reduce((a, v) => a + v, 0) / b[2].length)), TIP = BAR.map((b, s) => V3(0, AXS[s], Z(s, b[0]))), DROP = [678, 184, 20], THICK = [1.75, 1.5, 1.4, 1.4, 1.65, 1.4]; // THICK: 좌우 두께 배수. 손이 쥐는 자리는 손을 뚫지 않게 그대로 둔다
-  const bytes = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
+  const bytes = (s, T) => { const t = atob(s), a = new Uint8Array(t.length); for (let i = 0; i < a.length; i++) a[i] = t.charCodeAt(i); return new T(a.buffer); };
 
   function build(lo) {
     const O = { P: [], N: [], F: [], Q: [], I: [] }, M = [0, 1, 3, 4, 2, 5].map(i => window.duskMesh[i]) /* 재혁 님 요청: 그림의 2킬이 게임의 4킬, 그림의 3킬과 4킬이 게임의 2킬과 3킬 */, uvOf = (s, x, y) => { const [ax, ay, bx, by, f] = M[s].a; return [(ax + (x - bx) * f) / 2048, 1 - (ay + (y - by) * f) / 2048]; };

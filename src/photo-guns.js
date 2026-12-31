@@ -1,5 +1,5 @@
 // ---- 사진 총: 기준 그림에서 뜬 입체 조각(relief.js, tools/relief.py가 만든다)을 총마다 길이에 맞춰 늘이고 줄여 붙인다. 좌표는 그림의 픽셀이고 83픽셀이 길이 1 ----
-const unpack = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
+const unpack = (s, T) => { const t = atob(s), a = new Uint8Array(t.length); for (let i = 0; i < a.length; i++) a[i] = t.charCodeAt(i); return new T(a.buffer); };
 function castGeo(R, name, lo, to, keep, side = 1) { // to(px, py, 두께 쪽) = [x, y, z]. 앞면만 적혀 있으므로 뒷면과, 잘린 자리의 옆면을 여기서 만든다
   const p = R[lo ? 'lo' : 'hi'].find(p => p.n === name), v = p.V || (p.V = unpack(p.v, Int16Array)), f = p.F || (p.F = unpack(p.f, Uint16Array)), n = v.length / 3, off = p.o || 0, back = off ? .7 : 1, P = new Float32Array(n * 6), U = new Float32Array(n * 4), T = [];
   for (let i = 0; i < n; i++) { const x = v[i * 3] / 16, y = v[i * 3 + 1] / 16, h = v[i * 3 + 2] / 4096; P.set(to(x, y, side * (off + h)), i * 3); P.set(to(x, y, side * (off - h * back)), (i + n) * 3); const t = p.t || p.s && [0, 0, ...p.s], x2 = p.t ? t[0] - x : x; U[i * 2] = (x2 + (t ? t[2] : 0)) / R.w; U[(i + n) * 2] = (x + (t ? t[2] : 0)) / R.w; U[i * 2 + 1] = 1 - (y + (t ? t[3] + t[1] * (x2 - x) : 0)) / R.h; U[(i + n) * 2 + 1] = 1 - (y + (t ? t[3] : 0)) / R.h; } // t: 글씨 판. 오른쪽 면도 바로 읽히게 뒤집는다. s: 그림의 다른 자리에 옮겨 둔 색

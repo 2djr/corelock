@@ -1,7 +1,7 @@
 // 신화와 전설의 마무리에 나오는 진짜 입체. 모양은 tools/sculpt.py가 코드로 빚은 forms.js와 아래의 틀(mold)이 만들고, 뼈로 움직인다.
 // 한 주인공은 한 번에 그려지고 스스로를 가리며(깊이), 모든 방향에서 볼 수 있다. 좌표는 x 앞, y 위, z 옆. 판이 시작되기 전에 다 만들어 둔다
 window.fin3d = THREE => {
-  const P2 = Math.PI / 2, un = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer), TAU = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, sm = (x, a, b) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  const P2 = Math.PI / 2, un = (s, T) => { const t = atob(s), a = new Uint8Array(t.length); for (let i = 0; i < a.length; i++) a[i] = t.charCodeAt(i); return new T(a.buffer); }, TAU = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, sm = (x, a, b) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   const NZ = `float nz( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. * f ); vec4 n = vec4( 0., 1., 57., 58. ) + dot( i, vec3( 1., 57., 113. ) ), a = fract( sin( n ) * 43758.5 ), b = fract( sin( n + 113. ) * 43758.5 ); a = mix( a, b, f.z ); return mix( mix( a.x, a.y, f.x ), mix( a.z, a.w, f.x ), f.y ); }`;
   const BONE = `precision highp sampler2D; uniform sampler2D B; vec4 row( float r, int i ) { return texelFetch( B, ivec2( i, int( r + .5 ) ), 0 ); }`;
   const FLOOR = `uniform float fy; vec4 onFloor( vec4 w ) { vec3 c = cameraPosition; float y = 2. * fy - w.y, t = ( c.y - fy ) / max( 1., c.y - y ); return vec4( c + ( vec3( w.x, y, w.z ) - c ) * t, 1. ); }`; // 바닥 아래로 뒤집은 점을 눈에서 본 자리의 바닥에 붙인다

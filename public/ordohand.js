@@ -5,7 +5,7 @@
 RELIEF.ordohand = { apex: 1, edge: 1, pivot: 1, w: 1, h: 1, hi: [], lo: [] };
 // 총과 마무리(ordohandfin.js)가 함께 쓰는 몸: 구운 모양 풀기, 손가락 뼈
 window.ordohandBody = THREE => {
-  const raw = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
+  const raw = (s, T) => { const t = atob(s), a = new Uint8Array(t.length); for (let i = 0; i < a.length; i++) a[i] = t.charCodeAt(i); return new T(a.buffer); };
   const build = lo => { const out = []; for (const [m, [n, p, o, r, w, f]] of Object.entries(window.ordohandMesh[lo ? 'lo' : 'hi'])) { const P = raw(p, Int16Array), O = raw(o, Int8Array), R = raw(r, Uint8Array), W = raw(w, Uint16Array), g = new THREE.BufferGeometry(), A = { position: new Float32Array(n * 3), normal: new Float32Array(n * 3), color: new Float32Array(n * 3).fill(1), fe: new Float32Array(n * 4), pv: new Float32Array(n * 4), uv: new Float32Array(n * 2) };
     for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) { A.position[i * 3 + j] = P[i * 3 + j] / 4600 - (j === 2 ? 3 : 0); A.fe[i * 4 + j] = R[i * 3 + j] / 255; } let x = O[i * 2] / 127, y = O[i * 2 + 1] / 127; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) [x, y] = [(1 - Math.abs(y)) * (x < 0 ? -1 : 1), (1 - Math.abs(x)) * (y < 0 ? -1 : 1)]; const l = Math.hypot(x, y, z); A.normal.set([x / l, y / l, z / l], i * 3); A.pv[i * 4] = W[i] / 1000; }
     for (const k in A) g.setAttribute(k, new THREE.BufferAttribute(A[k], A[k].length / n)); g.setIndex(new THREE.BufferAttribute(raw(f, Uint16Array), 1)); g.userData.uv = 1; out.push([+m, g]); } return out; };

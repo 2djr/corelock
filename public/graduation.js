@@ -6,7 +6,7 @@ window.graduation = (THREE, H, U) => {
   const { TAU, P2, cl, sm, hump, back, mix, after } = U, V3 = (...a) => new THREE.Vector3(...a);
   let K = 0; // 이 스킨의 번호: gun이 받은 것을 extra가 쓴다
   // ---- 떠낸 자료: 그림의 점(px, py)을 총의 자리로. 그림 92칸이 총의 한 칸이고, 총구 px 43이 z -9.1, 손잡이가 z .2에 온다 ----
-  const G = window.graduationMesh, Z = px => (px - 882) / 92, Y = py => (225 - py) / 92, un = (s, A) => new A(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer), uvAt = (r, px, py) => { const [x, y, k, ox, oy] = G.R[r]; return [(ox + (px - x) * k) * G.uv[0], 1 - (oy + (py - y) * k) * G.uv[1]]; };
+  const G = window.graduationMesh, Z = px => (px - 882) / 92, Y = py => (225 - py) / 92, un = (s, A) => { const t = atob(s), a = new Uint8Array(t.length); for (let i = 0; i < a.length; i++) a[i] = t.charCodeAt(i); return new A(a.buffer); }, uvAt = (r, px, py) => { const [x, y, k, ox, oy] = G.R[r]; return [(ox + (px - x) * k) * G.uv[0], 1 - (oy + (py - y) * k) * G.uv[1]]; };
   const TOP = un(G.top, Uint16Array), BOT = un(G.bot, Uint16Array), FOLD = un(G.fold, Int8Array), WIN = { z: Z(742.5), y: Y(209), w: .37, h: .84, x: .4 };
   // 커튼: 앞뒤 i, 위아래 j의 [x, y, z]. side -1이 그림에 보이는 왼쪽 면
   const curtain = (i, j, side) => { const s = i / (G.ns - 1), ph = (j / (G.nv - 1) - .5) * Math.PI, px = mix(G.x0, G.x1, s), t = TOP[i] / 16, b = BOT[i] / 16, v = .5 + .5 * Math.sin(ph) * .55 + .45 * ph / Math.PI, c = Math.max(0, Math.cos(ph)), hh = (b - t) / 184, tail = sm(px, 830, 1250), T = mix(Math.min(.5, hh * .8), .4, tail) * mix(1, .62, hump(px, 640, 700, 800, 860)), f = FOLD[i * G.nv + j] / 127 * .12;
