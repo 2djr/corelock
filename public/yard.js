@@ -52,11 +52,12 @@ window.yard = (THREE, { sky, paint, grad, pile, emit }) => {
     } } const bits = add(p.done()); bits.raycast = () => {}; bits.renderOrder = 16;
     return { two, rift, bits, k: null, X: new THREE.Vector3(), Y: new THREE.Vector3(), Z: new THREE.Vector3(), o: new THREE.Object3D() };
   }
-  function drift(w, M, { now, cam, rd, hide }) {
-    const to = near(rd), dt = Math.min(.1, (now - (w.at || now)) / 1000); w.at = now; w.k = w.k == null || to < w.k ? to : w.k + (to - w.k) * (1 - Math.exp(-dt * 1.1)); const a = wide(w.k) + Math.sin(now / 5200) * .004, el = .5 - .06 * w.k, D = 1300, R = D * Math.tan(a) / .9;
+  function drift(w, M, { now, cam, rd, hide, up = 0, wait = 0 }) { // up, wait = 중력 역전이 온 정도와 다가오는 정도: 두 세계가 서로에게 훅 다가왔다가 물러난다
+   
+    const to = near(rd), dt = Math.min(.1, (now - (w.at || now)) / 1000); w.at = now; w.k = w.k == null || to < w.k ? to : w.k + (to - w.k) * (1 - Math.exp(-dt * 1.1)); w.g = (w.g || 0) + (up + wait * .4 - (w.g || 0)) * (1 - Math.exp(-dt * 2.4)); const a = Math.min(1.24, wide(w.k) + w.g * .15) + Math.sin(now / 5200) * .004, el = .5 - .06 * w.k, D = 1300, R = D * Math.tan(a) / .9;
     w.two.forEach((q, i) => { const o = i ? 1 : -1; q.visible = !hide; w.Z.set(-o * Math.cos(el), -Math.sin(el), 0); w.X.set(-Math.sin(el), o * Math.cos(el), 0); w.Y.crossVectors(w.Z, w.X); q.matrix.makeBasis(w.X, w.Y, w.Z).scale(w.Y.set(R, R, 1)).setPosition(cam.position.x - w.Z.x * D, cam.position.y - w.Z.y * D, cam.position.z); q.matrixWorldNeedsUpdate = true; });
-    w.rift.visible = !hide; const b = 900 + 1300 * w.k + 26 * Math.sin(now / 700); [[-3200, 0], [M.H + 3200, Math.PI]].forEach(([z, r], i) => { w.o.position.set(M.W / 2, -80, z); w.o.rotation.y = r; w.o.scale.set(r ? -b : b, 1, 1); w.o.updateMatrix(); w.rift.setMatrixAt(i, w.o.matrix); }); w.rift.instanceMatrix.needsUpdate = true; w.rift.material.opacity = .82 + .1 * Math.sin(now / 460);
-    w.bits.position.y = 70 * w.k + 7 * Math.sin(now / 1900);
+    w.rift.visible = !hide; const b = 900 + 1300 * w.k + 1500 * w.g + 26 * Math.sin(now / 700); [[-3200, 0], [M.H + 3200, Math.PI]].forEach(([z, r], i) => { w.o.position.set(M.W / 2, -80, z); w.o.rotation.y = r; w.o.scale.set(r ? -b : b, 1, 1); w.o.updateMatrix(); w.rift.setMatrixAt(i, w.o.matrix); }); w.rift.instanceMatrix.needsUpdate = true; w.rift.material.opacity = .82 + .1 * Math.sin(now / 460);
+    w.bits.position.y = 70 * w.k + 60 * w.g + 7 * Math.sin(now / 1900);
   }
 
   // ---- 큰 공, 박 ----
@@ -98,8 +99,10 @@ window.yard = (THREE, { sky, paint, grad, pile, emit }) => {
     st.shut = M.gourd.map(() => add(gourd(0))); st.open = M.gourd.map(() => add(gourd(1))); M.gourd.forEach(([x, z], i) => { for (const m of [st.shut[i], st.open[i]]) { m.position.set(x, GH, z); m.userData.turn = Math.abs(x - mid) < 9 ? 0 : P2; quiet(m); } st.open[i].visible = false; }); // 통로에서는 두 색이 함께 보이게 돌려 단다
     st.worlds = worlds(M, M.H, add); return st;
   }
-  function frame(st, { now, ball, gd, lean, cam, rd, hide }) { // ball = { x, y }, gd = 박마다 남은 발
-    const { M } = st; drift(st.worlds, M, { now, cam, rd, hide }); st.ball.position.set(ball.x, R + (ball.u ? Math.abs(Math.sin(ball.u * Math.PI * 2)) * 3 : 0), ball.y); st.dark.position.set(ball.x, .9, ball.y); st.ball.rotation.z = -(ball.x - M.ball[1][0]) / R;
+  function frame(st, { now, ball, gd, lean, cam, rd, hide, up, wait }) { // ball = { x, y }, gd = 박마다 남은 발
+    const { M } = st; drift(st.worlds, M, { now, cam, rd, hide, up, wait });
+    if (up + wait && now - (st.rise || 0) > (lean ? 90 : 45)) { st.rise = now; const a = Math.random() * TAU, r = 60 + 420 * Math.random(), x = cam.position.x + Math.cos(a) * r, y = cam.position.z + Math.sin(a) * r; emit('rock', up ? 2 : 1, { x, y, h: 3, r: 30, up: [26, 80], v: 8, life: [1.3, 2.2], s: [2.6, 2], c: [x < M.W / 2 ? '#e8a05c' : '#5fc3c9', '#cbb08a'], spin: 4, w: 1 }); } // 모래알이 하늘로 끌려 올라간다
+    st.ball.position.set(ball.x, R + (ball.u ? Math.abs(Math.sin(ball.u * Math.PI * 2)) * 3 : 0) + up * (128 + 5 * Math.sin(now / 610)), ball.y); st.dark.position.set(ball.x, .9, ball.y); st.ball.rotation.z = -(ball.x - M.ball[1][0]) / R;
     if (ball.u && now - (st.dust || 0) > (lean ? 120 : 60)) { st.dust = now; emit('puff', lean ? 1 : 2, { x: ball.x, y: ball.y, h: 5, r: 26, up: [8, 26], v: 30, life: [.5, .9], s: [9, 24], c: ['#d9bd92', '#c7a678'], a: .4, dr: 2 }); }
     if (now - (st.fly || 0) > (lean ? 110 : 55)) { st.fly = now; M.gourd.forEach(([x, y], i) => { if (st.seen[i] || now - st.at[i] > 6800) return; for (const c of [OR, TL]) { const a = Math.random() * TAU, r = 100 * Math.sqrt(Math.random()); emit('shard', lean ? 1 : 2, { x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, h: 40 + Math.sqrt(Math.max(0, 108 * 108 - r * r)) * .75, r: 14, up: [-26, 6], v: 26, life: [1, 1.7], s: [4.4, 3.8], c: [c, c, LIME], g: 14, spin: 7, w: 1 }); } }); } // 색종이 연막 위로 두 반의 색을 똑같이 날린다
     M.gourd.forEach((g, i) => { const n = gd[i] ?? 3; if (n !== st.seen[i]) { if (n < st.seen[i]) st.at[i] = now; st.seen[i] = n; } const t = (now - st.at[i]) / 1000, w = .05 * Math.sin(now / 900 + i * 2) + (t < 1.6 ? .5 * Math.exp(-t * 2.6) * Math.sin(t * 14) : 0); st.shut[i].visible = n > 0; st.open[i].visible = !n; for (const m of [st.shut[i], st.open[i]]) m.rotation.set(w, m.userData.turn, w * .4); });
