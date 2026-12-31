@@ -66,14 +66,63 @@ window.hero8 = (THREE, H) => {
       const M = q.L > 2 ? [[-5.35, 1.04], [-4.2, 1.25]] : [[-4.05, 1]]; M.forEach(([z, s], i) => q.dev(null, [0, .86, z], (o, t, st) => down(o, t, st, i), 1, () => { q.put('mast', 0, .86, z, s); if (i === M.length - 1) q.put('flag', 0, .86 + 1.55 * s, z, s); }));
       if (q.L > 2) q.dev('stay', [0, .86, -4.2], (o, t, st) => { const k = Math.max(st.ads, 1 - sm(st.eq, .6, .9)); o.visible = k < .5; o.scale.y *= 1 - k; });
     },
+    pitstop(q) { // 포뮬러 경주차: 쏘면 바퀴가 돌고 용수철이 눌리고 뒷날개가 열린다. 장전하면 바퀴를 빼서 갈아 끼운다
+      const c = q.big ? [0, .1, -2.08] : q.at, pit = st => st.rl > 0 ? hump(st.rl, .1, .26, .52, .66) : 0, go = st => hump(st.sec, 2.1, 2.5, 3.3, 4.3);
+      q.dev('wheel', c, (o, t, st) => { o.rotation.x = -(st.turn * 1.5 + 2.4 * st.shots - 2.4 * after(st.since, 5) + 26 * sm(st.sec, 1.9, 4.4) + 3 * (1 - st.eq) ** 2 + TAU * 2 * sm(st.kill, 0, 1.2) + 30 * sm(st.rl, .1, .3) - 30 * sm(st.rl, .5, .68)); const p = Math.max(pit(st), 1.3 * hump(st.sec, .7, .95, 1.4, 1.62)); o.scale.x *= 1 + (q.big ? .85 : .3) * p; o.position.y += .012 * go(st) * Math.sin(t * 60); }, q.k);
+      q.dev('caliper', c, (o, t, st) => { const p = 1 - .12 * after(st.since, 16); o.scale.y *= p; o.scale.z *= p; }, q.k);
+      if (q.fore) { const l = q.L * .48, a = Math.atan2(.28, l); q.dev('coil', [0, -.3, -3 - q.L * .54], (o, t, st) => { o.rotation.x = a; o.scale.z *= 1 - .3 * after(st.since, 9) * (1 + .4 * Math.cos(st.since * 40)) - .14 * go(st) * (.5 + .5 * Math.sin(t * 9)) - .2 * (1 - st.eq); }, [1, 1, Math.hypot(l, .28) / .96]); }
+      if (q.big) { const k = q.w === 'smg' ? .62 : 1, z = .62 + 1.72 * k, low = st => Math.max(st.ads, 1 - sm(st.eq, .5, .85)); q.dev('wing', [0, .84, z], (o, t, st) => { o.position.y -= .6 * low(st); }, [1, 1, k]); q.dev('flap', [0, 1.06, z + .12 * k], (o, t, st) => { o.position.y -= .6 * low(st); o.rotation.x = .35 - 1.1 * Math.max(after(Math.max(0, st.since - .12), 4), go(st), hump(st.kill, 0, .15, .8, 1.3)); }, [1, 1, k]); }
+    },
+    snowglobe(q) { // 유리창 속 산골: 빨간 케이블카가 줄을 타고, 개머리판의 큰 바퀴가 그 줄을 감는다
+      const run = (t, st) => .5 - .36 * Math.cos(t * .32 + st.turn * .2 + 6.283 * sm(st.sec, 1.2, 4.3) + 3.2 * sm(st.kill, 0, 1.4)), sway = (t, st) => .05 * Math.sin(t * 1.3) + .5 * after(st.since, 3) * Math.sin(st.since * 10) + .55 * after(st.sec - .4, 1.3) * Math.sin((st.sec - .4) * 9) * (st.sec > .4 ? 1 : 0), reel = (t, st) => 9 * run(t, st) + .5 * after(st.since, 8) - 9 * (1 - st.eq) ** 2;
+      const rope = (a, b, c, d, s, sag = 1) => q.dev('cab', [0, d, a], (o, t, st) => { const u = run(t, st), h = d - c; o.position.z += (b - a) * u; o.position.y -= h * (.2 + (.42 * u - .46 * u * u) * sag); o.rotation.x = sway(t, st); }, s);
+      if (q.big) {
+        if (!q.fore) q.put('foreT', 0, 0, -3); const a = -3 - q.L + (q.fore ? .8 : .16); rope(a + .1, -1.6, -.45, .7, 1); (q.panes ||= []).push({ kind: 1, z: [a, -1.53], y: [-.45, .7], x: .425, r: .4, hot: [a + (-1.53 - a) * .84, -.02, .5] });
+        const k = q.w === 'smg' ? .62 : 1, Z = z => .62 + (z - .62) * k; q.dev('bull', [0, .14, Z(2.24)], (o, t, st) => { o.rotation.x = reel(t, st); }, [1, k < 1 ? .78 : 1, k < 1 ? .78 : 1]); q.dev('pul', [0, -.16, Z(1.62)], (o, t, st) => { o.rotation.x = -reel(t, st) * 2.7; }, [1, k < 1 ? .8 : 1, k < 1 ? .8 : 1]);
+      } else if (!q.knife) { const m = q.w === 'magnum', [a, b, c, d] = m ? [-5.8, -2.45, -.25, .46] : [-3.54, -.89, .06, .49]; rope(a + .15, b - .15, c, d, [.92, .56, .56], .8); (q.panes ||= []).push({ kind: 1, z: [a, b], y: [c, d], x: m ? .3 : .4, r: .18, hot: [b, .2, .01], mover: q.mover }); }
+      else q.dev('bull', [0, .0, -.98], (o, t, st) => { o.rotation.x = reel(t, st); }, [.62, .5, .5]);
+    },
+    jackpot(q) { // 산호초 핀볼판: 쏠 때마다 튕기개가 번갈아 쇠구슬을 쳐 올리고, 총구의 손잡이가 당겨진다
+      if (q.fore || q.w === 'burst') { const s = q.fore ? q.mz : .88; q.dev('plug', [0, q.fore ? .13 : .28, q.end], (o, t, st) => { o.position.z += s * (.34 * after(st.since, 11) + .4 * hump(st.sec, .5, 1.5, 1.62, 1.7) + .3 * (1 - st.eq) + (st.rl > 0 ? .3 * hump(st.rl, .3, .6, .68, .72) : 0)); }, s); }
+      if (q.knife) return; if (q.big && !q.fore) q.put('foreT', 0, 0, -3); const m = q.w === 'magnum', [a, b, c, d, x] = q.big ? [-3 - q.L + (q.fore ? .78 : .16), -.56, -.42, .74, .3] : m ? [-5.85, -2.35, -.26, .46, .2] : [-3.56, -.74, .06, .49, .28], w = b - a, h = d - c, f = Math.min(1.05, w * .165) * (q.big ? 1 : .8), F = [f, f], s = q.big ? .95 : m ? .7 : .85, z0 = a + w * (q.big ? .34 : .36), z1 = a + w * (q.big ? .34 : .36) + f * 1.72, y = c + h * (q.big ? .17 : .2);
+      const flip = (e, i) => (o, t, st) => { const hit = st.shots % 2 === i ? 1 : 0, u = Math.max(hit * hump(st.since, 0, .04, .1, .26), (st.sec > 1.5 ? 1 : 0) * Math.max(0, Math.sin(st.sec * 9 + i * 3.14)) ** 6 * hump(st.sec, 1.6, 1.8, 4, 4.3), hump(st.kill, i * .12, .06 + i * .12, .2 + i * .12, .4 + i * .12), hump(st.eq, .5 + i * .15, .6 + i * .15, .7 + i * .15, .95)); o.rotation.x = e * (.34 - .86 * u); };
+      q.dev('flipA', [0, y, z0], flip(1, 0), [s, ...F]); q.dev('flipB', [0, y, z1], flip(-1, 1), [s, ...F]);
+      const zm = (z0 + z1) / 2, r = q.big ? 1 : .55, up = h * .52; q.dev('orb', [0, y + .16 * r, zm], (o, t, st) => { // 구슬: 튕기개 사이를 구르다 맞으면 솟았다가 떨어진다
+        const e = st.shots % 2 ? 1 : -1, T = Math.min(1, st.since / .5), v = 4 * T * (1 - T), S = st.sec, I = sm(S, .5, 1.45), J = sm(S, 1.68, 1.95), P = S > 1.68 && S < 4.4 ? Math.abs(Math.sin((S - 1.68) * 4.6)) * (1 - sm(S, 3.8, 4.4)) : 0; let z = .13 * f * Math.sin(t * 1.1) * (1 - v), y1 = up * v * .95; z += e * v * w * .16;
+        z += (a + .26 * r - zm) * I * (1 - J) + P * w * .3 * Math.sin((S - 1.68) * 3.1); y1 += P * up; if (st.kill < 1.4) { const K = st.kill / 1.4; y1 += up * Math.abs(Math.sin(K * 9.4)) * (1 - K); z += w * .22 * Math.sin(K * 12.6) * (1 - K); } o.position.z += z; o.position.y += Math.min(up, y1); o.rotation.x = -z * 7; }, [s, r, r]);
+      (q.panes ||= []).push({ kind: 2, z: [a, b], y: [c, d], x: q.big ? .425 : m ? .3 : .4, r: q.big ? .4 : .18, hot: q.big ? [a + w * (q.L > 2 ? .62 : q.L ? .56 : .6), c + h * .6, w * .22] : [a + w * .52, c + h * .55, .8], mover: q.mover }); if (q.big) { const k = q.w === 'smg' ? .62 : 1; q.panes.push({ kind: 3, z: [.62 + 1.12 * k, .62 + 2 * k], y: [-.4, .52], x: .3, r: .02, hot: [0, 0, .01] }); }
+    },
   };
-  const LOOK = { gear: { bar: ['#9a7440', .55, .9], trim: ['#d2a657', .6, 1] }, ice: { bar: ['#3d4e62', .4, .5], trim: ['#5d7f9c', .5, .8] }, lava: { bar: ['#3a3331', .35, .5], trim: ['#9a4a22', .5, .8] }, eaves: { bar: ['#6b3826', .3, .2], trim: ['#c29a4c', .55, .95] }, celadon: { bar: ['#aab2b2', .55, .9], trim: ['#d0d6d6', .6, 1] }, shroom: { bar: ['#43304c', .35, .2], trim: ['#6fe0bb', .3, 0] }, rocket: { bar: ['#4a4e54', .45, .8], trim: ['#e0672a', .35, .1] }, pirate: { bar: ['#5d4a38', .45, .85], trim: ['#a98646', .5, .95] } };
+  // 유리: 비스듬히 볼수록 밝은 겉면과 흐르는 빛줄기, 안쪽 깊이에서 날리는 것(1 눈, 2 물빛과 물방울, 3 관 속 물방울). 한 장으로 끝낸다
+  const paneMats = {}, paneMat = kind => paneMats[kind] ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, defines: { KIND: kind }, uniforms: { time: H.skinTime, stir: { value: 0 }, flash: { value: 0 }, box: { value: new THREE.Vector4() }, round: { value: 0 }, hot: { value: new THREE.Vector3() } },
+    vertexShader: 'varying vec3 p, v; void main() { p = position; v = position - ( inverse( modelViewMatrix ) * vec4( 0., 0., 0., 1. ) ).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }',
+    fragmentShader: `varying vec3 p, v; uniform float time, stir, flash, round; uniform vec4 box; uniform vec3 hot; float h1( vec2 c ) { return fract( sin( dot( c, vec2( 127.1, 311.7 ) ) ) * 43758.55 ); }
+      float fly( vec2 q, float n, float k, float s ) { q *= n; q.y += time * k * n; q.x += ( .3 + stir * 1.6 ) * sin( time * ( .8 + stir * 2. ) + q.y * .7 ) ; vec2 c = floor( q ); float r = h1( c ); vec2 o = fract( q ) - .5 - .32 * vec2( cos( r * 40. ), sin( r * 70. ) ); return smoothstep( s, s * .35, length( o ) ) * step( 1. - r, .55 + stir ); }
+      void main() { vec2 q = p.zy, m = ( box.xy + box.zw ) * .5, d = abs( q - m ) - ( box.zw - box.xy ) * .5 + round; float e = length( max( d, 0. ) ) + min( max( d.x, d.y ), 0. ) - round; if ( e > 0. ) discard;
+        vec3 n = normalize( v ); float f = pow( 1. - abs( n.x ), 3. ), b = q.y * .9 + q.x * .45 + n.z * 2.4 + n.y * 1.2; vec2 in1 = q + v.zy / max( abs( v.x ), .4 ) * .1, in2 = q + v.zy / max( abs( v.x ), .4 ) * .26; vec3 c = vec3( 0. );
+        #if KIND < 3
+        float s = smoothstep( .12, .0, abs( fract( b * .32 ) - .5 ) - .06 ) * .6 + smoothstep( .03, .0, abs( fract( b * .32 ) - .72 ) - .01 ); c += vec3( .75, .88, 1. ) * ( .3 * f + .1 * s + .12 * smoothstep( -.09, 0., e ) );
+        #endif
+        #if KIND == 1
+        c += vec3( .95, .97, 1. ) * ( fly( in1, 5., .16 + stir * .5, .17 ) * .9 + fly( in2 + 3., 8., .1 + stir * .35, .17 ) * .6 ) * ( .65 + stir ) + vec3( .8, .88, 1. ) * stir * .16; c += vec3( 1., .6, .2 ) * exp( - dot( q - hot.xy, q - hot.xy ) / ( hot.z * hot.z ) * 4. ) * ( .1 + .5 * flash );
+        #elif KIND == 2
+        float w = sin( in2.x * 9. + time * 1.1 + 2. * sin( in2.y * 7. - time ) ) * sin( in2.y * 11. - time * 1.4 + 2. * sin( in2.x * 5. + time * .6 ) ); c += vec3( .2, .75, .65 ) * smoothstep( .55, 1., w ) * .16 + vec3( .7, 1., .95 ) * fly( in1, 4.5, -.22 - stir * .5, .13 ) * .4; c += mix( vec3( .3, 1., .75 ), vec3( 1., .6, .25 ), .5 + .5 * sin( q.x * 5. + time * 14. ) ) * exp( - dot( q - hot.xy, q - hot.xy ) / ( hot.z * hot.z ) * 2. ) * flash * .7;
+        #else
+        c += vec3( .8, 1., .95 ) * ( fly( q, 11., -.55 - stir, .24 ) + fly( q + 5., 17., -.4 - stir, .24 ) ) * .5 + vec3( .2, .8, .6 ) * flash * .25;
+        #endif
+        gl_FragColor = vec4( c, 1. ); }` });
+  function pane({ kind, z: [a, b], y: [c, d], x, r, hot, mover }, wide) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 1].flatMap(s => [s * x * wide, c, a, s * x * wide, d, a, s * x * wide, d, b, s * x * wide, c, b]), 3)); g.setIndex([0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7]);
+    const mat = paneMat(kind), m = new THREE.Mesh(g, mat), u = mat.uniforms, now = [0, 0]; m.renderOrder = 2; m.onBeforeRender = () => { u.stir.value = now[0]; u.flash.value = now[1]; u.box.value.set(a, c, b, d); u.round.value = r; u.hot.value.set(...hot); mat.uniformsNeedUpdate = true; };
+    m.userData = { base: new THREE.Vector3(), thin: 1, anim: (o, t, st) => { if (mover) { mover(o, t, st); o.scale.set(1, 1, 1); } now[0] = Math.max(.7 * after(st.since, 2.4), hump(st.sec, .4, .9, 2.6, 4.6), hump(st.kill, 0, .2, .8, 2), .8 * (1 - st.eq)); now[1] = Math.max(after(st.since, 7), hump(st.sec, 1.6, 2, 3.8, 4.6) * (.6 + .4 * Math.sin(t * 12)), hump(st.kill, 0, .1, .9, 1.6)); } }; return m;
+  }
+  const LOOK = { pitstop: { bar: ['#4a4d52', .5, .9], trim: ['#e8641a', .5, .1] }, snowglobe: { bar: ['#8f9499', .5, .9], trim: ['#c79a54', .55, .95] }, jackpot: { bar: ['#8a7146', .5, .95], trim: ['#e0b46a', .6, 1] }, gear: { bar: ['#9a7440', .55, .9], trim: ['#d2a657', .6, 1] }, ice: { bar: ['#3d4e62', .4, .5], trim: ['#5d7f9c', .5, .8] }, lava: { bar: ['#3a3331', .35, .5], trim: ['#9a4a22', .5, .8] }, eaves: { bar: ['#6b3826', .3, .2], trim: ['#c29a4c', .55, .95] }, celadon: { bar: ['#aab2b2', .55, .9], trim: ['#d0d6d6', .6, 1] }, shroom: { bar: ['#43304c', .35, .2], trim: ['#6fe0bb', .3, 0] }, rocket: { bar: ['#4a4e54', .45, .8], trim: ['#e0672a', .35, .1] }, pirate: { bar: ['#5d4a38', .45, .85], trim: ['#a98646', .5, .95] } };
   function gun(w, R, k, detail, { g, part, tube, moving, end, grip }, deco) {
     const lo = detail < 2, skin = [skin2(k), H.castSkin(k)], C = LOOK[deco], bar = pm(...C.bar), trim = pm(...C.trim), dark = pm('#17191d', .3, .5);
     const put = (n, x = 0, y = 0, z = 0, s = 1, rx = 0) => mod(R, n, lo).map((geo, i) => { const o = part(geo, skin[i], x, y, z); Array.isArray(s) ? o.scale.set(...s) : o.scale.setScalar(s); o.rotation.x = rx; return o; });
     const has = n => R.hi.some(p => p.n === n), lathe = (rows, m, y = .13) => part(new THREE.LatheGeometry(rows.map(([z, r]) => new THREE.Vector2(r, z)).reverse(), detail > 1 ? 28 : detail ? 14 : 8).rotateX(P2), m, 0, y, 0);
     const barrel = (a, b, r, y) => lathe([[a, 0], [a, r], [b, r], [b, 0]].map(([z, q]) => [z, q]), bar, y);
-    const both = f => [1, -1].forEach(f), kit = { w, R, both, knife: w === 'knife', rim: (p, s) => both(e => { const o = part(new THREE.TorusGeometry(.3, .045, 6, 24).rotateY(P2), trim, e * .33, p[1], p[2]); o.userData.still = 1; }), part, put, has, moving, detail, lo, bar, trim, dark, k: 1, big: 0, fore: 0, L: 0, dx: 0, lathe, mover: null,
+    const both = f => [1, -1].forEach(f), kit = { w, R, both, knife: w === 'knife', rim: (p, s) => both(e => { const o = part(new THREE.TorusGeometry(.3, .045, 6, 24).rotateY(P2), trim, e * .33, p[1], p[2]); o.userData.still = 1; }), part, put, has, moving, detail, lo, bar, trim, dark, end, k: 1, big: 0, fore: 0, L: 0, dx: 0, lathe, mover: null,
       dev: (n, p, f, s = 1, more = 0) => moving(kit.mover ? (o, t, st) => { kit.mover(o, t, st); f(o, t, st); } : f, p, () => { if (n) put(n, ...p, s); more && more(p, s); }) };
     if (w === 'knife') { put('knife'); g.userData.at = (X, Y, e) => [e * .2, .05, (X - 600) / 170]; if (detail) { kit.at = C.knife || [0, .02, .1]; kit.k = [.5, .3, .3]; MORE[deco](kit); } return; }
     if (!grip) { // 권총: 개머리판 없이 손잡이 속에 탄창이 든다
@@ -85,7 +134,7 @@ window.hero8 = (THREE, H) => {
         moving('mag', [0, -2.2, .2], () => { put('pmag', 0, long ? -.52 : 0, long ? .13 : 0); if (long) { const o = part(new THREE.BoxGeometry(.44, .6, .84), bar, 0, -2.55, .42); o.rotation.x = -.22; } });
         kit.at = C.pist || [0, .28, -1.6]; kit.mover = (o, t, st) => H.PARTS.slide(o, t, st);
       }
-      if (detail) { kit.k = [.85, .5, .5]; MORE[deco](kit); } return;
+      if (detail) { kit.k = [.85, .5, .5]; MORE[deco](kit); g.userData.panes = kit.panes; } return;
     }
     const [fore, L, r, mz, ms] = LONG[w], front = -3 - L, scoped = w === 'sniper' || w === 'dmr';
     g.userData.at = (X, Y, e) => [e * .42, .13 + (150 - Y) / 83, (X - 700) / 83];
@@ -100,7 +149,7 @@ window.hero8 = (THREE, H) => {
     if (scoped) put('scope'); else for (const e of [-1, 1]) put('ears', .27 * e, 0, -.5); if (!detail) return;
     if (!scoped) { const o = part(new THREE.TorusGeometry(.2, .035, 6, 24), trim, 0, 1.36, -.5); o.scale.y = 1.05; }
     if (w !== 'shotgun') moving('bolt', [.4, .5, -.55], () => { const s = w === 'sniper' ? 1.5 : 1, o = part(new THREE.CylinderGeometry(.06 * s, .06 * s, .42 * s, 10), bar, .42 + .1 * s, .6, -.12); o.rotation.z = P2; part(new THREE.SphereGeometry(.11 * s, 12, 8), trim, .54 + .28 * s, .6, -.12); });
-    Object.assign(kit, { big: 1, fore: fore ? 1 : 0, L, scoped, front, at: [0, .1, -2.08] }); MORE[deco](kit);
+    Object.assign(kit, { big: 1, mz, fore: fore ? 1 : 0, L, scoped, front, at: [0, .1, -2.08] }); MORE[deco](kit); g.userData.panes = kit.panes;
   }
-  return { gun, MORE, own: 0 };
+  return { gun, pane, MORE, own: 0 };
 };

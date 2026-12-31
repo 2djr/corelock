@@ -59,6 +59,7 @@ const CAST = { // mag: 그림에 탄창이 없는 총의 탄창 자리에 다는
   kickflip: { gold: '#c7ccd4', flush: 1, wrap: [560, 108, 724, 144], parts: [], kn: [[655, -2.6], [735, -1.1], [915, 1.15]], more: t => S16.MORE.kickflip(t) },
   medusa: { gold: '#6d5732', own: 1 },
   ironeater: { gold: '#8a7a68', own: 1 },
+  pitstop: { gold: '#ff7a2a', own: 1 }, snowglobe: { gold: '#d2a35e', own: 1 }, jackpot: { gold: '#e3b25c', own: 1 },
   nightexpress: { gold: '#c69a4c', own: 1 },
   redline: { gold: '#9da1a8', own: 1 },
   stitches: { gold: '#8a6a3e', own: 1 },
