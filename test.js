@@ -2731,7 +2731,7 @@ console.log('규칙 점검 통과');
   sv.on('exit', c => { assert(!c, '서버가 켜지지 않아 파일 점검을 못 함 (npm ci를 먼저)'); });
   sv.stdout.once('data', async () => {
     try {
-      const js = [...html.matchAll(/<script defer src="([^"$]+)"/g)].map(m => m[1]).concat([2, 3].flatMap(n => [`season${n}.js`, `season${n}.css`])), ls = d => fs.readdirSync(path.join(__dirname, 'public', d), { withFileTypes: true }).filter(f => f.isFile()).map(f => d + '/' + f.name), pics = [...ls('art'), ...ls('art/intro')];
+      const js = [...html.matchAll(/<(?:script defer src|link rel="later"[^>]* href)="([^"$]+)"/g)].map(m => m[1]).concat([2, 3].flatMap(n => [`season${n}.js`, `season${n}.css`])), ls = d => fs.readdirSync(path.join(__dirname, 'public', d), { withFileTypes: true }).filter(f => f.isFile()).map(f => d + '/' + f.name), pics = [...ls('art'), ...ls('art/intro')];
       assert(js.length >= 6);
       for (const f of [...js, ...pics]) assert(Buffer.from(await (await fetch(`http://localhost:${port}/${f}`)).arrayBuffer()).equals(fs.readFileSync(path.join(__dirname, 'public', f))), '서버가 안 내려 주는 파일: ' + f);
       for (const f of ['', 'rules.js', 'art/season-key.webp', js[0]]) { const a = await fetch(`http://localhost:${port}/${f}`), tag = a.headers.get('etag'); await a.arrayBuffer(); assert(tag && (await fetch(`http://localhost:${port}/${f}`, { headers: { 'if-none-match': 'W/' + tag } })).status === 304, '받은 파일을 또 보냄: /' + f); } // Render가 한 달에 보내 주는 양이 5GB

@@ -43,6 +43,16 @@ const sun = new THREE.DirectionalLight('#ffebc9', 3.5); sun.castShadow = true; s
 // 벽과 바닥의 무늬는 그림 파일 없이 여기서 그린다
 const TEX = {};
 const imageLoader=new THREE.TextureLoader();
+// 큰 그림의 압축을 푸는 일은 다른 줄(createImageBitmap)에 맡겨 화면이 멈추지 않게 한다. 그래픽 카드에 올린 뒤에는 원래 그림으로 돌려놓는다(블록 세상이 다시 읽고, 화면을 잃었다 되찾을 때 다시 올린다)
+imageLoader.load=imageLoader.load; // 맵 바탕 그림은 캔버스에도 그리니 원래 방식으로 받는다
+if(window.createImageBitmap)THREE.TextureLoader.prototype.load=function(url,ok,_,bad){
+  const t=new THREE.Texture(),img=new Image();img.onerror=()=>bad?.();
+  img.onload=async()=>{
+    try{const m=await createImageBitmap(await(await fetch(url,{cache:'force-cache'})).blob(),{imageOrientation:t.flipY?'flipY':'none',premultiplyAlpha:'none',colorSpaceConversion:'none'});t.image=m;t.onUpdate=()=>{t.onUpdate=null;t.image=img;m.close();};}catch{t.image=img;}
+    t.needsUpdate=true;ok?.(t);
+  };
+  img.src=url;return t;
+};
 const [atlas,skyArt]=await Promise.all(['art/7.webp','art/8.webp'].map(url=>imageLoader.loadAsync(url).catch(()=>null)));
 if(skyArt){
   skyArt.colorSpace=THREE.SRGBColorSpace;skyArt.wrapS=THREE.MirroredRepeatWrapping;
