@@ -55,6 +55,7 @@ function paintStrip(o, CW, CH) { // 화면 아래의 체력, 스킬, 탄약: 뛰
         const ult=k==='X',total=ult?ULT:o.mon?1:3,left=ult?o.u:o.mon?1:o.sk[i],delay=ult?0:o.cds[k],ready=ult?left>=ULT:delay<=0&&(left>0||own&&k==='E'&&!!held);
         const x=CW/2+(i-(list.length-1)/2)*cw, tint=ult?'#ffd48d':S5?'#f3e2c4':S4?'#b4ffdc':S3?'#dccbff':S2?'#f3e6f2':'#7cf8db';
         ctx.fillStyle=hued(ready?'#0e2430bd':'#08101ab0');ctx.fillRect(x-cw/2+3,sy,cw-6,72);
+        if(o.mix?.[i]){ctx.strokeStyle='#ffe45c';ctx.lineWidth=3;ctx.strokeRect(x-cw/2+4.5,sy+1.5,cw-9,69);} // 지금 쓰면 우리 편과 합체
         ctx.save();ctx.translate(x,sy+22);if(S2)ctx.scale(.86,1.16);ctx.rotate(Math.PI*.25);
         ctx.fillStyle=ready?tint:hued('#243441');ctx.fillRect(-12,-12,24,24);
         if(delay>0){ctx.fillStyle=hued('#86baba66');ctx.fillRect(-12,-12,24,24*Math.min(1,delay/(!o.mon&&a4(ab[k]) ? .5 : cd||1)));}
