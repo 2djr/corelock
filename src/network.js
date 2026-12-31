@@ -129,7 +129,7 @@ function apply(r) {
       else if (by && !['say', 'mark', 'door', 'tp', 'work', 'gtx'].includes(e.t)) { by.castT = now; castAt(by, now); } }
     if (e.t === 'bsx') { bossSeen(e.v, now); continue; } if (e.t === 'warn' && e.v[4] === 'rock') bsRocks.push({ x: e.v[0], y: e.v[1], end: now + e.v[3] * 1000 });
     if (e.t === 'gtx') { gtSeen(e.v, now); continue; }
-    if (e.t === 'mix') { mixSeen(e.v, now); continue; } // 스킬 합체
+    if (e.t === 'mix') { mixSeen(e.v, now); continue; } if (e.t === 'noon' || e.t === 'loop') { mixLate(e, now); continue; } // 스킬 합체
     if (e.t === 'kit') { kitSeen(e.v, now, e.c); continue; }
     if (['hung', 'thaw', 'owe', 'swp'].includes(e.t)) { zeroSeen(e, now); continue; }
     if (['lace', 'knock', 'seen'].includes(e.t)) { haruSeen(e, now); continue; }

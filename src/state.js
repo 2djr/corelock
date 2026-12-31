@@ -55,6 +55,7 @@ function rideTick(now) { // 매 장면 한 번: 열차의 자리와 소리
 }
 const barriers = () => ride.box ? barriers0().concat([ride.box]) : barriers0();
 const barriers0 = () => !extra.length && !S.br.length ? S.br : S.br.filter(b => !b[6]).concat(extra.filter(o => o.r).map(o => o.r)); // 미러의 가짜 벽(7번째 값)은 아무것도 막지 않는다
+const fogMine = o => o[7] && S.my?.t != null && o[5] === S.my.t; // 스킬 합체 '비치는 안개': 우리 편은 너머를 본다
 const hushed = (q, fl) => fl & FL.hsh && smokes().some(([x, y, r, , f]) => f == null && Math.hypot(q.x - x, q.y - y) < r); // 헤이즈의 연막 은신: 연막 안에서는 소리도 탐지도 없다
 const steady = () => me.aimT > 0 || me.slideT > 0 || me.braced; // 총알이 퍼지지 않는 상태
 const smokes = () => !extra.length ? S.sm : S.sm.concat(extra.filter(o => o.s).map(o => o.s));
@@ -101,11 +102,11 @@ function blocked(a, b, ub = 0, ua = 0) { // ub, ua: 눈높이보다 얼마나 �
   const dx = (b.x - a.x) / len, dy = (b.y - a.y) / len;
   if (M.boxes) { // 층이 있는 맵: 높이까지 따져서 가린다
     const p = [a.x, a.y, (a.z || 0) + EYE + ua], q = [b.x, b.y, (b.z ?? M.floor(b.x, b.y)) + EYE + ub];
-    return WALLS.some(r => rayRect(a.x, a.y, dx, dy, r) < len) || barriers().some(r => barCut(...p, q[0] - p[0], q[1] - p[1], q[2] - p[2], r) < 1) || !M.over(...p, ...q, BOXES) || smokes().some(o => smokeCut(M, o, p, q));
+    return WALLS.some(r => rayRect(a.x, a.y, dx, dy, r) < len) || barriers().some(r => barCut(...p, q[0] - p[0], q[1] - p[1], q[2] - p[2], r) < 1) || !M.over(...p, ...q, BOXES) || smokes().some(o => !fogMine(o) && smokeCut(M, o, p, q));
   }
   for (const r of solids()) if (rayRect(a.x, a.y, dx, dy, r) < len && !clearGlass(r, a)) return true;
   if (!M.over(a.x, a.y, (a.z || 0) + EYE + ua, b.x, b.y, (b.z ?? M.floor(b.x, b.y)) + EYE + ub)) return true; // 단이나 건물에 가림
-  for (const [sx, sy, sr] of smokes()) {
+  for (const o of smokes()) { if (fogMine(o)) continue; const [sx, sy, sr] = o;
     const t = Math.max(0, Math.min(len, (sx - a.x) * dx + (sy - a.y) * dy));
     if (Math.hypot(a.x + dx * t - sx, a.y + dy * t - sy) < sr) return true;
   }
