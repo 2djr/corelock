@@ -69,7 +69,7 @@ function photo(k, w, small, big) { // big: 오늘의 상점처럼 크게 보이�
   if (photos[key]) cv.getContext('2d').drawImage(photos[key], 0, 0); else photoJobs.push({ k, w, cv, key }); return cv;
 }
 function plainGun(w, k) { // 사진용: 움직이는 부품 없이 한 덩어리로 구운 총
-  const held = new THREE.Group(), gun = new THREE.Mesh(bakeParts(roughly(() => painted(gunModel(w, 50, k), k, castOf(k)))), handMat(k)); if (SKINS[k - 1].t > 1) gun.add(auraFor(gun, k));
+  const held = new THREE.Group(), gun = new THREE.Mesh(bakeHeld(k)(roughly(() => painted(gunModel(w, 50, k), k, castOf(k)))), handMat(k)); if (SKINS[k - 1].t > 1) gun.add(auraFor(gun, k));
   held.add(gun); Object.assign(held.userData, { gun, hands: [] }); return held;
 }
 let shown = null, shownKey = '', lookT = 0, lookI = 0;
