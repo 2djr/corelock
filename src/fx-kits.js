@@ -301,7 +301,7 @@ const rimGeo = new THREE.RingGeometry(.972, 1, 64).rotateX(-P2), rimMat = [tm('#
 const HARM = -1; // 우리 편도 다치거나 걸리는 자리: 누구 것이든 빨강 테두리
 const foeOf = team => team != null && S.my?.t != null && team !== S.my.t ? 1 : 0; // 0 우리 편, 1 적. 관전자에게는 모두 우리 편 빛깔
 function rim(x, y, r, team) { const m = reMesh(rimGeo, rimMat[foeOf(team)]); m.scale.setScalar(r); m.position.set(x, fl0(x, y) + 2.2, y); m.renderOrder = 2; dyn.add(m); }
-const KIT_HARM = ['moth0', 'moth2', 'keel3', 'kiln0', 'ratchet3', 'ink0', 'ink1', 'ink3', 'keel0', 'sumbi2', 'ordo0', 'justia1', 'tempo3', 'ieum2', 'tundra3']; // 우리 편도 걸리는 장판 (rules.js의 KIT_ALL과 오르도의 굴복)
+const KIT_HARM = ['moth0', 'moth2', 'keel3', 'kiln0', 'ratchet3', 'ink0', 'ink1', 'ink3', 'keel0', 'sumbi2', 'ordo0', 'justia1', 'ieum2']; // 우리 편도 걸리는 장판 (rules.js의 KIT_ALL과 오르도의 굴복)
 function floorGun(x, y, z, w, k, big, now) { // 바닥에 떨어진 총. 코빈의 미끼 총도 똑같이 보여야 해서 함께 쓴다
   if (!SKINS[k - 1]) k = 0;
   const g = classic() ? new THREE.Mesh(gunGeo(GUNX[w] ? w : 'pistol', true, k), gunMat(k)) : gunModel(GUNX[w] ? w : 'pistol', 4), f = M.floor(x, y, z);

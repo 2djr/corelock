@@ -5,9 +5,11 @@ function new2Aim() { // rules.js의 mateMark와 같은 셈: 겨눈 쪽 25m 안�
   const dx = Math.cos(yaw), dy = Math.sin(yaw), ok = [...others.values()].some(q => { const x = q.x - me.x, y = q.y - me.y; return q.t === S.my.t && q.al !== false && !q.fly && Math.hypot(x, y) < 500 && x * dx + y * dy > 0 && Math.abs(y * dx - x * dy) < 60 && !blocked(me, q); });
   if (!ok) note('25m 안에 겨눈 우리 편이 없습니다'); return ok;
 }
-const truceNear = q => toolsOf('morrow3', 5).find(o => toolAge(o) >= 1 && Math.hypot(q.x - o[0], q.y - o[1]) < o[2] && Math.abs((q.z || 0) - (o[9] || 0)) < 60), wrapOn = id => !!toolIn('rivet3', id, 3), idle2 = () => !!S?.tools?.length && (!!truceNear(me) || wrapOn(myId)); // 휴전이나 손 안에서는 총, 칼, 장치를 못 쓴다
-function truceStop(dx, dy, slope, far) { // 내 탄이 휴전의 경계에 닿는 거리. rules.js의 truceCut과 같은 셈
-  let best = Infinity; for (const o of toolsOf('morrow3', 5)) if (toolAge(o) >= 1 && Math.hypot(me.x - o[0], me.y - o[1]) >= o[2]) { const d = rayCircle(me.x, me.y, dx, dy, o[0], o[1], o[2]), h = eye() + slope * d - (o[9] || 0); if (d < far && h > -20 && h < 95) best = Math.min(best, d); } return best;
+const inTruce = (q, o) => Math.hypot(q.x - o[0], q.y - o[1]) < o[2] && Math.abs((q.z || 0) - (o[9] || 0)) < 60;
+const truceNear = q => toolsOf('morrow3', 5).find(o => toolAge(o) >= 1 && inTruce(q, o)), wrapOn = id => !!toolIn('rivet3', id, 3), idle2 = () => !!S?.tools?.length && (foeOf(truceNear(me)?.[4]) === 1 || wrapOn(myId)); // 적의 휴전이나 손 안에서는 총, 칼, 장치를 못 쓴다
+function truceSafe(id, q = others.get(id)) { return !!q && toolsOf('morrow3', 5).some(o => toolAge(o) >= 1 && inTruce(q, o) && !o[6].includes(id)); } // 휴전이 지켜 주는 상대인가
+function truceStop(dx, dy, slope, far, hit, q = others.get(hit)) { // 내 탄이 적의 휴전 경계에 닿는 거리. 보호가 풀린 사람은 맞는다. rules.js의 truceCut과 같은 셈
+  let best = Infinity; for (const o of toolsOf('morrow3', 5)) if (foeOf(o[4]) && toolAge(o) >= 1 && !(q && inTruce(q, o) && o[6].includes(hit)) && Math.hypot(me.x - o[0], me.y - o[1]) >= o[2]) { const d = rayCircle(me.x, me.y, dx, dy, o[0], o[1], o[2]), h = eye() + slope * d - (o[9] || 0); if (d < far && h > -20 && h < 95) best = Math.min(best, d); } return best;
 }
 const palOn = (id, c) => (S?.tools || []).some(o => o[3] === 'palette0' && o[6][0] === c && o[6].indexOf(id, 1) > 0), dabbed = id => toolIn('palette1', id, 4), waned = () => !!S?.my && (S.tools || []).some(o => o[3] === 'palette3' && o[4] !== S.my.t && toolAge(o) < 8), blooming = () => S?.my?.t != null && (S.tools || []).some(o => o[3] === 'palette3' && o[4] === S.my.t && toolAge(o) < 8);
 const NEW2 = {
@@ -60,7 +62,7 @@ function drawNew2(CW, CH) { // 덧칠: 조준점 둘레만 가린다. 가장자�
 function new2Text() {
   let line; for (const o of S.tools || []) { const t = toolAge(o), k = o[3], to = o[6], own = o[10] === myId, c = Math.cos(o[7]), s = Math.sin(o[7]);
     if (k === 'rivet3' && to[0] === myId && t < 3) return `감싸는 손 ${(3 - t).toFixed(1)}초 · 다치지 않고 회복합니다. 그동안 움직이거나 쏠 수 없습니다`;
-    if (k === 'morrow3' && t < 5 && Math.hypot(me.x - o[0], me.y - o[1]) < o[2]) return t < 1 ? '곧 휴전입니다 · 안에서는 총, 칼, 스킬을 못 씁니다' : `휴전 ${(5 - t).toFixed(1)}초 · 안에서는 아무도 싸울 수 없습니다`;
+    if (k === 'morrow3' && t < 5 && Math.hypot(me.x - o[0], me.y - o[1]) < o[2]) { const left = (5 - t).toFixed(1); if (foeOf(o[4])) return t < 1 ? '곧 적의 휴전입니다 · 안에서는 총, 칼, 스킬을 못 씁니다' : `적의 휴전 ${left}초 · 밖으로 나가야 싸울 수 있습니다`; return t < 1 ? '곧 휴전입니다 · 안에 있으면 다치지 않습니다' : to.includes(myId) ? `휴전 ${left}초 · 먼저 싸워서 내 보호가 풀렸습니다` : `휴전 ${left}초 · 다치지 않습니다. 쏘거나 스킬, 장치를 쓰면 풀립니다`; }
     if (k === 'rivet1' && to[0] === myId && t < .7) return '구조 밧줄에 걸렸습니다 · 앉으면 거절합니다';
     if (k === 'palette1' && to[0] === myId && t < 4) line = '조준점이 물감에 덮였습니다';
     if (k === 'morrow1' && to[0] === myId && t < 4) line = `적어 둔 체력 ${to[1]} · ${(4 - t).toFixed(1)}초 뒤 돌아갑니다`;
