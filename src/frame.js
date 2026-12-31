@@ -158,7 +158,7 @@ function frame() {
   if (S.qk) for (const id of S.qk.sh) { const q = others.get(id); if (q && q.vis && !q.covered) for (const h of [2, 20, 38]) { const m = reMesh(ringGeo, linkMat); m.scale.setScalar(13); m.position.set(q.x, q.z + h, q.y); dyn.add(m); } } // 막 태어나 맞지 않는 사람: 고리 세 겹
   for (const q of others.values()) { if (!q.vis || q.covered) continue; // 다른 사람에게 걸린 상태: 방패, 불붙음, 얼어붙음
     if (q.fl & FL.shd) { const m = reMesh(guardGeo, shieldMaterial), x = q.x + Math.cos(q.a) * 15, y = q.y + Math.sin(q.a) * 15; m.position.set(x, q.z + 21, y); m.rotation.y = -q.a; dyn.add(m); prop('guard', x, q.z + 21, y, q.a); }
-    if (q.fl & FL.root && !(q.fl & FL.tst) && !q.fell && !wrapOn(q.id)) for (let i = 0; i < 7; i++) { const a = i * .9, d = 9 + (i % 3) * 3, m = vol('ice', q.x + Math.cos(a) * d, q.y + Math.sin(a) * d, q.z - fl0(q.x, q.y) - 1, 4.5 + i % 2 * 1.6, 22 + (i * 7) % 18, '#4aa6e8', '#f0fbff', 1, 0); m.rotation.set(Math.sin(a) * .3, 0, -Math.cos(a) * .3); } // 얼어붙은 사람: 발밑에서 얼음 결정이 감싼다
+    if (q.fl & FL.root && !(q.fl & FL.tst) && !q.fell && !wrapOn(q.id) && !inShock(q)) for (let i = 0; i < 7; i++) { const a = i * .9, d = 9 + (i % 3) * 3, m = vol('ice', q.x + Math.cos(a) * d, q.y + Math.sin(a) * d, q.z - fl0(q.x, q.y) - 1, 4.5 + i % 2 * 1.6, 22 + (i * 7) % 18, '#4aa6e8', '#f0fbff', 1, 0); m.rotation.set(Math.sin(a) * .3, 0, -Math.cos(a) * .3); } // 얼어붙은 사람: 발밑에서 얼음 결정이 감싼다
   }
   for (let i = links.length - 1; i >= 0; i--) { // 수호 고리(노랑)와 치유 광선(초록)
     const L = links[i]; if (L.until < now) { links.splice(i, 1); continue; }
@@ -374,7 +374,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     const sw=Math.min(CW-(compact?16:468),520), cw=sw/4;
     const baseline=compact?sy-12:CH-27;
     const height = compact ? 220 : 145;
-    paintStrip({ c: my.c, al: my.al, mon: myMon(), max: myMon() === 1 ? S.qk.hp?.[1] : 100, hp: my.hp, ar: my.ar, owe: me.owe, u: my.u, sk: S.sk, loot: S.loot, cds: me.cds, knife: me.knife, w: me.w, slot: slotNow(), guns: [gunIn(1), gunIn(2)], ammo: me.ammo, rl: me.rl > 0, lost }, CW, CH);
+    paintStrip({ mix: mixHint(CW, CH), c: my.c, al: my.al, mon: myMon(), max: myMon() === 1 ? S.qk.hp?.[1] : 100, hp: my.hp, ar: my.ar, owe: me.owe, u: my.u, sk: S.sk, loot: S.loot, cds: me.cds, knife: me.knife, w: me.w, slot: slotNow(), guns: [gunIn(1), gunIn(2)], ammo: me.ammo, rl: me.rl > 0, lost }, CW, CH);
     if (!cine) { ctx.drawImage(statusStrip,0,CH-height);
     text(S.qk?'':my.cr+' CR',CW-pad,baseline+10,16,'#ffd166','right'); if(!compact)text(Math.round(ping)+' ms',CW-pad-76,baseline+10,12,'#9fb6c0','right'); }
     if (my.u >= ULT && (me.lastU ?? ULT) < ULT) { ultReadyT = now; play('ready'); } me.lastU = my.u; // 필살기가 막 준비됨
@@ -423,7 +423,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     const fl = myFl(), fxText = [S.kit?.jam && '총기 잠김', S.kit?.tar && '끈끈이', S.kit?.run && '프리러닝', plated() && `철판 딛기 ${((S.kit.plate - (performance.now() - leftAt)) / 1000).toFixed(1)}초 (앉기로 내려오기)`,
       ...(S.kit?.buffs||[]).map(k=>({shell:'백자 갑옷',plate:'보강판',gear:'과열',chorus:'합주',hull:'선체장갑',paint:'형광표식',echo:'잔향',reflect:'반사광',trail:'흔적 노출',flow:'물길 (빨라짐)',rain:'폭우 (먼 총알 피해 절반)',debt:'',knl:'',fgt:''})[k]), rainOn(1 - my.t) && '상대의 폭우 (내 먼 총알 피해 절반)',me.speedT > 0 && '질주', me.rapidT > 0 && '연사 강화', me.aimT > 0 && '정밀 조준', me.armT > 0 && `철갑 ${me.armT.toFixed(1)}초 (받는 피해 절반)`, me.slowT > 0 && '둔화됨',
       me.overT > 0 && `과부하${me.freeQ ? ' (돌진 +' + me.freeQ + ')' : ''}`, me.trackT > 0 && '발자국 추적', me.xrayT > 0 && '벽 투시', me.fireT > 0 && '불타는 탄환', me.markT > 0 && '표식 사격 준비', me.braced && `거치 중 (${myKey('C')}로 풀기)`, me.anchor && '귀환 표식 있음 (E로 귀환)',
-      fl & FL.und && '불굴', pressed(me) && '깊은 수압 (앉은 채로만 움직임)', fl & FL.hsh && '연막 은신', fl & FL.sil && '스킬 봉인됨', fl & FL.tst && '시간 정지됨', fl & FL.root && !(fl & FL.tst) && !me.fall && !wrapOn(myId) && '얼어붙음', fl & FL.hvy && '무게 추 (느려짐, 점프 불가)', fl & FL.brn && '불붙음', fl & FL.mk && '표식 찍힘 (위치 노출)'].filter(Boolean).join(' · ');
+      fl & FL.und && '불굴', pressed(me) && '깊은 수압 (앉은 채로만 움직임)', fl & FL.hsh && '연막 은신', fl & FL.sil && '스킬 봉인됨', fl & FL.tst && '시간 정지됨', fl & FL.root && !(fl & FL.tst) && !me.fall && !wrapOn(myId) && (inShock(me) ? '감전됨' : '얼어붙음'), fl & FL.hvy && '무게 추 (느려짐, 점프 불가)', fl & FL.brn && '불붙음', fl & FL.mk && '표식 찍힘 (위치 노출)'].filter(Boolean).join(' · ');
     if (fxText) text(fxText, CW / 2, CH / 2 + 150, 18, '#9ad0ff');
     if (me.prog > 0) {
       ctx.fillStyle = '#222'; ctx.fillRect(CW / 2 - 150, CH / 2 + 60, 300, 16);
