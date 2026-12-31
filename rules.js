@@ -2052,7 +2052,7 @@ function kitCast(s,id,p,k,now,range,pick) {
 }
 // ---- 스킬 합체 ---- 같은 편 두 사람의 스킬이 만나면 새 효과가 터진다. 불과 바람은 불 회오리(whirl), 물과 번개는 감전 웅덩이(shock). 둘 다 적에게만 걸린다
 // 새 캐릭터의 스킬이 불, 바람, 물, 번개면 MIX에 더한다: Q, E, C, X 차례로 0 불, 1 바람, 2 물, 3 번개, - 없음(src/combo.js의 MIX와 같다). 짝은 언제나 e ^ 1
-var MIX = { ember: '00-0', fuse: '00-0', howser: '0--0', solene: '-0--', bolt: '1--3', gard: '-1--', pleat: '-1--', moth: '--1-', hanul: '1---', mist: '2222', keel: '---2', sumbi: '--22', spark: '3--3', nix: '--3-', tally: '---3' };
+var MIX = { ember: '00-0', fuse: '00-0', howser: '0--0', solene: '-0--', bolt: '3--3', gard: '-1--', pleat: '-1--', moth: '--1-', hanul: '1---', mist: '2222', keel: '---2', sumbi: '--22', spark: '3--3', nix: '--3-', tally: '---3' };
 var MIX_MS = 8000, MIX_FAR = 320, WHIRL_R = 110, WHIRL_MS = 5000, WHIRL_V = 25, WHIRL_FAR = 350, WHIRL_DMG = 8, WHIRL_PULL = 15, POOL_R = 150, POOL_MS = 5500, POOL_DMG = 5; // MIX_MS: 짝을 기다리는 시간. WHIRL_V: 0.5초에 나아가는 거리(걷는 사람보다 느리다)
 // 스킬이 닿는 자리: [넓이, 모양(0 겨눈 자리, 1 선 곳에서 앞으로 MIX_FAR까지, 2 선 자리, 3 선 곳에서 겨눈 곳까지)]. 불과 번개를 던지는 예전 캐릭터는 저마다의 신호에서 mixAt을 바로 부른다
 var MIX_KIT = { solene1: [60, 0], bolt0: [60, 1], gard1: [80, 1], pleat1: [100, 1], moth2: [75, 1], hanul4: [60, 1], mist0: [110, 0], mist1: [50, 3], mist2: [160, 0], mist3: [1e4, 2], keel3: [130, 1], sumbi2: [100, 0], sumbi3: [320, 0], nix2: [120, 0], tally3: [200, 2], bolt3: [110, 2] };

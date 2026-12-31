@@ -2411,6 +2411,7 @@ console.log('규칙 점검 통과');
   { const g = make({ mist: 0, spark: 0, iron: 1, hawk: 1 }); g.put('spark', 800, 700); g.put('mist', 700, 700); g.put('iron', 1050, 700); g.P('mist').u = sb.ULT; g.ev('mist', { t: 'ult' }); g.ev('spark', { t: 'chain', x: 1000, y: 700 }); const w = g.key('shock')[0]; assert(w && w.x === 1000 && w.y === 700, '비가 오면 번개가 친 자리가 웅덩이'); const h = g.P('iron').hp; g.tick(1); assert(g.P('iron').hp < h && g.P('iron').root > g.t(), '감전'); assert(!(g.P('mist').root > g.t())); }
   { const g = make({ ember: 0, gard: 0, iron: 1 }), b = g.P('gard'); g.put('ember', 700, 700); g.put('gard', 900, 700); g.put('iron', 1060, 700); g.ev('ember', { ...fire, x: 1050 }); b.cq = []; b.cd = 0; assert(sb.botCast(g.r, g.id.gard, b, g.P('iron'), 160, 'foe', g.t()) && b.cq.some(c => c.e.k === 1), '봇이 우리 편의 불에 바람을 보탠다'); b.cq = []; assert(sb.botCast(g.r, g.id.gard, b, null, 0, 'go', g.t()), '사람이 부르면 적이 안 보여도'); g.P('ember').bot = 1; b.cq = []; assert(!sb.mixJoin(g.r, g.id.gard, b, null, g.t())); }
   for (let n = 0; n < 40; n++) { const r = sb.newRoom(); r.pl.a = { t: 0, c: 'ember' }; const b = { t: 0, bot: 1 }; sb.botChar(r, b); assert(sb.mixHas(b, 1), '사람의 불과 짝이 되는 봇 ' + b.c); }
+  for (const c in sb.MIX) assert.strictEqual(new Set(sb.MIX[c].replace(/-/g, '')).size, 1, c + ': 한 명에 속성은 하나'); // 재혁 2026-12-31
   console.log('스킬 합체 점검 통과');
 }
 // 소리: 코드가 트는 이름이 모두 있는지, 캐릭터마다 시전 소리가 넷인지, 설치·해체 소리 신호가 규칙대로 나가는지
