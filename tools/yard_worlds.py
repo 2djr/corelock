@@ -45,7 +45,7 @@ def world(sea, shore, low, high, snow, cloudc, glow, core, air):
     a = np.clip((1 - r) * N * R0 / 2 / 1.4 + .5, 0, 1); out = np.exp(-np.maximum(0, r - 1) / .03) * st(1.105, 1.0, r) * (.3 + .7 * st(-1, 1, face))
     rgb = c * a[..., None] + hx(air) * ((1 - a) * 1.15)[..., None]; al = np.clip(a + (1 - a) * out * .9, 0, 1)
     rgb = rgb / (1 + rgb * .22); return np.dstack([np.clip(rgb, 0, 1) ** (1 / 2.2), al])
-A = world('#7a2a1c', '#e08a4a', '#9a5a2a', '#d8a258', '#fff0d0', '#ffe9d2', '#ff7a1f', '#fff2c0', '#ffa75e')
+A = world('#2b1412', '#ff7a1f', '#7a3f1c', '#d8a258', '#fff0d0', '#ffdfb0', '#ff7a1f', '#fff2c0', '#ffa75e')  # 대항전 영상과 같은 세계: 검은 바위와 주황 용암, 금빛 구름
 B = world('#0c4a66', '#35b8b4', '#1f7a68', '#7cc79a', '#eafff6', '#e2fbff', '#19d3e6', '#e8ffff', '#5fe6f2')[:, ::-1]
 Image.fromarray((np.hstack([A, B]) * 255 + .5).astype('uint8'), 'RGBA').save('public/art/yard-worlds.webp', quality=84, alpha_quality=90, method=6)
 # 하늘의 틈: 가운데가 하얗고 왼쪽은 주황, 오른쪽은 청록. 번개처럼 꺾이고 옆으로 잔금이 뻗는다
