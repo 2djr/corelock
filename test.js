@@ -9,6 +9,7 @@ const html = require('./page')();
 { const src = fs.readdirSync(path.join(__dirname, 'src')).sort(), used = [...fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8').matchAll(/^(?:\/\/|\/\*)@ (\S+)/gm)].map(m => m[1]).sort(); // 나눈 파일: 빠지거나 두 번 들어가면 안 된다
   assert.deepStrictEqual(used, src, 'src의 파일과 index.html의 //@ 줄이 서로 다르다'); }
 assert(!/\bunder\(\w*(myId|\.id)\b/.test(html), 'under는 총 쥐는 손을 만드는 함수라 늘 참이다. 땅굴 속인지는 burrowed로 본다(2026-12-29 점프가 막혔던 까닭)');
+assert(/if \(!S\) \{ if \(lobbyOpen\) armoryFrame\(\); return; \}/.test(html), '서버의 답이 오기 전에도 무기고의 총이 보여야 한다(2026-12-31)');
 {
   const S = { rd:1, map:'test', my:{t:0, c:'sona'} }, q = {}, data = new Map();
   const ctx = vm.createContext({ S, myId:'me', acct:{id:'one'}, tut:null, SAGA:false, LAB:false, ADMIN:false, TV:false,

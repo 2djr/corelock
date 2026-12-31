@@ -28,7 +28,7 @@ function drawShot(f, age, h1, h2, now, key) {
 function frame() {
   if (world && !wdNow()) setWorld(0); // 시상대와 대기방은 원래 모습으로
   requestAnimationFrame(frame);
-  if (!S) return;
+  if (!S) { if (lobbyOpen) armoryFrame(); return; } // 서버의 첫 답이 오기 전에도 무기고, 상점, 내 방의 그림은 보여 준다
   if (ctlOn()) return ctlFrame(performance.now());
   watchUI(performance.now());
   if (!playing() || S.qk?.k === 'dm' && S.my && !S.my.al) warmModels();
