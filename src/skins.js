@@ -106,6 +106,9 @@ const SKINS = [
   { n: '여명', t: 5, cup: 1, from: '2027-01-04', guns: ['pistol'], how: '6-2 vs 5-2 반 대항전에서 끝까지 싸운 반에게 관리자가 직접 줍니다', grade: '2026년 문산초 2반s 대항전', role: '패배', c: ['#2f6fc8', '#1c1826', '#ff7a2a', '#ff8a4a'], d: '깨진 별의 조각을 자수정 심장이 붙들고 있다. 가장 어두운 밤이 지나면 다시 하나로 이어져 해가 뜬다', deco: 'daybreak', tip: -5.8, snd: [294, 587, 'triangle', .3], dots: ['#ff9a4a', '#c58aff'] },
   { n: '소금 대성당', t: 5, c: ['#f4e6e0', '#0b2a26', '#ffb0a4', '#4ff5bb'], d: '바다가 마른 자리에 소금으로 지은 성당. 창에서 쏟아진 에메랄드 폭포가 탄창을 채운다', deco: 'salt', snd: [523, 1047, 'sine', .34], dots: ['#7dffd0', '#ffc9bd'] }, // 98번과 99번: 재혁의 그림 docs/skins/salt-silk.webp
   { n: '비단 폭풍', t: 5, c: ['#c9152f', '#120c0e', '#e8b04a', '#ff3548'], d: '금빛 가위가 바람을 자르고, 풀려 나온 비단과 금실이 총이 되어 휘몰아친다', deco: 'silk', snd: [330, 1320, 'triangle', .3], dots: ['#ffcf6b', '#ff3a50'] },
+  { n: '피트스톱', t: 3, c: ['#f2f0ea', '#1a1b1e', '#ff6a1c', '#ff7a2a'], d: '2초면 바퀴 넷. 빨간 불 다섯이 꺼지는 순간 총구가 먼저 출발한다', deco: 'pitstop', snd: [110, 440, 'sawtooth', .2], dots: ['#ff8a3c', '#ffd070'] },
+  { n: '스노글로브 익스프레스', t: 3, c: ['#1b5a5e', '#0e2a30', '#d2a35e', '#ffc873'], d: '유리 너머 산골 마을에는 늘 눈이 온다. 총을 흔들면 빨간 케이블카가 눈보라 속을 달린다', deco: 'snowglobe', snd: [523, 1047, 'sine', .28], dots: ['#f2f7ff', '#ffd08a'] },
+  { n: '잭팟 리프', t: 3, c: ['#4a1f78', '#1a0b2e', '#e3b25c', '#5fffd0'], d: '산호초 속 핀볼판. 쏠 때마다 튕기개가 쇠구슬을 쳐 올리고, 운이 좋은 날엔 조개가 열린다', deco: 'jackpot', snd: [659, 1319, 'triangle', .26], dots: ['#7dffda', '#ffc860'] },
 ];
 const gradeOf = s => s.grade || TIERS[s.t].n; // 등급 이름. 졸업과 대회 상품은 초월과 같지만 제 이름(grade)을 쓴다. 그 글자는 위의 표 한 곳에만 있다
 const gunsOf = s => s.guns || SKIN_GUNS, DRAW_COST = 100, DRAW10_COST = 900, FREE_DRAWS = 10, freeLeft = b => FREE_DRAWS + (b.dr || 0) - (b.fu || 0), SKIN_GUNS = ['pistol', 'burst', 'magnum', 'smg', 'shotgun', 'carbine', 'rifle', 'dmr', 'lmg', 'sniper', 'knife'];

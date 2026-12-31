@@ -1,7 +1,7 @@
 """영웅 총 여덟 종이 함께 쓰는 뼈대: 옆모습, 다각형 자르기, 부품 목록. 테마마다 shell(옆모습, 두께)만 다르게 빚으면 권총부터 저격총까지 모두 그 재료로 만들어진다"""
 import math, random
 import numpy as np
-from shapely.geometry import Polygon, box as sbox, MultiPoint
+from shapely.geometry import Point, Polygon, box as sbox, MultiPoint
 from shapely.ops import voronoi_diagram
 from hero import *
 
@@ -65,6 +65,13 @@ def ringslab(A, B, t, m, bev=.02, x0=None):
         a = prism(r, t, m, bev, x0)
         for h in rings(B): cut(a, h)
         o.append(a)
+    return o
+def rim(A, B, t, m, bev=.02, x0=None, N=96):  # ringslab과 같은 테를 도려내지 않고 띠로 잇는다. 길고 얇은 창틀에서 구멍이 메워지지 않는다
+    o = []; q = lambda g, i: g.interpolate((i / N) % 1, True).coords[0]
+    for r in rings(A):
+        a = Polygon(r).exterior; b = Polygon(rings(B)[0]).exterior; a, b = [v if v.is_ccw else type(v)(v.coords[::-1]) for v in (a, b)]; P = [q(a, i) for i in range(N)]; s = b.project(Point(P[0]), True); Q = [q(b, i + s * N) for i in range(N)]; x = -t if x0 is None else x0
+        mix = lambda i, k: tuple(P[i][j] + (Q[i][j] - P[i][j]) * k for j in (0, 1)); w = min(.45, bev / max(1e-6, sum(math.dist(*v) for v in zip(P, Q)) / N)); S = [(0, x), (0, t - bev), (w, t), (1 - w, t), (1, t - bev), (1, x)]
+        o.append(raw([(*mix(i, k), d) for i in range(N) for k, d in S], [[i * 6 + j, i * 6 + (j + 1) % 6, (i + 1) % N * 6 + (j + 1) % 6, (i + 1) % N * 6 + j] for i in range(N) for j in range(6)], m, 0))
     return o
 def loop(z, y, r, w, x, m, a=.5, n=48): return spin([(x - w * a, r - w), (x + w * a * .5, r - w), (x + w * a, r - w * .5), (x + w * a, r + w * .2), (x + w * a * .3, r + w), (x - w * a, r + w), (x - w * a, r - w)], m, y=y, c=z, axis='x', n=n)  # 바깥을 보는 둥근 테
 def ring(z, r0, r1, l, m, y=.13, b=.02): return spin([(z, r0), (z, r1 - b), (z + b, r1), (z + l - b, r1), (z + l, r1 - b), (z + l, r0), (z, r0)], m, y=y)  # 총열에 끼운 고리
