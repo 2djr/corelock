@@ -1536,7 +1536,7 @@ var PUD = ['pink', 'hush', 'quick'];
 var HAND_MS = 4000, HAND_K = .4, SCAT_MS = 4000, FLOAT_MS = 3000, ALLSCAT_MS = 3000, ALLSCAT_R = 200;
 var SUNF_R = 300, SUNF_MS = 10000, FOCUS_MS = 6000, FOCUS_NEED = 3000, FOCUS_FAR = 600, FOCUS_W = 26, FOCUS_BIG = 150, SHADOW_R = 400, SHADOW_MS = 5000, PILLAR_R = 60, PILLAR_WARN = 1000, PILLAR_MS = 4000, PILLAR_V = .08, PILLAR_DMG = 6, PILLAR_GAP = 400;
 var JELLY_MS = 2500, HANG_MS = 6000, SHOCK_R = 120, SHOCK_MS = 4000, SHOCK_K = .25, SHOCK_LINK = 160, SWARM_N = 12, SWARM_MS = 7000, SWARM_FAR = 400, SWARM_DMG = 12;
-var GLASS_W = 80, GLASS_MS = 5000, INK_HP = 3, TRACE_MS = 6000, THIEF_R = 160, THIEF_MS = 6000, THIEF_AR = 15, THIEF_GUN = 2, THIEF_MAX = 20, DARK_R = 300, DARK_MS = 4000, DARK_SEE = 80;
+var GLASS_W = 80, GLASS_MS = 5000, INK_HP = 3, TRACE_MS = 6000, THIEF_R = 160, THIEF_MS = 6000, THIEF_AR = 15, THIEF_GUN = 2, THIEF_MAX = 20, DARK_R = 300, DARK_MS = 6000, DARK_SEE = 80;
 function new3Go(s, id, p, k, now) { // 쓸 데가 없으면 횟수를 안 쓴다
   var key = p.c + k, ok = key === 'nix0' ? !!swapMark(s, p, now) : key === 'nix1' ? [0, 1, 2, 3, 4, 5, 6, 7].some(function (i) { return inWall(s, p.x + Math.cos(i * Math.PI / 4) * 34, p.y + Math.sin(i * Math.PI / 4) * 34, 4, p.gz || 0); }) : true;
   if (!ok && !p.bot) haruNews(s, 'nope', 0, [id, k]); return ok;
