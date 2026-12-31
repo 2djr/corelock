@@ -27,7 +27,7 @@ function tempoFrame(now, dt) {
 }
 function tempoText() {
   let line; for (const o of S.tools || []) { const t = toolAge(o), k = o[3];
-    if (k === 'tempo3' && Math.hypot(me.x - o[0], me.y - o[1]) < o[2] + 40 && t < 4) { if (o[10] === myId) return `피날레 · ${Math.min(3, Math.max(1, Math.ceil(t)))}번째 고리`; const i = [0, 1, 2].find(i => t < SHOW_AT + i + Math.hypot(me.x - o[0], me.y - o[1]) / SHOW_V + .1); if (i != null) return i === 1 ? '높은 고리가 옵니다 · 앉으세요!' : '낮은 고리가 옵니다 · 뛰어넘으세요!'; }
+    if (k === 'tempo3' && Math.hypot(me.x - o[0], me.y - o[1]) < o[2] + 40 && t < 4) { if (o[10] === myId) return `피날레 · ${Math.min(3, Math.max(1, Math.ceil(t)))}번째 고리`; const i = foeOf(o[4]) ? [0, 1, 2].find(i => t < SHOW_AT + i + Math.hypot(me.x - o[0], me.y - o[1]) / SHOW_V + .1) : null; if (i != null) return i === 1 ? '높은 고리가 옵니다 · 앉으세요!' : '낮은 고리가 옵니다 · 뛰어넘으세요!'; }
     if (k === 'tempo1' && o[6][0] === myId && t < GAZE_S) line = '상대에게 시선이 끌립니다 · 마우스로 버티거나 벽 뒤로 숨으세요'; }
   if (line) return line; if (me.beat) return `박자 걸음 ${me.beat.n}/3 · 고리가 겹칠 때 ${myKey('Q')}를 누르세요`;
   if (muteAt(me)) return '음소거 · 여기서 난 소리는 밖에서 안 들립니다';

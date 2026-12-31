@@ -46,13 +46,13 @@ function shoot() {
     }
     const ice = iceAt(dx, dy, slope), door = back ? null : gateRay(dx, dy, slope, Math.min(t, end, ice, domeCut(dx, dy, slope, Math.min(t, end)))); if (door) { t = end = door.d; hit = wallId = broke = null; }
     const pr = back ? 1e9 : prismAt(dx, dy, slope, Math.min(t, end, ice)); if (pr < 1e9) { t = end = pr; hit = wallId = broke = null; } // 루멘의 프리즘: 꺾여서 맞는 것은 서버가 정한다
-    const iced = ice < Math.min(t, end), dome = Math.min(domeCut(dx, dy, slope, Math.min(t, end)), pushCut(dx, dy, slope, Math.min(t, end)), truceStop(dx, dy, slope, Math.min(t, end))), domed = dome < 1e9; // 멈춘 연막에 걸린 탄: 화면만 거기서 멈추고, 끝까지 가는 길은 서버에 그대로 알린다 (멈췄는지는 서버가 정한다)
+    const iced = ice < Math.min(t, end), dome = Math.min(domeCut(dx, dy, slope, Math.min(t, end)), pushCut(dx, dy, slope, Math.min(t, end)), truceStop(dx, dy, slope, Math.min(t, end), hit)), domed = dome < 1e9; // 멈춘 연막에 걸린 탄: 화면만 거기서 멈추고, 끝까지 가는 길은 서버에 그대로 알린다 (멈췄는지는 서버가 정한다)
     end = Math.min(t, end, dome); const v = [Math.round(me.x), Math.round(me.y), Math.round(me.x + dx * end), Math.round(me.y + dy * end), Math.round(eye() - 6), +Math.max(M.hole ? -HOLE_D : 1, eye() + slope * end).toFixed(1)]; // 끝 둘은 탄이 지나간 높이: 탄흔이 조준점 자리에 남는다
     fx.push({ v: ['shot', ...(iced ? [v[0], v[1], me.x + dx * ice, me.y + dy * ice, v[4], eye() + slope * ice] : v)], t: performance.now(), k: S.my?.sk, ...(back ? { z: M.ref, tape: 1 } : { own: 1 }) });
     if (!back) send({ t: 'shot', x1: v[0], y1: v[1], x2: v[2], y2: v[3], z1: v[4], z2: v[5], i });
     if (broke && !iced) { send({ t: 'ohit', id: broke }); if (S.ob.some(o => o[0] === broke && o[1] === 'throne')) hitSound('body'); }
     if (wallId) send({ t: 'bhit', id: wallId });
-    if (hit && (iced || domed || iceHeld(hit))) send({ t: 'hit', target: hit, part }); else if (hit && !hitDecoy(hit)) { send({ t: 'hit', target: hit, part, mk: me.markT > 0 ? 1 : 0, fb: me.fireT > 0 ? 1 : 0 }); me.markT = 0; hitMark = { part, id: hit, t: performance.now() }; hitSound(part); }
+    if (hit && (iced || domed || iceHeld(hit) || truceSafe(hit))) send({ t: 'hit', target: hit, part }); else if (hit && !hitDecoy(hit)) { send({ t: 'hit', target: hit, part, mk: me.markT > 0 ? 1 : 0, fb: me.fireT > 0 ? 1 : 0 }); me.markT = 0; hitMark = { part, id: hit, t: performance.now() }; hitSound(part); }
     if (door) door.go(r => pellet(a + r, Math.cos(a + r), Math.sin(a + r), slope, i, range - door.d, 1));
   }
   kick = 1; shotAt = performance.now(); shotN++; insT = 0; gunSound(0, me.w, 0, S.my?.sk, S.my?.rq); if (wp.kick && !steady()) pitch = Math.min(1.3, pitch + wp.kick); // 대구경 권총처럼 한 발마다 총구가 튀는 총
