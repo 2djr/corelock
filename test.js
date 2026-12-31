@@ -1941,9 +1941,15 @@ console.log('규칙 점검 통과');
   assert.strictEqual(P[a].sn, 2, '산탄총도 방아쇠 한 번이 한 발'); assert.strictEqual(P[a].hn, 1);
   sb.hurt(s, P[a], P[b], 500, 'rifle', 'body', 2000); assert.strictEqual(sb.step(s, a, {}, [], 2000).mp, 0, '경기가 끝나야 오른다');
   P[b].sn = 1; sb.finish(s, 0, '', 3000); assert.strictEqual(sb.step(s, a, {}, [], 3000).mp, 100); assert.strictEqual(sb.step(s, b, {}, [], 3000).mp, 0);
-  const row = o => JSON.parse(JSON.stringify(o)); assert.deepStrictEqual(row(sb.tally(s)), [{ id: 'kim', nm: P[a].n, ch: 'bolt', pt: 100, g: 1, w: 1, pw: 1, k: 1, d: 0, a: 0, sn: 2, hn: 1 }]);
+  const row = o => JSON.parse(JSON.stringify(o)); assert.deepStrictEqual(row(sb.tally(s)), [{ id: 'kim', nm: P[a].n, ch: 'bolt', pt: 100, g: 1, w: 1, pw: 1, k: 1, d: 0, a: 0, sn: 2, hn: 1, ak: 0 }]);
   { const rc = P[a].rc; P[a].rc = [20, 1]; assert.deepStrictEqual(row(sb.tally(s)).map(r => [r.w, r.pw]), [[1, 0]], '같은 상대만 되풀이한 승리는 순위표에만'); P[a].rc = rc; }
   assert(!JSON.stringify(sb.step(s, b, {}, [], 3000)).includes('kim'), '아이디는 다른 사람 화면에 보내지 않는다');
+  { const t = sb.newRoom(), e = (n, c) => enter(t, [{ t: 'pick', team: n, char: c }]), x = e(0, 'bolt'), y = e(0, 'haze'), z = e(1, 'lumi'), Q = t.pl; sb.addBot(t, 1); sb.addBot(t, 1); // 빈자리를 채운 AI와의 킬, 데스, 도움은 전적에서만 뺀다
+    sb.step(t, '', K, [{ t: 'start', map: 'depot' }], 1000); Q[x].acct = 'kim'; Q[y].acct = 'lee'; t.ph = 'live'; t.end = 1e6; t.vs = 1; const bots = Object.values(Q).filter(p => p.bot && p.t === 1); assert(bots.length > 1);
+    sb.hurt(t, Q[y], bots[0], 1, 'rifle', 'body', 2000); sb.hurt(t, Q[x], bots[0], 500, 'rifle', 'body', 2000); sb.hurt(t, Q[y], Q[z], 1, 'rifle', 'body', 2000); sb.hurt(t, Q[x], Q[z], 500, 'rifle', 'body', 2000);
+    sb.hurt(t, bots[1], Q[x], 500, 'rifle', 'body', 2000); sb.hurt(t, null, Q[y], 500, 'fall', 'body', 2000);
+    assert.deepStrictEqual([Q[x].k, Q[x].d, Q[y].as], [2, 1, 2], '경기 화면의 숫자는 그대로'); Q[x].sn = Q[z].sn = 1; sb.finish(t, 0, '', 3000);
+    assert.deepStrictEqual(row(sb.tally(t)).map(r => [r.id, r.k, r.d, r.a, r.ak]), [['kim', 1, 0, 0, 1], ['lee', 0, 1, 1, 0]]); }
   s.vs = 0; assert.deepStrictEqual(row(sb.tally(s)).map(r => [r.pt, r.g, r.k, r.sn]), [[30, 0, 0, 0]], '봇하고만 한 경기'); { const sc = s.sc, r = () => row(sb.tally(s)).map(r => [r.w, r.pw]); s.sc = [2, 1]; assert.deepStrictEqual(r(), [[0, 1]], 'AI를 이긴 것은 시즌 승리로만 센다'); s.sc = [6, 0]; assert.deepStrictEqual(r(), [[0, 0]], '라운드마다 한 발도 안 쏘면 안 센다'); s.sc = [2, 1]; const rc = P[a].rc; P[a].rc = [20, 2]; assert.deepStrictEqual(r(), [[0, 0]], '한 사람이 양 팀에 들어간 경기'); P[a].rc = rc; s.sc = sc; } s.vs = 1;
   s.ph = 'live'; P[b].acct = 'lee'; P[b].seen = -7000; sb.step(s, a, {}, [], 9000); assert(!P[b]); sb.finish(s, 0, '', 9000);
   assert.deepStrictEqual(row(sb.tally(s)).filter(r => r.id === 'lee').map(r => [r.pt, r.g, r.d]), [[0, 1, 1]], '지다가 나가도 전적에 남는다');

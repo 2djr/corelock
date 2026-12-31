@@ -43,7 +43,7 @@ async function rankUI() {
       const t = board([['순위', o => o.n], ['이름', o => o.nm + (o.me ? ' (나)' : ''), 'l'], ['랭크', () => '', 'l'], ['점수', o => o.rt, 's'], ['승 / 경기', o => o.w + ' / ' + o.g], ['승률', o => Math.round(o.w / Math.max(1, o.g) * 100) + '%']], rows); rows.forEach((o, i) => t.rows[i + 1].cells[2].append(rankTag(o.rt))); return $('rankT').replaceChildren(t); }
     const { rows } = await api('rank', { tok: acct.tok, ch: $('rankC').value, by: rankBy }); if (n !== rankN) return;
     if (!rows.length) return say(rankBy === 'kd' || rankBy === 'acc' ? '3경기 이상 한 사람이 아직 없습니다.' : '아직 기록이 없습니다. 첫 경기를 이겨 보세요.');
-    const my = rows.find(o => o.me); $('rankP').textContent = (my ? `내 순위 ${my.n}등. ` : '') + '이기면 그 캐릭터의 숙련도가 100 오릅니다(AI 상대는 30). 전적은 두 팀 모두 사람이 있는 경기만 셉니다.' + (rankBy === 'kd' || rankBy === 'acc' ? ' 이 순위는 3경기부터 나옵니다.' : '');
+    const my = rows.find(o => o.me); $('rankP').textContent = (my ? `내 순위 ${my.n}등. ` : '') + '이기면 그 캐릭터의 숙련도가 100 오릅니다(AI 상대는 30). 전적은 두 팀 모두 사람이 있는 경기만 세고, AI를 잡거나 AI에게 쓰러진 것은 뺍니다.' + (rankBy === 'kd' || rankBy === 'acc' ? ' 이 순위는 3경기부터 나옵니다.' : '');
     $('rankT').replaceChildren(board([['순위', o => o.n], ['이름', o => o.nm + (o.me ? ' (나)' : ''), 'l'], ...COLS], rows));
   } catch (e) { if (n === rankN) say(e.code ? e.message : '서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.'); }
 }

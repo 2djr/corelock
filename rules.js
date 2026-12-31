@@ -137,19 +137,20 @@ function finish(s, w, why, now) {
   s.ph = 'over'; s.end = now + (w < 0 ? 0 : POSE_MS) + BOARD_MS; s.win = w; s.msg = w < 0 ? '무승부!' : teamN(s, w) + ' 최종 승리!' + why; s.log = [s.sc[0], s.sc[1], TEAM[w]]; }
 
 // 숙련도와 전적: 경기를 이기면 고른 캐릭터의 점수가 오른다. 전적(킬, 데스, 명중률)은 두 팀 모두 사람이 있던 경기만 센다
+// 빈자리를 채운 AI와의 킬, 데스, 도움(p.ak, p.ad, p.aa)은 전적에서 뺀다. 경기 화면의 숫자(p.k, p.d, p.as)에는 그대로 있다
 // p.acct(로그인한 아이디)는 server.js가 열쇠를 확인하고 적는다. 화면에는 보내지 않는다
 var WIN_PT = 100, WIN_PT_BOT = 30;
 function winPt(s, p) { return !s.qk && s.ph === 'over' && p.t === s.win ? (s.vs ? WIN_PT : WIN_PT_BOT) : 0; }
 // pw: 시즌 패스에서 세는 승리. AI를 이긴 것도 세고, 같은 상대만 되풀이해 이긴 것, 한 사람이 양 팀에 들어간 것, AI 상대로 라운드마다 한 발도 안 쏜 것은 뺀다
-function record(s, p) { return { id: p.acct, nm: p.n, ch: p.c, pt: winPt(s, p), g: 1, w: winPt(s, p) ? 1 : 0, pw: winPt(s, p) && p.rc && !p.rc[1] ? 1 : 0, k: p.k, d: p.d, a: p.as || 0, sn: p.sn || 0, hn: p.hn || 0 }; }
+function record(s, p) { return { id: p.acct, nm: p.n, ch: p.c, pt: winPt(s, p), g: 1, w: winPt(s, p) ? 1 : 0, pw: winPt(s, p) && p.rc && !p.rc[1] ? 1 : 0, k: p.k - (p.ak || 0), d: p.d - (p.ad || 0), a: (p.as || 0) - (p.aa || 0), sn: p.sn || 0, hn: p.hn || 0, ak: p.ak || 0 }; } // ak: 시즌 승리와 클랜 주간 과제는 AI를 잡은 것도 센다
 function tally(s) { // 끝난 경기의 기록: 아이디와 캐릭터마다 한 줄. 중간에 나간 사람(s.gone)의 것도 들어가고, 나갔다 다시 온 사람은 합친다
   if (s.qk) return []; // 빠른 모드는 전적, 숙련도, 시즌 패스에 넣지 않는다
   var rows = {}, list = (s.gone || []).slice();
   for (var i in s.pl) if (s.pl[i].acct && s.pl[i].t != null) list.push(record(s, s.pl[i]));
   list.forEach(function (r) {
-    if (!s.vs) r = { id: r.id, nm: r.nm, ch: r.ch, pt: r.pt, g: 0, w: 0, pw: r.pw && r.sn + r.k >= s.sc[0] + s.sc[1] ? 1 : 0, k: 0, d: 0, a: 0, sn: 0, hn: 0 };
+    if (!s.vs) r = { id: r.id, nm: r.nm, ch: r.ch, pt: r.pt, g: 0, w: 0, pw: r.pw && r.sn + r.k + r.ak >= s.sc[0] + s.sc[1] ? 1 : 0, k: 0, d: 0, a: 0, sn: 0, hn: 0, ak: 0 };
     var o = rows[r.id + '|' + r.ch]; if (!o) { rows[r.id + '|' + r.ch] = r; return; }
-    ['k', 'd', 'a', 'sn', 'hn'].forEach(function (f) { o[f] += r[f]; }); o.pt = Math.max(o.pt, r.pt); o.w = Math.max(o.w, r.w); o.pw = Math.max(o.pw, r.pw); o.nm = r.nm;
+    ['k', 'd', 'a', 'sn', 'hn', 'ak'].forEach(function (f) { o[f] += r[f]; }); o.pt = Math.max(o.pt, r.pt); o.w = Math.max(o.w, r.w); o.pw = Math.max(o.pw, r.pw); o.nm = r.nm;
   });
   return Object.keys(rows).map(function (k) { return rows[k]; }).filter(function (r) { return r.g || r.pt; });
 }
@@ -470,7 +471,7 @@ function mapIds() { return Object.keys(MAPS).filter(function (k) { return !(GEO 
 function begin(s, want, now) { // 경기 시작. 없는 맵이나 빈 값이면 아무 맵이나
   var ids = mapIds(); s.map = s.raid ? 'arena' : ids.indexOf(want) >= 0 ? want : ids[Math.floor(Math.random() * ids.length)];
   s.sc = [0, 0]; s.ls = [0, 0]; s.rd = 0; s.gid = now; s.gap = [0, 0]; s.rly = 0; s.vs = 0; s.gone = []; s.ft = []; s.men = [[], []]; s.du = {}; s.past = null;
-  for (var j in s.pl) { s.pl[j].ok = 0; s.pl[j].rc = null; s.pl[j].k = 0; s.pl[j].zk = {}; s.pl[j].d = 0; s.pl[j].nem = null; s.pl[j].as = 0; s.pl[j].sn = s.pl[j].hn = 0; s.pl[j].hw = 1; s.pl[j].cr = START_CR; s.pl[j].run = 0; s.pl[j].w = 'pistol'; s.pl[j].wk = s.pl[j].o = null; s.pl[j].one = false; s.pl[j].u = 0; s.pl[j].ar = 0; s.pl[j].sk = null; s.pl[j].gl = s.pl[j].rsp = 0; }
+  for (var j in s.pl) { s.pl[j].ok = 0; s.pl[j].rc = null; s.pl[j].k = 0; s.pl[j].zk = {}; s.pl[j].d = 0; s.pl[j].nem = null; s.pl[j].as = 0; s.pl[j].ak = s.pl[j].ad = s.pl[j].aa = 0; s.pl[j].sn = s.pl[j].hn = 0; s.pl[j].hw = 1; s.pl[j].cr = START_CR; s.pl[j].run = 0; s.pl[j].w = 'pistol'; s.pl[j].wk = s.pl[j].o = null; s.pl[j].one = false; s.pl[j].u = 0; s.pl[j].ar = 0; s.pl[j].sk = null; s.pl[j].gl = s.pl[j].rsp = 0; }
   s.wd = 0; s.wq = []; s.qk = s.raid ? { k: 'bs' } : s.md && s.md !== 'wd' && !s.cup && !s.mm && !s.war ? { k: s.md } : null; if (bsOn(s)) bsBegin(s); else if (s.qk) [0, 1].forEach(function (t) { if (!teamOf(s, t).length) while (teamOf(s, t).length < teamOf(s, 1 - t).length) addBot(s, t); }); // 상대가 없으면 AI가 맡는다
   if (gtOn(s)) gtBegin(s);
   startRound(s, now); // 캐릭터는 대기실에서 고르고, 시작하면 바로 1라운드 준비 시간
@@ -568,13 +569,13 @@ function wound(s, by, q, dmg, src, part, now) { // 줄일 것을 다 줄인 피�
     if (fk) s.ev.push({ q: ++s.seq, t: last ? 'fin' : 'kfx', by: '', z: flAt(s, q.x, q.y, q.z), v: [Math.round(q.x), Math.round(q.y), fk].concat(last ? [byId] : []).concat(grow ? [last ? by.zk[fk] : grown ? 1 : 0] : []) }); // 시즌 총: 마무리는 단계를, 처치 효과는 이미 5단계였는지를 함께 보낸다
   }
   if (ZERO_RESET === 'death') q.zk = {};
-  q.wk = q.o = null; q.w = 'pistol'; gunNews(q); q.ar = 0; q.d++; q.lk = q.bm = null;
+  q.wk = q.o = null; q.w = 'pistol'; gunNews(q); q.ar = 0; q.d++; if (by && by.bot && by.t !== q.t) q.ad = (q.ad || 0) + 1; q.lk = q.bm = null;
   var prize = by && by.t !== q.t ? bounty(s, q) : 0; q.run = 0; // 우리 편이나 자기 스킬에 쓰러지면 현상금은 그냥 사라진다
   if (prize) s.ev.push({ q: ++s.seq, t: 'bounty', by: '', v: [byId, prize] });
   steal(s, byId, by, q); q.loot = null; if (q.c === 'corvin' && q.sk) q.sk[1] = 0;
-  if (by && by.t !== q.t) { by.k++; if (by.al) by.run = (by.run || 0) + 1; by.cr = Math.min(MAX_CR, by.cr + KILL_CR + prize); by.u = Math.min(ULT, (by.u || 0) + 1); thumbs(s, byId, now); duel(s, by, q); if (s.qk) qkKill(s, by, src, q); }
+  if (by && by.t !== q.t) { by.k++; if (q.bot) by.ak = (by.ak || 0) + 1; if (by.al) by.run = (by.run || 0) + 1; by.cr = Math.min(MAX_CR, by.cr + KILL_CR + prize); by.u = Math.min(ULT, (by.u || 0) + 1); thumbs(s, byId, now); duel(s, by, q); if (s.qk) qkKill(s, by, src, q); }
   var helps = []; // 도움: 쓰러지기 전 10초 안에 피해를 준 다른 사람 (처치한 사람 제외)
-  for (k in q.dm || {}) if (k !== byId && s.pl[k] && now - q.dm[k] <= 10000) { s.pl[k].as = (s.pl[k].as || 0) + 1; ct(s, s.pl[k], 'a'); helps.push(s.pl[k].n); }
+  for (k in q.dm || {}) if (k !== byId && s.pl[k] && now - q.dm[k] <= 10000) { s.pl[k].as = (s.pl[k].as || 0) + 1; if (q.bot) s.pl[k].aa = (s.pl[k].aa || 0) + 1; ct(s, s.pl[k], 'a'); helps.push(s.pl[k].n); }
   ct(s, q, 'd');
   if (by && by.t !== q.t) {
     if (fk === REQUIEM) { ct(s, by, 'rq'); by.rq = Math.min(999999, (by.rq || 0) + 1); }

@@ -226,7 +226,7 @@ function social(store, whois, live, refuse, bags) {
     // 끝난 경기: 클랜 사람이 한 것을 주간 과제와 경험치에 더하고, 클랜전이면 점수를 옮긴다. war: { no, n, h: 시작할 때 양쪽의 사람 수, win } 또는 없음
     earn: (rows, war) => inTurn(async () => {
       const mine = new Map(), xp = new Map(), wk = weekOf(Date.now()), up = new Set();
-      for (const r of rows) if (r.g) { const o = mine.get(r.id) || { g: 1, w: 0, k: 0 }; o.w = Math.max(o.w, r.w); o.k += r.k; mine.set(r.id, o); }
+      for (const r of rows) if (r.g) { const o = mine.get(r.id) || { g: 1, w: 0, k: 0 }; o.w = Math.max(o.w, r.w); o.k += r.k + (r.ak || 0); mine.set(r.id, o); }
       for (const [id, o] of mine) { const p = await store.prof(id); if (!p || !p.clan) continue; await store.addWeek(p.clan, wk, id, o); xp.set(p.clan, (xp.get(p.clan) || 0) + 10 + 10 * o.w); }
       const [a, b] = war && war.h && Math.min(...war.h) >= MIN_WAR ? [await store.clan(war.no[0]), await store.clan(war.no[1])] : [];
       if (a && b) {
