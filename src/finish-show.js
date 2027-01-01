@@ -130,7 +130,7 @@ function spreeShow([id, n, foe], now) {
 const LAST = window.lastKill; let lastQ = null, lastNow = null; // lastQ: { v: [처치한 사람, 쓰러진 사람], t: 들은 때 }. 이 라운드가 끝날 때까지 남는다
 function lastTape(now) { // 모두의 자리를 적는다
   if (S.ph === 'prep') return LAST.clear(); if (S.pz || !(playing() || S.ph === 'end') || lastQ && now - lastQ.t > 900 || !LAST.due(now)) return;
-  const men = {}; for (const [id, q] of others) men[id] = [q.x, q.y, q.z || 0, q.va ?? q.a, q.pi || 0, q.cz ? 1 : 0, q.w, q.sk]; if (S.my?.al && S.my.t != null) men[myId] = [me.x, me.y, me.z, yaw, pitch, me.cr ? 1 : 0, S.my.w, S.my.sk]; LAST.rec(now, men);
+  const men = {}; for (const [id, q] of others) { const h = held3(q); men[id] = [q.x, q.y, q.z || 0, q.va ?? q.a, q.pi || 0, q.cz ? 1 : 0, h.w, h.sk]; } if (S.my?.al && S.my.t != null) men[myId] = [me.x, me.y, me.z, yaw, pitch, me.cr ? 1 : 0, ...me.knife ? ['knife', bag.eq.knife || 0] : [S.my.w, S.my.sk]]; LAST.rec(now, men);
 }
 function lastOff() { for (const g of lastNow?.men.values() || []) dropModel(g); lastNow = null; $('last').className = ''; document.body.classList.remove('last'); }
 function lastTick(now) { // 틀 차례인지 본다. 도는 중이면 참
@@ -150,7 +150,7 @@ function lastFrame(now) { // 카메라와 사람들을 그 순간의 자리에 �
   for (const [id, m] of n.men) { const dead = id === n.who && g >= 0, o = LAST.look(id, dead ? n.c.t : at); m.visible = !!o; if (!o) continue; const [x, y, z, a, pi, cz, , sk] = o.p, u = m.userData; if (id !== n.who && Math.hypot(p[0] - x, p[2] - y) < 26 && Math.abs(p[1] - z - 25) < 40) m.visible = false; // 카메라가 몸속을 지나가지 않게
     m.position.set(x, z, y); m.rotation.y = -a; m.rotation.z = 0; u.sil.visible = false; if (id === myId && grows(sk)) zeroWear(id, { sk, rq: S.my?.rq, x, y }, now); detailFor(m);
     let shotT = 0; for (const s of LAST.shots()) if (s.by === id && s.t - LAST.FLY <= at) shotT = s.t - LAST.FLY; // 총알이 날아가는 만큼 먼저 쏜다
-    if (dead) { dieAnim(m, g); m.position.y += Math.min(1, g / 680) * 3; } else animModel(m, { spd: o.spd > 20 ? o.spd : 0, fwd: o.fwd, side: o.side, cz, pi, air: z - M.floor(x, y, z) > 3, shotT, hitT: 0 }, at, step); }
+    if (dead) { dieAnim(m, g); m.position.y += Math.min(1, g / 680) * 3; } else animModel(m, { spd: o.spd > 20 ? o.spd : 0, fwd: o.fwd, side: o.side, cz, pi, air: z - M.floor(x, y, z) > 3, shotT, slashT: id === n.by && !n.c.hit ? n.c.t - 180 : 0, hitT: 0 }, at, step); }
   const [x1, y1, h1] = n.to, k = 1 + g / LAST.FLY; if (n.from?.[3] && k > 0 && k < 1) { // 날아가는 총알과 지나온 길. 총구에서 나간다
     if (!n.muz) { const f = n.men.get(n.by)?.userData.flash; if (f) { n.men.get(n.by).updateMatrixWorld(true); f.getWorldPosition(MUZ); } n.muz = f && Math.hypot(MUZ.x - n.from[0], MUZ.z - n.from[1]) < 60 ? MUZ.toArray() : [n.from[0], n.from[2], n.from[1]]; }
     const [x0, h0, y0] = n.muz, L = Math.hypot(x1 - x0, y1 - y0), put = (m, c, len, w) => { m.position.set(x0 + (x1 - x0) * c, h0 + (h1 - h0) * c, y0 + (y1 - y0) * c); m.rotation.set(0, -Math.atan2(y1 - y0, x1 - x0), Math.atan2(h1 - h0, L)); m.scale.set(len, w, w); dyn.add(m); };

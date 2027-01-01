@@ -2338,7 +2338,7 @@ function botThink(s, id, p, dt, now) {
   }
   if (p.mon) return gtHunt(s, id, p, foe, fd, dt, now);
   var trial = courtOf(s, p, now); if (trial && (!foe || trial.to[5] !== 1)) return trial.to[5] === 1 ? courtHunt(s, p, trial, dt, now) : undefined;
-  if (s.qk && foe && qkKnife(s, p)) { if (qkStab(s, p, foe, fd, dt, now)) return; foe = null; }
+  if (s.qk && foe && qkKnife(s, p)) { if (qkStab(s, id, p, foe, fd, dt, now)) return; foe = null; }
   var star = foe && gazeOf(s, id, now); if (star) { foe = star; fd = Math.hypot(star.x - p.x, star.y - p.y); } // 템포에게 시선이 끌렸다
   if (foe) { // 적이 보이면 멈춰서 쏜다. 처음 본 뒤 0.45초는 반응 시간.
     p.a = Math.atan2(foe.y - p.y, foe.x - p.x); p.pt = 0;
@@ -2522,6 +2522,8 @@ function qkBuy(s, p, w, now) { // 난전의 총은 모두 무료다. 싸우는 �
   p.lo = p.lo || ['rifle', 'pistol']; p.lo[isSide(w) ? 1 : 0] = w;
   if (p.al && (s.ph === 'prep' || p.safe > now)) qkGear(s, p);
 }
+function bladeOf(s, m) { return !m.mon && (m.bot ? qkKnife(s, m) : m.hs & 4) ? wears(m, 'knife') : null; } // 칼을 들었으면 그 스킨 번호(기본 칼은 0), 아니면 null
+function slash(s, id, p, now) { if (now - (p.slT || 0) < 400) return; p.slT = now; s.ev.push({ q: ++s.seq, t: 'slash', by: id, v: [] }); } // 칼을 휘두르는 모습. 보이기만 하고 피해는 hit이 따로 정한다
 function qkLast(s, by, src) { if (bsOn(s)) return !s.pl[s.qk.id].al; return s.qk.w == null && !!(s.qk.ot || qkKnife(s, by) && src === 'knife'); } // 이 처치로 경기가 끝나는가
 function qkKill(s, by, src, q) {
   if (gtOn(s)) return gtKill(by, q); if (bsOn(s)) return;
@@ -2576,9 +2578,9 @@ function qkTick(s, now) {
     if (p.al) { if (p.rsp) { p.rsp = 0; qkGear(s, p); } } // 루미가 되살렸다
     else if (!p.rsp) p.rsp = now + QK.WAIT; else if (now >= p.rsp) qkSpawn(s, p, now); }
 }
-function qkStab(s, p, foe, fd, dt, now) { // 릴레이의 마지막 칼: 보이는 적에게 곧장 달려가 휘두른다. 길이 막혔으면 false
+function qkStab(s, id, p, foe, fd, dt, now) { // 릴레이의 마지막 칼: 보이는 적에게 곧장 달려가 휘두른다. 길이 막혔으면 false
   p.a = Math.atan2(foe.y - p.y, foe.x - p.x); p.safe = 0;
-  if (fd <= 65) { if (now >= (p.nf || 0)) { p.nf = now + 700; if (Math.random() < 0.7) hurt(s, p, foe, 50, 'knife', 'body', now); } return true; }
+  if (fd <= 65) { if (now >= (p.nf || 0)) { p.nf = now + 700; slash(s, id, p, now); if (Math.random() < 0.7) hurt(s, p, foe, 50, 'knife', 'body', now); } return true; }
   return qkRush(s, p, fd, 40, dt, now);
 }
 function qkRush(s, p, fd, gap, dt, now) { // 바라보는 쪽으로 곧장 달린다. 길이 막혔으면 false
@@ -2898,6 +2900,7 @@ function step(s, id, me, evs, now) {
     if (s.qk && s.ph !== 'lobby') { if (e.t === 'buy') { qkBuy(s, p, e.w, now); continue; } if (QK_NO[e.t]) continue; if (e.melee || e.t === 'shot' || e.t === 'use' || e.t === 'ult') p.safe = 0; if (qkKnife(s, p) && (e.t === 'shot' || e.t === 'hit' && !e.melee)) continue; }
     if (gtOn(s) && s.ph !== 'lobby' && p) { if (e.t === 'pick') { gtJoin(s, p, e); continue; } if (p.mon && !GT_OK[e.t]) { if (playing() && p.al) gtAct(s, id, p, e, now); continue; } }
     var ez0 = p ? flAt(s, p.x, p.y, p.z) : 0; e.z = evz = num(e.z) ? clamp(e.z, 0, 200) : ez0; // 겨눈 자리의 높이. 말하지 않으면 내가 선 바닥
+    if (e.t === 'slash') { if (p && p.al && p.hs & 4) slash(s, id, p, now); continue; }
     if (e.t === 'skin') { p.eq = {}; for (var sw in WEAPONS) p.eq[sw] = skinNo(e.eq, sw); for (sw in TWIN) if (p.eq[sw] === p.eq[TWIN[sw]]) p.eq[sw] = 0; p.eq.knife = skinNo(e.eq, 'knife'); p.cd = cardNo(e.cd); p.tt = cardNo(e.tt); p.rq = num(e.rq) && e.rq > 0 ? Math.min(999999, Math.floor(e.rq)) : 0; } // 총마다 끼운 스킨 번호
     else if (e.t === 'acct') p.dev = String(e.dev || '').slice(0, 40); // 로그인 열쇠(tok)는 server.js가 본다
     else if (e.t === 'join') p.n = String(e.name || '').trim().slice(0, 12) || '플레이어';
@@ -3300,7 +3303,7 @@ function step(s, id, me, evs, now) {
   var pl = [];
   for (i in s.pl) { // 사람마다 한 줄. 답 하나에 모두의 줄을 새로 만들어 서버가 가장 오래 하는 일이라, 배열을 잇거나(concat) 글자로 바꾸는(toFixed) 일을 하지 않는다
     var m = s.pl[i], sk = skinOf(m), row = [i, m.n, m.t, m.c, Math.round(m.x), Math.round(m.y), Math.round(m.a * 100) / 100, m.hp, m.al, m.k, m.d, m.w, m.cr, m.u || 0, m.ar || 0, m.z || 0, m.pg || 0, m.cz || 0, m.as || 0, flags(m, s.pz || now), sk, m.bot ? -1 : paper(m, 'cd', 'c'), paper(m, 'tt', 't'), m.ok || 0, m.acct ? m.tg || '' : 0, m.tl || 0, tallyOf(m, sk), m.pi || 0];
-    if (!p || p.t == null) row.push(m.bot ? null : m.hs || 0, m.hs & 4 ? wears(m, 'knife') : 0, m.sk || [0, 0, 0]); else if (!m.bot && p.t === m.t) row.push(m.hs || 0, m.hs & 4 ? wears(m, 'knife') : 0); // 탄약과 칼 스킨은 같은 편과 관전자에게만, 남은 스킬은 관전자에게만 보낸다
+    var kn = bladeOf(s, m); if (!p || p.t == null) row.push(m.bot ? null : m.hs || 0, kn, m.sk || [0, 0, 0]); else if (!m.bot && p.t === m.t) row.push(m.hs || 0, kn); else if (kn != null) row.push(null, kn); // 손에 든 칼은 모두에게, 탄약은 같은 편과 관전자에게만, 남은 스킬은 관전자에게만 보낸다
     pl.push(row);
   }
   if (p && p.ctN) { p.ctN = 0; p.ctT = now; }

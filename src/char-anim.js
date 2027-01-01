@@ -37,7 +37,15 @@ function animModel(g, st, now, dt) {
   L.rotation.z = up - 1.05 - 0.55 * w + 0.95 * lift + swing; L.userData.el.rotation.z = 1.1 + 0.5 * w - 1.0 * lift; L.rotation.y = -Rt.rotation.y - 0.3 * w + 0.25 * lift; // 장전하면 왼손이 탄창으로, 스킬을 쓰면 왼팔을 앞으로 뻗는다
   Rt.rotation.z = up - 1.05 + 0.12 * fire + swing; Rt.userData.el.rotation.z = 1.1;
   const gun = u.gun; gun.position.set(7.4 - 1.3 * fire - 1.2 * w, 6.61 - 3.4 * w + 0.4 * fire, 0); if (up) { const o = Rt.position, x = gun.position.x - o.x, y = gun.position.y - o.y, c = Math.cos(up), s = Math.sin(up); gun.position.set(o.x + x * c - y * s, o.y + x * s + y * c, 0); } gun.rotation.set(up + 0.06 * fire - 0.35 * w - lean, -P2, -1.0 * w, 'YXZ'); // 반동은 뒤로, 장전은 총을 기울여 내린다
-  u.flash.visible = now - (st.shotT || 0) < 55; if (u.flash.visible) { const r = gun.rotation.x; u.flash.scale.setScalar(0.7 + Math.random() * 0.7); u.flash.position.set(gun.position.x + u.muz * Math.cos(r), gun.position.y + 0.2 + u.muz * Math.sin(r), 0); }
+  if (u.knife) knifeHold(u, win(now, st.slashT, 420), up, lean, swing);
+  u.flash.visible = !u.knife && now - (st.shotT || 0) < 55; if (u.flash.visible) { const r = gun.rotation.x; u.flash.scale.setScalar(0.7 + Math.random() * 0.7); u.flash.position.set(gun.position.x + u.muz * Math.cos(r), gun.position.y + 0.2 + u.muz * Math.sin(r), 0); }
+}
+// 칼을 든 팔: [때, 오른팔을 안쪽으로 돌림, 오른팔 높이, 팔꿈치 굽힘, 날 끝을 세움, 날을 안쪽으로 돌림, 허리 돌림]. 오른쪽 위로 젖혔다가 왼쪽 아래로 벤다
+const STAB3 = [[0, .1, -.95, 1.45, .85, .25, 0], [.22, -.55, -.1, 1.25, 1.25, -.5, -.3], [.48, .75, -.6, .3, -.1, 1, .35], [.62, .8, -.75, .4, -.25, 1.2, .35], [1, .1, -.95, 1.45, .85, .25, 0]], KFIST = new THREE.Vector3();
+function knifeHold(u, t, up, lean, swing) { // 칼자루는 늘 오른 주먹 안에 있다
+  const [L, R] = u.arms, el = R.userData.el, [yaw, arm, bend, tip, turn, waist] = glide(Math.max(0, t), STAB3);
+  u.ub.rotation.y += waist; R.rotation.set(0, yaw, up + arm + swing); el.rotation.z = bend; L.rotation.z += .1; L.userData.el.rotation.z += .35;
+  R.updateMatrix(); el.updateMatrix(); u.gun.position.copy(KFIST.set(5.5, 0, 0).applyMatrix4(el.matrix).applyMatrix4(R.matrix)); u.gun.rotation.set(up + tip - lean, turn - P2, 0, 'YXZ');
 }
 function zeroWear(id, q, now) { const e = zeroOf(id, q.sk, q.rq, now); if (!e) return; const z = zeros.get(id); if (z.up) { z.up = 0; zeroUp(e, Math.max(0, 1 - dist(me, q) / 700) * .5, panOf(q)); } kitOf(q.sk).wear(castMat(q.sk, 'of' + id).userData.u, e, zeroHour(id)); }
 const zeroUp = (e, v, pan) => { if (v > .02) play('x_' + SKINS[e.k - 1].deco + 'up' + e.to, v, pan); }; // 단계마다 한 음씩 높아지는 진화 소리

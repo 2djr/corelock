@@ -111,7 +111,7 @@ function apply(r) {
     if (Math.hypot(o.x - q.x, o.y - q.y) > 260) { q.x = o.x; q.y = o.y; } // 순간이동과 새 라운드는 미끄러지지 않고 바로 옮긴다
     if (o.sk3) { if (S.ph === 'prep') q.cd = null; else o.sk3.forEach((n, i) => { if (q.sk3 && n < q.sk3[i]) (q.cd ||= [0, 0, 0])[i] = now + CHARS[o.c].ab['QEC'[i]][1] * 1000; }); q.sk3 = o.sk3; } // 관전: 스킬을 쓴 때부터 재사용 시간을 센다
     watchSample(q, o, now);
-    q.lt = now; q.k = o.k; q.kk = o.kk; q.hs = o.hs; q.tpi = (o.pi || 0) / 50;
+    q.lt = now; q.k = o.k; q.kk = o.kk; q.hs = o.hs; q.knife = o.hs != null ? !!(o.hs & 4) : o.kk != null; /* 상대는 탄약(hs) 없이 칼만 온다 */ q.tpi = (o.pi || 0) / 50;
     Object.assign(q, { tx: o.x, ty: o.y, ta: o.a, z: M.boxes || M.guns ? q.z ?? o.z : o.z, tz: o.z, cz: o.cz, hp: o.hp, t: o.t, n: o.n, c: o.c, w: o.w, sk: o.sk, rq: o.rq, fl: o.fl || 0, bot: o.cd === -1, mon: monOf(o.id), id: o.id }); others.set(o.id, q);
   }
   for (const id of others.keys()) if (!seen.has(id)) others.delete(id);
@@ -126,7 +126,9 @@ function apply(r) {
   if (!ctlOn()) for (const e of r.ev) { M.ref = e.z ?? 0; // 다른 사람이 일으킨 일: 궤적, 파동, 그리고 나에게 걸리는 섬광과 둔화
     { const by = e.by != null && others.get(e.by); // 그 사람의 몸짓: 쏘면 반동(탄창을 다 쓰면 장전), 그 밖의 일은 스킬을 쓰는 손짓
       if (by && e.t === 'shot') { if (e.by === eyeId) { kick = 1; shotAt = now; shotN++; insT = 0; } if (now - (by.shotT || 0) > 40) { by.shotT = now; by.n2 = (by.n2 || 0) + 1; const wp = WEAPONS[by.w]; if (wp && by.hs == null && by.n2 >= wp.mag) { by.n2 = 0; by.rlT = now + 120; by.rlMs = wp.rl * 1000; } } }
+      else if (by && e.t === 'slash') { by.slashT = now; if (e.by === eyeId) { kick = 2.5; slashAt = now; slashN++; insT = 0; } }
       else if (by && !['say', 'mark', 'door', 'tp', 'work', 'gtx'].includes(e.t)) { by.castT = now; castAt(by, now); } }
+    if (e.t === 'slash') continue;
     if (e.t === 'bsx') { bossSeen(e.v, now); continue; } if (e.t === 'warn' && e.v[4] === 'rock') bsRocks.push({ x: e.v[0], y: e.v[1], end: now + e.v[3] * 1000 });
     if (e.t === 'gtx') { gtSeen(e.v, now); continue; }
     if (e.t === 'mix') { mixSeen(e.v, now); continue; } if (MIX_LATE.includes(e.t)) { mixLate(e, now); continue; } // 스킬 합체
