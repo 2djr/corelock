@@ -2495,6 +2495,7 @@ console.log('규칙 점검 통과');
     got.dmg = 100 - p.hp; return got; };
   for (const [key, dmg] of Object.entries({ spark0: 35, spark3: 99, iron1: 20, ember0: 80, ember1: 80, fuse0: 45, fuse1: 60, fuse3: 45, howser0: 55, howser3: 70, grav3: 60, frost0: 0 })) assert.strictEqual(run(key.slice(0, -1), +key.slice(-1)).dmg, dmg, key);
   for (const [key, f] of Object.entries({ spark2: 'sil', frost2: 'root', grav0: 'fx', grav2: 'hvy', gard1: 'fx', blink3: 'root', sona0: 'rv', sona1: 'rv', hawk0: 'rv', warden1: 'rv', veil2: 'flp', tally3: 'jammed', nacre2: 'warp', nacre3: 'prism', ink1: 'tar', ink3: 'stain', keel0: 'fx', keel3: 'fx', moth0: 'dazzle', moth3: 'dazzle', pleat1: 'mkT' })) assert(run(key.slice(0, -1), +key.slice(-1))[f], key + ' ' + f);
+  assert.strictEqual(new Function('return ' + html.match(/const MIX_SAY = (\[[\s\S]*?\]);/)[1])().length, sb.MIX_PAIR.length, '합체마다 연습장 설명 한 줄');
   use(MAPS); console.log('스킬 맞아 보기 점검 통과');
   { // 우리 편도 맞는 스킬: 폭발과 불은 우리 편과 자신도 다치고, 쓰러뜨려도 보상이 없다. 골라 쏘는 스킬은 적만. 봇은 우리 편이 있는 자리에 안 쓴다
     sb.GEO = { depot: { ...MAPS.depot, walls: [] } }; const [X, Y] = MAPS.depot.atk, s = sb.newRoom(), ids = [0, 1, 2].map(() => sb.step(s, '', {}, [], 0).id), [p, m, f] = ids.map(i => s.pl[i]); s.ph = 'live'; s.end = 1e9; s.bk = Infinity; s.map = 'depot';

@@ -77,7 +77,15 @@ const LAB_HITS = (() => {
     ordo: [kit('p', { tip: '문양이 다 조여들기 전에 앉거나 벗어나세요' }), kit(0, { tip: SHOOT + '. 막 안으로 들어가야 맞습니다' }), kit(0, { d: 200, tip: '앞쪽 부채꼴 밖이나 벽 뒤로 피하면 걸리지 않습니다' }), kit(60, { d: 260, tip: '왕좌를 먼저 부수고 상대를 쏴 보세요. 왕좌가 있으면 다시 일어납니다' })]
   };
 })();
+// 연습장에서 합체가 무엇을 하는지 알려 주는 한 줄. 순서는 src/combo.js의 MIX_N
+const MIX_SAY = ['가까운 적을 쫓아가며 태웁니다', '밟은 적이 감전되어 굳습니다', '잠깐 뒤 한 번에 터집니다', '적을 끌어당기고, 고리를 넘는 적을 벱니다', '그쪽을 보던 적의 눈을 가립니다', '우리 편만 안개 너머를 봅니다', '적을 묶습니다. 안 걸린 동료가 가면 풀립니다', '들어온 적을 2초 전 자리로 되돌립니다', '나를 따라다니며 우리 편을 치료합니다', '분신을 쏜 적의 위치가 드러납니다',
+  '불붙은 적 곁의 적에게 옮겨붙습니다', '1초마다 움직이거나 쏜 적을 칩니다', '우리 편만 너머로 쏘고, 벽을 쏜 적은 되맞습니다', '물결이 세 번 퍼집니다. 뛰면 피합니다', '안에 든 적은 느리게 걷고, 못 뛰고, 느리게 쏩니다', '둘레에 있던 우리 편의 다음 두 발이 더 아픕니다', '안에 있는 우리 편은 쓰러질 피해를 한 번 버팁니다', '안에 있는 우리 편은 쏘기 전까지 안 보입니다', '적을 밀어내고 우리 편은 빨라집니다', '이어진 적 하나를 쏘면 나머지도 다칩니다'];
 if (LAB) {
+  // 합체 써 보기: 내 속성 스킬이 닿은 자리에 우리 편이 짝이 되는 속성을 보탠다. duo: -1 끔, 0과 1은 내 속성의 두 짝 가운데 하나
+  let duo = -1; const myEl = () => mixEl([...MIX[cur]].find(c => c !== '-')), duos = () => MIX_PAIR.flatMap((q, k) => q.includes(myEl()) ? [[k, q[0] === myEl() ? q[1] : q[0]]] : []);
+  const setPal = () => { const d = dolls[0]; if (!d) return; const e = duo < 0 ? 0 : duos()[duo][1]; d.c = duo < 0 ? LAB_AT.pals[0][0] : ids.find(c => c !== cur && c !== 'corvin' && MIX[c].includes(e.toString(36))); d.nm = duo < 0 ? '다친 우리 편' : '합체할 우리 편'; putDoll(d); };
+  const duoTick = (s, now) => { if (duo < 0) return; const [k, e] = duos()[duo], o = (s.tools || []).find(o => o.key === 'el' && o.by === myId && now - o.start > 500 && mixIx(o.to[0], e) === k), by = Object.keys(s.pl).find(i => s.pl[i] === dolls[0].q); if (!o) return;
+    const [, x, y] = o.to, p = mine(); for (const [a, b] of o.r > 5e3 ? [[p.x + Math.cos(p.a) * 250, p.y + Math.sin(p.a) * 250], [p.x, p.y]] : [[(o.x + x) / 2, (o.y + y) / 2], [x, y], [o.x, o.y]]) if (s.tools.includes(o)) mixAt(s, by, e, [a, b], [a, b], o.z, 120, now); s.tools = s.tools.filter(q => q.key !== 'el'); };
   const LAB_MODE = ['걸어 다님', '가만히 있음', '나를 공격함'], ids = Object.keys(CHARS).filter(inSeason), guns = Object.keys(WEAPONS).sort((a, b) => !!TWIN[a] - !!TWIN[b]); let spot = 0, X, Y, gun = 'rifle'; const goSpot = i => { spot = i; yaw = pitch = 0; [X, Y] = LAB_AT.starts[i].map(big); }; goSpot(0); // 자리 0은 사격장, 1은 스킬 마당
   MAPS.range = RANGE; window.MAPS.range = { atk: [...RANGE.atk, 0], def: [...RANGE.def, Math.PI] }; // 규칙(rules.js)에도 연습장에서만 알려 준다
   const CLEAN = ['jammed', 'reflect', 'prism', 'shell', 'glaze', 'gear', 'plate', 'echo', 'chorus', 'paint', 'hull', 'stain', 'trail', 'tar', 'dazzle', 'warp', 'flow', 'rain', 'freeRun', 'ride', 'lift', 'report', 'moving', 'reshell', 'inv', 'shd', 'und', 'sil', 'root', 'brn', 'hsh', 'mkT', 'hop', 'rg', 'hvy', 'tst', 'flp', 'arm', 'ar', 'fs', 'rt', 'tpT', 'dv', 'debt', 'hung', 'coil', 'plateT', 'knl', 'fgt', 'dive', 'press', 'grab', 'tunC', 'pink', 'hush', 'quick', 'spat', 'lastK', 'numb', 'tw', 'twT', 'airT']; // startRound가 지우는 상태들
@@ -129,7 +137,7 @@ if (LAB) {
       if (q.hp !== d.was) { d.was = q.hp; d.hurtT = now; } else if (q.hp !== d.hp && now - d.hurtT > 4000) q.hp = d.was = d.hp;
       labWalk(s, d, dt, now); if (s.bk === Infinity && !d.busy) botFloat(s, q, dt * 1000, now);
     }
-    hitTick(s, p, now, dt); if (!hit) props(s, p); if (performance.now() < warmTill && S?.ph === 'live') warmModels();
+    hitTick(s, p, now, dt); if (!hit) { props(s, p); duoTick(s, now); } if (performance.now() < warmTill && S?.ph === 'live') warmModels();
   };
   // ---- 스킬 맞아 보기: 상대 하나가 고른 캐릭터로 바뀌어 내 앞에서 그 스킬을 쓰고, 나에게 실제로 걸린 것을 재서 적는다 ----
   let hit = null, who = null, last4 = null;
@@ -189,16 +197,17 @@ if (LAB) {
   const pickGun = id => { gun = id; marks(); burst = null; drawShots(); if (cur) { arm(); gunT = 0; back(); } }; // 처음에는 표시만 하고, 캐릭터를 고르면 들어간다
   const choose = id => {
     if (!S || !mine()) return; const first = !cur, s = local.s; cur = id; if (first) begin(); hitDone(); $('labhit').hidden = true;
-    wipe(s); extra.length = 0; holes.clear(); burst = null; drawShots(); putMe(); warmTill = performance.now() + 6000;
+    wipe(s); extra.length = 0; holes.clear(); burst = null; drawShots(); putMe(); setPal(); warmTill = performance.now() + 6000;
     back();
   };
   const next = d => choose(ids[(ids.indexOf(cur) + d + ids.length) % ids.length]);
-  const ACT = { KeyT: open, KeyB: open, KeyU: () => next(-1), KeyO: () => next(1), KeyJ: () => { mode = (mode + 1) % 3; draw(); }, KeyK: () => { wait = !wait; draw(); }, KeyH: () => { goSpot(1 - spot); choose(cur); }, KeyL: () => { brief = !brief; draw(); }, KeyN: openHit, KeyG: () => last4 && hitBy(...last4) };
+  const ACT = { KeyT: open, KeyB: open, KeyU: () => next(-1), KeyO: () => next(1), KeyJ: () => { mode = (mode + 1) % 3; draw(); }, KeyK: () => { wait = !wait; draw(); }, KeyH: () => { goSpot(1 - spot); choose(cur); }, KeyM: () => { duo = duo > 0 ? -1 : duo + 1; setPal(); draw(); }, KeyL: () => { brief = !brief; draw(); }, KeyN: openHit, KeyG: () => last4 && hitBy(...last4) };
   const draw = () => {
-    const c = CHARS[cur], btn = (k, t, w) => el('button', { className: w || '', textContent: (TOUCH ? '' : k.slice(3) + '　') + t, onclick: e => { e.currentTarget.blur(); ACT[k](); } });
+    const c = CHARS[cur], D = duo < 0 ? null : duos()[duo], my = [...'QECX'].filter((_, k) => MIX[cur][k] !== '-').join(', '), btn = (k, t, w) => el('button', { className: w || '', textContent: (TOUCH ? '' : k.slice(3) + '　') + t, onclick: e => { e.currentTarget.blur(); ACT[k](); } });
     $('labinfo').hidden = false; $('labshot').hidden = !$('labhit').hidden; $('labinfo').classList.toggle('small', brief);
-    $('labinfo').replaceChildren(el('h2', { textContent: c.name + ' · ' + c.role }), ...Object.entries(c.ab).map(([k, a]) => el('p', {}, el('b', { textContent: k + ' ' + a[0] + (k !== 'X' && wait ? ' (' + a[1] + '초)' : '') }), ' ' + a[2])),
-      el('div', {}, ...TOUCH ? [btn('KeyT', '고르기'), btn('KeyH', spot ? '사격장' : '스킬 마당')] : [btn('KeyT', '캐릭터와 총 고르기', 'w')], btn('KeyU', '이전'), btn('KeyO', '다음'), btn('KeyN', last4 ? '맞아 보기' : '스킬 맞아 보기', last4 ? '' : 'w'), ...last4 ? [btn('KeyG', '다시 맞기')] : [], btn('KeyJ', '상대: ' + LAB_MODE[mode], 'w x'), btn('KeyK', '재사용 시간: ' + (wait ? '경기처럼' : '없음'), 'w x'), ...TOUCH ? [] : [btn('KeyH', spot ? '사격장으로' : '스킬 마당으로'), btn('KeyL', brief ? '설명 펴기' : '설명 접기')]));
+    $('labinfo').replaceChildren(el('h2', { textContent: c.name + ' · ' + c.role }), ...Object.entries(c.ab).map(([k, a]) => el('p', {}, el('b', { textContent: k + ' ' + a[0] + (k !== 'X' && wait ? ' (' + a[1] + '초)' : '') }), ' ' + a[2].replace(/(\[[^\]]+\]) 우리 편의 .*/, '$1'))), // 합체 설명은 아래 한 줄로
+      ...D ? [el('p', { className: 'duo' }, el('b', { textContent: '합체 ' + MIX_N[D[0]] }), ` ${cur === 'hanul' ? 'E로 누이 울로 바꾼 뒤 Q' : my + (my.length > 1 ? ' 가운데 하나' : '')}를 쓰면 우리 편이 ${MIX_EL[D[1]]} 스킬을 보탭니다. ${MIX_SAY[D[0]]}`)] : [],
+      el('div', {}, ...TOUCH ? [btn('KeyT', '고르기'), btn('KeyH', spot ? '사격장' : '스킬 마당')] : [btn('KeyT', '캐릭터와 총 고르기', 'w')], btn('KeyU', '이전'), btn('KeyO', '다음'), btn('KeyN', last4 ? '맞아 보기' : '스킬 맞아 보기', last4 ? '' : 'w'), ...last4 ? [btn('KeyG', '다시 맞기')] : [], btn('KeyM', '합체 써 보기: ' + (D ? MIX_N[D[0]] : '끔'), 'w'), btn('KeyJ', '상대: ' + LAB_MODE[mode], 'w x'), btn('KeyK', '재사용 시간: ' + (wait ? '경기처럼' : '없음'), 'w x'), ...TOUCH ? [] : [btn('KeyH', spot ? '사격장으로' : '스킬 마당으로'), btn('KeyL', brief ? '설명 펴기' : '설명 접기')]));
   };
   for (const id of ids) { const f = el('i'); artwork(f, id); const b = el('button', { onclick: () => $('labSk').hidden ? choose(id) : (pickWho(id), $('lab').scrollTo({ top: 0, behavior: 'smooth' })) }, f, el('b', { textContent: CHARS[id].name }), el('small', { textContent: CHARS[id].role })); b.dataset.id = id; $('labGrid').append(b); }
   for (const r of ['전체', ...new Set(ids.map(id => CHARS[id].role))]) $('labRoles').append(el('button', { textContent: r, ariaPressed: r === '전체', onclick: e => { for (const b of $('labRoles').children) b.ariaPressed = b === e.target; for (const b of $('labGrid').children) b.hidden = r !== '전체' && CHARS[b.dataset.id].role !== r; } }));
