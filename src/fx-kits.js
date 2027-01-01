@@ -313,7 +313,7 @@ function kitFields(dt, my) { // 신규 요원의 장판
     const wait = performance.now() - leftAt, t = (age + (S.pz ? 0 : wait)) / 1000, v = key === 'whirl' ? 25 : 85, go = step < 0 ? 0 : Math.min(v, (step + wait) * v / 500), x = at1 ? at1.x : x0 + Math.cos(a) * go, y = at1 ? at1.y : y0 + Math.sin(a) * go, g = 1 - (1 - Math.min(1, t / .3)) ** 3; // 나아가는 장판은 서버가 0.5초에 85(불 회오리는 25)씩 옮기므로 그 사이를 이어 그린다
     if (!KITDRAW[key]) continue; const far = Math.hypot(x - me.x, y - me.y) > 1800, n = k => far ? 0 : rate(k, dt);
     KITDRAW[key]({ x, y, r, a, t, g, to, by, team, f: fl0(x, y), n, P: (k, q, o) => { const m = far ? 0 : rate(q, dt); if (m) emit(k, m, { x, y, out: false, ...o }); } });
-    if (key === 'mist0' || key === 'mist1' || key === 'haru0' || key === 'ferro1' || key === 'ferro3' || key === 'ordo2' || key === 'ordo0' && t > .8 || key === 'ordo1' && t > 3 || key === 'tundra3' && t < 1 || /^(el$|dan|geumeum|kael|justia[023]|tempo[01]|ieum[013]|volto[013]|peony|tundra[012]|lumen|mint|vega|rivet|morrow|echo|palette|rift|solene|nix|vanta|ciel|anchor|haven|hanul|corvin)/.test(key)) continue; // 둥글지 않은 것에는 둥근 테두리를 안 그린다
+    if (key === 'mist0' || key === 'mist1' || key === 'haru0' || key === 'ferro1' || key === 'ferro3' || key === 'ordo2' || key === 'ordo0' && t > .8 || key === 'ordo1' && t > 3 || key === 'tundra3' && t < 1 || /^(el$|cwall|surge|edge|dan|geumeum|kael|justia[023]|tempo[01]|ieum[013]|volto[013]|peony|tundra[012]|lumen|mint|vega|rivet|morrow|echo|palette|rift|solene|nix|vanta|ciel|anchor|haven|hanul|corvin)/.test(key)) continue; // 둥글지 않은 것에는 둥근 테두리를 안 그린다
     rim(x, y, r * g, KIT_HARM.includes(key) ? HARM : team);
   }
   M.ref = me.z;
