@@ -251,14 +251,15 @@ if (SN > 1) { document.write((SN > 2 ? '<script defer src="season2.js"><\/script
 <script defer src="bios.js"></script>
 <script defer src="news.js"></script>
 <script defer src="relief.js"></script>
-<script defer src="relief16.js"></script>
-<script defer src="relief8.js"></script>
+<link rel="later" data-sn="1" data-gun="leviathan madhouse carnivora blackbox venom organ relic velvet vending strike honey finalcut claw kickflip genesis stitches medusa ironeater nightexpress redline" href="relief16.js">
+<link rel="later" data-sn="1" data-gun="gear ice lava eaves celadon shroom rocket pirate pitstop snowglobe jackpot" href="relief8.js">
+<script defer src="later.js"></script>
 <script defer src="hero8.js"></script>
 <script defer src="durian.js"></script>
 <script defer src="classmatch.js"></script>
 <script defer src="salt.js"></script>
 <script defer src="silk.js"></script>
-<script defer src="forms.js"></script>
+<link rel="later" id="FORMS" data-sn="1" href="forms.js">
 <script defer src="fin3d.js"></script>
 <script defer src="finacts.js"></script>
 <script defer src="skins16.js"></script>
@@ -298,13 +299,6 @@ if (SN > 1) { document.write((SN > 2 ? '<script defer src="season2.js"><\/script
 <script defer src="trident.js"></script>
 <script defer src="tridentfin.js"></script>
 <link rel="later" id="ordohandMesh" data-sn="5" href="ordohandmesh.js">
-<script>
-// 시즌 총의 큰 모양 파일(rel="later")은 첫 화면이 기다리지 않는다. 그 시즌(data-sn)이 열렸으면 게임이 켜진 뒤에 받고, 그보다 먼저 쓰면 그 자리에서 받는다
-for (const l of document.querySelectorAll('link[rel=later]')) {
-  Object.defineProperty(window, l.id, { configurable: true, set(value) { Object.defineProperty(window, l.id, { value }); }, get() { const x = new XMLHttpRequest(); x.open('GET', l.href, false); x.send(); (0, eval)(x.responseText); return window[l.id]; } });
-  if (SN >= l.dataset.sn) addEventListener('load', () => setTimeout(() => fetch(l.href).then(r => r.text()).then(t => { if (Object.getOwnPropertyDescriptor(window, l.id).get) (0, eval)(t); }).catch(() => {}), 3000)); // 못 받으면 처음 쓸 때 다시 받는다
-}
-</script>
 <script defer src="ordohand.js"></script>
 <script defer src="ordohandfin.js"></script>
 <script defer src="solar.js"></script>

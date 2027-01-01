@@ -99,7 +99,7 @@ function layGun(s, p, g, o) { if (s.qk) return; o.w = g[0]; o.k = gunSkin(p, g);
 var PRIZES = [65, 66, 83, 84, 85, 86, 93, 94, 95, 96, 97], LOCK_PRIZE = 0; // 대회 상품(챔피언 권총, 싱크 검)과 시즌 보상(제로, 인버스, 다시 흐르는 물결, 황제의 왼손, 심해왕의 삼지창), 반 대항전 상품(95~97). 진짜 서버는 LOCK_PRIZE를 켜고, 받은 계정(p.won)만 끼울 수 있다
 function wears(p, w) { var k = (p.eq && p.eq[w]) || 0, g = k + kin(w); return LOCK_PRIZE && PRIZES.indexOf(k) >= 0 && (p.won || []).indexOf(g) < 0 || p.own && PRIZES.indexOf(k) < 0 && !p.own[g] ? 0 : k; } // p.own: 로그인한 사람이 가진 스킨(server.js가 적는다). 화면이 끼웠다고 해도 없으면 기본 총이다
 var CUP_PAPER = { c301: '65pistol', c302: '66knife', c303: '95knife', c304: '96pistol', c305: '97pistol', t911: '66knife', t912: '65pistol', t913: '95knife', t914: '96pistol', t915: '97pistol' }; // 대회 배너와 칭호(cards.js의 prize): 그 상품을 받은 계정만 낄 수 있다
-function paper(p, f, key) { var n = p[f] || 1, z = CUP_PAPER[key + n]; return p.no && p.no[key + n] || LOCK_PRIZE && z && (p.won || []).indexOf(z) < 0 ? 1 : n; } // 끼운 배너와 칭호. p.no: 코어로 사는 것 가운데 아직 안 산 것
+function paper(p, f, key) { var n = p[f] || 1; if (n === 1) return 1; var z = CUP_PAPER[key + n]; return p.no && p.no[key + n] || LOCK_PRIZE && z && (p.won || []).indexOf(z) < 0 ? 1 : n; } // 끼운 배너와 칭호. p.no: 코어로 사는 것 가운데 아직 안 산 것
 var GROW = [83, 84, 85, 86, 94], ZERO_RESET = 'match'; // 시즌 총(제로, 인버스, 다시 흐르는 물결, 심해왕의 삼지창, 황제의 왼손): 이 총으로 쓰러뜨린 수만큼 총의 모습이 자란다. 수는 총마다 따로 센다(p.zk = { 스킨 번호: 수 }). 성능에는 쓰지 않는다. ZERO_RESET: 'match' 경기, 'round' 라운드, 'death' 쓰러질 때 처음으로
 function tallyOf(p, k) { return k === REQUIEM ? p.rq || 0 : GROW.indexOf(k) >= 0 ? p.zk && p.zk[k] || 0 : 0; } // 이 스킨에 뜨는 킬수나 단계
 var REQUIEM = 63; // 옆면에 누적 킬수가 뜨는 총. 이 총으로 쓰러뜨린 수만 센다
@@ -1516,7 +1516,7 @@ function new2Tick(s, z, p, who, age, now) {
       if (!m) { haruNews(s, 'punch', p.z || 0, ['', Math.round(p.x + Math.cos(p.a) * 40), Math.round(p.y + Math.sin(p.a) * 40), 0, 0, 0]); break; }
       x = m.x; y = m.y; for (var fd = 0; fd < FIST_FLY && clear(s, x, y, x + Math.cos(p.a) * (fd + 25), y + Math.sin(p.a) * (fd + 25), (m.z || 0) + 30, (m.z || 0) + 30); fd += 10); shove(s, m, p.a, fd); var wall = Math.hypot(m.x - x, m.y - y) < FIST_FLY - 15; haruNews(s, 'punch', m.z || 0, [idOf(s, m), Math.round(x), Math.round(y), m.x, m.y, wall ? 1 : 0]); if (wall) hurt(s, p, m, FIST_WALL, 'rivet', 'body', now, 1); break;
     case 'rivet1': if (age < ROPE_MS) break; z.end = now; x = who.x; y = who.y; var yes = p.al && !who.cz && !(who.root > now) && sees(s, p, who); if (yes) shove(s, who, Math.atan2(p.y - y, p.x - x), Math.max(0, Math.hypot(p.x - x, p.y - y) - 34)); haruNews(s, 'rope', who.z || 0, [yes ? 1 : 0, z.by, k, Math.round(x), Math.round(y)]); break;
-    case 'rivet2': living(s).forEach(function (o) { var id = idOf(s, o); if (z.to[0] <= 0 || o.t !== z.t || o.fly || z.hit[id] || o.hp >= 100 || o.mon & 1 || !on(s, o, z, z.r)) return; z.hit[id] = 1; o.hp = Math.min(100, o.hp + PATCH_HP); z.to = [z.to[0] - 1]; haruNews(s, 'patch', o.z || 0, [id, Math.round(o.x), Math.round(o.y)]); }); if (z.to[0] <= 0) z.end = now + 30; break;
+    case 'rivet2': living(s).forEach(function (o) { if (z.to[0] <= 0 || o.t !== z.t || o.fly || o.hp >= 100 || o.mon & 1 || !on(s, o, z, z.r)) return; var id = idOf(s, o); if (z.hit[id]) return; z.hit[id] = 1; o.hp = Math.min(100, o.hp + PATCH_HP); z.to = [z.to[0] - 1]; haruNews(s, 'patch', o.z || 0, [id, Math.round(o.x), Math.round(o.y)]); }); if (z.to[0] <= 0) z.end = now + 30; break;
     case 'rivet3': pinned(who, now); who.hp = Math.max(who.hp, Math.min(100, Math.round(z.to[1] + (100 - z.to[1]) * age / (WRAP_MS - 200)))); kitMark(who, 1 - z.t, now + 250); break; // 손 안: 다치지 않고 낫지만 아무것도 못 하고, 상대에게 자리가 보인다
     case 'morrow3': if (age < TRUCE_WARN) break; living(s).forEach(function (o) { if (o.fly || !on(s, o, z, z.r)) return; if (o.t !== z.t) muffle(o, now); else if (o.pt || o.wkS) truceBreak(s, o, now); }); break;
     case 'morrow1': if (age < JOT_MS) break; z.end = now; m = clamp(z.to[1] - who.hp, 0, JOT_MAX); who.hp += m; haruNews(s, 'jot', who.z || 0, [k, m, Math.round(who.x), Math.round(who.y)]); break;
@@ -2390,7 +2390,7 @@ function botFloat(s, p, dt, now) { // 그래비의 무중력 구역: 사람은 �
 function workEv(s, id, p, on) { s.ev.push({ q: ++s.seq, t: 'work', by: id, v: [Math.round(p.x), Math.round(p.y), s.ph === 'planted' ? 1 : 0, on, s.dev && s.dev.half ? 1 : 0] }); }
 // ---- 스킬용 도구 ----
 var SENSOR_R = 350; // 소나의 감지기와 스카우트의 감지 말뚝이 잡는 거리
-function flags(m, now) { return (m.inv > now ? 1 : 0) | (m.shd > now ? 2 : 0) | (m.und > now ? 4 : 0) | (m.sil > now ? 8 : 0) | (m.root > now ? 16 : 0) | (m.brn > now ? 32 : 0) | (m.hsh > now ? 64 : 0) | (m.mkT > now ? 128 : 0) | (m.hvy > now ? 256 : 0) | (m.tst > now ? 512 : 0) | KIT_ST.reduce(function (b, k, i) { return m[k] > now ? b | 1024 << i : b; }, 0); } // 화면에 알려 줄 상태
+function flags(m, now) { var b = (m.inv > now ? 1 : 0) | (m.shd > now ? 2 : 0) | (m.und > now ? 4 : 0) | (m.sil > now ? 8 : 0) | (m.root > now ? 16 : 0) | (m.brn > now ? 32 : 0) | (m.hsh > now ? 64 : 0) | (m.mkT > now ? 128 : 0) | (m.hvy > now ? 256 : 0) | (m.tst > now ? 512 : 0) ; for (var i = 0; i < KIT_ST.length; i++) if (m[KIT_ST[i]] > now) b |= 1024 << i; return b; } // 화면에 알려 줄 상태
 // 스킬이 누구에게 걸리는가 (재혁 2026-12-26: 실제 발로란트처럼). 터지고 타고 밀고 묶는 범위 스킬은 우리 편과 자신도 걸린다(living). 적을 골라 쏘는 스킬, 덫, 탐지, 봉인, 총은 적만(foes)
 function living(s, not) { var a = []; for (var i in s.pl) if (s.pl[i].al && s.pl[i].t != null && s.pl[i] !== not) a.push(s.pl[i]); return a; }
 function foes(s, t) { var a = []; for (var i in s.pl) if (s.pl[i].al && s.pl[i].t != null && s.pl[i].t !== t) a.push(s.pl[i]); return a; }
@@ -3261,8 +3261,8 @@ function step(s, id, me, evs, now) {
       var aAlive = A.some(function (m) { return m.al; }), dAlive = D.some(function (m) { return m.al; });
       s.solo = s.solo || [null, null];
       [0, 1].forEach(function (t) { // 팀에 혼자 남은 순간의 상대 수를 적어 둔다. 되살아난 팀원이 있으면 지운다
-        var team = teamOf(s, t), up = team.filter(function (m) { return m.al; }); if (up.length > 1) s.solo[t] = null;
-        else if (up.length && team.length > 1 && !s.solo[t]) for (var k in s.pl) if (s.pl[k] === up[0]) s.solo[t] = { id: k, n: teamOf(s, 1 - t).filter(function (m) { return m.al; }).length };
+        var team = t === atk ? A : D, up = team.filter(function (m) { return m.al; }); if (up.length > 1) s.solo[t] = null;
+        else if (up.length && team.length > 1 && !s.solo[t]) for (var k in s.pl) if (s.pl[k] === up[0]) s.solo[t] = { id: k, n: (t === atk ? D : A).filter(function (m) { return m.al; }).length };
       });
       if (!A.length && !D.length) s.ph = 'lobby';
       else if (s.ph === 'live') {
@@ -3298,8 +3298,13 @@ function step(s, id, me, evs, now) {
   if (s.cup && now - s.cup.at >= 400) { cupSync(s, now); camSync(s, now); }
   if (s.cup && admin && me.tv) s.cup.tv = now; // 중계 창이 이어져 있다
   var pl = [];
-  for (i in s.pl) { var m = s.pl[i]; pl.push([i, m.n, m.t, m.c, Math.round(m.x), Math.round(m.y), +m.a.toFixed(2), m.hp, m.al, m.k, m.d, m.w, m.cr, m.u || 0, m.ar || 0, m.z || 0, m.pg || 0, m.cz || 0, m.as || 0, flags(m, s.pz || now), skinOf(m), m.bot ? -1 : paper(m, 'cd', 'c'), paper(m, 'tt', 't'), m.ok || 0, m.acct ? m.tg || '' : 0, m.tl || 0, tallyOf(m, skinOf(m)), m.pi || 0].concat(!p || p.t == null ? [m.bot ? null : m.hs || 0, m.hs & 4 ? wears(m, 'knife') : 0, m.sk || [0, 0, 0]] : !m.bot && p.t === m.t ? [m.hs || 0, m.hs & 4 ? wears(m, 'knife') : 0] : [])); } // 탄약과 칼 스킨은 같은 편과 관전자에게만, 남은 스킬은 관전자에게만 보낸다
+  for (i in s.pl) { // 사람마다 한 줄. 답 하나에 모두의 줄을 새로 만들어 서버가 가장 오래 하는 일이라, 배열을 잇거나(concat) 글자로 바꾸는(toFixed) 일을 하지 않는다
+    var m = s.pl[i], sk = skinOf(m), row = [i, m.n, m.t, m.c, Math.round(m.x), Math.round(m.y), Math.round(m.a * 100) / 100, m.hp, m.al, m.k, m.d, m.w, m.cr, m.u || 0, m.ar || 0, m.z || 0, m.pg || 0, m.cz || 0, m.as || 0, flags(m, s.pz || now), sk, m.bot ? -1 : paper(m, 'cd', 'c'), paper(m, 'tt', 't'), m.ok || 0, m.acct ? m.tg || '' : 0, m.tl || 0, tallyOf(m, sk), m.pi || 0];
+    if (!p || p.t == null) row.push(m.bot ? null : m.hs || 0, m.hs & 4 ? wears(m, 'knife') : 0, m.sk || [0, 0, 0]); else if (!m.bot && p.t === m.t) row.push(m.hs || 0, m.hs & 4 ? wears(m, 'knife') : 0); // 탄약과 칼 스킨은 같은 편과 관전자에게만, 남은 스킬은 관전자에게만 보낸다
+    pl.push(row);
+  }
   if (p && p.ctN) { p.ctN = 0; p.ctT = now; }
+  var ours = p && p.t != null ? teamOf(s, p.t).filter(function (m) { return !m.bot; }) : []; // 봇이 아닌 우리 편
   var since0 = num(me.q) ? me.q : -1, since = num(me.q) ? me.q : s.seq; // since0: 막 들어온 화면은 아무것도 못 받은 것으로 본다
   return {
     id: id, free: s.free ? 1 : 0, host: hostOf(s), war: s.raid ? { n: [s.raid.n, BS_NAME], me: p ? warSide(s, p) : -1, boss: 1 } : s.war ? { n: s.war.n, me: p ? warSide(s, p) : -1 } : null, mm: s.mm ? mmView(s, p, now) : undefined, rr: p && p.rr || undefined, cup: s.cup ? (me.cv === s.cup.v ? 1 : Object.assign(cupView(s.cup), { v: s.cup.v })) : null, cam: s.cup && s.ph !== 'lobby' && (!p || p.t == null) ? [s.cup.cam.id, s.cup.cam.v, s.cup.cam.auto].concat(s.cup.cam.v === 'free' && s.cup.cam.f ? [s.cup.cam.f] : []) : undefined, tv: s.cup && admin ? (now - (s.cup.tv || -1e9) < 5000 ? 1 : 0) : undefined, pick: s.pick || '', md: s.md || '', wd: s.ph !== 'lobby' && s.wd || undefined, bp: s.bp || 0, bpk: bpView(s, p, now), qk: s.qk && s.ph !== 'lobby' ? qkView(s, p, now) : undefined, ph: s.ph, left: Math.max(0, s.end - Math.max(s.pz || now, s.hold ? s.hold.end : 0)), pz: s.pz ? 1 : 0, fix: p ? fix : null, fn: p ? fix ? p.fn = (p.fn || 0) + 1 : p.fn || 0 : undefined,
@@ -3327,7 +3332,7 @@ function step(s, id, me, evs, now) {
     pln: p && p.t != null && s.plq && !(since0 >= s.plq) ? (s.pln || []).filter(function (o) { return o.t === p.t; }).map(function (o) { return [o.by].concat(o.p); }) : undefined, // 우리 팀이 그린 작전 선. 바뀌었을 때만 보낸다
     ask: s.ph === 'prep' && p && p.t != null ? Object.keys(s.pl).filter(function (k) { return s.pl[k].t === p.t && s.pl[k].ask; }).map(function (k) { return [k, s.pl[k].ask]; }) : undefined, // 우리 팀의 총 요청 [누가, 무엇을]. 준비 시간에만 보낸다
     kn: s.ph === 'prep' ? Object.keys(s.pl).map(function (k) { return wears(s.pl[k], 'knife'); }).filter(function (k, i, a) { return FIN_SEC[k] && a.indexOf(k) === i; }) : undefined, // 이 방의 마무리 있는 칼 스킨. 손에 든 총과 달리 줄에 없어, 화면이 미리 준비하도록 준비 시간에만 알린다
-    ff: p && p.t != null ? [teamOf(s, p.t).filter(function (m) { return !m.bot && m.ff; }).length, teamOf(s, p.t).filter(function (m) { return !m.bot; }).length, p.ff ? 1 : 0] : [0, 0, 0],
+    ff: p && p.t != null ? [ours.filter(function (m) { return m.ff; }).length, ours.length, p.ff ? 1 : 0] : [0, 0, 0],
     zn: s.zn.map(function (o) { return [o.x, o.y, o.r, o.kind, o.team, Math.round(o.z || 0)].concat(o.all ? [1] : []); }),
     riv: p ? rivalOf(s, p) : undefined, // 이 경기의 내 라이벌
     kb: p && !p.al && p.kb || null, // 나를 쓰러뜨린 사람 (화면이 그 사람의 카드를 띄운다)

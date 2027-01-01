@@ -29,12 +29,13 @@ const live = { // 친구와 클랜(social.js)이 지금 누가 어느 방에 있
 };
 const store = process.env.DATABASE_URL ? pgStore(process.env.DATABASE_URL) : null, members = store && accounts(store, live), account = handler(members);
 
-const rules = vm.createContext({ Math, JSON, Date, String, isFinite });
-vm.runInContext(fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'), rules); rules.LOCK_PRIZE = rules.STRICT = 1; rules.ZERO_AT = Date.parse(require('./prize').END + 'T00:00:00+09:00'); rules.HARU_AT = Date.parse('2027-01-05T00:00:00+09:00'); rules.SUMBI_AT = Date.parse('2027-01-13T00:00:00+09:00'); rules.SIMJI_AT = Date.parse('2027-01-20T00:00:00+09:00');
-
 // 벽 모양은 화면 코드(src/maps.js)에 한 번만 적혀 있다. 그 구간을 읽어 규칙에 넘겨 주면 서버가 이동과 사격을 검사하고 봇이 길을 찾는다.
 const page = require('./page')();
-rules.GEO = new Function(page.slice(page.indexOf('// MAPS-BEGIN'), page.indexOf('// MAPS-END')) + '; return MAPS;')();
+const GEO = new Function(page.slice(page.indexOf('// MAPS-BEGIN'), page.indexOf('// MAPS-END')) + '; return MAPS;')();
+// 규칙은 함수 하나로 감싸서 켠다. vm.createContext로 켜면 규칙이 자기 함수나 값을 부를 때마다 느린 길을 지나 CPU를 몇 배 쓴다. 밖에서 쓰는 이름은 여기 적는다
+const PASSED = ['ADMIN_KEY', 'cupChamp', 'daily', 'duels', 'mmRoom', 'newCup', 'newRoom', 'payout', 'prepMs', 'raidOf', 'ranked', 'step', 'tally', 'weekNews'];
+const rules = vm.runInThisContext(`(function (o) { ${fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8')}\nLOCK_PRIZE = STRICT = 1; ZERO_AT = o.zero; HARU_AT = o.haru; SUMBI_AT = o.sumbi; SIMJI_AT = o.simji; GEO = o.geo; return { ${PASSED} }; })`, 'rules.js')({
+  zero: Date.parse(require('./prize').END + 'T00:00:00+09:00'), haru: Date.parse('2027-01-05T00:00:00+09:00'), sumbi: Date.parse('2027-01-13T00:00:00+09:00'), simji: Date.parse('2027-01-20T00:00:00+09:00'), geo: GEO });
 
 async function meet(s) { // 라이벌: 이 방 사람들의 지난 상대 전적을 읽는다. 경기가 시작될 때와 경기 중에 누가 들어왔을 때. 끝난 뒤에는 이번 경기가 저장소에 들어가 두 번 세게 되니 읽지 않는다
   if (s.ph === 'lobby' || s.ph === 'over') return; const gid = s.gid, ids = Object.values(s.pl).map(p => p.acct).filter(Boolean); if (ids.length < 2) return;
@@ -71,14 +72,14 @@ const server = http.createServer((req, res) => {
   if (SITE) { if (file !== '/ver' && !file.startsWith('/api/')) return res.writeHead(302, { Location: SITE + (/\?.*/.exec(req.url)?.[0] || '') }).end(); res.setHeader('Access-Control-Allow-Origin', new URL(SITE).origin); }
   if (file === '/ver') { res.setHeader('Cache-Control', 'no-store'); return res.end(VER); }
   if (file.startsWith('/api/')) return account(req, res);
-  if (/^\/((cards|paper|den|vault|feat|lastkill|rally|podium|season[2345]?|story|bios|news|champfin|champion|classmatch|salt|silk|saltsilkfin|relief|relief16|relief8|hero8|durian|skins16|acts16|skins88|acts88|acts100|classfin|snd16|forms|fin3d|finacts|apex|apexfin|apexkit|apexland|apexshow|hands|twins|moonfall|moonfin|paradox|graduation|graduationmesh|graduationfin|secrets|park|tower|market|isle|well|yard|paradoxfin|reaper|requiem|solar|solarfin|sync|syncfin|zero|zerofin|inverse|inversefin|dusk|duskmesh|duskfin|trident|tridentfin|ordohand|ordohandmesh|ordohandfin)\.js|season[2345]\.css|art\/(gun|yard|fin|form|card|full|thumb|season[2345]?)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|1[0-9]|2[0-9]|3[0-9]|4[01])\.webp|art\/secrets\.webp|art\/intro\/[a-z]+\.webp|art\/season[34]-film\.webm|rules\.js)$/.test(file)) return sendCast(req, res, file);
+  if (/^\/((cards|later|paper|den|vault|feat|lastkill|rally|podium|season[2345]?|story|bios|news|champfin|champion|classmatch|salt|silk|saltsilkfin|relief|relief16|relief8|hero8|durian|skins16|acts16|skins88|acts88|acts100|classfin|snd16|forms|fin3d|finacts|apex|apexfin|apexkit|apexland|apexshow|hands|twins|moonfall|moonfin|paradox|graduation|graduationmesh|graduationfin|secrets|park|tower|market|isle|well|yard|paradoxfin|reaper|requiem|solar|solarfin|sync|syncfin|zero|zerofin|inverse|inversefin|dusk|duskmesh|duskfin|trident|tridentfin|ordohand|ordohandmesh|ordohandfin)\.js|season[2345]\.css|art\/(gun|yard|fin|form|card|full|thumb|season[2345]?)-[a-z]+(-[a-z]+){0,2}\.webp|art\/([1-9]|1[0-9]|2[0-9]|3[0-9]|4[01])\.webp|art\/secrets\.webp|art\/intro\/[a-z]+\.webp|art\/season[34]-film\.webm|rules\.js)$/.test(file)) return sendCast(req, res, file);
   sendCast(req, res, '/index.html');
 });
 // 압축: 26명이 1시간이면 1GB를 넘는데, Render가 한 달에 보내 주는 양이 5GB라서. WebSocket에 원래 있는 압축은 Render 앞단이 꺼 버려서 직접 한다
 // 연결마다 하나의 압축 흐름(답마다 줄바꿈으로 끝남)이라 앞의 답과 같은 부분은 거의 안 보낸다. 화면이 주소에 ?z를 붙여야 켜진다
 new WebSocketServer({ server, maxPayload: 16384 }).on('connection', (ws, req) => {
   ws.ver = /[?&]v=([0-9a-f]{8})/.exec(req.url)?.[1]; first = first || Date.now(); met = true; // 이 화면의 버전
-  const z = req.url.startsWith('/?z') && zlib.createDeflate({ level: 9 }), reply = s => { if (!z) ws.send(s); else if (!z.destroyed) { z.write(s + '\n'); z.flush(zlib.constants.Z_SYNC_FLUSH); } };
+  const z = req.url.startsWith('/?z') && zlib.createDeflate({ level: 9, flush: zlib.constants.Z_SYNC_FLUSH }), reply = s => { if (!z) ws.send(s); else if (!z.destroyed) z.write(s + '\n'); }; // flush: 쓸 때마다 바로 내보낸다. 따로 z.flush를 부르면 압축 일꾼을 두 번 깨운다
   if (z) { z.on('data', b => ws.send(b)).on('error', () => ws.close()); ws.on('close', () => z.destroy()); }
   ws.on('message', async data => {
     try {
