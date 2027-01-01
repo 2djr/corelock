@@ -54,7 +54,8 @@ function rideTick(now) { // 매 장면 한 번: 열차의 자리와 소리
   if (ms < 0) ride.rang = ride.went = 0; else if (playing() && !S.pz) { if (!ride.rang) { ride.rang = 1; if (ms < 1500) at('trainbell', p, 900); } if (!ride.went && ms > M.TRAIN_WARN - 500) { ride.went = 1; if (ms < M.TRAIN_WARN + 1500) at('train', p, 1100); } }
 }
 const barriers = () => ride.box ? barriers0().concat([ride.box]) : barriers0();
-const barriers0 = () => !extra.length && !S.br.length ? S.br : S.br.filter(b => !b[6]).concat(extra.filter(o => o.r).map(o => o.r)); // 미러의 가짜 벽(7번째 값)은 아무것도 막지 않는다
+const ownGlass = b => b[7] === 'cwall' && S.my?.t != null && b[9] === S.my.t; // 스킬 합체 '수정 벽': 우리 편은 지나가고 너머로 쏜다
+const barriers0 = () => !extra.length && !S.br.length ? S.br : S.br.filter(b => !b[6] && !ownGlass(b)).concat(extra.filter(o => o.r).map(o => o.r)); // 미러의 가짜 벽(7번째 값)은 아무것도 막지 않는다
 const fogMine = o => o[7] && S.my?.t != null && o[5] === S.my.t; // 스킬 합체 '비치는 안개': 우리 편은 너머를 본다
 const hushed = (q, fl) => fl & FL.hsh && smokes().some(([x, y, r, , f]) => f == null && Math.hypot(q.x - x, q.y - y) < r); // 헤이즈의 연막 은신: 연막 안에서는 소리도 탐지도 없다
 const steady = () => me.aimT > 0 || me.slideT > 0 || me.braced; // 총알이 퍼지지 않는 상태
