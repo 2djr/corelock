@@ -199,6 +199,7 @@ npm start    # http://localhost:3000
 - `public/zero.js`, `public/zerofin.js`: 시즌 제로의 모양과 킬 진화, 훑어보기 6종, 마무리 「제로 아워」(그 순간의 화면을 색과 깊이로 떠서 조각내, 온 맵이 사라졌다가 한 칸씩 다시 맞춰진다). 모두 코드로 만들어 그림 파일은 무기고에 쓰는 것뿐
 - `public/inverse.js`, `public/inversefin.js`: 시즌 2 인버스의 모양과 킬 진화, 훑어보기 6종, 마무리(하늘이 깨지고 거꾸로 선 도시가 떨어지는 6초, `shoot`가 카메라를 움직임)
 - `public/finacts.js`: 전설과 신화의 마무리와 총 둘러보기 장면. 입체를 빚고 뼈로 움직이는 틀은 `public/fin3d.js`
+- `public/later.js`: 큰 모양 파일(relief16, relief8, forms, ordohandmesh)을 첫 화면이 켜진 뒤에 받는다
 - `public/forms.js`, `public/art/form-*.webp`: 여우, 불새, 순록, 용, 문어, 호랑이의 모양과 무늬. `tools/sculpt.py`와 `tools/sculpt_이름.py`가 만들고, 비취궁 봉황의 무늬는 `tools/gild.py`가 불새 무늬를 다시 칠해 만듦
 - `public/season.js`, `public/art/season-*.webp`: 시즌 이야기, 예고 영상(캔버스에 그리고 음악도 코드로 만듦). 그림은 `tools/season_art.py`가 만들고 이야기나 영상을 볼 때만 받음
 - `public/bios.js`: 캐릭터 33명의 설정 글
