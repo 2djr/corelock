@@ -22,6 +22,8 @@ function bakeRig(rig, t, dye) {
   const near = make(true, 0), mid = make(false, 1.1), far = make(false, 2.1); // 가까이 / 중간 / 멀리: 작게 보일수록 작은 조각을 뺀다
   return { near: near.geo, mid: mid.geo, far: far.geo, scale: near.g.scale.x, rig: near.bones.map(b => ({ up: near.bones.indexOf(b.parent), p: b.position.clone(), r: b.rotation.clone() })), gunScale: near.g.userData.gun.scale.x, pose: near.g.userData.pose };
 }
+const held3 = q => q.knife && !q.mon ? { ...q, w: 'knife', sk: q.kk || 0 } : q; // 남의 손에 보이는 무기: 칼을 들었으면 총 대신 그 칼
+const knives3 = () => [0, ...S.kn || []].map(sk => ({ t: 0, w: 'knife', sk })); // 준비 시간에 미리 구울 남의 칼: 기본 칼과 이 방의 마무리 있는 칼
 function makeModel(o) {
   const w = GUNX[o.w] ? o.w : 'pistol', sk = SKINS[o.sk - 1] ? o.sk : 0, tipZ = endOf(w, sk), side = hue(o.t) ? 1 : 0, kit = o.mon ? golemKit(o.mon, side) : bakedModel(SUIT[o.c] ? o.c : 'bolt', side), g = new THREE.Group(), u = g.userData;
   const bones = kit.rig.map(({ p, r }) => { const b = new THREE.Group(); b.position.copy(p); b.rotation.copy(r); return b; });
@@ -34,7 +36,7 @@ function makeModel(o) {
   const flash = new THREE.Mesh(flashGeo, gmat(sk ? SKINS[sk - 1].c[3] : '#ffd27a')); flash.position.set(7.4 - tipZ * kit.gunScale, 6.8, 0); flash.visible = false; ub.add(flash);
   if (o.c === 'dan' && !o.mon) danWear(u, ub); if (o.c === 'hanul' && !o.mon) bowWear(u, ub);
   const tag = label(o.n, COL[side]); tag.position.y = 52; if (o.mon) { tag.position.y = 46; tag.scale.divideScalar(kit.scale); gun.visible = false; } g.add(tag);
-  Object.assign(u, { pose: kit.pose, top, ball, body, ub, legs: [l0, l1], arms: [a0, a1], gun, flash, muz: -tipZ * kit.gunScale, tag, sil, skel, sig: sigOf(o), lod: d => { const box = world === 1 && !o.mon && voxKit(kit), bg = box && voxGun(w, sk); skinMesh.geometry = box ? d < 260 ? box.near : box.far : d < 125 ? kit.near : d < 300 ? kit.mid : kit.far; gun.geometry = bg || gunGeo(w, d > 125, sk); gun.material = bg ? heldMaterial : gunM; if (rq && (rq.visible = d < 420)) rq.set(others.get(o.id)?.rq); } });
+  Object.assign(u, { pose: kit.pose, knife: w === 'knife', top, ball, body, ub, legs: [l0, l1], arms: [a0, a1], gun, flash, muz: -tipZ * kit.gunScale, tag, sil, skel, sig: sigOf(o), lod: d => { const box = world === 1 && !o.mon && voxKit(kit), bg = box && voxGun(w, sk); skinMesh.geometry = box ? d < 260 ? box.near : box.far : d < 125 ? kit.near : d < 300 ? kit.mid : kit.far; gun.geometry = bg || gunGeo(w, d > 125, sk); gun.material = bg ? heldMaterial : gunM; if (rq && (rq.visible = d < 420)) rq.set(others.get(o.id)?.rq); } });
   scene.add(g); return g;
 }
 const flashGeo = new THREE.SphereGeometry(1.6, 8, 6);
@@ -70,7 +72,7 @@ function warmGuns() { // 느린 기기는 총 하나를 처음 굽는 데 0.1초
   gunAt = performance.now() + 100; // 모두 준비된 뒤에도 매 프레임 목록을 다시 만들지 않는다
   const my = S.my, k0 = o => SKINS[o.sk - 1] ? o.sk : 0;
   const all = S.roster.concat((S.gs || []).map(([id, w, sk]) => ({ ...S.roster.find(o => o.id === id), w, sk }))).concat(my && S.qk?.lo ? S.qk.lo.map(w => ({ ...my, w, sk: bag.eq[w] || 0 })) : []); // 손에 든 총과 넣어 둔 총, 난전에서 고른 총
-  for (const o of all) if (o.t != null && GUNX[o.w]) for (const far of [true, false]) if (!gunGeos[o.w + far + k0(o)]) { prime(new THREE.Mesh(gunGeo(o.w, far, k0(o)), gunMat(k0(o)))); gunAt = performance.now() + 120; return true; }
+  for (const o of all.concat(knives3())) if (o.t != null && GUNX[o.w]) for (const far of [true, false]) if (!gunGeos[o.w + far + k0(o)]) { prime(new THREE.Mesh(gunGeo(o.w, far, k0(o)), gunMat(k0(o)))); gunAt = performance.now() + 120; return true; }
   if (S.left > 7000 && !S.qk || my?.t == null) return false; // 총을 다 고를 때쯤부터: 내 칼과 우리 편이 든 총(쓰러지면 그 사람의 눈으로 본다)
   for (const [w, k, c] of [['knife', bag.eq.knife || 0, my.c], ...all.filter(o => (S.qk?.k === 'gg' ? o.id === myId : o.t === my.t) && GUNX[o.w]).flatMap(o => [[o.w, k0(o), o.c], ...o.c === 'hanul' ? [[o.w, k0(o), 'hanulb']] : []])]) if (!heldCache.has(c + w + k)) { prime(heldGun(w, k, c)); gunAt = performance.now() + 120; return true; }
   return false;

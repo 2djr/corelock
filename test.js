@@ -2618,7 +2618,8 @@ console.log('규칙 점검 통과');
   use(MAPS); const c = sb, s = c.newRoom(), join = (n, t) => { const id = c.step(s, null, {}, [], 0).id; s.pl[id].t = t; return id; }, A = join('a', 0), B = join('b', 0), C = join('c', 1), V = join('v', null);
   c.begin(s, 'depot', 0); const see = (me, id, o = {}) => c.step(s, me, o, [], 100).pl.find(r => r[0] === id).slice(27), my = c.step(s, A, {}, [], 50), at = s.pl[A];
   c.step(s, A, { sp: my.sp, x: at.x, y: at.y, a: 0, pi: 999, hs: 12 * 16 + 5 }, [], 60);
-  assert.deepStrictEqual([...see(B, A)], [65, 197, 0], '같은 편은 다 본다'); assert.strictEqual(JSON.stringify(see(V, A)), '[65,197,0,[1,1,1]]', '관전자는 남은 스킬까지 다 본다'); assert.deepStrictEqual([...see(C, A)], [65], '적은 탄약을 못 본다');
+  assert.deepStrictEqual([...see(B, A)], [65, 197, 0], '같은 편은 다 본다'); assert.strictEqual(JSON.stringify(see(V, A)), '[65,197,0,[1,1,1]]', '관전자는 남은 스킬까지 다 본다'); assert.deepStrictEqual([...see(C, A)], [65, null, 0], '적은 칼을 든 것은 보고 탄약은 못 본다');
+  const cut = (t, hs) => c.step(s, A, { sp: my.sp, x: at.x, y: at.y, a: 0, pi: 999, hs }, [{ t: 'slash' }], t), cuts = () => s.ev.filter(e => e.t === 'slash').length; cut(1000, 4); cut(1100, 4); assert.strictEqual(cuts(), 1, '휘두르는 모습은 0.4초에 한 번'); cut(2000, 12 * 16); assert.strictEqual(cuts(), 1, '총을 들고는 못 벤다'); assert.deepStrictEqual([...see(C, A)], [65], '총을 들면 적에게는 아무것도 더 안 간다');
 }
 { // 장치 위에 떨어진 총: 손이 닿는 거리(75) 어디서든 수비팀의 F는 해체에만 쓰이고, 공격팀은 그대로 바꿔 든다
   const c = vm.createContext({ eyeing: () => null, me: { x: 0, y: 0, z: 0 }, S: { ph: 'planted', atk: 0, my: { t: 1 }, dev: { x: 0, y: 0, z: 0 } }, onIt: (x, y, r) => Math.hypot(x - c.me.x, y - c.me.y) < r });

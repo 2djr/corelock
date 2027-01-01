@@ -235,6 +235,6 @@ function warmWorld() {
   if (!S.wd) return false; if (worldHotMap !== mapGroup.userData) { worldHotMap = mapGroup.userData; for (const k of [1, 2, 3]) worldHot.delete(k); }
   for (const k of [1, 2, 3]) if (!worldHot.has(k) && k !== world) { worldHot.add(k); flatNormals(mapGroup); worldSky(k); renderer.initTexture(worldSky(k).m.map); dressAll(scene, k); renderer.compile(scene, camera); dressAll(scene, world); return true; }
   for (const b of Object.values(bakedModels)) if (!b.vox) { voxKit(b); return true; }
-  for (const o of S.roster) if (o.t != null && GUNX[o.w]) { const k = SKINS[o.sk - 1] ? o.sk : 0; if (!voxGuns[o.w + k] && voxGun(o.w, k)) return true; }
+  for (const o of S.roster.concat(knives3())) if (o.t != null && GUNX[o.w]) { const k = SKINS[o.sk - 1] ? o.sk : 0; if (!voxGuns[o.w + k] && voxGun(o.w, k)) return true; }
   return false;
 }

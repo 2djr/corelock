@@ -149,7 +149,7 @@ function simulate(dt) {
   if (myMon()) { if (trig && !acting && me.fire <= 0) gtClaw(performance.now()); }
   else if (me.knife) { // 근접 무기: 0.5초에 한 번, 코앞에서 바라보는 적 한 명에게 피해 50 (판정은 서버가 다시 확인)
     if (trig && !acting && me.fire <= 0 && !idle2()) {
-      me.fire = 0.5; kick = 2.5; slashAt = performance.now(); slashN++; play('knife', 0.9, 0, { rate: jit() });
+      me.fire = 0.5; kick = 2.5; slashAt = performance.now(); slashN++; send({ t: 'slash' }); play('knife', 0.9, 0, { rate: jit() });
       let best = null, bd = 62;
       for (const [id, q] of targets()) { const off = Math.atan2(q.y - me.y, q.x - me.x) - yaw; if (q.t !== S.my.t && q.vis && dist(me, q) < bd && Math.abs(q.z - me.z) < 30 && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.8 && !blocked(me, q)) { best = id; bd = dist(me, q); } }
       if (best && hitDecoy(best, 1)) slashHit = slashAt;

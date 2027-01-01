@@ -77,15 +77,15 @@ function frame() {
 
   for (const [id, q] of others) {
     let g = models.get(id);
-    const look = maskLook(id, q), o = look ? { ...q, ...look } : q.c === 'hanul' && sisOf(id) ? { ...q, c: 'hanulb' } : q; // 그믐의 빌린 모습, 한울의 누이
+    const look = maskLook(id, q), o = look ? { ...held3(q), ...look } : q.c === 'hanul' && sisOf(id) ? { ...held3(q), c: 'hanulb' } : held3(q); // 그믐의 빌린 모습, 한울의 누이
     if (g && g.userData.sig !== sigOf(o)) { dropModel(g); g = null; }
     if (!g) { g = makeModel({ ...o, id }); models.set(id, g); }
     g.position.set(q.x, q.z, q.y); g.rotation.y = -q.a; g.rotation.z = 0; g.userData.dieT = 0; g.visible = q.vis && !q.covered; g.userData.sil.visible = q.detected; g.userData.tag.visible = !S.my || S.my.t == null || (look || q.t === S.my.t) && !forgot(); if (q.mon) monPose(g, q, now); if (grows(q.sk) && id !== eyeId && !q.mon && !look) zeroWear(id, q, now); if (g.visible) {
       // 먼 인형의 관절만 낮은 빈도로 계산한다. 이동, 방향, 판정과 가까운 교전은 매 프레임 유지.
       const u = g.userData, elapsed = now - (u.poseAt || 0);
-      if (!leanEffects || elapsed >= 48 || g.position.distanceToSquared(camera.position) < 700*700 || now - q.shotT < 120 || now - q.hitT < 120) {
+      if (!leanEffects || elapsed >= 48 || g.position.distanceToSquared(camera.position) < 700*700 || now - q.shotT < 120 || now - q.slashT < 500 || now - q.hitT < 120) {
         u.poseAt = now;
-        detailFor(g); animModel(g, { spd: q.spd > 20 ? q.spd : 0, fwd: q.fwd, side: q.side, cz: q.cz, air: (q.z || 0) - M.floor(q.x, q.y, q.z) > 3, shotT: q.shotT, rlT: q.rlT, rlMs: q.rlMs, hitT: q.hitT, castT: q.castT, pi: q.pi }, now, Math.max(dt, Math.min(.08, elapsed / 1000))); if (q.mon) monAnim(u, q, now);
+        detailFor(g); animModel(g, { spd: q.spd > 20 ? q.spd : 0, fwd: q.fwd, side: q.side, cz: q.cz, air: (q.z || 0) - M.floor(q.x, q.y, q.z) > 3, shotT: q.shotT, slashT: q.slashT, rlT: q.rlT, rlMs: q.rlMs, hitT: q.hitT, castT: q.castT, pi: q.pi }, now, Math.max(dt, Math.min(.08, elapsed / 1000))); if (q.mon) monAnim(u, q, now);
       }
     } // 상대 팀 이름표는 숨긴다 (관리자와 관전자는 모두 봄)
     if (q.spd > 100 && now - (q.step || 0) > (q.mon === 3 ? 620 : q.mon === 1 ? 460 : 330) && !hushed(q, q.fl) && !muted(q) && !palOn(q.id, 1)) { q.step = now; if (bigMon(q.mon)) gtStep(q); else stepSound(dist(me, q), panOf(q), q); } // 뛰는 사람의 발소리 (걸으면 안 남)
@@ -235,7 +235,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
     for (const [id, q] of others) { if (id === watch || q.t !== w.t || !models.has(id) || Math.abs(q.z - w.z) > 40) continue; const dx = q.x - c.x, dy = q.y - c.z, on = dx * ux + dy * uy; if (on > -30 && on < Math.max(d - 12, 20) && Math.abs(dx * uy - dy * ux) < 30) models.get(id).visible = false; }
   }
   const seen = !alive && !cine && inEye && others.get(watch) || null; if (eyeId !== (seen && watch)) { eyeId = seen && watch; kick = 0; insT = 0; } // 관전: 이 사람의 손과 총을 그린다
-  const hand = seen ? { w: seen.w, knife: !!(seen.hs & 4), ads: !!(seen.hs & 1), sk: seen.hs & 4 ? seen.kk : seen.sk, t: seen.t, c: seen.c, k: seen.k, rq: seen.rq, id: watch, mov: seen.spd > 20, gnd: true, rl: seen.rlT && now >= seen.rlT && now - seen.rlT < seen.rlMs ? 1 - (now - seen.rlT) / seen.rlMs : 0 }
+  const hand = seen ? { w: seen.w, knife: seen.knife, ads: !!(seen.hs & 1), sk: seen.knife ? seen.kk : seen.sk, t: seen.t, c: seen.c, k: seen.k, rq: seen.rq, id: watch, mov: seen.spd > 20, gnd: true, rl: seen.rlT && now >= seen.rlT && now - seen.rlT < seen.rlMs ? 1 - (now - seen.rlT) / seen.rlMs : 0 }
     : { w: me.w, knife: me.knife, ads: alive && aiming(), sk: my && (me.knife ? bag.eq.knife : my.sk), t: my?.t, c: my?.c, k: my?.k, rq: my?.rq, id: myId, mov: me.mov, gnd: me.gnd, rl: Math.max(0, me.rl) / WEAPONS[me.w].rl };
   if (hand.c === 'hanul' && sisOf(hand.id)) hand.c = 'hanulb';
   const zoom = seen ? hand.ads && hasScope(hand.w) : scoped(), ads = hand.ads, rush = alive && (me.dashT > 0 || me.launchT > 0) ? 8 : 0, fov = last ? 52 : cine && finNow?.lens || (ads ? AIMFOV[hand.w] : 75 + rush); // 돌진할 때 시야가 살짝 넓어져 빨라 보인다
