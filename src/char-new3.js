@@ -28,7 +28,7 @@ const NEW3 = {
   rift2(o) { const q = seenMan(o.by), L = models.get(o.by)?.userData.lift; if (!q || o.t > 3 || q === me || !L) return; for (let i = 1; i < 5; i++) prop('rbit', q.x, q.z + 34 + L * i / 5.4, q.y, o.t * 2 + i, .16); emit('spark', o.n(12), { x: q.x, y: q.y, h: q.z - o.f + 40, hr: 30, r: 3, up: [20, 60], life: [.3, .5], s: [2, .8], c: [RGOLD, '#a99cff'] }); },
   rift3(o) { if (o.t < .5) rim(o.x, o.y, o.r * Math.min(1, o.t * 3), o.team); if (o.t < 3) for (const id of o.to) bits3(o, id); },
   solene0(o) { if (o.t > 10) return; const k = o.g * Math.min(1, (10 - o.t) * 3), seen = o.to[0] > -9, G = NEW3.turn ||= new Map(), id = o.by; let a = G.get(id) ?? o.a; const to = seen ? o.to[0] : a + .004, d = Math.atan2(Math.sin(to - a), Math.cos(to - a)); a += d * .14; G.set(id, a); prop('sunstem', o.x, o.f, o.y, a, k); prop('sunface', o.x + Math.cos(a) * 3, o.f + 34 * k, o.y + Math.sin(a) * 3, a, k * (seen ? 1.08 + .06 * Math.sin(o.t * 9) : 1)); rim(o.x, o.y, o.r * o.g, o.team); if (seen) emit('spark', o.n(10), { x: o.x + Math.cos(a) * 12, y: o.y + Math.sin(a) * 12, h: 34, r: 5, life: [.2, .4], s: [3, 1], c: [SUNC, '#ffffff'] }); },
-  solene3(o) { const p = seenMan(o.by), q = o.to[1] ? seenMan(o.to[1]) : null; if (!p || o.t > 10) return; const own = p === me, a = own ? yaw : p.a, c = Math.cos(a), s = Math.sin(a), u = o.to[0] / 100, z = own ? eye() - 12 : p.z + 34; if (!own) for (const e of [-1, 1]) emit('star', o.n(8), { x: p.x - c * 4 - s * e * 13, y: p.y - s * 4 + c * e * 13, h: z - o.f, r: 3, life: [.1, .2], s: [12 + 14 * u, 3], c: [SUNC, '#ffffff'] });
+  solene3(o) { const p = seenMan(o.by), q = o.to[1] ? seenMan(o.to[1]) : null; if (!p || o.t > 6) return; const own = p === me, a = own ? yaw : p.a, c = Math.cos(a), s = Math.sin(a), u = o.to[0] / 100, z = own ? eye() - 12 : p.z + 34; if (!own) for (const e of [-1, 1]) emit('star', o.n(8), { x: p.x - c * 4 - s * e * 13, y: p.y - s * 4 + c * e * 13, h: z - o.f, r: 3, life: [.1, .2], s: [12 + 14 * u, 3], c: [SUNC, '#ffffff'] });
     if (q) { const w = q === me ? me.z + 22 : q.z + 27; for (const e of [-1, 1]) beam([p.x + c * 14 - s * e * 13, z, p.y + s * 14 + c * e * 13], [q.x, w, q.y], .8 + 3.4 * u, e > 0 ? SUNC : '#fff0b8', .05, { w1: .5 + 2.6 * u, a: .35 + .5 * u }); if (q !== me) emit('flame', o.n(6 + 20 * u), { x: q.x, y: q.y, h: w - o.f, r: 6, up: [10, 40], life: [.2, .4], s: [4 + 5 * u, 1], c: [SUNC, '#fff4d0'] }); } },
   solene2(o) { if (o.t > 6) return; const k = o.g * Math.min(1, (6 - o.t) * 3), h = Math.min(88, roof3(o.x, o.y, o.f) - o.f); prop('suncore', o.x, o.f + h, o.y, o.t * .6, .9 * k); decal('solene2', o.x, o.y, o.r * k, o.t * .15, .78 + .12 * Math.sin(o.t * 4)); rim(o.x, o.y, o.r * k, o.team); emit('spark', o.n(26), { x: o.x, y: o.y, h: 2, r: o.r * .9, up: [20, 70], life: [.5, 1], s: [2.6, .8], c: [SUNC, '#ff8a3c'] });
     for (let i = 0; i < o.to.length; i += 2) { const q = seenMan(o.to[i]); if (q && q !== me) emit('flame', o.n(4 + o.to[i + 1] * .2), { x: q.x + Math.cos(q.a) * 16, y: q.y + Math.sin(q.a) * 16, h: q.z - o.f + 27, r: 3, up: [14, 40], life: [.2, .4], s: [3 + o.to[i + 1] * .05, 1], c: ['#ff5a2a', SUNC] }); } }, // 이어 쏘는 적의 총이 붉게 달아오른다
@@ -63,13 +63,13 @@ const NEW3_EV = ['scat', 'hand', 'wilt', 'jpop', 'glass', 'zap', 'steal', 'focus
 let darkWas = null; const inDark3 = () => toolsOf('vanta3', 6).find(o => foeOf(o[4]) && Math.hypot(me.x - o[0], me.y - o[1]) < o[2]);
 function new3Frame(now, dt) {
   for (const [id, g] of models) apart3(g, id, dt);
-  const f = S?.my?.al && toolsOf('solene3', 10).find(o => o[6][1] === myId && o[6][0] > 0); if (f && now - (new3Frame.t || 0) > 420 - 3 * f[6][0]) { new3Frame.t = now; play('swarn', .4 + f[6][0] / 170, 0, { rate: 1 + f[6][0] / 100 }); } // 겨눠지는 동안 점점 빨라지는 경고음
+  const f = S?.my?.al && toolsOf('solene3', 6).find(o => o[6][1] === myId && o[6][0] > 0); if (f && now - (new3Frame.t || 0) > 420 - 3 * f[6][0]) { new3Frame.t = now; play('swarn', .4 + f[6][0] / 170, 0, { rate: 1 + f[6][0] / 100 }); } // 겨눠지는 동안 점점 빨라지는 경고음
   const up = S?.my?.al ? floatUp(myId) : 0; me.lift3 = (me.lift3 || 0) + (up - (me.lift3 || 0)) * Math.min(1, dt * 9); if (me.lift3 < .3) me.lift3 = 0;
   if (numbed()) { if (!me.numb3) { me.numb3 = 1; me.rl = 0; note('해파리가 총에 붙었습니다 · 장전과 총 바꾸기가 안 됩니다'); } } else me.numb3 = 0;
   const d = S?.my?.al && inDark3(); if (d) { darkWas ||= scene.fog.color.clone(); scene.fog.color.set('#050309'); scene.fog.far = 95; scene.fog.near = 24; } else if (darkWas) { scene.fog.color.copy(darkWas); darkWas = null; } // 완전한 어둠: 안에서는 코앞만 보인다
 }
 function drawNew3(CW, CH) {
-  if (!S?.my?.al) return; const j = toolIn('nix0', myId, 2.5), f = toolsOf('solene3', 10).find(o => o[6][1] === myId && o[6][0] > 0), own = toolOn('solene3', myId, 10);
+  if (!S?.my?.al) return; const j = toolIn('nix0', myId, 2.5), f = toolsOf('solene3', 6).find(o => o[6][1] === myId && o[6][0] > 0), own = toolOn('solene3', myId, 6);
   if (j) { const t = toolAge(j), k = Math.min(1, t * 6) * Math.min(1, (2.5 - t) * 5), X = CW * .66, Y = CH * .74, R = Math.min(CW, CH) * .1 * (1 + .05 * Math.sin(t * 9)); ctx.save(); ctx.globalAlpha = k * .92; ctx.strokeStyle = '#bff0ff'; ctx.lineWidth = R * .07; ctx.lineCap = 'round'; for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(X + i * R * .24, Y); ctx.quadraticCurveTo(X + i * R * .24 + Math.sin(t * 5 + i) * R * .3, Y + R * .6, X + i * R * .3 + Math.sin(t * 5 + i + 1) * R * .25, Y + R * (1.25 - Math.abs(i) * .1)); ctx.stroke(); }
     const g = ctx.createRadialGradient(X, Y - R * .5, R * .1, X, Y - R * .2, R); g.addColorStop(0, '#f2fdff'); g.addColorStop(.5, '#6fd8ffcc'); g.addColorStop(1, '#3a7fe0aa'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X, Y, R, Math.PI, 0); for (let i = 0; i < 6; i++) ctx.arc(X + R - (i + .5) * R / 3, Y, R / 6, 0, Math.PI); ctx.fill(); ctx.restore(); } // 총에 붙은 해파리
   if (f) { const u = f[6][0] / 100, g = ctx.createRadialGradient(CW / 2, CH / 2, Math.min(CW, CH) * .3, CW / 2, CH / 2, Math.max(CW, CH) * .62); g.addColorStop(0, 'rgba(255,194,58,0)'); g.addColorStop(1, `rgba(255,194,58,${.2 + .6 * u})`); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); ctx.fillStyle = `rgba(255,246,214,${.42 * u * u})`; ctx.fillRect(0, 0, CW, CH); } // 볕이 나에게 모인다
@@ -79,7 +79,7 @@ function drawNew3(CW, CH) {
 function new3Text() {
   let line; for (const o of S.tools || []) { const t = toolAge(o), k = o[3], to = o[6], own = o[10] === myId, foe = !!foeOf(o[4]), near = d => Math.hypot(me.x - o[0], me.y - o[1]) < d;
     if (k === 'solene1' && t < 5 && near(o[2] + 20)) return t < 1 ? '햇빛 기둥이 내려옵니다 · 비키세요!' : '햇빛 기둥이 가까이 있습니다 · 벗어나세요';
-    if (k === 'solene3' && to[1] === myId && to[0] > 0 && t < 10) return `볕이 모입니다 ${to[0]}% · 다 차면 쓰러집니다. 벽 뒤로 숨으세요!`;
+    if (k === 'solene3' && to[1] === myId && to[0] > 0 && t < 6) return `볕이 모입니다 ${to[0]}% · 다 차면 쓰러집니다. 벽 뒤로 숨으세요!`;
     if (k === 'nix0' && to[0] === myId && t < 2.5) line = `해파리 ${(2.5 - t).toFixed(1)}초 · 장전과 총 바꾸기가 안 됩니다`;
     if (k === 'nix2' && to.includes(myId) && t < 4) line = '감전 · 우리 편과 8m 넘게 떨어지세요';
     if (k === 'solene2' && foe && t < 6 && near(o[2])) line = S.kit?.jam ? '총이 너무 뜨거워 잠겼습니다' : '총이 달아오르는 볕 · 짧게 끊어 쏘세요';
@@ -87,7 +87,7 @@ function new3Text() {
     if (k === 'rift3' && to.includes(myId) && t < 3) line = `모두 흩어지기 ${(3 - t).toFixed(1)}초 · 머리만 맞고, 쏘면 끝납니다`;
     if (!own) continue;
     if (k === 'rift0' && t < 4) line = `따로 쏘는 손 ${(4 - t).toFixed(1)}초 · 쏘면 손도 함께 쏩니다`; if (k === 'rift1' && t < 4) line = `흩어진 몸 ${(4 - t).toFixed(1)}초 · 머리만 맞고, 쏘면 끝납니다`; if (k === 'rift2' && t < 3) line = `머리 띄우기 ${(3 - t).toFixed(1)}초 · 쏘면 돌아옵니다`;
-    if (k === 'solene3' && t < 10) line = to[0] > 0 ? `볕 모으기 ${to[0]}% · 끊기지 않게 계속 겨누세요` : `볕 모으기 ${(10 - t).toFixed(1)}초 · 30m 안의 적을 겨누세요`; if (k === 'nix1' && hanging()) line = `매달리기 ${(6 - t).toFixed(1)}초 · 점프나 앉기로 내려옵니다`;
+    if (k === 'solene3' && t < 6) line = to[0] > 0 ? `볕 모으기 ${to[0]}% · 끊기지 않게 계속 겨누세요` : `볕 모으기 ${(6 - t).toFixed(1)}초 · 45m 안의 적을 겨누세요`; if (k === 'nix1' && hanging()) line = `매달리기 ${(6 - t).toFixed(1)}초 · 점프나 앉기로 내려옵니다`;
     if (k === 'vanta1' && t < 6) line = `흔적 없는 총 ${(6 - t).toFixed(1)}초`; if (k === 'vanta2' && t < 6) line = `빛 도둑 ${(6 - t).toFixed(1)}초 · 얻은 방탄복 ${to[0]}`; if (k === 'vanta3' && t < 6) line = '완전한 어둠 · 적은 4m까지만 보입니다'; }
   return line;
 }

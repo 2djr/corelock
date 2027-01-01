@@ -597,9 +597,9 @@ function wound(s, by, q, dmg, src, part, now) { // 줄일 것을 다 줄인 피�
   say(s, (by ? by.n : '?') + (helps.length ? ' + ' + helps.join(', ') : '') + ' ▸ ' + q.n + (part === 'head' ? q.mon & 1 ? ' (등의 핵)' : ' (머리)' : '') + (by === q ? ' (자기 스킬)' : by && by.t === q.t ? ' (우리 편)' : '') + (prize ? ' · 현상금 +' + prize : ''), now);
   if (by && by.t !== q.t && by.al && by.run === BOUNTY.from && bounty(s, by)) say(s, by.n + ' 님에게 현상금 ' + bounty(s, by), now);
 }
-function swapMark(s, p, now) { // 자리를 바꿀 적: 바라보는 쪽 앞에서 겨눈 선에 가장 가까운, 벽에 안 가린 적
+function swapMark(s, p, now, far) { // 자리를 바꿀 적: 바라보는 쪽 앞에서 겨눈 선에 가장 가까운, 벽에 안 가린 적
   var best = null, bd = 60;
-  for (var k in s.pl) { var q = s.pl[k]; if (!q.al || q.t == null || q.t === p.t || q.fly || q.inv > now || !near(q, p.x, p.y, SWAP_FAR)) continue;
+  for (var k in s.pl) { var q = s.pl[k]; if (!q.al || q.t == null || q.t === p.t || q.fly || q.inv > now || !near(q, p.x, p.y, far || SWAP_FAR)) continue;
     var dx = q.x - p.x, dy = q.y - p.y, ahead = dx * Math.cos(p.a) + dy * Math.sin(p.a), off = Math.abs(dy * Math.cos(p.a) - dx * Math.sin(p.a)); if (ahead > 0 && off < bd && sees(s, p, q)) { bd = off; best = k; } }
   return best;
 }
@@ -1123,7 +1123,7 @@ Object.assign(BOTSK, {
   morrow: [[3,'hurt',0,skDo(),30], [2,'foe',SWAP_FAR,skIf(function(o){return !!swapMark(o.s,o.p,o.now);})], [1,'hurt',900,skDo()], [0,'foe',700,skDo()]],
   echo: [[3,'foe',900,skIf(function(o){return encoreOf(o.s,o.p.t,o.now).some(function(v,i){return i%2&&v>=30;});})], [0,'foe',800,skDo()], [1,'go',0,skIf(function(o){return new2Ok(o.s,o.p,1,o.now);})], [2,'go',0,skDo()]],
   rift: [[3,'foe',700,skIf(mateIn(ALLSCAT_R))], [1,'hurt',900,skDo()], [0,'foe',700,skDo(),200]], // shortcut: 봇은 머리를 띄워 둘러보지 않는다
-  solene: [[3,'foe',560,skIf(mateIn(500))], [1,'foe',500,skDo()], [0,'site',0,skDo(),60], [2,'foe',480,skDo()]],
+  solene: [[3,'foe',840,skIf(mateIn(500))], [1,'foe',500,skDo()], [0,'site',0,skDo(),60], [2,'foe',480,skDo()]],
   nix: [[3,'foe',420,skDo()], [2,'foe',420,skDo()], [0,'foe',SWAP_FAR,skIf(function(o){return !!swapMark(o.s,o.p,o.now);})]], // shortcut: 봇은 벽에 매달리지 않는다
   vanta: [[3,'foe',320,skDo()], [0,'foe',700,skDo(),110], [2,'foe',160,skDo()], [1,'foe',900,skDo()]],
   ciel: [[3,'foe',BIRD_FAR,skIf(function(o){return new4Ok(o.s,o.p,'ciel3',o.now);})], [0,'foe',BIRD_FAR,skIf(function(o){return new4Ok(o.s,o.p,'ciel0',o.now);})], [2,'foe',700,skDo(),150], [1,'site',0,skDo()]],
@@ -1539,7 +1539,7 @@ function truceCut(s, by, q, shot, now) { // 안의 사람은 다치지 않고, �
 var PUD = ['pink', 'hush', 'quick'];
 // ---- 그림 속 새 요원 3차: 리프트, 솔렌, 닉스, 반타 ---- 화면은 src/char-new3.js
 var HAND_MS = 4000, HAND_K = .4, SCAT_MS = 4000, FLOAT_MS = 3000, ALLSCAT_MS = 3000, ALLSCAT_R = 200;
-var SUNF_R = 300, SUNF_MS = 10000, FOCUS_MS = 10000, FOCUS_NEED = 3000, FOCUS_FAR = 600, FOCUS_W = 26, FOCUS_BIG = 150, HEAT_R = 140, HEAT_MS = 6000, HEAT_NEED = 700, HEAT_GAP = 350, HEAT_JAM = 1500, PILLAR_R = 60, PILLAR_WARN = 1000, PILLAR_MS = 4000, PILLAR_V = .08, PILLAR_DMG = 6, PILLAR_GAP = 400;
+var SUNF_R = 300, SUNF_MS = 10000, FOCUS_MS = 6000, FOCUS_NEED = 3000, FOCUS_FAR = 900, FOCUS_W = 26, FOCUS_BIG = 150, HEAT_R = 140, HEAT_MS = 6000, HEAT_NEED = 700, HEAT_GAP = 350, HEAT_JAM = 1500, PILLAR_R = 60, PILLAR_WARN = 1000, PILLAR_MS = 4000, PILLAR_V = .08, PILLAR_DMG = 6, PILLAR_GAP = 400;
 var JELLY_MS = 2500, HANG_MS = 6000, SHOCK_R = 120, SHOCK_MS = 4000, SHOCK_K = .25, SHOCK_LINK = 160, SWARM_N = 12, SWARM_MS = 7000, SWARM_FAR = 400, SWARM_DMG = 12;
 var GLASS_W = 80, GLASS_MS = 5000, INK_HP = 3, TRACE_MS = 6000, THIEF_R = 160, THIEF_MS = 6000, THIEF_AR = 15, THIEF_GUN = 2, THIEF_MAX = 20, DARK_R = 300, DARK_MS = 6000, DARK_SEE = 80;
 function new3Go(s, id, p, k, now) { // 쓸 데가 없으면 횟수를 안 쓴다
@@ -1589,7 +1589,7 @@ function new3Tick(s, z, p, who, age, now) {
   var k, m, dt;
   switch (z.key) {
     case 'solene0': m = foes(s, z.t).filter(function (o) { return !o.fly && !(o.dive > now) && near(o, z.x, z.y, z.r); }).sort(function (a, b) { return Math.hypot(a.x - z.x, a.y - z.y) - Math.hypot(b.x - z.x, b.y - z.y); })[0]; z.to = [m ? +Math.atan2(m.y - z.y, m.x - z.x).toFixed(1) : -9]; break; // 어느 쪽인지만 안다. -9는 없음
-    case 'solene3': dt = Math.min(200, now - (z.last || now)); z.last = now; m = swapMark(s, p, now); m = s.pl[m]; if (m && !(near(m, p.x, p.y, FOCUS_FAR) && Math.abs((m.y - p.y) * Math.cos(p.a) - (m.x - p.x) * Math.sin(p.a)) < FOCUS_W)) m = null; k = m ? idOf(s, m) : '';
+    case 'solene3': dt = Math.min(200, now - (z.last || now)); z.last = now; m = s.pl[swapMark(s, p, now, FOCUS_FAR)]; if (m && Math.abs((m.y - p.y) * Math.cos(p.a) - (m.x - p.x) * Math.sin(p.a)) >= FOCUS_W) m = null; k = m ? idOf(s, m) : '';
       if (m && (k === z.to[1] || !z.sum)) { z.sum = (z.sum || 0) + dt; z.seen = now; z.to = [0, k]; } else if (now - (z.seen || 0) > 200) z.sum = 0; z.to = [Math.min(100, Math.round((z.sum || 0) / FOCUS_NEED * 100)), z.sum ? z.to[1] : '']; // 시선이 벗어나면 처음부터. 신호가 흔들린 0.2초는 봐준다
       if (z.sum >= FOCUS_NEED && m) { z.end = now; haruNews(s, 'focus', m.z || 0, [k, Math.round(m.x), Math.round(m.y), z.by]); hurt(s, p, m, m.mon & 1 || m.mon === 3 ? FOCUS_BIG : 999, 'solene', 'body', now, 1); /* 거인과 거신은 한 번에 안 쓰러진다 */ } break;
     case 'solene2': z.to = []; for (k in z.hot) { m = z.hot[k]; if (now - m[1] > HEAT_GAP) delete z.hot[k]; else z.to.push(k, Math.round((m[1] - m[0]) / HEAT_NEED * 100)); } break; // 누구 총이 얼마나 뜨거운지
