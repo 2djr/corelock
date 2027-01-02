@@ -105,7 +105,7 @@ function tallyOf(p, k) { return k === REQUIEM ? p.rq || 0 : GROW.indexOf(k) >= 0
 var REQUIEM = 63; // 옆면에 누적 킬수가 뜨는 총. 이 총으로 쓰러뜨린 수만 센다
 var WIN_CORE = 100, WIN_CORE_BOT = 20; // 경기(라운드가 아니라)를 이기면 받는 코어. 봇하고만 한 경기는 적게
 // 도전 과제: 이번 경기에서 한 일을 사람마다 센다(이름의 뜻은 cards.js의 과제 표). 화면이 늘어난 만큼 계정(bag.n)에 더한다
-function ct(s, p, k, n) { if (!p || p.bot || s.qk && !QK_CT[k]) return; if (!p.cnt || p.cnt.id !== s.gid) p.cnt = { id: s.gid }; p.cnt[k] = (p.cnt[k] || 0) + (n || 1); p.ctN = 1; }
+function ct(s, p, k, n) { if (!p || p.bot || s.qk && !QK_CT[k] && !/^mx\d/.test(k)) return; if (!p.cnt || p.cnt.id !== s.gid) p.cnt = { id: s.gid }; p.cnt[k] = (p.cnt[k] || 0) + (n || 1); p.ctN = 1; }
 // 한 사람이 창이나 계정 두 개로 양 팀에 들어가 코어를 불리지 못하게: 경기에 있던 사람을 팀마다 적어 두고, 끝날 때 정말 겨룬 경기인지 본다
 // 인터넷 주소는 보지 않는다(학교에서는 여럿이 같은 주소를 쓴다). p.dev는 브라우저마다 하나인 번호
 var PAIR_MAX = 3, PAIRS = { day: 0, n: {} }; // shortcut: 하루 횟수는 메모리에만 둬 서버가 다시 켜지면 0부터 센다. 그 틈을 쓰는 사람이 생기면 DB로 옮긴다
@@ -2094,7 +2094,7 @@ function mixAt(s, id, e, a, b, z, r, now) { // 속성이 a에서 b까지 지나�
     var u = Math.min(1, f.r / (d || 1)), at = [[A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u], A, B].filter(function (q) { return !inWall(s, q[0], q[1], 16, w.z); })[0]; if (at && (!best || d < best.d)) best = { d: sky ? 0 : d, o: o, at: at }; });
   if (!best) { s.tools = (s.tools || []).filter(function (q) { return q.key !== 'el' || q.by !== id || !near(q, mine.x, mine.y, r) || !near({ x: q.to[1], y: q.to[2] }, mine.to[1], mine.to[2], r); }); s.tools.push(mine); return; }
   var o = best.o, k = mixK(e, o.to[0]), T = MIX_TOOL[k], mate = s.pl[o.by], x = Math.round(best.at[0]), y = Math.round(best.at[1]);
-  s.tools = s.tools.filter(function (q) { return q.key !== 'el' || q.by !== id && q.by !== o.by; }); p.mixT = mate.mixT = now + 2500; // 한 번 쓴 스킬로 두 번 합체하지 않는다
+  s.tools = s.tools.filter(function (q) { return q.key !== 'el' || q.by !== id && q.by !== o.by; }); p.mixT = mate.mixT = now + 2500; ct(s, p, 'mx' + k); ct(s, mate, 'mx' + k); // 한 번 쓴 스킬로 두 번 합체하지 않는다
   var c = { key: T[0], by: id, mate: o.by, t: p.t, x: x, y: y, z: flAt(s, x, y, MIX_PAIR[k][0] === e ? o.z : mine.z), a: 0, r: T[1], start: now, end: now + T[2], hit: {} };
   var prey = foes(s, p.t).sort(function (l, r) { return Math.hypot(l.x - x, l.y - y) - Math.hypot(r.x - x, r.y - y); })[0], fa = prey && near(prey, x, y, 900) && !near(prey, x, y, 20) ? Math.atan2(prey.y - y, prey.x - x) : p.a; // 가장 가까운 적 쪽
   s.tools.push(c); s.ev.push({ q: ++s.seq, t: 'mix', by: '', z: c.z, v: [k, x, y, id, o.by] });

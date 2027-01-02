@@ -2441,6 +2441,12 @@ console.log('규칙 점검 통과');
     { const g = make({ grav: 0, dan: 0, iron: 1 }); g.put('grav', 700, 700); g.put('dan', 740, 700); g.P('grav').u = sb.ULT; g.ev('grav', { t: 'aoe', k: 'crush', x: 900, y: 700, z: 0 }, { t: 'ult' }); assert.strictEqual(g.key('el').length, 1, '예전 캐릭터의 필살기도 자국을 남긴다'); }
   }
   for (const c in sb.MIX) assert.strictEqual(new Set(sb.MIX[c].replace(/-/g, '')).size, 1, c + ': 한 명에 속성은 하나'); // 재혁 2026-12-31
+  { // 합체 도감: 합체한 두 사람 모두 한 번씩 세고, 혼자 쓰거나 봇이면 세지 않는다. 센 것은 계정에 남고 가짓수로 칭호와 배너가 열린다
+    const g = make({ ember: 0, gard: 0, iron: 1, hawk: 1 }); g.put('ember', 800, 700); g.put('gard', 860, 700); g.put('iron', 300, 1300); g.put('hawk', 300, 1300); const t = g.t(), E = g.P('ember'), G = g.P('gard'), n = p => p.cnt?.mx0 || 0;
+    sb.mixAt(g.r, g.id.ember, 0, [900, 700], [900, 700], 0, 100, t); assert.strictEqual(n(E) + n(G), 0, '혼자서는 세지 않는다'); g.r.qk = { k: 'tdm' }; sb.mixAt(g.r, g.id.gard, 1, [900, 700], [900, 700], 0, 100, t); assert.deepStrictEqual([n(E), n(G)], [1, 1], '빠른 모드에서도 둘 다 센다'); g.r.qk = null;
+    E.bot = 1; E.mixT = G.mixT = 0; g.r.tools = []; sb.mixAt(g.r, g.id.ember, 0, [900, 700], [900, 700], 0, 100, t); sb.mixAt(g.r, g.id.gard, 1, [900, 700], [900, 700], 0, 100, t); assert.deepStrictEqual([n(E), n(G)], [1, 2], 'AI 우리 편과 해도 사람은 센다');
+    const w = {}; new Function('window', fs.readFileSync(path.join(__dirname, 'public', 'cards.js'), 'utf8'))(w); const { TITLES, CARDS, has } = w.cardBook(['bolt'], x => x), all = k => Object.fromEntries(Array.from({ length: k }, (_, i) => ['mx' + i, 3])), got = k => [...Object.values(TITLES).filter(o => o.mix), ...Object.values(CARDS).filter(o => o.a === 'mixring')].map(o => +has(o, '', { n: all(k) }, {})).join('');
+    assert.deepStrictEqual([0, 1, 5, 10, 19, 20].map(got), ['00000', '10000', '11000', '11100', '11100', '11111']); assert.strictEqual(Object.values(TITLES).filter(o => o.mix).at(-1).goal, sb.MIX_PAIR.length, '합체를 더하면 cards.js의 가짓수와 art/mix.webp도 고칠 것'); assert.deepStrictEqual(require('./accounts.js').cleanBag({ n: all(20) }).n, all(20), '도감이 계정에 저장되지 않는다'); }
   console.log('스킬 합체 점검 통과');
 }
 // 소리: 코드가 트는 이름이 모두 있는지, 캐릭터마다 시전 소리가 넷인지, 설치·해체 소리 신호가 규칙대로 나가는지

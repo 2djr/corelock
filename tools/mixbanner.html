@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><!-- 합체 도감을 다 채우면 받는 배너(card-mixring, 겹치는 빛은 -b). 짝끼리 이으면 스무 속성이 큰 고리 하나가 된다
+브라우저로 열어 #a(1600x500)와 #b(800x250)를 저장하고 반으로 줄인다(-b는 밝기를 투명도로 바꾼다). 색과 짝은 src/combo.js의 MIX_C, MIX_PAIR -->
+<body style="margin:0;background:#000"><canvas id="a" width="1600" height="500"></canvas><canvas id="b" width="1600" height="500"></canvas><script>
+const C = ['#ff8a2a', '#c8f5e4', '#4fb8ff', '#ffe45c', '#9fe4ff', '#ff9d6b', '#b79bff', '#e3e9ee', '#ffe98a', '#a58cff', '#c3ccd4', '#6ff0a8', '#ffc9a3', '#ff7ac0', '#7df0d2', '#8fb0ff', '#8df58a', '#ffd77a', '#ff8fa3', '#8fe3ff'];
+const P = [[0, 1], [2, 3], [4, 5], [6, 7], [8, 9], [10, 11], [12, 13], [14, 15], [16, 17], [18, 19], [0, 13], [3, 11], [4, 17], [5, 19], [6, 14], [7, 9], [8, 16], [10, 18], [2, 1], [12, 15]];
+const R = [0]; while (R.length < 20) { const e = R.at(-1), q = P.find(q => q.includes(e) && !R.includes(q[0] === e ? q[1] : q[0])); R.push(q[0] === e ? q[1] : q[0]); }
+let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, T = Math.PI * 2, X = 1130, Y = 262, N = 720; // 왼쪽은 이름 자리
+const at = (u, k = 1) => { const a = u * T - 1.2; return [X + Math.cos(a) * 395 * k, Y + Math.sin(a) * 168 * k + Math.cos(a) * 34 * k, 1 + .42 * Math.sin(a)]; }; // 기울어진 고리. 셋째 값은 가까운 정도
+const mix = (a, b, t) => 'rgb(' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t)) + ')', hue = u => { const i = u * 20 % 20; return mix(C[R[i | 0]], C[R[(i + 1 | 0) % 20]], i % 1); };
+function glow(g, x, y, r, c, a) { const q = g.createRadialGradient(x, y, 0, x, y, r); g.globalAlpha = a; q.addColorStop(0, c); q.addColorStop(.25, c.replace('rgb', 'rgba').replace(')', ',.45)')); q.addColorStop(1, c.replace('rgb', 'rgba').replace(')', ',0)')); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; }
+const rgb = h => mix(h, h, 0);
+function ring(g, k, front) { // 색이 이어지는 빛 가닥 여러 벌
+  g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  for (let s = 0; s < 9; s++) { const ph = s * 1.7, am = s ? .018 + s * .004 : 0; for (let i = 0; i < N; i++) { const u = i / N, v = (i + 1.3) / N; if (front !== Math.sin(u * T - 1.2) > 0) continue; const w = q => 1 + am * Math.sin(q * T * (5 + s % 4) + ph), [x, y, z] = at(u, w(u)), [x2, y2] = at(v, w(v)); g.strokeStyle = hue(u); g.globalAlpha = (s ? .17 : .6) * k * (.55 + .45 * z); g.lineWidth = (s ? 1.6 : 6) * z; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); } }
+  for (let i = 0; i < 260; i++) { const u = i / 260; if (front !== Math.sin(u * T - 1.2) > 0) continue; const [x, y, z] = at(u); glow(g, x, y, 62 * z, hue(u), .075 * k); }
+  g.globalAlpha = 1;
+}
+function orb(g, i) { const [x, y, z] = at(i / 20), c = C[R[i]], r = 21 * z; g.globalCompositeOperation = 'lighter'; glow(g, x, y, r * 3.6, rgb(c), .62); g.globalCompositeOperation = 'source-over';
+  let q = g.createRadialGradient(x - r * .35, y - r * .4, r * .05, x, y, r); q.addColorStop(0, '#ffffff'); q.addColorStop(.28, c); q.addColorStop(.8, mix(c, '#0a1430', .55)); q.addColorStop(1, mix(c, '#ffffff', .25)); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, T); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, r * .86, .5, 1.9); g.stroke(); g.fillStyle = '#fff'; g.globalAlpha = .9; g.beginPath(); g.ellipse(x - r * .34, y - r * .42, r * .24, r * .15, -.6, 0, T); g.fill(); g.globalAlpha = 1; }
+function core(g, k) { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 20; i++) { const [x, y] = at(i / 20, .93), c = rgb(C[R[i]]), q = g.createLinearGradient(X, Y, x, y); q.addColorStop(0, '#fff'); q.addColorStop(.3, c); q.addColorStop(1, c.replace('rgb', 'rgba').replace(')', ',0)')); g.strokeStyle = q; g.globalAlpha = .34 * k; g.lineWidth = 2.2; const a = Math.atan2(y - Y, x - X) + .6; g.beginPath(); g.moveTo(X, Y); g.quadraticCurveTo(X + Math.cos(a) * 130, Y + Math.sin(a) * 60, x, y); g.stroke(); }
+  g.globalAlpha = 1; glow(g, X, Y, 210, 'rgb(120,190,255)', .5 * k); glow(g, X, Y, 90, 'rgb(255,255,255)', .95 * k); }
+const A = document.getElementById('a').getContext('2d'), B = document.getElementById('b').getContext('2d');
+{ const q = A.createLinearGradient(0, 0, 1600, 500); q.addColorStop(0, '#040813'); q.addColorStop(.55, '#0b1230'); q.addColorStop(1, '#160d2c'); A.fillStyle = q; A.fillRect(0, 0, 1600, 500); A.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 46; i++) { const u = rnd(), [x, y] = at(u, .7 + rnd() * .9); glow(A, x, y, 120 + rnd() * 200, hue(u), .045); } for (let i = 0; i < 420; i++) { A.globalAlpha = .15 + rnd() * .6; A.fillStyle = C[rnd() * 20 | 0]; const s = .6 + rnd() ** 4 * 2.6; A.beginPath(); A.arc(rnd() * 1600, rnd() * 500, s, 0, T); A.fill(); } A.globalAlpha = 1; }
+const O = [...Array(20).keys()].sort((a, b) => at(a / 20)[2] - at(b / 20)[2]), back = O.filter(i => at(i / 20)[2] <= 1), fore = O.filter(i => at(i / 20)[2] > 1);
+ring(A, 1, false); back.forEach(i => orb(A, i)); core(A, 1); ring(A, 1, true); fore.forEach(i => orb(A, i));
+B.fillStyle = '#000'; B.fillRect(0, 0, 1600, 500); ring(B, .5, false); ring(B, .5, true); core(B, .7);
+</script>

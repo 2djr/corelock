@@ -5,7 +5,7 @@ function openView(name,back){
   if(!back&&(!seenView||name!==lobbyPanel.dataset.view)) history[seenView?'pushState':'replaceState']({v:name},'');seenView=true;
   if(name!=='den')DEN.close(); if(name!=='mart')MART.close(); martTurn=myTurn(); if(name==='mart'&&!martTurn)name='deals';
   lobbyPanel.dataset.view=name;
-  if(name==='room'||name==='draft')$(name==='room'?'stage':'draft').prepend(selection);
+  if(name==='room'||name==='draft'){$(name==='room'?'stage':'draft').prepend(selection);mixBtnUI();}
   if(name==='armory'){look.k=(gradWait()?SKINS.findIndex(s=>s.ask)+1:giftLeft())||look.k;armoryUI();} if(name==='deals'){loadBag();skinSure='';dealUI();} if(name==='mart'){loadBag();skinSure='';MART.open();martUI();} if(name==='mine')mineUI(); if(name==='card')profUI(true); if(name==='rank')rankUI(); if(name==='paper')paperUI(); if(name==='social')socShow(); if(name==='quest')loadQuest(); if(name==='pass')loadPass(); if(name==='flag')setTimeout(flagOpen); if(name==='story'){SEASON.story($('storyL'));bookUI();storyUI();} if(name==='home'){storyUI();giftUI();tutClaim();if(acct&&Date.now()>questEnd)loadQuest();}
   for(const b of $('bar').querySelectorAll('[data-go]')) b.classList.toggle('active',b.dataset.go===(name==='mart'?'deals':name));
   $('acct').classList.toggle('active',name==='mine');
@@ -20,6 +20,7 @@ addEventListener('click',e=>{for(const d of $('bar').querySelectorAll('details[o
 $('seasonEye').append(`${SEASON.n}　${SEASON.name}`);$('loginN').textContent=[SEASON.n,until(SEASON.end)].filter(Boolean).join(' · ');$('loginT').textContent=$('storyT').textContent=SEASON.name;$('storyP').textContent=SEASON.about;
 const HOOK={stars:()=>gs||local&&!/[?&]solo=1/.test(location.search)?null:(loadBag(),bag.n),play:i=>{location.href='?solo=1&story='+i;},name:id=>CHARS[id].name,me:()=>acct?.id,sound:()=>{audio();return ac&&[ac,bus,OPT.vol*OPT.info];}};SEASON.hook(HOOK);
 $('storyPlay').onclick=SEASON.trailer;if(!SEASON.trailer)$('storyPlay').remove();
+function mixBtnUI(){loadBag();$('mixBtn').querySelector('small').textContent=mixGot();}
 function bookUI(){loadBag();$('bookBtn').querySelector('small').textContent=SECRETS.total().join('/');}
 $('bookBtn').onclick=()=>{loadBag();SECRETS.book($('secretBook'));};$('secretBook').querySelector('header button').onclick=()=>$('secretBook').close();
 // 다음 시즌 예고편 첫 공개: PREMIERE(시즌 4는 PREMIERE4)부터 그 시즌이 열릴 때까지, 첫 화면보다 먼저 계정마다 한 번 튼다(bag.n.pv, 시즌 4는 pv4). 끝까지 보거나 건너뛰면 본 것으로 적는다. 로그인하지 않은 사람은 로그인 창이 닫힌 바로 뒤에 튼다

@@ -110,6 +110,7 @@ if (SN > 1) { document.write((SN > 2 ? '<script defer src="season2.js"><\/script
 </form><div class="key" aria-hidden="true"><i></i></div></dialog>
 <dialog id="pick" aria-labelledby="pickT"><h2 id="pickT"></h2><div id="pickGuns"></div><p id="pickSay" role="status"></p><div><button id="pickNo">다음에 받기</button><button class="cta" id="pickOk"></button></div></dialog>
 <dialog id="news" aria-labelledby="newsT"><h2 id="newsT">업데이트 내역</h2><div id="newsL" tabindex="0" role="region" aria-labelledby="newsT"></div><button id="newsOk">확인</button></dialog>
+<dialog id="mixBook" aria-labelledby="mixT"><header><h2 id="mixT">합체 도감</h2><p></p><button>닫기</button></header><div tabindex="0" role="region" aria-label="스킬 합체 스무 가지"></div></dialog>
 <dialog id="secretBook" aria-labelledby="secretT"><header><h2 id="secretT">비밀 수첩</h2><p></p><button>닫기</button></header><nav aria-label="맵"></nav><div tabindex="0" role="region" aria-label="찾은 물건"></div></dialog>
 <div id="lobby"><div id="panel" data-view="home">
 <header id="bar">
@@ -133,7 +134,7 @@ if (SN > 1) { document.write((SN > 2 ? '<script defer src="season2.js"><\/script
 <section id="draft" class="screen">
 <div class="selection">
 <div class="roster"><div class="eyeline"><em></em> SELECT YOUR AGENT</div><h2>캐릭터 선택 <small id="count"></small></h2>  <div id="filters"><div id="roles" role="group" aria-label="역할 필터" style="display:contents"></div>
-    <button id="preview" aria-pressed="false">스킬 미리보기</button>
+    <button id="preview" aria-pressed="false">스킬 미리보기</button><button id="mixBtn">합체 도감<small></small></button>
     <span id="chosen"></span>
   </div>
 <div id="chars"></div></div>
