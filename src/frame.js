@@ -328,7 +328,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   if (pickMap || plan) { ctx.fillStyle = 'rgba(4,14,22,.72)'; ctx.fillRect(0, 0, CW, CH); } // 고르는 동안 지도가 잘 보이게 뒤를 어둡게
   ctx.save(); if (big) ctx.translate((CW - W * ms) / 2, (CH - H * ms) / 2); else ctx.translate(14, 14); ctx.scale(ms, ms);
   if (ms) miniMap(ctx, ms, now, alive, seeing() ? watch : null); if (seeing()) { if (!ctlOn()) ctlBox = [14, 14, ms]; if (ms && roam) freeMark(ctx); }
-  ctx.restore();
+  ctx.restore(); taskHud(now, 14 + H * ms + 34, !big && !keys.has('Tab'));
   if (seeing() && view === 'top' && !cine) topMarks(CW, CH);
   drawBend(CW, CH); drawIeum(CW, CH);
   if (plan) drawPlanUI(CW, CH, ms);
@@ -365,7 +365,7 @@ const at = { x: m.position.x, y: m.position.z, h: m.position.y - fl0(m.position.
   if (!seeing()) S.feed.forEach((s, i) => newsLine(s, 24 + i * 26, '#ffd166', '#ffe7a8', CW));
   if (S.ph === 'planted' && S.dev) { const rem = S.left - (S.hold ? 0 : now - leftAt), gap = Math.max(110, Math.min(1000, rem / 35)); if (now - beepT > gap) { beepT = now; play(rem < 8000 ? 'beep2' : 'beep', 0.85 * Math.max(0.15, 1 - dist(me, S.dev) / 1800), panOf(S.dev), { rate: 1 + Math.max(0, 1 - rem / 35000) * 0.12 }); } } // 장치 삐 소리: 터질 때가 가까울수록 빨라진다
   while (chat.length && now - chat[0].t > 5000) chat.shift();
-  chat.forEach((c, i) => text(c.s, 18, CH * 0.36 + i * 22, 16, '#9be7ff', 'left')); // 빠른 말 (우리 팀)
+  chat.forEach((c, i) => text(c.s, 18, Math.max(CH * 0.36, taskLow) + i * 22, 16, '#9be7ff', 'left')); // 빠른 말 (우리 팀)
   if (radio) ['팀 신호 (숫자 키)', ...SAYS.map((s, i) => `${i + 1}. ${s}`)].forEach((s, i) => text(s, 18, CH * 0.52 + i * 24, 17, i ? '#ffffff' : '#ffd166', 'left'));
   if (S.ff && S.ff[0] > 0) text(`항복 투표 ${S.ff[0]}/${S.ff[1]} · P로 ${S.ff[2] ? '취소' : '찬성'}`, CW - 20, 160, 15, '#ff9a9a', 'right');
   if (my && my.t != null) {

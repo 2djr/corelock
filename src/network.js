@@ -146,6 +146,7 @@ function apply(r) {
     if (e.t === 'best') { if (!tut && !SAGA) bestQ = { v: e.v, t: now }; continue; } // 라운드 최고 선수
     if (e.t === 'feat') { if (!tut && !SAGA) { featQ = { v: e.v, t: now }; $('spree').className = ''; } continue; } // 에이스, 클러치
     if (e.t === 'bounty') { if (e.v[0] === myId) { prize = { v: e.v[1], t: now }; [784, 1175].forEach((f, i) => chime(f, .7, 0, i * .09)); } continue; } // 내가 현상금을 받았다
+    if (e.t === 'task') { if (S.my?.t != null) taskDone(e.v, now); continue; } // 우리 팀이 비밀 임무를 해냈다
     if (e.t === 'spree') { if (!tut && !SAGA && !LAB && !inBs()) spreeShow(e.v, now); continue; } // 첫 킬, 연속 킬, 복수
     if (e.t === 'rally') { if (!tut && !SAGA) rally = { v: e.v, t: now, at: 0 }; continue; } // 역전 불꽃
     if (e.t === 'work') { workSound(e.by, e.v); continue; }
