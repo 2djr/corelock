@@ -74,7 +74,7 @@ function drawGun(w) { const [ammo, wait] = me.bag[w] || [WEAPONS[w].mag, 0]; Obj
 const flipMine = () => { [S.my.w, S.my.sk, S.my.rq, S.g2] = [S.g2[0], S.g2[1], S.g2[2] || 0, [S.my.w, S.my.sk, S.my.rq]]; }; // 서버의 답을 기다리지 않고 화면에서 먼저 바꾼다
 const lastBlade = () => S?.qk?.k === 'gg' && S.qk.st[myId] === S.qk.g.length - 1; // 총 릴레이의 마지막: 칼만 쓴다
 function hold(n) {
-  if (!S?.my?.al || S.pz || myMon()) return; if (lastBlade()) { me.knife = true; return note('마지막은 칼로 처치해야 합니다'); } if (n === 3) { me.knife = true; return; }
+  if (!S?.my?.al || S.pz || myMon()) return; if (inPr()) return note('술래는 권총만 씁니다'); if (lastBlade()) { me.knife = true; return note('마지막은 칼로 처치해야 합니다'); } if (n === 3) { me.knife = true; return; }
   const w = gunIn(n) || me.knife && me.w; // 주무기가 없어도 1을 누르면 칼은 넣는다
   if (!w) return note(S.qk?.k === 'gg' ? '총 릴레이에서는 지금 총과 칼만 씁니다' : '주무기가 없습니다');
   me.knife = false; if (w === me.w || S.g2?.[0] !== w) return; if (numbed()) return note('해파리가 총에 붙어 바꿀 수 없습니다');

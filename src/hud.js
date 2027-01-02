@@ -36,7 +36,7 @@ function paintStrip(o, CW, CH) { // 화면 아래의 체력, 스킬, 탄약: 뛰
           ctx.drawImage(face,src,0,size,size,pad,baseline-57,63,63);ctx.restore();
         }
       }
-      paintText(ctx, o.mon?o.mon===1?'거인':'작은 괴물':o.c.toUpperCase(),leftX,baseline-43,12,'#b4f9ec','left');
+      paintText(ctx, o.mon?['','거인','작은 괴물','',PROPS[o.pp]?.[0]][o.mon]:o.c.toUpperCase(),leftX,baseline-43,12,'#b4f9ec','left');
       paintText(ctx, String(hp),leftX,baseline-9,32,'#ffffff','left');
       if(!o.mon)paintText(ctx, '방탄 '+(o.ar||0),leftX+68,baseline-11,13,'#dcf2ff','left');
       for(let j=0;j<10;j++){
@@ -48,7 +48,7 @@ function paintStrip(o, CW, CH) { // 화면 아래의 체력, 스킬, 탄약: 뛰
         const w=n<3&&o.guns[n-1], t=n===3?'3 칼':w?n+' '+WEAPONS[w].name.split(' ')[0]:''; if(!t) continue;
         paintText(ctx, t,sx,baseline-64,13,n===o.slot?'#ffd166':'#9fb6c2','right'); sx-=ctx.measureText(t).width+14;
       }
-      paintText(ctx, o.mon?'할퀴기':o.knife?'근접 무기':wp.name,CW-pad,baseline-42,14,'#fff','right');
+      paintText(ctx, o.mon===4?'변신':o.mon?'할퀴기':o.knife?'근접 무기':wp.name,CW-pad,baseline-42,14,'#fff','right');
       if(!o.mon)paintText(ctx, o.knife?'1':o.rl?'재장전':o.lost?'?':String(o.ammo),CW-pad-46,baseline-10,o.rl?20:31,!o.lost&&o.ammo<4?'#ff997d':'#fff','right');
       paintText(ctx, o.mon?'클릭':o.knife?'전환':'/ '+wp.mag,CW-pad,baseline-10,16,'#b6dcdf','right');
       Object.entries(ab).forEach(([k,[name,cd]],i,list)=>{
@@ -156,7 +156,7 @@ function miniMap(ctx, ms, now, alive, at) { // 지도 하나: 경기 화면의 �
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
   };
   for (const [id, q] of others) if (q.vis) { dot(q.x, q.y, q.a, COL[hue(maskLook(id, q)?.t ?? q.t)], isBig(q) ? 46 : 26); if (M.boxes && !M.same(q.z, me.z)) { const u = q.z > me.z ? -1 : 1; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(q.x - 34, q.y + u * 40); ctx.lineTo(q.x + 34, q.y + u * 40); ctx.lineTo(q.x, q.y + u * 88); ctx.fill(); } } // 다른 층에 있으면 위아래 화살표
-  bossMap(ms); if (!S.qk) for (const site of SITES) paintText(ctx, site.n, site.x + site.w / 2, site.y + site.h / 2 + 5 / ms, 14 / ms, '#ffe19c');
+  bossMap(ms); if (inPr()) prMap(ctx, now); if (!S.qk) for (const site of SITES) paintText(ctx, site.n, site.x + site.w / 2, site.y + site.h / 2 + 5 / ms, 14 / ms, '#ffe19c');
   if (others.has(at)) { const q = others.get(at); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 16; ctx.beginPath(); ctx.arc(q.x, q.y, 52, 0, 7); ctx.stroke(); } // 지금 비추는 선수
   if(alive){
     ctx.translate(me.x,me.y);ctx.rotate(yaw);

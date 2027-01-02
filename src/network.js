@@ -94,8 +94,8 @@ function apply(r) {
   S.my = S.roster.find(o => o.id === myId); if (wonNew) showWon();
   { const owe = S.kit?.owe || 0; if (!S.kit?.buffs.includes('debt')) me.debtAt = me.owe = 0; else { me.debtAt ||= now; if (owe > me.owe) { me.oweT = now; play('zowe', .7, 0, { rate: 1 + Math.min(1, owe / 120) * .5 }); } me.owe = owe; } } // 제로의 밀린 3초
   for (const [k, ms] of [['knl', 2000], ['fgt', 4000]]) { const on = S.my?.al && S.kit?.buffs.includes(k) && !(k === 'knl' && downed4(myId)); if (!on) me[k + 'At'] = 0; else if (!me[k + 'At'] || now - me[k + 'At'] > ms + 300) { me[k + 'At'] = now; if (k === 'knl') { play('okneel', 1); shake = Math.max(shake, .5); } } } // 오르도에게 걸린 때
-  if (S.my && S.my.k > (me.lastK ?? S.my.k) && !inBs()) { killT = now; me.got = S.my.k - (me.lastK ?? 0); me.ks = (me.ks || 0) + 1; play('kill', 0.9, 0, { rate: 2 ** ([0, 2, 4, 7, 12][Math.min(4, me.ks - 1)] / 12) }); } // 처치 확인
-  if (S.my && S.my.k > (me.lastK ?? S.my.k) && me.overT > 0 && !inGt() && !inBs()) me.freeQ++; me.lastK = S.my ? S.my.k : 0; // 볼트의 과부하: 처치하면 돌진을 얻는다
+  if (S.my && S.my.k > (me.lastK ?? S.my.k) && !inBs() && !(inPr() && S.my.k - me.lastK < 3)) { killT = now; me.got = S.my.k - (me.lastK ?? 0); me.ks = (me.ks || 0) + 1; play('kill', 0.9, 0, { rate: 2 ** ([0, 2, 4, 7, 12][Math.min(4, me.ks - 1)] / 12) }); } // 처치 확인
+  if (S.my && S.my.k > (me.lastK ?? S.my.k) && me.overT > 0 && !inTag() && !inBs()) me.freeQ++; me.lastK = S.my ? S.my.k : 0; // 볼트의 과부하: 처치하면 돌진을 얻는다
   if (S.my && !S.my.al) Object.assign(me, NEWROUND);
   M.ref = me.z;
   for (const o of S.roster) {
@@ -115,7 +115,7 @@ function apply(r) {
     Object.assign(q, { tx: o.x, ty: o.y, ta: o.a, z: M.boxes || M.guns ? q.z ?? o.z : o.z, tz: o.z, cz: o.cz, hp: o.hp, t: o.t, n: o.n, c: o.c, w: o.w, sk: o.sk, rq: o.rq, fl: o.fl || 0, bot: o.cd === -1, mon: monOf(o.id), id: o.id }); others.set(o.id, q);
   }
   for (const id of others.keys()) if (!seen.has(id)) others.delete(id);
-  if (r.pln) planGot(r.pln);
+  if (r.pln) planGot(r.pln); if (r.dc) prGot(r.dc);
   if (S.my && r.sp !== me.sp) { // 새 라운드: 서버가 정한 시작 위치로
     me.bag = {}; me.gn = r.gn[0];
     Object.assign(me, { x: S.my.x, y: S.my.y, sp: r.sp, w: S.my.w, ammo: WEAPONS[S.my.w].mag, rl: 0, fire: 0, cds: { Q: 0, E: 0, C: 0 }, dashT: 0, speedT: 0, rapidT: 0, aimT: 0, slowT: 0, blindT: 0, armT: 0, z: 0, vz: 0, prog: 0, done: false, knife: false });
@@ -146,7 +146,7 @@ function apply(r) {
     if (e.t === 'best') { if (!tut && !SAGA) bestQ = { v: e.v, t: now }; continue; } // 라운드 최고 선수
     if (e.t === 'feat') { if (!tut && !SAGA) { featQ = { v: e.v, t: now }; $('spree').className = ''; } continue; } // 에이스, 클러치
     if (e.t === 'bounty') { if (e.v[0] === myId) { prize = { v: e.v[1], t: now }; [784, 1175].forEach((f, i) => chime(f, .7, 0, i * .09)); } continue; } // 내가 현상금을 받았다
-    if (e.t === 'spree') { if (!tut && !SAGA && !LAB && !inBs()) spreeShow(e.v, now); continue; } // 첫 킬, 연속 킬, 복수
+    if (e.t === 'spree') { if (!tut && !SAGA && !LAB && !inBs() && !inPr()) spreeShow(e.v, now); continue; } // 첫 킬, 연속 킬, 복수
     if (e.t === 'rally') { if (!tut && !SAGA) rally = { v: e.v, t: now, at: 0 }; continue; } // 역전 불꽃
     if (e.t === 'work') { workSound(e.by, e.v); continue; }
     if (e.t === 'mark') { showMark(e.v[0], e.v[1]); continue; }
@@ -213,7 +213,7 @@ function apply(r) {
   phWas = S.ph; devWas = S.dev || devWas;
   if (r.rw) { earn(...r.rw); if (recGid !== r.rw[0]) { recGid = r.rw[0]; setTimeout(loadRec, 2000); } } // 경기가 끝나면 쌓인 전적을 다시 받는다
   cardTick(now); countTick(r, now); shopUI(); seekTick();
-  if (S.my && S.my.hp < lastHp) { hurt = 1; play(S.my.ar < lastAr ? 'armor' : 'hurt', 0.95, 0, { rate: jit() }); if (lastShot && now - lastShot.t < 500) hitDir = { a: Math.atan2(lastShot.y - me.y, lastShot.x - me.x), t: now }; } // 맞으면 둔탁한 소리와 쏜 방향 표시
+  if (S.my && S.my.hp < lastHp && !(inPr() && S.my.t)) { hurt = 1; play(S.my.ar < lastAr ? 'armor' : 'hurt', 0.95, 0, { rate: jit() }); if (lastShot && now - lastShot.t < 500) hitDir = { a: Math.atan2(lastShot.y - me.y, lastShot.x - me.x), t: now }; } // 맞으면 둔탁한 소리와 쏜 방향 표시
   if (S.my && S.my.al && lastHp > 0 && S.my.hp >= lastHp + 15 && playing()) healed = 1; // 치유를 받음
   lastHp = S.my ? S.my.hp : 100; lastAr = S.my ? S.my.ar : 0;
   lobbyUI();
@@ -223,7 +223,7 @@ const revealed = q => S.my && q.t !== S.my.t && !hushed(q, q.fl) && (S.rv.some((
 // 적은 우리 팀 누군가의 시야에 있거나 탐지됐을 때만 보인다
 function visible(q) {
   if (q.fl & FL.dive) return false; // 숨비의 잠수: 물거품만 보인다(sumbiFrame)
-  if (!S.my || S.my.t == null || q.t === S.my.t) return true;
+  if (!S.my || S.my.t == null || q.t === S.my.t) return true; if (q.mon === 4) return false; // 물건으로 숨은 사람은 지도에도 안 뜬다
   if (q.z > 100 && M.guns) return true; // 대포로 날아가는 사람은 지붕 위로 누구에게나 보인다
   if (q.covered) return false; const thru = gatesOn().length && !(q.fl & FL.inv) && gateSpied(q); if (thru) return true; // 이음의 문 너머로 보인다
   if (q.detected) return true;
