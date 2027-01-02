@@ -36,7 +36,7 @@ if (SN > 1) { document.write((SN > 2 ? '<script defer src="season2.js"><\/script
 <canvas id="c"></canvas><div id="gloom"></div><canvas id="h"></canvas>
 <div id="pcards" aria-hidden="true"></div><div id="won" role="status"><small></small><b></b></div>
 <div id="fin"><i></i><div><b>마무리</b><p><span id="finName"></span><em id="finSkin"></em></p></div></div>
-<div id="feat" role="status"></div><div id="spree" role="status"></div><div id="last" role="status"><i></i><div><h2>마지막 처치</h2><p></p></div></div><div id="rally" role="status"></div>
+<div id="feat" role="status"></div><div id="spree" role="status"></div><div id="task" role="status"></div><div id="last" role="status"><i></i><div><h2>마지막 처치</h2><p></p></div></div><div id="rally" role="status"></div>
 <div id="touch">
   <div id="stick"><i></i></div>
   <button class="big" data-k="fire" style="right:30px;bottom:150px">사격</button>
@@ -399,6 +399,7 @@ const sideName = t => S?.qk?.k === 'gt' ? gtSide(t) : S?.qk?.k === 'bs' ? t ? '�
 //@ skills.js 스킬 실행
 //@ shoot-move.js 사격, 반동, 이동
 //@ hud.js 체력, 탄약, 알림, 지도
+//@ task.js 비밀 임무
 //@ frame.js 매 장면 그리기
 //@ tutorial.js 튜토리얼
 //@ practice.js 캐릭터 연습장

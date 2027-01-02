@@ -41,6 +41,25 @@ var START_CR = 800, WIN_CR = 3000, LOSE_CR = 1900, KILL_CR = 200, MAX_CR = 9000,
 function loseCr(n) { return LOSE_CR + Math.min(2, n - 1) * LOSE_STREAK; } // n번째로 연달아 진 팀이 받는 크레딧
 var BOUNTY = { from: 3, cr: 100, max: 800 }; // 현상금: 안 쓰러지고 3명째부터, 쓰러뜨린 수 × 100
 function bounty(s, p) { return !s.calm && !s.qk && p.run >= BOUNTY.from ? Math.min(BOUNTY.max, p.run * BOUNTY.cr) : 0; } // p를 쓰러뜨린 상대가 더 받는 크레딧. 튜토리얼과 스토리 모드(calm)에는 없다
+// 비밀 임무: 라운드마다 팀에서 사람 한 명만 받고, 해내면 팀 전체가 크레딧을 받는다. 공평하게 두 팀의 임무는 같다. [이름, 한 명이 받는 크레딧]. 글은 src/task.js의 TASK_N(같은 차례)
+var TASKS = [['first', 300], ['head', 300], ['orb', 200], ['near', 300], ['back', 400], ['side', 400], ['two', 400], ['knife', 600]], TASK_NEAR = 100; // near: 5미터 안
+function taskStart(s) {
+  s.ms = null; if (s.calm || s.qk) return;
+  var who = [0, 1].map(function (t) { // 가장 오래 못 받은 사람. 같으면 아무나
+    var a = Object.keys(s.pl).filter(function (k) { return s.pl[k].t === t && !s.pl[k].bot; }), old = Math.min.apply(null, a.map(function (k) { return s.pl[k].msAt || 0; }));
+    a = a.filter(function (k) { return (s.pl[k].msAt || 0) === old; }); return a.length ? a[Math.floor(Math.random() * a.length)] : null; });
+  if (who[0] == null && who[1] == null) return;
+  var few = Math.min(teamOf(s, 0).length, teamOf(s, 1).length), left = TASKS.map(function (o, i) { return i; }).filter(function (i) {
+    var n = TASKS[i][0]; return i !== s.msK && !(n === 'orb' && !(s.orb || []).length) && !(n === 'side' && (!s.rd || s.rd === SWAP)) && !(n === 'two' && few < 2); }); // 권총 라운드의 권총 임무처럼 너무 쉽거나, 할 수 없는 것은 뺀다
+  s.msK = left[Math.floor(Math.random() * left.length)];
+  s.ms = { k: s.msK, who: who, done: [0, 0], cr: freshAt(s.rd + 1) ? 0 : TASKS[s.msK][1] }; // 다음 라운드에 크레딧이 처음으로 돌아가면 돈이 쓸모없으니 0: 대신 필살기 점수 1
+  who.forEach(function (k) { if (k != null) s.pl[k].msAt = s.rd + 1; });
+}
+function taskDo(s, id, did) { // did: 방금 한 일의 이름들
+  var m = s.ms, p = s.pl[id]; if (!m || !p || !p.al || m.who[p.t] !== id || m.done[p.t] || did.indexOf(TASKS[m.k][0]) < 0 || s.ph !== 'live' && s.ph !== 'planted') return;
+  m.done[p.t] = 1; teamOf(s, p.t).forEach(function (q) { if (m.cr) q.cr = Math.min(MAX_CR, q.cr + m.cr); else q.u = Math.min(ULT, (q.u || 0) + 1); });
+  s.ev.push({ q: ++s.seq, t: 'task', by: '', team: p.t, v: [id, m.cr] }); // 우리 팀에게만 알린다
+}
 function freshAt(rd) { return rd === SWAP || rd >= 2 * SWAP; } // 공수가 바뀌는 라운드와 연장전 라운드는 크레딧, 총, 방탄복, 산 스킬이 처음으로 돌아간다
 function fresh(s) { s.ls = [0, 0]; for (var i in s.pl) { var p = s.pl[i]; p.cr = s.rd >= 2 * SWAP ? OT_CR : START_CR; p.w = 'pistol'; p.wk = p.o = null; p.ar = 0; p.sk = p.loot = null; p.run = 0; } }
 var CD_OK = { bolt: '볼트', haze: '헤이즈', lumi: '루미', sona: '소나', gard: '가드', ember: '엠버', mist: '미스트', scout: '스카우트', keel: '킬', chime: '차임', frost: '프로스트', spark: '스파크', iron: '아이언', veil: '베일', arc: '아크', fuse: '퓨즈', warden: '워든', howser: '하우저', mirror: '미러', hawk: '호크', grav: '그래비', blink: '블링크', moth: '모스', ink: '잉크', ratchet: '래칫', kiln: '킬른', spindle: '스핀들', nacre: '네이커', tally: '탤리', pleat: '플리트', zero: '제로', haru: '하루', ferro: '페로', ordo: '오르도', sumbi: '숨비', simji: '심지' , dan: '단', geumeum: '그믐', kael: '카엘', justia: '유스티아', tempo: '템포', ieum: '이음', volto: '볼토', peony: '피오니', tundra: '툰드라', lumen: '루멘', mint: '민트', vega: '베가', rivet: '리벳', morrow: '모로', echo: '에코', palette: '팔레트', rift: '리프트', solene: '솔렌', nix: '닉스', vanta: '반타', ciel: '시엘', anchor: '앵커', haven: '헤이븐', hanul: '한울 남매' , corvin: '코빈'}; // 앞 열 명은 처음부터 쓰는 캐릭터(index.html의 FREE_CHARS와 짝).  캐릭터 목록. 스킬 내용은 index.html의 CHARS
@@ -295,6 +314,7 @@ function startRound(s, now) {
   if (g) [[(g.sites[0].x + g.sites[0].w / 2 + g.sites[1].x + g.sites[1].w / 2) / 2, (g.sites[0].y + g.sites[0].h / 2 + g.sites[1].y + g.sites[1].h / 2) / 2], [g.W / 2, g.H / 2]].forEach(function (c) { var o = freeSpot(s, c[0], c[1], s.orb); if (o) s.orb.push(o); });
   if (s.rd >= 2 * SWAP && s.sc[0] === s.sc[1]) say(s, '연장전: 2점 차가 나야 끝납니다', now);
   if (s.qk) { if (s.qk.k === 'gg') s.orb = []; if (bsOn(s)) bsReset(s); } else giveDevice(s);
+  taskStart(s);
 }
 function freeSpot(s, cx, cy, avoid) { // (cx, cy)에서 가장 가까운 빈 땅 (벽, 상자, 건물이 아니고 avoid의 점들과 200 넘게 떨어진 곳)
   var g = GEO[s.map];
@@ -471,7 +491,7 @@ function mapIds() { return Object.keys(MAPS).filter(function (k) { return !(GEO 
 function begin(s, want, now) { // 경기 시작. 없는 맵이나 빈 값이면 아무 맵이나
   var ids = mapIds(); s.map = s.raid ? 'arena' : ids.indexOf(want) >= 0 ? want : ids[Math.floor(Math.random() * ids.length)];
   s.sc = [0, 0]; s.ls = [0, 0]; s.rd = 0; s.gid = now; s.gap = [0, 0]; s.rly = 0; s.vs = 0; s.gone = []; s.ft = []; s.men = [[], []]; s.du = {}; s.past = null;
-  for (var j in s.pl) { s.pl[j].ok = 0; s.pl[j].rc = null; s.pl[j].k = 0; s.pl[j].zk = {}; s.pl[j].d = 0; s.pl[j].nem = null; s.pl[j].as = 0; s.pl[j].ak = s.pl[j].ad = s.pl[j].aa = 0; s.pl[j].sn = s.pl[j].hn = 0; s.pl[j].hw = 1; s.pl[j].cr = START_CR; s.pl[j].run = 0; s.pl[j].w = 'pistol'; s.pl[j].wk = s.pl[j].o = null; s.pl[j].one = false; s.pl[j].u = 0; s.pl[j].ar = 0; s.pl[j].sk = null; s.pl[j].gl = s.pl[j].rsp = 0; }
+  for (var j in s.pl) { s.pl[j].ok = 0; s.pl[j].rc = null; s.pl[j].k = 0; s.pl[j].zk = {}; s.pl[j].d = 0; s.pl[j].nem = null; s.pl[j].as = 0; s.pl[j].ak = s.pl[j].ad = s.pl[j].aa = 0; s.pl[j].sn = s.pl[j].hn = 0; s.pl[j].hw = 1; s.pl[j].cr = START_CR; s.pl[j].run = s.pl[j].msAt = 0; s.pl[j].w = 'pistol'; s.pl[j].wk = s.pl[j].o = null; s.pl[j].one = false; s.pl[j].u = 0; s.pl[j].ar = 0; s.pl[j].sk = null; s.pl[j].gl = s.pl[j].rsp = 0; }
   s.wd = 0; s.wq = []; s.qk = s.raid ? { k: 'bs' } : s.md && s.md !== 'wd' && !s.cup && !s.mm && !s.war ? { k: s.md } : null; if (bsOn(s)) bsBegin(s); else if (s.qk) [0, 1].forEach(function (t) { if (!teamOf(s, t).length) while (teamOf(s, t).length < teamOf(s, 1 - t).length) addBot(s, t); }); // 상대가 없으면 AI가 맡는다
   if (gtOn(s)) gtBegin(s);
   startRound(s, now); // 캐릭터는 대기실에서 고르고, 시작하면 바로 1라운드 준비 시간
@@ -589,6 +609,7 @@ function wound(s, by, q, dmg, src, part, now) { // 줄일 것을 다 줄인 피�
     var back = by.nem === k; if (back) { by.nem = null; ct(s, by, 'rg'); } if (byId != null) q.nem = byId; // 되갚기
     if (by.al && q.won3 && now - q.won3 <= 3000) ct(s, by, 'tr'); by.won3 = now; q.won3 = 0; // 방금 우리 편을 쓰러뜨린 적
     if (s.ph === 'planted') ct(s, by, 'pk'); if (WEAPONS[src] && Math.hypot(q.x - by.x, q.y - by.y) <= 130) ct(s, by, 'nr');
+    if (byId != null) taskDo(s, byId, [first && 'first', part === 'head' && 'head', Math.hypot(q.x - by.x, q.y - by.y) <= TASK_NEAR && 'near', Math.cos(q.a - Math.atan2(by.y - q.y, by.x - q.x)) < 0 && 'back', isSide(src) && 'side', by.rk >= 1 && 'two', src === 'knife' && 'knife']); // by.rk: 이번 처치를 세기 전
     by.rk = (by.rk || 0) + 1; if (by.rk > 1 && by.rk < 6) ct(s, by, 'm' + by.rk);
     if (byId != null && (first || back || by.rk > 1)) s.ev.push({ q: ++s.seq, t: 'spree', by: '', v: [byId, first || by.rk > 1 ? by.rk : 0, back ? k : ''] }); // [누구, 이번 라운드 몇 번째 처치(1은 라운드의 첫 킬, 0은 복수만), 되갚은 상대]
   }
@@ -2843,7 +2864,7 @@ function step(s, id, me, evs, now) {
         if (!p.trT || now - p.trT >= 200) { p.trT = now; (p.tr = p.tr || []).push([now, p.x, p.y, p.gz || 0]); if (p.tr.length > 20) p.tr.shift(); } // 블링크의 되감기용 발자취 (4초)
       } else fix = [Math.round(p.x), Math.round(p.y)]; // 말이 안 되는 이동: 받아들이지 않고 원래 자리로 돌려보낸다
       var gm = GEO[s.map], fz = gm && gm.floor ? Math.min(gm.floor(p.x, p.y, num(me.z) ? Math.min(me.z, (p.gz || 0) + 24) : p.gz || 0), p.gz || 0) : 0; p.z = clamp(+me.z || 0, fz, Math.max(fz, p.gz || 0) + (p.hop > now ? 70 : 40)); // 높이는 바닥과 점프 범위 안에서만 믿는다
-      if (p.al && (s.ph === 'live' || s.ph === 'planted')) for (var oi = (s.orb || []).length - 1; oi >= 0; oi--) if (on(s, p, { x: s.orb[oi][0], y: s.orb[oi][1] }, 45)) { s.orb.splice(oi, 1); ct(s, p, 'ob'); p.u = Math.min(ULT, (p.u || 0) + 1); } // 필살기 구슬 줍기
+      if (p.al && (s.ph === 'live' || s.ph === 'planted')) for (var oi = (s.orb || []).length - 1; oi >= 0; oi--) if (on(s, p, { x: s.orb[oi][0], y: s.orb[oi][1] }, 45)) { s.orb.splice(oi, 1); ct(s, p, 'ob'); taskDo(s, id, ['orb']); p.u = Math.min(ULT, (p.u || 0) + 1); } // 필살기 구슬 줍기
       var tp = pads(s);
       if (p.tpO && !(tp && tp.some(function (q) { return near(p, q[0], q[1], 34); }))) p.tpO = 0; // 도착한 통로에서 한 번 내려와야 다시 탈 수 있다: 안 그러면 가만히 서 있다가 되돌아간다
       if (tp && (s.ph === 'live' || s.ph === 'planted') && now > (p.tpT || 0) && !p.tpO) for (var tk = 0; tk < 2; tk++) if (on(s, p, { x: tp[tk][0], y: tp[tk][1] }, 34)) { // 순간이동 통로: 서버가 옮기고 화면에 새 자리를 알려 준다
@@ -3319,6 +3340,7 @@ function step(s, id, me, evs, now) {
     kit:p ? {supply:p.supply||0,lift:p.lift||0,jam:p.jammed>now,blind:p.dazzle>now,prism:p.prism>now,warp:p.warp>now,coil:p.coil>now,plate:Math.max(0,(p.plateT||0)-(s.pz||now)),tar:p.tar>now,ink:p.stain>now,run:p.freeRun>now,owe:p.debt>now?(p.owe||[]).reduce(function(n,o){return n+(s.pl[o[0]]&&s.pl[o[0]].al?o[1]:0);},0):0,
       buffs:['knl','fgt','shell','plate','gear','chorus','hull','paint','echo','reflect','trail','flow','rain','debt'].filter(function(k){return p[k]>now;})}:null,
     bt: Object.keys(s.pl).filter(function (k) { return s.pl[k].t != null && bounty(s, s.pl[k]); }).map(function (k) { return [k, bounty(s, s.pl[k])]; }), // 현상금이 걸린 사람 [누구, 크레딧]. 모두에게 보인다
+    ms: p && s.ms && s.ms.who[p.t] === id ? [s.ms.k, s.ms.cr, s.ms.done[p.t], TASKS[s.ms.k][0] === 'first' && s.fb === s.sp || TASKS[s.ms.k][0] === 'orb' && !s.orb.length ? 1 : 0] : undefined, // 내 비밀 임무 [몇 번째, 받을 크레딧(0이면 필살기 점수), 해냈나, 남이 먼저 해서 놓쳤나]. 본인에게만 보낸다
     feed: s.feed.map(function (f) { return f.s; }), pl: pl,
     win: s.ph === 'over' ? [s.win, Math.max(0, s.end - BOARD_MS - (s.pz || now))] : undefined, // 이긴 팀, 점수판이 뜰 때까지 남은 시간(그동안 승리 포즈)
     rw: s.ph === 'over' && p && p.t != null ? [s.gid].concat(p.t === s.win && p.rc || [0, 0]) : null, // 끝난 경기의 번호, 받을 코어, 줄어든 까닭, 상대가 항복했으면 1
