@@ -16,9 +16,12 @@ function recUI() {
   $('roles').querySelector('.on')?.onclick(); // 가진 것이 바뀌면 보이는 캐릭터도 바뀐다
   $('bio').dataset.id = ''; markSel(); if (lobbyPanel.dataset.view === 'mine') mineUI(); if (lobbyPanel.dataset.view === 'card') profUI();
 }
+function bondSeed() { // 친밀도가 생기기 전에 함께한 경기를 계정마다 한 번만 옮겨 온다(fr0). 전적과 캐릭터 승리 수 중 큰 쪽
+  if (bag.n.fr0) return; loadBag(); for (const id of rosterIds) { const n = Math.max(frOf(id), recOf(id).g, bag.n['wc_' + id] || 0); if (n) bag.n['fr_' + id] = n; } bag.n.fr0 = 1; saveBag();
+}
 async function loadRec() {
   const a = acct; if (!a) return;
-  try { const r = await api('stats', { tok: a.tok }); if (acct !== a) return; rk = r.rk || null; if (r.boss && !$('rankS').querySelector('[data-by=map]')) rankTab('map', '맵 승률'); rec = Object.fromEntries(r.rows.map(o => [o.ch, o])); recUI(); } catch {} // 못 받으면 있던 값을 그대로 둔다
+  try { const r = await api('stats', { tok: a.tok }); if (acct !== a) return; rk = r.rk || null; if (r.boss && !$('rankS').querySelector('[data-by=map]')) rankTab('map', '맵 승률'); rec = Object.fromEntries(r.rows.map(o => [o.ch, o])); bondSeed(); recUI(); } catch {} // 못 받으면 있던 값을 그대로 둔다
 }
 function board(head, rows) { // [이름, 값 만드는 함수, 칸 모양]으로 표 하나를 그린다. 이름은 다른 사람이 적은 글이라 textContent로만 넣는다
   const t = document.createElement('table'), row = (tag, vals, me) => { const r = t.insertRow(); if (me) r.className = 'me'; vals.forEach((v, i) => { const c = document.createElement(tag); c.textContent = v; c.className = head[i][2] || ''; r.append(c); }); };

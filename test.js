@@ -1862,7 +1862,7 @@ console.log('규칙 점검 통과');
     assert.deepStrictEqual(fs.readdirSync(path.join(__dirname, 'public/art/badges')).map(f => f.slice(0, -4)).sort(), B, '배지 차례가 다르다: tools/badges.py를 다시 돌리고 BADGES를 고칠 것');
     for (const k in want) assert.strictEqual(B[TITLES[k].bd], want[k].badge, '배지가 연결 목록과 다름: ' + k); for (const k in TITLES) assert.strictEqual(TITLES[k].bd >= 0, !!TITLES[k].goal, '배지 없는 도전 과제: ' + k); }
   { const T = Object.values(TITLES), names = T.map(o => o.n); assert.strictEqual(new Set(names).size, names.length, '이름이 같은 칭호: ' + names.filter((n, i) => names.indexOf(n) !== i)); assert(T.every(o => o.gr && !/#/.test(o.how || '')));
-    const rules = fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'); for (const o of T) if (o.key) assert(/^(k|wm|wc)_/.test(o.key) || rules.includes(`'${o.key}'`) || html.includes(`addCount('${o.key}'`) || /^m[2-5]$/.test(o.key), '아무도 세지 않는 과제: ' + o.key); }
+    const rules = fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8'); for (const o of T) if (o.key) assert(/^(k|wm|wc|fr)_/.test(o.key) || rules.includes(`'${o.key}'`) || html.includes(`addCount('${o.key}'`) || /^m[2-5]$/.test(o.key), '아무도 세지 않는 과제: ' + o.key); }
   assert.strictEqual(got(CARDS, 'c', { w: 50, n: { hs: 200, dy: 19 } }), '1,321,322', '도전 과제로 얻는 배너'); { const n = Object.fromEntries(GUNS.map(g => ['k_' + g, 10])); n.k_knife = 500; const t = got(TITLES, 't', { n }).split(','); assert(t.includes('51') && t.includes('52') && !t.includes('53')); }
   assert.strictEqual(got(CARDS, 'c', { clan: 5 }), '1,201,202'); assert.strictEqual(got(TITLES, 't', { clan: 4, cw: 1 }), '1,901,902,906');
   { const f = vm.runInNewContext(((f) => fs.readFileSync(__dirname + '/public/' + f, 'utf8'))('graduation.js').match(/const DAY = .*?;(?= \/\/)/)[0] + ' dday', { Date, Math }), at = t => f(Date.parse(t + '+09:00')); assert.deepStrictEqual(['2026-12-25T00:00:00', '2026-12-25T23:59:59', '2027-01-05T23:59:59', '2027-01-06T00:00:00', '2027-01-06T23:59:59', '2027-01-07T00:00:00'].map(at), [12, 12, 1, 0, 0, -1], '졸업식 디데이는 한국 날짜로 센다'); }
@@ -1876,6 +1876,12 @@ console.log('규칙 점검 통과');
     for (let i = 0; i < N; i++) hit[CARDS[draw(none, {}, rnd)].t]++; ODDS.forEach((p, t) => assert(Math.abs(hit[t] / N * 100 - p) < 1, '배너 뽑기 확률 ' + t));
     const cs = {}, all = Object.values(CARDS).filter(c => c.cost).length; for (let i = 0; i < all; i++) { const k = draw(none, cs, rnd); assert(k && !cs['c' + k] && CARDS[k].cost, '가진 배너가 또 나옴'); cs['c' + k] = 1; } assert.strictEqual(draw(none, cs, rnd), 0);
     assert(![...Array(500)].some(() => draw({ ...none, pt: () => 300 }, {}, rnd) > 100), '숙련도로 이미 얻은 캐릭터 배너는 나오지 않는다'); }
+  { // 친밀도(bonds.js): 모두에게 이야기 셋과 칭호 하나, 경기를 끝내면 이겨도 져도 빠른 모드에서도 오른다
+    new Function('window', fs.readFileSync(path.join(__dirname, 'public', 'bonds.js'), 'utf8'))(w); const { steps, ranks, rows, ...B } = w.bonds, all = Object.values(B).flat();
+    assert.deepStrictEqual(Object.keys(B).sort(), [...ids].sort(), '숨은 이야기가 없는 캐릭터'); assert(Object.values(B).every(b => b.length === rows.length && b.every(t => t.trim()))); assert.strictEqual(new Set(all).size, all.length, '숨은 이야기가 서로 겹침'); assert.deepStrictEqual([ranks.length, rows.length], [steps.length + 1, steps.length - 1]);
+    ids.forEach((id, i) => { const o = TITLES[1501 + i]; assert(o?.key === 'fr_' + id && o.goal === steps.at(-1), '친밀도 칭호가 없는 캐릭터: ' + id); });
+    for (const qk of [null, { k: 'dm' }]) { const r = { gid: 'g', qk, pl: {} }, p = { c: 'bolt' }; sb.ct(r, p, 'fr_bolt'); assert.strictEqual(p.cnt.fr_bolt, 1); }
+    const n = Object.fromEntries(ids.flatMap(id => [['fr_' + id, 40], ['wc_' + id, 9]])); assert.deepStrictEqual(require('./accounts').cleanBag({ n }).n, n, '친밀도가 저장되지 않는다'); }
   const s = sb.newRoom(), K = { key: sb.ADMIN_KEY }, a = sb.step(s, '', {}, [{ t: 'pick', team: 0, char: 'bolt' }, { t: 'skin', eq: {}, cd: 17, tt: 'x' }], 0).id; sb.LINE = 5000; sb.step(s, '', K, [{ t: 'bot', team: 1 }, { t: 'start', map: 'depot' }], 0);
   assert.strictEqual(s.end, 17000); s.rd = 1; sb.startRound(s, 0); assert.strictEqual(s.end, 9000); sb.LINE = 0;
   const out = sb.step(s, a, {}, [], 1), me = out.pl.find(q => q[0] === a), bot = out.pl.find(q => q[0] !== a); assert.deepStrictEqual([me[21], me[22], bot[21], out.kb], [17, 1, -1, null].map(v => v));
