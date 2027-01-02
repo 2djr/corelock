@@ -90,6 +90,23 @@ use(MAPS1);
     r.go(QK.PREP + GT.HIDE + 1500); assert(s.qk.big && s.qk.big !== r.h, '거인은 돌아가며'); for (const p of all()) if (!p.mon) { p.safe = 0; sb.hurt(s, s.pl[s.qk.big], p, 500, 'claw', 'body', r.t); } r.go(1); assert(/^괴물 승리/.test(s.msg));
     r.go(GT.END + 500 + QK.PREP + GT.HIDE + 1500); s.end = r.t; r.go(1); assert(/끝까지 버텼/.test(s.msg)); H.k = 99; H.sn = G.sn = 9; r.go(GT.END + 500); assert(s.ph === 'over' && H.t === 0 && s.win === 0 && all().filter(p => p.t === 0).length === 3 && /^1등 방장 \(99점\)/.test(s.msg), s.msg); assert.strictEqual(H.rc[0], sb.WIN_CORE / 2);
     r.go(14000); assert(s.ph === 'lobby' && H.t === 0 && G.t === 1 && s.pl[late].t === 1 && all().length === 3 && s.qk === null, '끝나면 고른 팀으로 돌아가고 채운 AI는 나간다'); }
+  { // 물건 숨바꼭질: 변신, 눈을 가린 술래, 빗나간 총알의 값, 놀리기, 들키면 술래, 끝까지 숨기
+    const { PR, GT } = sb, r = warm('pr'), { s, H, G } = r, all = () => Object.values(s.pl); let o = r.go(1);
+    assert(all().length === GT.MIN && s.sc + '' === '5,1' && all().every(p => p.al && p.w === 'pistol' && !p.o && (p.t ? !p.mon : p.mon === 4 && p.pp < PR.N)), '한 명만 술래, 나머지는 물건'); assert(o.qk.n === 1 && Object.keys(o.qk.pp).length === 5);
+    assert(s.qk.dc.length > 20 && s.qk.dc.every(d => !sb.inWall(s, d[0], d[1], 14, d[2])), '진짜 물건 ' + s.qk.dc.length); assert.strictEqual(step(s, r.h, { q: s.seq }, [], r.t).dc, undefined); assert.strictEqual(step(s, r.h, {}, [], r.t).dc.length, s.qk.dc.length, '막 들어온 화면에는 물건을 보낸다');
+    for (const k in s.pl) s.pl[k].bot = 0, s.pl[k].seen = 1e12, Object.assign(s.pl[k], { t: 0, mon: 4, pp: 1, pa: 0 }); Object.assign(H, { t: 1, mon: 0, pp: null }); s.qk.was = { [r.h]: 1 };
+    r.go(sb.LINE + QK.PREP + 500); o = r.go(1); assert(s.ph === 'live' && o.qk.on > 0); const shot = { t: 'shot', x1: 0, y1: 0, x2: 9, y2: 9 }, near = () => { Object.assign(G, { x: H.x + 60, y: H.y, z: H.z, gz: H.gz, safe: 0 }); H.a = 0; };
+    r.go(1, [shot]); assert.strictEqual(H.hp, 100, '눈을 가린 동안에는 못 쏜다'); const k0 = G.k; r.go(1, [], [{ t: 'use', k: 1 }, { t: 'use', k: 0, n: 7 }]); assert(G.pp === 7 && G.k === k0, '고른 물건이 된다'); r.go(1, [], [{ t: 'use', k: 0, n: 3 }]); assert.strictEqual(G.pp, 7, '재사용 시간');
+    r.go(PR.CHG); r.go(1, [], [{ t: 'use', k: 0, n: 1e9 }]); assert(G.pp !== 7 && G.pp >= 0 && G.pp < PR.N && G.pp % 1 === 0, '이상한 번호는 아무 물건'); r.go(PR.HIDE); r.go(1, [], [{ t: 'use', k: 1 }, { t: 'use', k: 1 }]); assert.strictEqual(G.k, k0 + 1, '놀리기 1점, 연달아 못 한다');
+    r.go(1, [], [shot, { t: 'hit', target: r.h }, { t: 'ult' }]); assert(H.hp === 100 && !(G.sn > 0), '물건은 못 쏜다'); r.go(300, [shot, { t: 'zone', x: G.x, y: G.y, kind: 'burn', r: 90, d: 5 }]); assert(H.hp === 100 - PR.MISS && !s.zn.length, '빗나가면 깎인다 ' + H.hp);
+    near(); r.go(300, [shot, { t: 'hit', target: r.g, part: 'head' }]); assert.deepStrictEqual([H.hp, G.hp], [100 - PR.MISS, 100 - sb.WEAPONS.pistol.dmg], '맞히면 안 깎이고 머리도 없다'); near(); G.hp = 1; H.hp = 50; r.go(1, [shot, { t: 'hit', target: r.g }]); assert.deepStrictEqual([G.al, H.hp, H.k], [false, 50 + PR.FIND, 3], '찾으면 3점');
+    r.go(PR.TURN + 1000); assert(G.al && G.t === 1 && !G.mon && s.sc + '' === '4,2', '들키면 술래'); H.hp = 3; r.go(300, [shot]); r.go(500); assert(!H.al, '체력이 다하면 쉰다'); r.go(PR.OUT + 500); assert(H.al && H.hp === 100 && H.t === 1);
+    const M = all().find(p => p.mon), late = step(s, '', {}, [{ t: 'pick', team: 0, char: 'haze' }], r.t).id; s.pl[late].seen = 1e12; r.go(PR.TURN + 1500); assert(s.pl[late].al && s.pl[late].t === 1 && !s.pl[late].mon, '늦게 온 사람은 술래로');
+    s.qk.rvT = r.t; const k1 = M.k; o = r.go(1); assert(M.k === k1 + 1 && s.ev.some(e => e.t === 'gtx' && e.v[0] === 'honk'), '모두 소리를 낸다'); s.end = r.t; r.go(1); assert(s.ph === 'end' && /^숨는 편 승리/.test(s.msg) && M.k === k1 + 6, s.msg);
+    r.go(GT.END + 500); assert(s.ph === 'prep' && s.qk.n === 2 && H.mon === 4 && all().filter(p => p.t === 1).length === 1 && all().every(p => p.hp === 100), '술래는 돌아가며');
+    step(s, r.h, {}, [{ t: 'stop' }], r.t); r.go(1); assert(s.ph === 'lobby' && H.t === 0 && G.t === 1 && !H.mon && all().length === 3, '끝나면 고른 팀으로'); }
+  assert.strictEqual([.../const PROPS = \[([\s\S]*?)\n\];/.exec(html)[1].matchAll(/^  \['/gm)].length, sb.PR.N, '화면의 물건 수와 서버의 PR.N이 다르다');
+  { const c = vm.createContext({ PROPS: [['', 10, 20]], me: { x: 0, y: 0 }, eye: () => 30 }); vm.runInContext(/^function rayCircle[\s\S]*?^}/m.exec(html)[0] + '\n' + /^function prRay.*/m.exec(html)[0], c); const hit = (slope, y = 0) => Math.round(c.prRay(1, 0, slope, 100, y, 0, 0)); assert.deepStrictEqual([hit(0), hit(-.2), hit(-.2, 15), hit(-.13, 0)], [1e9, 90, 1e9, 90], '물건의 둘레와 높이만큼만 총알에 맞는다'); }
   for (const [n, k] of [['GSPEED', 'V'], ['GREACH', 'REACH']]) assert.deepStrictEqual(JSON.parse(new RegExp(n + ' = (\\[[^\\]]*\\])').exec(html)[1]), [...sb.GT[k]], '화면의 ' + n + '와 서버의 GT.' + k + '가 다르다');
   { const r = warm('gt'), { s, h, H, G } = r; r.go(sb.LINE + QK.PREP + 500); step(s, h, {}, [{ t: 'nobot' }], r.t); assert.strictEqual(Object.keys(s.pl).length, 6); step(s, h, {}, [{ t: 'stop' }], r.t); assert(s.ph === 'lobby' && H.t === 0 && G.t === 1 && Object.keys(s.pl).length === 2, '중지해도 원래 팀으로'); }
   for (const f of ['cup', 'mm', 'war']) { const s = newRoom(); s.md = 'dm'; s[f] = f === 'cup' ? sb.newCup(1) : f === 'mm' ? { men: [], st: 1 } : { no: [1, 2], n: ['가', '나'] }; s.pl = { a: { n: 'a', t: 0, c: 'bolt', k: 0 }, b: { n: 'b', t: 1, c: 'arc', k: 0 } }; sb.begin(s, 'depot', 1000); assert.strictEqual(s.qk, null, f + ' 방에서는 빠른 모드가 안 켜진다'); }
@@ -100,11 +117,11 @@ use(MAPS1);
     for (let i = 0; i < 29; i++) { sb.startRound(s, t); seen.push(s.wd); } for (let i = 0; i < 30; i += 3) assert.strictEqual(seen.slice(i, i + 3).sort().join(''), '123', seen.join('')); seen.forEach((w, i) => assert(w !== seen[i - 1], seen.join('')));
     for (const f of ['cup', 'mm', 'war', 'raid']) { const r = Object.assign(newRoom(), { md: 'wd', wd: 2, [f]: {} }); sb.nextWorld(r); assert.strictEqual(r.wd, 0, f); } const r = newRoom(); sb.nextWorld(r); assert.strictEqual(r.wd, 0, '보통 방'); }
   use(MAPS); QK.MS = 1e5; // 봇끼리: 모든 맵에서 두 모드가 끝까지 간다 (난전은 줄여서)
-  for (const map of Object.keys(MAPS)) for (const k of ['dm', 'gg', 'gt']) {
+  for (const map of Object.keys(MAPS)) for (const k of ['dm', 'gg', 'gt', 'pr']) {
     const s = sb.liveRoom(); let t = 1000, max = 0, n = 0, near = 0, born = 0, seenBy = 0; step(s, '', K, [0, 0, 0, 1, 1, 1].map(team => ({ t: 'bot', team })).concat({ t: 'mode', k }, { t: 'start', map }), t); const was = {};
     while (s.ph !== 'over' && n++ < 6000) { const a = Date.now(); step(s, '', K, [], t += 100); max = Math.max(max, Date.now() - a);
       for (const i in s.pl) { const p = s.pl[i]; if ((p.rs || 0) !== (was[i] || 0) && p.al) { was[i] = p.rs; born++; assert(!sb.inWall(s, p.x, p.y, 12, p.z), map + ' 벽 속에서 태어남 ' + [p.x, p.y]); const f = sb.foes(s, p.t); if (f.some(q => Math.hypot(q.x - p.x, q.y - p.y) < 400)) near++; if (f.some(q => sb.clear(s, q.x, q.y, p.x, p.y, (q.z || 0) + 30, (p.z || 0) + 30))) seenBy++; } } }
-    assert.strictEqual(s.ph, 'over', map + ' ' + k); assert(born > 3, map + ' ' + k + ' 처치가 너무 적음 ' + born); assert(near <= Math.max(2, born * 0.05), map + ' 적 옆에서 태어남 ' + near + '/' + born);
+    assert.strictEqual(s.ph, 'over', map + ' ' + k); assert(born > 3 || k === 'pr', map + ' ' + k + ' 처치가 너무 적음 ' + born); assert(near <= Math.max(2, born * 0.05), map + ' 적 옆에서 태어남 ' + near + '/' + born);
     console.log('빠른 모드 봇 경기(' + map + ', ' + k + '):', String(s.sc), '이긴 팀', s.win, '걸린 시간(초)', Math.round((t - 1000) / 1000), '태어남', born, '가까이', near, '적에게 보이는 자리', seenBy, '자리', sb.qkSpots(s).length, '가장 오래 걸린 한 번', max + 'ms'); }
   use(MAPS1); QK.MS = 3e5; console.log('빠른 모드 점검 통과');
 }
@@ -1414,7 +1431,7 @@ console.log('규칙 점검 통과');
   for (const side of ['atk', 'def']) for (const [x, y] of g.hold) { const f = sb.field({ map: 'summit' }, Math.floor(x / 30), Math.floor(y / 30)); assert(f.d[Math.floor(g[side][0] / 30) + Math.floor(g[side][1] / 30) * f.W] < 1e9, side + '에서 헤븐까지 길이 없음'); }
   sb.step(s, '', K, [{ t: 'bot', team: 0 }, ...Array(5).fill({ t: 'bot', team: 1 }), { t: 'start', map: 'summit' }], t);
   const atk = Object.values(s.pl).find(p => p.t === 0), up = new Set(), last = new Map();
-  const swap = Object.values(s.pl).some(p => p.c === 'zero' || p.c === 'spindle'); // 제로의 C는 두 사람의 자리를 바꾸고 스핀들의 짚라인은 한 번에 끌어다 줘서, 층도 한 번에 바뀐다
+  const swap = Object.values(s.pl).some(p => p.c === 'zero' || p.c === 'spindle' || p.c === 'ieum'); // 제로의 C는 두 사람의 자리를 바꾸고 이음의 문은 바로 건너편으로 보내고 스핀들의 짚라인은 한 번에 끌어다 줘서, 층도 한 번에 바뀐다
   for (let n = 0; n < 600; n++) { sb.step(s, '', K, [], t += 100); if (s.ph !== 'live') continue; atk.root = 1e9;
     for (const p of Object.values(s.pl)) { if (p.t !== 1) continue; if (last.has(p)) assert((p.z || 0) - last.get(p) <= 12 || swap, '봇이 2층 벽을 뚫고 오름 ' + [p.x, p.y, p.z, last.get(p)]); last.set(p, p.z || 0); if (g.hold.some(h => Math.hypot(h[0] - p.x, h[1] - p.y) < 45) && p.z === 48) up.add(p); } }
   assert.strictEqual(up.size, 2, '헤븐마다 봇이 한 명씩 올라가야 함: ' + up.size);
@@ -1480,7 +1497,7 @@ console.log('규칙 점검 통과');
   const shots = [], noop = () => {};
   const ctx = vm.createContext({
     performance, gunSound: noop, send: noop, steady: () => false, aiming: () => false,
-    inZone: () => false, orbOpen: () => false, gateRay: () => null, prismAt: () => 1e9, iceHeld: () => false, edgeOn: () => false, midair: () => false, hanging: () => false, aloft: () => false, pushCut: () => Infinity, truceStop: () => Infinity, truceSafe: () => false, idle2: () => false, wrapOn: () => false, bowing: () => false, floatUp: () => false, scatOn: () => false, barriers: () => [], WALLS: [], BOXES: null, iceAt: () => Infinity, domeCut: () => Infinity, others: [], models: new Map(), S: {}, fx: [], shotN: 0, insT: 0,
+    inZone: () => false, orbOpen: () => false, gateRay: () => null, prismAt: () => 1e9, prStop: () => 1e9, iceHeld: () => false, edgeOn: () => false, midair: () => false, hanging: () => false, aloft: () => false, pushCut: () => Infinity, truceStop: () => Infinity, truceSafe: () => false, idle2: () => false, wrapOn: () => false, bowing: () => false, floatUp: () => false, scatOn: () => false, barriers: () => [], WALLS: [], BOXES: null, iceAt: () => Infinity, domeCut: () => Infinity, others: [], models: new Map(), S: {}, fx: [], shotN: 0, insT: 0,
     M: { floor: () => 0, plats: [] }, mapHit: () => Infinity, eye: () => 30,
     me: { x: 0, y: 0, pvx: 0, pvy: 0, still: 32, gnd: true, heat: 8, burst: 4 },
     targets: () => ctx.others, hitDecoy: id => id === 'dx-1' && ctx.send({ t: 'dhit' }) !== 0, LAB: false, yaw: 0.31, pitch: 0.12, Math: Object.assign(Object.create(Math), {
@@ -1693,7 +1710,7 @@ console.log('규칙 점검 통과');
 }
 
 { // 뛰는 사람에게는 어느 팀이든 우리 편이 파랑(1), 상대가 빨강(0). 관전자에게는 팀 색 그대로
-  const ctx = vm.createContext({ S: null, TEAMN: ['레드', '블루'], cupAt: () => [2, 0] });
+  const ctx = vm.createContext({ S: null, inTag: () => false, TEAMN: ['레드', '블루'], cupAt: () => [2, 0] });
   vm.runInContext(html.match(/^const hue = .*/m)[0].replace('const', 'var') + '\n' + html.match(/^const teamCall = .*/m)[0].replace('const', 'var') + '\n' + html.match(/^const sideName = .*/m)[0].replace('const', 'var'), ctx);
   const see = t => [0, 1].map(q => (ctx.S = { my: { t } }, ctx.hue(q) + ctx.sideName(q))).join();
   assert.equal(see(0), '1우리 팀,0상대 팀'); assert.equal(see(1), '0상대 팀,1우리 팀'); assert.equal(see(null), '0레드 팀,1블루 팀');
@@ -2453,7 +2470,7 @@ console.log('규칙 점검 통과');
   for (const [n, s] of Object.entries(g.SND)) assert(g.ROOM[s[1]] && s[0] < (n.startsWith('x_') ? 8 : 6) && (s.length === 6 || s.length === 7 && s[6].every(([a, b]) => a < b && b < s[0])), n); // x_: 초월 총의 긴 소리. 일곱째 칸은 정적
   // 소리 설정: 갈래마다 맞게 나뉘고, '장치·알림'에는 아래 것만 남는다(새 소리를 넣고 갈래를 빠뜨리면 여기서 걸린다)
   for (const [n, k] of [['g_rifle', 'gun'], ['bolt', 'gun'], ['step1', 'step'], ['c_boltX', 'skill'], ['boom', 'skill'], ['x_moonfin', 'skin']]) assert(g.SND[n] && g.sndKind(n) === k, n);
-  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'ace beep beep2 bigbell bigroll blast blizzard buy calm cannon carousel clutch coins collapse creak defused defusing door final first flicker gourdhit gourdpop gravup gust handgo handtick inhale knock3 lose mark match mirror multi pad palmopen planted planting powerdown powerup radio rally ready revenge round shard snapdoor spout train trainbell ui well win wind worldshift');
+  assert.equal(Object.keys(g.SND).filter(n => g.sndKind(n) === 'info').sort().join(' '), 'ace beep beep2 bigbell bigroll blast blizzard buy calm cannon carousel clutch coins collapse creak defused defusing door final first flicker gourdhit gourdpop gravup gust handgo handtick honk inhale knock3 lose mark match mirror multi pad palmopen planted planting powerdown powerup radio rally ready revenge round shard snapdoor spout train trainbell ui well win wind worldshift');
   console.log('소리 점검 통과');
 }
 { // 조준점: 어떤 값이든 80칸 그림 안에 들어가고, 십자의 틈이 가운데를 사이에 두고 똑같다. T자는 위 줄이 없다

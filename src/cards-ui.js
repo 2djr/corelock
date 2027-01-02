@@ -130,7 +130,7 @@ function cardTick(now) { // 서버 답이 올 때마다
   const on = seeing() || S.my && S.my.t != null;
   if (ph !== cardPh) {
     cardPh = ph; if (ph === 'prep' || ph === 'lobby' || ph === 'pose') showCards();
-    if (on && S.ph === 'prep' && S.rd === 1 && S.left > (S.qk ? 9000 : 13000) && !tut && !inGt() && !inBs()) lineUp(now);
+    if (on && S.ph === 'prep' && S.rd === 1 && S.left > (S.qk ? 9000 : 13000) && !tut && !inTag() && !inBs()) lineUp(now);
     if (on && ph === 'over') { const o = bestOf(); showCards('mvp', 0, cardOf(o, true, '최우수 선수')); }
   }
   const by = S.my?.t != null && !S.my.al && S.ph !== 'over' && S.ph !== 'prep' && !inBs() && S.kb || null;

@@ -30,7 +30,7 @@ function shoot() {
     if (end < t) { t = end; wallId = null; }
     const block = Math.min(t, end); // 벽이나 바닥에 막히는 자리
     for (const [id, q] of targets()) {
-      if (q.t === S.my.t || edgeOn(id, q)) continue; const loose = scatOn(id); // 리프트: 흩어진 몸은 머리만 맞는다
+      if (q.t === S.my.t || edgeOn(id, q)) continue; if (q.mon === 4) { const d = prRay(dx, dy, slope, q.x, q.y, q.z || 0, prKind(id)); if (d < t) { t = d; hit = id; wallId = null; part = 'body'; } continue; } const loose = scatOn(id); // 리프트: 흩어진 몸은 머리만 맞는다
       const tc = (q.x - me.x) * dx + (q.y - me.y) * dy; // 몸 한가운데를 지나는 거리
       const at = d => eye() + slope * d - q.z, [hx, hy, hz] = headOf(id, q), rise = hz - eye(), th = ((hx - me.x) * dx + (hy - me.y) * dy + rise * slope) / (1 + slope * slope); // th: 머리 한가운데에 가장 가까운 거리
       const big = q.mon === 1 || q.mon === 3, G1 = big ? models.get(id)?.userData.gs || GSCALE[q.mon] : 1, head = !big && th > 0 && block >= th && Math.hypot(me.x + dx * th - hx, me.y + dy * th - hy, slope * th - rise) <= HEADR;
@@ -39,6 +39,7 @@ function shoot() {
       if (te < t && (head || !(at(tc) >= 0 && block < tc) && hgt >= 0 && hgt <= (big ? 42 * G1 : hz - q.z - 3))) { t = te; hit = id; wallId = null; part = big ? backHit(q) ? 'head' : 'body' : head ? 'head' : hgt < (q.cz ? 6.3 : 9) ? 'legs' : 'body'; } // 다리, 그 위로 턱까지 몸통
     }
     if (hit || !i) { const c = mapHit(me.x, me.y, eye(), dx, dy, slope, Math.min(t, end)); if (c < Math.min(t, end) - 1) { t = end = c; hit = wallId = null; } } // 산탄은 첫 알과 사람에게 닿을 알만 잰다
+    { const d = prStop(dx, dy, slope); if (d < Math.min(t, end)) { t = end = d; hit = wallId = null; } }
     let broke = null; // 적의 설치물: 맞으면 부서지고 탄은 거기서 멈춘다. 위로 넘어간 탄은 맞지 않는다
     for (const [id, k, x1, y1, team, x2, y2, , z] of S.ob || []) if (team !== S.my.t) for (const [x, y] of k === 'wire' ? [[x1, y1], [x2, y2]] : [[x1, y1]]) {
       const big = k === 'throne', d = rayCircle(me.x, me.y, dx, dy, x, y, big ? 20 : 7), h = eye() + slope * d - M.floor(x, y, z);
@@ -92,7 +93,7 @@ function simulate(dt) {
     if (F.u >= 1) { me.fly = null; me.hist = null; play('land'); emit('puff', 12, { x: me.x, y: me.y, h: 4, r: 10, v: 110, up: [5, 30], life: [.4, .8], s: [8, 22], c: ['#d9cfc8'], a: .5 }); } return;
   }
   if (!me.gnd && inZone('grav')) { yaw += Math.sin(performance.now() / 90) * 0.9 * dt; pitch += Math.cos(performance.now() / 130) * 0.6 * dt; } // 적의 무중력 구역에서 떠 있으면 조준이 흔들린다
-  let acting = false;
+  let acting = prBlind();
   const atk = S.my.t === S.atk;
   if ((keys.has('KeyF') || (atk && keys.has('Digit4'))) && !me.done && !idle2()) { // 설치는 4나 F, 해체는 F
     if (atk && S.ph === 'live' && S.car === myId && onSite()) {

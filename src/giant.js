@@ -1,7 +1,7 @@
 // ---- 거인 술래잡기: 괴물의 모형과 움직임, 할퀴기와 스킬, 화면 안내. 규칙은 rules.js의 "거인 술래잡기" 묶음(GT) ----
-// 괴물 번호: 1 거인, 2 작은 괴물, 3 클랜 보스전의 코어 거신(boss.js). 코어에 물든 바윗덩어리가 살아난 모습이고, 거인은 등에 박힌 코어가 약점이다
-const GSPEED = [0, 140, 158, 118], GREACH = [0, 125, 75, 150], GSCALE = [1, 1.9, .86, 2.9], GAB = [{}, { Q: ['돌진', 9], E: ['땅 울리기', 14] }, { Q: ['덮치기', 6] }]; // rules.js GT.V, GT.REACH와 같아야 한다 (test.js가 본다)
-const inGt = () => S?.qk?.k === 'gt', monOf = id => S?.qk?.mn?.[id] || 0, myMon = () => inGt() && S.my?.al ? monOf(myId) : 0, bigMon = m => m === 1 || m === 3, isBig = q => bigMon(q === me ? myMon() : q?.mon);
+// 괴물 번호: 1 거인, 2 작은 괴물, 3 클랜 보스전의 코어 거신(boss.js), 4 숨바꼭질의 물건(props.js). 코어에 물든 바윗덩어리가 살아난 모습이고, 거인은 등에 박힌 코어가 약점이다
+const GSPEED = [0, 140, 158, 118, 130], GREACH = [0, 125, 75, 150, 0], GSCALE = [1, 1.9, .86, 2.9, 1], GAB = [{}, { Q: ['돌진', 9], E: ['땅 울리기', 14] }, { Q: ['덮치기', 6] }, {}, { Q: ['다른 물건', 3], E: ['놀리기', 12] }]; // rules.js GT.V, GT.REACH와 같아야 한다 (test.js가 본다)
+const inGt = () => S?.qk?.k === 'gt', monOf = id => S?.qk?.mn?.[id] || 0, myMon = () => inTag() && S.my?.al ? monOf(myId) : 0, bigMon = m => m === 1 || m === 3, isBig = q => bigMon(q === me ? myMon() : q?.mon);
 const backHit = q => Math.cos(Math.atan2(me.y - q.y, me.x - q.x) - q.a) < -.25; // 거인의 등 쪽에서 맞혔는가. rules.js gtPart와 짝
 const hid = (a, b) => craneHid(a, b) || vantaHid3(a, b) || floats3(a, b) && blocked(a, b, floatOf(b), floatOf(a)) || !floats3(a, b) && blocked(a, b) && (!isBig(b) || blocked(a, b, 40)) && (!isBig(a) || blocked(a, b, 0, 25)); // 키 큰 거인은 상자 위로 보이고, 상자 너머를 본다
 // ---- 모형 ----
@@ -93,7 +93,7 @@ function gtArms(mon) {
   return gtArm[mon] ||= [-1, 1].map(s => { const up = new THREE.Group(), el = new THREE.Group(), hand = new THREE.Group(); el.position.x = mon === 1 ? 7 : 6.2; up.add(el); golemArm(golemParts(mon, 1, true), mon, s, up, el); hand.add(new THREE.Mesh(bakeParts(up), heldMaterial)); hand.children[0].rotation.y = P2; return hand; });
 }
 function gtHands(now, mov) { // 내 팔: 거인은 두 팔을 함께, 작은 괴물은 번갈아 휘두른다
-  const mon = myMon(); gtVm.visible = !!mon; if (!mon) return; const arms = gtArms(mon), big = mon === 1; if (gtVm.children[0] !== arms[0]) { gtVm.clear(); gtVm.add(...arms); }
+  const mon = myMon(); gtVm.visible = !!mon && mon !== 4; if (!gtVm.visible) return; const arms = gtArms(mon), big = mon === 1; if (gtVm.children[0] !== arms[0]) { gtVm.clear(); gtVm.add(...arms); }
   const c = win(now, me.clawT, big ? 620 : 320), st = win(now, me.gsT, 1250), at = big ? .48 : .32, bob = mov ? Math.sin(now / (big ? 150 : 95)) : 0;
   arms.forEach((h, i) => { const s = i ? 1 : -1; let x = s * (big ? 12.5 : 8.5), y = (big ? -11.5 : -8.5) + bob * s * .7, z = big ? -6 : -7, rx = .22, ry = s * .16;
     if (c >= 0 && (big || i === (me.clawN || 0) % 2)) { const k = c < at ? ease(c / at) : 1 - ease((c - at) / (1 - at)); if (c < at) { y = mixN(y, big ? 0 : -2, k); rx = mixN(rx, 1.25, k); } else { y = mixN(y, big ? -10 : -7, k); z = mixN(z, big ? -13 : -12, k); rx = mixN(rx, -.25, k); x = mixN(x, s * (big ? 4.5 : 2), k); ry = mixN(ry, s * .5, k); } }
@@ -103,11 +103,11 @@ function gtHands(now, mov) { // 내 팔: 거인은 두 팔을 함께, 작은 괴
 // ---- 하는 일 ----
 const clawFoe = r => { let best = null, bd = r; for (const [id, q] of targets()) { const off = Math.atan2(q.y - me.y, q.x - me.x) - yaw, d = dist(me, q); if (q.t !== S.my.t && q.vis && d < bd && Math.abs(q.z - me.z) < 40 && (d < 30 || Math.cos(off) > .5) && !blocked(me, q)) { best = id; bd = d; } } return best; };
 function gtClaw(now) { // 할퀴기: 맞았는지는 서버가 정한다. 화면은 내려치는 순간에 앞에 있던 사람에게 맞은 표시를 한다
-  const mon = myMon(), big = mon === 1; me.fire = big ? 1.1 : .5; me.clawT = now; me.clawN = (me.clawN || 0) + 1; send({ t: 'claw' }); play(big ? 'gclaw' : 'knife', .9, 0, { rate: jit() });
+  const mon = myMon(), big = mon === 1; if (mon === 4) return prClick(); me.fire = big ? 1.1 : .5; me.clawT = now; me.clawN = (me.clawN || 0) + 1; send({ t: 'claw' }); play(big ? 'gclaw' : 'knife', .9, 0, { rate: jit() });
   setTimeout(() => { if (myMon() !== mon) return; const id = clawFoe(GREACH[mon]); if (big) shake = Math.max(shake, .35); if (!id || hitDecoy(id)) return; hitMark = { part: 'body', id, t: performance.now() }; play(big ? 'ghit' : 'stab', .95); }, big ? 320 : 120);
 }
 function gtCast(k) { // Q 돌진(작은 괴물은 덮치기), E 땅 울리기
-  const mon = myMon(), a = GAB[mon][k], now = performance.now(); if (!a || me.cds[k] > 0 || me.rope || myFl() & (FL.root | FL.sil)) return; me.cds[k] = a[1];
+  if (myMon() === 4) return prCast(k); const mon = myMon(), a = GAB[mon][k], now = performance.now(); if (!a || me.cds[k] > 0 || me.rope || myFl() & (FL.root | FL.sil)) return; me.cds[k] = a[1];
   if (k === 'E') { me.gsT = now; me.fire = 1.2; send({ t: 'use', k: 1 }); play('groar', .8, 0, { rate: 1.25 }); return; }
   send({ t: 'use', k: 0 }); play(mon === 1 ? 'groar' : 'gclaw', .7, 0, { rate: mon === 1 ? 1.5 : 1.3 });
   if (mon === 1) { me.dashT = .3; me.dashV = 850; } else { me.vz = 190; me.launchT = .45; me.launchA = yaw; }
@@ -119,6 +119,7 @@ function gtStep(q) { // 거인의 발걸음: 멀리서도 들리고, 가까우�
 }
 function gtSeen([what, id, x, y, a], now) { // 서버가 알린 일
   const q = id === myId ? me : others.get(id), o = S.roster.find(o => o.id === id), p = { x, y }, mine = id === myId, name = o?.n || '누군가', near = Math.max(0, 1 - dist(me, p) / 900), z = (q?.z || 0) - fl0(x, y);
+  if (inPr()) return prSeen(what, id, x, y, z, now);
   if (what === 'claw') { if (q) { q.clawT = now; q.clawN = (q.clawN || 0) + 1; q.shotT = 0; } at(o && bigMon(monOf(id)) ? 'gclaw' : 'knife', p, 900, 1); if (S.my?.al && !monOf(myId)) lastShot = { x, y, t: now }; return; }
   if (what === 'stomp') { if (q) q.gsT = now; at('groar', p, 1500, .9, { rate: 1.25 }); return; }
   if (what === 'dash' || what === 'leap') { if (q) q.gdT = now; at(what === 'dash' ? 'groar' : 'gclaw', p, 1300, .9, { rate: 1.45 }); emit('puff', 12, { x, y, h: z + 4, r: 12, v: 90, up: [5, 40], life: [.35, .7], s: [8, 24], c: ['#8c8578', '#b5ab98'], a: .5, dr: 3 }); return; }
@@ -131,18 +132,21 @@ function gtSeen([what, id, x, y, a], now) { // 서버가 알린 일
 // 매 장면: 괴물이 된 순간과 풀린 순간, 눈높이, 발소리
 let monWas = 0;
 function gtFrame(dt, now) {
-  const mon = myMon(); if (mon !== monWas) { monWas = mon; Object.assign(me, { rl: 0, bq: 0, clawT: 0, gsT: 0 }); if (!mon) me.knife = false; document.body.classList.toggle('mon', !!mon); document.body.classList.toggle('imp', mon === 2); document.querySelector('#touch [data-k=fire]').textContent = mon ? '할퀴기' : '사격'; } if (mon) me.knife = true;
+  const mon = myMon(); if (mon !== monWas) { monWas = mon; Object.assign(me, { rl: 0, bq: 0, clawT: 0, gsT: 0 }); if (!mon) me.knife = false; document.body.classList.toggle('mon', !!mon); document.body.classList.toggle('imp', mon === 2); document.querySelector('#touch [data-k=fire]').textContent = mon === 4 ? '변신' : mon ? '할퀴기' : '사격'; } if (mon) me.knife = true;
   const up = mon === 1 ? Math.max(0, Math.min(26, roofOf(me.x, me.y, me.z) - EYE - 8)) : mon ? -4 : 0; me.tall = (me.tall || 0) + (up - (me.tall || 0)) * Math.min(1, dt * 7);
 }
 const gtTall = q => q?.mon === 1 ? Math.max(0, Math.min(26, roofOf(q.x, q.y, q.z || 0) - EYE - 8)) : q?.mon ? -4 : 0; // 관전할 때 그 사람의 눈높이
 // ---- 화면 안내 ----
-const gtSide = t => S.ph === 'over' ? t ? '나머지' : '순위권' : t ? '괴물' : '사람';
+const gtSide = t => S.ph === 'over' ? t ? '나머지' : '순위권' : inPr() ? t ? '술래 편' : '숨는 편' : t ? '괴물' : '사람';
+function gtBanner(CW, CH, now) { // 막 일어난 일
+  if (!gtBan) return; const z = Math.min(1, CW / 850); const T = now - gtBan.t; if (T > 3600 || S.ph !== 'live') gtBan = null; else { const a = Math.min(1, T / 200, (3600 - T) / 400), y = CH * (CH < 560 ? .62 : .33); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(5,16,24,.8)'; ctx.fillRect(CW / 2 - 300 * z, y - 42, 600 * z, 86); ctx.fillStyle = gtBan.c ? COL[1] : '#ff7a33'; ctx.fillRect(CW / 2 - 300 * z, y - 42, 600 * z, 3); text(gtBan.a, CW / 2, y, 32 * z, gtBan.c ? '#d9f1ff' : '#ffd0a8', 'center', 570 * z); text(gtBan.b, CW / 2, y + 28, 16 * z, '#e8edf5', 'center', 570 * z); ctx.globalAlpha = 1; }
+}
 function gtHud(my, CW, CH, now) { // 점수판 아래: 거인의 체력, 거인이 나올 때까지 남은 시간, 막 일어난 일
   const Q = S.qk, wait = Q.on == null ? 0 : Math.max(0, Q.on - (S.pz ? 0 : now - leftAt)), z = Math.min(1, CW / 850), wy = CH * (CH < 560 ? .62 : .35); // 낮은 화면은 조준점 아래로
  
   if (Q.hp && S.ph !== 'over') { const o = S.roster.find(o => monOf(o.id) === 1), w = 388 * z, x = CW / 2 - w / 2, y = 12 + 54 * z, k = Math.max(0, Q.hp[0] / Q.hp[1]); ctx.fillStyle = '#051720d9'; ctx.fillRect(x - 3, y - 3, w + 6, 24); ctx.fillStyle = my?.t === 1 ? COL[1] : '#ff7a33'; ctx.fillRect(x, y, w * k, 18); ctx.fillStyle = '#05172099'; for (let i = 1; i < 10; i++) ctx.fillRect(x + w * i / 10, y, 1.5, 18); text(`거인 ${o ? o.n : ''}　${Math.ceil(k * 100)}%`, CW / 2, y + 14.5, 14, '#ffffff'); }
   if (S.ph === 'live' && wait > 0) { ctx.fillStyle = 'rgba(5,20,30,.72)'; ctx.fillRect(CW / 2 - 230 * z, wy - 34, 460 * z, 74); text(`거인이 나타나기까지 ${Math.ceil(wait / 1000)}`, CW / 2, wy, 28 * z, wait < 4000 ? '#ff8f78' : '#ffd166'); text('누가 거인이 될지 모릅니다. 서로 떨어져서 자리를 잡으세요', CW / 2, wy + 26, 15 * z, '#e8edf5'); }
-  if (gtBan) { const T = now - gtBan.t; if (T > 3600 || S.ph !== 'live') gtBan = null; else { const a = Math.min(1, T / 200, (3600 - T) / 400), y = CH * (CH < 560 ? .62 : .33); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(5,16,24,.8)'; ctx.fillRect(CW / 2 - 300 * z, y - 42, 600 * z, 86); ctx.fillStyle = gtBan.c ? COL[1] : '#ff7a33'; ctx.fillRect(CW / 2 - 300 * z, y - 42, 600 * z, 3); text(gtBan.a, CW / 2, y, 32 * z, gtBan.c ? '#d9f1ff' : '#ffd0a8', 'center', 570 * z); text(gtBan.b, CW / 2, y + 28, 16 * z, '#e8edf5', 'center', 570 * z); ctx.globalAlpha = 1; } }
+  gtBanner(CW, CH, now);
 }
 function gtTip(my) { const mon = myMon(); return S.ph !== 'live' || S.qk.on != null || gtBan || keys.has('Tab') ? '' : mon === 1 ? '사람을 모두 잡으면 승리　/　클릭 할퀴기　Q 돌진　E 땅 울리기' : mon ? '사람을 할퀴어 잡으세요　/　클릭 할퀴기　Q 덮치기' : '시간이 끝날 때까지 버티거나 거인을 쓰러뜨리면 승리　/　거인의 등은 피해 2.5배'; }
-const gtRow = o => o.t === 1 || monOf(o.id) ? monOf(o.id) === 1 ? '거인' : monOf(o.id) ? '괴물' : '' : S.ph === 'over' ? '' : '사람';
+const gtRow = o => inPr() ? S.ph === 'over' ? '' : o.t ? '술래' : '숨음' : o.t === 1 || monOf(o.id) ? monOf(o.id) === 1 ? '거인' : monOf(o.id) ? '괴물' : '' : S.ph === 'over' ? '' : '사람';

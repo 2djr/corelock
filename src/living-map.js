@@ -42,7 +42,7 @@ function liveHud(now, CW, CH) { // 화면 위쪽 알림: 예고는 숫자와 함
     if (LV.ph === 1) bar(LV.k === 'fall' ? `${name} 다리가 곧 무너집니다! ${n}` : LV.k === 'dark' ? `곧 정전이 됩니다! ${n}` : `${josa(name, '이', '가')} 몰려옵니다! ${n}`, 21, '#ffd9b0', true);
     else if (LV.k !== 'fall') bar(`${name}: 멀리 있는 적이 보이지 않습니다`, 15, '#dfe9ff');
     else if (t < 4) bar(`${name} 다리가 무너져 길이 막혔습니다`, 18, '#ffd9b0');
-  } else if (S.ph === 'live' && LV.op >= 0 && now - LV.live < 5000) bar(`이번 ${S.qk ? '경기' : '라운드'}에 뚫린 벽: ${M.brkN[LV.op]}`, 17, '#7dffb0');
+  } else if (S.ph === 'live' && LV.op >= 0 && now - LV.live < 5000 && !inPr()) bar(`이번 ${S.qk ? '경기' : '라운드'}에 뚫린 벽: ${M.brkN[LV.op]}`, 17, '#7dffb0');
 }
 function liveSky(now, dt, fp) { // 안개와 하늘을 정전이나 날씨 쪽으로 물들인다. 그림자나 조명을 새로 계산하지 않아 비용이 거의 없다
   const t = (now - LV.at) / 1000, on = playing() && S.lv?.length > 3, go = (k, v, sec) => { LV[k] += Math.sign(v - LV[k]) * Math.min(Math.abs(v - LV[k]), dt / sec); };
