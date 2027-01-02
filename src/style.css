@@ -290,7 +290,11 @@
   /* 캐릭터 화면의 스킬 | 소개 */
   #bioTabs{display:flex;gap:18px;border-bottom:1px solid #b3e6ff38}#panel #bioTabs button{padding:6px 2px 8px;font-size:15px;font-weight:700;color:#a0beca;border-bottom:3px solid transparent;margin-bottom:-1px}#panel #bioTabs [aria-pressed=true]{color:#fff;border-color:var(--ice)}#bioTabs+dl+article{border-top:0}
   #skills dl{display:none;grid-template-columns:auto 1fr;gap:clamp(5px,1vh,10px) 14px;margin:clamp(8px,1.6vh,16px) 0 0;font-size:clamp(12px,1vw,16px);line-height:1.5;word-break:keep-all}#skills dt{color:var(--ice);font-weight:700;white-space:nowrap}#skills dd{margin:0;color:#cbd9df}
-  #bio.tell dl{display:grid}#bio.tell article{display:none}#stage #bioTabs,#stage #bio dl{display:none}#stage #bio article{display:flex}
+  #bio.tell dl{display:grid}#bio.tell article{display:none}#stage #bioTabs,#stage #bio dl,#stage #bio .bondBox{display:none}#stage #bio article{display:flex}
+  /* 친밀도 */
+  .bondBox{display:none;margin-top:clamp(8px,1.6vh,16px);word-break:keep-all}#bio.bond .bondBox{display:block}#bio.bond article{display:none}.bondBox strong{font-size:18px;color:#ffb3c4}#panel .bondBox small{font-size:13px}#panel .bondBox .bar+small{margin:0}
+  .bondBox .bar{position:relative;height:8px;margin:10px 0 4px;background:#ffffff1f}.bondBox .bar i{position:absolute;inset:0 auto 0 0;background:#ff8fa8}.bondBox .bar u{position:absolute;top:0;bottom:0;width:2px;background:#04141f}
+  .bondBox section{padding:clamp(7px,1.3vh,13px) 0;border-bottom:1px solid #b3e6ff26}.bondBox section b{color:#ffb3c4;font-size:14px}.bondBox .lock b{color:#a0beca}#panel #skills .bondBox .lock p{color:#a0beca}
   #questBtn[hidden],#socialBtn[hidden],#passBtn[hidden],nav i:empty,#passHome i:empty{display:none}nav i,#passHome i{font-style:normal;font-size:12px;margin-left:5px;padding:1px 6px;background:var(--red);color:#fff;border-radius:9px}
   #social{padding:2.4vh var(--pad) 3vh;gap:14px}#panel #social h2{margin:4px 0 0}#socP{margin:0;min-height:22px;color:#cbd9df;font-size:15px;word-break:keep-all}.pals{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}.pals>div{min-width:0}
   #social h3{margin:18px 0 6px;font-size:14px;color:var(--ice)}#social .none{margin:0;padding:12px 0;color:#a0beca;font-size:14px;word-break:keep-all}#panel #social .btn{padding:8px 13px;border:1px solid #91cadd55;font-size:13px;font-weight:700;white-space:nowrap}#panel #social .btn.go{background:var(--ice);color:#071927}#panel #social .btn.sure{background:var(--red);color:#fff}#panel #social .btn:disabled{opacity:.5}

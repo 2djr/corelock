@@ -112,18 +112,26 @@ function markSel() {
     b.setAttribute('aria-pressed', String(b.dataset.char === id));
   }
 }
-function bioTab(tell) { // 스킬과 소개 중 하나를 보여 준다. 다른 캐릭터를 눌러도 보던 쪽이 남는다
-  $('bio').classList.toggle('tell', tell);
-  [...$('bioTabs').children].forEach((b, i) => { b.setAttribute('aria-pressed', String(!!i === tell)); b.onclick = () => bioTab(!!i); });
+const BONDS = window.bonds, frOf = id => bag.n['fr_' + id] || 0, frStep = n => BONDS.steps.filter(s => n >= s).length; // 친밀도(bonds.js): 그 캐릭터로 끝낸 경기 수, 몇 단계인가
+let bioAt = 0;
+function bioTab(n) { // 스킬, 소개, 친밀도 중 하나를 보여 준다. 다른 캐릭터를 눌러도 보던 쪽이 남는다
+  bioAt = n; $('bio').classList.toggle('tell', n === 1); $('bio').classList.toggle('bond', n === 2); if (n === 2) bondUI($('bio').dataset.id || peek || sel.char || 'bolt');
+  [...$('bioTabs').children].forEach((b, i) => { b.setAttribute('aria-pressed', String(i === n)); b.onclick = () => bioTab(i); });
+}
+function bondUI(id) {
+  const n = frOf(id), lv = frStep(n), S = BONDS.steps, top = S.at(-1), next = S[lv], T = Object.values(TITLES).find(t => t.key === 'fr_' + id), box = $('skills').querySelector('.bondBox'), bar = tag('div', 'bar'), fill = tag('i');
+  fill.style.width = Math.min(100, n / top * 100) + '%'; bar.append(fill, ...S.slice(0, -1).map(s => { const e = tag('u'); e.style.left = s / top * 100 + '%'; return e; }));
+  const row = (i, h, text) => { const e = tag('section', lv > i ? '' : 'lock'); e.append(tag('b', '', h), tag('p', '', lv > i ? text : `${S[i]}경기를 함께하면 열립니다.`)); return e; };
+  box.replaceChildren(tag('strong', '', BONDS.ranks[lv]), tag('small', '', `함께한 경기 ${n}번` + (next ? ` · 다음 단계까지 ${next - n}경기` : '')), bar, tag('small', '', '경기를 끝까지 하면 이겨도 져도 1씩 오릅니다.'), ...BONDS.rows.map((h, i) => row(i, h, BONDS[id][i])), row(3, `전용 칭호 “${T.n}”`, '받았습니다. 프로필의 친밀도 칭호에서 장착할 수 있습니다.'));
 }
 function showBio(id) {
   if ($('bio').dataset.id === id) return;
   $('bio').dataset.id = id;
   const c = CHARS[id];
   $('figure').style.backgroundImage = 'url('+fullArt(id)+')';
-  $('skills').innerHTML = '<div class="callsign">'+id.toUpperCase()+'</div><h2>'+c.name+' <small>'+c.role+'</small></h2><p class="quote">“'+SEASON.says[id]+'”</p>'+(acct && rec ? '<p class="rec">숙련도 '+recOf(id).pt+(recOf(id).g ? ' · '+recOf(id).g+'경기 '+recOf(id).w+'승 · 킬뎃 '+kdOf(recOf(id))+' · 명중률 '+accOf(recOf(id)) : '')+'</p>' : '')+'<div id="bioTabs"><button>스킬</button><button>소개</button></div><dl>'+BIOS.rows.map((t,i) => '<dt>'+t+'</dt><dd>'+BIOS[id][i]+'</dd>').join('')+'</dl>'+Object.entries(c.ab).map(([key,[name,cd,desc]]) =>
+  $('skills').innerHTML = '<div class="callsign">'+id.toUpperCase()+'</div><h2>'+c.name+' <small>'+c.role+'</small></h2><p class="quote">“'+SEASON.says[id]+'”</p>'+(acct && rec ? '<p class="rec">숙련도 '+recOf(id).pt+(recOf(id).g ? ' · '+recOf(id).g+'경기 '+recOf(id).w+'승 · 킬뎃 '+kdOf(recOf(id))+' · 명중률 '+accOf(recOf(id)) : '')+'</p>' : '')+'<div id="bioTabs"><button>스킬</button><button>소개</button><button>친밀도</button></div><div class="bondBox"></div><dl>'+BIOS.rows.map((t,i) => '<dt>'+t+'</dt><dd>'+BIOS[id][i]+'</dd>').join('')+'</dl>'+Object.entries(c.ab).map(([key,[name,cd,desc]]) =>
     '<article><kbd>'+key+'</kbd><div><b>'+name+'</b><small>'+(key==='X'?'필살기':cd+'초')+'</small><p>'+desc+'</p></div></article>').join('');
-  bioTab($('bio').classList.contains('tell'));
+  bioTab(bioAt);
   if (owned(id)) return;
   if (GIFT[id]) { const p = document.createElement('p'); p.className = 'rec'; p.textContent = `시즌 ${GIFT[id]}에서 3승하면 받습니다`; $('skills').children[2].after(p); return; }
   const b = document.createElement('button'), short = CHAR_COST - bag.c;

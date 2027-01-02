@@ -105,7 +105,7 @@ function tallyOf(p, k) { return k === REQUIEM ? p.rq || 0 : GROW.indexOf(k) >= 0
 var REQUIEM = 63; // 옆면에 누적 킬수가 뜨는 총. 이 총으로 쓰러뜨린 수만 센다
 var WIN_CORE = 100, WIN_CORE_BOT = 20; // 경기(라운드가 아니라)를 이기면 받는 코어. 봇하고만 한 경기는 적게
 // 도전 과제: 이번 경기에서 한 일을 사람마다 센다(이름의 뜻은 cards.js의 과제 표). 화면이 늘어난 만큼 계정(bag.n)에 더한다
-function ct(s, p, k, n) { if (!p || p.bot || s.qk && !QK_CT[k]) return; if (!p.cnt || p.cnt.id !== s.gid) p.cnt = { id: s.gid }; p.cnt[k] = (p.cnt[k] || 0) + (n || 1); p.ctN = 1; }
+function ct(s, p, k, n) { if (!p || p.bot || s.qk && !QK_CT[k] && k.slice(0, 3) !== 'fr_') return; if (!p.cnt || p.cnt.id !== s.gid) p.cnt = { id: s.gid }; p.cnt[k] = (p.cnt[k] || 0) + (n || 1); p.ctN = 1; }
 // 한 사람이 창이나 계정 두 개로 양 팀에 들어가 코어를 불리지 못하게: 경기에 있던 사람을 팀마다 적어 두고, 끝날 때 정말 겨룬 경기인지 본다
 // 인터넷 주소는 보지 않는다(학교에서는 여럿이 같은 주소를 쓴다). p.dev는 브라우저마다 하나인 번호
 var PAIR_MAX = 3, PAIRS = { day: 0, n: {} }; // shortcut: 하루 횟수는 메모리에만 둬 서버가 다시 켜지면 0부터 센다. 그 틈을 쓰는 사람이 생기면 DB로 옮긴다
@@ -128,7 +128,7 @@ function finish(s, w, why, now) {
   s.cut = s.vs && !s.men[0].some(function (a) { return fought(a) && s.men[1].some(function (b) { return fought(b) && !sameMan(a, b); }); }); if (s.cut) s.vs = 0;
   for (i in s.pl) { p = s.pl[i]; if (p.t == null) continue;
     if (!best || p.k > best.k || p.k === best.k && ((p.as || 0) > (best.as || 0) || (p.as || 0) === (best.as || 0) && p.d < best.d)) best = p; // 화면의 bestOf와 같은 차례
-    ct(s, p, 'g'); if (p.k >= 15) ct(s, p, 'bk'); if (p.t !== w) continue;
+    ct(s, p, 'g'); ct(s, p, 'fr_' + p.c); if (p.k >= 15) ct(s, p, 'bk'); if (p.t !== w) continue;
     if (!p.bot) { p.rc = winCore(s, p, i, now); if (s.qk) p.rc[0] /= 2; }
     ct(s, p, 'w'); ct(s, p, 'wm_' + s.map); ct(s, p, 'wc_' + p.c); if (!p.d) ct(s, p, 'nd');
     if (s.sc[w] >= WIN && !s.sc[1 - w]) ct(s, p, 'pw'); if (s.gap && s.gap[w] >= 3) ct(s, p, 'cb'); if (s.rd > 2 * SWAP) ct(s, p, 'ot'); }

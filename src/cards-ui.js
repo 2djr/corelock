@@ -17,7 +17,7 @@ function cardEl(cd, tt, name, live, tag) { // 이름은 다른 사람이 적은 
 const cardOf = (o, live, tag) => cardEl(o.cd < 0 ? 101 + rosterIds.indexOf(o.c) : o.cd, o.cd < 0 ? 0 : TITLES[o.tt] ? o.tt : 1, o, live, tag);
 const cardLeft = st => Object.keys(CARDS).filter(k => CARDS[k].cost && !BOOK.has(CARDS[k], 'c' + k, st, bag.cs)).length; // 뽑기에서 아직 나올 배너의 수
 const cardGot = (tab, k, st) => BOOK.has((tab === 'c' ? CARDS : TITLES)[k], tab + k, st, bag.cs), cardWorn = tab => tab === 'c' ? bag.cd : bag.tt;
-const GROUPS = [['near', '곧 달성'], ['got', '받은 칭호'], ['fight', '전투'], ['win', '승리'], ['team', '팀플레이'], ['play', '스킬과 맵'], ['gun', '무기'], ['map', '맵'], ['char', '캐릭터'], ['have', '모으기'], ['clan', '클랜'], ['pass', '시즌'], ['cup', '대회'], ['shop', '상점']];
+const GROUPS = [['near', '곧 달성'], ['got', '받은 칭호'], ['fight', '전투'], ['win', '승리'], ['team', '팀플레이'], ['play', '스킬과 맵'], ['gun', '무기'], ['map', '맵'], ['char', '캐릭터'], ['bond', '친밀도'], ['have', '모으기'], ['clan', '클랜'], ['pass', '시즌'], ['cup', '대회'], ['shop', '상점']];
 const cardKeys = L => Object.keys(L).map(Number).filter(k => !(Date.parse(L[k].from) > Date.now())); // 다음 시즌의 것은 그때까지 안 보인다
 function profUI(open) {
   $('profileGo').hidden = !acct;
@@ -89,6 +89,7 @@ let seenCt = store('ct') || {}, wonOff = 0, rivWas = null; const wonQ = [];
 const RIVC = '#ff9440', vsText = v => `${v[1]}승 ${v[2]}패`; // 라이벌: S.riv = [번호, 내가 쓰러뜨린 횟수, 쓰러진 횟수] (rules.js rivalOf)
 function addCount(key, d) { // 늘어난 만큼 더하고, 이번에 목표를 넘은 칭호를 줄 세운다
   const st = cardSum(), was = GOALS[key]?.map(o => o.now(st) >= o.goal); bag.n[key] = (bag.n[key] || 0) + d; ctDirty = true;
+  if (key.startsWith('fr_')) { const id = key.slice(3), now = frStep(frOf(id)); if (now > frStep(frOf(id) - d) && now < 4) wonQ.push({ sec: '친밀도 · ' + BONDS.ranks[now], n: `${CHARS[id].name}의 숨은 이야기가 열렸습니다`, t: 2 }); $('bio').dataset.id = ''; }
   GOALS[key]?.forEach((o, i) => { if (!was[i] && o.now(st) >= o.goal) wonQ.push(o); });
 }
 function takeSecret(o) { // 숨은 물건을 찾았다: 바로 이 브라우저에 적고, 계정에는 countTick이 싸우지 않는 때에 올린다
