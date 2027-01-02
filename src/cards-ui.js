@@ -85,11 +85,14 @@ function lineUp(now) {
 }
 // 도전 과제: 서버가 이번 경기에서 센 것이 늘어나면 계정의 bag.n에 더하고, 목표를 넘으면 알려 준다. 저장은 싸우지 않는 때에만 한다
 const GOALS = {}; for (const o of Object.values(TITLES)) if (o.key) (GOALS[o.key] ||= []).push(o);
+const MIXT = Object.values(TITLES).filter(t => t.mix); // 합체 도감의 칭호: 처음 성공한 합체의 가짓수로 얻는다
+const mixGot = () => { const o = MIXT.at(-1); return o.now(bag) + '/' + o.goal; };
 let seenCt = store('ct') || {}, wonOff = 0, rivWas = null; const wonQ = [];
 const RIVC = '#ff9440', vsText = v => `${v[1]}승 ${v[2]}패`; // 라이벌: S.riv = [번호, 내가 쓰러뜨린 횟수, 쓰러진 횟수] (rules.js rivalOf)
 function addCount(key, d) { // 늘어난 만큼 더하고, 이번에 목표를 넘은 칭호를 줄 세운다
-  const st = cardSum(), was = GOALS[key]?.map(o => o.now(st) >= o.goal); bag.n[key] = (bag.n[key] || 0) + d; ctDirty = true;
-  GOALS[key]?.forEach((o, i) => { if (!was[i] && o.now(st) >= o.goal) wonQ.push(o); });
+  const st = cardSum(), mix = /^mx\d/.test(key) && !bag.n[key], L = mix ? MIXT : GOALS[key], was = L?.map(o => o.now(st) >= o.goal); bag.n[key] = (bag.n[key] || 0) + d; ctDirty = true;
+  if (mix) wonQ.push({ n: MIX_N[+key.slice(2)], t: 2, sec: `합체 도감 ${mixGot()}` });
+  L?.forEach((o, i) => { if (!was[i] && o.now(st) >= o.goal) wonQ.push(o); });
 }
 function takeSecret(o) { // 숨은 물건을 찾았다: 바로 이 브라우저에 적고, 계정에는 countTick이 싸우지 않는 때에 올린다
   loadBag(); const st = () => cardSum(), T = Object.values(TITLES).filter(t => t.sc), was = T.map(t => t.now(st()) >= t.goal), k = SECRETS.key(o.id); bag.n[k] = (bag.n[k] || 0) | 1 << o.i; ctDirty = true; store(bagKey(), bag); if (acct) { acct.up = 1; store('acct', acct); }

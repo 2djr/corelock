@@ -105,3 +105,14 @@ function mixHint(CW, CH) { // 우리 편의 짝이 남아 있으면 그 자리�
     const p = spot4(x, (o[9] || 0) + 62, y, CW, CH); if (p) text(`${'QECX'[i]}  ${MIX_N[mixIx(mine, o[6][0])]}!`, p[0], p[1], Math.max(18, 27 * CH / 900), MIX_C[mine], 'center'); }
   return on.some(Boolean) ? on : undefined;
 }
+// ---- 합체 도감 ---- 경기에서 성공한 합체(bag.n.mx0~mx19, 서버가 세고 countTick이 적는다). 그림은 art/mix.webp 한 장(가로 5칸, 세로 4칸)
+function mixBook() {
+  mixBtnUI(); const dlg = $('mixBook'), body = dlg.querySelector('div'), el = (t, c, ...kids) => { const e = document.createElement(t); e.className = c; e.append(...kids); return e; }, st = cardStat();
+  const who = e => Object.keys(MIX).filter(c => MIX[c].includes(e.toString(36)) && inSeason(c)).map(c => `${CHARS[c].name}${c === 'hanul' ? '(울)' : ''} ${[...MIX[c]].map((ch, i) => mixEl(ch) === e ? 'QECX'[i] : '').join('')}`).join(', ');
+  dlg.querySelector('p').textContent = `우리 편과 합체에 성공하면 두 사람 모두의 도감에 적힙니다. AI 우리 편과 해도 됩니다. 연습장과 스토리 모드에서는 적히지 않습니다. 채운 합체 ${mixGot()}`;
+  const gifts = [...MIXT.map(o => [o, '칭호']), ...Object.values(CARDS).filter(o => o.a === 'mixring').map(o => [o, '배너'])].map(([o, kind]) => { const ok = o.now(st) >= o.goal, e = el('li', ok ? 'ok' : '', el('b', '', `${o.goal}가지`), `${kind} “${o.n}”`, el('small', '', ok ? '받음' : `${o.now(st)}/${o.goal}`)); e.style.setProperty('--c', TIERS[o.t].c); return e; });
+  const cards = MIX_N.map((n, k) => { const times = bag.n['mx' + k] || 0, i = el('i', ''), e = el('article', times ? '' : 'no', i, el('h3', '', n, el('small', '', times ? times + '번' : '아직')), el('p', '', MIX_SAY[k])); i.style.backgroundPosition = `${k % 5 * 25}% ${Math.floor(k / 5) / 3 * 100}%`; e.style.setProperty('--c', MIX_A[k]);
+    for (const q of MIX_PAIR[k]) { const b = el('b', '', MIX_EL[q]); b.style.setProperty('--c', MIX_C[q]); e.append(el('p', 'who', b, who(q))); } return e; });
+  body.replaceChildren(el('ul', '', ...gifts), ...cards); body.scrollTop = 0; if (!dlg.open) dlg.showModal();
+}
+$('mixBtn').onclick = mixBook; $('mixBook').querySelector('header button').onclick = () => $('mixBook').close();
